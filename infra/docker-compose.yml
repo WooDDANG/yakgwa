@@ -1,0 +1,38 @@
+# 로컬 개발 및 단일 호스트(EC2) 배포용 Docker Compose 구성
+# - 현재 단계에서는 로컬 개발·Prisma 마이그레이션을 위한 MySQL 서비스를 바로 실행할 수 있다.
+# - 추후 be/, ai/, fe/ Dockerfile이 준비되면 동일 내부 네트워크(yakgwa_internal)에 서비스를 추가한다.
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: yakgwa-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-yakgwa_root_dev}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-yakgwa}
+      MYSQL_USER: ${MYSQL_USER:-yakgwa}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-yakgwa_dev_password}
+      TZ: Asia/Seoul
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      # 로컬 개발 환경(Prisma/BE)에서만 접속하도록 127.0.0.1에 바인딩한다.
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - yakgwa_internal
+
+volumes:
+  mysql_data:
+
+networks:
+  yakgwa_internal:
+    driver: bridge

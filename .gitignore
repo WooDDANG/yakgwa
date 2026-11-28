@@ -1,4 +1,38 @@
+# OS & Editor
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Environment variables
 .env
 .env.*
 !.env.example
+
+# Node.js / pnpm / TypeScript / Vite / Vitest / Prisma
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+be/src/generated/
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Isolated sandbox & temporary artifacts
+.worktrees/
+tmp/
+reports/tmp/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
