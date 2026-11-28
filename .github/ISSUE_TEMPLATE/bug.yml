@@ -1,0 +1,50 @@
+name: 버그 제보
+description: 예상과 다르게 동작하거나 오류가 발생하는 문제를 제보합니다.
+labels: ["needs-triage"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: 발생 영역
+      options:
+        - fe (프런트엔드)
+        - be (백엔드 · 판단 엔진 · Prisma)
+        - ai (Agentic 유지보수 하네스)
+        - data/policies (정책 데이터)
+        - infra / CI
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 현상 요약
+      description: 어떤 문제가 발생했는지 간결하게 적어 주세요.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 재현 방법
+      placeholder: |
+        1. ...
+        2. ...
+        3. 오류 확인
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대 동작 vs 실제 동작
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 에러 로그 / 참고 자료
+      description: 민감 정보(API 키, 비밀번호 등)는 반드시 마스킹해 주세요.
+    validations:
+      required: false

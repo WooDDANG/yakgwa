@@ -4,7 +4,9 @@
   "scripts": {
     "prepare": "husky",
     "format": "prettier --ignore-unknown --write .",
-    "format:check": "prettier --ignore-unknown --check ."
+    "format:check": "prettier --ignore-unknown --check .",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "check:secrets:all": "node scripts/check-secrets.mjs --all"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
