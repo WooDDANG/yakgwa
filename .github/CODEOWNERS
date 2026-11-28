@@ -1,0 +1,15 @@
+# 기본 저장소 소유자 (팀원 합류 시 영역별 GitHub 핸들을 추가한다)
+* @WooDDANG
+
+# 핵심 보안·평가 경계 (HITL 및 독립 평가 무결성 보호)
+/data/policies/ @WooDDANG
+/be/tests/evaluation/ @WooDDANG
+/be/src/review/ @WooDDANG
+/be/src/sandbox/ @WooDDANG
+/infra/ @WooDDANG
+/.github/ @WooDDANG
+
+# 영역별 담당자 (팀원 확정 후 업데이트)
+# /fe/ @fe-owner
+# /be/ @be-owner
+# /ai/ @ai-owner
