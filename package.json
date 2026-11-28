@@ -6,7 +6,8 @@
     "format": "prettier --ignore-unknown --write .",
     "format:check": "prettier --ignore-unknown --check .",
     "check:secrets": "node scripts/check-secrets.mjs",
-    "check:secrets:all": "node scripts/check-secrets.mjs --all"
+    "check:secrets:all": "node scripts/check-secrets.mjs --all",
+    "test:scripts": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

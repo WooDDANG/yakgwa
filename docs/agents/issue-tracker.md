@@ -16,6 +16,8 @@
 
 저장소는 `git remote -v`로 추론할 수 있으나, 이슈는 반드시 사용자 소유 저장소(`WooDDANG/yakgwa`)에만 등록한다. `mattpocock/skills` 등 외부 원본 저장소에는 절대 등록하지 않는다. 세션에서 처음 `gh issue create`를 실행하기 전에 `gh repo view WooDDANG/yakgwa --json nameWithOwner`로 대상을 확인한다.
 
+- **실행 환경 참고**: `gh` CLI는 로컬 인증 설정 파일(`~/.config/gh`) 접근을 필요로 한다. 단순 읽기 조회(이슈 목록·파일 확인)는 GitHub MCP를 활용하거나 필요한 필드만 `--json`/`--jq`로 좁혀 조회해 불필요한 출력과 재시도를 줄인다.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(외부 PR을 기능 요청 triage 큐로 다룰 때만 `yes`로 변경한다. `/triage`가 이 플래그를 읽는다.)_

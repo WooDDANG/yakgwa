@@ -43,6 +43,9 @@ jobs:
       - name: Scan for hardcoded secrets
         run: pnpm run check:secrets:all
 
+      - name: Test repository guard scripts
+        run: pnpm run test:scripts
+
       - name: Validate policy JSON syntax
         run: |
           node -e '
