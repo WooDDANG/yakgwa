@@ -1,6 +1,6 @@
 # Yakgwa (약과)
 
-> *"해외 갈 때 약 챙기는 일? 약과지!"*
+> _"해외 갈 때 약 챙기는 일? 약과지!"_
 
 Yakgwa는 해외 출국 시 소지 의약품의 국가별 반출입 규정을 사전에 확인할 수 있는 참고 서비스이자, 외부 의약품 정보·법령 변화에 대응하는 **Agentic AI 기반 규제 유지보수 시스템** 모노레포입니다.
 
@@ -16,12 +16,14 @@ Yakgwa는 **사용자 요청 처리**와 **외부 규정 유지보수**의 책�
 > **면책 고지 (Disclaimer):** 본 서비스가 제공하는 판정 결과는 각국 공식 기관 자료를 기반으로 정리한 **사전 확인용 참고 정보**이며, 법적·의학적 자문이나 공식 통관 허가를 보장하지 않습니다. 세관 신고 대행 및 개인별 처방 판단은 지원하지 않으며, 최종 반출입 가능 여부는 출국 전 방문국 세관·보건당국·대사관에 직접 확인해야 합니다.
 
 ### MVP 범위
+
 - **대상 사용자:** 한국에서 출발하는 개인 여행자
 - **대상 국가:** 일본 우선 구축 후 후보 **4~5개국**(예: 미국, 싱가포르 등)까지 단계적 확장
 - **대상 의약품:** 선정한 주요 의약품 10~20종 및 관련 WHO INN 성분
 - **핵심 기능:** 의약품 검색 및 조건 입력, 4단계 근거 기반 판단 결과 조회, 공식 문서 수집·변경 감지, Agentic 데이터·정책 코드 패치 및 격리 검증, 관리자 HITL 승인, Baseline 대비 비교 실험
 
 ### MVP 제외 범위 (후속 확장)
+
 - 상업적 의약품 수출·국제 배송 및 모든 경유국 포괄 보장
 - AI의 운영 DB 직접 수정 및 무승인 배포
 - 처방전 멀티모달 OCR 촬영, 영문 통관 증명서 PDF 발급, 여행 패킹함/오프라인 모드, 회원가입, 벡터 DB 및 복잡한 RAG
@@ -49,12 +51,12 @@ flowchart TD
 
 모든 판단 응답에는 적용 조건, 출처 URL, 확인 일자, 정책 버전, 면책 고지가 함께 포함됩니다.
 
-| 내부 상태 코드 | UI 신호등 매핑 | 의미 |
-| --- | --- | --- |
+| 내부 상태 코드         | UI 신호등 매핑              | 의미                                                      |
+| ---------------------- | --------------------------- | --------------------------------------------------------- |
 | `NO_RESTRICTION_FOUND` | 🟢 확인 범위 내 제한 미발견 | 확인된 공식 기준 내 별도 제한 없음(무조건 통과 보장 아님) |
-| `APPROVAL_REQUIRED` | 🟡 사전 승인·서류 필요 | 영문 처방전·의사 소견서 또는 사전 반입 허가 필요 |
-| `PROHIBITED` | 🔴 반입 금지 | 해당 국가 법령상 반입 불가 성분·조건 해당 |
-| `UNKNOWN` | 🟡/⚪ 판단 보류 (확인 필요) | 정보 부족 또는 출처 충돌로 자동 확정 불가 |
+| `APPROVAL_REQUIRED`    | 🟡 사전 승인·서류 필요      | 영문 처방전·의사 소견서 또는 사전 반입 허가 필요          |
+| `PROHIBITED`           | 🔴 반입 금지                | 해당 국가 법령상 반입 불가 성분·조건 해당                 |
+| `UNKNOWN`              | 🟡/⚪ 판단 보류 (확인 필요) | 정보 부족 또는 출처 충돌로 자동 확정 불가                 |
 
 ## 저장소 구조 및 AI 수정 권한 경계
 
@@ -86,38 +88,47 @@ yakgwa/
 └── GLOSSARY.md                 # 단일 컨텍스트 도메인 용어집
 ```
 
-| 구분 | 대상 경로 / 자원 | AI 권한 |
-| --- | --- | --- |
-| 패치 제안 허용 | `be/src/policies/`, `be/tests/policies/`, `data/policies/` | 격리 Worktree 내 수정안 생성 가능 |
-| 접근·수정 차단 | `be/tests/evaluation/` | 읽기·수정 모두 차단 (독립 평가 무결성 유지) |
-| 운영·보안 경계 | `be/src/review/`, `be/src/sandbox/`, `infra/`, 운영 MySQL | 직접 쓰기 및 무승인 배포 금지 |
+| 구분           | 대상 경로 / 자원                                           | AI 권한                                     |
+| -------------- | ---------------------------------------------------------- | ------------------------------------------- |
+| 패치 제안 허용 | `be/src/policies/`, `be/tests/policies/`, `data/policies/` | 격리 Worktree 내 수정안 생성 가능           |
+| 접근·수정 차단 | `be/tests/evaluation/`                                     | 읽기·수정 모두 차단 (독립 평가 무결성 유지) |
+| 운영·보안 경계 | `be/src/review/`, `be/src/sandbox/`, `infra/`, 운영 MySQL  | 직접 쓰기 및 무승인 배포 금지               |
 
 ## 기술 스택
 
-| 영역 | 기술 |
-| --- | --- |
-| Frontend (`fe/`) | React, TypeScript, Vite (`pnpm`) |
-| Backend (`be/`) | Node.js, TypeScript, Express, Zod, Prisma, Vitest (`pnpm`) |
-| AI Harness (`ai/`) | Python, FastAPI, Pydantic, LLM Tool Calling, `httpx`, `BeautifulSoup` (`uv`) |
-| Database & Policy SSOT | MySQL 8.4 + Git 추적 정책 JSON(`data/policies/`) |
-| Infra (`infra/`) | Docker Compose, Nginx Reverse Proxy, AWS EC2 단일 호스트 |
+| 영역                   | 기술                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| Frontend (`fe/`)       | React, TypeScript, Vite (`pnpm`)                                             |
+| Backend (`be/`)        | Node.js, TypeScript, Express, Zod, Prisma, Vitest (`pnpm`)                   |
+| AI Harness (`ai/`)     | Python, FastAPI, Pydantic, LLM Tool Calling, `httpx`, `BeautifulSoup` (`uv`) |
+| Database & Policy SSOT | MySQL 8.4 + Git 추적 정책 JSON(`data/policies/`)                             |
+| Infra (`infra/`)       | Docker Compose, Nginx Reverse Proxy, AWS EC2 단일 호스트                     |
 
 ## 시작하기
 
 현재 저장소는 루트 문서와 로컬 인프라(`infra/`) 기반 세팅 단계입니다. `fe/`, `be/`, `ai/` 애플리케이션 세팅이 완료되면 각 앱 실행 및 테스트 명령을 아래에 추가합니다.
 
 ### 사전 요구사항
+
 - Node.js (LTS) 및 `pnpm`
 - Python 3.11+ 및 `uv`
 - Docker 및 Docker Compose
 
-### 1. 환경변수 파일 생성
+### 1. 의존성 및 Git Hook 설치
+
+```bash
+pnpm install
+```
+
+`pnpm install` 실행 시 `husky`의 `pre-commit`(Prettier 포맷 자동 정리)과 `commit-msg`(Conventional Commits 검사) 훅이 자동으로 연결됩니다.
+
+### 2. 환경변수 파일 생성
 
 ```bash
 cp .env.example .env
 ```
 
-### 2. 로컬 MySQL 실행
+### 3. 로컬 MySQL 실행
 
 ```bash
 docker compose -f infra/docker-compose.yml --env-file .env up -d mysql
@@ -128,6 +139,13 @@ MySQL 컨테이너 상태 확인 및 종료:
 ```bash
 docker compose -f infra/docker-compose.yml ps
 docker compose -f infra/docker-compose.yml down
+```
+
+### 4. 포맷 검사 및 정리
+
+```bash
+pnpm run format:check
+pnpm run format
 ```
 
 ## 실험 및 평가 개요
