@@ -8,12 +8,12 @@
 
 ### Issue tracker
 
-이슈와 spec을 조회하거나 등록할 때는 GitHub Issues 사용 규칙을 읽는다. [이슈 트래커](docs/agents/issue-tracker.md)
+이슈와 spec은 `WooDDANG/yakgwa`의 GitHub Issues에서 `gh` CLI로 관리한다. [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md)를 참고한다.
 
 ### Triage labels
 
-이슈의 triage 상태를 조회하거나 변경할 때는 저장소 라벨 매핑을 읽는다. [Triage 라벨](docs/agents/triage-labels.md)
+다섯 가지 표준 triage 역할(`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`)을 기본 라벨명 그대로 사용한다. [docs/agents/triage-labels.md](docs/agents/triage-labels.md)를 참고한다.
 
 ### Domain docs
 
-코드 탐색과 도메인 설계에 앞서 단일 컨텍스트의 용어집과 ADR을 확인한다. [도메인 문서](docs/agents/domain.md)
+저장소 전체를 single-context(`GLOSSARY.md` + `docs/adr/`)로 관리한다. [docs/agents/domain.md](docs/agents/domain.md)를 참고한다.
