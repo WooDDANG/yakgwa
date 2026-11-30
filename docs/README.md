@@ -1,0 +1,37 @@
+# Yakgwa (약과) 문서 인덱스
+
+이 디렉터리는 약과(YakGwa) 프로젝트의 기획·조사·아키텍처 설계 및 에이전트 작업 규칙 문서를 관리합니다.
+
+## 1. 아키텍처 및 유지보수 계획 (`architecture/`, `adr/`, `assets/`)
+
+- [의약품 반출·반입 서비스의 Agentic AI 기반 유지보수 계획서](./architecture/의약품%20반출·반입%20서비스의%20Agentic%20AI%20기반%20유지보수%20계획서.md) — 최신 4주 MVP 범위, 결정론적 판단 엔진 + Agentic 유지보수 하네스, Sandbox Runner, 실험 설계
+- **ADR (`adr/`)**
+  - [0001 — 결정론적 판단 엔진과 Agentic AI 유지보수 분리](./adr/0001-deterministic-engine-and-agentic-maintenance.md)
+  - [0002 — Git 정책 SSOT 및 MySQL 동기화](./adr/0002-git-policy-ssot-and-mysql-sync.md)
+  - [0003 — 격리 평가 경계](./adr/0003-isolated-evaluation-boundary.md)
+- **아키텍처 다이어그램 (`assets/`)**
+  - [약과 서버 아키텍처 (PNG)](./assets/약과%20서버%20아키텍처.png)
+  - [AWS EC2 배포 아키텍처 16x9 (PNG)](<./assets/카드1%20약과%20-%20AWS%20EC2%20배포%20아키텍처%20(16x9).png>)
+  - [AI 유지보수 하네스 구조도 16x9 (PNG)](<./assets/카드1%20약과%20-%20AI%20유지보수%20하네스%20구조도%20(16x9).png>)
+
+## 2. 서비스 기획 및 설계 (`planning/`)
+
+- [약과 서비스 콘셉트 수립 및 1 Page Proposal](./planning/약과%20서비스%20콘셉트%20수립%20및%201%20Page%20Proposal.md) — 리프레이밍, 가치 제안 캔버스, 1 Page Proposal 및 피드백 대응
+- [약과 서비스 문제 정의 및 사용자 페인포인트 분석서](./planning/약과%20서비스%20문제%20정의%20및%20사용자%20페인포인트%20분석서.md) — As-Is/To-Be 간극, 가설 수립, 인터뷰 설계, 킬러 리스크 돌파 전략
+- [약과 서비스 기획서 및 시스템 아키텍처 명세서](./planning/약과%20서비스%20기획서%20및%20시스템%20아키텍처%20명세서.md) — 초기 PRD, 하이브리드 파이프라인, 데이터 모델 초안
+- [약과 서비스 요구사항 정의 및 정보구조(IA) 명세서](<./planning/약과%20서비스%20요구사항%20정의%20및%20정보구조(IA)%20명세서.md>) — MoSCoW FR/NFR, IA 다이어그램, 레이블링 기준
+- [약과 서비스 플로우차트 및 화면설계서(스토리보드)](<./planning/약과%20서비스%20플로우차트%20및%20화면설계서(스토리보드).md>) — Happy/Recovery Path, 화면 9종 스토리보드, Gherkin 시나리오
+- [약과 서비스 디지털콘텐츠 상세 기획서](./planning/약과%20서비스%20디지털콘텐츠%20상세%20기획서.md) — 더블 다이아몬드, 3C·STEEP·SWOT, IA·화면설계 6요소, 스프린트 계획
+
+## 3. 시장·규제·데이터·사례 조사 (`research/`)
+
+- [약과 서비스 시장조사 및 문제 정의서](./research/약과%20서비스%20시장조사%20및%20문제%20정의서.md) — 시장·기술·규제 동향, STEEP·3C·SWOT·STP, 페르소나
+- [약과 서비스 해외 의약품 반입 규제 및 적발 사례 조사](./research/약과%20서비스%20해외%20의약품%20반입%20규제%20및%20적발%20사례%20조사.md) — 출국/귀국 적발 사례, 국가별 사전 승인 절차, 공식 포털 링크
+- [약과 서비스 공식 데이터 출처 및 내용 리스트업](./research/약과%20서비스%20공식%20데이터%20출처%20및%20내용%20리스트업.md) — 식약처·MHLW·NCD·INCB·FDA·HSA 출처 및 일본 MVP 검증 결과
+- [약과 서비스 유사 Agentic AI 유지보수 사례 및 아키텍처 조사](./research/약과%20서비스%20유사%20Agentic%20AI%20유지보수%20사례%20및%20아키텍처%20조사.md) — 해외 의약품 체커, Stripe Minions·AWS·Ramp 등 유사 사례 비교 분석
+
+## 4. 에이전트 작업 규칙 (`agents/`)
+
+- [domain.md](./agents/domain.md) — 도메인 문서(`GLOSSARY.md`, `docs/adr/`) 관리 규칙
+- [issue-tracker.md](./agents/issue-tracker.md) — GitHub Issues 관리 규칙
+- [triage-labels.md](./agents/triage-labels.md) — Triage 라벨 규칙
