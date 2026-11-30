@@ -84,7 +84,7 @@ yakgwa/
 ├── fixtures/                   # 과거·신규 규정 비교 실험 자료 (S1~S7)
 ├── reports/                    # 변경 보고서, 실행 Trace 및 Baseline 비교 평가 기록
 ├── infra/                      # Docker Compose (로컬 MySQL / 배포 구성) 및 Nginx 설정
-├── docs/                       # 에이전트 작업 규칙 및 ADR (docs/adr/)
+├── docs/                       # 서비스 문서, 에이전트 작업 규칙 및 ADR
 └── GLOSSARY.md                 # 단일 컨텍스트 도메인 용어집
 ```
 
@@ -159,6 +159,7 @@ pnpm run format
 
 ## 문서 및 협업 규칙
 
+- **서비스 문서:** [기획·기술 설계·조사](docs/service/README.md)
 - **도메인 용어집:** [GLOSSARY.md](GLOSSARY.md)
 - **아키텍처 결정 기록(ADR):** `docs/adr/`
 - **이슈 및 Spec 관리:** [GitHub Issues](https://github.com/WooDDANG/yakgwa/issues) · [이슈 트래커 규칙](docs/agents/issue-tracker.md) · [Triage 라벨](docs/agents/triage-labels.md)
