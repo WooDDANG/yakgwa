@@ -9,7 +9,7 @@ Yakgwa는 해외 출국 시 소지 의약품의 국가별 반출입 규정을 �
 Yakgwa는 **사용자 요청 처리**와 **외부 규정 유지보수**의 책임을 분리합니다.
 
 - **사용자 요청 ➔ 결정론적 판단 엔진 (`be/`):** 사용자의 검색·조건 입력에 대해 LLM을 매번 호출하지 않고, 승인된 정책 데이터(`제품 ➔ WHO INN 성분 ➔ 국가별 규정`)와 순수 함수 기반 정책 코드(`be/src/policies/`)로 일관된 판단 결과와 원문 근거를 반환합니다.
-- **규정 변경 대응 ➔ Agentic AI 유지보수 하네스 (`ai/` + `be/`):** 공식 기관 자료의 변경을 감지하면 AI 에이전트가 영향 범위를 분석해 정책 데이터(JSON) 또는 정책 코드(TS) 수정안을 생성하고, 백엔드 격리 환경(`Git Worktree` + `Vitest`) 검증과 **관리자 최종 승인(HITL)**을 거쳐 반영합니다.
+- **규정 변경 대응 ➔ Agentic AI 유지보수 하네스 (`ai/` + `be/`):** 관리자가 웹에서 규정 확인을 시작하면 AI가 정책 수정안을 만들고, 격리 검증을 거쳐 BE에 제출합니다. 웹 승인 후 별도 작업이 GitHub PR 생성부터 CI 확인·머지·서버 배포까지 수행하고, 적용 실패 시 직전 정상 버전으로 복구합니다.
 
 ## 서비스 범위 및 법적 면책 고지
 
@@ -34,17 +34,19 @@ Yakgwa는 **사용자 요청 처리**와 **외부 규정 유지보수**의 책�
 flowchart TD
     U[사용자 / 관리자] --> N[Nginx Reverse Proxy]
     N --> FE[Frontend · React + TS]
-    N --> BE[Backend API · Express + TS + Prisma]
-    BE --> E[결정론적 판단 엔진 · be/src/policies/]
-    E --> DB[(MySQL · 승인된 정책 데이터)]
+    N --> BE[Backend API · Express + TS]
+    BE --> APP[애플리케이션 · be/src/services/]
+    APP --> E[결정론적 판단 엔진 · be/src/policies/]
+    APP --> REPO[데이터 접근 · Prisma]
+    REPO --> DB[(MySQL · 승인된 정책 데이터)]
     S[공식 기관 자료 · 식약처/MHLW/INCB 등] --> AI[AI Maintenance Harness · Python/FastAPI]
+    APP -->|관리자 수동 실행 · 내부 HTTP| AI
     AI -->|패치 검증 요청| W[격리 Worktree + Vitest · be/src/sandbox/]
     W -->|구조화된 성공/실패 피드백| AI
-    AI -->|변경 보고서 제출| H{관리자 최종 검토 · HITL}
-    H -->|승인| P[Git 버전 확정 & Prisma MySQL 트랜잭션 동기화]
-    H -->|반려| AI
-    P --> DB
-    P --> E
+    AI -->|진행 상황 · 변경 보고서| APP
+    APP -->|웹 승인 후 반영 요청| P[별도 반영 작업 · GitHub PR/CI/머지 · 배포 및 복구]
+    P --> REPO
+    P -->|적용·복구 버전으로 재시작| BE
 ```
 
 ### 판정 상태 체계
@@ -60,17 +62,19 @@ flowchart TD
 
 ## 저장소 구조 및 AI 수정 권한 경계
 
+백엔드의 레이어별 책임과 의존성 방향은 [ADR-0004](docs/adr/0004-layered-backend-architecture.md), 관리자 웹의 승인·배포·복구 흐름은 [ADR-0005](docs/adr/0005-web-policy-release-and-recovery.md)에 정의합니다.
+
 ```text
 yakgwa/
 ├── fe/                         # React + TypeScript 프런트엔드 (사용자 판단 UI + 관리자 HITL 검토 UI)
 ├── be/                         # Node.js + TypeScript + Express + Prisma + Vitest 백엔드
 │   ├── src/
 │   │   ├── api/                # REST API + Zod DTO (표준 PolicyInput 고정)
-│   │   ├── services/           # 판단 오케스트레이션 및 MySQL Sync
+│   │   ├── services/           # 의약품 판단·정책 버전 반영 유스케이스
 │   │   ├── repositories/       # Prisma 기반 MySQL 접근 계층
 │   │   ├── policies/           # [AI 패치 허용] 순수 결정론적 정책 함수
 │   │   ├── sandbox/            # Git Worktree 격리 패치 적용 및 Vitest 실행기
-│   │   └── review/             # HITL 승인 게이트 및 Git/MySQL 반영
+│   │   └── review/             # 관리자 웹의 유지보수·승인 API
 │   └── tests/
 │       ├── policies/           # [AI 패치 허용] 정책 단위 테스트
 │       └── evaluation/         # [AI 접근 차단] 독립 정답 평가 테스트

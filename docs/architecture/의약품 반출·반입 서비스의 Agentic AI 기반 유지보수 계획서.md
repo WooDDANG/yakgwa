@@ -61,7 +61,7 @@
 | 사용자 기능   | 의약품 검색, 목적지·수량·처방·여행 예정일 입력, 판단 결과 및 근거 조회 (최소 UI)                                   |
 | 유지보수 핵심 | 공식 자료 수집·스냅샷 비교, 변경 분석(`RegulationDelta`), 데이터·**알고리즘 코드 수정**, 격리 테스트 피드백 재시도 |
 | 수정 권한     | 지정된 정책 모듈(`be/src/policies/`), 정책 테스트(`be/tests/policies/`), 정책 데이터(`data/policies/`)             |
-| 승인 및 반영  | **CLI 기반 관리자 검토(HITL)** 후 로컬 환경 `PolicyRelease` 버전 활성화                                            |
+| 승인 및 반영  | **관리자 웹**에서 수동 실행·검토·승인, 승인 후 GitHub PR 자동 머지와 데모 서버 배포·자동 복구                      |
 
 ### 절대 사수 범위 (Core Must-Have)
 
@@ -74,7 +74,7 @@
 - 상업적 의약품 수출 및 국제 배송, 모든 국가·경유국 포괄 판단
 - AI의 운영 DB 직접 수정 및 무승인 배포
 - 회원가입, 멀티 에이전트, MCP, 벡터 DB 및 복잡한 RAG (필요성 검증 전까지 보류)
-- **4주 MVP 후순위(로컬 구현·실험 완료 후 검토):** 관리자 전용 웹 페이지(CLI 승인으로 대체), AWS EC2·Nginx·HTTPS 운영 배포, 실제 무중단 자동 배포 및 원클릭 운영 롤백, 미국·싱가포르 다국가 확장
+- **4주 MVP 후순위:** 운영 무중단 배포, 미국·싱가포르 다국가 확장
 - 상위 '약과' B2C 확장 기능(처방전 멀티모달 OCR 촬영, 표준 영문 통관 증명서 PDF 발급, 여행 패킹함/오프라인 모드)
 
 경유국 또는 출발국 규정이 확인되지 않은 경우에는 이를 명시하고 종합적인 반출·반입 가능 여부를 확정하지 않는다.
@@ -83,28 +83,33 @@
 
 ![약과 서버 아키텍처](../assets/약과%20서버%20아키텍처.png)
 
-_(참고: 기존 EC2 배포·하네스 초안 구조도. 4주 MVP에서는 아래 v2 분리 아키텍처와 같이 Business Backend와 Sandbox Runner의 실행 권한을 분리하고 로컬 Docker Compose 환경 우선으로 구현한다.)_
+_(참고: 기존 EC2 배포·하네스 초안 구조도. MVP는 로컬 Docker Compose에서 검증하고, 관리자 웹과 자동 반영은 데모 서버에서 시연한다.)_
 
 ```mermaid
 flowchart TD
     U[사용자] --> FE[Frontend · React/TS]
     FE --> API[Business Backend · TS/Express]
-    API --> E[의약품 판단 엔진 · be/src/policies/]
-    E --> DB[(MySQL · 활성 PolicyRelease)]
-    E --> R[판단 결과 · 근거 · 시행일]
+    API --> APP[애플리케이션 · be/src/services/]
+    APP --> E[의약품 판단 엔진 · be/src/policies/]
+    APP --> REPO[데이터 접근 · be/src/repositories/]
+    REPO --> DB[(MySQL · 활성 PolicyRelease)]
+    API --> R[판단 결과 · 근거 · 시행일]
 
+    M[인증된 관리자 웹] <-->|수동 실행 · 상태 조회 · 승인/반려| API
     S[공식 기관 자료] --> AI[AI Maintenance Harness · Python/FastAPI]
+    APP -->|작업 ID · 내부 HTTP| AI
     AI -->|PatchRequest · JSON Schema| RUN[Sandbox Runner · 일회성 Docker]
     RUN -->|네트워크 차단 · 비특권 · Vitest 실행| RUN
     RUN -->|ValidationResult JSON 반환 후 --rm 폐기| AI
-    AI -->|변경 보고서 + Shadow Impact Diff| H{관리자 최종 검토 · CLI HITL}
-    H -->|승인| REL[PolicyRelease 확정 · Git Commit & 활성 버전 전환]
-    H -->|반려 · 평가셋 환류| AI
-    REL --> DB
-    REL --> E
+    AI -->|진행 상황 · 변경 보고서 · Shadow Impact Diff| APP
+    APP -->|웹 승인 후 반영 요청| REL[별도 반영 작업 · GitHub PR/CI/머지 · 서버 배포 · 자동 복구]
+    REL --> REPO
+    REL -->|적용 또는 복구된 버전으로 재시작| API
 ```
 
 ### 5.1 Business System (`be/`)
+
+백엔드는 [ADR-0004의 레이어 아키텍처](../adr/0004-layered-backend-architecture.md)를 따른다. 사용자 API와 관리자 API가 애플리케이션 레이어에 요청을 전달한다. 애플리케이션 레이어는 저장소에서 조회한 활성 정책 데이터를 판단 엔진에 전달한다.
 
 사용자의 입력과 승인된 규정을 바탕으로 100% 결정론적 판단을 수행한다. 사용자 요청마다 LLM을 호출하지 않으며, AI가 중단되어도 기존 서비스는 정상 동작한다. 데이터 모델은 기존 '약과' PRD([약과 서비스 기획서 및 시스템 아키텍처 명세서](../planning/약과%20서비스%20기획서%20및%20시스템%20아키텍처%20명세서.md))의 **`제품(Medications) ➔ 주성분(Ingredients / WHO INN) ➔ 국가별 규정(Country_Regulations)`** 3단 매핑 구조에 **규제의 시간적 유효성(발표일 vs 시행일)**을 추가한다.
 
@@ -218,8 +223,8 @@ flowchart LR
 Git Commit과 MySQL 동기화가 부분 실패할 때 버전이 어긋나는 문제를 막기 위해, 코드와 정책 데이터를 단일 릴리스 단위 **`PolicyRelease`**로 묶어 관리한다.
 
 - **핵심 필드:** `releaseId`, `gitCommitHash`, `policyVersion`, `dataVersion`, `sourceSnapshotIds`, `approvedBy`, `approvedAt`, `status`
-- **상태 머신:** `DRAFT`(AI 수정안 생성) ➔ `VALIDATED`(격리 검증 완료) ➔ `APPROVED`(관리자 CLI 승인) ➔ `STAGED`(코드·데이터 준비) ➔ `ACTIVE`(검증된 정책 버전 활성화)
-- 활성화 이전에 실패하면 기존 `ACTIVE` 버전을 그대로 유지한다. 4주 MVP에서는 운영 무중단 자동 배포 대신 **로컬 환경에서 CLI 승인 시 실제 Git 저장소에 패치 커밋 + `PolicyRelease` 기록 및 활성 버전 전환** 수준으로 구현한다.
+- **상태 머신:** `DRAFT`(AI 수정안 생성) ➔ `VALIDATED`(격리 검증 완료) ➔ `APPROVED`(관리자 웹 승인) ➔ `STAGED`(머지 커밋의 실행본·정책 데이터 준비) ➔ `ACTIVE`(재시작 후 예상 버전 확인). 반영 작업에는 PR·CI·머지와 적용·복구 결과를 별도로 기록한다.
+- 웹 승인 이후 별도 반영 작업이 GitHub PR 생성, 필수 CI 확인, 머지 및 서버 배포를 수행한다. 전환 전에는 이전 버전으로 서비스한다. 전환 중이나 직후 실패하면 직전 정상 실행본과 MySQL 정책 버전을 자동 복구한다. 세부 흐름은 [ADR-0005](../adr/0005-web-policy-release-and-recovery.md)를 따른다.
 
 ## 6. 에이전트 설계
 
@@ -232,7 +237,7 @@ Git Commit과 MySQL 동기화가 부분 실패할 때 버전이 어긋나는 문
 
 ### 6.2 Deterministic Harness(외부 뼈대) vs Agent(내부 행동 선택)
 
-외부 필수 절차(수집·Diff ➔ 에이전트 루프 진입 ➔ Sandbox Runner 검증 강제 ➔ HITL 승인 게이트)는 **결정론적 Harness(Workflow)**로 코드 레벨에서 강제하되, 내부에서 에이전트는 `AgentState`를 보고 **상황에 따라 다음 도구와 수정 전략을 자율적으로 선택**한다.
+하네스는 수집·Diff, 에이전트 루프 실행, Sandbox Runner 검증, BE 제출의 순서를 **결정론적 Workflow**로 강제한다. 에이전트는 `AgentState`를 보고 **상황에 따라 다음 도구와 수정 전략을 자율적으로 선택**한다. BE는 제출된 변경안의 관리자 승인과 반영 요청을 관리한다.
 
 | 감지된 상황                         | 에이전트가 자율적으로 선택하는 행동 경로                                                |
 | :---------------------------------- | :-------------------------------------------------------------------------------------- |
@@ -263,8 +268,9 @@ flowchart TD
     K --> F
     J -->|한도 초과 2~3회| X
     J -->|통과| L[변경 보고서 + Shadow Impact Diff 생성]
-    L --> M{관리자 CLI 승인?}
-    M -->|승인| N[PolicyRelease 확정 · Git/MySQL 반영]
+    L --> M{관리자 웹 승인?}
+    M -->|승인| N[PR 생성 · CI · 머지 · 서버 배포]
+    N -->|적용 실패| P[직전 정상 코드·정책 데이터 복구]
     M -->|반려| O[반려 사유 기록 & 평가셋 환류]
 ```
 
@@ -316,7 +322,7 @@ class AgentState(BaseModel):
 | 3. Evidence Validation | 원문 조항과 수정안의 의미 일치 여부                     | LLM Evaluator                                          | 보조 수단      |
 | 4. Regression Test     | 기존 정책 동작 및 신규 추가 테스트 통과 여부            | `Vitest` (Docker Runner)                               | 결정론적 필수  |
 | 5. Independent Eval    | 새로운 규정 반영의 실제 정확도                          | 사람이 작성한 독립 테스트 (`evaluation/ground_truth/`) | 실험 정답 기준 |
-| 6. Final Review        | 법령 해석 타당성 및 운영 반영 여부                      | 사람 (CLI HITL)                                        | 최종 승인      |
+| 6. Final Review        | 법령 해석 타당성 및 운영 반영 여부                      | 관리자 웹에서 사람 검토                                | 최종 승인      |
 
 추가로 프로덕션 사례(Stripe Minions, AWS Bedrock Automated Reasoning, Ramp Policy Agent — [약과 서비스 유사 Agentic AI 유지보수 사례 및 아키텍처 조사](../research/약과%20서비스%20유사%20Agentic%20AI%20유지보수%20사례%20및%20아키텍처%20조사.md) 참고)의 검증된 원칙을 적용한다.
 
@@ -348,18 +354,18 @@ class AgentState(BaseModel):
 
 ## 8. 기술 스택 및 디렉터리
 
-FE(React), BE(TypeScript), AI(Python), Sandbox Runner(Docker)를 **단일 모노레포(Monorepo)**로 구성하되, 사용자 서비스(`be/`)와 AI 코드 검증 실행 영역(`runner/`)의 프로세스·권한을 명확히 분리한다. Python과 TypeScript 간 핵심 인터페이스(`PolicyInput`, `PatchRequest`, `ValidationResult`)는 `contracts/`의 JSON Schema를 단일 진실 공급원으로 관리한다. 4주 MVP는 **로컬 Docker Compose 환경**에서 완전 재현을 우선하며, AWS EC2·Nginx·HTTPS 배포는 로컬 구현과 실험 완료 후 후순위로 진행한다.
+FE(React), BE(TypeScript), AI(Python), Sandbox Runner(Docker)를 **단일 모노레포(Monorepo)**로 구성하되, 사용자 서비스(`be/`)와 AI 코드 검증 실행 영역(`runner/`)의 프로세스·권한을 명확히 분리한다. Python과 TypeScript 간 핵심 인터페이스(`PolicyInput`, `PatchRequest`, `ValidationResult`)는 `contracts/`의 JSON Schema를 단일 진실 공급원으로 관리한다. 로컬 Docker Compose에서 재현할 수 있게 구성하고, 데모 서버에서는 관리자 웹과 GitHub 머지·배포·복구 흐름을 시연한다.
 
 | 영역                       | 기술                                                                    | 비고                                                   |
 | :------------------------- | :---------------------------------------------------------------------- | :----------------------------------------------------- |
-| Frontend                   | React + TypeScript                                                      | 최소 사용자 판단 UI (관리자 승인은 CLI로 대체)         |
-| Business Backend (`be/`)   | Node.js + TypeScript + Express, Zod                                     | 사용자 판단 API 및 `PolicyRelease` 활성 버전 관리      |
+| Frontend                   | React + TypeScript                                                      | 사용자 판단 UI 및 관리자 유지보수·승인 UI              |
+| Business Backend (`be/`)   | Node.js + TypeScript + Express, Zod                                     | 사용자 판단 API, 유지보수 상태 및 `PolicyRelease` 관리 |
 | AI Service (`ai/`)         | Python + FastAPI + Pydantic, LLM SDK / Tool Calling                     | 하네스 오케스트레이션, `AgentState`, `RegulationDelta` |
 | Sandbox Runner (`runner/`) | 일회성 Docker Container (`--network=none`, 비특권), `Vitest`            | 임시 스냅샷 복사 + 경로 화이트리스트 + 정적/회귀 검증  |
 | 계약 관리 (`contracts/`)   | JSON Schema (TS Zod · Python Pydantic 공유)                             | `PolicyInput`, `PatchRequest`, `ValidationResult`      |
 | 수집                       | Python HTTP/HTML 파서 (`httpx`, `BeautifulSoup` / 필요 시 `Playwright`) | 공식 문서 스냅샷 및 해시 비교                          |
 | 데이터베이스 & 버전 관리   | **MySQL** + **Git 추적 정책 JSON 원본(`data/policies/`)**               | `PolicyRelease` 단위로 코드·데이터 버전 동기화         |
-| 배포 & 인프라              | Docker Compose (로컬 우선)                                              | AWS EC2·Nginx·HTTPS는 후순위, MCP·Vector DB 보류       |
+| 배포 & 인프라              | Docker Compose, GitHub CLI, 셸 스크립트                                 | 데모 서버에서 별도 작업이 머지·배포·자동 복구 실행     |
 
 ```text
 yakgwa/
@@ -367,10 +373,10 @@ yakgwa/
 ├── be/                         # Node.js + TS + Express 비즈니스 백엔드
 │   ├── src/
 │   │   ├── api/                # REST API + Zod DTO (표준 PolicyInput)
-│   │   ├── services/           # 판단 오케스트레이션
+│   │   ├── services/           # 의약품 판단·정책 버전 반영 유스케이스
 │   │   ├── repositories/       # MySQL 접근 계층
 │   │   ├── policies/           # AI 코드 패치 허용 범위 (순수 결정론적 함수)
-│   │   └── release/            # PolicyRelease 상태 머신 & CLI 승인 반영
+│   │   └── review/             # 관리자 웹의 유지보수·승인 API
 │   └── tests/
 │       └── policies/           # AI가 추가할 수 있는 정책 테스트
 ├── ai/                         # Python + FastAPI (Agentic 유지보수 하네스)
@@ -401,7 +407,8 @@ yakgwa/
 │   └── snapshots/              # 공식 기관 원문 스냅샷 및 해시 이력
 ├── reports/                    # 변경 보고서 · Shadow Impact Diff · Trace 로그
 └── infra/
-    └── docker-compose.yml      # 로컬 재현용 Docker Compose (EC2/Nginx는 후순위)
+    ├── docker-compose.yml      # 로컬 재현용 Docker Compose
+    └── deploy/                 # 데모 서버의 머지·배포·복구 스크립트
 ```
 
 ## 9. 데이터 및 공식 출처
@@ -494,14 +501,14 @@ $$
 
 ## 11. 4주 개발 일정
 
-구현 우선순위는 **알고리즘 코드 수정 · 격리 테스트 피드백 재시도 · Baseline A/B/C/Proposed 비교 실험**에 집중한다. 관리자 웹 UI, EC2/Nginx/HTTPS 배포, 다국가 확장은 4주차 실험 완료 후 여유 시 진행한다.
+구현 우선순위는 **알고리즘 코드 수정 · 격리 테스트 피드백 재시도 · 관리자 웹 승인 및 배포·복구 · Baseline A/B/C/Proposed 비교 실험**에 집중한다.
 
-| 주차  | 목표                        | 완료 기준 (핵심 산출물)                                                                                                                                            |
-| :---- | :-------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1주차 | 비즈니스 시스템 & 기준 구축 | 일본 대상 의약품 판단 엔진(`be/src/policies/`), 샘플 정책·성분 별칭 데이터, `contracts/` JSON Schema, 독립 정답 테스트(`evaluation/ground_truth/`), 최소 판단 API  |
-| 2주차 | Agentic AI 핵심 구현        | 공식 규정 스냅샷·Hash Diff, Tool Calling, `AgentState` & `RegulationDelta` IR, 데이터(JSON) 변경 및 정책 코드(TS) 패치 생성                                        |
-| 3주차 | 격리 검증 & CLI HITL        | 일회성 Docker Sandbox Runner(`runner/`), 다층 검증 및 재시도(최대 2~3회)·보류(`ESCALATE`), 변경 보고서 + Shadow Impact Diff, CLI 승인 및 로컬 `PolicyRelease` 전환 |
-| 4주차 | 비교 실험 & 발표            | Baseline A/B/C/Proposed 비교 실험(S1~S7 × 3회), 시간·비용·오판율·불필요 수정률 측정, 최소 사용자 UI, 재현 가능한 데모 및 보고서                                    |
+| 주차  | 목표                        | 완료 기준 (핵심 산출물)                                                                                                                                           |
+| :---- | :-------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1주차 | 비즈니스 시스템 & 기준 구축 | 일본 대상 의약품 판단 엔진(`be/src/policies/`), 샘플 정책·성분 별칭 데이터, `contracts/` JSON Schema, 독립 정답 테스트(`evaluation/ground_truth/`), 최소 판단 API |
+| 2주차 | Agentic AI 핵심 구현        | 공식 규정 스냅샷·Hash Diff, Tool Calling, `AgentState` & `RegulationDelta` IR, 데이터(JSON) 변경 및 정책 코드(TS) 패치 생성                                       |
+| 3주차 | 격리 검증 & 관리자 웹       | 일회성 Docker Sandbox Runner(`runner/`), 다층 검증 및 재시도·보류(`ESCALATE`), 변경 보고서 + Shadow Impact Diff, 웹 실행·상태 조회·승인                           |
+| 4주차 | 서버 데모 & 비교 실험       | 사용자 판단 UI, GitHub PR·CI·머지와 서버 배포·자동 복구 시연, Baseline A/B/C/Proposed 비교 실험(S1~S7 × 3회), 지표 측정과 보고서                                  |
 
 ### 실행 체크리스트
 
@@ -510,7 +517,8 @@ $$
 - [ ] 공식 문서 수집·스냅샷·Hash Diff 구현
 - [ ] `AgentState`·`RegulationDelta` IR·자율 도구 선택 루프 구현
 - [ ] 일회성 Docker Sandbox Runner(`runner/`) 및 정적·회귀 검증 구현
-- [ ] 변경 보고서(Shadow Impact Diff 포함)·CLI HITL 승인·로컬 `PolicyRelease` 반영 구현
+- [ ] BE–AI 내부 HTTP 비동기 연동, 관리자 웹 수동 실행·상태 조회·승인, 변경 보고서(Shadow Impact Diff 포함) 구현
+- [ ] `main`의 필수 CI 설정, 웹 승인 후 GitHub PR·머지 자동화, 데모 서버 정책 버전 전환과 실패 시 자동 복구 구현
 - [ ] Baseline A/B/C/Proposed 비교 실험 및 지표 측정
 - [ ] 최소 사용자 UI 및 재현 가능한 데모·발표 보고서 준비
 
@@ -524,11 +532,11 @@ $$
 - 사람이 승인한 변경만 적용하며 버전 이력과 롤백 경로를 유지한다.
 - 결과는 참고용 안내이며 공식 기관 확인 없이 반출·반입 가능성을 보장하지 않는다.
 
-MVP 완료 기준은 한 국가를 대상으로 데이터 수정 사례와 코드 수정 사례를 각각 끝까지 시연하고, 실패 또는 불확실한 사례에서 승인 없이 운영 상태가 변경되지 않음을 확인하며, 비교 실험 결과를 보고하는 것이다.
+MVP 완료 기준은 한 국가의 데이터 수정과 코드 수정 사례를 관리자 웹에서 각각 끝까지 시연하는 것이다. 불확실하거나 반려한 변경은 적용되지 않는지 확인하고, 머지 후 적용에 실패하는 사례에서는 직전 정상 코드와 정책 데이터가 함께 복구되는지 확인한다. 비교 실험 결과를 보고한다.
 
 ## 13. 발표 방향 및 기대 산출물
 
-발표 순서: 비즈니스 문제 → 일반 자동화의 한계 → Agentic AI의 역할 → 변경 감지부터 승인까지의 데모 → 비교 실험 → 한계 및 개선 방향.
+발표는 비즈니스 문제, 일반 자동화의 한계, Agentic AI의 역할, 웹 실행부터 배포·복구까지의 데모, 비교 실험, 한계 및 개선 방향 순서로 진행한다.
 
 산출물은 사용자 판단 서비스, 유지보수 에이전트, 변경안 검토 기능, 실험용 규정 자료 및 평가 테스트, 비교 실험 보고서로 구성한다.
 
