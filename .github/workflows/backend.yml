@@ -1,0 +1,48 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: yakgwa_ci_root
+          MYSQL_DATABASE: yakgwa
+          MYSQL_USER: yakgwa
+          MYSQL_PASSWORD: yakgwa_ci
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @yakgwa/be db:validate
+      - run: pnpm --filter @yakgwa/be db:generate
+      - run: pnpm --filter @yakgwa/be typecheck
+      - run: pnpm --filter @yakgwa/be lint
+      - run: pnpm --filter @yakgwa/be test
+        env:
+          TEST_DATABASE_URL: mysql://yakgwa:yakgwa_ci@127.0.0.1:${{ job.services.mysql.ports[3306] }}/yakgwa
+      - run: pnpm --filter @yakgwa/be build

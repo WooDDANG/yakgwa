@@ -1,0 +1,22 @@
+import { z } from "zod";
+
+const environmentSchema = z.object({
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
+  BE_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  DATABASE_URL: z.url({ protocol: /^mysql$/ }),
+  AI_SERVICE_URL: z.url({ protocol: /^https?$/ }),
+  AI_INTERNAL_TOKEN: z.string().regex(/^[!-~](?:[ -~]*[!-~])?$/),
+});
+
+export type ServerConfig = z.infer<typeof environmentSchema>;
+
+export function readConfig(environment: NodeJS.ProcessEnv): ServerConfig {
+  const result = environmentSchema.safeParse(environment);
+  if (!result.success) {
+    const names = result.error.issues.map((issue) => issue.path.join("."));
+    throw new Error(`BE 환경변수를 확인하세요 (${names.join(", ")})`);
+  }
+  return result.data;
+}
