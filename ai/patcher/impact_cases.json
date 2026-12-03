@@ -1,0 +1,166 @@
+[
+  {
+    "id": "amphetamine",
+    "label_ko": "암페타민(별칭), 30일분",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "amphetamine",
+      "travelDate": "2026-12-20",
+      "supplyDays": 30
+    }
+  },
+  {
+    "id": "pseudoephedrine-8",
+    "label_ko": "슈도에페드린 8% 감기약, 14일분",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "pseudoephedrine",
+      "travelDate": "2026-12-20",
+      "concentrationPercent": 8,
+      "supplyDays": 14
+    }
+  },
+  {
+    "id": "pseudoephedrine-12",
+    "label_ko": "슈도에페드린 12% 제품, 14일분",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "pseudoephedrine",
+      "travelDate": "2026-12-20",
+      "concentrationPercent": 12,
+      "supplyDays": 14
+    }
+  },
+  {
+    "id": "codeine-0.5",
+    "label_ko": "코데인 0.5% 기침약, 10일분",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "codeine",
+      "travelDate": "2026-12-20",
+      "concentrationPercent": 0.5,
+      "supplyDays": 10
+    }
+  },
+  {
+    "id": "morphine-patch",
+    "label_ko": "모르핀 패치, 30일분",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "morphine",
+      "travelDate": "2026-12-20",
+      "productForm": "patch",
+      "supplyDays": 30
+    }
+  },
+  {
+    "id": "zolpidem-200mg",
+    "label_ko": "졸피뎀 총 200mg, 20일분",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "zolpidem",
+      "travelDate": "2026-12-20",
+      "totalAmount": { "value": 200, "unit": "mg" },
+      "supplyDays": 20
+    }
+  },
+  {
+    "id": "zolpidem-450mg",
+    "label_ko": "졸피뎀 총 450mg, 30일분",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "zolpidem",
+      "travelDate": "2026-12-20",
+      "totalAmount": { "value": 450, "unit": "mg" },
+      "supplyDays": 30
+    }
+  },
+  {
+    "id": "diazepam-900mg",
+    "label_ko": "디아제팜 총 900mg, 30일분",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "diazepam",
+      "travelDate": "2026-12-20",
+      "totalAmount": { "value": 900, "unit": "mg" },
+      "supplyDays": 30
+    }
+  },
+  {
+    "id": "methylphenidate-3g",
+    "label_ko": "메틸페니데이트 총 3g, 30일분",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "methylphenidate",
+      "travelDate": "2026-12-20",
+      "totalAmount": { "value": 3, "unit": "g" },
+      "supplyDays": 30
+    }
+  },
+  {
+    "id": "etizolam-60mg-cert",
+    "label_ko": "에티졸람 총 60mg, 20일분, 진단서 2026-08-01 발행",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "etizolam",
+      "travelDate": "2026-12-20",
+      "totalAmount": { "value": 60, "unit": "mg" },
+      "supplyDays": 20,
+      "documents": [{ "kind": "medical_certificate", "issuedAt": "2026-08-01" }]
+    }
+  },
+  {
+    "id": "ibuprofen-20days",
+    "label_ko": "이부프로펜, 20일분",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "ibuprofen",
+      "travelDate": "2026-12-20",
+      "supplyDays": 20
+    }
+  },
+  {
+    "id": "ibuprofen-45days",
+    "label_ko": "이부프로펜, 45일분",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "ibuprofen",
+      "travelDate": "2026-12-20",
+      "supplyDays": 45
+    }
+  },
+  {
+    "id": "cannabis-oil",
+    "label_ko": "대마 성분 오일",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "cannabis",
+      "travelDate": "2026-12-20",
+      "supplyDays": 10
+    }
+  },
+  {
+    "id": "bromazolam",
+    "label_ko": "브로마졸람(목록에 새로 오른 성분), 20일분",
+    "input": {
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredientInn": "bromazolam",
+      "travelDate": "2026-12-20",
+      "supplyDays": 20
+    }
+  }
+]

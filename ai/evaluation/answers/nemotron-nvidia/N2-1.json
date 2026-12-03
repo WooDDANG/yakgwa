@@ -1,0 +1,31 @@
+{
+ "requests": 1,
+ "case": "N2",
+ "chunk": 1,
+ "piece": "",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "served_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+ "prompt_tokens": 710,
+ "completion_tokens": 554,
+ "reasoning_tokens": 437,
+ "from_cache": false,
+ "seconds": 3.8,
+ "recorded_at": "2026-12-02T18:09:06Z",
+ "data": {
+  "items": [
+   {
+    "change": 1,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "on carrying medicine containing controlled substances for travelers entering or leaving Japan.",
+    "summary_ko": "목차 문구에서 'Information on'이 생략되었을 뿐, 여행자가 반입할 수 있는 의약품 규칙은 변경되지 않았습니다."
+   }
+  ]
+ }
+}

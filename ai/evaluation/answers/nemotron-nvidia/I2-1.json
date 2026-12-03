@@ -1,0 +1,31 @@
+{
+ "requests": 1,
+ "case": "I2",
+ "chunk": 1,
+ "piece": "",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "served_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+ "prompt_tokens": 1160,
+ "completion_tokens": 4282,
+ "reasoning_tokens": 4146,
+ "from_cache": false,
+ "seconds": 34.6,
+ "recorded_at": "2026-12-02T18:09:02Z",
+ "data": {
+  "items": [
+   {
+    "change": 1,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Due to ongoing technical issues with Microsoft Outlook, the sending and receiving of emails related to the application process are currently affected.",
+    "summary_ko": "이메일 시스템 장애 등 신청 접수·처리 절차에 관한 임시 안내일 뿐, 여행자가 반입할 수 있는 의약품 규칙 자체는 변경되지 않았습니다."
+   }
+  ]
+ }
+}

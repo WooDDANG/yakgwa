@@ -1,0 +1,29 @@
+{
+ "case": "I2",
+ "chunk": 1,
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+ "prompt_tokens": 1425,
+ "completion_tokens": 3108,
+ "reasoning_tokens": 2966,
+ "from_cache": false,
+ "seconds": 45.7,
+ "recorded_at": "2026-12-02T09:00:23Z",
+ "data": {
+  "items": [
+   {
+    "applies_to": "",
+    "change": 1,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "NOT_A_RULE",
+    "new_value": "",
+    "old_value": "",
+    "quote": "Due to ongoing technical issues with Microsoft Outlook, the sending and receiving of emails related to the application process are currently affected.",
+    "summary_ko": "이메일 시스템 문제로 신청 처리가 지연된다는 안내이며, 여행자가 반입할 수 있는 의약품 규칙의 변경은 없습니다.",
+    "unit": ""
+   }
+  ]
+ }
+}

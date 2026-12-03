@@ -1,0 +1,31 @@
+{
+ "requests": 1,
+ "case": "N3",
+ "chunk": 1,
+ "piece": "",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "served_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+ "prompt_tokens": 753,
+ "completion_tokens": 2977,
+ "reasoning_tokens": 2846,
+ "from_cache": false,
+ "seconds": 28.1,
+ "recorded_at": "2026-12-02T18:09:34Z",
+ "data": {
+  "items": [
+   {
+    "change": 1,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "If there are not 14days until your arrival date, please contact us.",
+    "summary_ko": "14일 전 신청 규칙은 변함없고, 급할 경우 연락하라는 안내 문구만 도착일 기준 14일 이내일 때 연락하라는 식으로 표현만 바뀌었습니다."
+   }
+  ]
+ }
+}

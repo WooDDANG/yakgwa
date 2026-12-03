@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:contract:regulation-delta",
+  "title": "RegulationDelta",
+  "description": "규정 변경 하나. 변경 점검기가 공식 출처에서 찾거나 시험 시나리오가 적은 것이다. 하네스는 변경마다 처리 경로를 정한다(#14).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "op"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "작업 안에서의 변경 ID(예: D1)"
+    },
+    "op": {
+      "enum": [
+        "ADD",
+        "UPDATE",
+        "REMOVE",
+        "NONE",
+        "UNCLASSIFIED",
+        "SOURCE_ERROR"
+      ],
+      "description": "ADD 새 규칙, UPDATE 기존 규칙의 값 변경, REMOVE 삭제, NONE 의미 없는 변경, UNCLASSIFIED 점검기가 분류하지 못함, SOURCE_ERROR 공식 출처를 받지 못했거나 모양이 바뀌어 확인하지 못함(사람이 확인한다)"
+    },
+    "country": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "default": "JP"
+    },
+    "direction": {
+      "enum": ["IMPORT", "EXPORT"],
+      "default": "IMPORT"
+    },
+    "ingredient_inn": {
+      "type": "string",
+      "description": "WHO INN 성분. \"*\"는 모든 성분, \"\"는 정해지지 않음"
+    },
+    "condition_type": {
+      "type": "string",
+      "description": "판단 조건 유형(예: SUPPLY_DAYS_MAX). 엔진에 없는 유형이면 정책 코드 수정 경로로 간다"
+    },
+    "value": {
+      "type": ["number", "string", "null"]
+    },
+    "unit": {
+      "type": ["string", "null"]
+    },
+    "product_form": {
+      "type": ["string", "null"]
+    },
+    "verdict": {
+      "description": "새 규칙에 걸릴 때의 판정(verdict_if_triggered)",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DecisionStatus"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "effective_from": {
+      "type": ["string", "null"],
+      "format": "date",
+      "description": "시행일(YYYY-MM-DD)"
+    },
+    "rule_id": {
+      "type": ["string", "null"],
+      "description": "UPDATE·REMOVE가 바꿀 기존 규칙, ADD에서는 제안된 규칙 ID"
+    },
+    "field": {
+      "enum": ["value", "unit", "verdict_if_triggered", null],
+      "description": "UPDATE가 바꾸는 필드"
+    },
+    "new": {
+      "type": ["number", "string", "null"],
+      "description": "UPDATE의 새 값"
+    },
+    "effect": {
+      "enum": ["stricter", "looser", null],
+      "description": "UPDATE가 판정을 엄격하게 하는지 완화하는지"
+    },
+    "applies_to": {
+      "type": "string",
+      "description": "대상이 성분 하나가 아닐 때 원문이 적은 대상"
+    },
+    "source_id": {
+      "type": "string"
+    },
+    "source_url": {
+      "type": "string"
+    },
+    "quote": {
+      "type": "string",
+      "description": "공식 출처의 근거 문장"
+    },
+    "summary_ko": {
+      "type": "string"
+    },
+    "checks_ok": {
+      "type": "boolean",
+      "description": "점검기의 인용·값 검사를 통과했는가"
+    },
+    "origin": {
+      "type": "string",
+      "description": "변경 점검 보고서의 항목 또는 시나리오"
+    }
+  },
+  "$defs": {
+    "DecisionStatus": {
+      "description": "GLOSSARY.md의 판정 상태 코드",
+      "enum": [
+        "NO_RESTRICTION_FOUND",
+        "APPROVAL_REQUIRED",
+        "PROHIBITED",
+        "UNKNOWN"
+      ]
+    }
+  }
+}

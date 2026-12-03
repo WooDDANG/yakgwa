@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:contract:patch-request",
+  "title": "PatchRequest",
+  "description": "하네스 작업 시작 요청. 테스트용 FE 또는 BE(#8)가 보낸다. 하네스는 요청을 검사한 뒤 바로 202와 작업 ID를 돌려준다(#14).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["input"],
+  "properties": {
+    "job_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "BE가 만든 작업 ID(#8). 없으면 하네스가 만든다"
+    },
+    "input": {
+      "description": "실행할 변경의 출처. kind에 따라 필드가 다르다",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "scenario_id"],
+          "properties": {
+            "kind": {
+              "const": "scenario"
+            },
+            "scenario_id": {
+              "type": "string",
+              "pattern": "^S[0-9]+[a-z]?$",
+              "description": "시험 시나리오(S1, S2, S3, S3b, S4, S6, S7)"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": {
+              "const": "official_sources"
+            },
+            "source_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "확인할 공식 출처(없으면 전부). 변경 점검기가 변경 점검 보고서를 만든 뒤 이어서 수정안을 만든다"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "report"],
+          "properties": {
+            "kind": {
+              "const": "change_report"
+            },
+            "report": {
+              "type": "object",
+              "description": "변경 점검기가 만든 변경 점검 보고서. 출처를 하나도 확인하지 않은 보고서는 받지 않는다",
+              "required": [
+                "report_id",
+                "checked_at",
+                "sources_checked",
+                "summary",
+                "changes",
+                "needs_review",
+                "llm_dismissed",
+                "source_alerts"
+              ],
+              "properties": {
+                "report_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "checked_at": {
+                  "type": "string"
+                },
+                "sources_checked": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "summary": {
+                  "type": "object"
+                },
+                "changes": {
+                  "type": "array"
+                },
+                "needs_review": {
+                  "type": "array"
+                },
+                "llm_dismissed": {
+                  "type": "array"
+                },
+                "source_alerts": {
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "deltas"],
+          "properties": {
+            "kind": {
+              "const": "deltas"
+            },
+            "deltas": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "urn:yakgwa:contract:regulation-delta"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_attempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3,
+          "default": 3,
+          "description": "정책 코드 수정 최대 시도 횟수"
+        },
+        "use_llm": {
+          "type": "boolean",
+          "default": true,
+          "description": "false면 정책 데이터만 고치고 정책 코드가 필요한 변경은 보류한다"
+        }
+      }
+    },
+    "base_release": {
+      "type": ["string", "null"],
+      "description": "기준 PolicyRelease ID(BE가 알 때)"
+    },
+    "callback_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "진행 상황과 결과를 보낼 BE 주소(#8). 없으면 조회로만 확인한다"
+    }
+  }
+}

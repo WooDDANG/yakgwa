@@ -1,0 +1,42 @@
+{
+ "case": "I1",
+ "chunk": 1,
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+ "prompt_tokens": 1316,
+ "completion_tokens": 8065,
+ "reasoning_tokens": 7832,
+ "from_cache": false,
+ "seconds": 47.7,
+ "recorded_at": "2026-12-02T08:59:37Z",
+ "data": {
+  "items": [
+   {
+    "applies_to": "",
+    "change": 1,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "NOT_A_RULE",
+    "new_value": "",
+    "old_value": "",
+    "quote": "The Online Application System (Trial Operation in November) is now available.",
+    "summary_ko": "온라인 신청 시스템 안내가 추가되었으나 약물 반입 규칙에는 변화가 없습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 2,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "NOT_A_RULE",
+    "new_value": "",
+    "old_value": "",
+    "quote": "December 29th, 2026 to January 3rd, 2027",
+    "summary_ko": "신청 마감일 일정이 변경되었으나 약물 반입 규칙에는 변화가 없습니다.",
+    "unit": ""
+   }
+  ]
+ }
+}

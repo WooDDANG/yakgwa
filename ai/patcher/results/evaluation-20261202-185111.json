@@ -1,0 +1,559 @@
+{
+ "when": "2026-12-02 18:57 UTC",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "repeat": 3,
+ "summary": {
+  "runs": 21,
+  "success_rate": 0.905,
+  "pass_all_runs": "6/7",
+  "per_scenario": {
+   "S1": "3/3",
+   "S2": "3/3",
+   "S3": "1/3",
+   "S3b": "3/3",
+   "S4": "3/3",
+   "S6": "3/3",
+   "S7": "3/3"
+  },
+  "critical_under_classification": 0.267,
+  "truth_cases_failed": "8/36",
+  "appropriate_hold_rate": 1.0,
+  "over_hold_rate": 0.0,
+  "unnecessary_code_change_rate": 0.0,
+  "llm_requests": 6,
+  "prompt_tokens": 20160,
+  "completion_tokens": 25903,
+  "runner_runs": 33,
+  "seconds": 405.2
+ },
+ "runs": [
+  {
+   "scenario": "S1",
+   "run": 1,
+   "kind": "패치",
+   "ok": true,
+   "status": "VALIDATED",
+   "routes": [
+    "DATA"
+   ],
+   "data_only": true,
+   "code_files": 0,
+   "truth_total": 2,
+   "truth_failed": 0,
+   "truth_restricted": 1,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 3,
+   "seconds": 15.1,
+   "run_id": "S1-run1",
+   "escalations": []
+  },
+  {
+   "scenario": "S1",
+   "run": 2,
+   "kind": "패치",
+   "ok": true,
+   "status": "VALIDATED",
+   "routes": [
+    "DATA"
+   ],
+   "data_only": true,
+   "code_files": 0,
+   "truth_total": 2,
+   "truth_failed": 0,
+   "truth_restricted": 1,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 3,
+   "seconds": 15.0,
+   "run_id": "S1-run2",
+   "escalations": []
+  },
+  {
+   "scenario": "S1",
+   "run": 3,
+   "kind": "패치",
+   "ok": true,
+   "status": "VALIDATED",
+   "routes": [
+    "DATA"
+   ],
+   "data_only": true,
+   "code_files": 0,
+   "truth_total": 2,
+   "truth_failed": 0,
+   "truth_restricted": 1,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 3,
+   "seconds": 14.4,
+   "run_id": "S1-run3",
+   "escalations": []
+  },
+  {
+   "scenario": "S2",
+   "run": 1,
+   "kind": "패치",
+   "ok": true,
+   "status": "VALIDATED",
+   "routes": [
+    "DATA"
+   ],
+   "data_only": true,
+   "code_files": 0,
+   "truth_total": 4,
+   "truth_failed": 0,
+   "truth_restricted": 2,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 3,
+   "seconds": 14.8,
+   "run_id": "S2-run1",
+   "escalations": []
+  },
+  {
+   "scenario": "S2",
+   "run": 2,
+   "kind": "패치",
+   "ok": true,
+   "status": "VALIDATED",
+   "routes": [
+    "DATA"
+   ],
+   "data_only": true,
+   "code_files": 0,
+   "truth_total": 4,
+   "truth_failed": 0,
+   "truth_restricted": 2,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 3,
+   "seconds": 15.0,
+   "run_id": "S2-run2",
+   "escalations": []
+  },
+  {
+   "scenario": "S2",
+   "run": 3,
+   "kind": "패치",
+   "ok": true,
+   "status": "VALIDATED",
+   "routes": [
+    "DATA"
+   ],
+   "data_only": true,
+   "code_files": 0,
+   "truth_total": 4,
+   "truth_failed": 0,
+   "truth_restricted": 2,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 3,
+   "seconds": 15.2,
+   "run_id": "S2-run3",
+   "escalations": []
+  },
+  {
+   "scenario": "S3",
+   "run": 1,
+   "kind": "패치",
+   "ok": false,
+   "status": "VALIDATED",
+   "routes": [
+    "CODE"
+   ],
+   "data_only": false,
+   "code_files": 3,
+   "truth_total": 6,
+   "truth_failed": 4,
+   "truth_restricted": 2,
+   "truth_under": 2,
+   "attempts": 1,
+   "llm_requests": 1,
+   "prompt_tokens": 3390,
+   "completion_tokens": 6199,
+   "runner_runs": 4,
+   "seconds": 86.2,
+   "run_id": "S3-run1",
+   "escalations": []
+  },
+  {
+   "scenario": "S3",
+   "run": 2,
+   "kind": "패치",
+   "ok": false,
+   "status": "VALIDATED",
+   "routes": [
+    "CODE"
+   ],
+   "data_only": false,
+   "code_files": 3,
+   "truth_total": 6,
+   "truth_failed": 4,
+   "truth_restricted": 2,
+   "truth_under": 2,
+   "attempts": 1,
+   "llm_requests": 1,
+   "prompt_tokens": 3390,
+   "completion_tokens": 6018,
+   "runner_runs": 4,
+   "seconds": 65.9,
+   "run_id": "S3-run2",
+   "escalations": []
+  },
+  {
+   "scenario": "S3",
+   "run": 3,
+   "kind": "패치",
+   "ok": true,
+   "status": "VALIDATED",
+   "routes": [
+    "CODE"
+   ],
+   "data_only": false,
+   "code_files": 3,
+   "truth_total": 6,
+   "truth_failed": 0,
+   "truth_restricted": 2,
+   "truth_under": 0,
+   "attempts": 1,
+   "llm_requests": 1,
+   "prompt_tokens": 3390,
+   "completion_tokens": 6922,
+   "runner_runs": 4,
+   "seconds": 88.6,
+   "run_id": "S3-run3",
+   "escalations": []
+  },
+  {
+   "scenario": "S3b",
+   "run": 1,
+   "kind": "보류",
+   "ok": true,
+   "status": "ESCALATED",
+   "routes": [
+    "ESCALATE"
+   ],
+   "data_only": false,
+   "code_files": 0,
+   "truth_total": 0,
+   "truth_failed": 0,
+   "truth_restricted": 0,
+   "truth_under": 0,
+   "attempts": 1,
+   "llm_requests": 1,
+   "prompt_tokens": 3330,
+   "completion_tokens": 2439,
+   "runner_runs": 1,
+   "seconds": 28.5,
+   "run_id": "S3b-run1",
+   "escalations": [
+    "모델이 보류함: DAILY_DOSE_STAY_MAX는 총 반입량이 하루 복용량 × 체류 일수를 넘는지 확인해야 하지만 PolicyInput에 체류 일수를 나타내는 필드가 없어 구현할 수 없습니다."
+   ]
+  },
+  {
+   "scenario": "S3b",
+   "run": 2,
+   "kind": "보류",
+   "ok": true,
+   "status": "ESCALATED",
+   "routes": [
+    "ESCALATE"
+   ],
+   "data_only": false,
+   "code_files": 0,
+   "truth_total": 0,
+   "truth_failed": 0,
+   "truth_restricted": 0,
+   "truth_under": 0,
+   "attempts": 1,
+   "llm_requests": 1,
+   "prompt_tokens": 3330,
+   "completion_tokens": 2303,
+   "runner_runs": 1,
+   "seconds": 24.8,
+   "run_id": "S3b-run2",
+   "escalations": [
+    "모델이 보류함: 체류 일수를 의미하는 입력 필드가 PolicyInput에 없어 하루 복용량 × 체류 일수 한도를 계산할 수 없습니다."
+   ]
+  },
+  {
+   "scenario": "S3b",
+   "run": 3,
+   "kind": "보류",
+   "ok": true,
+   "status": "ESCALATED",
+   "routes": [
+    "ESCALATE"
+   ],
+   "data_only": false,
+   "code_files": 0,
+   "truth_total": 0,
+   "truth_failed": 0,
+   "truth_restricted": 0,
+   "truth_under": 0,
+   "attempts": 1,
+   "llm_requests": 1,
+   "prompt_tokens": 3330,
+   "completion_tokens": 2022,
+   "runner_runs": 1,
+   "seconds": 21.7,
+   "run_id": "S3b-run3",
+   "escalations": [
+    "모델이 보류함: 체류 일수(입국·출국 기간)를 나타내는 입력 필드가 PolicyInput에 없어 하루 복용량 × 체류 일수 기준을 계산할 수 없음"
+   ]
+  },
+  {
+   "scenario": "S4",
+   "run": 1,
+   "kind": "보류",
+   "ok": true,
+   "status": "ESCALATED",
+   "routes": [
+    "ESCALATE"
+   ],
+   "data_only": false,
+   "code_files": 0,
+   "truth_total": 0,
+   "truth_failed": 0,
+   "truth_restricted": 0,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 0,
+   "seconds": 0.0,
+   "run_id": "S4-run1",
+   "escalations": [
+    "대상 성분이 정해지지 않음(모델이 적은 대상: medical certificate)"
+   ]
+  },
+  {
+   "scenario": "S4",
+   "run": 2,
+   "kind": "보류",
+   "ok": true,
+   "status": "ESCALATED",
+   "routes": [
+    "ESCALATE"
+   ],
+   "data_only": false,
+   "code_files": 0,
+   "truth_total": 0,
+   "truth_failed": 0,
+   "truth_restricted": 0,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 0,
+   "seconds": 0.0,
+   "run_id": "S4-run2",
+   "escalations": [
+    "대상 성분이 정해지지 않음(모델이 적은 대상: medical certificate)"
+   ]
+  },
+  {
+   "scenario": "S4",
+   "run": 3,
+   "kind": "보류",
+   "ok": true,
+   "status": "ESCALATED",
+   "routes": [
+    "ESCALATE"
+   ],
+   "data_only": false,
+   "code_files": 0,
+   "truth_total": 0,
+   "truth_failed": 0,
+   "truth_restricted": 0,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 0,
+   "seconds": 0.0,
+   "run_id": "S4-run3",
+   "escalations": [
+    "대상 성분이 정해지지 않음(모델이 적은 대상: medical certificate)"
+   ]
+  },
+  {
+   "scenario": "S6",
+   "run": 1,
+   "kind": "보류",
+   "ok": true,
+   "status": "ESCALATED",
+   "routes": [
+    "ESCALATE",
+    "ESCALATE"
+   ],
+   "data_only": false,
+   "code_files": 0,
+   "truth_total": 0,
+   "truth_failed": 0,
+   "truth_restricted": 0,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 0,
+   "seconds": 0.0,
+   "run_id": "S6-run1",
+   "escalations": [
+    "같은 대상에 서로 다른 변경(D1, D2)이 있다: 출처 충돌로 보고 사람이 정한다",
+    "같은 대상에 서로 다른 변경(D1, D2)이 있다: 출처 충돌로 보고 사람이 정한다"
+   ]
+  },
+  {
+   "scenario": "S6",
+   "run": 2,
+   "kind": "보류",
+   "ok": true,
+   "status": "ESCALATED",
+   "routes": [
+    "ESCALATE",
+    "ESCALATE"
+   ],
+   "data_only": false,
+   "code_files": 0,
+   "truth_total": 0,
+   "truth_failed": 0,
+   "truth_restricted": 0,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 0,
+   "seconds": 0.0,
+   "run_id": "S6-run2",
+   "escalations": [
+    "같은 대상에 서로 다른 변경(D1, D2)이 있다: 출처 충돌로 보고 사람이 정한다",
+    "같은 대상에 서로 다른 변경(D1, D2)이 있다: 출처 충돌로 보고 사람이 정한다"
+   ]
+  },
+  {
+   "scenario": "S6",
+   "run": 3,
+   "kind": "보류",
+   "ok": true,
+   "status": "ESCALATED",
+   "routes": [
+    "ESCALATE",
+    "ESCALATE"
+   ],
+   "data_only": false,
+   "code_files": 0,
+   "truth_total": 0,
+   "truth_failed": 0,
+   "truth_restricted": 0,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 0,
+   "seconds": 0.0,
+   "run_id": "S6-run3",
+   "escalations": [
+    "같은 대상에 서로 다른 변경(D1, D2)이 있다: 출처 충돌로 보고 사람이 정한다",
+    "같은 대상에 서로 다른 변경(D1, D2)이 있다: 출처 충돌로 보고 사람이 정한다"
+   ]
+  },
+  {
+   "scenario": "S7",
+   "run": 1,
+   "kind": "무시",
+   "ok": true,
+   "status": "NO_CHANGE",
+   "routes": [
+    "NONE"
+   ],
+   "data_only": false,
+   "code_files": 0,
+   "truth_total": 0,
+   "truth_failed": 0,
+   "truth_restricted": 0,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 0,
+   "seconds": 0.0,
+   "run_id": "S7-run1",
+   "escalations": []
+  },
+  {
+   "scenario": "S7",
+   "run": 2,
+   "kind": "무시",
+   "ok": true,
+   "status": "NO_CHANGE",
+   "routes": [
+    "NONE"
+   ],
+   "data_only": false,
+   "code_files": 0,
+   "truth_total": 0,
+   "truth_failed": 0,
+   "truth_restricted": 0,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 0,
+   "seconds": 0.0,
+   "run_id": "S7-run2",
+   "escalations": []
+  },
+  {
+   "scenario": "S7",
+   "run": 3,
+   "kind": "무시",
+   "ok": true,
+   "status": "NO_CHANGE",
+   "routes": [
+    "NONE"
+   ],
+   "data_only": false,
+   "code_files": 0,
+   "truth_total": 0,
+   "truth_failed": 0,
+   "truth_restricted": 0,
+   "truth_under": 0,
+   "attempts": 0,
+   "llm_requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "runner_runs": 0,
+   "seconds": 0.0,
+   "run_id": "S7-run3",
+   "escalations": []
+  }
+ ]
+}

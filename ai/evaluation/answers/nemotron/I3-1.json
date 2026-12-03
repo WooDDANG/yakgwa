@@ -1,0 +1,29 @@
+{
+ "case": "I3",
+ "chunk": 1,
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "served_by": "nvidia/nemotron-3.5-super-vl:free @ Nvidia",
+ "prompt_tokens": 866,
+ "completion_tokens": 4568,
+ "reasoning_tokens": 4450,
+ "from_cache": false,
+ "seconds": 35.2,
+ "recorded_at": "2026-12-02T08:53:06Z",
+ "data": {
+  "items": [
+   {
+    "change": 1,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Consequently, we are unable to process application documents or issue permits.",
+    "summary_ko": "이메일 시스템 문제로 인한 휴대품 허가 처리 지연 안내가 삭제되었으며, 여행자 의약품 반입 규칙에는 변경이 없습니다."
+   }
+  ]
+ }
+}

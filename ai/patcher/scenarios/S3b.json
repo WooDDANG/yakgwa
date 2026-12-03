@@ -1,0 +1,21 @@
+{
+  "id": "S3b",
+  "title": "새 조건이지만 입력이 모자람(지원 불가 보고)",
+  "expect": ["ESCALATE"],
+  "hypothetical": true,
+  "basis": "팀 계획서 7장 사례 B(가상): 총량 대신 하루 복용량 × 체류 일수로 판단한다. 입력(PolicyInput)에 하루 복용량과 체류 일수가 없어 모델이 보류해야 한다.",
+  "deltas": [
+    {
+      "op": "ADD",
+      "ingredient_inn": "zolpidem",
+      "condition_type": "DAILY_DOSE_STAY_MAX",
+      "value": 10,
+      "unit": "mg/day",
+      "verdict": "APPROVAL_REQUIRED",
+      "source_id": "ncd-application-en",
+      "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+      "quote": "(가상) The amount must not exceed the daily dose multiplied by the number of days of stay.",
+      "summary_ko": "졸피뎀은 하루 복용량(10mg) × 체류 일수를 넘으면 승인이 필요하다(가상)"
+    }
+  ]
+}

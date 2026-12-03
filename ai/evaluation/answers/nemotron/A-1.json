@@ -1,0 +1,81 @@
+{
+ "case": "A",
+ "chunk": 1,
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "served_by": "nvidia/nemotron-3.5-super-vl:free @ Nvidia",
+ "prompt_tokens": 2385,
+ "completion_tokens": 17113,
+ "reasoning_tokens": 16435,
+ "from_cache": false,
+ "seconds": 167.6,
+ "recorded_at": "2026-12-02T08:44:27Z",
+ "data": {
+  "items": [
+   {
+    "change": 1,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "申請書(記載例含む)/Application form(sample attached)",
+    "summary_ko": "신청 서류 제출 안내가 인쇄 목록에서 다운로드 링크로 바뀌었으며, 실질 제출 요구사항은 동일합니다."
+   },
+   {
+    "change": 2,
+    "kind": "NEW_RULE",
+    "condition_type": "OTHER",
+    "ingredient": "",
+    "applies_to": "narcotics and stimulant raw materials",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "この許可を受けても、知人等に麻薬・覚醒剤原料を託したり、別途郵送したりすることはできません。",
+    "summary_ko": "허가받은 마약·각성제 원료도 본인이 직접 휴대해야 하며, 지인 위탁이나 별도 우편 발송이 금지되었습니다."
+   },
+   {
+    "change": 3,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "※「総量」とは、向精神薬の成分としての合計重量です。",
+    "summary_ko": "정신약품 '총량'(성분 기준 총중량) 정의와 약감증명서 참조 안내가 추가되었습니다."
+   },
+   {
+    "change": 4,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "その他の薬物(大麻、覚醒剤等)について",
+    "summary_ko": "기타 의약품 항목 제목에서 '각성제 원료' 표현이 '각성제'로 변경되었습니다."
+   },
+   {
+    "change": 5,
+    "kind": "RULE_REMOVED",
+    "condition_type": "CONCENTRATION_MAX",
+    "ingredient": "",
+    "applies_to": "stimulant raw materials (ephedrine, pseudoephedrine, etc.)",
+    "old_value": "",
+    "new_value": "",
+    "unit": "%",
+    "effective_from": "",
+    "quote": "ただし、以下に示すものは覚せい剤取締法上、覚せい剤原料には該当しませんので、携帯して輸入(輸出)することができます。",
+    "summary_ko": "각성제 원료 휴대 반출입 예외 기준(에페드린·슈도에페드린 10% 이하 등) 조항이 삭제되었습니다."
+   }
+  ]
+ }
+}

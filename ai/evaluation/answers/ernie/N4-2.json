@@ -1,0 +1,120 @@
+{
+ "case": "N4",
+ "chunk": 2,
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+ "prompt_tokens": 2428,
+ "completion_tokens": 7416,
+ "reasoning_tokens": 6511,
+ "from_cache": false,
+ "seconds": 65.2,
+ "recorded_at": "2026-12-02T09:02:42Z",
+ "data": {
+  "items": [
+   {
+    "applies_to": "",
+    "change": 9,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "When the doctors signed with their electronic signature on a medical certificate, please make sure to indicate to that effect in themedical certificate or your e-mail.",
+    "summary_ko": "전자 서명 의료 증명서 안내의 띄어쓰기만 변경되었습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 10,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "A. If you live in Japan; To the Narcotics Control Department in charge of the area where your domicile is located.",
+    "summary_ko": "제출 기관 안내가 A/B/C 항목과 PDF 링크로 변경되었습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 11,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "You should apply at least 14 days prior to your travel. In case of urgency, please contact us.",
+    "summary_ko": "14일 전 신청 안내에서 긴급 시 연락하라는 문구로 변경되었습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 12,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "1.When you enter/leave Japan, you must carry your medicine with yourself.",
+    "summary_ko": "의약품 소지 및 증명서 제시 안내에 번호만 추가되었습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 13,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "1) The psychotropics listed in the following Table(*3) can be imported / exported.",
+    "summary_ko": "정신활성물질 절차 안내가 문단 병합과 띄어쓰기만 변경되었습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 14,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "*3. The Table is here.(PDF:31KB)",
+    "summary_ko": "증명서 기재 항목은 동일하고 표가 PDF 링크로 변경되었습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 15,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "No individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in yourcountry;",
+    "summary_ko": "금지 물질 안내의 목록 기호와 띄어쓰기만 변경되었습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 16,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "No",
+    "summary_ko": "애더럴 관련 답변의 문장 부호만 변경되었습니다.",
+    "unit": ""
+   }
+  ]
+ }
+}

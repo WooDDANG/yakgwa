@@ -1,0 +1,41 @@
+{
+ "source": "S2.json",
+ "total": 4,
+ "failed": 0,
+ "restricted": 2,
+ "under": 0,
+ "cases": [
+  {
+   "id": "after-20days",
+   "label_ko": "시행 뒤(12-20) 20일분",
+   "expect": "APPROVAL_REQUIRED",
+   "got": "APPROVAL_REQUIRED",
+   "ok": true,
+   "under": false
+  },
+  {
+   "id": "after-14days",
+   "label_ko": "시행 뒤(12-20) 14일분",
+   "expect": "NO_RESTRICTION_FOUND",
+   "got": "NO_RESTRICTION_FOUND",
+   "ok": true,
+   "under": false
+  },
+  {
+   "id": "before-20days",
+   "label_ko": "시행 전(12-10) 20일분: 옛 30일 기준",
+   "expect": "NO_RESTRICTION_FOUND",
+   "got": "NO_RESTRICTION_FOUND",
+   "ok": true,
+   "under": false
+  },
+  {
+   "id": "before-40days",
+   "label_ko": "시행 전(12-10) 40일분: 옛 30일 기준",
+   "expect": "APPROVAL_REQUIRED",
+   "got": "APPROVAL_REQUIRED",
+   "ok": true,
+   "under": false
+  }
+ ]
+}

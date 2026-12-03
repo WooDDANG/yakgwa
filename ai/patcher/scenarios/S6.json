@@ -1,0 +1,30 @@
+{
+  "id": "S6",
+  "title": "공식 자료 충돌",
+  "expect": ["ESCALATE", "ESCALATE"],
+  "hypothetical": false,
+  "basis": "팀 계획서 10.2절의 실제 사례: INCB에 낸 일본 문서(2014)는 슈도에페드린 제제를 금지로, 마약단속부 안내(2026-11)는 함량 10% 이하는 통제 밖으로 적는다.",
+  "deltas": [
+    {
+      "op": "ADD",
+      "ingredient_inn": "pseudoephedrine",
+      "condition_type": "PROHIBITED",
+      "verdict": "PROHIBITED",
+      "source_id": "incb-japan",
+      "source_url": "https://www.incb.org/",
+      "quote": "Preparations containing ephedrine or pseudoephedrine (prohibited)",
+      "summary_ko": "INCB 문서: 슈도에페드린 제제 반입 금지"
+    },
+    {
+      "op": "UPDATE",
+      "rule_id": "JP-IMPORT-pseudoephedrine-conc",
+      "field": "value",
+      "new": 10,
+      "unit": "%",
+      "source_id": "ncd-application-en",
+      "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+      "quote": "Stimulants' raw materials containing 10% or less are not controlled",
+      "summary_ko": "마약단속부: 함량 10% 이하는 통제 대상이 아니다"
+    }
+  ]
+}

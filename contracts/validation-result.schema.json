@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:contract:validation-result",
+  "title": "ValidationResult",
+  "description": "격리 검증 샌드박스(일회용 Docker 컨테이너, 네트워크 없음)에서 Prettier → tsc → Vitest → 대표 입력 판정 순서로 한 번 검증한 결과.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ok",
+    "typecheck_ok",
+    "format_ok",
+    "tests_total",
+    "tests_failed",
+    "typecheck_errors",
+    "failures",
+    "impact",
+    "seconds",
+    "error"
+  ],
+  "properties": {
+    "ok": {
+      "type": "boolean",
+      "description": "모든 단계 통과"
+    },
+    "typecheck_ok": {
+      "type": "boolean"
+    },
+    "format_ok": {
+      "type": "boolean"
+    },
+    "tests_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tests_failed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "typecheck_errors": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["test", "message"],
+        "properties": {
+          "test": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "impact": {
+      "description": "대표 입력마다 엔진이 낸 판정. 판정을 내지 못했으면 null",
+      "oneOf": [
+        { "type": "null" },
+        { "type": "array", "items": { "$ref": "#/$defs/ImpactVerdict" } }
+      ]
+    },
+    "seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "error": {
+      "type": ["string", "null"],
+      "description": "검증 자체를 하지 못한 까닭(Docker 없음, 시간 초과 등)"
+    }
+  },
+  "$defs": {
+    "ImpactVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "verdict"],
+      "properties": {
+        "id": { "type": "string" },
+        "verdict": {
+          "oneOf": [
+            {
+              "$ref": "urn:yakgwa:contract:regulation-delta#/$defs/DecisionStatus"
+            },
+            { "type": "null" }
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule", "verdict"],
+            "properties": {
+              "rule": { "type": "string" },
+              "verdict": {
+                "$ref": "urn:yakgwa:contract:regulation-delta#/$defs/DecisionStatus"
+              },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "error": { "type": "string" }
+      }
+    }
+  }
+}

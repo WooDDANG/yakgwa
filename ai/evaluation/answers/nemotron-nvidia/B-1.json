@@ -1,0 +1,14 @@
+{
+ "requests": 1,
+ "prompt_tokens": 3574,
+ "completion_tokens": 24000,
+ "reasoning_tokens": 24000,
+ "case": "B",
+ "chunk": 1,
+ "piece": "",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "cut_off": true,
+ "error": "nvidia/nemotron-3.5-super-vl-120b-a12b: 답이 max_tokens(24000)에서 잘렸다(추론이 길었음)",
+ "seconds": 283.2,
+ "recorded_at": "2026-12-02T17:57:47Z"
+}

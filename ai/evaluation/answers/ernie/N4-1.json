@@ -1,0 +1,120 @@
+{
+ "case": "N4",
+ "chunk": 1,
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+ "prompt_tokens": 2578,
+ "completion_tokens": 6840,
+ "reasoning_tokens": 5842,
+ "from_cache": false,
+ "seconds": 29.4,
+ "recorded_at": "2026-12-02T09:01:37Z",
+ "data": {
+  "items": [
+   {
+    "applies_to": "",
+    "change": 1,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "NOT_A_RULE",
+    "new_value": "",
+    "old_value": "",
+    "quote": "・December 27th, 2025 to January 4th, 2026",
+    "summary_ko": "신청 안내와 처리 기한 정보만 정리되어 여행자 반입 규정은 변경되지 않았습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 2,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "・When you enter/leave Japan carrying your medicine containing controlled substances in Japan for your own medical use, you needto get a permission in advance.",
+    "summary_ko": "통제 약물을 휴대하는 여행자의 사전 허가 요건 표현만 바뀌고 의미는 같습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 3,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "NOT_A_RULE",
+    "new_value": "",
+    "old_value": "",
+    "quote": "Controlled Substances List in Japan.(PDF:342KB)",
+    "summary_ko": "통제 약물 목록 링크에 파일 크기 정보만 추가되어 반입 규정은 변경되지 않았습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 4,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "If your medicine is in “Narcotics” and/or “Stimulants' Raw Materials”, you need to get a permission before you enter/leave Japan.",
+    "summary_ko": "마약류 및 원료물질 허가 문구의 표기만 바뀌고 의미는 같습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 5,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "NOT_A_RULE",
+    "new_value": "",
+    "old_value": "",
+    "quote": "Application form for Narcotics(Word:14KB) ※Sample(PDF:41KB)",
+    "summary_ko": "입국용 신청서 링크에 파일 형식과 크기 정보만 추가되어 반입 규정은 변경되지 않았습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 6,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "NOT_A_RULE",
+    "new_value": "",
+    "old_value": "",
+    "quote": "Application form for Narcotics(Word:14KB) ※Sample(PDF:41KB)",
+    "summary_ko": "출국용 신청서 링크에 파일 형식과 크기 정보만 추가되어 반입 규정은 변경되지 않았습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 7,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "・If you intend to go back to your country with leftover medicines after staying in Japan, please make sure to submit an exportapplication form. If you do not require an export permission, please state so in your email.",
+    "summary_ko": "신청서 작성 안내의 불릿과 띄어쓰기만 바뀌고 수출 허가 관련 요구 사항은 동일합니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 8,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "・ The date of issue of medical certificate (Issued date within 3 months)",
+    "summary_ko": "의료 진단서 기재 항목의 표현만 바뀌었고 3개월 이내 발급 조건은 동일합니다.",
+    "unit": ""
+   }
+  ]
+ }
+}

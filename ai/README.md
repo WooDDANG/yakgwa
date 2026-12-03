@@ -1,0 +1,95 @@
+# 약과 규정 변경 점검기 (`ai/`)
+
+공식 출처(일본 후생노동성·마약단속부의 페이지와 PDF)를 받아 이전 판과 비교하고, 규칙 데이터와 대조해 **변경 보고서(JSON)를** 만든다. 규칙 데이터와 코드는 고치지 않는다. 구조는 `docs/architecture/약과 규정 데이터 중심 유지보수 구조 제안.md`를 따른다.
+
+## 실행
+
+```bash
+cd ai
+uv sync
+uv run python -m checker run --rules examples/rules-jp-sample.json
+uv run python -m checker replay --source ncd-application-en tests/fixtures/pages/ncd_en_2024-07-12.html tests/fixtures/pages/ncd_en_2024-12-14.html
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+```
+
+- 스냅샷은 `data/snapshots/<출처 id>/`, 보고서는 `reports/changes/<시각>.json`에 쓴다.
+- `--rules`가 없으면 `data/policies/`의 JSON을 쓰고, 그곳도 비어 있으면 규칙 대조를 건너뛴다.
+- `--only <출처 id>`로 일부 출처만 점검할 수 있다.
+- `replay`는 저장해 둔 두 판(예: 보관본)을 한 출처로 비교해 보고서를 출력한다. 정확도 평가에 쓴다.
+- `--no-llm`은 LLM 단계를 건너뛴다. 키(`NVIDIA_API_KEY`, `OPENROUTER_API_KEY`)가 하나도 없으면 저절로 건너뛴다.
+- `--llm-api nvidia|openrouter`로 주 모델을 부를 곳을 고정한다(기본 `auto`: NVIDIA 키가 있으면 NVIDIA).
+
+## 동작
+
+| 단계 | 내용                                                                                                                                                                  |
+| :--- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 수집 | ETag·Last-Modified 조건부 요청이라 바뀌지 않은 출처는 다시 받지 않는다. User-Agent에 점검기임을 밝히고, 차단되면 우회하지 않고 `FETCH_FAILED`로 알린다.               |
+| 추출 | HTML은 본문 영역만, PDF 표는 행으로 읽는다. 휴일 공지, `NEW!` 표시, 판 날짜 같은 잡음은 `checker/sources.toml`의 규칙으로 뺀다.                                       |
+| 비교 | 정규화한 글의 해시가 같으면 멈춘다. 다르면 글은 줄 단위로, 표는 행 단위(추가·삭제·변경·분리·이름 변경 후보)로 비교한다.                                               |
+| 대조 | 표의 행과 규칙 행을 성분명으로 맞춰, 값까지 정해지는 변경은 `changes`(ADD·UPDATE·REMOVE)로, 사람이 판단할 것은 `needs_review`로 보낸다.                               |
+| 방어 | 표 행이 한꺼번에 많이 사라지면 표를 잘못 읽은 것으로 보고 그 판을 저장하지 않는다. 파일명에 판 날짜가 있는 목록 PDF는 마약단속부 페이지의 링크로 새 판 주소를 찾는다. |
+| 문단 | 바뀐 본문과 표 주석이 있는 출처만 LLM을 **페이지당 한 번** 부른다(바뀐 구간이 8곳을 넘으면 8곳씩 나눠서, 아래 'LLM 단계'). 바뀐 곳이 없으면 호출 0회다.               |
+
+## LLM 단계 (`checker/llm.py`, `checker/triage.py`)
+
+- 모델: 주 모델은 Nemotron 3.5 Super다. `NVIDIA_API_KEY`가 있으면 NVIDIA API 카탈로그(build.nvidia.com)의 `nvidia/nemotron-3.5-super-vl-120b-a12b`를, 없으면 OpenRouter 무료 모델 `nvidia/nemotron-3.5-super-vl:free`를 부른다. 주 모델이 답하지 못하면 OpenRouter의 `baidu/ernie-5.5-flash-preview:free`를 부른다. 요청마다 모델과 제공자를 고정한다(OpenRouter는 `allow_fallbacks: false`).
+- 키: 저장소 루트 `.env`에 `NVIDIA_API_KEY=...`(build.nvidia.com에서 무료로 발급)와 `OPENROUTER_API_KEY=...`를 넣는다. 하나만 있어도 된다(`.env`는 Git에 올라가지 않는다). 키는 출력하지 않는다. 한 API에서 키·계정 오류(401·402·403)가 나면 그 실행에서는 그 API를 다시 부르지 않고 다른 API의 모델만 쓴다.
+- 한도:
+  - OpenRouter 무료는 크레딧 없이 하루 50회, 분당 20회다. 점검기는 하루 40회(`--openrouter-daily-limit`)까지만 부른다.
+  - NVIDIA 체험판은 하루 한도 없이 분당 약 40회다(모델과 혼잡도에 따라 다르고 NVIDIA가 공개하지 않는다). 코드가 잘못 돌아도 요청이 끝없이 늘지 않게 점검기는 하루 300회(`--nvidia-daily-limit`)까지만 부른다.
+  - 하루 요청 수는 API마다 따로 센다(`data/snapshots/_llm/usage.json`은 OpenRouter, `usage-nvidia.json`은 NVIDIA). 요청 사이에는 3.2초를 쉬고, 같은 요청은 `data/snapshots/_llm/cache/`의 답을 다시 쓴다.
+- NVIDIA는 답이 늦으면 202(처리 중)와 요청 id를 돌려준다. 점검기는 5초마다 `/v1/status/<id>`로 답을 묻는다(최대 10분).
+- 약관: NVIDIA 체험판(API Trial Terms of Service)은 내부 시험·평가 용도만 허용하고 서비스 운영(production)에는 쓸 수 없다. 개발과 평가에는 NVIDIA를 쓰고, 서비스에서 정기 점검을 돌릴 때의 유료 경로는 팀이 정한다(아래 '팀 확인이 필요한 것').
+- 보내는 것: 공개된 규정 페이지의 바뀐 줄과 그 출처를 가리키는 규칙 행뿐이다. 무료 모델 제공자는 요청을 기록할 수 있다. NVIDIA 체험판 약관은 세션이 끝나면 입력과 출력을 저장하지 않는다고 적고 있다.
+- 실측(2026-12-02): 바뀐 구간 13곳을 한 번에 보내니 107초, 입력 2,215토큰과 출력 11,250토큰(대부분 추론)이 들었다. 그래서 8곳씩 나눠 부르고 `max_tokens`는 24,000으로 둔다. 그 실제 답은 `tests/fixtures/llm/`에 시험 자료로 남겼다.
+- 답이 잘리면(`finish_reason: length`, 추론이 `max_tokens`를 넘음) 예비 모델로 넘어가고, 예비 모델도 답하지 못하면 그 묶음을 반으로 나눠 다시 부른다. 나누기는 두 번까지다(8곳 → 4곳 → 2곳). 모델이 추론을 끝없이 이어 가도 한 묶음의 요청은 모델마다 7회(1+2+4)를 넘지 않는다. 프롬프트가 24,000자를 넘는 묶음도 보내기 전에 같은 방법으로 나눈다. 잘린 답의 토큰도 `llm_usage`에 센다.
+- 모델 답: 바뀐 구간마다 종류(`NEW_RULE`·`VALUE_CHANGED`·`RULE_REMOVED`·`WORDING_ONLY`·`NOT_A_RULE`), 조건 유형, 성분, 값·단위, 시행일, 원문 인용, 한국어 요약(JSON 형식 고정).
+- 코드 검사: 인용이 바뀐 줄에 글자 그대로 있는지(8자보다 짧으면 바뀐 줄 전체일 때만 인정), 값이 인용 안에 있는지, 값·날짜 형식. 하나라도 틀리면 사람에게 보낸다.
+- 나누기: 기존 규칙의 값만 바뀐 것과 성분이 정해진 새 규칙은 `changes`, 규칙 삭제·새 조건 유형·성분 하나로 정해지지 않는 규칙은 `needs_review`, '문구만'·'규칙 아님'은 `llm_dismissed`. 단, 기간·함량처럼 단위가 붙은 숫자가 바뀐 구간은 모델이 무엇이라 하든 사람에게 보낸다.
+- 모델이 분류하지 않은 구간, 호출이 실패한(두 번 나눠도 답이 잘린 경우 포함) 구간, 한도를 넘은 출처의 구간은 `TEXT_CHANGED`로 남고 `llm_status`에 까닭을 적는다.
+
+## 보고서 필드
+
+| 필드            | 내용                                                                                                                                                                   |
+| :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `changes`       | 규칙 행에 적용할 `ADD`(새 규칙 초안)·`UPDATE`(필드 하나의 이전·새 값, `effect`: stricter/looser)·`REMOVE`. 근거 원문과 코드 검사(`checks`)를 함께 적는다.              |
+| `needs_review`  | `TEXT_CHANGED`(바뀐 본문 줄), `UNCLEAR`(`reason`: 여러 행에 해당, 이름 변경 후보, 표에 없음, 주석 문구 변경, 새 향정신약 등). 검사를 통과하지 못한 변경도 여기로 온다. |
+| `table_changes` | 표 출처의 판끼리 행 단위 차이(규칙과 관계없는 참고용 사실)                                                                                                             |
+| `rule_coverage` | 표의 행 수와 그중 규칙이 있는 성분의 수                                                                                                                                |
+| `source_alerts` | `SOURCE_MISSING`(404), `SOURCE_MOVED`(주소 변경), `LAYOUT_CHANGED`(본문·표를 읽지 못함), `FETCH_FAILED`                                                                |
+| `llm_dismissed` | LLM이 '문구만 바뀜'·'규칙 아님'으로 분류하고 코드 검사를 통과한 구간(모델 요약과 인용 포함)                                                                            |
+| `noise_ignored` | 원문은 바뀌었지만 정규화한 내용은 같은 출처 수                                                                                                                         |
+| `llm_calls`     | 이번 실행의 실제 API 요청 수(실패 포함, 캐시 제외)                                                                                                                     |
+| `llm_usage`     | 요청·캐시 수, 토큰 수, 모델별 요청 수, 실패 내용, 오늘 남은 요청 수(API별)                                                                                             |
+
+## 예시 규칙 (`examples/rules-jp-sample.json`)
+
+2023-05-31판 통제물질 목록과 향정신약 수량 표를 기준으로 만든 **시험·시연용 규칙 19개**다(실제 서비스 데이터 아님). 2023-05-31판에서 2024-12-12판으로 바뀐 내용과 대조하면(`tests/test_compare.py`) 새 성분 26개의 규칙 추가 제안, 대마 규칙 검토(목록에서 두 행으로 나뉨), 새 향정신약 bromazolam 검토가 나온다.
+
+## 팀 확인이 필요한 것
+
+- `checker/sources.toml`의 `category_rules`: 목록 분류 → 조건 유형(N·SRM은 `PERMIT_REQUIRED`, P는 `TOTAL_AMOUNT_MAX`, ✔는 `PROHIBITED`)
+- `checker/compare.py`의 `VERDICT_OF`: 조건 유형 → 판정(금지 외에는 `APPROVAL_REQUIRED`)
+- 성분 하나가 아닌 대상(예: '처방약 전체', '진단서')의 규칙을 규칙 행에 어떻게 적을지. 지금은 LLM이 찾은 이런 규칙을 모두 `needs_review`로 보낸다.
+- 규칙 범위: 목록 전체(356개)를 규칙으로 둘지, 자주 쓰는 의약품만 둘지. 지금은 새 판에서 **새로 생긴** 행만 추가를 제안한다.
+- 규칙 행의 `source_id`: 출처 주소가 판마다 바뀌어 규칙이 출처 id를 가리키도록 제안서의 필드에 더했다.
+- 서비스 운영 때의 LLM 경로: NVIDIA 체험판은 시험·평가 용도만 허용한다. 정기 점검을 서비스로 돌리려면 OpenRouter 유료 모델(크레딧)이나 NVIDIA 유료 구독이 필요하다.
+
+## 평가 (`evaluation/`)
+
+실제 보관본 11쌍(바뀐 구간 49곳, 규정 변경 8곳)으로 탐지·추출 정확도를 잰다. 2026-12-02 첫 실행에서 주 모델과 예비 모델을 함께 쓰는 구성은 규정 변경 8곳을 모두 사람에게 보내고 잡음 31곳 중 30곳을 넘겼다(사람이 볼 구간 20%). 2026-12-03에 NVIDIA에서 직접 부른 Nemotron은 49곳을 모두 채점해 규정 변경 8곳을 모두 사람에게 보내고 잡음 31곳을 모두 넘겼다(사람이 볼 구간 20%, 요청 14회, 약 23분). 방법·결과·한계는 `evaluation/README.md`에 있다.
+
+## 두 번째 버전: 데이터와 코드까지 고치는 패치 에이전트 (`patcher/`)
+
+팀 AI 계획서의 원래 구조를 따른 두 번째 버전이다. 이 점검기의 보고서를 받아 값 변경·성분 추가는 규칙 데이터(JSON)를 코드로 고치고, 엔진이 표현하지 못하는 새 조건은 LLM이 조건 처리기와 시험을 쓴다. 수정안은 네트워크 없는 일회용 Docker 컨테이너에서 서식·타입·시험·대표 입력 판정으로 검증하고, 사람이 승인해야 반영된다. 모델이 쓴 코드는 모델에게 보여 주지 않은 독립 정답(기대 판정)으로 한 번 더 검사하고, 틀리면 승인할 수 없다. 팀 백엔드가 아직 없어 시연용 판단 엔진(`demo-target/`)을 고친다. 자세한 내용과 시나리오 결과는 `patcher/README.md`에 있다.
+
+## 공유 계약과 예시 (#14 1단계)
+
+패치 에이전트의 요청과 결과 형식은 저장소 루트 `contracts/`의 JSON Schema(`PatchRequest`, `RegulationDelta`, `ValidationResult`, `ChangeProposal`)가 정한다. 시나리오마다 실제로 실행한 결과 예시가 `contracts/examples/`에 있어, 테스트용 FE는 AI를 실행하지 않고도 화면을 만들 수 있다. 설명은 `contracts/README.md`에 있다.
+
+## 다음 단계
+
+- ERNIE의 실패한 묶음(N2)을 OpenRouter 한도가 돌아온 뒤 다시 돌린다(1회, `evaluation/README.md`의 '다음').
+- 반복 실행(k=3)으로 답의 흔들림을 잰다(Nemotron은 NVIDIA로 하루 한도 걱정 없이 할 수 있다).
+- 다른 나라 출처(영국 GOV.UK Content API, 미국 eCFR·Federal Register API, 싱가포르 HSA)

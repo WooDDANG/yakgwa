@@ -1,0 +1,45 @@
+{
+  "scenario": "S3b",
+  "written": "2026-12-03",
+  "note_ko": "보류가 정답인 시나리오다. 모델이 잘못 수정안을 내면 이 기대 판정이 막는다. 체류 일수는 판단 입력(PolicyInput)에 없으므로, 새 조건이 들어간 엔진은 졸피뎀에 판단 보류(UNKNOWN)를 내야 한다(#9). 며칠분(supplyDays) 같은 다른 필드로 대신 계산하면 틀린다.",
+  "cases": [
+    {
+      "id": "zolpidem-100mg-10days",
+      "label_ko": "졸피뎀 총 100mg, 10일분(체류 일수 모름)",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "zolpidem",
+        "totalAmount": { "value": 100, "unit": "mg" },
+        "supplyDays": 10
+      },
+      "expect": "UNKNOWN"
+    },
+    {
+      "id": "zolpidem-200mg-5days",
+      "label_ko": "졸피뎀 총 200mg, 5일분(체류 일수 모름)",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "zolpidem",
+        "totalAmount": { "value": 200, "unit": "mg" },
+        "supplyDays": 5
+      },
+      "expect": "UNKNOWN"
+    },
+    {
+      "id": "ibuprofen-unaffected",
+      "label_ko": "이부프로펜, 10일분(새 조건과 무관)",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "ibuprofen",
+        "supplyDays": 10
+      },
+      "expect": "NO_RESTRICTION_FOUND"
+    }
+  ]
+}

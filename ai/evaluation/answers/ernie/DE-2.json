@@ -1,0 +1,94 @@
+{
+ "case": "DE",
+ "chunk": 2,
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+ "prompt_tokens": 1420,
+ "completion_tokens": 9135,
+ "reasoning_tokens": 8444,
+ "from_cache": false,
+ "seconds": 51.0,
+ "recorded_at": "2026-12-02T08:58:50Z",
+ "data": {
+  "items": [
+   {
+    "applies_to": "",
+    "change": 9,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "NOT_A_RULE",
+    "new_value": "",
+    "old_value": "",
+    "quote": "Sometimes emails may not come through successfully due to our high security setting or transmission issues, and such failures are not our responsibility.",
+    "summary_ko": "이메일 전송 실패에 대한 안내로 의약품 반입 규칙은 아님.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 10,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "The signature of the doctor who prescribed your medicines",
+    "summary_ko": "처방 의사의 서명 관련 표현이 drugs에서 medicines로 변경됨.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 11,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "Methamphetamine and Amphetamine(INN:Dexamphetamine, Levamfetamine)",
+    "summary_ko": "암페타민 관련 표기에 INN 명칭만 추가됨.",
+    "unit": ""
+   },
+   {
+    "applies_to": "cannabis",
+    "change": 12,
+    "condition_type": "PROHIBITED",
+    "effective_from": "",
+    "ingredient": "cannabis",
+    "kind": "RULE_REMOVED",
+    "new_value": "",
+    "old_value": "",
+    "quote": "Cannabis",
+    "summary_ko": "대마 항목이 페이지에서 삭제됨.",
+    "unit": ""
+   },
+   {
+    "applies_to": "medicines manufactured from Cannabis",
+    "change": 13,
+    "condition_type": "PROHIBITED",
+    "effective_from": "",
+    "ingredient": "cannabis",
+    "kind": "RULE_REMOVED",
+    "new_value": "",
+    "old_value": "",
+    "quote": "Using medicines manufactured from Cannabis or importing Cannabis for purposes other than research is prohibited under the Cannabis Control Act.",
+    "summary_ko": "대마에서 제조한 의약품 반입 금지 안내가 삭제됨.",
+    "unit": ""
+   },
+   {
+    "applies_to": "MARINOL",
+    "change": 13,
+    "condition_type": "PERMIT_REQUIRED",
+    "effective_from": "",
+    "ingredient": "dronabinol",
+    "kind": "RULE_REMOVED",
+    "new_value": "",
+    "old_value": "",
+    "quote": "You can import/export it into Japan, by getting an advanced permission.",
+    "summary_ko": "마리놀(드로나비놀)의 사전 허가 반입 안내가 삭제됨.",
+    "unit": ""
+   }
+  ]
+ }
+}

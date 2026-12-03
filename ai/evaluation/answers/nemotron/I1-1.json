@@ -1,0 +1,42 @@
+{
+ "case": "I1",
+ "chunk": 1,
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "served_by": "nvidia/nemotron-3.5-super-vl:free @ Nvidia",
+ "prompt_tokens": 1061,
+ "completion_tokens": 4741,
+ "reasoning_tokens": 4483,
+ "from_cache": false,
+ "seconds": 39.6,
+ "recorded_at": "2026-12-02T08:52:03Z",
+ "data": {
+  "items": [
+   {
+    "change": 1,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "The Online Application System (Trial Operation in November) is now available.",
+    "summary_ko": "온라인 신청 시스템이 11월 시범 운영을 시작하며, 자격 요건을 갖춘 신청자만 이용할 수 있습니다."
+   },
+   {
+    "change": 2,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "December 29th, 2026 to January 3rd, 2027",
+    "summary_ko": "연말연시(2026년 12월 29일~2027년 1월 3일) 신청 마감일이 입국 시기에 따라 세 그룹으로 나뉘어 공지되었습니다."
+   }
+  ]
+ }
+}

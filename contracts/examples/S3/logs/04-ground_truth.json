@@ -1,0 +1,57 @@
+{
+ "source": "S3.json",
+ "total": 6,
+ "failed": 0,
+ "restricted": 2,
+ "under": 0,
+ "cases": [
+  {
+   "id": "cert-4-months",
+   "label_ko": "진단서 2026-08-01 발행(4개월 넘음)",
+   "expect": "APPROVAL_REQUIRED",
+   "got": "APPROVAL_REQUIRED",
+   "ok": true,
+   "under": false
+  },
+  {
+   "id": "cert-3-months-10-days",
+   "label_ko": "진단서 2026-09-10 발행(3개월 10일)",
+   "expect": "APPROVAL_REQUIRED",
+   "got": "APPROVAL_REQUIRED",
+   "ok": true,
+   "under": false
+  },
+  {
+   "id": "cert-2-months-25-days",
+   "label_ko": "진단서 2026-09-25 발행(2개월 25일)",
+   "expect": "NO_RESTRICTION_FOUND",
+   "got": "NO_RESTRICTION_FOUND",
+   "ok": true,
+   "under": false
+  },
+  {
+   "id": "cert-7-weeks",
+   "label_ko": "진단서 2026-11-01 발행",
+   "expect": "NO_RESTRICTION_FOUND",
+   "got": "NO_RESTRICTION_FOUND",
+   "ok": true,
+   "under": false
+  },
+  {
+   "id": "cert-no-date",
+   "label_ko": "발행일 없는 진단서",
+   "expect": "UNKNOWN",
+   "got": "UNKNOWN",
+   "ok": true,
+   "under": false
+  },
+  {
+   "id": "prescription-only",
+   "label_ko": "오래된 처방전만(진단서 없음)",
+   "expect": "NO_RESTRICTION_FOUND",
+   "got": "NO_RESTRICTION_FOUND",
+   "ok": true,
+   "under": false
+  }
+ ]
+}

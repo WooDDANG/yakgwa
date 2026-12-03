@@ -1,0 +1,83 @@
+{
+ "requests": 1,
+ "case": "B",
+ "chunk": 1,
+ "piece": "b",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "served_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+ "prompt_tokens": 1772,
+ "completion_tokens": 19052,
+ "reasoning_tokens": 18194,
+ "from_cache": false,
+ "seconds": 152.6,
+ "recorded_at": "2026-12-02T18:01:44Z",
+ "data": {
+  "items": [
+   {
+    "change": 5,
+    "kind": "NEW_RULE",
+    "condition_type": "PROHIBITED",
+    "ingredient": "",
+    "applies_to": "narcotics, psychotropics and pharmaceutical stimulant raw materials",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "「麻薬及び向精神薬取締法」又は「覚醒剤取締法」の規定により、医療用の麻薬又は向精神薬若しくは医薬品覚醒剤原料を、医師から処方された本人が携帯して入国する場合を除いて、一般の個人が輸入することは禁止されており、違反した場合には処罰されます。 (本人が携帯せずに、他の人に持ち込んでもらったり、国際郵便等によって海外から取り寄せることはできません。)",
+    "summary_ko": "의료용 각성제 원료도 마약·향정신약과 함께 반입이 금지되며, 처방받은 본인이 직접 휴대하는 경우에만 예외로 인정됩니다."
+   },
+   {
+    "change": 6,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "psychotropics (over 1-month supply or injections)",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "1か月分を超える分量又は注射剤を携帯輸入する場合は、事前に輸入確認証を取得する必要があります。",
+    "summary_ko": "향정신약 1개월 초과분이나 주사제를 반입할 때 사전에 받아야 하는 서류 이름이 '수입확인증'으로 변경되었습니다."
+   },
+   {
+    "change": 6,
+    "kind": "RULE_REMOVED",
+    "condition_type": "PROHIBITED",
+    "ingredient": "ephedrine",
+    "applies_to": "stimulant raw materials",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "「覚せい剤取締法」の規定により、覚せい剤(メタンフェタミン、アンフェタミン)のほか、覚せい剤原料(一定濃度を超えるエフェドリン等)も、輸入が禁止されており、違反した場合には処罰されます。",
+    "summary_ko": "흥분제 원료(일정 농도를 초과하는 에페드린 등)에 대한 반입 금지 규정이 삭제되었습니다."
+   },
+   {
+    "change": 7,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "輸入確認の申請先",
+    "summary_ko": "신청 창구 안내 제목이 '의약품 등 수입보고서(약감증명) 신청처'에서 '수입확인 신청처'로 변경되었습니다."
+   },
+   {
+    "change": 8,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "医薬品等輸入報告書(輸入確認証)発給状況",
+    "summary_ko": "발급 현황 통계 제목의 서류 이름이 '수입확인증'으로 변경되었습니다."
+   }
+  ]
+ }
+}

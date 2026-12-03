@@ -1,0 +1,44 @@
+{
+ "requests": 1,
+ "case": "I1",
+ "chunk": 1,
+ "piece": "",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "served_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+ "prompt_tokens": 1061,
+ "completion_tokens": 14274,
+ "reasoning_tokens": 14067,
+ "from_cache": false,
+ "seconds": 129.0,
+ "recorded_at": "2026-12-02T18:08:27Z",
+ "data": {
+  "items": [
+   {
+    "change": 1,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "The Online Application System (Trial Operation in November) is now available.",
+    "summary_ko": "온라인 신청 시스템이 11월 시범 운영을 시작합니다."
+   },
+   {
+    "change": 2,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "December 29th, 2026 to January 3rd, 2027",
+    "summary_ko": "연말연초 신청 서류 제출 마감일이 변경되었습니다."
+   }
+  ]
+ }
+}

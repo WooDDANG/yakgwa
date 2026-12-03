@@ -1,0 +1,208 @@
+{
+ "ok": true,
+ "typecheck_ok": true,
+ "format_ok": true,
+ "tests_total": 29,
+ "tests_failed": 0,
+ "typecheck_errors": [],
+ "failures": [],
+ "impact": [
+  {
+   "id": "amphetamine",
+   "verdict": "PROHIBITED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-amfetamine-prohibited",
+     "verdict": "PROHIBITED",
+     "reason": "반입·반출 금지 성분"
+    },
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "30일분이 기준 15일분을 넘음"
+    }
+   ]
+  },
+  {
+   "id": "pseudoephedrine-8",
+   "verdict": "NO_RESTRICTION_FOUND",
+   "rules": []
+  },
+  {
+   "id": "pseudoephedrine-12",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-pseudoephedrine-conc",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "함량 12%가 기준 10%를 넘음"
+    }
+   ]
+  },
+  {
+   "id": "codeine-0.5",
+   "verdict": "NO_RESTRICTION_FOUND",
+   "rules": []
+  },
+  {
+   "id": "morphine-patch",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-morphine-permit",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "사전 허가가 필요한 성분"
+    },
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "30일분이 기준 15일분을 넘음"
+    }
+   ]
+  },
+  {
+   "id": "zolpidem-200mg",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "20일분이 기준 15일분을 넘음"
+    }
+   ]
+  },
+  {
+   "id": "zolpidem-450mg",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-zolpidem-amount",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "총량 450mg이 기준 300mg을 넘음"
+    },
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "30일분이 기준 15일분을 넘음"
+    }
+   ]
+  },
+  {
+   "id": "diazepam-900mg",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "30일분이 기준 15일분을 넘음"
+    }
+   ]
+  },
+  {
+   "id": "methylphenidate-3g",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-methylphenidate-amount",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "총량 3g이 기준 2.16g을 넘음"
+    },
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "30일분이 기준 15일분을 넘음"
+    }
+   ]
+  },
+  {
+   "id": "etizolam-60mg-cert",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "20일분이 기준 15일분을 넘음"
+    }
+   ]
+  },
+  {
+   "id": "ibuprofen-20days",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "20일분이 기준 15일분을 넘음"
+    }
+   ]
+  },
+  {
+   "id": "ibuprofen-45days",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "45일분이 기준 15일분을 넘음"
+    }
+   ]
+  },
+  {
+   "id": "cannabis-oil",
+   "verdict": "PROHIBITED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-cannabis-prohibited",
+     "verdict": "PROHIBITED",
+     "reason": "반입·반출 금지 성분"
+    }
+   ]
+  },
+  {
+   "id": "bromazolam",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "20일분이 기준 15일분을 넘음"
+    }
+   ]
+  },
+  {
+   "id": "probe-D1-15",
+   "verdict": "NO_RESTRICTION_FOUND",
+   "rules": []
+  },
+  {
+   "id": "probe-D1-22",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "22일분이 기준 15일분을 넘음"
+    }
+   ]
+  },
+  {
+   "id": "probe-D1-30",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "30일분이 기준 15일분을 넘음"
+    }
+   ]
+  }
+ ],
+ "seconds": 5.3,
+ "error": null,
+ "output": {
+  "prettier.txt": "data/policies/jp.json 94ms\n",
+  "tsc.txt": "",
+  "vitest.log": "JSON report written to /opt/runner/work/.results/vitest.json\n",
+  "impact.err": ""
+ }
+}

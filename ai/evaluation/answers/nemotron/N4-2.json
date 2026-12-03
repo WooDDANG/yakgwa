@@ -1,0 +1,120 @@
+{
+ "case": "N4",
+ "chunk": 2,
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "served_by": "nvidia/nemotron-3.5-super-vl:free @ Nvidia",
+ "prompt_tokens": 2207,
+ "completion_tokens": 5605,
+ "reasoning_tokens": 4720,
+ "from_cache": false,
+ "seconds": 42.3,
+ "recorded_at": "2026-12-02T08:54:55Z",
+ "data": {
+  "items": [
+   {
+    "change": 9,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "When the doctors signed with their electronic signature on a medical certificate, please make sure to indicate to that effect in themedical certificate or your e-mail.",
+    "summary_ko": "전자서명 의료증명서 기재 안내에서 띄어쓰기 오류만 수정되었고 여행자 의무는 동일하다."
+   },
+   {
+    "change": 10,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "If your entry airport and departure airport are different location, please make sure to submit your application forms to the NCDoffice which covers the entry airport area.",
+    "summary_ko": "신청 제출처 안내 형식이 변경되고 PDF 링크가 추가되었으나 제출처 규칙은 동일하다."
+   },
+   {
+    "change": 11,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "You should apply at least 14 days prior to your travel. In case of urgency, please contact us.",
+    "summary_ko": "출국 최소 14일 전 신청 원칙은 유지되고 긴급 시 연락 안내 문구만 변경됐다."
+   },
+   {
+    "change": 12,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "1.When you enter/leave Japan, you must carry your medicine with yourself.",
+    "summary_ko": "휴대 의무·세관 제시 등 주의사항 내용은 같고 번호 매기기만 추가됐다."
+   },
+   {
+    "change": 13,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "1) The psychotropics listed in the following Table(*3) can be imported / exported.",
+    "summary_ko": "향정신성의약품 반입 규칙과 면허 예외 기준은 변경 없고 줄바꿈만 다르다."
+   },
+   {
+    "change": 14,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "*3. The Table is here.(PDF:31KB)",
+    "summary_ko": "진단서 기재 항목은 동일하고 표 참조 링크에 PDF 용량만 추가됐다."
+   },
+   {
+    "change": 15,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "No individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in yourcountry;",
+    "summary_ko": "반입 금지 성분 목록은 변경 없고 목록 기호만 변경됐다."
+   },
+   {
+    "change": 16,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "No",
+    "summary_ko": "애더랄 반입 불가 답변에서 마침표만 제거되었고 의미는 동일하다."
+   }
+  ]
+ }
+}

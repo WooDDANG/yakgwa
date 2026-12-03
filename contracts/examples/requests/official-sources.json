@@ -1,0 +1,6 @@
+{
+  "job_id": "run-20261203-001",
+  "input": { "kind": "official_sources", "source_ids": ["ncd-application-en"] },
+  "base_release": null,
+  "callback_url": "http://be.internal/example/ai-callback"
+}

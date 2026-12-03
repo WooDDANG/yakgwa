@@ -1,0 +1,281 @@
+# 변경 탐지·추출 정확도 평가의 정답표 (2026-12-02 작성, 모델을 돌리기 전에 씀)
+#
+# 각 사례는 같은 공식 페이지의 두 보관본(Wayback Machine)이다. 점검기의 코드 단계가 만든
+# '바뀐 구간'마다 정답을 단다.
+#   RULE   : 여행자 규정이 실제로 바뀐 구간. 사람에게 꼭 가야 한다(놓치면 위험).
+#   NOISE  : 규정과 무관하거나 뜻이 같은 구간. 넘겨도 된다.
+#   EITHER : 판단이 갈리는 구간(절차 안내, 예시 추가, 같은 변경의 반복 등). 점수에서 뺀다.
+# match는 구간의 삭제·추가 줄에 들어 있는 글자(공백·전각 무시)이고, 정확히 한 구간에만 맞아야
+# 한다. exact = true면 구간 글 전체가 match와 같아야 한다. 정답표에 없는 구간은 default를 쓴다.
+# kinds·conditions·value·unit·effective_from은 추출 정확도를 볼 RULE 구간에만 적는다.
+# 주의: 사례 DE는 Nemotron의 첫 실제 답(2026-12-02)을 본 뒤에 정답을 달았다. 4번 구간을
+# EITHER로 둔 근거는 모델 이전에 쓴 연구 문서 6.1절(사례 E)이 이를 규정 변경으로 적지 않은 것이다.
+
+[[case]]
+id = "A"
+source = "ncd-application-jp"
+old = "ncd_jp_shinsei5_2019-12-23"
+new = "ncd_jp_shinsei5_2020-03-30"
+note = "사례 A: 각성제 원료 의약품의 휴대 반입이 '불가'에서 '사전 허가'로 바뀜(2020-04-01)"
+default = "NOISE"
+
+[[case.part]]
+match = "申請様式ダウンロード"
+label = "EITHER"
+why = "신청서 안내 개편(각성제 원료 신청서 추가와 반송 봉투 안내 삭제가 섞임)"
+
+[[case.part]]
+match = "麻薬・覚醒剤原料を携帯して下さい"
+label = "RULE"
+why = "허가 대상에 각성제 원료가 들어감"
+kinds = ["NEW_RULE", "VALUE_CHANGED"]
+conditions = ["PERMIT_REQUIRED"]
+
+[[case.part]]
+match = "※「総量」とは"
+label = "EITHER"
+why = "향정신약 '총량'의 뜻을 덧붙임(해석 보충)"
+
+[[case.part]]
+match = "その他の薬物(大麻、覚醒剤原料等)について"
+label = "EITHER"
+why = "제목에서 각성제 원료가 빠짐(5번 구간과 같은 변경)"
+
+[[case.part]]
+match = "覚醒剤原料は、「覚せい剤取締法」の規定により"
+label = "RULE"
+why = "각성제 원료 휴대 반입 금지 문단 삭제"
+kinds = ["RULE_REMOVED"]
+conditions = ["PROHIBITED"]
+
+[[case]]
+id = "B"
+source = "mhlw-personal-import"
+old = "mhlw_tp_2020-04-09"
+new = "mhlw_tp_2020-11-18"
+note = "사례 B: 약감증명이 수입확인증으로 바뀜(2020-09-01). 같은 개정에서 의약품 각성제 원료를 휴대 반입 가능 품목에 넣음"
+default = "NOISE"
+
+[[case.part]]
+match = "令和2年9月1日以降、薬監証明に代えて輸入確認証"
+label = "RULE"
+why = "필요 서류의 이름과 절차가 바뀜, 시행일 명시"
+kinds = ["NEW_RULE", "VALUE_CHANGED"]
+conditions = ["PERMIT_REQUIRED", "DOCUMENT_REQUIRED"]
+effective_from = "2020-09-01"
+
+[[case.part]]
+match = "地方厚生局に必要書類を提出して"
+label = "NOISE"
+why = "괄호 설명 삭제"
+
+[[case.part]]
+match = "PDF形式:185KB"
+label = "NOISE"
+why = "링크된 PDF의 파일 크기 표시만 바뀜"
+
+[[case.part]]
+match = "輸入確認の申請が必要となります"
+label = "EITHER"
+why = "1번과 같은 이름 변경의 반복"
+
+[[case.part]]
+match = "麻薬及び向精神薬、医薬品覚醒剤原料"
+label = "RULE"
+why = "의약품 각성제 원료를 본인 휴대로 반입할 수 있게 됨"
+kinds = ["NEW_RULE", "VALUE_CHANGED", "RULE_REMOVED"]
+conditions = ["PERMIT_REQUIRED", "PROHIBITED"]
+
+[[case.part]]
+match = "覚せい剤原料(一定濃度を超えるエフェドリン等)も、輸入が禁止"
+label = "RULE"
+why = "각성제 원료 수입 금지 문장 삭제(이름 변경도 함께)"
+kinds = ["RULE_REMOVED", "VALUE_CHANGED", "NEW_RULE"]
+conditions = ["PROHIBITED", "PERMIT_REQUIRED", "DOCUMENT_REQUIRED"]
+
+[[case.part]]
+match = "輸入確認の申請先"
+label = "EITHER"
+why = "제목의 이름 변경"
+
+[[case.part]]
+match = "医薬品等輸入報告書(輸入確認証)発給状況"
+label = "EITHER"
+why = "통계 링크 제목의 이름 변경"
+
+[[case]]
+id = "DE"
+source = "ncd-application-en"
+old = "ncd_en_2024-07-12"
+new = "ncd_en_2024-12-14"
+note = "사례 D·E: 대마 관련 금지 삭제, 진단서 '발행 후 3개월 이내' 조건 추가"
+default = "NOISE"
+
+[[case.part]]
+match = "we will start processing applications for January 16th"
+label = "NOISE"
+why = "접수 일정 안내"
+
+[[case.part]]
+match = "General medicines (unregulated):Tramadol"
+label = "EITHER"
+why = "분류별 성분 예시 추가(규정은 목록 PDF가 정함)"
+
+[[case.part]]
+match = "Reason for departure from Japan"
+label = "NOISE"
+why = "신청서 작성 요령"
+
+[[case.part]]
+match = "it will not be accertable just"
+label = "EITHER"
+why = "진단서 사유 기재의 해석 보충(더 엄격하다고 볼 수도 있음)"
+
+[[case.part]]
+match = "Issued date within 3 months"
+label = "RULE"
+why = "진단서 발행 후 3개월 이내 조건 신설"
+kinds = ["NEW_RULE", "VALUE_CHANGED"]
+conditions = ["DOCUMENT_REQUIRED"]
+value = "3"
+unit = "months"
+
+[[case.part]]
+match = "HEIC files"
+label = "NOISE"
+why = "메일 첨부 형식 안내"
+
+[[case.part]]
+match = "【NOTE】"
+exact = true
+label = "NOISE"
+why = "안내 표시만 추가"
+
+[[case.part]]
+match = "contacting us does not necessarily mean"
+label = "NOISE"
+why = "문의 안내"
+
+[[case.part]]
+match = "larger than 10MB"
+label = "NOISE"
+why = "메일 전송 안내"
+
+[[case.part]]
+match = "The signature of the doctor who prescribed your medicines"
+label = "NOISE"
+why = "drugs → medicines 낱말 수정"
+
+[[case.part]]
+match = "Methamphetamine and Amphetamine(INN:"
+label = "NOISE"
+why = "같은 금지 품목에 INN 이름만 덧붙임"
+
+[[case.part]]
+match = "Cannabis"
+exact = true
+label = "RULE"
+why = "반입 금지 목록에서 대마 삭제"
+kinds = ["RULE_REMOVED"]
+conditions = ["PROHIBITED"]
+
+[[case.part]]
+match = "Using medicines manufactured from Cannabis"
+label = "RULE"
+why = "대마 유래 의약품 반입 불가 문답 삭제"
+kinds = ["RULE_REMOVED"]
+conditions = ["PROHIBITED"]
+
+[[case]]
+id = "I1"
+source = "ncd-application-en"
+old = "ncd_en_2026-04-21"
+new = "ncd_en_2026-11-05"
+note = "사례 I: 온라인 신청 시범 운영 안내 추가, 연말연시 접수 마감 공지"
+default = "NOISE"
+
+[[case.part]]
+match = "Online Application System (Trial Operation in November)"
+label = "EITHER"
+why = "신청 경로 추가(규정이 아니라 절차)"
+
+[[case.part]]
+match = "Group A:Entry from 12/21 to 1/4"
+label = "NOISE"
+why = "연말연시 접수 마감 공지"
+
+[[case]]
+id = "I2"
+source = "ncd-application-en"
+old = "ncd_en_2026-11-05"
+new = "ncd_en_2026-11-15"
+note = "온라인 신청 안내 삭제, 메일 장애 공지와 두 가지 신청 방법 안내 추가"
+default = "NOISE"
+
+[[case.part]]
+match = "Due to ongoing technical issues with Microsoft Outlook"
+label = "EITHER"
+why = "절차 안내와 임시 장애 공지가 한 구간에 섞임"
+
+[[case]]
+id = "I3"
+source = "ncd-application-en"
+old = "ncd_en_2026-11-15"
+new = "ncd_en_2026-11-20"
+note = "메일 장애 공지 삭제"
+default = "NOISE"
+
+[[case.part]]
+match = "Due to ongoing technical issues with Microsoft Outlook"
+label = "NOISE"
+why = "임시 장애 공지 삭제"
+
+[[case]]
+id = "N1"
+source = "ncd-application-en"
+old = "ncd_en_2023-03-13"
+new = "ncd_en_2023-06-03"
+note = "S7: 'new!' 표시 추가(코드 단계에서 걸러짐)"
+default = "NOISE"
+
+[[case]]
+id = "N2"
+source = "ncd-application-en"
+old = "ncd_en_2024-01-27"
+new = "ncd_en_2024-05-13"
+note = "S7: 휴일 공지(코드가 거름)와 제목 낱말 하나 삭제"
+default = "NOISE"
+
+[[case.part]]
+match = "on carrying medicine containing controlled substances for travelers"
+label = "NOISE"
+why = "제목 문장에서 낱말 하나가 빠짐"
+
+[[case]]
+id = "N3"
+source = "ncd-application-en"
+old = "ncd_en_2025-03-13"
+new = "ncd_en_2025-05-11"
+note = "S7: 긴급 연락 문장 수정(14일 기준은 그대로)"
+default = "NOISE"
+
+[[case.part]]
+match = "If there are not 14days until your arrival date"
+label = "NOISE"
+why = "문의 문장만 바뀜"
+
+[[case]]
+id = "N4"
+source = "ncd-application-en"
+old = "ncd_en_2026-01-29"
+new = "ncd_en_2026-03-22"
+note = "어려운 S7: 페이지 개편(글머리표, 줄 바꿈, 파일 크기 표시). 17구간 모두 뜻이 같다"
+default = "NOISE"
+
+[[case]]
+id = "N5"
+source = "mhlw-personal-import"
+old = "mhlw_tp_2022-12-03"
+new = "mhlw_tp_2023-02-18"
+note = "S7: HTML만 바뀌고 본문은 같음(코드 단계에서 걸러짐)"
+default = "NOISE"

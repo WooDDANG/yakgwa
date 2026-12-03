@@ -1,0 +1,542 @@
+"""LLM 단계: 실제 보관본의 바뀐 구간과 손으로 쓴 모델 답으로 검사·분류를 확인한다(네트워크 없음).
+
+모델 답은 실제 모델이 낼 법한 답을 흉내 낸 것이다. 인용은 보관본 원문 그대로이고,
+하나는 일부러 원문에 없는 인용(환각)이다.
+"""
+
+import json
+import re
+from pathlib import Path
+
+import httpx
+import pytest
+
+from checker import triage as triage_module
+from checker.compare import compare
+from checker.llm import (
+    BACKUP,
+    DEFAULT_MODELS,
+    PRIMARY,
+    Budget,
+    LlmAnswer,
+    LlmClient,
+    LlmCutOff,
+    LlmError,
+    ResponseCache,
+)
+from checker.pipeline import Outcome, analyze
+from checker.report import build_report
+from checker.rowdiff import diff_rows
+from checker.rules import RuleSet
+from checker.triage import (
+    Item,
+    apply_answer,
+    ask_in_halves,
+    build_items,
+    build_messages,
+    normalise_finding,
+    triage,
+    unit_numbers,
+    verify,
+)
+
+EN = "ncd-application-en"
+JP = "ncd-application-jp"
+LIST_ID = "ncd-controlled-substances-list"
+NOW = "2026-12-02T00:00:00Z"
+
+
+def item(
+    change, kind, quote, condition="NONE", ingredient="", applies_to="", old="", new="", unit=""
+):
+    return {
+        "change": change,
+        "kind": kind,
+        "condition_type": condition,
+        "ingredient": ingredient,
+        "applies_to": applies_to,
+        "old_value": old,
+        "new_value": new,
+        "unit": unit,
+        "effective_from": "",
+        "quote": quote,
+        "summary_ko": "요약",
+    }
+
+
+EN_2024 = [
+    item(1, "NOT_A_RULE", "From January 6th, we will start processing applications for January 16th Japan arrivals or after."),
+    item(2, "WORDING_ONLY", "General medicines (unregulated):Tramadol..."),
+    item(3, "NOT_A_RULE", "When you submitted an application form with your electronic signature, please make sure to indicate to that effect in your email."),
+    item(4, "NEW_RULE", 'it will not be accertable just "personal use", "medical conditions", "travel"', "DOCUMENT_REQUIRED", applies_to="medical certificate"),
+    item(5, "NEW_RULE", "The date of issue of medical certificate (Issued date within 3 months)", "DOCUMENT_REQUIRED", applies_to="medical certificate", new="3", unit="months"),
+    item(5, "VALUE_CHANGED", "The medical certificate must be issued within 6 months.", "DOCUMENT_REQUIRED", new="6", unit="months"),
+    item(6, "NOT_A_RULE", 'Our email system cannot view "HEIC files".'),
+    item(7, "NOT_A_RULE", "You should apply at least 14 days prior to your travel. In case of urgency, please contact us."),
+    item(8, "NOT_A_RULE", "Please note that contacting us does not necessarily mean that your application will be handled."),
+    item(9, "NOT_A_RULE", "If you are sending a file larger than 10MB, please send it in multiple emails."),
+    item(10, "WORDING_ONLY", "The signature of the doctor who prescribed your medicines"),
+    item(11, "WORDING_ONLY", "Methamphetamine and Amphetamine(INN:Dexamphetamine, Levamfetamine)"),
+    item(12, "RULE_REMOVED", "Cannabis", "PROHIBITED", ingredient="cannabis", applies_to="cannabis"),
+    item(13, "RULE_REMOVED", "Using medicines manufactured from Cannabis or importing Cannabis for purposes other than research is prohibited under the Cannabis Control Act.", "PROHIBITED", applies_to="medicines made from cannabis"),
+]  # fmt: skip
+
+JP_2020 = [
+    item(1, "NOT_A_RULE", "申請書(記載例含む)/Application form(sample attached)"),
+    item(2, "NEW_RULE", "なお、必ず申請者本人が許可を受けた麻薬・覚醒剤原料を携帯して下さい。", "PERMIT_REQUIRED", applies_to="stimulant raw materials"),
+    item(3, "WORDING_ONLY", "向精神薬を自己の疾病の治療のために携帯して出入国する際は、下図により手続きの有無等を確認してください。"),
+    item(4, "RULE_REMOVED", "その他の薬物(大麻、覚醒剤原料等)について", "PROHIBITED", applies_to="stimulant raw materials"),
+    item(5, "RULE_REMOVED", "覚醒剤原料は、「覚せい剤取締法」の規定により、医療用の医薬品であっても、携帯による輸入(輸出)はできません。", "PROHIBITED", applies_to="stimulant raw materials"),
+]  # fmt: skip
+
+
+def fake_model(tmp_path, answers, limit=10):
+    """사용자 메시지 첫 줄의 출처 id로 답을 고르는 가짜 OpenRouter."""
+    pages = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        page = body["messages"][1]["content"].split()[1]
+        pages.append(page)
+        content = json.dumps({"items": answers[page]}, ensure_ascii=False)
+        return httpx.Response(
+            200,
+            json={
+                "model": body["model"],
+                "provider": "Nvidia",
+                "choices": [{"message": {"content": content}}],
+                "usage": {"prompt_tokens": 1000, "completion_tokens": 300},
+            },
+        )
+
+    client = LlmClient(
+        "test-key",
+        httpx.Client(transport=httpx.MockTransport(handler)),
+        Budget(tmp_path / "usage.json", limit, today="2026-12-02"),
+        ResponseCache(tmp_path / "cache"),
+        sleep=lambda seconds: None,
+        clock=lambda: 0.0,
+    )
+    return client, pages
+
+
+def verbose_model(tmp_path, answers, most=4, limit=20, models=DEFAULT_MODELS):
+    """바뀐 구간이 most곳보다 많으면 추론이 max_tokens를 넘어 답이 잘리는 가짜 OpenRouter."""
+    asked = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        user = body["messages"][1]["content"]
+        changes = [int(n) for n in re.findall(r"^Change (\d+)", user, re.M)]
+        asked.append((body["model"], changes))
+        cut = len(changes) > most
+        content = "" if cut else json.dumps({"items": answers[user.split()[1]]})
+        return httpx.Response(
+            200,
+            json={
+                "model": body["model"],
+                "provider": "Nvidia",
+                "choices": [
+                    {"message": {"content": content}, "finish_reason": "length" if cut else "stop"}
+                ],
+                "usage": {"prompt_tokens": 1000, "completion_tokens": 24000 if cut else 300},
+            },
+        )
+
+    client = LlmClient(
+        "test-key",
+        httpx.Client(transport=httpx.MockTransport(handler)),
+        Budget(tmp_path / "usage.json", limit, today="2026-12-02"),
+        ResponseCache(tmp_path / "cache"),
+        models=models,
+        sleep=lambda seconds: None,
+        clock=lambda: 0.0,
+    )
+    return client, asked
+
+
+def page_change(sources, page, source_id, old, new):
+    src = sources[source_id]
+    return analyze(src, page(new), analyze(src, page(old), None).lines)
+
+
+def reasons(result):
+    return sorted(entry["reason"] for entry in result.needs_review)
+
+
+def test_2024_update_is_sorted_into_rules_and_noise(tmp_path, sources, page):
+    outcome = page_change(sources, page, EN, "ncd_en_2024-07-12", "ncd_en_2024-12-14")
+    client, pages = fake_model(tmp_path, {EN: EN_2024})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert pages == [EN, EN]  # 바뀐 구간 13곳은 8곳·5곳으로 나눠 부른다
+    assert result.changes == []  # 성분 하나에 대한 규칙이 아니라 바로 적용할 변경은 없다
+    assert len(result.dismissed) == 9  # 접수 일정, 메일 안내, 문구 수정 등
+    assert reasons(result) == [
+        "LLM_CHECK_FAILED",  # 원문에 없는 '6 months' 인용
+        "LLM_RULE_CHANGE",  # 진단서 사유 기재 조건
+        "LLM_RULE_CHANGE",  # 진단서 발행 3개월 이내(사례 E)
+        "LLM_RULE_REMOVED",  # 금지 목록에서 대마 삭제(사례 D)
+        "LLM_RULE_REMOVED",  # 대마 유래 의약품 반입 불가 FAQ 삭제
+    ]
+    three_months = [e for e in result.needs_review if e["llm"]["new_value"] == "3"][0]
+    assert three_months["checks"] == {
+        "quote_found": True,
+        "number_in_quote": True,
+        "condition_type_given": True,
+    }
+    assert result.usage["requests"] == 2
+    assert result.usage["requests_left_today"] == {"openrouter": 8}
+
+
+def test_recorded_answer_of_the_real_model(sources, page):
+    # 2026-12-02 Nemotron 3.5 Super(무료)의 실제 답. 13곳을 한 번에 보냈다(나눠 부르기 전).
+    fixture = (
+        Path(__file__).parent / "fixtures" / "llm" / "ncd_en_2024-12_nemotron-3.5-super-vl.json"
+    )
+    recorded = json.loads(fixture.read_text(encoding="utf-8"))
+    outcome = page_change(sources, page, EN, "ncd_en_2024-07-12", "ncd_en_2024-12-14")
+    answer = LlmAnswer(recorded["data"], recorded["model"], recorded["served_by"])
+    result = apply_answer(sources[EN], sources[EN].url, build_items(outcome, None), answer)
+    routed = {e["llm"]["quote"][:40]: e["reason"] for e in result.needs_review}
+    assert sorted(routed.values()) == ["LLM_RULE_CHANGE", "LLM_RULE_REMOVED", "LLM_RULE_REMOVED"]
+    assert routed["The date of issue of medical certificate"] == "LLM_RULE_CHANGE"  # 사례 E
+    # 10곳은 넘긴다. 그중 4번('personal use'만으로는 안 됨)은 모델이 '문구만'이라 해서 놓친 것으로,
+    # 정확도 평가에서 오답으로 센다. 7번('【NOTE】')은 줄 전체 인용이라 근거로 인정한다.
+    assert len(result.dismissed) == 10
+
+
+def test_short_quote_counts_only_as_a_whole_line():
+    note = Item(1, "text", [], ["【NOTE】"], ["Location and E-mail address list"])
+    finding = normalise_finding(item(1, "WORDING_ONLY", "【NOTE】"))
+    assert verify(finding, note)["quote_found"] is True
+    line = Item(1, "text", [], ["Yes. You can bring it with a permit."])
+    finding = normalise_finding(item(1, "NEW_RULE", "Yes.", "PERMIT_REQUIRED"))
+    assert verify(finding, line)["quote_found"] is False
+
+
+def test_failed_call_sends_only_its_part_back_to_people(tmp_path, sources, page):
+    outcome = page_change(sources, page, EN, "ncd_en_2024-07-12", "ncd_en_2024-12-14")
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        if len(calls) > 1:  # 두 번째 묶음: 키 오류(예비 모델도 부르지 않는다)
+            return httpx.Response(401, json={"error": {"code": 401, "message": "bad key"}})
+        content = json.dumps({"items": EN_2024}, ensure_ascii=False)
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+    client = LlmClient(
+        "test-key",
+        httpx.Client(transport=httpx.MockTransport(handler)),
+        Budget(tmp_path / "usage.json", 10, today="2026-12-02"),
+        ResponseCache(tmp_path / "cache"),
+        sleep=lambda seconds: None,
+        clock=lambda: 0.0,
+    )
+    result = triage([outcome], None, None, sources, client, NOW)
+    back = [e for e in result.needs_review if e["type"] == "TEXT_CHANGED"]
+    assert len(calls) == 2 and len(back) == 5  # 9~13번
+    assert all("401" in e["llm_status"] for e in back)
+    assert len(result.dismissed) == 6  # 1~8번 중 넘긴 것
+
+
+def test_reworded_sentence_with_same_period_is_dismissed(tmp_path, sources, page):
+    outcome = page_change(sources, page, EN, "ncd_en_2025-03-13", "ncd_en_2025-05-11")
+    answer = item(
+        1, "WORDING_ONLY", "If there are not 14days until your arrival date, please contact us."
+    )
+    client, _ = fake_model(tmp_path, {EN: [answer]})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert len(result.dismissed) == 1 and result.needs_review == []
+
+
+def test_changed_period_is_never_dismissed(tmp_path, sources):
+    hunk = {
+        "op": "replace",
+        "removed": ["The certificate must be issued within 3 months."],
+        "added": ["The certificate must be issued within 6 months."],
+        "context_before": [],
+        "context_after": [],
+    }
+    outcome = Outcome(EN, sources[EN].url, "changed", lines=[], hunks=[hunk])
+    answer = item(1, "WORDING_ONLY", "The certificate must be issued within 6 months.")
+    client, _ = fake_model(tmp_path, {EN: [answer]})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert result.dismissed == [] and reasons(result) == ["NUMBERS_CHANGED"]
+
+
+def test_2020_stimulant_permit_change(tmp_path, sources, page):
+    # 사례 A: 각성제 원료가 '휴대 반입 불가'에서 '사전 허가'로 바뀜(일본어 페이지)
+    outcome = page_change(
+        sources, page, JP, "ncd_jp_shinsei5_2019-12-23", "ncd_jp_shinsei5_2020-03-30"
+    )
+    client, _ = fake_model(tmp_path, {JP: JP_2020})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert reasons(result) == [
+        "LLM_RULE_CHANGE",  # 허가받은 각성제 원료를 본인이 휴대
+        "LLM_RULE_REMOVED",
+        "LLM_RULE_REMOVED",
+        "NUMBERS_CHANGED",  # 1번 구간의 우편 무게(50g, 25g)가 사라짐: 사람이 확인
+    ]
+    assert len(result.dismissed) == 1
+
+
+def test_value_change_and_new_ingredient_become_changes(tmp_path, sources):
+    rule = {
+        "rule_id": "JP-IMPORT-pseudoephedrine-conc",
+        "country": "JP",
+        "direction": "IMPORT",
+        "ingredient_inn": "pseudoephedrine",
+        "condition_type": "CONCENTRATION_MAX",
+        "value": 10,
+        "unit": "%",
+        "verdict_if_triggered": "APPROVAL_REQUIRED",
+        "source_id": EN,
+    }
+    old = "Medicines containing 10% or less of pseudoephedrine can be carried without a permit."
+    new = old.replace("10%", "5%")
+    tapentadol = "Tapentadol is a narcotic: you need a permit before you enter Japan."
+    hunks = [
+        {
+            "op": "replace",
+            "removed": [old],
+            "added": [new],
+            "context_before": [],
+            "context_after": [],
+        },
+        {
+            "op": "insert",
+            "removed": [],
+            "added": [tapentadol],
+            "context_before": [],
+            "context_after": [],
+        },
+    ]
+    outcome = Outcome(EN, sources[EN].url, "changed", lines=[], hunks=hunks)
+    answers = [
+        item(
+            1,
+            "VALUE_CHANGED",
+            new,
+            "CONCENTRATION_MAX",
+            "Pseudoephedrine",
+            old="10",
+            new="5",
+            unit="%",
+        ),
+        item(2, "NEW_RULE", tapentadol, "PERMIT_REQUIRED", "tapentadol"),
+    ]
+    client, _ = fake_model(tmp_path, {EN: answers})
+    result = triage([outcome], None, RuleSet(rules=[rule]), sources, client, NOW)
+    update, add = result.changes
+    assert (update["op"], update["field"], update["old"], update["new"]) == (
+        "UPDATE",
+        "value",
+        10,
+        5,
+    )
+    assert update["effect"] == "stricter"
+    assert update["extracted_by"].startswith("nvidia/nemotron-3.5-super-vl:free")
+    assert add["op"] == "ADD" and add["rule"]["rule_id"] == "JP-IMPORT-tapentadol-permit"
+    assert add["rule"]["verdict_if_triggered"] == "APPROVAL_REQUIRED"
+    assert result.needs_review == []
+
+
+def test_table_notes_are_sent_with_their_rules(tmp_path, sources, edition, sample_rules):
+    # 2021-10 → 2023-08 판: 주석이 바뀐 규칙 5개(메타돈의 새 조건, 함량 문구 4개)
+    old, new = edition("2021-10"), edition("2023-08")
+    outcome = Outcome(
+        LIST_ID,
+        sources[LIST_ID].url,
+        "changed",
+        lines=new.frame,
+        rows=new.rows,
+        row_changes=diff_rows(old.rows, new.rows),
+    )
+    comparison = compare([outcome], sources, sample_rules, NOW)
+    items = build_items(outcome, comparison)
+    assert [i.rule_id for i in items][-1] == "JP-IMPORT-methadone-permit"
+    answers = [
+        item(i.number, "WORDING_ONLY", i.added[0])
+        if i.rule_id != "JP-IMPORT-methadone-permit"
+        else item(i.number, "NEW_RULE", i.added[0], "OTHER", "methadone", "substance use disorder")
+        for i in items
+    ]
+    client, _ = fake_model(tmp_path, {LIST_ID: answers})
+    result = triage([outcome], comparison, sample_rules, sources, client, NOW)
+    assert [e["type"] for e in result.needs_review] == ["NEW_CONDITION_TYPE"]
+    assert len(result.dismissed) == 4  # 10%·1% 숫자는 그대로인 문구 수정
+    report = build_report(NOW, [outcome], comparison, sample_rules.release, result)
+    assert [e["reason"] for e in report["needs_review"]].count("NOTE_CHANGED") == 0
+    assert report["llm_calls"] == 1 and len(report["llm_dismissed"]) == 4
+
+
+def test_without_key_the_text_changes_stay_for_people(sources, page):
+    outcome = page_change(sources, page, EN, "ncd_en_2025-03-13", "ncd_en_2025-05-11")
+    result = triage([outcome], None, None, sources, None, NOW, "키 없음")
+    report = build_report(NOW, [outcome], llm=result)
+    (text,) = report["needs_review"]
+    assert text["type"] == "TEXT_CHANGED" and text["llm_status"] == "키 없음"
+    assert report["llm_calls"] == 0 and report["llm_usage"] is None
+
+
+def test_unanswered_changes_go_back_to_people(tmp_path, sources, page):
+    outcome = page_change(sources, page, EN, "ncd_en_2024-07-12", "ncd_en_2024-12-14")
+    client, _ = fake_model(tmp_path, {EN: EN_2024[:1]})
+    result = triage([outcome], None, None, sources, client, NOW)
+    left = [e for e in result.needs_review if e["type"] == "TEXT_CHANGED"]
+    assert len(left) == 12 and all(e["llm_status"] for e in left)
+    report = build_report(NOW, [outcome], llm=result)
+    assert sum(e["type"] == "TEXT_CHANGED" for e in report["needs_review"]) == 12
+
+
+def test_daily_limit_skips_the_remaining_pages(tmp_path, sources, page):
+    en = page_change(sources, page, EN, "ncd_en_2025-03-13", "ncd_en_2025-05-11")
+    jp = page_change(sources, page, JP, "ncd_jp_shinsei5_2019-12-23", "ncd_jp_shinsei5_2020-03-30")
+    answer = item(
+        1, "WORDING_ONLY", "If there are not 14days until your arrival date, please contact us."
+    )
+    client, pages = fake_model(tmp_path, {EN: [answer]}, limit=1)
+    result = triage([en, jp], None, None, sources, client, NOW)
+    assert pages == [EN]
+    assert "한도" in result.skipped[JP]
+
+
+def test_change_too_long_even_after_splitting_is_not_sent(tmp_path, sources, page, monkeypatch):
+    monkeypatch.setattr(triage_module, "MAX_PROMPT_CHARS", 500)
+    outcome = page_change(sources, page, EN, "ncd_en_2024-07-12", "ncd_en_2024-12-14")
+    client, pages = fake_model(tmp_path, {})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert pages == [] and "너무 길어" in result.skipped[EN]
+
+
+def test_long_prompt_is_split_before_it_is_sent(tmp_path, sources, page, monkeypatch):
+    outcome = page_change(sources, page, EN, "ncd_en_2024-07-12", "ncd_en_2024-12-14")
+    first_eight = build_messages(sources[EN], sources[EN].url, build_items(outcome, None)[:8], [])
+    monkeypatch.setattr(
+        triage_module, "MAX_PROMPT_CHARS", sum(len(m["content"]) for m in first_eight) - 1
+    )
+    client, asked = verbose_model(tmp_path, {EN: EN_2024}, most=99)
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert asked[:2] == [(PRIMARY.id, [1, 2, 3, 4]), (PRIMARY.id, [5, 6, 7, 8])]  # 8곳은 안 보냄
+    assert len(result.dismissed) == 9
+    assert not [e for e in result.needs_review if e["type"] == "TEXT_CHANGED"]
+
+
+def test_cut_off_batch_is_split_in_half_and_asked_again(tmp_path, sources, page):
+    outcome = page_change(sources, page, EN, "ncd_en_2024-07-12", "ncd_en_2024-12-14")
+    client, asked = verbose_model(tmp_path, {EN: EN_2024})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert asked == [
+        (PRIMARY.id, [1, 2, 3, 4, 5, 6, 7, 8]),  # 잘림
+        (BACKUP.id, [1, 2, 3, 4, 5, 6, 7, 8]),  # 예비 모델도 잘림: 반으로 나눈다
+        (PRIMARY.id, [1, 2, 3, 4]),
+        (PRIMARY.id, [5, 6, 7, 8]),
+        (PRIMARY.id, [9, 10, 11, 12, 13]),
+        (BACKUP.id, [9, 10, 11, 12, 13]),
+        (PRIMARY.id, [9, 10, 11]),
+        (PRIMARY.id, [12, 13]),
+    ]
+    # 한 번에 답을 받았을 때와 같은 결과(test_2024_update_is_sorted_into_rules_and_noise)
+    assert len(result.dismissed) == 9
+    assert reasons(result) == [
+        "LLM_CHECK_FAILED",
+        "LLM_RULE_CHANGE",
+        "LLM_RULE_CHANGE",
+        "LLM_RULE_REMOVED",
+        "LLM_RULE_REMOVED",
+    ]
+    assert result.usage["requests"] == 8 and len(result.usage["failures"]) == 4
+
+
+def test_part_still_cut_off_after_two_splits_goes_to_people(tmp_path, sources, page):
+    outcome = page_change(
+        sources, page, JP, "ncd_jp_shinsei5_2019-12-23", "ncd_jp_shinsei5_2020-03-30"
+    )
+    client, asked = verbose_model(tmp_path, {JP: JP_2020}, most=0, models=(PRIMARY,))
+    result = triage([outcome], None, None, sources, client, NOW)
+    # 5곳 → 3곳·2곳 → 2곳·1곳·1곳·1곳에서 멈춘다(MAX_SPLITS = 2): 요청 1+2+4 = 7회
+    split = [[1, 2, 3, 4, 5], [1, 2, 3], [1, 2], [3], [4, 5], [4], [5]]
+    assert [changes for _, changes in asked] == split
+    back = [e for e in result.needs_review if e["type"] == "TEXT_CHANGED"]
+    assert [e["part"] for e in back] == [1, 2, 3, 4, 5]
+    assert all("잘렸다" in e["llm_status"] for e in back)
+
+
+def test_daily_limit_in_the_middle_of_a_split(tmp_path, sources, page):
+    outcome = page_change(sources, page, EN, "ncd_en_2024-07-12", "ncd_en_2024-12-14")
+    client, asked = verbose_model(tmp_path, {EN: EN_2024}, limit=3)
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert [changes for _, changes in asked] == [[1, 2, 3, 4, 5, 6, 7, 8]] * 2 + [[1, 2, 3, 4]]
+    back = [e["part"] for e in result.needs_review if e["type"] == "TEXT_CHANGED"]
+    assert back == [5, 6, 7, 8, 9, 10, 11, 12, 13]  # 한도를 다 써서 부르지 못한 구간
+    assert "한도" in result.skipped[EN]
+
+
+def test_ask_in_halves_splits_only_batches_that_are_too_big():
+    parts = [Item(n, "text", [], [f"line {n}"]) for n in range(1, 9)]
+    labels = []
+
+    def ask(batch, label):
+        labels.append(label)
+        if len(batch) > 2:
+            raise LlmCutOff("답이 잘렸다")
+        return LlmAnswer({"items": []}, "model", "model")
+
+    pieces = ask_in_halves(parts, ask)
+    assert labels == ["", "a", "aa", "ab", "b", "ba", "bb"]
+    assert [p.label for p in pieces] == ["aa", "ab", "ba", "bb"]
+    assert [i.number for p in pieces for i in p.items] == list(range(1, 9))
+    # 한 번만 나누게 하면 4곳짜리 둘이 잘린 채로 돌아온다
+    pieces = ask_in_halves(parts, ask, max_splits=1)
+    assert [(p.label, type(p.error)) for p in pieces] == [("a", LlmCutOff), ("b", LlmCutOff)]
+
+    def broken(batch, label):
+        raise LlmError("HTTP 500")  # 나눠도 나아지지 않는 실패
+
+    (piece,) = ask_in_halves(parts, broken)
+    assert piece.label == "" and len(piece.items) == 8 and piece.answer is None
+
+
+def test_prompt_holds_only_the_page_changes_and_rules(sources, page):
+    outcome = page_change(sources, page, EN, "ncd_en_2025-03-13", "ncd_en_2025-05-11")
+    messages = build_messages(sources[EN], sources[EN].url, build_items(outcome, None), [])
+    system, user = (m["content"] for m in messages)
+    assert "carrying medicines into Japan" in system
+    assert user.splitlines()[:2] == [f"Page: {EN} ({sources[EN].url})", "Country: JP"]
+    assert "- none" in user and "Change 1" in user
+    assert "+ You should apply at least 14 days prior to your travel." in user
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "same"),
+    [
+        ("apply 14 days before", "apply 14days before", True),
+        ("within 3 months", "within 6 months", False),
+        ("From January 6th", "From January 16th", True),  # 날짜는 규칙 숫자가 아니다
+        ("10% or less", "10 % or less", True),
+        ("50g以内", "", False),
+        ("※この取り扱いは平成31年1月1日から適用されます。", "", True),  # 일본어 날짜의 '日'
+        ("", "令和2年9月1日以降、輸入確認証を取得", True),
+        ("14日前までに申請", "7日前までに申請", False),  # 날짜가 아닌 일수는 본다
+    ],
+)
+def test_numbers_with_rule_units(before, after, same):
+    assert (unit_numbers([before]) == unit_numbers([after])) is same
+
+
+def test_answer_that_contradicts_itself_goes_to_people(tmp_path, sources):
+    # 2026-12-02 평가: ERNIE가 수입확인증 시행(2020-09-01)을 '문구만'이라 하면서 시행일을 적었다.
+    hunk = {
+        "op": "insert",
+        "removed": [],
+        "added": ["From September 1, the import confirmation replaces the old certificate."],
+        "context_before": [],
+        "context_after": [],
+    }
+    outcome = Outcome(EN, sources[EN].url, "changed", lines=[], hunks=[hunk])
+    answer = item(1, "WORDING_ONLY", hunk["added"][0])
+    answer["effective_from"] = "2020-09-01"
+    client, _ = fake_model(tmp_path, {EN: [answer]})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert result.dismissed == [] and reasons(result) == ["LLM_INCONSISTENT"]
