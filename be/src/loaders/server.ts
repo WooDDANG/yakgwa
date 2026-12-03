@@ -1,4 +1,4 @@
-import { createApp } from "../api/app.js";
+import { createApp } from "../app.js";
 import { createHarnessCheck } from "../clients/maintenance-harness.js";
 import type { ServerConfig } from "../config/env.js";
 import { createMysqlRepository } from "../repositories/mysql.js";

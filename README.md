@@ -72,7 +72,9 @@ yakgwa/
 │   │   ├── config/             # BE 환경변수 검증
 │   │   ├── loaders/            # 서버 의존성 조립
 │   │   ├── clients/            # 하네스 HTTP 연결
-│   │   ├── api/                # REST API + Zod DTO (표준 PolicyInput 고정)
+│   │   ├── app.ts              # Express 앱 생성 및 라우터 등록
+│   │   ├── api/                # HTTP 라우트와 컨트롤러
+│   │   ├── middlewares/        # 내부 요청 인증
 │   │   ├── services/           # 의약품 판단·정책 버전 반영 유스케이스
 │   │   ├── repositories/       # Prisma 기반 MySQL 접근 계층
 │   │   ├── policies/           # [AI 패치 허용] 순수 결정론적 정책 함수

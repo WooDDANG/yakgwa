@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { expect, test } from "vitest";
-import { createApp } from "../src/api/app.js";
+import { createApp } from "../src/app.js";
 
 test("공개 헬스체크는 Express 기동 상태를 반환한다", async () => {
   const server = createApp({
@@ -30,7 +30,9 @@ test("내부 점검은 토큰을 확인하고 의존 서비스 상태를 각각 
     await once(server, "listening");
     const { port } = server.address() as AddressInfo;
     const url = `http://127.0.0.1:${port}/internal/health`;
-    expect((await fetch(url)).status).toBe(401);
+    const unauthorized = await fetch(url);
+    expect(unauthorized.status).toBe(401);
+    expect(unauthorized.headers.get("cache-control")).toBe("no-store");
     expect(
       (await fetch(url, { headers: { "x-internal-token": "wrong" } })).status
     ).toBe(401);
@@ -38,6 +40,7 @@ test("내부 점검은 토큰을 확인하고 의존 서비스 상태를 각각 
       headers: { "x-internal-token": "test-token" },
     });
     expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual({
       mysql: "ok",
       harness: "unavailable",
