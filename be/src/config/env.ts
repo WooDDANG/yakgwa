@@ -5,8 +5,8 @@ const environmentSchema = z.object({
     .enum(["development", "test", "production"])
     .default("development"),
   BE_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-  DATABASE_URL: z.url({ protocol: /^mysql$/ }),
-  AI_SERVICE_URL: z.url({ protocol: /^https?$/ }),
+  DATABASE_URL: z.url({ protocol: /^mysql$/, hostname: /.+/ }),
+  AI_SERVICE_URL: z.url({ protocol: /^https?$/, hostname: /.+/ }),
   AI_INTERNAL_TOKEN: z.string().regex(/^[!-~](?:[ -~]*[!-~])?$/),
 });
 

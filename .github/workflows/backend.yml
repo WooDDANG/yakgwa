@@ -46,3 +46,4 @@ jobs:
         env:
           TEST_DATABASE_URL: mysql://yakgwa:yakgwa_ci@127.0.0.1:${{ job.services.mysql.ports[3306] }}/yakgwa
       - run: pnpm --filter @yakgwa/be build
+      - run: pnpm --filter @yakgwa/be test:startup

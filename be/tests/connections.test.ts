@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 import { readConfig } from "../src/config/env.js";
 import { loadServer } from "../src/loaders/server.js";
 
@@ -26,6 +26,9 @@ async function inspectConnections(databaseUrl: string) {
       .writeHead(authorized && request.url === "/health" ? 204 : 401)
       .end();
   }).listen(0, "127.0.0.1");
+  onTestFinished(async () => {
+    if (harness.listening) await closeServer(harness);
+  });
   const harnessUrl = await serverUrl(harness);
   const { app, close } = loadServer(
     readConfig({
@@ -35,26 +38,22 @@ async function inspectConnections(databaseUrl: string) {
     })
   );
   const backend = app.listen(0, "127.0.0.1");
+  onTestFinished(async () => {
+    await closeServer(backend);
+    await close();
+  });
 
-  try {
-    const url = `${await serverUrl(backend)}/internal/health`;
-    const headers = { "x-internal-token": testToken };
-    const response = await fetch(url, { headers });
-    const connected = { status: response.status, body: await response.json() };
+  const url = `${await serverUrl(backend)}/internal/health`;
+  const headers = { "x-internal-token": testToken };
+  const response = await fetch(url, { headers });
+  const connected = { status: response.status, body: await response.json() };
 
-    await closeServer(harness);
-    const offline = await fetch(url, { headers });
-    return {
-      connected,
-      harnessOffline: { status: offline.status, body: await offline.json() },
-    };
-  } finally {
-    await Promise.all([
-      closeServer(backend),
-      close(),
-      harness.listening && closeServer(harness),
-    ]);
-  }
+  await closeServer(harness);
+  const offline = await fetch(url, { headers });
+  return {
+    connected,
+    harnessOffline: { status: offline.status, body: await offline.json() },
+  };
 }
 
 test("MySQL에 연결할 수 없어도 하네스의 연결 상태를 확인한다", async () => {

@@ -166,6 +166,7 @@ pnpm --filter @yakgwa/be typecheck
 pnpm --filter @yakgwa/be lint
 pnpm --filter @yakgwa/be test
 pnpm --filter @yakgwa/be build
+pnpm --filter @yakgwa/be test:startup
 pnpm --filter @yakgwa/be start
 ```
 
