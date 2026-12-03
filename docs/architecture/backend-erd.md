@@ -1,23 +1,32 @@
 # 약과 전체 백엔드 ERD
 
-약과의 의약품 카탈로그, 판정 정책, 사용자 이력, 내부 디버깅, AI 유지보수·배포를 연결하는 논리 모델이다. 식약처 수집 원본은 `CatalogEntry`에 두고, 판정에 쓰는 품목·규정 버전은 Git `data/policies/`의 검토된 JSON에서 적재해 `PolicyRelease`에 고정한다. 애플리케이션 MySQL에 제품·정책·사용자·운영 상태를 두고, 디버깅 기록은 별도 DB에 둔다. [BE 구조 #9](https://github.com/WooDDANG/yakgwa/issues/9) · [유지보수 #8](https://github.com/WooDDANG/yakgwa/issues/8) · [ADR-0006](../adr/0006-git-policy-source-and-release-loading.md)
+약과의 의약품 카탈로그, 판정 정책, 사용자 이력, 내부 디버깅, AI 유지보수·배포를 연결하는 논리 모델이다. 식약처 수집 원본은 `CatalogEntry`에 두고, 판정에 쓰는 품목·규정 버전은 Git `data/policies/`의 검토된 JSON에서 적재해 `PolicyRelease`에 고정한다. 애플리케이션 MySQL에 제품·정책·사용자·운영 상태를 두고, 디버깅 기록은 별도 DB에 둔다.
 
-## 카탈로그와 정책 릴리스
+- 참고: [BE 구조 #9](https://github.com/WooDDANG/yakgwa/issues/9) · [유지보수 #8](https://github.com/WooDDANG/yakgwa/issues/8) · [ADR-0005](../adr/0005-web-policy-release-and-recovery.md) · [ADR-0006](../adr/0006-git-policy-source-and-release-loading.md)
+
+---
+
+## 1. 카탈로그와 정책 릴리스
 
 ```mermaid
 erDiagram
+    %% 의약품 카탈로그 및 성분
     CATALOG_IMPORT ||--o{ CATALOG_ENTRY : imports
     MEDICATION ||--o{ CATALOG_ENTRY : collected_as
     MEDICATION ||--o{ MEDICATION_VERSION : versions
     CATALOG_ENTRY ||--o{ MEDICATION_VERSION : reviewed_from
     MEDICATION_VERSION ||--|{ MEDICATION_INGREDIENT : contains
     INGREDIENT ||--o{ MEDICATION_INGREDIENT : identifies
+
+    %% 국가 규정 및 원문 근거
     COUNTRY_REGULATION ||--o{ REGULATION_VERSION : versions
     REGULATION_VERSION ||--o{ REGULATION_TARGET_INGREDIENT : targets
     INGREDIENT ||--o{ REGULATION_TARGET_INGREDIENT : targeted
     SOURCE_DOCUMENT ||--o{ SOURCE_SNAPSHOT : captures
     REGULATION_VERSION ||--|{ REGULATION_EVIDENCE : cites
     SOURCE_SNAPSHOT ||--o{ REGULATION_EVIDENCE : supports
+
+    %% 정책 릴리스 및 환경 활성화
     POLICY_RELEASE ||--o{ RELEASE_MEDICATION : pins
     MEDICATION ||--o{ RELEASE_MEDICATION : identifies
     MEDICATION_VERSION ||--o{ RELEASE_MEDICATION : selected
@@ -37,23 +46,31 @@ erDiagram
 | `PolicyRelease` · `ReleaseMedication` · `ReleaseRegulation` | 릴리스 ID, 머지 커밋 SHA(고유), 검토 기준일, 생성 경로, 원본 수정안 버전(고유, 선택), 선택된 품목·규정 버전                                         |
 | `ServiceEnvironment`                                        | 환경 ID, 활성 릴리스 ID, 전환 세대 번호. 최초 활성화 전에는 활성 ID가 비어 있고 세대 번호는 0이다.                                                  |
 
-`ReleaseMedication`은 `policy_release_id`, `medication_id`, `medication_version_id`를 보관한다. `(policy_release_id, medication_id)`에 `UNIQUE` 제약을 걸어 한 릴리스에서 품목당 한 버전만 선택한다. `(medication_id, medication_version_id)`는 `MedicationVersion`의 같은 조합을 참조하는 복합 외래 키다. `MedicationVersion`에는 참조 대상 조합의 `UNIQUE` 제약을 두어 다른 품목의 버전을 연결할 수 없도록 한다.
+### 무결성 및 릴리스 제약
 
-같은 규정의 시간대별 개정본은 한 릴리스에 함께 넣을 수 있으며, 같은 규정 ID에서 적용 기간이 겹치는 버전은 발행 검증에서 걸러낸다. 근거가 충분한 범위는 정책이 명시한다. 조회 결과가 비어 있으면 해당 기준은 `UNKNOWN`으로 처리한다.
+- **검토 품목과 원본의 일치.** `MedicationVersion(medication_id, catalog_entry_id)`가 `CatalogEntry(medication_id, id)`의 고유 키를 참조하도록 복합 외래 키를 둔다.
+- **품목당 단일 버전 고정:** `ReleaseMedication`은 `policy_release_id`, `medication_id`, `medication_version_id`를 보관한다. `(policy_release_id, medication_id)`에 `UNIQUE` 제약을 걸어 한 릴리스에서 품목당 한 버전만 선택한다. `(medication_id, medication_version_id)`는 `MedicationVersion`의 같은 조합을 참조하는 복합 외래 키이며, `MedicationVersion`에도 해당 조합의 `UNIQUE` 제약을 두어 다른 품목의 버전 연결을 원천 차단한다.
+- **시간대별 규정 개정본:** 같은 규정의 시간대별 개정본은 한 릴리스에 함께 넣을 수 있다. 단, 같은 규정 ID에서 적용 기간이 겹치는 버전은 발행 검증에서 걸러낸다.
+- **불변성과 판정 기준:** 발행한 `PolicyRelease`와 품목·규정 버전 연결, 연결된 버전·성분 매핑·근거는 불변으로 다룬다. 판정은 실행본이 고정한 릴리스의 데이터만 읽는다. 정책 릴리스 ID와 사용한 검토 품목 버전 ID를 판정 결과에 기록한다.
+- **함량 합산 및 `UNKNOWN` 처리:**
+  - 적용한 함량과 단위는 품목 버전에서 읽고, 기준 수량은 양수로 검증한다.
+  - 동일 WHO INN 성분 중 정책이 요구하는 성분 형태와 단위로 검증된 환산이 가능한 양을 합산한다. 자료가 모자라면 확정 총량과 확인된 소계를 구분한다. 누락분이 총량을 줄일 수 없는 상한 기준에서 소계만으로 초과가 확정되면 정책이 정한 판정을 반환한다.
+  - 정책은 근거가 확인된 적용 범위를 명시한다. 다른 규정이 조회되어도 적용 범위나 판정에 필요한 값이 확인되지 않은 기준은 이유와 함께 `UNKNOWN`으로 처리한다. 며칠분 기준의 허가 용법·용량은 적용 조건이 확인된 경우 사용하고, 개인 처방 용량이 필요한 경우 해당 품목의 추가 답변을 사용한다. 정책 저장소 조회 장애는 HTTP `503`으로 처리한다.
 
 ### Git 원본에서 적재
 
-규정, 원문 근거, 검토 품목 데이터의 정본은 Git `data/policies/`의 `regulations/`, `medications/`, `sources/`다. [ADR-0005](../adr/0005-web-policy-release-and-recovery.md)의 반영 작업이 머지 커밋의 JSON을 한 트랜잭션으로 적재하고, 그 커밋에 대응하는 `PolicyRelease` 하나를 만든다. 롤백은 이전 릴리스를 다시 활성화한다. [ADR-0006](../adr/0006-git-policy-source-and-release-loading.md)
+규정, 원문 근거, 검토 품목 데이터의 정본은 Git `data/policies/`의 `regulations/`, `medications/`, `sources/`다. [ADR-0005](../adr/0005-web-policy-release-and-recovery.md)의 반영 작업이 머지 커밋의 JSON을 한 트랜잭션으로 적재하고, 그 커밋에 대응하는 `PolicyRelease` 하나를 만든다. 롤백은 이전 릴리스를 다시 활성화한다. ([ADR-0006](../adr/0006-git-policy-source-and-release-loading.md))
 
-- **버전 행 대응:** 규정과 검토 품목 항목은 안정 ID를 가진다. 적재할 때 정규화한 내용의 해시가 직전 버전과 다르면 새 `RegulationVersion` 또는 `MedicationVersion`을 만들고, 같으면 기존 행을 릴리스에 다시 연결한다. 같은 커밋을 다시 적재해도 행이 늘지 않는다.
-- **식약처 원본과 검토 버전:** `CatalogEntry`는 검색 후보와 검토 자료로만 쓴다. `MedicationVersion`은 검토할 때 대조한 `CatalogEntry`를 기록하며, 두 값이 다르면 검토 버전이 판정 기준이다. 검토 품목 데이터에 없는 품목은 판정하지 않는다.
-- **규정 적용 대상:** `RegulationVersion`의 적용 대상 유형은 `ALL`, `MEDICATION_CLASS`, `INGREDIENTS` 중 하나다. `MEDICATION_CLASS`는 대상 전문/일반 구분을 가지고, `INGREDIENTS`는 `RegulationTargetIngredient`에 한 개 이상의 성분을 가진다. 다른 유형은 대상 성분 행을 가지지 않는다. 이 일관성은 적재할 때 스키마 검증으로 확인한다.
-- **성분군:** 향정신성의약품·마약류·각성제 원료 같은 성분군은 Git JSON의 재사용 정의다. 적재할 때 성분 목록으로 펼쳐 `RegulationTargetIngredient`에 넣고, 표시용 이름만 규정 버전에 남긴다. 성분군의 구성원이 바뀌면 그 성분군을 쓰는 규정의 내용 해시가 바뀌어 새 규정 버전이 된다.
-- **원문 스냅샷:** HTML·PDF 원문은 Git 밖 파일 저장소에 둔다. Git의 근거 항목과 `SourceSnapshot`은 원문의 해시로 연결된다.
+- **버전 행 대응(멱등 적재):** 규정과 검토 품목 항목은 안정 ID를 가진다. 적재 시 정규화한 내용의 해시가 직전 버전과 다르면 새 `RegulationVersion` 또는 `MedicationVersion`을 만들고, 같으면 기존 행을 릴리스에 다시 연결한다. 같은 커밋을 다시 적재해도 행이 늘지 않는다.
+- **식약처 원본과 검토 버전 분리:** `CatalogEntry`는 검색 후보와 검토 자료로만 쓴다. `MedicationVersion`은 검토할 때 대조한 `CatalogEntry`를 기록하며, 두 값이 다르면 검토 버전이 판정 기준이다. 검토 품목 데이터에 없는 검색 가능 품목은 정책 근거 부족으로 `UNKNOWN`과 이유를 반환한다.
+- **Git의 원본 행 식별.** 검토 품목 데이터는 원본 파일의 SHA-256과 품목기준코드를 함께 기록한다. `CatalogImport`의 파일 해시와 `CatalogEntry`의 (수집 ID, 품목기준코드)에 각각 고유 제약을 두고, 동일 수집본 재적재 시 기존 행을 재사용한다. 적재 시 두 값으로 대조한 불변 원본 행을 찾고, 원본 행이 없거나 일치하지 않으면 해당 릴리스 적재를 실패 처리한다. 원본 참조도 검토 품목 내용 해시에 포함한다.
+- **규정 적용 대상:** `RegulationVersion`의 적용 대상 유형은 `ALL`, `MEDICATION_CLASS`, `INGREDIENTS` 중 하나다. `MEDICATION_CLASS`는 대상 전문/일반 구분을 가지고, `INGREDIENTS`는 `RegulationTargetIngredient`에 한 개 이상의 성분을 가진다. 다른 유형은 대상 성분 행을 가지지 않으며, 이 일관성은 적재 시 스키마 검증으로 확인한다.
+- **성분군 전개:** 향정신성의약품·마약류·각성제 원료 같은 성분군은 Git JSON의 재사용 정의다. 적재 시 성분 목록으로 펼쳐 `RegulationTargetIngredient`에 넣고, 표시용 이름만 규정 버전에 남긴다. 성분군 구성원이 바뀌면 해당 성분군을 쓰는 규정의 내용 해시가 바뀌어 새 규정 버전이 생성된다.
+- **원문 스냅샷 연결:** HTML·PDF 원문은 Git 밖 파일 저장소에 두고, Git의 근거 항목과 `SourceSnapshot`은 원문 해시로 연결한다.
 
-품목 버전과 규정 버전, 스냅샷은 발행 후 불변으로 다룬다. 적용한 함량과 단위는 품목 버전에서 읽고, 기준 수량은 양수로 검증한다. 함량 자료가 모자라면 확인된 소계와 미확인 기여분을 구분한다. 동일한 약 목록의 성분량은 WHO INN과 확인된 단위 환산 근거로 합산한다. 며칠분 기준에서 1일 최대 복용량이 필요한데 값이 없으면 해당 기준만 `UNKNOWN`이다. 함유 비율 기준도 비율 값이 없으면 같은 방식으로 보류한다. 판정은 실행본이 고정한 `PolicyRelease`의 품목·규정 버전만 읽는다.
+---
 
-## 사용자 이력과 운영자 열람
+## 2. 사용자 이력과 운영자 열람
 
 ```mermaid
 erDiagram
@@ -71,13 +88,16 @@ erDiagram
 | `AssessmentHistory`                  | 이력 ID, 사용자 ID, 릴리스 ID, 요청 추적 ID, 실행·삭제 시각, 당시 표준 입력과 결과·근거 스냅샷 |
 | `AccessGrant` · `HistoryAccessAudit` | 사용자별 권한, 목록·상세 열람의 수행자, 대상 이력 또는 검색 조건, 열람 시각                    |
 
-판정마다 이력 행 하나를 추가한다. 스냅샷에는 선택 품목과 수량, 판정에 사용한 추가 답변, 결과와 원문 근거를 남겨 이후 정책 변경과 무관하게 당시 결과를 표시한다. 삭제는 `deleted_at`의 기록으로 처리한다. 사용자 조회는 본인 이력 중 삭제되지 않은 행으로 제한하고, 디버깅 권한은 삭제된 건을 포함한 전체 이력을 조회할 수 있다. 전체 조회와 상세 열람을 감사 로그에 남긴다. 보관 기간과 물리 삭제 시점은 실제 서비스 공개 전 운영 정책에서 정한다.
+### 이력 보관 및 권한 원칙
 
-운영진은 하나의 `AccessGrant`로 삭제된 건을 포함한 전체 판정 이력의 목록·상세 열람과 `ReviewDecision`의 수정안 승인·반려 권한을 함께 부여받는다. 이력 열람은 `HistoryAccessAudit`에 남기고 수정안 결정은 `ReviewDecision`에 검토자와 시각을 기록한다.
+- **판정 스냅샷:** 판정마다 이력 행 하나를 추가한다. 선택 품목·수량, 추가 답변, 결과와 원문 근거를 스냅샷으로 남겨 이후 정책 변경과 무관하게 당시 결과를 표시한다.
+- **소프트 삭제:** 삭제는 `deleted_at` 기록으로 처리한다. 일반 사용자는 본인의 미삭제 이력만 조회할 수 있고, 운영진은 삭제된 건을 포함한 전체 이력을 조회할 수 있다. 보관 기간과 물리 삭제 시점은 실제 서비스 공개 전 운영 정책에서 정한다.
+- **운영진 권한과 감사 로그:** 운영진은 하나의 `AccessGrant`로 전체 판정 이력 열람과 `ReviewDecision`의 수정안 승인·반려 권한을 함께 부여받는다. 이력 목록·상세 및 승인·반려 API는 호출 시 현재 권한을 확인한다.
+- **민감정보 최소화:** 전체 조회와 상세 열람은 `HistoryAccessAudit`에 수행자, 대상 ID, 시각, 필요한 조회 조건만 남긴다. 소지 의약품 목록과 처방·복용 답변 원문은 판정 이력에서만 관리한다.
 
-이력 목록·상세와 수정안 승인·반려 API는 각각 현재 운영진 권한을 확인한다. 감사 로그에는 수행자와 대상 ID, 시각, 필요한 조회 조건만 남긴다. 소지 의약품 목록과 처방·복용 답변의 원문은 판정 이력에서 관리한다.
+---
 
-### 디버깅 DB
+## 3. 디버깅 DB (별도 DB)
 
 ```mermaid
 erDiagram
@@ -100,46 +120,63 @@ erDiagram
     }
 ```
 
-두 DB는 요청 추적 ID로 연결한다. 디버깅 DB의 릴리스 ID는 추적용 값이며 애플리케이션 DB에 대한 외래 키를 설정하지 않는다. 운영 화면에서 실제 약 목록과 처방·복용 답변이 필요하면 디버깅 권한을 확인한 뒤 애플리케이션 DB의 판정 이력을 읽는다. 디버깅 DB는 실행 정보 위주로 저장하며 별도 보관 기간을 적용한다.
+- **느슨한 연결:** 애플리케이션 DB와 디버깅 DB는 요청 추적 ID(`trace_id`)로만 연결한다. 디버깅 DB의 `policy_release_id`는 추적용 값이며 애플리케이션 DB에 대한 외래 키를 설정하지 않는다.
+- **민감정보 격리:** 디버깅 DB는 실행 정보 위주로 저장하며 별도 보관 기간을 적용한다. 운영 화면에서 실제 약 목록과 처방·복용 답변이 필요하면 운영진 권한을 확인한 뒤 애플리케이션 DB의 판정 이력을 읽는다.
+- **장애 격리:** 판정 이력 저장은 애플리케이션 DB 트랜잭션에서 완료하고, 디버깅 기록은 별도 경로로 저장한다. 기록 지연이나 실패는 운영 지표에 남기며, 디버깅 DB 장애 중에도 사용자 판정 응답과 이력 저장은 정상 처리한다.
 
-판정 이력의 저장은 애플리케이션 DB 트랜잭션에서 완료한다. 디버깅 기록은 별도 경로에서 저장하고, 기록 지연이나 실패는 운영 지표에 남긴다. 디버깅 DB 장애 중에도 사용자 판정 응답과 이력 저장은 정상 처리할 수 있어야 한다.
+---
 
-## AI 유지보수와 배포
+## 4. AI 유지보수와 배포
 
 ```mermaid
 erDiagram
+    %% 유지보수 실행 및 변경 제안
     POLICY_RELEASE ||--o{ MAINTENANCE_RUN : baseline
     MAINTENANCE_RUN ||--o{ RUN_SNAPSHOT : observes
+    SOURCE_DOCUMENT ||--o{ RUN_SNAPSHOT : scopes
     SOURCE_SNAPSHOT ||--o{ RUN_SNAPSHOT : input
     MAINTENANCE_RUN ||--o{ CHANGE_PROPOSAL_VERSION : proposes
+
+    %% 검증 · 승인 · 릴리스 생성
     CHANGE_PROPOSAL_VERSION ||--o{ VALIDATION_ATTEMPT : validates
     CHANGE_PROPOSAL_VERSION ||--o| REVIEW_DECISION : reviewed
-    CHANGE_PROPOSAL_VERSION o|--o{ POLICY_RELEASE : originates
+    CHANGE_PROPOSAL_VERSION o|--o| POLICY_RELEASE : originates
     USER_ACCOUNT ||--o{ REVIEW_DECISION : decides
+
+    %% 배포 및 복구
     REVIEW_DECISION ||--o{ DEPLOYMENT_ATTEMPT : authorizes
     SERVICE_ENVIRONMENT ||--o{ DEPLOYMENT_ATTEMPT : deploys
-    POLICY_RELEASE ||--o{ DEPLOYMENT_ATTEMPT : targets
+    POLICY_RELEASE o|--o{ DEPLOYMENT_ATTEMPT : targets
     POLICY_RELEASE o|--o{ DEPLOYMENT_ATTEMPT : previously_active
 ```
 
-| 개체                             | 주요 데이터                                                                                                                            |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `MaintenanceRun` · `RunSnapshot` | 실행 ID·상태·기준 릴리스, 실행에서 비교한 스냅샷과 그 역할(`PREVIOUS` 또는 `CURRENT`)                                                  |
-| `ChangeProposalVersion`          | 실행 ID와 수정안 버전, 검증 기준 커밋, 패치 위치·해시, 변경 보고서 위치                                                                |
-| `ValidationAttempt`              | 수정안 버전, 검증 종류, 시작·종료 시각, 통과 여부, 결과 파일 위치·해시                                                                 |
-| `ReviewDecision`                 | 검토한 수정안 버전(고유), 승인 또는 반려, 검토자, 결정 일시와 사유                                                                     |
-| `DeploymentAttempt`              | 승인 기록, 대상 환경, 대상 릴리스와 전환 직전 릴리스, 시작 시점 세대와 적용 세대, PR 번호와 머지 커밋, 적용 상태, 실패 사유, 복구 결과 |
+| 개체                             | 주요 데이터                                                                                                                                                      |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MaintenanceRun` · `RunSnapshot` | 실행 ID·상태·기준 릴리스, 실행에서 비교한 문서·스냅샷과 그 역할(`PREVIOUS` 또는 `CURRENT`)                                                                       |
+| `ChangeProposalVersion`          | 실행 ID와 수정안 버전, 검증 기준 커밋, 패치 위치·해시, 변경 보고서 위치                                                                                          |
+| `ValidationAttempt`              | 수정안 버전, 검증 종류, 시작·종료 시각, 통과 여부, 결과 파일 위치·해시                                                                                           |
+| `ReviewDecision`                 | 검토한 수정안 버전(고유), 승인 또는 반려, 검토자, 결정 일시와 사유                                                                                               |
+| `DeploymentAttempt`              | 승인 기록, 대상 환경, 대상 릴리스와 시작 시점 활성 릴리스(각각 선택), 시작·적용 세대, PR 번호·head SHA, CI 결과, 머지 결과·커밋, 적용 상태, 실패 사유, 복구 결과 |
 
-`RunSnapshot`은 `(maintenance_run_id, source_document_id, role)`에 `UNIQUE` 제약을 둔다. 처음 수집한 문서는 `CURRENT` 스냅샷만 가진다.
+### 상태 전이와 안전 장치
 
-수정안을 다시 제출하거나 검증을 재시도하면 각각 새 버전 또는 새 시도를 남긴다. `ReviewDecision`은 `change_proposal_version_id`에 `UNIQUE` 제약을 두어 수정안 버전마다 결정 하나만 남기고, 기록한 결정은 바꾸지 않는다. 결정을 번복하려면 수정안의 새 버전을 제출해 다시 검토받는다. 승인 기록은 검증된 수정안 버전에 연결한다.
+- **스냅샷 비교 제약:** `RunSnapshot`은 `maintenance_run_id`, `source_document_id`, `source_snapshot_id`, `role`을 보관한다. `(maintenance_run_id, source_document_id, role)`에 `UNIQUE` 제약을 두고, `(source_document_id, source_snapshot_id)`는 `SourceSnapshot`의 같은 조합을 참조하는 복합 외래 키로 묶어 문서와 스냅샷의 불일치를 막는다. 처음 수집한 문서는 `CURRENT` 스냅샷만 가진다.
+- **불변 결정과 재제출:** 수정안을 다시 제출하거나 검증을 재시도하면 각각 새 버전 또는 새 시도를 남긴다. `ReviewDecision`은 `change_proposal_version_id`에 `UNIQUE` 제약을 두어 수정안 버전마다 결정 하나만 남기며, 기록한 결정은 바꾸지 않는다. 결정을 번복하려면 수정안의 새 버전을 제출해 다시 검토받는다. 승인 기록은 검증된 수정안 버전에 연결한다.
+- **릴리스 출처 추적과 배포 시도 생성:** `PolicyRelease`는 생성 경로를 명시한다. 수정안으로 만든 릴리스에는 `origin_change_proposal_version_id`가 필수이며, 초기 시드에서만 비워 둘 수 있다. 이 컬럼에 `UNIQUE` 제약을 두어 수정안 버전 하나에서 릴리스가 최대 하나만 나오게 한다(시드 릴리스의 `NULL`은 여러 개 허용). 배포 시도는 결정 상태가 승인일 때 승인 기록과 대상 환경으로 먼저 생성해, 머지 전 CI 실패나 릴리스 적재 실패도 같은 시도에 기록한다. PR 머지와 적재로 `PolicyRelease`가 준비되면 대상 릴리스를 연결하고, 활성 전환 전에 승인 기록과 대상 릴리스가 같은 수정안 버전을 참조하는지 검증한다.
+- **중복 작업 차단.** 실행 중인 규정 변경 확인과 반영을 합쳐 서비스 전체에서 한 건만 허용한다. 두 진입점은 같은 DB 잠금 행을 사용해 진행 중인 작업 확인과 작업 등록을 한 트랜잭션에서 처리한다. 승인과 최초 배포 시도는 함께 기록하며, 동일 승인 요청을 다시 받으면 권한 확인 후 기존 시도를 반환한다. 명시적인 재시도도 같은 잠금 아래 등록한다.
+- **PR·CI·머지 추적.** 기준 커밋이나 패치 해시가 달라지면 재검증과 재승인이 필요하다. 별도 반영 작업은 승인한 수정안과 일치하는 PR head SHA의 필수 CI 통과를 확인하고 그 SHA를 지정해 머지한다. 실제 머지 커밋 SHA를 배포 대상으로 기록해 해당 커밋에서 실행본과 정책 데이터를 준비한다. PR·CI·머지 결과는 서버 적용 상태와 독립적으로 기록한다. 생성 전의 PR·머지·릴리스 정보와 적용 전의 적용 세대는 비워 둔다.
+- **원자적 전환과 복구:** 배포 시도에는 시작 시점의 활성 릴리스 ID와 전환 세대 번호를 저장한다. 준비된 코드와 데이터의 상태 검사를 통과하면 두 값이 현재 환경 상태와 일치할 때만 활성 릴리스를 원자적으로 전환하고 세대 번호를 증가시킨다.
+  - 실행본 교체 전(PR 검사·적재 등) 실패는 DB 활성 상태를 그대로 보존한다.
+  - 실행본 교체 전에 사용자 요청을 중단한다. 환경별 실행본 교체와 복구는 직렬화하고, 잠금 안에서 시작 시점의 릴리스와 세대를 확인한 뒤 교체한다.
+  - 실행본 교체 시작 후 실패하면 직전 정상 실행본과 활성 정책 릴리스를 함께 복구한다. DB 전환 전에는 시작 시점의 릴리스와 세대가 현재 값일 때 복구한다. 전환 후에는 해당 시도가 적용한 릴리스와 세대가 현재 값일 때만 이전 릴리스를 다시 활성화하고 세대를 증가시킨다. 활성 릴리스와 적용 세대는 같은 트랜잭션에 기록해 전환 결과를 재확인할 수 있게 한다.
+  - 상태가 이미 바뀐 작업은 현재 배포를 건드리지 않고 중단 기록을 남긴다. 예상 릴리스로 정상 응답한 새 버전을 활성화하고 요청을 재개한 뒤 적용 완료를 기록한다. 복구 경로에서도 예상 버전의 정상 응답을 확인한 뒤 요청을 재개한다. 복구에 실패했거나 복구할 직전 정상 버전이 없으면 결과를 기록하고 요청 차단을 유지한다.
+- **산출물 저장:** 원문·패치·검증 로그는 파일로 보관하며 DB의 위치와 해시로 추적한다. ([ADR-0005](../adr/0005-web-policy-release-and-recovery.md))
+- **후속 범위:** 현재 `RunSnapshot`은 공식 원문 스냅샷만 참조한다. 식약처 카탈로그 변경을 유지보수 실행의 입력으로 쓰는 방식은 후속 범위다. ([식약처 동기화 #7](https://github.com/WooDDANG/yakgwa/issues/7))
 
-`PolicyRelease`는 생성 경로를 명시한다. 수정안으로 만든 릴리스에는 `origin_change_proposal_version_id`가 필수이고, 초기 시드에서만 이 값을 비워 둘 수 있다. 이 컬럼에 `UNIQUE` 제약을 두어 수정안 버전 하나에서 릴리스가 하나만 나오게 한다. 시드 릴리스의 빈 값은 여러 개일 수 있다. 수정안 배포는 결정 상태가 승인이고 승인 기록과 릴리스가 같은 수정안 버전을 참조할 때 시작한다.
+---
 
-배포 시도에는 시작 시점의 활성 릴리스 ID와 전환 세대 번호를 저장한다. 준비된 코드와 데이터의 상태 검사를 통과하면 두 값이 현재 환경 상태와 일치할 때만 활성 릴리스를 원자적으로 전환하고 세대 번호를 증가시킨다. 전환 후 복구도 해당 시도가 적용한 릴리스와 세대가 현재 상태일 때 진행한다. 전환 전 실패는 활성 상태를 보존하고, 상태가 이미 바뀐 작업은 현재 배포를 건드리지 않고 중단 기록을 남긴다. 배포와 복구가 실행본을 교체하는 동안 환경별로 작업을 직렬화한다. 재시도마다 별도 배포 시도를 남긴다. 원문·패치·검증 로그는 파일로 보관하며 DB의 위치와 해시로 추적한다. [ADR-0005](../adr/0005-web-policy-release-and-recovery.md)
+## 5. 첫 배포 적용 범위
 
-식약처 카탈로그 변경을 유지보수 실행의 입력으로 쓰는 방식은 후속 범위다. 현재 `RunSnapshot`은 공식 원문 스냅샷만 참조한다. [식약처 동기화 #7](https://github.com/WooDDANG/yakgwa/issues/7)
+데모에서는 카탈로그, 성분 매핑, 규정과 원문 근거, 정책 릴리스와 환경 모델을 사용한다. 일본 반입 기준과 검토된 5~8개 품목으로 릴리스 하나를 준비한다. 카카오 로그인과 사용자 이력, 내부 디버깅 DB, 유지보수·배포 모델은 실제 서비스 및 내부 검증 단계에서 구현한다.
 
-## 첫 배포 적용 범위
-
-데모에서는 카탈로그, 성분 매핑, 규정과 원문 근거, 정책 릴리스와 환경 모델을 사용한다. 일본 반입 기준과 검토된 5~8개 품목으로 릴리스 하나를 준비한다. 카카오 로그인과 사용자 이력, 내부 디버깅 DB, 유지보수·배포 모델은 실제 서비스 및 내부 검증 단계에서 구현한다. [데모 적용 범위](./backend-demo-erd.md)
+- 상세 범위: [데모 적용 범위](./backend-demo-erd.md)
