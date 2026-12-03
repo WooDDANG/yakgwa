@@ -1,0 +1,32 @@
+--- a/data/policies/jp.json
++++ b/data/policies/jp.json
+@@ -341,11 +341,28 @@
+       "product_form": null,
+       "verdict_if_triggered": "APPROVAL_REQUIRED",
+       "effective_from": null,
+-      "effective_until": null,
++      "effective_until": "2026-12-14",
+       "source_id": "mhlw-personal-import",
+       "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/topics/tp010701-1.html",
+       "source_quote": "(시연용 요약) 처방약은 1개월분을 넘게 가져가면 수입 확인 절차가 필요하다",
+       "checked_at": "2026-12-03"
++    },
++    {
++      "rule_id": "JP-IMPORT-all-supply-days@2026-12-15",
++      "country": "JP",
++      "direction": "IMPORT",
++      "ingredient_inn": "*",
++      "condition_type": "SUPPLY_DAYS_MAX",
++      "value": 15,
++      "unit": "days",
++      "product_form": null,
++      "verdict_if_triggered": "APPROVAL_REQUIRED",
++      "effective_from": "2026-12-15",
++      "effective_until": null,
++      "source_id": "mhlw-personal-import",
++      "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/topics/tp010701-1.html",
++      "source_quote": "(가상) 처방약은 15일분을 넘으면 수입 확인 절차가 필요하다",
++      "checked_at": "2026-12-03"
+     }
+   ]
+ }

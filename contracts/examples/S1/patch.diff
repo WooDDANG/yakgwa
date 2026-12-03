@@ -1,0 +1,26 @@
+--- a/data/policies/jp.json
++++ b/data/policies/jp.json
+@@ -346,6 +346,23 @@
+       "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/topics/tp010701-1.html",
+       "source_quote": "(시연용 요약) 처방약은 1개월분을 넘게 가져가면 수입 확인 절차가 필요하다",
+       "checked_at": "2026-12-03"
++    },
++    {
++      "rule_id": "JP-IMPORT-bromazolam-permit",
++      "country": "JP",
++      "direction": "IMPORT",
++      "ingredient_inn": "bromazolam",
++      "condition_type": "PERMIT_REQUIRED",
++      "value": null,
++      "unit": null,
++      "product_form": null,
++      "verdict_if_triggered": "APPROVAL_REQUIRED",
++      "effective_from": null,
++      "effective_until": null,
++      "source_id": "ncd-controlled-substances-list",
++      "source_url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/list.pdf",
++      "source_quote": "Bromazolam",
++      "checked_at": "2026-12-03"
+     }
+   ]
+ }

@@ -1,0 +1,22 @@
+{
+  "input": {
+    "kind": "deltas",
+    "deltas": [
+      {
+        "id": "D1",
+        "op": "UPDATE",
+        "rule_id": "JP-IMPORT-all-supply-days",
+        "field": "value",
+        "new": 15,
+        "unit": "days",
+        "effect": "stricter",
+        "effective_from": "2026-12-15",
+        "source_id": "mhlw-personal-import",
+        "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/topics/tp010701-1.html",
+        "quote": "(가상) 처방약은 15일분을 넘으면 수입 확인 절차가 필요하다",
+        "summary_ko": "확인 절차 없이 가져갈 수 있는 양이 30일분에서 15일분으로 줄었다(가상)"
+      }
+    ]
+  },
+  "options": { "use_llm": false }
+}

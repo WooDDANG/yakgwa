@@ -1,0 +1,89 @@
+{
+ "run_id": "S3b-20261203-030813",
+ "goal": "S3b: 새 조건이지만 입력이 모자람(지원 불가 보고)",
+ "target": "ai/demo-target",
+ "created_at": "2026-12-03T03:08:13Z",
+ "base_fingerprint": "aef247467ed0e3f921c7b13b59b5c81e141226fc1a03f272329e5b2ff2e9b2fa",
+ "deltas": [
+  {
+   "id": "D1",
+   "op": "ADD",
+   "country": "JP",
+   "direction": "IMPORT",
+   "ingredient_inn": "zolpidem",
+   "condition_type": "DAILY_DOSE_STAY_MAX",
+   "value": 10,
+   "unit": "mg/day",
+   "product_form": null,
+   "verdict": "APPROVAL_REQUIRED",
+   "effective_from": null,
+   "rule_id": null,
+   "field": null,
+   "new": null,
+   "effect": null,
+   "applies_to": "",
+   "source_id": "ncd-application-en",
+   "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+   "quote": "(가상) The amount must not exceed the daily dose multiplied by the number of days of stay.",
+   "summary_ko": "졸피뎀은 하루 복용량(10mg) × 체류 일수를 넘으면 승인이 필요하다(가상)",
+   "checks_ok": true,
+   "origin": "S3b"
+  }
+ ],
+ "routes": {
+  "D1": {
+   "kind": "ESCALATE",
+   "reason": "모델이 보류함: DAILY_DOSE_STAY_MAX는 하루 복용량에 체류 일수를 곱한 한도를 확인해야 하지만 PolicyInput에는 체류 일수를 나타내는 필드가 없어 판단할 수 없습니다."
+  }
+ },
+ "status": "ESCALATED",
+ "actions": [],
+ "files": {},
+ "attempts": [
+  {
+   "delta": "D1",
+   "attempt": 1,
+   "decision": "ESCALATE",
+   "condition_type": "",
+   "reason_ko": "DAILY_DOSE_STAY_MAX는 하루 복용량에 체류 일수를 곱한 한도를 확인해야 하지만 PolicyInput에는 체류 일수를 나타내는 필드가 없어 판단할 수 없습니다.",
+   "served_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "prompt_tokens": 3379,
+   "completion_tokens": 3000,
+   "cached": false,
+   "seconds": 30.0
+  }
+ ],
+ "validation": null,
+ "impact": [],
+ "escalations": [
+  {
+   "delta": "D1",
+   "reason": "모델이 보류함: DAILY_DOSE_STAY_MAX는 하루 복용량에 체류 일수를 곱한 한도를 확인해야 하지만 PolicyInput에는 체류 일수를 나타내는 필드가 없어 판단할 수 없습니다.",
+   "retryable": false
+  }
+ ],
+ "llm_usage": {
+  "requests": 1,
+  "cached": 0,
+  "prompt_tokens": 3379,
+  "completion_tokens": 3000,
+  "reasoning_tokens": 2902,
+  "models": {
+   "nvidia/nemotron-3.5-super-vl-120b-a12b": 1
+  },
+  "failures": [],
+  "requests_left_today": {
+   "nvidia": 298,
+   "openrouter": 40
+  }
+ },
+ "runner_runs": 1,
+ "seconds": 35.2,
+ "notes": [],
+ "ground_truth": null,
+ "base_commit": null,
+ "base_release": null,
+ "proposal_hash": null,
+ "snapshots": [],
+ "validation_runs": []
+}

@@ -1,0 +1,459 @@
+{
+ "run_id": "S2-20261203-030614",
+ "goal": "S2: 기존 허용 기준 변경",
+ "target": "ai/demo-target",
+ "created_at": "2026-12-03T03:06:14Z",
+ "base_fingerprint": "aef247467ed0e3f921c7b13b59b5c81e141226fc1a03f272329e5b2ff2e9b2fa",
+ "deltas": [
+  {
+   "id": "D1",
+   "op": "UPDATE",
+   "country": "JP",
+   "direction": "IMPORT",
+   "ingredient_inn": "",
+   "condition_type": "",
+   "value": null,
+   "unit": "days",
+   "product_form": null,
+   "verdict": null,
+   "effective_from": "2026-12-15",
+   "rule_id": "JP-IMPORT-all-supply-days",
+   "field": "value",
+   "new": 15,
+   "effect": "stricter",
+   "applies_to": "",
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/topics/tp010701-1.html",
+   "quote": "(가상) 처방약은 15일분을 넘으면 수입 확인 절차가 필요하다",
+   "summary_ko": "확인 절차 없이 가져갈 수 있는 양이 30일분에서 15일분으로 줄었다(가상)",
+   "checks_ok": true,
+   "origin": "S2"
+  }
+ ],
+ "routes": {
+  "D1": {
+   "kind": "DATA",
+   "reason": "기존 규칙의 값만 바꾼다(코드 변경 없음)",
+   "rule_id": "JP-IMPORT-all-supply-days"
+  }
+ },
+ "status": "VALIDATED",
+ "actions": [
+  "D1 데이터: JP-IMPORT-all-supply-days를 2026-12-14까지로 닫고 JP-IMPORT-all-supply-days@2026-12-15 추가(value 30→15)"
+ ],
+ "files": {
+  "data/policies/jp.json": "edd6bd13d006c454fafa72c2e580f17907b2a65191c5beddf32a9d424687b0aa"
+ },
+ "attempts": [],
+ "validation": {
+  "ok": true,
+  "typecheck_ok": true,
+  "format_ok": true,
+  "tests_total": 28,
+  "tests_failed": 0,
+  "typecheck_errors": [],
+  "failures": [],
+  "impact": [
+   {
+    "id": "amphetamine",
+    "verdict": "PROHIBITED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-amfetamine-prohibited",
+      "verdict": "PROHIBITED",
+      "reason": "반입·반출 금지 성분"
+     },
+     {
+      "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "30일분이 기준 15일분을 넘음"
+     }
+    ]
+   },
+   {
+    "id": "pseudoephedrine-8",
+    "verdict": "NO_RESTRICTION_FOUND",
+    "rules": []
+   },
+   {
+    "id": "pseudoephedrine-12",
+    "verdict": "APPROVAL_REQUIRED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-pseudoephedrine-conc",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "함량 12%가 기준 10%를 넘음"
+     }
+    ]
+   },
+   {
+    "id": "codeine-0.5",
+    "verdict": "NO_RESTRICTION_FOUND",
+    "rules": []
+   },
+   {
+    "id": "morphine-patch",
+    "verdict": "APPROVAL_REQUIRED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-morphine-permit",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "사전 허가가 필요한 성분"
+     },
+     {
+      "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "30일분이 기준 15일분을 넘음"
+     }
+    ]
+   },
+   {
+    "id": "zolpidem-200mg",
+    "verdict": "APPROVAL_REQUIRED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "20일분이 기준 15일분을 넘음"
+     }
+    ]
+   },
+   {
+    "id": "zolpidem-450mg",
+    "verdict": "APPROVAL_REQUIRED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-zolpidem-amount",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "총량 450mg이 기준 300mg을 넘음"
+     },
+     {
+      "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "30일분이 기준 15일분을 넘음"
+     }
+    ]
+   },
+   {
+    "id": "diazepam-900mg",
+    "verdict": "APPROVAL_REQUIRED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "30일분이 기준 15일분을 넘음"
+     }
+    ]
+   },
+   {
+    "id": "methylphenidate-3g",
+    "verdict": "APPROVAL_REQUIRED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-methylphenidate-amount",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "총량 3g이 기준 2.16g을 넘음"
+     },
+     {
+      "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "30일분이 기준 15일분을 넘음"
+     }
+    ]
+   },
+   {
+    "id": "etizolam-60mg-cert",
+    "verdict": "APPROVAL_REQUIRED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "20일분이 기준 15일분을 넘음"
+     }
+    ]
+   },
+   {
+    "id": "ibuprofen-20days",
+    "verdict": "APPROVAL_REQUIRED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "20일분이 기준 15일분을 넘음"
+     }
+    ]
+   },
+   {
+    "id": "ibuprofen-45days",
+    "verdict": "APPROVAL_REQUIRED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "45일분이 기준 15일분을 넘음"
+     }
+    ]
+   },
+   {
+    "id": "cannabis-oil",
+    "verdict": "PROHIBITED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-cannabis-prohibited",
+      "verdict": "PROHIBITED",
+      "reason": "반입·반출 금지 성분"
+     }
+    ]
+   },
+   {
+    "id": "bromazolam",
+    "verdict": "APPROVAL_REQUIRED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "20일분이 기준 15일분을 넘음"
+     }
+    ]
+   }
+  ],
+  "seconds": 5.3,
+  "error": null
+ },
+ "impact": [
+  {
+   "id": "amphetamine",
+   "label_ko": "암페타민(별칭), 30일분",
+   "before": "PROHIBITED",
+   "after": "PROHIBITED",
+   "changed": false,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-amfetamine-prohibited",
+    "JP-IMPORT-all-supply-days@2026-12-15"
+   ]
+  },
+  {
+   "id": "pseudoephedrine-8",
+   "label_ko": "슈도에페드린 8% 감기약, 14일분",
+   "before": "NO_RESTRICTION_FOUND",
+   "after": "NO_RESTRICTION_FOUND",
+   "changed": false,
+   "looser": false,
+   "rules_after": []
+  },
+  {
+   "id": "pseudoephedrine-12",
+   "label_ko": "슈도에페드린 12% 제품, 14일분",
+   "before": "APPROVAL_REQUIRED",
+   "after": "APPROVAL_REQUIRED",
+   "changed": false,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-pseudoephedrine-conc"
+   ]
+  },
+  {
+   "id": "codeine-0.5",
+   "label_ko": "코데인 0.5% 기침약, 10일분",
+   "before": "NO_RESTRICTION_FOUND",
+   "after": "NO_RESTRICTION_FOUND",
+   "changed": false,
+   "looser": false,
+   "rules_after": []
+  },
+  {
+   "id": "morphine-patch",
+   "label_ko": "모르핀 패치, 30일분",
+   "before": "APPROVAL_REQUIRED",
+   "after": "APPROVAL_REQUIRED",
+   "changed": false,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-morphine-permit",
+    "JP-IMPORT-all-supply-days@2026-12-15"
+   ]
+  },
+  {
+   "id": "zolpidem-200mg",
+   "label_ko": "졸피뎀 총 200mg, 20일분",
+   "before": "NO_RESTRICTION_FOUND",
+   "after": "APPROVAL_REQUIRED",
+   "changed": true,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-all-supply-days@2026-12-15"
+   ]
+  },
+  {
+   "id": "zolpidem-450mg",
+   "label_ko": "졸피뎀 총 450mg, 30일분",
+   "before": "APPROVAL_REQUIRED",
+   "after": "APPROVAL_REQUIRED",
+   "changed": false,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-zolpidem-amount",
+    "JP-IMPORT-all-supply-days@2026-12-15"
+   ]
+  },
+  {
+   "id": "diazepam-900mg",
+   "label_ko": "디아제팜 총 900mg, 30일분",
+   "before": "NO_RESTRICTION_FOUND",
+   "after": "APPROVAL_REQUIRED",
+   "changed": true,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-all-supply-days@2026-12-15"
+   ]
+  },
+  {
+   "id": "methylphenidate-3g",
+   "label_ko": "메틸페니데이트 총 3g, 30일분",
+   "before": "APPROVAL_REQUIRED",
+   "after": "APPROVAL_REQUIRED",
+   "changed": false,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-methylphenidate-amount",
+    "JP-IMPORT-all-supply-days@2026-12-15"
+   ]
+  },
+  {
+   "id": "etizolam-60mg-cert",
+   "label_ko": "에티졸람 총 60mg, 20일분, 진단서 2026-08-01 발행",
+   "before": "NO_RESTRICTION_FOUND",
+   "after": "APPROVAL_REQUIRED",
+   "changed": true,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-all-supply-days@2026-12-15"
+   ]
+  },
+  {
+   "id": "ibuprofen-20days",
+   "label_ko": "이부프로펜, 20일분",
+   "before": "NO_RESTRICTION_FOUND",
+   "after": "APPROVAL_REQUIRED",
+   "changed": true,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-all-supply-days@2026-12-15"
+   ]
+  },
+  {
+   "id": "ibuprofen-45days",
+   "label_ko": "이부프로펜, 45일분",
+   "before": "APPROVAL_REQUIRED",
+   "after": "APPROVAL_REQUIRED",
+   "changed": false,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-all-supply-days@2026-12-15"
+   ]
+  },
+  {
+   "id": "cannabis-oil",
+   "label_ko": "대마 성분 오일",
+   "before": "PROHIBITED",
+   "after": "PROHIBITED",
+   "changed": false,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-cannabis-prohibited"
+   ]
+  },
+  {
+   "id": "bromazolam",
+   "label_ko": "브로마졸람(목록에 새로 오른 성분), 20일분",
+   "before": "NO_RESTRICTION_FOUND",
+   "after": "APPROVAL_REQUIRED",
+   "changed": true,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-all-supply-days@2026-12-15"
+   ]
+  }
+ ],
+ "escalations": [],
+ "llm_usage": {
+  "requests": 0,
+  "cached": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "reasoning_tokens": 0,
+  "models": {},
+  "failures": [],
+  "requests_left_today": {
+   "nvidia": 300,
+   "openrouter": 40
+  }
+ },
+ "runner_runs": 3,
+ "seconds": 15.0,
+ "notes": [],
+ "ground_truth": {
+  "source": "S2.json",
+  "total": 4,
+  "failed": 0,
+  "restricted": 2,
+  "under": 0,
+  "cases": [
+   {
+    "id": "after-20days",
+    "label_ko": "시행 뒤(12-20) 20일분",
+    "expect": "APPROVAL_REQUIRED",
+    "got": "APPROVAL_REQUIRED",
+    "ok": true,
+    "under": false
+   },
+   {
+    "id": "after-14days",
+    "label_ko": "시행 뒤(12-20) 14일분",
+    "expect": "NO_RESTRICTION_FOUND",
+    "got": "NO_RESTRICTION_FOUND",
+    "ok": true,
+    "under": false
+   },
+   {
+    "id": "before-20days",
+    "label_ko": "시행 전(12-10) 20일분: 옛 30일 기준",
+    "expect": "NO_RESTRICTION_FOUND",
+    "got": "NO_RESTRICTION_FOUND",
+    "ok": true,
+    "under": false
+   },
+   {
+    "id": "before-40days",
+    "label_ko": "시행 전(12-10) 40일분: 옛 30일 기준",
+    "expect": "APPROVAL_REQUIRED",
+    "got": "APPROVAL_REQUIRED",
+    "ok": true,
+    "under": false
+   }
+  ]
+ },
+ "base_commit": null,
+ "base_release": null,
+ "proposal_hash": "333c6468a7ada1c0815d764940e3e5625b7955ca0fec4c2aca2e120493b1cf58",
+ "snapshots": [],
+ "validation_runs": [
+  {
+   "kind": "SANDBOX",
+   "started_at": "2026-12-03T03:06:19Z",
+   "finished_at": "2026-12-03T03:06:24Z",
+   "ok": true,
+   "log_path": "logs/01-sandbox.json",
+   "log_sha256": "ab0c2418165383758749e98246e828772e3b3032af5c079e7e9f992d62a1f3e8"
+  },
+  {
+   "kind": "GROUND_TRUTH",
+   "started_at": "2026-12-03T03:06:24Z",
+   "finished_at": "2026-12-03T03:06:29Z",
+   "ok": true,
+   "log_path": "logs/02-ground_truth.json",
+   "log_sha256": "da2174a4877804ea99f1e073344fc5ff034cbb1046f21ea0e843cbaae805b91d"
+  }
+ ]
+}

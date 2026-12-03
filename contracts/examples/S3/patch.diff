@@ -1,0 +1,172 @@
+--- a/be/src/policies/conditions.json
++++ b/be/src/policies/conditions.json
+@@ -1,7 +1,11 @@
+ {
+   "description": "엔진이 처리하는 조건 유형(패치 에이전트가 관리). value: none(값 없음)·number(숫자와 units의 단위)·text(글). registry.ts는 이 파일로 만든다.",
+   "conditions": {
+-    "PROHIBITED": { "module": "prohibited", "value": "none", "units": [] },
++    "PROHIBITED": {
++      "module": "prohibited",
++      "value": "none",
++      "units": []
++    },
+     "PERMIT_REQUIRED": {
+       "module": "permit_required",
+       "value": "none",
+@@ -31,6 +35,11 @@
+       "module": "document_required",
+       "value": "text",
+       "units": []
++    },
++    "MEDICAL_CERTIFICATE_MAX_AGE": {
++      "module": "medical_certificate_max_age",
++      "value": "number",
++      "units": ["months"]
+     }
+   }
+ }
+--- /dev/null
++++ b/be/src/policies/conditions/medical_certificate_max_age.ts
+@@ -0,0 +1,39 @@
++/** MEDICAL_CERTIFICATE_MAX_AGE: 진단서 발행일이 여행일 기준 허용 개월 수 이내인지 확인한다. */
++import type { ConditionHandler } from "../types.ts";
++import {
++  addMonths,
++  daysBetween,
++  numberValue,
++  outcome,
++  unknown,
++} from "./_util.ts";
++
++export const handle: ConditionHandler = (rule, input) => {
++  const limit = numberValue(rule);
++  if (limit === null || rule.unit !== "months") {
++    return unknown(rule, "규칙의 개월 기준을 읽을 수 없음");
++  }
++
++  const certs = (input.documents ?? []).filter(
++    (d) => d.kind === "medical_certificate"
++  );
++  if (certs.length === 0) {
++    return outcome(rule, false, "진단서를 지참하지 않음");
++  }
++
++  for (const cert of certs) {
++    if (!cert.issuedAt) {
++      return unknown(rule, "진단서 발행일이 없음");
++    }
++    const deadline = addMonths(cert.issuedAt, limit);
++    if (daysBetween(deadline, input.travelDate) > 0) {
++      return outcome(
++        rule,
++        true,
++        `진단서 발행일(${cert.issuedAt})부터 ${limit}개월 만료일(${deadline})을 지남`
++      );
++    }
++  }
++
++  return outcome(rule, false, `모든 진단서가 ${limit}개월 이내에 발행됨`);
++};
+--- a/be/src/policies/registry.ts
++++ b/be/src/policies/registry.ts
+@@ -2,6 +2,7 @@
+ import type { ConditionHandler } from "./types.ts";
+ import * as concentrationMax from "./conditions/concentration_max.ts";
+ import * as documentRequired from "./conditions/document_required.ts";
++import * as medicalCertificateMaxAge from "./conditions/medical_certificate_max_age.ts";
+ import * as permitRequired from "./conditions/permit_required.ts";
+ import * as productFormLimit from "./conditions/product_form_limit.ts";
+ import * as prohibited from "./conditions/prohibited.ts";
+@@ -11,6 +12,7 @@
+ export const HANDLERS: Record<string, ConditionHandler> = {
+   CONCENTRATION_MAX: concentrationMax.handle,
+   DOCUMENT_REQUIRED: documentRequired.handle,
++  MEDICAL_CERTIFICATE_MAX_AGE: medicalCertificateMaxAge.handle,
+   PERMIT_REQUIRED: permitRequired.handle,
+   PRODUCT_FORM_LIMIT: productFormLimit.handle,
+   PROHIBITED: prohibited.handle,
+--- /dev/null
++++ b/be/tests/policies/conditions/medical_certificate_max_age.test.ts
+@@ -0,0 +1,56 @@
++import { describe, expect, it } from "vitest";
++import { handle } from "../../../src/policies/conditions/medical_certificate_max_age.ts";
++import { makeInput, makeRule } from "../_helpers.ts";
++
++describe("MEDICAL_CERTIFICATE_MAX_AGE", () => {
++  const rule = makeRule({
++    condition_type: "MEDICAL_CERTIFICATE_MAX_AGE",
++    value: 3,
++    unit: "months",
++  });
++
++  it("3개월 이내 발급이면 걸리지 않는다", () => {
++    const input = makeInput({
++      documents: [{ kind: "medical_certificate", issuedAt: "2026-10-20" }],
++    });
++    expect(handle(rule, input).triggered).toBe(false);
++  });
++
++  it("3개월을 넘으면 걸린다", () => {
++    const input = makeInput({
++      documents: [{ kind: "medical_certificate", issuedAt: "2026-08-19" }],
++    });
++    expect(handle(rule, input).triggered).toBe(true);
++  });
++
++  it("정확히 3개월 전이면 걸리지 않는다(경계)", () => {
++    const input = makeInput({
++      documents: [{ kind: "medical_certificate", issuedAt: "2026-09-20" }],
++    });
++    expect(handle(rule, input).triggered).toBe(false);
++  });
++
++  it("진단서가 없으면 적용되지 않는다", () => {
++    const input = makeInput({ documents: [] });
++    expect(handle(rule, input).triggered).toBe(false);
++  });
++
++  it("발행일이 없으면 UNKNOWN", () => {
++    const input = makeInput({
++      documents: [{ kind: "medical_certificate" }],
++    });
++    expect(handle(rule, input).verdict).toBe("UNKNOWN");
++  });
++
++  it("규칙 단위가 months가 아니면 UNKNOWN", () => {
++    const badUnit = makeRule({
++      condition_type: "MEDICAL_CERTIFICATE_MAX_AGE",
++      value: 3,
++      unit: "days",
++    });
++    const input = makeInput({
++      documents: [{ kind: "medical_certificate", issuedAt: "2026-10-20" }],
++    });
++    expect(handle(badUnit, input).verdict).toBe("UNKNOWN");
++  });
++});
+--- a/data/policies/jp.json
++++ b/data/policies/jp.json
+@@ -346,6 +346,23 @@
+       "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/topics/tp010701-1.html",
+       "source_quote": "(시연용 요약) 처방약은 1개월분을 넘게 가져가면 수입 확인 절차가 필요하다",
+       "checked_at": "2026-12-03"
++    },
++    {
++      "rule_id": "JP-IMPORT-all-medical-certificate-max-age",
++      "country": "JP",
++      "direction": "IMPORT",
++      "ingredient_inn": "*",
++      "condition_type": "MEDICAL_CERTIFICATE_MAX_AGE",
++      "value": 3,
++      "unit": "months",
++      "product_form": null,
++      "verdict_if_triggered": "APPROVAL_REQUIRED",
++      "effective_from": null,
++      "effective_until": null,
++      "source_id": "ncd-application-en",
++      "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
++      "source_quote": "The date of issue of medical certificate (Issued date within 3 months)",
++      "checked_at": "2026-12-03"
+     }
+   ]
+ }
