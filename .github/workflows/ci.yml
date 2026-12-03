@@ -176,6 +176,11 @@ jobs:
               ...sections,
             ].join("\n");
 
+            if (context.payload.pull_request.head.repo.full_name !== `${owner}/${repo}`) {
+              core.warning(body);
+              return;
+            }
+
             const comments = await github.paginate(
               github.rest.issues.listComments,
               { owner, repo, issue_number: pull_number, per_page: 100 }

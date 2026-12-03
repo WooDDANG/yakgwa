@@ -4,11 +4,15 @@
 
 ## 1. 아키텍처 및 유지보수 계획 (`architecture/`, `adr/`, `assets/`)
 
+- [약과 전체 백엔드 ERD](./architecture/backend-erd.md) — 카탈로그, 정책 릴리스, 사용자 판정 이력, 디버깅, 유지보수·배포
+- [약과 데모 백엔드 구현 계획서](./architecture/backend-demo-implementation-plan.md) — 일본 입국 판정 데모의 구현 순서, API 계약, 검증 기준
 - [의약품 반출·반입 서비스의 Agentic AI 기반 유지보수 계획서](./architecture/의약품%20반출·반입%20서비스의%20Agentic%20AI%20기반%20유지보수%20계획서.md) — 최신 4주 MVP 범위, 결정론적 판단 엔진 + Agentic 유지보수 하네스, Sandbox Runner, 실험 설계
 - **ADR (`adr/`)**
   - [0001 — 결정론적 판단 엔진과 Agentic AI 유지보수 분리](./adr/0001-deterministic-engine-and-agentic-maintenance.md)
   - [0002 — Git 정책 SSOT 및 MySQL 동기화](./adr/0002-git-policy-ssot-and-mysql-sync.md)
   - [0003 — 격리 평가 경계](./adr/0003-isolated-evaluation-boundary.md)
+  - [0004 — 백엔드 레이어 아키텍처](./adr/0004-layered-backend-architecture.md)
+  - [0005 — 관리자 웹 기반 정책 배포 및 자동 복구](./adr/0005-web-policy-release-and-recovery.md)
 - **아키텍처 다이어그램 (`assets/`)**
   - [약과 서버 아키텍처 (PNG)](./assets/약과%20서버%20아키텍처.png)
   - [AWS EC2 배포 아키텍처 16x9 (PNG)](<./assets/카드1%20약과%20-%20AWS%20EC2%20배포%20아키텍처%20(16x9).png>)
