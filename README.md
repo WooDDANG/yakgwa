@@ -69,7 +69,12 @@ yakgwa/
 ├── fe/                         # React + TypeScript 프런트엔드 (사용자 판단 UI + 관리자 HITL 검토 UI)
 ├── be/                         # Node.js + TypeScript + Express + Prisma + Vitest 백엔드
 │   ├── src/
-│   │   ├── api/                # REST API + Zod DTO (표준 PolicyInput 고정)
+│   │   ├── config/             # BE 환경변수 검증
+│   │   ├── loaders/            # 서버 의존성 조립
+│   │   ├── clients/            # 하네스 HTTP 연결
+│   │   ├── app.ts              # Express 앱 생성 및 라우터 등록
+│   │   ├── api/                # HTTP 라우트와 컨트롤러
+│   │   ├── middlewares/        # 내부 요청 인증
 │   │   ├── services/           # 의약품 판단·정책 버전 반영 유스케이스
 │   │   ├── repositories/       # Prisma 기반 MySQL 접근 계층
 │   │   ├── policies/           # [AI 패치 허용] 순수 결정론적 정책 함수
@@ -145,7 +150,31 @@ docker compose -f infra/docker-compose.yml ps
 docker compose -f infra/docker-compose.yml down
 ```
 
-### 4. 포맷 검사 및 정리
+### 4. BE 실행 및 연결 확인
+
+Node.js 22.12 이상인 22.x 환경에서 저장소 루트의 `.env`에 BE 설정을 입력한 뒤 실행합니다.
+
+```bash
+pnpm --filter @yakgwa/be db:generate
+pnpm --filter @yakgwa/be dev
+curl -i http://127.0.0.1:3000/health
+```
+
+`GET /health`는 Express 기동을 확인합니다. `GET /internal/health`에 로컬 `AI_INTERNAL_TOKEN` 값을 `X-Internal-Token` 헤더로 보내면 Prisma의 MySQL 쿼리와 Agentic 유지보수 하네스의 `GET /health` 호출을 실행합니다. 두 연결이 정상이면 `200`, 하나 이상 실패하면 `503`을 반환합니다. 응답의 `mysql`과 `harness` 값으로 연결 상태를 구분할 수 있습니다. 하네스 기동 후에는 `AI_SERVICE_URL`을 실제 주소로 설정합니다.
+
+```bash
+pnpm --filter @yakgwa/be db:validate
+pnpm --filter @yakgwa/be typecheck
+pnpm --filter @yakgwa/be lint
+pnpm --filter @yakgwa/be test
+pnpm --filter @yakgwa/be build
+pnpm --filter @yakgwa/be test:startup
+pnpm --filter @yakgwa/be start
+```
+
+실제 MySQL 통합 테스트는 로컬 DB를 실행한 뒤 `TEST_DATABASE_URL`에 접속 URL을 설정해 실행합니다. BE CI는 MySQL 8.4 서비스로 이 테스트를 실행하며, 하네스 호출은 테스트용 HTTP 서버로 검증합니다.
+
+### 5. 포맷 검사 및 정리
 
 ```bash
 pnpm run format:check
