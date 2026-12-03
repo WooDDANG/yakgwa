@@ -1,0 +1,133 @@
+{
+ "case": "A",
+ "chunk": 1,
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+ "prompt_tokens": 2169,
+ "completion_tokens": 12757,
+ "reasoning_tokens": 11628,
+ "from_cache": false,
+ "seconds": 58.0,
+ "recorded_at": "2026-12-02T08:56:18Z",
+ "data": {
+  "items": [
+   {
+    "applies_to": "",
+    "change": 1,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "申請様式ダウンロード/Downloads",
+    "summary_ko": "신청 양식 다운로드 안내로 페이지 구성이 변경되었습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "narcotics and stimulant raw materials",
+    "change": 2,
+    "condition_type": "OTHER",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "NEW_RULE",
+    "new_value": "",
+    "old_value": "",
+    "quote": "この許可を受けても、知人等に麻薬・覚醒剤原料を託したり、別途郵送したりすることはできません。",
+    "summary_ko": "허가받은 마약과 각성제 원료를 타인에게 맡기거나 별도로 우송하는 것이 금지됩니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 3,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "※「総量」とは、向精神薬の成分としての合計重量です。",
+    "summary_ko": "향정신성 의약품의 총량이 성분 합계 중량임을 명시했습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 4,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "その他の薬物(大麻、覚醒剤等)について",
+    "summary_ko": "기타 약물의 제목 문구가 변경되었습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "stimulant raw materials",
+    "change": 5,
+    "condition_type": "PROHIBITED",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "RULE_REMOVED",
+    "new_value": "",
+    "old_value": "",
+    "quote": "覚醒剤原料は、「覚せい剤取締法」の規定により、医療用の医薬品であっても、携帯による輸入(輸出)はできません。",
+    "summary_ko": "각성제 원료의 휴대 반입·반출 금지 규정이 삭제되었습니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "products containing ephedrine and pseudoephedrine",
+    "change": 5,
+    "condition_type": "CONCENTRATION_MAX",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "RULE_REMOVED",
+    "new_value": "",
+    "old_value": "10",
+    "quote": "・エフェドリン、プソイドエフェドリンとして10%以下を含有するもの",
+    "summary_ko": "에페드린과 슈도에페드린 10% 이하 함유 예외가 삭제되었습니다.",
+    "unit": "%"
+   },
+   {
+    "applies_to": "products containing methylephedrine",
+    "change": 5,
+    "condition_type": "CONCENTRATION_MAX",
+    "effective_from": "",
+    "ingredient": "methylephedrine",
+    "kind": "RULE_REMOVED",
+    "new_value": "",
+    "old_value": "10",
+    "quote": "・メチルエフェドリンとして10%以下を含有するもの",
+    "summary_ko": "메틸에페드린 10% 이하 함유 예외가 삭제되었습니다.",
+    "unit": "%"
+   },
+   {
+    "applies_to": "products containing phenylacetic acid",
+    "change": 5,
+    "condition_type": "CONCENTRATION_MAX",
+    "effective_from": "",
+    "ingredient": "phenylacetic acid",
+    "kind": "RULE_REMOVED",
+    "new_value": "",
+    "old_value": "10",
+    "quote": "・フェニル酢酸として10%以下を含有するもの",
+    "summary_ko": "페닐아세트산 10% 이하 함유 예외가 삭제되었습니다.",
+    "unit": "%"
+   },
+   {
+    "applies_to": "products containing norephedrine and phenylpropanolamine",
+    "change": 5,
+    "condition_type": "CONCENTRATION_MAX",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "RULE_REMOVED",
+    "new_value": "",
+    "old_value": "50",
+    "quote": "・ノルエフェドリン、フェニルプロパノールとして50%以下を含有するもの",
+    "summary_ko": "노르에페드린과 페닐프로판올아민 50% 이하 함유 예외가 삭제되었습니다.",
+    "unit": "%"
+   }
+  ]
+ }
+}

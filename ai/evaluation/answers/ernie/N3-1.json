@@ -1,0 +1,29 @@
+{
+ "case": "N3",
+ "chunk": 1,
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+ "prompt_tokens": 1026,
+ "completion_tokens": 845,
+ "reasoning_tokens": 754,
+ "from_cache": false,
+ "seconds": 7.7,
+ "recorded_at": "2026-12-02T09:01:07Z",
+ "data": {
+  "items": [
+   {
+    "applies_to": "",
+    "change": 1,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "NOT_A_RULE",
+    "new_value": "",
+    "old_value": "",
+    "quote": "If there are not 14days until your arrival date, please contact us.",
+    "summary_ko": "출발 14일 전까지 신청하고, 14일이 남지 않았다면 문의하라는 신청 안내 문구가 변경되었습니다.",
+    "unit": ""
+   }
+  ]
+ }
+}

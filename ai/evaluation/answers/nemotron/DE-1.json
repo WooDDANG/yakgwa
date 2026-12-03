@@ -1,0 +1,133 @@
+{
+ "case": "DE",
+ "chunk": 1,
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "served_by": "nvidia/nemotron-3.5-super-vl:free @ Nvidia",
+ "prompt_tokens": 1705,
+ "completion_tokens": 12654,
+ "reasoning_tokens": 11645,
+ "from_cache": false,
+ "seconds": 124.8,
+ "recorded_at": "2026-12-02T08:49:45Z",
+ "data": {
+  "items": [
+   {
+    "change": 1,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "From January 6th, we will start processing applications for January 16th Japan arrivals or after.",
+    "summary_ko": "1월 6일부터 1월 16일 이후 일본 도착 건에 대한 신청 접수가 시작됩니다."
+   },
+   {
+    "change": 2,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Narcotics:Morphine, Fentanyl, Oxycodone, Codeine, Tapentadol...",
+    "summary_ko": "마약 등 규제 대상 의약품 예시 목록이 참조 정보로 추가되었습니다."
+   },
+   {
+    "change": 3,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "In the \"Time of entry/departure into/from Japan\" section of the application form, please write the date you will enter/leave Japan.",
+    "summary_ko": "신청서에 입국·출국 날짜를 기재하는 등 작성 안내가 구체화되었습니다."
+   },
+   {
+    "change": 4,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Necessity of medicine for your treatment-the specific reason why you take your medicine, it will not be accertable just \"personal use\", \"medical conditions\", \"travel\"",
+    "summary_ko": "진단서에 치료 필요성과 함께 구체적 복용 이유를 적어야 한다는 안내가 추가되었습니다."
+   },
+   {
+    "change": 5,
+    "kind": "NEW_RULE",
+    "condition_type": "DOCUMENT_REQUIRED",
+    "ingredient": "",
+    "applies_to": "medical certificate",
+    "old_value": "",
+    "new_value": "3",
+    "unit": "months",
+    "effective_from": "",
+    "quote": "The date of issue of medical certificate (Issued date within 3 months)",
+    "summary_ko": "진단서 발급일이 3개월 이내여야 한다는 요구사항이 추가되었습니다."
+   },
+   {
+    "change": 5,
+    "kind": "RULE_REMOVED",
+    "condition_type": "DOCUMENT_REQUIRED",
+    "ingredient": "",
+    "applies_to": "medical certificate",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "・Please note that neither Nurse Practitioner’s signature nor Physician Assistant’s signature is valid here.",
+    "summary_ko": "간호사·의사조수 서명은 인정되지 않는다는 제한이 삭제되었습니다."
+   },
+   {
+    "change": 6,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Our email system cannot view \"HEIC files\". Please send your photos as \"JPEG files\", \"PDF files\" or \"Word files\".",
+    "summary_ko": "이메일 시스템이 HEIC 파일을 열 수 없으므로 JPEG·PDF·Word 파일로 제출해야 한다는 안내가 추가되었습니다."
+   },
+   {
+    "change": 7,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "【NOTE】",
+    "summary_ko": "연락처 목록 앞에 '참고' 표식이 추가되었습니다."
+   },
+   {
+    "change": 8,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Please note that contacting us does not necessarily mean that your application will be handled.",
+    "summary_ko": "문의한다고 해서 반드시 신청이 처리되는 것은 아니라는 안내가 추가되었습니다."
+   }
+  ]
+ }
+}

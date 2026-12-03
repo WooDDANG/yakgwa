@@ -1,0 +1,31 @@
+{
+ "requests": 1,
+ "case": "N4",
+ "chunk": 3,
+ "piece": "",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "served_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+ "prompt_tokens": 847,
+ "completion_tokens": 2406,
+ "reasoning_tokens": 2306,
+ "from_cache": false,
+ "seconds": 23.8,
+ "recorded_at": "2026-12-02T18:11:52Z",
+ "data": {
+  "items": [
+   {
+    "change": 17,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Yes",
+    "summary_ko": "문장 부호와 줄바꿈만 바뀌었고, 여행자가 지켜야 할 반입 규칙은 동일합니다."
+   }
+  ]
+ }
+}

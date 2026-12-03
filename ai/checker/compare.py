@@ -1,0 +1,413 @@
+"""규칙 데이터와 표 출처의 행을 대조해 변경 항목을 만든다(AI 없음).
+
+제안서 5장의 4단계(표 비교)와 7단계(대조)다.
+- changes: 표의 행만으로 새 값을 완전히 정할 수 있는 규칙 추가(ADD)·수정(UPDATE)·삭제(REMOVE)
+- needs_review: 사람이 판단해야 하는 경우. type은 제안서대로 UNCLEAR이고, reason에 까닭을 적는다.
+  코드 검사(checks)를 하나라도 통과하지 못한 변경도 여기로 보낸다.
+
+규칙은 source_id(또는 source_url)로 출처를 가리킨다. 규칙의 성분(ingredient_inn)과
+ingredient_aliases의 이름을 표 행의 별명과 맞춘다.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+
+from checker.config import Source
+from checker.rules import VERDICTS, RuleSet, stricter
+from checker.tables import split_names
+
+# 조건 유형별 판정(제안서 3.2절의 예를 따름). 팀 확인이 필요한 매핑이다.
+VERDICT_OF = {
+    "PROHIBITED": "PROHIBITED",
+    "PERMIT_REQUIRED": "APPROVAL_REQUIRED",
+    "CONCENTRATION_MAX": "APPROVAL_REQUIRED",
+    "TOTAL_AMOUNT_MAX": "APPROVAL_REQUIRED",
+    "SUPPLY_DAYS_MAX": "APPROVAL_REQUIRED",
+}
+RULE_SUFFIX = {
+    "PROHIBITED": "prohibited",
+    "PERMIT_REQUIRED": "permit",
+    "CONCENTRATION_MAX": "conc",
+    "TOTAL_AMOUNT_MAX": "amount",
+    "SUPPLY_DAYS_MAX": "days",
+}
+_MASS_MG = {"mg": 1, "g": 1000}
+_GREEK = str.maketrans({"α": "alpha", "β": "beta", "γ": "gamma", "δ": "delta"})
+
+
+@dataclass(frozen=True)
+class Expectation:
+    """표의 행이 뜻하는 규칙 조건."""
+
+    condition_type: str
+    value: int | float | None = None
+    unit: str | None = None
+
+    @property
+    def verdict(self) -> str:
+        return VERDICT_OF[self.condition_type]
+
+
+@dataclass
+class Comparison:
+    changes: list[dict] = field(default_factory=list)
+    needs_review: list[dict] = field(default_factory=list)
+    coverage: list[dict] = field(default_factory=list)  # 출처별 표 행 수와 규칙이 있는 행 수
+
+
+def expectations(source: Source, row: dict) -> list[Expectation] | None:
+    """표의 행 하나가 뜻하는 규칙 조건.
+
+    None은 분류·금지 표시로 조건을 정할 수 없다는 뜻(사람 검토)이고, []는 이 표만으로는
+    값을 정할 수 없다는 뜻이다(향정신약의 휴대 총량은 수량 표에서 정한다).
+    """
+    if source.table == "ncd_psychotropic_limits":
+        return [Expectation("TOTAL_AMOUNT_MAX", row["amount"], row["unit"])]
+    if row["prohibited"] is None:
+        return None
+    if row["prohibited"]:
+        return [Expectation("PROHIBITED")]
+    types = {source.category_rules.get(category) for category in row["categories"]}
+    if len(types) != 1 or None in types:
+        return None
+    (condition_type,) = types
+    if condition_type not in VERDICT_OF:
+        return None
+    if condition_type == "TOTAL_AMOUNT_MAX":
+        return []
+    if row.get("exclusion_max_percent") is not None:
+        return [Expectation("CONCENTRATION_MAX", row["exclusion_max_percent"], "%")]
+    return [Expectation(condition_type)]
+
+
+def cites(rule: dict, source: Source, url: str) -> bool:
+    if rule.get("source_id"):
+        return rule["source_id"] == source.id
+    return rule.get("source_url") in (source.url, url)
+
+
+def public(row: dict) -> dict:
+    """보고서용 행(대조용 키는 뺀다)."""
+    return {k: v for k, v in row.items() if k not in ("key", "aliases")}
+
+
+def _same_amount(old_value, old_unit, new_value, new_unit) -> bool:
+    if old_value is None or new_value is None:
+        return old_value == new_value and old_unit == new_unit
+    if old_unit in _MASS_MG and new_unit in _MASS_MG:
+        return round(float(old_value) * _MASS_MG[old_unit], 6) == round(
+            float(new_value) * _MASS_MG[new_unit], 6
+        )
+    return old_unit == new_unit and float(old_value) == float(new_value)
+
+
+def _number_in(value, text: str) -> bool:
+    return re.search(rf"(?<![\d.]){re.escape(str(value))}(?![\d.])", text) is not None
+
+
+def _effect(name: str, rule: dict, exp: Expectation, old, new) -> str | None:
+    """규칙이 엄격해지는지(stricter) 느슨해지는지(looser). 판단할 수 없으면 None."""
+    if name == "verdict_if_triggered" and old in VERDICTS and new in VERDICTS:
+        return "stricter" if stricter(old, new) else "looser"
+    if name != "value" or not exp.condition_type.endswith("_MAX") or None in (old, new):
+        return None
+    old_unit, new_unit = rule.get("unit"), exp.unit
+    if old_unit in _MASS_MG and new_unit in _MASS_MG:
+        before, after = float(old) * _MASS_MG[old_unit], float(new) * _MASS_MG[new_unit]
+    elif old_unit == new_unit:
+        before, after = float(old), float(new)
+    else:
+        return None
+    return "stricter" if after < before else "looser"
+
+
+def _note_meaning(note: str | None) -> str:
+    note = re.sub(r"\b(INN\s*:|Ex\.)[^()]*", "", note or "")
+    return re.sub(r"[\s*]+", " ", note).strip().casefold()
+
+
+def guess_inn(name: str) -> str:
+    """목록 표기에서 첫 이름을 소문자로 옮긴다(WHO INN 여부는 사람이 확인)."""
+    first = split_names(name)[0] if split_names(name) else name
+    first = re.sub(r"\s*\([^()]*\)\s*$", "", first)
+    return unicodedata.normalize("NFKC", first).strip().lower()
+
+
+def rule_slug(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text).casefold().translate(_GREEK)
+    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+
+
+def _unique_rows(rows: Iterable[dict]) -> list[dict]:
+    return list({id(row): row for row in rows}.values())
+
+
+class _TableComparison:
+    """표 출처 하나와 규칙 데이터의 대조."""
+
+    def __init__(self, source: Source, outcome, ruleset: RuleSet, result: Comparison, today: str):
+        self.source = source
+        self.outcome = outcome
+        self.url = outcome.fetched_url or source.url
+        self.ruleset = ruleset
+        self.result = result
+        self.today = today
+        self.diff = outcome.row_changes or {}
+        self.clean = not outcome.table_problems
+        self.by_alias: dict[str, list[dict]] = {}
+        for row in outcome.rows:
+            for alias in row["aliases"]:
+                self.by_alias.setdefault(alias, []).append(row)
+        self.covered: set[str] = set()
+
+    # 보고서 항목 -----------------------------------------------------------------
+    def review(self, reason: str, note: str, rule: dict | None = None, rows=(), **extra) -> None:
+        self.result.needs_review.append(
+            {
+                "type": "UNCLEAR",
+                "reason": reason,
+                "source_id": self.source.id,
+                "source_url": self.url,
+                "rule_id": rule["rule_id"] if rule else None,
+                "note": note,
+                "source_rows": [public(row) for row in rows],
+                **extra,
+            }
+        )
+
+    def change(self, item: dict, quote: str, value=None) -> None:
+        checks = {"table_read_cleanly": self.clean}
+        if value is not None:
+            checks["number_in_quote"] = _number_in(value, quote)
+        item = {
+            **item,
+            "source_id": self.source.id,
+            "source_url": self.url,
+            "source_edition": self.outcome.edition,
+            "source_quote": quote,
+            "checks": checks,
+        }
+        if all(checks.values()):
+            self.result.changes.append(item)
+        else:
+            self.review("CHECK_FAILED", "코드 검사를 통과하지 못한 변경", change=item)
+
+    # 대조 -----------------------------------------------------------------------
+    def run(self) -> None:
+        for rule in self.ruleset.rules:
+            if cites(rule, self.source, self.url):
+                self.check_rule(rule)
+        self.propose_new_rows()
+        all_terms = self.all_terms()
+        self.result.coverage.append(
+            {
+                "source_id": self.source.id,
+                "rows": len(self.outcome.rows),
+                "rows_with_rules": sum(
+                    1 for row in self.outcome.rows if set(row["aliases"]) & all_terms
+                ),
+            }
+        )
+
+    def all_terms(self) -> set[str]:
+        return {
+            term
+            for rule in self.ruleset.rules
+            for term in self.ruleset.terms(rule["ingredient_inn"])
+        }
+
+    def check_rule(self, rule: dict) -> None:
+        terms = set(self.ruleset.terms(rule["ingredient_inn"]))
+        matches = _unique_rows(row for term in terms for row in self.by_alias.get(term, []))
+        if len(matches) > 1:
+            self.covered.update(row["key"] for row in matches)
+            self.review(
+                "MULTIPLE_ROWS",
+                "규칙의 성분이 표의 여러 행에 해당한다(행이 나뉨). 규칙을 나눠야 하는지 확인",
+                rule,
+                matches,
+            )
+            return
+        if not matches:
+            self.missing(rule, terms)
+            return
+        row = matches[0]
+        self.covered.add(row["key"])
+        self.note_changed(rule, row)
+        expected = expectations(self.source, row)
+        if expected is None:
+            self.review(
+                "UNMAPPED_CATEGORY",
+                "표의 분류와 금지 표시만으로는 규칙 조건을 정할 수 없다"
+                "(sources.toml의 category_rules)",
+                rule,
+                [row],
+            )
+            return
+        if not expected:  # 향정신약: 휴대 총량은 수량 표에서 확인한다
+            if rule["condition_type"] != "TOTAL_AMOUNT_MAX":
+                self.review(
+                    "CONDITION_FROM_OTHER_TABLE",
+                    "향정신약(P) 행이다. 휴대 총량은 수량 표에서 정하므로 규칙 조건을 확인",
+                    rule,
+                    [row],
+                )
+            return
+        exp = next((e for e in expected if e.condition_type == rule["condition_type"]), expected[0])
+        self.update_rule(rule, row, exp)
+
+    def update_rule(self, rule: dict, row: dict, exp: Expectation) -> None:
+        updates: list[tuple[str, object, object]] = []
+        if rule["condition_type"] != exp.condition_type:
+            updates.append(("condition_type", rule["condition_type"], exp.condition_type))
+        if exp.value is not None:
+            if not _same_amount(rule.get("value"), rule.get("unit"), exp.value, exp.unit):
+                if rule.get("value") != exp.value:
+                    updates.append(("value", rule.get("value"), exp.value))
+                if rule.get("unit") != exp.unit:
+                    updates.append(("unit", rule.get("unit"), exp.unit))
+        elif rule.get("value") is not None:  # 값이 없는 조건으로 바뀜
+            updates += [("value", rule["value"], None), ("unit", rule.get("unit"), None)]
+        if rule["verdict_if_triggered"] != exp.verdict:
+            updates.append(("verdict_if_triggered", rule["verdict_if_triggered"], exp.verdict))
+        for name, old, new in updates:
+            self.change(
+                {
+                    "op": "UPDATE",
+                    "rule_id": rule["rule_id"],
+                    "field": name,
+                    "old": old,
+                    "new": new,
+                    "effect": _effect(name, rule, exp, old, new),
+                    "effective_from": None,
+                },
+                row["text"],
+                value=new if name == "value" else None,
+            )
+
+    def note_changed(self, rule: dict, row: dict) -> None:
+        """이번 판에서 주석 문구만 바뀐 행(함량 기준 숫자는 그대로)은 의미를 사람이 확인한다.
+
+        다른 이름(INN:, Ex.)이나 각주 표시(*)만 더해진 경우는 뜻이 같으므로 넘어간다.
+        """
+        for item in self.diff.get("updated", []):
+            fields = item["fields"]
+            if (
+                item["new"] is row
+                and "note" in fields
+                and "exclusion_max_percent" not in fields
+                and _note_meaning(fields["note"]["old"]) != _note_meaning(fields["note"]["new"])
+            ):
+                self.review(
+                    "NOTE_CHANGED",
+                    "표의 주석 문구가 바뀌었다. 규칙의 조건이나 새 조건 유형이 필요한지 확인",
+                    rule,
+                    [row],
+                    old_note=fields["note"]["old"],
+                    new_note=fields["note"]["new"],
+                )
+
+    def missing(self, rule: dict, terms: set[str]) -> None:
+        renamed = [
+            p for p in self.diff.get("possible_renames", []) if set(p["old"]["aliases"]) & terms
+        ]
+        if renamed:
+            pair = renamed[0]
+            self.review(
+                "POSSIBLE_RENAME",
+                "표에서 이름이 바뀐 것으로 보인다. "
+                "성분 별칭을 더하거나 규칙의 성분명을 고칠지 확인",
+                rule,
+                [pair["old"], pair["new"]],
+                similarity=pair["similarity"],
+            )
+            return
+        gone = [row for row in self.diff.get("removed", []) if set(row["aliases"]) & terms]
+        if gone:
+            self.change(
+                {
+                    "op": "REMOVE",
+                    "rule_id": rule["rule_id"],
+                    "reason": "새 판의 표에서 이 성분의 행이 사라졌다",
+                    "effective_from": None,
+                },
+                gone[0]["text"],
+            )
+            return
+        self.review(
+            "NOT_IN_SOURCE",
+            "규칙의 성분을 표에서 찾지 못했다(성분 별칭이 없거나 규칙의 출처가 다름)",
+            rule,
+        )
+
+    def propose_new_rows(self) -> None:
+        """이번 판에 새로 생긴 행 중 규칙이 없는 성분은 규칙 추가를 제안한다."""
+        new_rows = [
+            *self.diff.get("added", []),
+            *(row for item in self.diff.get("split", []) for row in item["new"]),
+            *(row for item in self.diff.get("merged", []) for row in item["new"]),
+        ]
+        all_terms = self.all_terms()
+        existing_ids = {rule["rule_id"] for rule in self.ruleset.rules}
+        for row in _unique_rows(new_rows):
+            if row["key"] in self.covered or set(row["aliases"]) & all_terms:
+                continue
+            expected = expectations(self.source, row)
+            if not expected:
+                note = (
+                    "새로 추가된 향정신약(P)이다. 수량 표에 없으면 규칙 조건을 정할 수 없다"
+                    if expected == []
+                    else "새로 추가된 행의 분류·금지 표시로 규칙 조건을 정할 수 없다"
+                )
+                self.review("NEW_ROW_UNMAPPED", note, rows=[row])
+                continue
+            inn = guess_inn(row["name"])
+            for exp in expected:
+                suffix = RULE_SUFFIX[exp.condition_type]
+                rule_id = f"{self.source.country}-IMPORT-{rule_slug(inn)}-{suffix}"
+                if rule_id in existing_ids:
+                    self.review(
+                        "RULE_ID_TAKEN", f"제안할 rule_id가 이미 있다: {rule_id}", rows=[row]
+                    )
+                    continue
+                self.change(
+                    {
+                        "op": "ADD",
+                        "rule": {
+                            "rule_id": rule_id,
+                            "country": self.source.country,
+                            "direction": "IMPORT",
+                            "ingredient_inn": inn,
+                            "condition_type": exp.condition_type,
+                            "value": exp.value,
+                            "unit": exp.unit,
+                            "product_form": None,
+                            "verdict_if_triggered": exp.verdict,
+                            "effective_from": None,
+                            "effective_until": None,
+                            "source_id": self.source.id,
+                            "source_url": self.url,
+                            "source_quote": row["text"],
+                            "checked_at": self.today,
+                        },
+                        "note": "ingredient_inn은 목록 표기를 옮긴 것이라 WHO INN 확인이 필요하다. "
+                        "effective_from은 목록에 없어 비워 둔다",
+                    },
+                    row["text"],
+                    value=exp.value,
+                )
+
+
+def compare(outcomes, sources: dict[str, Source], ruleset: RuleSet, checked_at: str) -> Comparison:
+    """표 출처마다 행과 규칙을 대조한다. 행을 읽지 못한 출처는 건너뛴다(source_alerts에 있음)."""
+    result = Comparison()
+    for outcome in outcomes:
+        source = sources.get(outcome.source_id)
+        if source is None or source.table is None or outcome.rows is None:
+            continue
+        _TableComparison(source, outcome, ruleset, result, checked_at[:10]).run()
+    return result

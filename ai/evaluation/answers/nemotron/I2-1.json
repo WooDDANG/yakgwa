@@ -1,0 +1,29 @@
+{
+ "case": "I2",
+ "chunk": 1,
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "served_by": "nvidia/nemotron-3.5-super-vl:free @ Nvidia",
+ "prompt_tokens": 1160,
+ "completion_tokens": 2900,
+ "reasoning_tokens": 2765,
+ "from_cache": false,
+ "seconds": 27.7,
+ "recorded_at": "2026-12-02T08:52:31Z",
+ "data": {
+  "items": [
+   {
+    "change": 1,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Consequently, we are unable to process application documents or issue permits. Please wait for further updates while the issue is being resolved.",
+    "summary_ko": "이메일 시스템 문제로 휴대품 수입·수출 허가 처리와 발급이 지연될 수 있으며, 온라인 또는 일반 신청 방식을 선택할 수 있습니다."
+   }
+  ]
+ }
+}

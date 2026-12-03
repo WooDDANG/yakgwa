@@ -1,0 +1,70 @@
+{
+ "requests": 1,
+ "case": "B",
+ "chunk": 1,
+ "piece": "a",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "served_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+ "prompt_tokens": 2506,
+ "completion_tokens": 9044,
+ "reasoning_tokens": 8222,
+ "from_cache": false,
+ "seconds": 84.9,
+ "recorded_at": "2026-12-02T17:59:12Z",
+ "data": {
+  "items": [
+   {
+    "change": 1,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "medicines imported beyond the personal-use quantity limit",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "2020-09-01",
+    "quote": "医薬品、医療機器等の品質、有効性及び安全性の確保等に関する法律(医薬品医療機器等法)の改正に伴い、これまで薬監証明を取得して輸入を行っていたものについては、令和2年9月1日以降、薬監証明に代えて輸入確認証を取得していただくことになりました。",
+    "summary_ko": "의약품 수입 시 종전 '약감증명' 대신 '수입확인증'을 발급받게 되며, 2020년 9월 1일부터 적용됩니다."
+   },
+   {
+    "change": 2,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "general individuals importing medicines for personal use",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "一般の個人が自分で使用するために輸入(いわゆる個人輸入)する場合(海外から持ち帰る場合を含む。)には、原則として、地方厚生局に必要書類を提出して、営業のための輸入でないことの証明を受ける必要がありますが、以下の範囲内については特例的に、税関の確認を受けたうえで輸入することができます。",
+    "summary_ko": "개인 수입 시 관할 지방청 표기에서 부처 설명이 생략되는 등 표현만 바뀌고, 수입 가능 범위 등 규칙은 동일합니다."
+   },
+   {
+    "change": 3,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "medicines requiring MHLW confirmation regardless of quantity",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "なお、医師の処方箋又は指示によらない個人の自己使用によって、重大な健康被害の起きるおそれがある医薬品(数量に関わらず厚生労働省の確認を必要とするもの[PDF形式:185KB])については、数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません。",
+    "summary_ko": "수입 제한 의약품 안내 링크의 파일 크기만 변경되었고, 여행자가 준수해야 할 수입 규칙은 바뀌지 않았습니다."
+   },
+   {
+    "change": 4,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "personal imports exceeding the allowed quantity",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "上記の範囲を超えた個人輸入の場合、輸入確認の申請が必要となります。",
+    "summary_ko": "개인 수입 한도를 초과할 때 신청하는 증명서 명칭이 '약감증명'에서 '수입확인'으로 변경되었습니다."
+   }
+  ]
+ }
+}

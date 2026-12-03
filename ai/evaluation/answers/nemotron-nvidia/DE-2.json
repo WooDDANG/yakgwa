@@ -1,0 +1,83 @@
+{
+ "requests": 1,
+ "case": "DE",
+ "chunk": 2,
+ "piece": "",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "served_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+ "prompt_tokens": 1181,
+ "completion_tokens": 12165,
+ "reasoning_tokens": 11557,
+ "from_cache": false,
+ "seconds": 205.7,
+ "recorded_at": "2026-12-02T18:06:18Z",
+ "data": {
+  "items": [
+   {
+    "change": 9,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Sometimes emails may not come through successfully due to our high security setting or transmission issues, and such failures are not our responsibility.",
+    "summary_ko": "이메일 수신 불가 면책과 10MB 초과 파일 분할 전송 등 연락 관련 안내만 추가되어 반입 규칙은 변경되지 않았습니다."
+   },
+   {
+    "change": 10,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "The signature of the doctor who prescribed your medicines",
+    "summary_ko": "처방 의사 서명 표현이 'drugs'에서 'medicines'로 바뀌었을 뿐 규제 내용은 동일합니다."
+   },
+   {
+    "change": 11,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Methamphetamine and Amphetamine(INN:Dexamphetamine, Levamfetamine)",
+    "summary_ko": "암페타민에 국제일반명(덱스암페타민, 레바암페타민)이 명시되었지만 규제 대상은 변함없습니다."
+   },
+   {
+    "change": 12,
+    "kind": "RULE_REMOVED",
+    "condition_type": "PROHIBITED",
+    "ingredient": "cannabis",
+    "applies_to": "cannabis",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Cannabis",
+    "summary_ko": "대마가 관리 약물 목록에서 삭제되어 이 페이지의 대마 관련 반입 규칙이 제거되었습니다."
+   },
+   {
+    "change": 13,
+    "kind": "RULE_REMOVED",
+    "condition_type": "PROHIBITED",
+    "ingredient": "cannabis",
+    "applies_to": "cannabis products",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Using medicines manufactured from Cannabis or importing Cannabis for purposes other than research is prohibited under the Cannabis Control Act.",
+    "summary_ko": "대마 제조 의약품 반입 금지 등 대마 관련 규정과 질문답변이 페이지에서 삭제되었습니다."
+   }
+  ]
+ }
+}

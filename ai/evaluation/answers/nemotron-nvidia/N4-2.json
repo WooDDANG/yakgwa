@@ -1,0 +1,122 @@
+{
+ "requests": 1,
+ "case": "N4",
+ "chunk": 2,
+ "piece": "",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "served_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+ "prompt_tokens": 2207,
+ "completion_tokens": 7634,
+ "reasoning_tokens": 6680,
+ "from_cache": false,
+ "seconds": 56.3,
+ "recorded_at": "2026-12-02T18:11:28Z",
+ "data": {
+  "items": [
+   {
+    "change": 9,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "When the doctors signed with their electronic signature on a medical certificate, please make sure to indicate to that effect in themedical certificate or your e-mail.",
+    "summary_ko": "전자 서명 안내 문구에서 띄어쓰기 오류만 수정되어 여행자에게 변경된 사항은 없습니다."
+   },
+   {
+    "change": 10,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "A. If you live in Japan; To the Narcotics Control Department in charge of the area where your domicile is located.",
+    "summary_ko": "제출처 안내가 A·B·C 항목으로 정리되고 PDF 링크 안내만 추가되어 내용은 동일합니다."
+   },
+   {
+    "change": 11,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "You should apply at least 14 days prior to your travel. In case of urgency, please contact us.",
+    "summary_ko": "여행 14일 전 신청 규칙은 유지되고, 급한 경우 문의하라는 안내 문구만 바뀌었습니다."
+   },
+   {
+    "change": 12,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "1.When you enter/leave Japan, you must carry your medicine with yourself.",
+    "summary_ko": "휴대 의무와 세관 제시, 이메일 전송 안내 등이 글머리 기호에서 번호 목록으로 바뀐 것 외 내용은 같습니다."
+   },
+   {
+    "change": 13,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "1) The psychotropics listed in the following Table(*3) can be imported / exported. If you intend to import / export the psychotropicsequal to or less than the amount indicated in the Table(*3) (excluding injection form), you don't need a certificate written by yourdoctor nor the permission by authorities under the \"Narcotics and Psychotropics Control Law\".",
+    "summary_ko": "향정신성의약품 반입 절차와 증명서 면제 기준은 동일하며 줄바꿈만 제거되었습니다."
+   },
+   {
+    "change": 14,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "・Your name",
+    "summary_ko": "진단서 기재 항목이 하이픈에서 중점표시로 바뀌고 PDF 링크 안내만 추가되었습니다."
+   },
+   {
+    "change": 15,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "No individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in yourcountry;",
+    "summary_ko": "반입 금지 물질 목록이 하이픈에서 중점표시로 바뀐 것 외 내용은 동일합니다."
+   },
+   {
+    "change": 16,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "No",
+    "summary_ko": "애더랄 반입 불가 답변에서 마침표만 제거되었습니다."
+   }
+  ]
+ }
+}

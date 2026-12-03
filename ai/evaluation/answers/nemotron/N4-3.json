@@ -1,0 +1,29 @@
+{
+ "case": "N4",
+ "chunk": 3,
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "served_by": "nvidia/nemotron-3.5-super-vl:free @ Nvidia",
+ "prompt_tokens": 847,
+ "completion_tokens": 3095,
+ "reasoning_tokens": 2919,
+ "from_cache": false,
+ "seconds": 24.3,
+ "recorded_at": "2026-12-02T08:55:19Z",
+ "data": {
+  "items": [
+   {
+    "change": 17,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "lisdexamfetamine",
+    "applies_to": "stimulants' raw materials",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Lisdexamfetamine, API of VYVANSE, is controlled as \"Stimulants' Raw Materials\" under the Stimulants Control Act.You can import/export it into/from Japan, by getting an advanced permission.",
+    "summary_ko": "비언다스(리소덱사메타민) 반입 규정의 문장 부호와 줄바꿈만 바뀌었고 실제 허가 요구사항은 동일합니다."
+   }
+  ]
+ }
+}

@@ -1,0 +1,120 @@
+{
+ "case": "N4",
+ "chunk": 1,
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "served_by": "nvidia/nemotron-3.5-super-vl:free @ Nvidia",
+ "prompt_tokens": 2374,
+ "completion_tokens": 5475,
+ "reasoning_tokens": 4607,
+ "from_cache": false,
+ "seconds": 41.8,
+ "recorded_at": "2026-12-02T08:54:12Z",
+ "data": {
+  "items": [
+   {
+    "change": 1,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "・December 27th, 2025 to January 4th, 2026",
+    "summary_ko": "연말연시 신청 마감일 안내가 추가되었을 뿐, 반입 가능 의약품 규칙에는 변경이 없습니다."
+   },
+   {
+    "change": 2,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "・When you enter/leave Japan carrying your medicine containing controlled substances in Japan for your own medical use, you needto get a permission in advance.",
+    "summary_ko": "사전 허가 필요 등 도입 규칙 내용은 동일하고 불릿 기호만 추가되었습니다."
+   },
+   {
+    "change": 3,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Controlled Substances List in Japan.(PDF:342KB)",
+    "summary_ko": "관리물질 목록에 PDF 파일 크기 표시만 추가되었고 내용은 동일합니다."
+   },
+   {
+    "change": 4,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "If your medicine is in “Narcotics” and/or “Stimulants' Raw Materials”, you need to get a permission before you enter/leave Japan.",
+    "summary_ko": "마약 및 각성제 원료 사전 허가 요구 내용은 동일하고 표점만 변경되었습니다."
+   },
+   {
+    "change": 5,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Application form for Narcotics(Word:14KB) ※Sample(PDF:41KB)",
+    "summary_ko": "수입 신청서에 파일 형식·크기 표시만 추가되었습니다."
+   },
+   {
+    "change": 6,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Application form for Narcotics(Word:14KB) ※Sample(PDF:41KB)",
+    "summary_ko": "수출 신청서에 파일 크기 표시와 줄바꿈만 변경되었습니다."
+   },
+   {
+    "change": 7,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "・When you submitted an application form with your electronic signature, please make sure to indicate to that effect in your email.",
+    "summary_ko": "신청서 작성 주의사항 내용은 동일하고 불릿 기호만 추가되었습니다."
+   },
+   {
+    "change": 8,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "・Your name",
+    "summary_ko": "진단서 기재 항목 내용은 동일하고 불릿 기호만 추가되었습니다."
+   }
+  ]
+ }
+}

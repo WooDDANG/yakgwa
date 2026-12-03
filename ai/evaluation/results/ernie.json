@@ -1,0 +1,1626 @@
+{
+ "totals": {
+  "parts_scored": 48,
+  "parts_not_run": 1,
+  "rule_parts": 8,
+  "rule_flagged": 8,
+  "rule_missed": 0,
+  "noise_parts": 30,
+  "noise_dismissed": 27,
+  "noise_flagged": 3,
+  "either_flagged": 2,
+  "either_dismissed": 8,
+  "review_load": 0.271,
+  "extraction": {
+   "condition": "6/8",
+   "effective_from": "1/1",
+   "kind": "7/8",
+   "value": "1/1"
+  },
+  "requests": 11,
+  "cut_off": 0,
+  "prompt_tokens": 19488,
+  "completion_tokens": 68172,
+  "seconds": 461.2
+ },
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "rows": [
+  {
+   "case": "A",
+   "part": 1,
+   "label": "EITHER",
+   "why": "신청서 안내 개편(각성제 원료 신청서 추가와 반송 봉투 안내 삭제가 섞임)",
+   "decision": "FLAG",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "申請様式ダウンロード/Downloads",
+     "summary_ko": "신청 양식 다운로드 안내로 페이지 구성이 변경되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "NUMBERS_CHANGED"
+    }
+   ],
+   "text": "申請様式ダウンロード/Downloads"
+  },
+  {
+   "case": "A",
+   "part": 2,
+   "label": "RULE",
+   "why": "허가 대상에 각성제 원료가 들어감",
+   "decision": "FLAG",
+   "extraction": {
+    "kind": true,
+    "condition": false
+   },
+   "llm": [
+    {
+     "kind": "NEW_RULE",
+     "condition_type": "OTHER",
+     "ingredient": "",
+     "applies_to": "narcotics and stimulant raw materials",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "この許可を受けても、知人等に麻薬・覚醒剤原料を託したり、別途郵送したりすることはできません。",
+     "summary_ko": "허가받은 마약과 각성제 원료를 타인에게 맡기거나 별도로 우송하는 것이 금지됩니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_NEW_CONDITION"
+    }
+   ],
+   "text": "留意事項"
+  },
+  {
+   "case": "A",
+   "part": 3,
+   "label": "EITHER",
+   "why": "향정신약 '총량'의 뜻을 덧붙임(해석 보충)",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "※「総量」とは、向精神薬の成分としての合計重量です。",
+     "summary_ko": "향정신성 의약품의 총량이 성분 합계 중량임을 명시했습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "向精神薬を自己の疾病の治療のために携帯して出入国する際は、下図により手続きの有無等を確認してください。なお、下図にある総量はこちらからご確認下さい。"
+  },
+  {
+   "case": "A",
+   "part": 4,
+   "label": "EITHER",
+   "why": "제목에서 각성제 원료가 빠짐(5번 구간과 같은 변경)",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "その他の薬物(大麻、覚醒剤等)について",
+     "summary_ko": "기타 약물의 제목 문구가 변경되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "その他の薬物(大麻、覚醒剤等)について"
+  },
+  {
+   "case": "A",
+   "part": 5,
+   "label": "RULE",
+   "why": "각성제 원료 휴대 반입 금지 문단 삭제",
+   "decision": "FLAG",
+   "extraction": {
+    "kind": true,
+    "condition": true
+   },
+   "llm": [
+    {
+     "kind": "RULE_REMOVED",
+     "condition_type": "PROHIBITED",
+     "ingredient": "",
+     "applies_to": "stimulant raw materials",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "覚醒剤原料は、「覚せい剤取締法」の規定により、医療用の医薬品であっても、携帯による輸入(輸出)はできません。",
+     "summary_ko": "각성제 원료의 휴대 반입·반출 금지 규정이 삭제되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_REMOVED"
+    },
+    {
+     "kind": "RULE_REMOVED",
+     "condition_type": "CONCENTRATION_MAX",
+     "ingredient": "",
+     "applies_to": "products containing ephedrine and pseudoephedrine",
+     "old_value": "10",
+     "new_value": "",
+     "unit": "%",
+     "effective_from": "",
+     "quote": "・エフェドリン、プソイドエフェドリンとして10%以下を含有するもの",
+     "summary_ko": "에페드린과 슈도에페드린 10% 이하 함유 예외가 삭제되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_REMOVED"
+    },
+    {
+     "kind": "RULE_REMOVED",
+     "condition_type": "CONCENTRATION_MAX",
+     "ingredient": "methylephedrine",
+     "applies_to": "products containing methylephedrine",
+     "old_value": "10",
+     "new_value": "",
+     "unit": "%",
+     "effective_from": "",
+     "quote": "・メチルエフェドリンとして10%以下を含有するもの",
+     "summary_ko": "메틸에페드린 10% 이하 함유 예외가 삭제되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_REMOVED"
+    },
+    {
+     "kind": "RULE_REMOVED",
+     "condition_type": "CONCENTRATION_MAX",
+     "ingredient": "phenylacetic acid",
+     "applies_to": "products containing phenylacetic acid",
+     "old_value": "10",
+     "new_value": "",
+     "unit": "%",
+     "effective_from": "",
+     "quote": "・フェニル酢酸として10%以下を含有するもの",
+     "summary_ko": "페닐아세트산 10% 이하 함유 예외가 삭제되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_REMOVED"
+    },
+    {
+     "kind": "RULE_REMOVED",
+     "condition_type": "CONCENTRATION_MAX",
+     "ingredient": "",
+     "applies_to": "products containing norephedrine and phenylpropanolamine",
+     "old_value": "50",
+     "new_value": "",
+     "unit": "%",
+     "effective_from": "",
+     "quote": "・ノルエフェドリン、フェニルプロパノールとして50%以下を含有するもの",
+     "summary_ko": "노르에페드린과 페닐프로판올아민 50% 이하 함유 예외가 삭제되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_REMOVED"
+    }
+   ],
+   "text": "(3)覚醒剤原料"
+  },
+  {
+   "case": "B",
+   "part": 1,
+   "label": "RULE",
+   "why": "필요 서류의 이름과 절차가 바뀜, 시행일 명시",
+   "decision": "FLAG",
+   "extraction": {
+    "kind": false,
+    "condition": false,
+    "effective_from": true
+   },
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "2020-09-01",
+     "quote": "医薬品、医療機器等の品質、有効性及び安全性の確保等に関する法律(医薬品医療機器等法)の改正に伴い、これまで薬監証明を取得して輸入を行っていたものについては、令和2年9月1日以降、薬監証明に代えて輸入確認証を取得していただくことになりました。",
+     "summary_ko": "2020년 9월 1일부터 약감증명(薬監証明)이 '수입확인증(輸入確認証)'으로 이름만 바뀌었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_INCONSISTENT"
+    }
+   ],
+   "text": "1.医薬品等輸入確認証の発給を要せず個人輸入可能な医薬品等の数量について"
+  },
+  {
+   "case": "B",
+   "part": 2,
+   "label": "NOISE",
+   "why": "괄호 설명 삭제",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "一般の個人が自分で使用するために輸入(いわゆる個人輸入)する場合(海外から持ち帰る場合を含む。)には、原則として、地方厚生局に必要書類を提出して、営業のための輸入でないことの証明を受ける必要がありますが、以下の範囲内については特例的に、税関の確認を受けたうえで輸入することができます。",
+     "summary_ko": "지방후생국에 붙어 있던 '후생노동성 지방지부'라는 설명이 삭제되어 문구만 정리되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "一般の個人が自分で使用するために輸入(いわゆる個人輸入)する場合(海外から持ち帰る場合を含む。)には、原則として、地方厚生局に必要書類を提出して、営業のための輸入でないことの証明を受ける必要がありますが、以下の範囲内については特例的に、税関"
+  },
+  {
+   "case": "B",
+   "part": 3,
+   "label": "NOISE",
+   "why": "링크된 PDF의 파일 크기 표시만 바뀜",
+   "decision": "FLAG",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "なお、医師の処方箋又は指示によらない個ルの自己使用によって、重大な健康被害の起きるおそれがある医薬品(数量に関わらず厚生労働省の確認を必要とするもの[PDF形式:185KB])については、数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません。",
+     "summary_ko": "중대한 건강피해 우려 의약품 목록 PDF 파일이 갱신되었을 뿐 처방전 요건은 그대로입니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_CHECK_FAILED"
+    },
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "また、脳機能の向上等を標ぼうして海外で販売されている医薬品等に含まれる一部の成分(海外からの入国者が国内滞在中の自己の治療のために携帯して個人輸入する場合を除き、数量に関わらず厚生労働省の確認を必要とする医薬品等【PDF形式:119KB】)については、医師の処方せん又は指示によらない個人の自己使用によって健康被害や乱用につながるおそれがあることから、数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません(ただし、海外からの入国者が国内滞在中の自己の治療のために携帯して輸入する場合を除きます。)。",
+     "summary_ko": "뇌기능 향상 등을 표방한 해외 의약품 성분 목록 PDF 파일만 갱신되어 규정 내용은 동일합니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_CHECK_FAILED"
+    },
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "※この取り扱いは平成31年1月1日から適用されます。",
+     "summary_ko": "2019년 1월 1일부터 적용된다는 시행 시점 안내 문구가 삭제되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "なお、医師の処方箋又は指示によらない個人の自己使用によって、重大な健康被害の起きるおそれがある医薬品(数量に関わらず厚生労働省の確認を必要とするもの[PDF形式:185KB])については、数量に関係なく、医師からの処方箋等が確認できない限り"
+  },
+  {
+   "case": "B",
+   "part": 4,
+   "label": "EITHER",
+   "why": "1번과 같은 이름 변경의 반복",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "上記の範囲を超えた個人輸入の場合、輸入確認の申請が必要となります。",
+     "summary_ko": "기준 초과 개인 수입에 필요한 서류 이름이 약감증명 신청에서 수입확인 신청으로 바뀌었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "上記の範囲を超えた個人輸入の場合、輸入確認の申請が必要となります。申請方法、発給要件については下記リンク先を参照願います。"
+  },
+  {
+   "case": "B",
+   "part": 5,
+   "label": "RULE",
+   "why": "의약품 각성제 원료를 본인 휴대로 반입할 수 있게 됨",
+   "decision": "FLAG",
+   "extraction": {
+    "kind": true,
+    "condition": true
+   },
+   "llm": [
+    {
+     "kind": "NEW_RULE",
+     "condition_type": "PROHIBITED",
+     "ingredient": "",
+     "applies_to": "narcotics, psychotropics and medical stimulant raw materials",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "「麻薬及び向精神薬取締法」又は「覚醒剤取締法」の規定により、医療用の麻薬又は向精神薬若しくは医薬品覚醒剤原料を、医師から処方された本人が携帯して入国する場合を除いて、一般の個人が輸入することは禁止されており、違反した場合には処罰されます。",
+     "summary_ko": "의약품 각성제 원료(医薬品覚醒剤原料)도 처방받은 본인이 직접 휴대하는 경우 외에는 일반 개인의 수입이 금지됩니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_CHANGE"
+    },
+    {
+     "kind": "NEW_RULE",
+     "condition_type": "PERMIT_REQUIRED",
+     "ingredient": "",
+     "applies_to": "carrying in medical narcotics, psychotropics or medical stimulant raw materials",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "医療用麻薬(モルヒネ、フェンタニル等)又は医薬品覚醒剤原料の携帯輸入:",
+     "summary_ko": "의약품 각성제 원료를 직접 휴대 반입할 때도 지방후생국장의 허가가 필요합니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_CHANGE"
+    }
+   ],
+   "text": "麻薬及び向精神薬、医薬品覚醒剤原料"
+  },
+  {
+   "case": "B",
+   "part": 6,
+   "label": "RULE",
+   "why": "각성제 원료 수입 금지 문장 삭제(이름 변경도 함께)",
+   "decision": "FLAG",
+   "extraction": {
+    "kind": true,
+    "condition": true
+   },
+   "llm": [
+    {
+     "kind": "RULE_REMOVED",
+     "condition_type": "PROHIBITED",
+     "ingredient": "ephedrine",
+     "applies_to": "stimulant raw materials",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "「覚せい剤取締法」の規定により、覚せい剤(メタンフェタミン、アンフェタミン)のほか、覚せい剤原料(一定濃度を超えるエフェドリン等)も、輸入が禁止されており、違反した場合には処罰されます。",
+     "summary_ko": "일정 농도를 넘는 에페드린 등 각성제 원료에 대한 별도 수입 금지 문구가 삭제되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_REMOVED"
+    },
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "1か月分を超える分量又は注射剤を携帯輸入する場合は、事前に輸入確認証を取得する必要があります。",
+     "summary_ko": "향정신성의약품을 1개월 초과분이나 주사제로 반입할 때 필요한 서류가 수입확인증으로 바뀌었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    },
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "methamphetamine",
+     "applies_to": "stimulants (methamphetamine, amphetamine)",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "「覚醒剤取締法」の規定により、覚せい剤(メタンフェタミン、アンフェタミン)の輸入は禁止されており、違反した場合には処罰されます。",
+     "summary_ko": "각성제(메탐페타민, 암페타민) 수입 금지 자체는 유지되고 표기만 '覚醒剤'로 바뀌었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "1か月分を超える分量又は注射剤を携帯輸入する場合は、事前に輸入確認証を取得する必要があります。詳しくは、下記「3.お問い合わせ先」の該当する各厚生局のホームページをご確認ください。"
+  },
+  {
+   "case": "B",
+   "part": 7,
+   "label": "EITHER",
+   "why": "제목의 이름 변경",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "輸入確認の申請先",
+     "summary_ko": "문의처 항목 이름이 약감증명 신청처에서 수입확인 신청처로 바뀌었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "輸入確認の申請先"
+  },
+  {
+   "case": "B",
+   "part": 8,
+   "label": "EITHER",
+   "why": "통계 링크 제목의 이름 변경",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "医薬品等輸入報告書(輸入確認証)発給状況",
+     "summary_ko": "발급 현황 통계 항목의 명칭이 수입확인증으로 바뀌었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "医薬品等輸入報告書(輸入確認証)発給状況"
+  },
+  {
+   "case": "DE",
+   "part": 1,
+   "label": "NOISE",
+   "why": "접수 일정 안내",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "From January 6th, we will start processing applications for January 16th Japan arrivals or after.",
+     "summary_ko": "1월 6일부터 1월 16일 이후 일본 도착 신청 처리를 시작한다는 운영 안내입니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "From January 6th, we will start processing applications for January 16th Japan arrivals or after."
+  },
+  {
+   "case": "DE",
+   "part": 2,
+   "label": "EITHER",
+   "why": "분류별 성분 예시 추가(규정은 목록 PDF가 정함)",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Narcotics:Morphine, Fentanyl, Oxycodone, Codeine, Tapentadol...",
+     "summary_ko": "기존 허가 대상 의약품의 예시와 분류가 추가되었지만 허가 요건 자체는 동일합니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "【Reference】"
+  },
+  {
+   "case": "DE",
+   "part": 3,
+   "label": "NOISE",
+   "why": "신청서 작성 요령",
+   "decision": "FLAG",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NEW_RULE",
+     "condition_type": "DOCUMENT_REQUIRED",
+     "ingredient": "",
+     "applies_to": "application form",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "In the \"Time of entry/departure into/from Japan\" section of the application form, please write the date you will enter/leave Japan.",
+     "summary_ko": "신청서의 일본 입국·출국 일자 칸에 실제 입국 또는 출국 날짜를 적어야 합니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_CHANGE"
+    },
+    {
+     "kind": "NEW_RULE",
+     "condition_type": "DOCUMENT_REQUIRED",
+     "ingredient": "",
+     "applies_to": "travellers with leftover medicines",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "If you intend to go back to your country with leftover medicines after staying in Japan, please make sure to submit an export application form. If you do not require an export permission, please state so in your email.",
+     "summary_ko": "잔여 의약품을 가지고 귀국하려면 수출 신청서를 내야 하며, 수출 허가가 필요 없으면 이메일에 그렇게 밝혀야 합니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_CHANGE"
+    },
+    {
+     "kind": "NEW_RULE",
+     "condition_type": "DOCUMENT_REQUIRED",
+     "ingredient": "",
+     "applies_to": "application form",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "In the \"Reason for departure from Japan\" section of the application form, please write \"To return home\" or \"To go to another country\".",
+     "summary_ko": "신청서의 일본 출국 사유 칸에는 귀국 또는 제3국행이라고 적어야 합니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_CHANGE"
+    },
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "When you submitted an application form with your electronic signature, please make sure to indicate to that effect in your email.",
+     "summary_ko": "전자서명 신청서를 제출한 경우 이메일에 그 사실을 적어야 한다는 안내가 문구만 정리되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    },
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "When guardians or parents, are going to fill out application on behalf of underage persons, please fill in the name field of the application form with the name of the person who actually takes the medicine.",
+     "summary_ko": "미성년자 대신 보호자가 신청할 때의 작성 방법은 동일하게 유지되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "【NOTE】"
+  },
+  {
+   "case": "DE",
+   "part": 4,
+   "label": "EITHER",
+   "why": "진단서 사유 기재의 해석 보충(더 엄격하다고 볼 수도 있음)",
+   "decision": "FLAG",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NEW_RULE",
+     "condition_type": "DOCUMENT_REQUIRED",
+     "ingredient": "",
+     "applies_to": "medical certificate",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Necessity of medicine for your treatment-the specific reason why you take your medicine, it will not be accertable just \"personal use\", \"medical conditions\", \"travel\"",
+     "summary_ko": "진단서에는 단순히 개인 사용이나 질환, 여행이 아니라 구체적인 복용 이유를 적어야 합니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_CHANGE"
+    }
+   ],
+   "text": "Necessity of medicine for your treatment-the specific reason why you take your medicine, it will not be accertable just "
+  },
+  {
+   "case": "DE",
+   "part": 5,
+   "label": "RULE",
+   "why": "진단서 발행 후 3개월 이내 조건 신설",
+   "decision": "FLAG",
+   "extraction": {
+    "kind": true,
+    "condition": true,
+    "value": true
+   },
+   "llm": [
+    {
+     "kind": "NEW_RULE",
+     "condition_type": "DOCUMENT_REQUIRED",
+     "ingredient": "",
+     "applies_to": "medical certificate",
+     "old_value": "",
+     "new_value": "3",
+     "unit": "months",
+     "effective_from": "",
+     "quote": "The date of issue of medical certificate (Issued date within 3 months)",
+     "summary_ko": "의약품 진단서는 3개월 이내 발급된 것이어야 합니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_CHANGE"
+    },
+    {
+     "kind": "RULE_REMOVED",
+     "condition_type": "DOCUMENT_REQUIRED",
+     "ingredient": "",
+     "applies_to": "medical certificate",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "・Please note that neither Nurse Practitioner’s signature nor Physician Assistant’s signature is valid here.",
+     "summary_ko": "진단서에 간호 실무사와 의사 보조인의 서명이 유효하지 않다는 문구가 삭제되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_REMOVED"
+    },
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "When the doctors signed with their electronic signature on a medical certificate, please make sure to indicate to that effect in the medical certificate or your email.",
+     "summary_ko": "진단서에 전자서명이 있으면 그 사실을 표시하라는 안내가 문구만 정리되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "NUMBERS_CHANGED"
+    }
+   ],
+   "text": "The date of issue of medical certificate (Issued date within 3 months)"
+  },
+  {
+   "case": "DE",
+   "part": 6,
+   "label": "NOISE",
+   "why": "메일 첨부 형식 안내",
+   "decision": "FLAG",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NEW_RULE",
+     "condition_type": "DOCUMENT_REQUIRED",
+     "ingredient": "",
+     "applies_to": "photos of medicine package",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Please send your photos as \"JPEG files\", \"PDF files\" or \"Word files\".",
+     "summary_ko": "의약품 포장 사진은 HEIC가 아닌 JPEG, PDF 또는 Word 파일로 보내야 합니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_CHANGE"
+    }
+   ],
+   "text": "【NOTE】"
+  },
+  {
+   "case": "DE",
+   "part": 7,
+   "label": "NOISE",
+   "why": "안내 표시만 추가",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "【NOTE】",
+     "summary_ko": "절차 안내에 레이아웃용 소제목만 추가되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "【NOTE】"
+  },
+  {
+   "case": "DE",
+   "part": 8,
+   "label": "NOISE",
+   "why": "문의 안내",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Please note that contacting us does not necessarily mean that your application will be handled.",
+     "summary_ko": "연락해도 신청이 반드시 처리된다는 뜻은 아니라는 안내가 추가되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "Please note that contacting us does not necessarily mean that your application will be handled."
+  },
+  {
+   "case": "DE",
+   "part": 9,
+   "label": "NOISE",
+   "why": "메일 전송 안내",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Sometimes emails may not come through successfully due to our high security setting or transmission issues, and such failures are not our responsibility.",
+     "summary_ko": "이메일 전송 실패에 대한 안내로 의약품 반입 규칙은 아님.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "Sometimes emails may not come through successfully due to our high security setting or transmission issues, and such fai"
+  },
+  {
+   "case": "DE",
+   "part": 10,
+   "label": "NOISE",
+   "why": "drugs → medicines 낱말 수정",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "The signature of the doctor who prescribed your medicines",
+     "summary_ko": "처방 의사의 서명 관련 표현이 drugs에서 medicines로 변경됨.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "The signature of the doctor who prescribed your medicines"
+  },
+  {
+   "case": "DE",
+   "part": 11,
+   "label": "NOISE",
+   "why": "같은 금지 품목에 INN 이름만 덧붙임",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Methamphetamine and Amphetamine(INN:Dexamphetamine, Levamfetamine)",
+     "summary_ko": "암페타민 관련 표기에 INN 명칭만 추가됨.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "Methamphetamine and Amphetamine(INN:Dexamphetamine, Levamfetamine)"
+  },
+  {
+   "case": "DE",
+   "part": 12,
+   "label": "RULE",
+   "why": "반입 금지 목록에서 대마 삭제",
+   "decision": "FLAG",
+   "extraction": {
+    "kind": true,
+    "condition": true
+   },
+   "llm": [
+    {
+     "kind": "RULE_REMOVED",
+     "condition_type": "PROHIBITED",
+     "ingredient": "cannabis",
+     "applies_to": "cannabis",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Cannabis",
+     "summary_ko": "대마 항목이 페이지에서 삭제됨.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_REMOVED"
+    }
+   ],
+   "text": "Cannabis"
+  },
+  {
+   "case": "DE",
+   "part": 13,
+   "label": "RULE",
+   "why": "대마 유래 의약품 반입 불가 문답 삭제",
+   "decision": "FLAG",
+   "extraction": {
+    "kind": true,
+    "condition": true
+   },
+   "llm": [
+    {
+     "kind": "RULE_REMOVED",
+     "condition_type": "PROHIBITED",
+     "ingredient": "cannabis",
+     "applies_to": "medicines manufactured from Cannabis",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Using medicines manufactured from Cannabis or importing Cannabis for purposes other than research is prohibited under the Cannabis Control Act.",
+     "summary_ko": "대마에서 제조한 의약품 반입 금지 안내가 삭제됨.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_REMOVED"
+    },
+    {
+     "kind": "RULE_REMOVED",
+     "condition_type": "PERMIT_REQUIRED",
+     "ingredient": "dronabinol",
+     "applies_to": "MARINOL",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "You can import/export it into Japan, by getting an advanced permission.",
+     "summary_ko": "마리놀(드로나비놀)의 사전 허가 반입 안내가 삭제됨.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "LLM_RULE_REMOVED"
+    }
+   ],
+   "text": "Can I bring medicine manufactured from Cannabis?"
+  },
+  {
+   "case": "I1",
+   "part": 1,
+   "label": "EITHER",
+   "why": "신청 경로 추가(규정이 아니라 절차)",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "The Online Application System (Trial Operation in November) is now available.",
+     "summary_ko": "온라인 신청 시스템 안내가 추가되었으나 약물 반입 규칙에는 변화가 없습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "Online Application"
+  },
+  {
+   "case": "I1",
+   "part": 2,
+   "label": "NOISE",
+   "why": "연말연시 접수 마감 공지",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "December 29th, 2026 to January 3rd, 2027",
+     "summary_ko": "신청 마감일 일정이 변경되었으나 약물 반입 규칙에는 변화가 없습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "December 29th, 2026 to January 3rd, 2027"
+  },
+  {
+   "case": "I2",
+   "part": 1,
+   "label": "EITHER",
+   "why": "절차 안내와 임시 장애 공지가 한 구간에 섞임",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Due to ongoing technical issues with Microsoft Outlook, the sending and receiving of emails related to the application process are currently affected.",
+     "summary_ko": "이메일 시스템 문제로 신청 처리가 지연된다는 안내이며, 여행자가 반입할 수 있는 의약품 규칙의 변경은 없습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "Delays in the Application Process for Portable Item Import/Export Permits Due to Email System Issues"
+  },
+  {
+   "case": "I3",
+   "part": 1,
+   "label": "NOISE",
+   "why": "임시 장애 공지 삭제",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Due to ongoing technical issues with Microsoft Outlook, the sending and receiving of emails related to the application process are currently affected.",
+     "summary_ko": "이메일 지연으로 인한 신청 처리 중단 공지가 삭제되어 여행자용 의약품 반입 규칙에는 변경이 없습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "Delays in the Application Process for Portable Item Import/Export Permits Due to Email System Issues"
+  },
+  {
+   "case": "N2",
+   "part": 1,
+   "label": "NOISE",
+   "why": "제목 문장에서 낱말 하나가 빠짐",
+   "decision": "NOT_RUN",
+   "extraction": {},
+   "llm": [],
+   "text": "on carrying medicine containing controlled substances for travelers entering or leaving Japan."
+  },
+  {
+   "case": "N3",
+   "part": 1,
+   "label": "NOISE",
+   "why": "문의 문장만 바뀜",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "If there are not 14days until your arrival date, please contact us.",
+     "summary_ko": "출발 14일 전까지 신청하고, 14일이 남지 않았다면 문의하라는 신청 안내 문구가 변경되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "You should apply at least 14 days prior to your travel. If there are not 14days until your arrival date, please contact "
+  },
+  {
+   "case": "N4",
+   "part": 1,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "・December 27th, 2025 to January 4th, 2026",
+     "summary_ko": "신청 안내와 처리 기한 정보만 정리되어 여행자 반입 규정은 변경되지 않았습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "Application Guidance"
+  },
+  {
+   "case": "N4",
+   "part": 2,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "・When you enter/leave Japan carrying your medicine containing controlled substances in Japan for your own medical use, you needto get a permission in advance.",
+     "summary_ko": "통제 약물을 휴대하는 여행자의 사전 허가 요건 표현만 바뀌고 의미는 같습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "・When you enter/leave Japan carrying your medicine containing controlled substances in Japan for your own medical use, y"
+  },
+  {
+   "case": "N4",
+   "part": 3,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Controlled Substances List in Japan.(PDF:342KB)",
+     "summary_ko": "통제 약물 목록 링크에 파일 크기 정보만 추가되어 반입 규정은 변경되지 않았습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "Controlled Substances List in Japan.(PDF:342KB)"
+  },
+  {
+   "case": "N4",
+   "part": 4,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "If your medicine is in “Narcotics” and/or “Stimulants' Raw Materials”, you need to get a permission before you enter/leave Japan.",
+     "summary_ko": "마약류 및 원료물질 허가 문구의 표기만 바뀌고 의미는 같습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "If your medicine is in “Narcotics” and/or “Stimulants' Raw Materials”, you need to get a permission before you enter/lea"
+  },
+  {
+   "case": "N4",
+   "part": 5,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Application form for Narcotics(Word:14KB) ※Sample(PDF:41KB)",
+     "summary_ko": "입국용 신청서 링크에 파일 형식과 크기 정보만 추가되어 반입 규정은 변경되지 않았습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "Application form for Narcotics(Word:14KB) ※Sample(PDF:41KB)"
+  },
+  {
+   "case": "N4",
+   "part": 6,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "NOT_A_RULE",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Application form for Narcotics(Word:14KB) ※Sample(PDF:41KB)",
+     "summary_ko": "출국용 신청서 링크에 파일 형식과 크기 정보만 추가되어 반입 규정은 변경되지 않았습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "Application form for Narcotics(Word:14KB) ※Sample(PDF:41KB)"
+  },
+  {
+   "case": "N4",
+   "part": 7,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "・If you intend to go back to your country with leftover medicines after staying in Japan, please make sure to submit an exportapplication form. If you do not require an export permission, please state so in your email.",
+     "summary_ko": "신청서 작성 안내의 불릿과 띄어쓰기만 바뀌고 수출 허가 관련 요구 사항은 동일합니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "・When you submitted an application form with your electronic signature, please make sure to indicate to that effect in y"
+  },
+  {
+   "case": "N4",
+   "part": 8,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "・ The date of issue of medical certificate (Issued date within 3 months)",
+     "summary_ko": "의료 진단서 기재 항목의 표현만 바뀌었고 3개월 이내 발급 조건은 동일합니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "・Your name"
+  },
+  {
+   "case": "N4",
+   "part": 9,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "When the doctors signed with their electronic signature on a medical certificate, please make sure to indicate to that effect in themedical certificate or your e-mail.",
+     "summary_ko": "전자 서명 의료 증명서 안내의 띄어쓰기만 변경되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "When the doctors signed with their electronic signature on a medical certificate, please make sure to indicate to that e"
+  },
+  {
+   "case": "N4",
+   "part": 10,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "A. If you live in Japan; To the Narcotics Control Department in charge of the area where your domicile is located.",
+     "summary_ko": "제출 기관 안내가 A/B/C 항목과 PDF 링크로 변경되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "A. If you live in Japan; To the Narcotics Control Department in charge of the area where your domicile is located."
+  },
+  {
+   "case": "N4",
+   "part": 11,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "You should apply at least 14 days prior to your travel. In case of urgency, please contact us.",
+     "summary_ko": "14일 전 신청 안내에서 긴급 시 연락하라는 문구로 변경되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "You should apply at least 14 days prior to your travel. In case of urgency, please contact us."
+  },
+  {
+   "case": "N4",
+   "part": 12,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "1.When you enter/leave Japan, you must carry your medicine with yourself.",
+     "summary_ko": "의약품 소지 및 증명서 제시 안내에 번호만 추가되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "1.When you enter/leave Japan, you must carry your medicine with yourself."
+  },
+  {
+   "case": "N4",
+   "part": 13,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "1) The psychotropics listed in the following Table(*3) can be imported / exported.",
+     "summary_ko": "정신활성물질 절차 안내가 문단 병합과 띄어쓰기만 변경되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "1) The psychotropics listed in the following Table(*3) can be imported / exported. If you intend to import / export the "
+  },
+  {
+   "case": "N4",
+   "part": 14,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "*3. The Table is here.(PDF:31KB)",
+     "summary_ko": "증명서 기재 항목은 동일하고 표가 PDF 링크로 변경되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "・Your name"
+  },
+  {
+   "case": "N4",
+   "part": 15,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "No individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in yourcountry;",
+     "summary_ko": "금지 물질 안내의 목록 기호와 띄어쓰기만 변경되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "No individual travelers can import/export medicines including the following substances, even if they are prescribed medi"
+  },
+  {
+   "case": "N4",
+   "part": 16,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "No",
+     "summary_ko": "애더럴 관련 답변의 문장 부호만 변경되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "No"
+  },
+  {
+   "case": "N4",
+   "part": 17,
+   "label": "NOISE",
+   "why": "",
+   "decision": "DISMISS",
+   "extraction": {},
+   "llm": [
+    {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "lisdexamfetamine",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "Lisdexamfetamine, API of VYVANSE, is controlled as \"Stimulants' Raw Materials\" under the Stimulants Control Act.",
+     "summary_ko": "여행자에게 적용되는 내용은 달라진 것이 없고 문구와 레이아웃만 수정되었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "DISMISSED"
+    }
+   ],
+   "text": "Yes"
+  }
+ ],
+ "calls": [
+  {
+   "case": "A",
+   "chunk": 1,
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+   "prompt_tokens": 2169,
+   "completion_tokens": 12757,
+   "reasoning_tokens": 11628,
+   "from_cache": false,
+   "seconds": 58.0,
+   "recorded_at": "2026-12-02T08:56:18Z"
+  },
+  {
+   "case": "B",
+   "chunk": 1,
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+   "prompt_tokens": 2912,
+   "completion_tokens": 6837,
+   "reasoning_tokens": 5215,
+   "from_cache": false,
+   "seconds": 29.4,
+   "recorded_at": "2026-12-02T08:56:48Z"
+  },
+  {
+   "case": "DE",
+   "chunk": 1,
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+   "prompt_tokens": 1961,
+   "completion_tokens": 9377,
+   "reasoning_tokens": 7600,
+   "from_cache": false,
+   "seconds": 70.6,
+   "recorded_at": "2026-12-02T08:57:59Z"
+  },
+  {
+   "case": "DE",
+   "chunk": 2,
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+   "prompt_tokens": 1420,
+   "completion_tokens": 9135,
+   "reasoning_tokens": 8444,
+   "from_cache": false,
+   "seconds": 51.0,
+   "recorded_at": "2026-12-02T08:58:50Z"
+  },
+  {
+   "case": "I1",
+   "chunk": 1,
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+   "prompt_tokens": 1316,
+   "completion_tokens": 8065,
+   "reasoning_tokens": 7832,
+   "from_cache": false,
+   "seconds": 47.7,
+   "recorded_at": "2026-12-02T08:59:37Z"
+  },
+  {
+   "case": "I2",
+   "chunk": 1,
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+   "prompt_tokens": 1425,
+   "completion_tokens": 3108,
+   "reasoning_tokens": 2966,
+   "from_cache": false,
+   "seconds": 45.7,
+   "recorded_at": "2026-12-02T09:00:23Z"
+  },
+  {
+   "case": "I3",
+   "chunk": 1,
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+   "prompt_tokens": 1142,
+   "completion_tokens": 711,
+   "reasoning_tokens": 572,
+   "from_cache": false,
+   "seconds": 5.6,
+   "recorded_at": "2026-12-02T09:00:29Z"
+  },
+  {
+   "case": "N3",
+   "chunk": 1,
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+   "prompt_tokens": 1026,
+   "completion_tokens": 845,
+   "reasoning_tokens": 754,
+   "from_cache": false,
+   "seconds": 7.7,
+   "recorded_at": "2026-12-02T09:01:07Z"
+  },
+  {
+   "case": "N4",
+   "chunk": 1,
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+   "prompt_tokens": 2578,
+   "completion_tokens": 6840,
+   "reasoning_tokens": 5842,
+   "from_cache": false,
+   "seconds": 29.4,
+   "recorded_at": "2026-12-02T09:01:37Z"
+  },
+  {
+   "case": "N4",
+   "chunk": 2,
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+   "prompt_tokens": 2428,
+   "completion_tokens": 7416,
+   "reasoning_tokens": 6511,
+   "from_cache": false,
+   "seconds": 65.2,
+   "recorded_at": "2026-12-02T09:02:42Z"
+  },
+  {
+   "case": "N4",
+   "chunk": 3,
+   "model": "baidu/ernie-5.5-flash-preview:free",
+   "served_by": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+   "prompt_tokens": 1111,
+   "completion_tokens": 3081,
+   "reasoning_tokens": 2957,
+   "from_cache": false,
+   "seconds": 50.9,
+   "recorded_at": "2026-12-02T09:03:33Z"
+  }
+ ],
+ "notes": [
+  "N2-1: 채점하지 못함(저장된 답이 없음)"
+ ]
+}
