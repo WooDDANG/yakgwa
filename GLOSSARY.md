@@ -8,7 +8,7 @@ Yakgwa 저장소 전반(이슈, 설계 문서, 코드, 테스트)에서 공통�
 - **의약품 3단 매핑 (`Medication ➔ Ingredient ➔ CountryRegulation`):** 상품명(국내 허가 의약품)을 주성분(WHO INN 기준)으로 분해하고, 각 성분을 목적지 국가별 규정과 대조하는 데이터 구조.
 - **WHO INN (International Nonproprietary Name):** 세계보건기구가 지정하는 의약품 성분의 국제일반명. 서로 다른 국내 상품명을 동일한 성분 기준으로 국가별 규정과 매칭하기 위한 표준 키로 사용한다.
 - **표준 판단 입력 (`PolicyInput`):** `be/`의 Zod 스키마로 고정된 결정론적 판단 엔진의 입력 계약. 의약품·목적지 국가·수량·처방 여부·체류 기간 등 판단에 필요한 필드를 정의한다.
-- **정책 버전 (Policy Version):** 관리자 승인(HITL)을 거쳐 Git에 확정된 정책 데이터(`data/policies/`)와 정책 코드(`be/src/policies/`)의 스냅샷 기준 버전. 모든 사용자 판단 결과에는 적용된 정책 버전, 출처, 확인 일자, 면책 고지를 함께 반환한다.
+- **정책 버전 (Policy Version, `PolicyRelease`):** 관리자 승인(HITL)을 거쳐 머지된 커밋 하나와 1:1로 대응하는 릴리스. 그 커밋의 정책 코드(`be/src/policies/`)와 정책 데이터(`data/policies/`)에서 적재한 품목·규정 버전을 고정한다. 모든 사용자 판단 결과에는 적용된 정책 버전, 출처, 확인 일자, 면책 고지를 함께 반환한다.
 
 ## 판정 상태 코드 (`DecisionStatus`)
 
@@ -29,4 +29,7 @@ Yakgwa 저장소 전반(이슈, 설계 문서, 코드, 테스트)에서 공통�
 - **격리 검증 샌드박스 (Isolated Sandbox):** `be/src/sandbox/`에서 관리하는 `Git Worktree` 기반 격리 작업 공간. 허용 경로 외 변경을 차단하고 타임아웃이 설정된 `Vitest` 테스트를 실행해 구조화된 피드백을 반환한다.
 - **독립 정답 평가 테스트 (Independent Evaluation Suite):** `be/tests/evaluation/`에 위치하는 평가용 테스트 스위트. 에이전트의 읽기·수정 접근이 차단되어 있으며, Baseline(규칙 기반·단일 LLM) 대비 Agentic AI의 수정 성공률과 회귀·위험 오판율을 객관적으로 측정한다.
 - **HITL 승인 게이트 (Human-in-the-Loop Review Gate):** `be/src/review/`에서 관리자가 에이전트의 변경 보고서(원문 출처, 근거 문장, diff, 격리 테스트 결과)를 검토하고 승인 또는 반려하는 절차.
-- **정책 원본 동기화 (Git-to-MySQL Sync):** Git으로 버전 관리되는 `data/policies/` JSON을 단일 진실 원천(SSOT)으로 두고, HITL 승인 시 단일 Git 버전을 확정한 뒤 Prisma 트랜잭션으로 MySQL에 반영하는 구조.
+- **정책 원본 동기화 (Git-to-MySQL Sync):** Git으로 버전 관리되는 `data/policies/` JSON을 단일 진실 원천(SSOT)으로 두고, 반영 작업이 머지 커밋의 JSON을 Prisma 트랜잭션으로 MySQL에 적재해 `PolicyRelease`를 만드는 과정. 내용 해시가 같은 항목은 기존 버전 행을 다시 쓰고, 롤백은 이전 `PolicyRelease`를 다시 활성화한다.
+- **검토 품목 데이터 (Reviewed Medication Data):** `data/policies/medications/`에 두는, 사람이 검토한 품목별 판정 기준 데이터. 품목기준코드, WHO INN 매핑, 함량, 함유 비율, 전문/일반 구분, 1일 최대 복용량을 담고 대조한 식약처 원본 행을 기록한다. 식약처 원본(`CatalogEntry`)은 검색과 검토 자료로만 쓰고, 판정은 이 데이터에서 적재한 `MedicationVersion`만 사용한다.
+- **규정 적용 대상 (Regulation Target):** 규정 버전이 적용되는 범위. 전체(`ALL`), 전문/일반 구분(`MEDICATION_CLASS`), 지정 성분 목록(`INGREDIENTS`) 중 하나다.
+- **성분군 (Ingredient Group):** 향정신성의약품, 마약류, 각성제 원료처럼 여러 규정이 같이 쓰는 성분 묶음. Git JSON에서 재사용할 정의로만 쓰며, 적재할 때 규정 버전의 대상 성분 목록으로 펼친다. 구성원이 바뀌면 그 성분군을 쓰는 규정의 새 버전이 생긴다.
