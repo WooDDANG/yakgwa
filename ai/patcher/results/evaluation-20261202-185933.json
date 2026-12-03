@@ -1,0 +1,97 @@
+{
+ "when": "2026-12-02 19:03 UTC",
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "repeat": 3,
+ "summary": {
+  "runs": 3,
+  "success_rate": 1.0,
+  "pass_all_runs": "1/1",
+  "per_scenario": {
+   "S3": "3/3"
+  },
+  "critical_under_classification": 0.0,
+  "truth_cases_failed": "0/18",
+  "appropriate_hold_rate": null,
+  "over_hold_rate": 0.0,
+  "unnecessary_code_change_rate": null,
+  "llm_requests": 3,
+  "prompt_tokens": 10317,
+  "completion_tokens": 18436,
+  "runner_runs": 12,
+  "seconds": 219.3
+ },
+ "runs": [
+  {
+   "scenario": "S3",
+   "run": 1,
+   "kind": "패치",
+   "ok": true,
+   "status": "VALIDATED",
+   "routes": [
+    "CODE"
+   ],
+   "data_only": false,
+   "code_files": 3,
+   "truth_total": 6,
+   "truth_failed": 0,
+   "truth_restricted": 2,
+   "truth_under": 0,
+   "attempts": 1,
+   "llm_requests": 1,
+   "prompt_tokens": 3439,
+   "completion_tokens": 8243,
+   "runner_runs": 4,
+   "seconds": 84.2,
+   "run_id": "S3-run1",
+   "escalations": []
+  },
+  {
+   "scenario": "S3",
+   "run": 2,
+   "kind": "패치",
+   "ok": true,
+   "status": "VALIDATED",
+   "routes": [
+    "CODE"
+   ],
+   "data_only": false,
+   "code_files": 3,
+   "truth_total": 6,
+   "truth_failed": 0,
+   "truth_restricted": 2,
+   "truth_under": 0,
+   "attempts": 1,
+   "llm_requests": 1,
+   "prompt_tokens": 3439,
+   "completion_tokens": 5433,
+   "runner_runs": 4,
+   "seconds": 73.8,
+   "run_id": "S3-run2",
+   "escalations": []
+  },
+  {
+   "scenario": "S3",
+   "run": 3,
+   "kind": "패치",
+   "ok": true,
+   "status": "VALIDATED",
+   "routes": [
+    "CODE"
+   ],
+   "data_only": false,
+   "code_files": 3,
+   "truth_total": 6,
+   "truth_failed": 0,
+   "truth_restricted": 2,
+   "truth_under": 0,
+   "attempts": 1,
+   "llm_requests": 1,
+   "prompt_tokens": 3439,
+   "completion_tokens": 4760,
+   "runner_runs": 4,
+   "seconds": 61.3,
+   "run_id": "S3-run3",
+   "escalations": []
+  }
+ ]
+}

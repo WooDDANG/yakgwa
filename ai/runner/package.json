@@ -1,0 +1,10 @@
+{
+  "name": "yakgwa-runner",
+  "private": true,
+  "description": "패치 검증용 일회용 컨테이너의 도구(TypeScript, Vitest, Prettier). 버전을 고정한다.",
+  "devDependencies": {
+    "prettier": "3.10.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

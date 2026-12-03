@@ -1,0 +1,31 @@
+{
+  "scenario": "S1",
+  "written": "2026-12-03",
+  "note_ko": "모델과 하네스의 재시도에 쓰지 않는 독립 정답(계획서 6.5절 5단계). 수정안을 반영한 엔진이 이 입력들에 이 판정을 내야 한다. 경계가 모호한 입력은 넣지 않았다.",
+  "cases": [
+    {
+      "id": "bromazolam",
+      "label_ko": "브로마졸람, 10일분",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "bromazolam",
+        "supplyDays": 10
+      },
+      "expect": "APPROVAL_REQUIRED"
+    },
+    {
+      "id": "ibuprofen-unaffected",
+      "label_ko": "이부프로펜 10일분(관계없는 성분)",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "ibuprofen",
+        "supplyDays": 10
+      },
+      "expect": "NO_RESTRICTION_FOUND"
+    }
+  ]
+}

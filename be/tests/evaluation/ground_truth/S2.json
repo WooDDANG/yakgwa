@@ -1,0 +1,55 @@
+{
+  "scenario": "S2",
+  "written": "2026-12-03",
+  "note_ko": "모델과 하네스의 재시도에 쓰지 않는 독립 정답(계획서 6.5절 5단계). 수정안을 반영한 엔진이 이 입력들에 이 판정을 내야 한다. 경계가 모호한 입력은 넣지 않았다.",
+  "cases": [
+    {
+      "id": "after-20days",
+      "label_ko": "시행 뒤(12-20) 20일분",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "ibuprofen",
+        "supplyDays": 20
+      },
+      "expect": "APPROVAL_REQUIRED"
+    },
+    {
+      "id": "after-14days",
+      "label_ko": "시행 뒤(12-20) 14일분",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "ibuprofen",
+        "supplyDays": 14
+      },
+      "expect": "NO_RESTRICTION_FOUND"
+    },
+    {
+      "id": "before-20days",
+      "label_ko": "시행 전(12-10) 20일분: 옛 30일 기준",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-10",
+        "ingredientInn": "ibuprofen",
+        "supplyDays": 20
+      },
+      "expect": "NO_RESTRICTION_FOUND"
+    },
+    {
+      "id": "before-40days",
+      "label_ko": "시행 전(12-10) 40일분: 옛 30일 기준",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-10",
+        "ingredientInn": "ibuprofen",
+        "supplyDays": 40
+      },
+      "expect": "APPROVAL_REQUIRED"
+    }
+  ]
+}
