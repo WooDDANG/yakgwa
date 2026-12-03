@@ -1,8 +1,8 @@
 import { readConfig } from "./config/env.js";
-import { loadServer } from "./loaders/server.js";
+import { composeApp } from "./loaders/compose-app.js";
 
 const config = readConfig(process.env);
-const { app, close } = loadServer(config);
+const { app, close } = composeApp(config);
 const server = app.listen(config.BE_PORT, () => {
   console.info(`BE 서버가 포트 ${config.BE_PORT}에서 요청을 받습니다`);
 });
