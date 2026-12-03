@@ -69,7 +69,30 @@ export function evaluateRule(rule: PolicyRule, input: PolicyInput): RuleResult {
   return handler(rule, input);
 }
 
+/** 정책이 이 입력의 나라·방향을 다루는가. 다루지 않으면 '제한 미발견'이라고 말할 근거가 없다. */
+export function covers(policy: Policy, input: PolicyInput): boolean {
+  return policy.rules.some(
+    (rule) =>
+      rule.country === input.country && rule.direction === input.direction
+  );
+}
+
 export function decide(input: PolicyInput, policy: Policy): Decision {
+  if (!covers(policy, input)) {
+    const direction = input.direction === "IMPORT" ? "반입" : "반출";
+    return {
+      verdict: "UNKNOWN",
+      results: [
+        {
+          ruleId: "SCOPE",
+          conditionType: "SCOPE",
+          triggered: true,
+          verdict: "UNKNOWN",
+          reason: `이 정책은 ${input.country} ${direction}을 다루지 않는다`,
+        },
+      ],
+    };
+  }
   const inn = canonicalInn(input.ingredientInn, policy.ingredient_aliases);
   const normalized = { ...input, ingredientInn: inn };
   const results = policy.rules

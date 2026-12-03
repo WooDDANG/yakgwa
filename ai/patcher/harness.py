@@ -1,8 +1,9 @@
 """하네스: 변경을 경로별로 처리하고 수정안을 검증한다(계획서 6.2절).
 
 순서는 코드가 강제한다: 경로 정하기 → 기준 코드 검증 → 데이터 패치 → 코드 패치(모델, 실패하면
-구조화된 피드백으로 최대 MAX_ATTEMPTS번) → 전체 검증 → 대표 판정 비교(Shadow Impact Diff).
-대상 코드는 바꾸지 않는다. 반영은 사람이 승인할 때(proposal.approve)뿐이다.
+구조화된 피드백으로 최대 MAX_ATTEMPTS번) → 전체 검증 → 대표 판정 비교(Shadow Impact Diff)
+→ 독립 정답 평가.
+대상 코드는 바꾸지 않는다. 승인·반려와 반영은 #8의 BE와 별도 반영 작업이 맡는다(#14).
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from patcher.checks import check_code, handler_path, test_path
 from patcher.codegen import ask_for_condition
 from patcher.data_patch import apply_data, new_rule
 from patcher.delta import Delta, number_or_text
-from patcher.route import Route, route_all
+from patcher.route import LIMIT_FIELDS, Route, route_all
 from patcher.runner import DockerRunner
 from patcher.target import (
     DATA_DIR,
@@ -34,7 +35,7 @@ from patcher.target import (
     render_manifest,
     render_registry,
 )
-from patcher.truth import check_truth, passed
+from patcher.truth import check_truth, failure_note, passed
 
 MAX_ATTEMPTS = 3  # 계획서: 재시도 2~3회
 MAX_CODE_PATCHES = 2  # 한 번에 모델이 쓰는 코드 패치 수(비용 상한)
@@ -70,6 +71,8 @@ class AgentState:
     proposal_hash: str | None = None  # patch.diff의 SHA-256(write_proposal이 채운다)
     snapshots: list[dict] = field(default_factory=list)  # 공식 출처 확인에서 비교한 스냅샷
     validation_runs: list[dict] = field(default_factory=list)  # 검증마다 종류·시각·결과·로그
+    # 승인할 수 있는가: 검증을 통과하고(VALIDATED) 독립 정답 평가가 있으면 그것도 통과했을 때만
+    approvable: bool = False
     logs: dict[str, str] = field(default_factory=dict, repr=False)  # 로그 경로 → 내용(파일로만)
 
     def as_dict(self) -> dict:
@@ -78,13 +81,13 @@ class AgentState:
         return data
 
     def add_validation_run(
-        self, kind: str, started_at: str, finished_at: str, ok: bool, payload: dict
+        self, kind: str, started_at: str, finished_at: str, ok: bool, payload: dict, **extra
     ) -> None:
         record, path, text = validation_record(
             len(self.validation_runs) + 1, kind, started_at, finished_at, ok, payload
         )
         self.logs[path] = text
-        self.validation_runs.append(record)
+        self.validation_runs.append({**record, **extra})
 
 
 def now_utc() -> str:
@@ -110,6 +113,50 @@ def validation_record(
 
 def dump_policy(policy: dict) -> bytes:
     return (json.dumps(policy, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
+
+PROBE_INGREDIENT = "ibuprofen"  # 모든 성분("*")에 적용하는 규칙의 경계를 볼 때 쓰는 일반 성분
+
+
+def boundary_probes(deltas, routes, policies, travel_date: str) -> list[dict]:
+    """기준값을 바꾸는 변경마다 옛 값·새 값과 그 사이 값의 입력을 만든다.
+
+    대표 입력에 경계 근처 입력이 없어도 판정이 엄격해지거나 완화되는 것을 변경 전후 판정 차이에서
+    보이게 한다(예: 30일분 상한을 35일분으로 올리면 32일분 입력이 완화된다).
+    """
+    probes = []
+    for d in deltas:
+        route = routes[d.id]
+        if route.kind != "DATA" or d.op != "UPDATE" or (d.field or "value") != "value":
+            continue
+        policy = policies.get(d.country.lower()) or {}
+        rule = next((r for r in policy.get("rules", []) if r["rule_id"] == route.rule_id), None)
+        field_name = LIMIT_FIELDS.get(rule["condition_type"]) if rule else None
+        old, new = (rule or {}).get("value"), d.new if d.new is not None else d.value
+        numeric = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (old, new))
+        if field_name is None or not numeric or old == new:
+            continue
+        low, high = sorted((old, new))
+        middle = low + (high - low) // 2 if isinstance(low, int) and isinstance(high, int) else None
+        if middle is None or not low < middle < high:
+            middle = low + (high - low) / 2
+        for value in sorted({low, middle, high}):
+            inn = rule["ingredient_inn"] if rule["ingredient_inn"] != "*" else PROBE_INGREDIENT
+            amount = {"value": value, "unit": rule["unit"] or "mg"}
+            probes.append(
+                {
+                    "id": f"probe-{d.id}-{value}",
+                    "label_ko": f"경계 확인({d.id}): {field_name} {value} (기준 {old} → {new})",
+                    "input": {
+                        "country": rule["country"],
+                        "direction": rule["direction"],
+                        "ingredientInn": inn,
+                        "travelDate": max(travel_date, d.effective_from or ""),
+                        field_name: amount if field_name == "totalAmount" else value,
+                    },
+                }
+            )
+    return probes
 
 
 def compare_impact(before: list[dict], after: list[dict], cases: list[dict]) -> list[dict]:
@@ -201,8 +248,12 @@ class Harness:
                 state.add_validation_run(
                     "GROUND_TRUTH", started_at, now_utc(), ok, state.ground_truth
                 )
+                if not ok:  # 독립 평가에서 틀리면 수정안 전체가 실패다(승인 대기로 보이면 안 된다)
+                    state.status = "FAILED"
+                    state.notes.append(failure_note(state.ground_truth))
                 self.log(f"독립 정답 검사({truth['source']}): {'통과' if ok else '틀린 판정 있음'}")
         finally:
+            state.approvable = state.status == "VALIDATED"
             state.routes = {d.id: routes[d.id].as_dict() for d in deltas}
             state.escalations = [
                 {
@@ -233,13 +284,24 @@ class Harness:
             state.notes.append(f"검증할 수 없음: {problem}")
             return
         base = self.target.snapshot()
-        before, _ = self.runner.validate(base, [], self.cases)
+        # 대표 입력에 더해, 기준값을 바꾸는 변경마다 옛 값·새 값 사이의 입력으로 판정 변화를 본다
+        cases = self.cases + boundary_probes(deltas, routes, policies, self.travel_date())
+        started_at = now_utc()
+        before, _ = self.runner.validate(base, [], cases)
+        state.add_validation_run(
+            "BASELINE",
+            started_at,
+            now_utc(),
+            before.ok,
+            {**before.as_dict(), "output": before.output},
+        )
         if not before.ok:
             state.status = "FAILED"
             state.notes.append(f"수정 전 코드의 검증부터 실패했다:\n{before.feedback()}")
             return
         work = dict(base)
         changed: set[str] = set()
+        exhausted: list[str] = []  # 코드 수정을 끝까지 시도했지만 검증을 통과하지 못한 변경
         for d in deltas:
             if routes[d.id].kind != "DATA":
                 continue
@@ -261,26 +323,38 @@ class Harness:
                 )
             elif self.client is None:
                 routes[d.id] = Route("ESCALATE", "LLM 없이 실행해 코드 패치를 하지 않음(--no-llm)")
-            else:
-                self._code_patch(d, routes, conditions, policies, work, changed, state)
+            elif self._code_patch(d, routes, conditions, policies, work, changed, state, cases):
+                exhausted.append(d.id)
+        if exhausted:
+            state.notes.append(
+                f"{', '.join(exhausted)}: 정책 코드 수정을 {self.max_attempts}번 시도했지만 "
+                "검증을 통과하지 못했다"
+            )
         if not changed:
-            state.status = "ESCALATED"
+            state.status = "FAILED" if exhausted else "ESCALATED"
             return
         started_at = now_utc()
-        final, formatted = self.runner.validate(work, sorted(changed), self.cases)
+        final, formatted = self.runner.validate(work, sorted(changed), cases)
         state.add_validation_run(
             "SANDBOX", started_at, now_utc(), final.ok, {**final.as_dict(), "output": final.output}
         )
         work.update(formatted)
         state.validation = final.as_dict()
         state.files = {path: work[path].decode("utf-8") for path in sorted(changed)}
-        state.impact = compare_impact(before.impact or [], final.impact or [], self.cases)
-        state.status = "VALIDATED" if final.ok else "FAILED"
+        state.impact = compare_impact(before.impact or [], final.impact or [], cases)
+        state.status = "VALIDATED" if final.ok and not exhausted else "FAILED"
         if not final.ok:
             state.notes.append(f"전체 검증 실패:\n{final.feedback()}")
         return work
 
-    def _code_patch(self, d: Delta, routes, conditions, policies, work, changed, state) -> None:
+    def travel_date(self) -> str:
+        """경계 확인 입력의 여행일(대표 입력과 같은 날)."""
+        return max(case["input"]["travelDate"] for case in self.cases) if self.cases else self.today
+
+    def _code_patch(
+        self, d: Delta, routes, conditions, policies, work, changed, state, cases
+    ) -> bool:
+        """새 조건의 처리기를 모델에게 쓰게 한다. 시도를 다 쓰고도 검증에 실패하면 True."""
         feedback = previous = None
         why = routes[d.id].reason  # 경로를 정한 까닭(엔진이 왜 표현하지 못하는지)을 모델에게 준다
         for number in range(1, self.max_attempts + 1):
@@ -297,7 +371,7 @@ class Harness:
                 routes[d.id] = Route(
                     "ESCALATE", f"코드 패치용 LLM 호출 실패: {exc}", retryable=True
                 )
-                return
+                return False
             data = answer.data
             attempt.update(
                 decision=data.get("decision"),
@@ -311,7 +385,7 @@ class Harness:
             if data.get("decision") == "ESCALATE":
                 routes[d.id] = Route("ESCALATE", f"모델이 보류함: {data.get('reason_ko', '')}")
                 attempt["seconds"] = round(time.monotonic() - started, 1)
-                return
+                return False
             errors = check_code(data, conditions)
             if errors:
                 attempt["static_errors"] = errors
@@ -323,7 +397,17 @@ class Harness:
             candidate, paths, policy, action = self._with_condition(
                 d, data, conditions, policies, work
             )
-            result, formatted = self.runner.validate(candidate, sorted(changed | paths), self.cases)
+            started_at = now_utc()
+            result, formatted = self.runner.validate(candidate, sorted(changed | paths), cases)
+            state.add_validation_run(
+                "ATTEMPT",
+                started_at,
+                now_utc(),
+                result.ok,
+                {**result.as_dict(), "output": result.output},
+                delta=d.id,
+                attempt=number,
+            )
             attempt["validation"] = {
                 "ok": result.ok,
                 "typecheck_ok": result.typecheck_ok,
@@ -345,7 +429,7 @@ class Harness:
                 routes[d.id] = Route("CODE", f"새 조건 {name}: {data.get('reason_ko', '')}")
                 state.actions.append(f"{d.id} 코드: {action}")
                 self.log(f"  검증 통과(시험 {result.tests_total}개)")
-                return
+                return False
             errors = len(result.typecheck_errors)
             self.log(f"  검증 실패: 시험 실패 {result.tests_failed}개, 타입 오류 {errors}개")
             feedback = result.feedback()
@@ -353,6 +437,7 @@ class Harness:
         routes[d.id] = Route(
             "ESCALATE", f"코드 패치를 {self.max_attempts}번 시도했지만 검증을 통과하지 못함"
         )
+        return True
 
     def _with_condition(self, d: Delta, data: dict, conditions, policies, work):
         """모델의 처리기·시험에 조건 목록·registry·규칙 행을 더한 후보 파일들."""

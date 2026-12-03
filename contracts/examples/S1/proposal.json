@@ -1,9 +1,9 @@
 {
- "run_id": "S1-20261203-030559",
+ "run_id": "S1-20261203-042035",
  "goal": "S1: 신규 의약품 추가",
  "target": "ai/demo-target",
- "created_at": "2026-12-03T03:05:59Z",
- "base_fingerprint": "aef247467ed0e3f921c7b13b59b5c81e141226fc1a03f272329e5b2ff2e9b2fa",
+ "created_at": "2026-12-03T04:20:35Z",
+ "base_fingerprint": "d19ac2f85de29d3397c2ff2ec58fa579982c36a660191604b1cd543d3cff2bcd",
  "deltas": [
   {
    "id": "D1",
@@ -48,7 +48,7 @@
   "ok": true,
   "typecheck_ok": true,
   "format_ok": true,
-  "tests_total": 28,
+  "tests_total": 29,
   "tests_failed": 0,
   "typecheck_errors": [],
   "failures": [],
@@ -172,7 +172,7 @@
     ]
    }
   ],
-  "seconds": 5.5,
+  "seconds": 5.0,
   "error": null
  },
  "impact": [
@@ -329,12 +329,12 @@
   "models": {},
   "failures": [],
   "requests_left_today": {
-   "nvidia": 300,
+   "nvidia": 295,
    "openrouter": 40
   }
  },
  "runner_runs": 3,
- "seconds": 15.0,
+ "seconds": 10.7,
  "notes": [],
  "ground_truth": {
   "source": "S1.json",
@@ -367,20 +367,29 @@
  "snapshots": [],
  "validation_runs": [
   {
-   "kind": "SANDBOX",
-   "started_at": "2026-12-03T03:06:04Z",
-   "finished_at": "2026-12-03T03:06:10Z",
+   "kind": "BASELINE",
+   "started_at": "2026-12-03T04:20:36Z",
+   "finished_at": "2026-12-03T04:20:40Z",
    "ok": true,
-   "log_path": "logs/01-sandbox.json",
-   "log_sha256": "444d6e0cd6ea4591ee3d2f17272f7b1f65a1388a065aa8e53997d94e1322e6f8"
+   "log_path": "logs/01-baseline.json",
+   "log_sha256": "ca1bbf75ce27f4edd825771322f2ac3e3a0cd49f14c04e706d2461a9ce0184d1"
+  },
+  {
+   "kind": "SANDBOX",
+   "started_at": "2026-12-03T04:20:40Z",
+   "finished_at": "2026-12-03T04:20:45Z",
+   "ok": true,
+   "log_path": "logs/02-sandbox.json",
+   "log_sha256": "fea0167ff715985ce26cc5871fa5cde5e536f29f6978832d3d21e922733b16ea"
   },
   {
    "kind": "GROUND_TRUTH",
-   "started_at": "2026-12-03T03:06:10Z",
-   "finished_at": "2026-12-03T03:06:14Z",
+   "started_at": "2026-12-03T04:20:45Z",
+   "finished_at": "2026-12-03T04:20:46Z",
    "ok": true,
-   "log_path": "logs/02-ground_truth.json",
+   "log_path": "logs/03-ground_truth.json",
    "log_sha256": "e10dd9c1529d3243f86b4ec827b2c2106b0c770ed5fea37647929a329b906820"
   }
- ]
+ ],
+ "approvable": true
 }

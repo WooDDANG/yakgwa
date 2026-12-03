@@ -46,13 +46,21 @@ def looser(got: str | None, expect: str) -> bool:
     return got in VERDICTS and VERDICTS.index(got) > VERDICTS.index(expect)
 
 
+def engine_files(files: dict[str, bytes]) -> dict[str, bytes]:
+    """독립 평가에 넘길 파일: 판단 엔진과 정책 데이터만. 모델이 쓴 시험(be/tests/)은 넣지 않는다."""
+    return {path: content for path, content in files.items() if not path.startswith("be/tests/")}
+
+
 def check_truth(runner: DockerRunner, files: dict[str, bytes], truth: dict) -> dict:
-    """files(수정안을 반영한 대상)로 정답 입력들의 판정을 내고 기대와 비교한다."""
+    """files(수정안을 반영한 대상)로 정답 입력들의 판정을 내고 기대와 비교한다.
+
+    일반 검증과 따로, 시험 파일을 뺀 엔진을 읽기 전용으로 띄워 판정만 낸다(runner.evaluate).
+    """
     cases = [
         {"id": c["id"], "label_ko": c.get("label_ko", c["id"]), "input": c["input"]}
         for c in truth["cases"]
     ]
-    result, _ = runner.validate(files, [], cases)
+    result = runner.evaluate(engine_files(files), cases)
     if result.impact is None:
         error = result.error or result.feedback() or "판정을 내지 못함"
         return {
@@ -87,3 +95,13 @@ def check_truth(runner: DockerRunner, files: dict[str, bytes], truth: dict) -> d
 
 def passed(result: dict | None) -> bool:
     return result is not None and not result.get("error") and result.get("failed") == 0
+
+
+def failure_note(result: dict) -> str:
+    """독립 정답 평가가 실패했을 때 수정안에 남기는 메모."""
+    if result.get("error"):
+        return f"독립 정답 평가를 하지 못했다({result['error'][:200]}): 승인할 수 없다"
+    return (
+        f"독립 정답 평가에서 {result['total']}건 중 {result['failed']}건이 틀렸다"
+        f"(치명적 과소판정 {result.get('under', 0)}건): 승인할 수 없다"
+    )

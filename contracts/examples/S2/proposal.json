@@ -1,9 +1,9 @@
 {
- "run_id": "S2-20261203-030614",
+ "run_id": "S2-20261203-042046",
  "goal": "S2: 기존 허용 기준 변경",
  "target": "ai/demo-target",
- "created_at": "2026-12-03T03:06:14Z",
- "base_fingerprint": "aef247467ed0e3f921c7b13b59b5c81e141226fc1a03f272329e5b2ff2e9b2fa",
+ "created_at": "2026-12-03T04:20:46Z",
+ "base_fingerprint": "d19ac2f85de29d3397c2ff2ec58fa579982c36a660191604b1cd543d3cff2bcd",
  "deltas": [
   {
    "id": "D1",
@@ -49,7 +49,7 @@
   "ok": true,
   "typecheck_ok": true,
   "format_ok": true,
-  "tests_total": 28,
+  "tests_total": 29,
   "tests_failed": 0,
   "typecheck_errors": [],
   "failures": [],
@@ -215,6 +215,33 @@
       "reason": "20일분이 기준 15일분을 넘음"
      }
     ]
+   },
+   {
+    "id": "probe-D1-15",
+    "verdict": "NO_RESTRICTION_FOUND",
+    "rules": []
+   },
+   {
+    "id": "probe-D1-22",
+    "verdict": "APPROVAL_REQUIRED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "22일분이 기준 15일분을 넘음"
+     }
+    ]
+   },
+   {
+    "id": "probe-D1-30",
+    "verdict": "APPROVAL_REQUIRED",
+    "rules": [
+     {
+      "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+      "verdict": "APPROVAL_REQUIRED",
+      "reason": "30일분이 기준 15일분을 넘음"
+     }
+    ]
    }
   ],
   "seconds": 5.3,
@@ -374,6 +401,37 @@
    "rules_after": [
     "JP-IMPORT-all-supply-days@2026-12-15"
    ]
+  },
+  {
+   "id": "probe-D1-15",
+   "label_ko": "경계 확인(D1): supplyDays 15 (기준 30 → 15)",
+   "before": "NO_RESTRICTION_FOUND",
+   "after": "NO_RESTRICTION_FOUND",
+   "changed": false,
+   "looser": false,
+   "rules_after": []
+  },
+  {
+   "id": "probe-D1-22",
+   "label_ko": "경계 확인(D1): supplyDays 22 (기준 30 → 15)",
+   "before": "NO_RESTRICTION_FOUND",
+   "after": "APPROVAL_REQUIRED",
+   "changed": true,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-all-supply-days@2026-12-15"
+   ]
+  },
+  {
+   "id": "probe-D1-30",
+   "label_ko": "경계 확인(D1): supplyDays 30 (기준 30 → 15)",
+   "before": "NO_RESTRICTION_FOUND",
+   "after": "APPROVAL_REQUIRED",
+   "changed": true,
+   "looser": false,
+   "rules_after": [
+    "JP-IMPORT-all-supply-days@2026-12-15"
+   ]
   }
  ],
  "escalations": [],
@@ -386,12 +444,12 @@
   "models": {},
   "failures": [],
   "requests_left_today": {
-   "nvidia": 300,
+   "nvidia": 295,
    "openrouter": 40
   }
  },
  "runner_runs": 3,
- "seconds": 15.0,
+ "seconds": 11.0,
  "notes": [],
  "ground_truth": {
   "source": "S2.json",
@@ -440,20 +498,29 @@
  "snapshots": [],
  "validation_runs": [
   {
-   "kind": "SANDBOX",
-   "started_at": "2026-12-03T03:06:19Z",
-   "finished_at": "2026-12-03T03:06:24Z",
+   "kind": "BASELINE",
+   "started_at": "2026-12-03T04:20:46Z",
+   "finished_at": "2026-12-03T04:20:51Z",
    "ok": true,
-   "log_path": "logs/01-sandbox.json",
-   "log_sha256": "ab0c2418165383758749e98246e828772e3b3032af5c079e7e9f992d62a1f3e8"
+   "log_path": "logs/01-baseline.json",
+   "log_sha256": "1a2537b0b4f9ce5e9f593de341c881fc2c7cb194c277f55f8b348ad821579c0a"
+  },
+  {
+   "kind": "SANDBOX",
+   "started_at": "2026-12-03T04:20:51Z",
+   "finished_at": "2026-12-03T04:20:56Z",
+   "ok": true,
+   "log_path": "logs/02-sandbox.json",
+   "log_sha256": "897867f5caacdf61dd12e6c347f0b6d001ed8d5318b62f4079b34fc6b0feed7e"
   },
   {
    "kind": "GROUND_TRUTH",
-   "started_at": "2026-12-03T03:06:24Z",
-   "finished_at": "2026-12-03T03:06:29Z",
+   "started_at": "2026-12-03T04:20:56Z",
+   "finished_at": "2026-12-03T04:20:57Z",
    "ok": true,
-   "log_path": "logs/02-ground_truth.json",
+   "log_path": "logs/03-ground_truth.json",
    "log_sha256": "da2174a4877804ea99f1e073344fc5ff034cbb1046f21ea0e843cbaae805b91d"
   }
- ]
+ ],
+ "approvable": true
 }

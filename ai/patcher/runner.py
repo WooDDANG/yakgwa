@@ -19,10 +19,11 @@ from pathlib import Path
 
 from patcher.target import AI
 
-IMAGE = "yakgwa-runner:0.1"
+IMAGE = "yakgwa-runner:0.2"
 RUNNER_DIR = AI / "runner"
 PRETTIERRC = AI.parent / ".prettierrc"
 WORKDIR = "/opt/runner/work"
+SCRIPTS = "/opt/runner/scripts"
 MAX_FEEDBACK_LINES = 25
 OUTPUT_TAIL = 4000  # 검증 로그에 남기는 도구 출력의 끝부분(글자)
 OUTPUT_FILES = ("prettier.txt", "tsc.txt", "vitest.log", "impact.err")
@@ -97,35 +98,7 @@ class DockerRunner:
             (harness / "impact-cases.json").write_text(json.dumps(cases), encoding="utf-8")
             (harness / "format-files.txt").write_text("\n".join(format_paths), encoding="utf-8")
             name = f"yakgwa-runner-{uuid.uuid4().hex[:10]}"
-            command = [
-                self.docker,
-                "run",
-                "--rm",
-                "--name",
-                name,
-                "--network",
-                "none",
-                "--read-only",
-                "--tmpfs",
-                "/tmp:rw,size=128m",
-                "--cap-drop",
-                "ALL",
-                "--security-opt",
-                "no-new-privileges",
-                "--pids-limit",
-                "256",
-                "--memory",
-                "1g",
-                "--memory-swap",
-                "1g",
-                "--cpus",
-                "2",
-                "--user",
-                f"{os.getuid()}:{os.getgid()}",
-                "-v",
-                f"{work}:{WORKDIR}:rw",
-                self.image,
-            ]
+            command = self._command(name, f"{work}:{WORKDIR}:rw")
             try:
                 done = subprocess.run(
                     command, capture_output=True, timeout=self.timeout, check=False
@@ -142,6 +115,89 @@ class DockerRunner:
                 path: (work / path).read_bytes() for path in format_paths if (work / path).is_file()
             }
             return result, formatted
+
+    def evaluate(self, files: dict[str, bytes], cases: list[dict]) -> ValidationResult:
+        """독립 정답 평가: 판단 엔진과 정책 데이터만 넣고 판정만 낸다.
+
+        일반 검증과 실행 경계를 나눈다. 모델이 쓴 시험, 서식·타입 검사는 돌리지 않는다. 작업 공간과
+        평가 입력은 읽기 전용으로 붙이고 결과는 컨테이너의 표준 출력으로만 받으므로, 작업 공간의
+        코드가 평가 입력이나 결과 파일을 바꿀 수 없다.
+        """
+        started = time.monotonic()
+        self.runs += 1
+        with tempfile.TemporaryDirectory(prefix="yakgwa-eval-") as tmp:
+            work = Path(tmp)
+            for path, content in files.items():
+                out = work / path
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_bytes(content)
+            (work / ".harness").mkdir()
+            (work / ".harness" / "impact-cases.json").write_text(
+                json.dumps(cases), encoding="utf-8"
+            )
+            name = f"yakgwa-runner-eval-{uuid.uuid4().hex[:10]}"
+            command = self._command(
+                name, f"{work}:{WORKDIR}:ro", entrypoint="node", args=[f"{SCRIPTS}/impact.mjs"]
+            )
+            try:
+                done = subprocess.run(
+                    command, capture_output=True, timeout=self.timeout, check=False
+                )
+            except subprocess.TimeoutExpired:
+                subprocess.run([self.docker, "kill", name], capture_output=True, check=False)
+                return self._failed(f"{self.timeout:.0f}초 안에 끝나지 않음", started)
+        stderr = done.stderr.decode(errors="replace")
+        if done.returncode != 0:
+            return self._failed(f"독립 평가 실패({done.returncode}): {stderr[-300:]}", started)
+        try:
+            impact = json.loads(done.stdout.decode("utf-8"))
+        except ValueError:
+            return self._failed("독립 평가 결과를 읽지 못함", started)
+        error = next((item["error"] for item in impact if item.get("error")), None)
+        return ValidationResult(
+            ok=error is None,
+            typecheck_ok=True,
+            impact=impact,
+            error=f"판정 중 오류: {error}" if error else None,
+            seconds=round(time.monotonic() - started, 1),
+            output={"impact.err": stderr[-OUTPUT_TAIL:]} if stderr else {},
+        )
+
+    def _command(
+        self, name: str, mount: str, entrypoint: str | None = None, args: list[str] | None = None
+    ) -> list[str]:
+        """일회용 컨테이너: 네트워크 없음, 읽기 전용 루트, 권한 제거, 메모리·CPU·프로세스 한도."""
+        command = [
+            self.docker,
+            "run",
+            "--rm",
+            "--name",
+            name,
+            "--network",
+            "none",
+            "--read-only",
+            "--tmpfs",
+            "/tmp:rw,size=128m",
+            "--cap-drop",
+            "ALL",
+            "--security-opt",
+            "no-new-privileges",
+            "--pids-limit",
+            "256",
+            "--memory",
+            "1g",
+            "--memory-swap",
+            "1g",
+            "--cpus",
+            "2",
+            "--user",
+            f"{os.getuid()}:{os.getgid()}",
+            "-v",
+            mount,
+        ]
+        if entrypoint:
+            command += ["--entrypoint", entrypoint]
+        return [*command, self.image, *(args or [])]
 
     @staticmethod
     def _failed(message: str, started: float) -> ValidationResult:

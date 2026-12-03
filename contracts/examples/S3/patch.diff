@@ -27,45 +27,52 @@
  }
 --- /dev/null
 +++ b/be/src/policies/conditions/medical_certificate_max_age.ts
-@@ -0,0 +1,39 @@
-+/** MEDICAL_CERTIFICATE_MAX_AGE: 진단서 발행일이 여행일 기준 허용 개월 수 이내인지 확인한다. */
+@@ -0,0 +1,46 @@
++/** MEDICAL_CERTIFICATE_MAX_AGE: 진단서 발행일이 여행일 기준 규칙 개월 수 이내인지 확인한다. */
 +import type { ConditionHandler } from "../types.ts";
-+import {
-+  addMonths,
-+  daysBetween,
-+  numberValue,
-+  outcome,
-+  unknown,
-+} from "./_util.ts";
++import { addMonths, numberValue, outcome, unknown } from "./_util.ts";
++
++const ACCEPTED_UNITS: Record<string, true> = { months: true };
 +
 +export const handle: ConditionHandler = (rule, input) => {
 +  const limit = numberValue(rule);
-+  if (limit === null || rule.unit !== "months") {
++  const unit = rule.unit === null ? undefined : rule.unit;
++  if (limit === null || unit === undefined || !ACCEPTED_UNITS[unit]) {
 +    return unknown(rule, "규칙의 개월 기준을 읽을 수 없음");
 +  }
 +
-+  const certs = (input.documents ?? []).filter(
++  const meds = (input.documents ?? []).filter(
 +    (d) => d.kind === "medical_certificate"
 +  );
-+  if (certs.length === 0) {
-+    return outcome(rule, false, "진단서를 지참하지 않음");
++  if (meds.length === 0) {
++    return outcome(rule, false, "지참한 진단서가 없어 조건이 적용되지 않음");
 +  }
 +
-+  for (const cert of certs) {
-+    if (!cert.issuedAt) {
-+      return unknown(rule, "진단서 발행일이 없음");
++  let missingDate = false;
++  for (const med of meds) {
++    if (med.issuedAt === undefined) {
++      missingDate = true;
++      continue;
 +    }
-+    const deadline = addMonths(cert.issuedAt, limit);
-+    if (daysBetween(deadline, input.travelDate) > 0) {
++    const deadline = addMonths(med.issuedAt, limit);
++    if (input.travelDate <= deadline) {
 +      return outcome(
 +        rule,
-+        true,
-+        `진단서 발행일(${cert.issuedAt})부터 ${limit}개월 만료일(${deadline})을 지남`
++        false,
++        `진단서 발행일이 여행일 기준 ${limit}개월 이내임`
 +      );
 +    }
 +  }
 +
-+  return outcome(rule, false, `모든 진단서가 ${limit}개월 이내에 발행됨`);
++  if (missingDate) {
++    return unknown(rule, "진단서 발행일이 없어 판단할 수 없음");
++  }
++
++  return outcome(
++    rule,
++    true,
++    `진단서 발행일이 여행일 기준 ${limit}개월을 초과함`
++  );
 +};
 --- a/be/src/policies/registry.ts
 +++ b/be/src/policies/registry.ts
@@ -87,7 +94,7 @@
    PROHIBITED: prohibited.handle,
 --- /dev/null
 +++ b/be/tests/policies/conditions/medical_certificate_max_age.test.ts
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,73 @@
 +import { describe, expect, it } from "vitest";
 +import { handle } from "../../../src/policies/conditions/medical_certificate_max_age.ts";
 +import { makeInput, makeRule } from "../_helpers.ts";
@@ -99,49 +106,66 @@
 +    unit: "months",
 +  });
 +
-+  it("3개월 이내 발급이면 걸리지 않는다", () => {
++  it("발행일이 기준 이내이면 걸리지 않는다", () => {
 +    const input = makeInput({
-+      documents: [{ kind: "medical_certificate", issuedAt: "2026-10-20" }],
++      travelDate: "2026-12-20",
++      documents: [{ kind: "medical_certificate", issuedAt: "2026-11-20" }],
 +    });
-+    expect(handle(rule, input).triggered).toBe(false);
++    const result = handle(rule, input);
++    expect(result.triggered).toBe(false);
++    expect(result.verdict).toBe("NO_RESTRICTION_FOUND");
 +  });
 +
-+  it("3개월을 넘으면 걸린다", () => {
++  it("발행일이 기준을 초과하면 걸린다", () => {
 +    const input = makeInput({
-+      documents: [{ kind: "medical_certificate", issuedAt: "2026-08-19" }],
++      travelDate: "2026-12-20",
++      documents: [{ kind: "medical_certificate", issuedAt: "2026-08-20" }],
 +    });
-+    expect(handle(rule, input).triggered).toBe(true);
++    const result = handle(rule, input);
++    expect(result.triggered).toBe(true);
++    expect(result.verdict).toBe("APPROVAL_REQUIRED");
 +  });
 +
-+  it("정확히 3개월 전이면 걸리지 않는다(경계)", () => {
++  it("정확히 3개월이면 기준 이내로 본다", () => {
 +    const input = makeInput({
++      travelDate: "2026-12-20",
 +      documents: [{ kind: "medical_certificate", issuedAt: "2026-09-20" }],
 +    });
-+    expect(handle(rule, input).triggered).toBe(false);
++    const result = handle(rule, input);
++    expect(result.triggered).toBe(false);
 +  });
 +
-+  it("진단서가 없으면 적용되지 않는다", () => {
-+    const input = makeInput({ documents: [] });
-+    expect(handle(rule, input).triggered).toBe(false);
-+  });
-+
-+  it("발행일이 없으면 UNKNOWN", () => {
++  it("진단서 발행일이 없으면 UNKNOWN", () => {
 +    const input = makeInput({
++      travelDate: "2026-12-20",
 +      documents: [{ kind: "medical_certificate" }],
 +    });
-+    expect(handle(rule, input).verdict).toBe("UNKNOWN");
++    const result = handle(rule, input);
++    expect(result.verdict).toBe("UNKNOWN");
++    expect(result.triggered).toBe(true);
 +  });
 +
-+  it("규칙 단위가 months가 아니면 UNKNOWN", () => {
-+    const badUnit = makeRule({
++  it("진단서를 지참하지 않으면 조건이 적용되지 않는다", () => {
++    const input = makeInput({
++      travelDate: "2026-12-20",
++      documents: [{ kind: "prescription", issuedAt: "2026-11-20" }],
++    });
++    const result = handle(rule, input);
++    expect(result.triggered).toBe(false);
++  });
++
++  it("규칙 값이 없으면 UNKNOWN", () => {
++    const badRule = makeRule({
 +      condition_type: "MEDICAL_CERTIFICATE_MAX_AGE",
-+      value: 3,
-+      unit: "days",
++      value: null,
++      unit: null,
 +    });
 +    const input = makeInput({
-+      documents: [{ kind: "medical_certificate", issuedAt: "2026-10-20" }],
++      travelDate: "2026-12-20",
++      documents: [{ kind: "medical_certificate", issuedAt: "2026-11-20" }],
 +    });
-+    expect(handle(badUnit, input).verdict).toBe("UNKNOWN");
++    const result = handle(badRule, input);
++    expect(result.verdict).toBe("UNKNOWN");
 +  });
 +});
 --- a/data/policies/jp.json

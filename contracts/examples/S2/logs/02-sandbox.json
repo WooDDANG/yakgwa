@@ -2,7 +2,7 @@
  "ok": true,
  "typecheck_ok": true,
  "format_ok": true,
- "tests_total": 28,
+ "tests_total": 29,
  "tests_failed": 0,
  "typecheck_errors": [],
  "failures": [],
@@ -168,12 +168,39 @@
      "reason": "20일분이 기준 15일분을 넘음"
     }
    ]
+  },
+  {
+   "id": "probe-D1-15",
+   "verdict": "NO_RESTRICTION_FOUND",
+   "rules": []
+  },
+  {
+   "id": "probe-D1-22",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "22일분이 기준 15일분을 넘음"
+    }
+   ]
+  },
+  {
+   "id": "probe-D1-30",
+   "verdict": "APPROVAL_REQUIRED",
+   "rules": [
+    {
+     "rule": "JP-IMPORT-all-supply-days@2026-12-15",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "30일분이 기준 15일분을 넘음"
+    }
+   ]
   }
  ],
  "seconds": 5.3,
  "error": null,
  "output": {
-  "prettier.txt": "data/policies/jp.json 127ms\n",
+  "prettier.txt": "data/policies/jp.json 94ms\n",
   "tsc.txt": "",
   "vitest.log": "JSON report written to /opt/runner/work/.results/vitest.json\n",
   "impact.err": ""

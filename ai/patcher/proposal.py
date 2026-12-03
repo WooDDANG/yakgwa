@@ -1,12 +1,13 @@
-"""수정안 파일(reports/patches/<run_id>/)과 사람의 승인·반려(계획서 5.4절 PolicyRelease의 축소판).
+"""수정안 파일(reports/patches/<run_id>/)과 그 보고서.
 
 - proposal.json: 실행 상태 전체(변경, 경로, 모델 시도, 검증, 판정 변화, 비용). 형식은 저장소
   루트 contracts/change-proposal.schema.json이 정한다.
 - patch.diff: 바꾼 파일의 차이(그 SHA-256이 proposal_hash), files/: 바꾼 파일의 새 내용
 - logs/: 검증 기록(validation_runs)마다의 결과 파일
 - report.md: 사람이 읽는 요약
-- approve: 수정안을 만든 뒤 대상이 바뀌지 않았는지 확인하고 파일을 반영한 뒤 release.json을 쓴다.
-  --commit을 줄 때만 Git 커밋까지 한다.
+
+하네스는 수정안을 내는 데까지만 한다. 대상 파일을 쓰거나 커밋하지 않는다. 승인·반려와 반영은
+#8의 BE와 별도 반영 작업이 맡는다(#14).
 """
 
 from __future__ import annotations
@@ -14,8 +15,6 @@ from __future__ import annotations
 import difflib
 import hashlib
 import json
-import subprocess
-from datetime import UTC, datetime
 from pathlib import Path
 
 from patcher.harness import AgentState, now_utc, validation_record
@@ -201,67 +200,16 @@ def render_report(state: AgentState, patch: str) -> str:
         lines += [f"- {risk}" for risk in risks]
         lines += [f"- {e['delta']} 보류: {e['reason']}" for e in state.escalations]
         lines += [f"- {note}" for note in state.notes]
-    if state.status == "VALIDATED" and (truth is None or passed(truth)):
-        lines += [
-            "",
-            "## 반영",
-            "",
-            "검토한 뒤 승인하면 대상에 반영한다(Git 커밋은 --commit을 줄 때만).",
-            "",
-            "```bash",
-            f"uv run python -m patcher approve {state.run_id}",
-            "```",
-        ]
+    lines += [
+        "",
+        "## 다음 단계",
+        "",
+        "승인할 수 있는 수정안이다. 승인·반려와 반영은 #8의 BE가 맡는다"
+        "(하네스는 대상 코드를 바꾸지 않는다)."
+        if state.approvable
+        else "승인할 수 없는 수정안이다(위의 까닭을 본다). 하네스는 대상 코드를 바꾸지 않았다.",
+    ]
     return "\n".join(lines) + "\n"
-
-
-def approve(folder: Path, target: Target, by: str | None = None, commit: bool = False) -> list[str]:
-    proposal = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
-    if proposal["status"] != "VALIDATED":
-        raise ValueError(f"검증을 통과한 수정안만 반영한다(지금 상태: {proposal['status']})")
-    if (folder / "release.json").exists() or (folder / "rejection.json").exists():
-        raise ValueError("이미 승인했거나 반려한 수정안이다")
-    if proposal.get("ground_truth") and not passed(proposal["ground_truth"]):
-        raise ValueError("독립 정답 검사에서 틀린 판정이 나온 수정안은 반영하지 않는다")
-    if target.fingerprint() != proposal["base_fingerprint"]:
-        raise ValueError("수정안을 만든 뒤 대상 코드가 바뀌었다. propose를 다시 실행한다")
-    files = list(proposal["files"])
-    for path in files:
-        content = (folder / "files" / path).read_text(encoding="utf-8")
-        if _sha(content) != proposal["files"][path]:
-            raise ValueError(f"수정안 파일이 바뀌었다: {path}")
-    for path in files:
-        out = target.root / path
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text((folder / "files" / path).read_text(encoding="utf-8"), encoding="utf-8")
-    release = {
-        "release_id": f"release-{proposal['run_id']}",
-        "status": "ACTIVE",
-        "approved_by": by or "cli",
-        "approved_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "files": files,
-        "based_on": proposal["base_fingerprint"],
-        "fingerprint_after": target.fingerprint(),
-    }
-    (folder / "release.json").write_text(
-        json.dumps(release, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
-    )
-    if commit:
-        git = ["git", "-C", str(target.root)]
-        subprocess.run([*git, "add", "--", *files], check=True)
-        message = f"feat(policies): 규정 패치 반영 ({proposal['run_id']})"
-        subprocess.run([*git, "commit", "-m", message, "--", *files], check=True)
-    return files
-
-
-def reject(folder: Path, reason: str) -> None:
-    """반려 사유를 남긴다(계획서: 반려 사례는 다음 평가 자료로 쓴다)."""
-    if (folder / "release.json").exists():
-        raise ValueError("이미 반영한 수정안이다")
-    record = {"rejected_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "reason": reason}
-    (folder / "rejection.json").write_text(
-        json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
-    )
 
 
 def load_state(folder: Path) -> AgentState:

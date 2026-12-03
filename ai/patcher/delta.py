@@ -12,14 +12,16 @@ from pathlib import Path
 
 from checker.config import load_sources
 
-OPS = ("ADD", "UPDATE", "REMOVE", "NONE", "UNCLASSIFIED")
+OPS = ("ADD", "UPDATE", "REMOVE", "NONE", "UNCLASSIFIED", "SOURCE_ERROR")
 KIND_TO_OP = {"NEW_RULE": "ADD", "VALUE_CHANGED": "UPDATE", "RULE_REMOVED": "REMOVE"}
 
 
 @dataclass
 class Delta:
     id: str
-    op: str  # ADD · UPDATE · REMOVE · NONE(의미 변화 없음) · UNCLASSIFIED(모델이 분류 못 함)
+    # ADD · UPDATE · REMOVE · NONE(의미 변화 없음) · UNCLASSIFIED(모델이 분류 못 함)
+    # · SOURCE_ERROR(공식 출처를 받지 못했거나 모양이 바뀌어 확인하지 못함)
+    op: str
     country: str = "JP"
     direction: str = "IMPORT"
     ingredient_inn: str = ""  # "*"는 모든 성분, ""는 정해지지 않음
@@ -68,7 +70,7 @@ def _checks_ok(entry: dict) -> bool:
 
 
 def deltas_from_report(report: dict) -> list[Delta]:
-    """점검기 보고서의 changes·needs_review·llm_dismissed를 변경 목록으로."""
+    """점검기 보고서의 changes·needs_review·source_alerts·llm_dismissed를 변경 목록으로."""
     countries = {source.id: source.country for source in load_sources()}
     deltas: list[Delta] = []
 
@@ -158,6 +160,14 @@ def deltas_from_report(report: dict) -> list[Delta]:
             checks_ok=_checks_ok(item),
             origin=origin,
         )
+    for i, alert in enumerate(report.get("source_alerts") or []):
+        # 출처를 받지 못한 보고서가 '바꿀 것 없음'으로 끝나지 않게 한다(사람이 확인할 변경)
+        add(
+            op="SOURCE_ERROR",
+            **where(alert),
+            summary_ko=f"{alert.get('type', '')}: {alert.get('detail', '')}".strip(": "),
+            origin=f"source_alerts[{i}]",
+        )
     for i, item in enumerate(report.get("llm_dismissed") or []):
         llm = item.get("llm") or {}
         add(
@@ -174,6 +184,10 @@ def deltas_from_report(report: dict) -> list[Delta]:
 def deltas_from_list(items: list[dict], origin: str) -> list[Delta]:
     """시나리오 파일의 변경 목록. id가 없으면 D1, D2 …를 붙인다."""
     known = {f.name for f in fields(Delta)}
+    ids = [item["id"] for item in items if "id" in item]
+    duplicates = sorted({i for i in ids if ids.count(i) > 1})
+    if duplicates:
+        raise ValueError(f"{origin}: 변경 ID가 겹친다: {', '.join(duplicates)}")
     deltas = []
     for i, item in enumerate(items):
         unknown = set(item) - known

@@ -95,7 +95,9 @@ def test_harness_output_matches_the_contract(target, tmp_path):
     folder = write_proposal(state, target, tmp_path / "patches")
     proposal = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
     assert errors("change-proposal", proposal) == []
-    assert [run["kind"] for run in proposal["validation_runs"]] == ["SANDBOX", "GROUND_TRUTH"]
+    kinds = [run["kind"] for run in proposal["validation_runs"]]
+    assert kinds == ["BASELINE", "ATTEMPT", "SANDBOX", "GROUND_TRUTH"]
+    assert proposal["approvable"] is True
     assert all((folder / run["log_path"]).is_file() for run in proposal["validation_runs"])
     assert proposal["target"] == "target"  # 저장소 밖의 대상은 폴더 이름만 남긴다
     assert proposal["base_commit"] is None  # Git 밖이면 기준은 지문뿐이다
@@ -119,7 +121,8 @@ def test_llm_failures_are_holds_that_can_be_rerun(target, tmp_path):
     folder = write_proposal(state, target, tmp_path / "patches")
     proposal = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
     assert errors("change-proposal", proposal) == []
-    assert proposal["proposal_hash"] is None and proposal["validation_runs"] == []
+    assert proposal["proposal_hash"] is None and proposal["approvable"] is False
+    assert [run["kind"] for run in proposal["validation_runs"]] == ["BASELINE"]
 
 
 def test_model_holds_cannot_be_fixed_by_rerunning(target):

@@ -18,6 +18,11 @@ from patcher.target import ConditionSpec
 
 ROUTES = ("DATA", "CODE", "ESCALATE", "NONE")
 UPDATABLE = ("value", "unit", "verdict_if_triggered")
+LIMIT_FIELDS = {  # 상한 조건 → 그 값과 비교하는 판단 입력(PolicyInput) 필드
+    "SUPPLY_DAYS_MAX": "supplyDays",
+    "TOTAL_AMOUNT_MAX": "totalAmount",
+    "CONCENTRATION_MAX": "concentrationPercent",
+}
 
 
 @dataclass
@@ -68,6 +73,8 @@ def route_one(delta: Delta, conditions: dict[str, ConditionSpec], policies: dict
         return Route("ESCALATE", "점검기의 인용·값 검사를 통과하지 못한 구간(사람 확인)")
     if delta.op == "UNCLASSIFIED":
         return Route("ESCALATE", "모델이 분류하지 못한 바뀐 구간(사람이 읽어야 함)")
+    if delta.op == "SOURCE_ERROR":
+        return Route("ESCALATE", f"공식 출처를 확인하지 못함(사람 확인): {delta.summary_ko}")
     if not delta.checks_ok:
         return Route("ESCALATE", "점검기의 인용·값 검사를 통과하지 못함(사람 확인)")
     if delta.op == "REMOVE":
@@ -142,14 +149,49 @@ def _route_update(delta: Delta, conditions: dict[str, ConditionSpec], policy: di
     problem = value_problem(spec, value, unit)
     if problem is not None:
         return Route("ESCALATE", f"새 값이 처리기에 맞지 않음: {problem[1]}", rule["rule_id"])
-    risk = "기준 완화(looser): 승인 전에 원문을 꼭 확인" if delta.effect == "looser" else None
+    risk = update_risk(delta, rule, field, new)
     return Route("DATA", "기존 규칙의 값만 바꾼다(코드 변경 없음)", rule["rule_id"], risk)
+
+
+def computed_effect(condition_type: str, old, new) -> str | None:
+    """상한·하한 조건의 값 변경이 판정을 엄격하게(stricter) 하는지, 완화하는지(looser).
+
+    모르면 None.
+    """
+    numbers = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (old, new))
+    if not numbers or old == new:
+        return None
+    if condition_type.endswith("_MAX"):
+        return "looser" if new > old else "stricter"
+    if condition_type.endswith("_MIN"):
+        return "looser" if new < old else "stricter"
+    return None
+
+
+def update_risk(delta: Delta, rule: dict, field: str, new) -> str | None:
+    """값 변경의 위험 표시. 변경에 적힌 effect(선택 필드)에 기대지 않고 값에서 계산한다."""
+    if field == "unit":
+        return "단위 변경: 판정이 완화되는지 원문과 함께 확인"
+    effect = computed_effect(rule["condition_type"], rule.get("value"), new)
+    if effect is None:
+        return "완화 여부를 값으로 판단할 수 없음: 원문과 함께 확인"
+    if delta.effect and delta.effect != effect:
+        return (
+            f"변경에 적힌 effect({delta.effect})와 값으로 계산한 결과({effect})가 다르다: 원문 확인"
+        )
+    if effect == "looser":
+        return "기준 완화(looser, 값으로 계산): 승인 전에 원문을 꼭 확인"
+    return None
 
 
 def route_all(
     deltas: list[Delta], conditions: dict[str, ConditionSpec], policies: dict
 ) -> dict[str, Route]:
     """변경마다 경로. 같은 대상에 서로 다른 변경이 있으면(출처 충돌, S6) 모두 사람에게 보낸다."""
+    ids = [d.id for d in deltas]
+    duplicates = sorted({i for i in ids if ids.count(i) > 1})
+    if duplicates:  # 경로가 변경 ID로 묶이므로 겹치면 한 변경이 사라진다
+        raise ValueError(f"변경 ID가 겹친다: {', '.join(duplicates)}")
     routes = {d.id: route_one(d, conditions, policies) for d in deltas}
     groups: dict[tuple, list[Delta]] = defaultdict(list)
     for delta in deltas:

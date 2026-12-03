@@ -13,8 +13,15 @@
       "description": "작업 안에서의 변경 ID(예: D1)"
     },
     "op": {
-      "enum": ["ADD", "UPDATE", "REMOVE", "NONE", "UNCLASSIFIED"],
-      "description": "ADD 새 규칙, UPDATE 기존 규칙의 값 변경, REMOVE 삭제, NONE 의미 없는 변경, UNCLASSIFIED 점검기가 분류하지 못함"
+      "enum": [
+        "ADD",
+        "UPDATE",
+        "REMOVE",
+        "NONE",
+        "UNCLASSIFIED",
+        "SOURCE_ERROR"
+      ],
+      "description": "ADD 새 규칙, UPDATE 기존 규칙의 값 변경, REMOVE 삭제, NONE 의미 없는 변경, UNCLASSIFIED 점검기가 분류하지 못함, SOURCE_ERROR 공식 출처를 받지 못했거나 모양이 바뀌어 확인하지 못함(사람이 확인한다)"
     },
     "country": {
       "type": "string",
@@ -44,7 +51,14 @@
     },
     "verdict": {
       "description": "새 규칙에 걸릴 때의 판정(verdict_if_triggered)",
-      "oneOf": [{ "$ref": "#/$defs/DecisionStatus" }, { "type": "null" }]
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DecisionStatus"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "effective_from": {
       "type": ["string", "null"],

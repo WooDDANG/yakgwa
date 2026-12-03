@@ -4,8 +4,6 @@ uv run python -m patcher scenarios                      # 시나리오 목록
 uv run python -m patcher propose --scenario S3          # 수정안을 만들고 검증(대상은 그대로)
 uv run python -m patcher propose --report ../reports/changes/<보고서>.json
 uv run python -m patcher check <run_id> --ground-truth 기대.json   # 사람이 적은 기대 판정으로 검사
-uv run python -m patcher approve <run_id> [--commit]   # 사람이 승인하면 대상에 반영
-uv run python -m patcher reject <run_id> --reason "..."
 uv run python -m patcher evaluate --repeat 3            # 시나리오 평가(계획서 10장의 지표)
 uv run python -m patcher examples                       # 계약 예시(contracts/examples) 다시 만들기
 uv run python -m patcher build-runner                   # 검증 컨테이너 이미지 만들기(한 번)
@@ -37,7 +35,7 @@ from checker.llm import (
 from patcher.delta import load_deltas
 from patcher.evaluate import judge, markdown, summarize
 from patcher.harness import MAX_ATTEMPTS, Harness
-from patcher.proposal import REPORTS, STATUS_KO, approve, check_proposal, reject, write_proposal
+from patcher.proposal import REPORTS, STATUS_KO, check_proposal, write_proposal
 from patcher.runner import DockerRunner, build_image
 from patcher.target import AI, DEMO_TARGET, REPO, Target
 from patcher.truth import load_truth, passed, truth_for
@@ -191,18 +189,6 @@ def cmd_evaluate(args) -> int:
     return 0
 
 
-def cmd_approve(args) -> int:
-    files = approve(args.out / args.run_id, Target(args.target), args.by, args.commit)
-    print(f"반영함({len(files)}개 파일): {', '.join(files)}")
-    return 0
-
-
-def cmd_reject(args) -> int:
-    reject(args.out / args.run_id, args.reason)
-    print("반려 사유를 남겼다")
-    return 0
-
-
 def cmd_examples(args) -> int:
     """시나리오마다 새 응답 캐시로 한 번씩 실행해 계약 예시를 만든다.
 
@@ -288,19 +274,6 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--out", type=Path, default=REPORTS)
     check.add_argument("--target", type=Path, default=DEMO_TARGET)
 
-    for name, helptext in (
-        ("approve", "수정안을 대상에 반영한다"),
-        ("reject", "수정안을 반려한다"),
-    ):
-        command = sub.add_parser(name, help=helptext)
-        command.add_argument("run_id")
-        command.add_argument("--out", type=Path, default=REPORTS)
-        if name == "approve":
-            command.add_argument("--target", type=Path, default=DEMO_TARGET)
-            command.add_argument("--by", help="승인한 사람(기록용, 선택)")
-            command.add_argument("--commit", action="store_true", help="바꾼 파일을 Git에 커밋")
-        else:
-            command.add_argument("--reason", required=True)
     return parser
 
 
@@ -312,8 +285,6 @@ def main(argv: list[str] | None = None) -> int:
         "check": cmd_check,
         "evaluate": cmd_evaluate,
         "examples": cmd_examples,
-        "approve": cmd_approve,
-        "reject": cmd_reject,
         "build-runner": lambda _args: build_image(),
     }
     try:

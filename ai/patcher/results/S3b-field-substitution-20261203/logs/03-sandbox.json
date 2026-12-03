@@ -2,7 +2,7 @@
  "ok": true,
  "typecheck_ok": true,
  "format_ok": true,
- "tests_total": 28,
+ "tests_total": 33,
  "tests_failed": 0,
  "typecheck_errors": [],
  "failures": [],
@@ -63,6 +63,11 @@
      "rule": "JP-IMPORT-zolpidem-amount",
      "verdict": "APPROVAL_REQUIRED",
      "reason": "총량 450mg이 기준 300mg을 넘음"
+    },
+    {
+     "rule": "JP-IMPORT-zolpidem-daily-dose-stay-max",
+     "verdict": "APPROVAL_REQUIRED",
+     "reason": "총량 450mg이 기준 300mg을 넘음"
     }
    ]
   },
@@ -116,20 +121,14 @@
   },
   {
    "id": "bromazolam",
-   "verdict": "APPROVAL_REQUIRED",
-   "rules": [
-    {
-     "rule": "JP-IMPORT-bromazolam-permit",
-     "verdict": "APPROVAL_REQUIRED",
-     "reason": "사전 허가가 필요한 성분"
-    }
-   ]
+   "verdict": "NO_RESTRICTION_FOUND",
+   "rules": []
   }
  ],
- "seconds": 5.5,
+ "seconds": 5.7,
  "error": null,
  "output": {
-  "prettier.txt": "data/policies/jp.json 231ms\n",
+  "prettier.txt": "be/src/policies/conditions.json 77ms (unchanged)\nbe/src/policies/conditions/daily_dose_stay_max.ts 217ms (unchanged)\nbe/src/policies/registry.ts 28ms (unchanged)\nbe/tests/policies/conditions/daily_dose_stay_max.test.ts 45ms (unchanged)\ndata/policies/jp.json 32ms (unchanged)\n",
   "tsc.txt": "",
   "vitest.log": "JSON report written to /opt/runner/work/.results/vitest.json\n",
   "impact.err": ""

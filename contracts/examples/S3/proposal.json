@@ -1,9 +1,9 @@
 {
- "run_id": "S3-20261203-030629",
+ "run_id": "S3-20261203-042057",
  "goal": "S3: 새로운 판단 조건 등장",
  "target": "ai/demo-target",
- "created_at": "2026-12-03T03:06:29Z",
- "base_fingerprint": "aef247467ed0e3f921c7b13b59b5c81e141226fc1a03f272329e5b2ff2e9b2fa",
+ "created_at": "2026-12-03T04:20:57Z",
+ "base_fingerprint": "d19ac2f85de29d3397c2ff2ec58fa579982c36a660191604b1cd543d3cff2bcd",
  "deltas": [
   {
    "id": "D1",
@@ -33,7 +33,7 @@
  "routes": {
   "D1": {
    "kind": "CODE",
-   "reason": "새 조건 MEDICAL_CERTIFICATE_MAX_AGE: 진단서 발행일이 여행일 기준 규칙이 정한 개월 수 이내인지 확인하고, 초과하면 승인 필요 판정을 내린다."
+   "reason": "새 조건 MEDICAL_CERTIFICATE_MAX_AGE: 진단서(medical_certificate)가 있으면 발행일이 여행일 기준 규칙 개월 수 이내인지 확인하고, 초과하면 걸리며 발행일이 없으면 UNKNOWN을 반환한다."
   }
  },
  "status": "VALIDATED",
@@ -42,9 +42,9 @@
  ],
  "files": {
   "be/src/policies/conditions.json": "7ce995a95fe55afa73911a32733ee902c8936bcde5cefe202122fe3b94c32957",
-  "be/src/policies/conditions/medical_certificate_max_age.ts": "df1460febfe1c96ffcddde8ca4c10bfa009366e08ea79e61007a43ac5fa0b3c0",
+  "be/src/policies/conditions/medical_certificate_max_age.ts": "a73175f6f0188915d8239055bb46919e5ca39c3bdf32ed28299d4a7aa89c7ef8",
   "be/src/policies/registry.ts": "feef55c6a46eef771cf2e0ff9999133e34cccef0bca63f06e45c6688131b154a",
-  "be/tests/policies/conditions/medical_certificate_max_age.test.ts": "a15f9d8778eecf6055cfdfb3087c5e45132ddf2922f3ecdd9b61f94f12403024",
+  "be/tests/policies/conditions/medical_certificate_max_age.test.ts": "44bca11bf71b041bd24537479e83ab16f885c57cdbc3703843d9e70710509c81",
   "data/policies/jp.json": "80285ae0d1366b3cf28fd72eba76f128831b12cf518d2275601eb4fdeb5f1d8c"
  },
  "attempts": [
@@ -53,26 +53,26 @@
    "attempt": 1,
    "decision": "PATCH",
    "condition_type": "MEDICAL_CERTIFICATE_MAX_AGE",
-   "reason_ko": "진단서 발행일이 여행일 기준 규칙이 정한 개월 수 이내인지 확인하고, 초과하면 승인 필요 판정을 내린다.",
+   "reason_ko": "진단서(medical_certificate)가 있으면 발행일이 여행일 기준 규칙 개월 수 이내인지 확인하고, 초과하면 걸리며 발행일이 없으면 UNKNOWN을 반환한다.",
    "served_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
-   "prompt_tokens": 3439,
-   "completion_tokens": 5272,
+   "prompt_tokens": 3491,
+   "completion_tokens": 7796,
    "cached": false,
    "validation": {
     "ok": true,
     "typecheck_ok": true,
-    "tests_total": 34,
+    "tests_total": 35,
     "tests_failed": 0,
     "feedback": ""
    },
-   "seconds": 87.2
+   "seconds": 68.4
   }
  ],
  "validation": {
   "ok": true,
   "typecheck_ok": true,
   "format_ok": true,
-  "tests_total": 34,
+  "tests_total": 35,
   "tests_failed": 0,
   "typecheck_errors": [],
   "failures": [],
@@ -159,7 +159,7 @@
      {
       "rule": "JP-IMPORT-all-medical-certificate-max-age",
       "verdict": "APPROVAL_REQUIRED",
-      "reason": "진단서 발행일(2026-08-01)부터 3개월 만료일(2026-11-01)을 지남"
+      "reason": "진단서 발행일이 여행일 기준 3개월을 초과함"
      }
     ]
    },
@@ -196,7 +196,7 @@
     "rules": []
    }
   ],
-  "seconds": 5.7,
+  "seconds": 5.8,
   "error": null
  },
  "impact": [
@@ -347,20 +347,20 @@
  "llm_usage": {
   "requests": 1,
   "cached": 0,
-  "prompt_tokens": 3439,
-  "completion_tokens": 5272,
-  "reasoning_tokens": 4149,
+  "prompt_tokens": 3491,
+  "completion_tokens": 7796,
+  "reasoning_tokens": 6355,
   "models": {
    "nvidia/nemotron-3.5-super-vl-120b-a12b": 1
   },
   "failures": [],
   "requests_left_today": {
-   "nvidia": 299,
+   "nvidia": 294,
    "openrouter": 40
   }
  },
  "runner_runs": 4,
- "seconds": 103.3,
+ "seconds": 79.8,
  "notes": [],
  "ground_truth": {
   "source": "S3.json",
@@ -421,24 +421,43 @@
  },
  "base_commit": null,
  "base_release": null,
- "proposal_hash": "7f0cad592734fb169aed4c1882698327451e5fb76210305463530774f1a56e21",
+ "proposal_hash": "bf258d8544a78e15d36b50652b3c91c7bee617f16898c1968ac11155535df7ea",
  "snapshots": [],
  "validation_runs": [
   {
-   "kind": "SANDBOX",
-   "started_at": "2026-12-03T03:08:02Z",
-   "finished_at": "2026-12-03T03:08:07Z",
+   "kind": "BASELINE",
+   "started_at": "2026-12-03T04:20:57Z",
+   "finished_at": "2026-12-03T04:21:02Z",
    "ok": true,
-   "log_path": "logs/01-sandbox.json",
-   "log_sha256": "744ea8dcde22d8d2973af584d8a1beed62344d27e0ef76e02babf51a7a267cab"
+   "log_path": "logs/01-baseline.json",
+   "log_sha256": "27296ee383d01a4fc3f11c2e2c4258f711499b3c03f19efd1f02c86101b42e0f"
+  },
+  {
+   "kind": "ATTEMPT",
+   "started_at": "2026-12-03T04:22:04Z",
+   "finished_at": "2026-12-03T04:22:10Z",
+   "ok": true,
+   "log_path": "logs/02-attempt.json",
+   "log_sha256": "e4205e07aec178809a7f9f34aac5ae9ad7ea5921b4203209144b60b86eb0c213",
+   "delta": "D1",
+   "attempt": 1
+  },
+  {
+   "kind": "SANDBOX",
+   "started_at": "2026-12-03T04:22:10Z",
+   "finished_at": "2026-12-03T04:22:16Z",
+   "ok": true,
+   "log_path": "logs/03-sandbox.json",
+   "log_sha256": "d2754757121b93ee2e12d325e9bcf684eca09b69fa56bdc57c82f0f1169e4a6b"
   },
   {
    "kind": "GROUND_TRUTH",
-   "started_at": "2026-12-03T03:08:07Z",
-   "finished_at": "2026-12-03T03:08:13Z",
+   "started_at": "2026-12-03T04:22:16Z",
+   "finished_at": "2026-12-03T04:22:17Z",
    "ok": true,
-   "log_path": "logs/02-ground_truth.json",
+   "log_path": "logs/04-ground_truth.json",
    "log_sha256": "ece14bce7487bf835d0c0bbaf50e8368040018e88dd65ebc1817c151b51da5db"
   }
- ]
+ ],
+ "approvable": true
 }

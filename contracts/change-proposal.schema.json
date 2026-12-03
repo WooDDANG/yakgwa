@@ -29,7 +29,8 @@
     "base_release",
     "proposal_hash",
     "snapshots",
-    "validation_runs"
+    "validation_runs",
+    "approvable"
   ],
   "properties": {
     "run_id": {
@@ -54,50 +55,75 @@
     },
     "deltas": {
       "type": "array",
-      "items": { "$ref": "urn:yakgwa:contract:regulation-delta" }
+      "items": {
+        "$ref": "urn:yakgwa:contract:regulation-delta"
+      }
     },
     "routes": {
       "type": "object",
       "description": "변경 ID → 처리 경로",
-      "additionalProperties": { "$ref": "#/$defs/Route" }
+      "additionalProperties": {
+        "$ref": "#/$defs/Route"
+      }
     },
     "status": {
       "enum": ["VALIDATED", "NO_CHANGE", "ESCALATED", "FAILED"],
-      "description": "VALIDATED 검증 통과(승인 대기), NO_CHANGE 의미 있는 변경 없음, ESCALATED 보류(사람 판단 필요), FAILED 재시도 후에도 검증 실패"
+      "description": "VALIDATED 검증과 독립 정답 평가(있을 때)를 모두 통과해 승인 대기, NO_CHANGE 의미 있는 변경 없음, ESCALATED 보류(사람 판단 필요), FAILED 검증 실패·독립 정답 평가 실패·코드 수정 재시도 소진"
     },
     "actions": {
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "description": "하네스가 한 일(사람이 읽는 문장)"
     },
     "files": {
       "type": "object",
       "description": "바뀐 파일 경로 → 새 내용의 SHA-256",
-      "additionalProperties": { "$ref": "#/$defs/Sha256" }
+      "additionalProperties": {
+        "$ref": "#/$defs/Sha256"
+      }
     },
     "attempts": {
       "type": "array",
       "description": "정책 코드 수정 시도(모델의 답, 정적 검사, 검증)",
-      "items": { "$ref": "#/$defs/Attempt" }
+      "items": {
+        "$ref": "#/$defs/Attempt"
+      }
     },
     "validation": {
       "description": "마지막 전체 검증",
       "oneOf": [
-        { "$ref": "urn:yakgwa:contract:validation-result" },
-        { "type": "null" }
+        {
+          "$ref": "urn:yakgwa:contract:validation-result"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "impact": {
       "type": "array",
       "description": "대표 입력의 변경 전후 판정 차이(Shadow Impact Diff)",
-      "items": { "$ref": "#/$defs/ImpactRow" }
+      "items": {
+        "$ref": "#/$defs/ImpactRow"
+      }
     },
     "escalations": {
       "type": "array",
-      "items": { "$ref": "#/$defs/Escalation" }
+      "items": {
+        "$ref": "#/$defs/Escalation"
+      }
     },
     "llm_usage": {
-      "oneOf": [{ "$ref": "#/$defs/LlmUsage" }, { "type": "null" }]
+      "oneOf": [
+        {
+          "$ref": "#/$defs/LlmUsage"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "runner_runs": {
       "type": "integer",
@@ -110,11 +136,20 @@
     },
     "notes": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "ground_truth": {
       "description": "독립 정답 평가 결과(기대 판정이 있을 때)",
-      "oneOf": [{ "$ref": "#/$defs/GroundTruth" }, { "type": "null" }]
+      "oneOf": [
+        {
+          "$ref": "#/$defs/GroundTruth"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "base_commit": {
       "type": ["string", "null"],
@@ -126,18 +161,33 @@
       "description": "기준 PolicyRelease ID(BE가 알려 줄 때)"
     },
     "proposal_hash": {
-      "oneOf": [{ "$ref": "#/$defs/Sha256" }, { "type": "null" }],
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Sha256"
+        },
+        {
+          "type": "null"
+        }
+      ],
       "description": "patch.diff의 SHA-256. 바뀐 파일이 없으면 null"
     },
     "snapshots": {
       "type": "array",
       "description": "공식 출처 확인에서 비교한 스냅샷(PR #13의 RunSnapshot). 시나리오 입력이면 빈 배열",
-      "items": { "$ref": "#/$defs/Snapshot" }
+      "items": {
+        "$ref": "#/$defs/Snapshot"
+      }
     },
     "validation_runs": {
       "type": "array",
-      "description": "검증 기록(PR #13의 ValidationAttempt). 로그 파일은 수정안 폴더 기준 경로",
-      "items": { "$ref": "#/$defs/ValidationRun" }
+      "description": "검증 기록(PR #13의 ValidationAttempt): 수정 전 검증, 코드 수정 시도마다의 검증, 수정안 전체 검증, 독립 정답 평가. 로그 파일은 수정안 폴더 기준 경로",
+      "items": {
+        "$ref": "#/$defs/ValidationRun"
+      }
+    },
+    "approvable": {
+      "type": "boolean",
+      "description": "승인할 수 있는가. status가 VALIDATED일 때만 true다. 화면은 이 값으로 승인 버튼을 연다"
     }
   },
   "$defs": {
@@ -155,7 +205,9 @@
         {
           "$ref": "urn:yakgwa:contract:regulation-delta#/$defs/DecisionStatus"
         },
-        { "type": "null" }
+        {
+          "type": "null"
+        }
       ]
     },
     "Route": {
@@ -167,8 +219,12 @@
           "enum": ["DATA", "CODE", "ESCALATE", "NONE"],
           "description": "DATA 정책 데이터 수정, CODE 새 판단 조건(정책 코드 수정), ESCALATE 보류, NONE 변경 없음"
         },
-        "reason": { "type": "string" },
-        "rule_id": { "type": "string" },
+        "reason": {
+          "type": "string"
+        },
+        "rule_id": {
+          "type": "string"
+        },
         "risk": {
           "type": "string",
           "description": "판정을 완화하는 변경처럼 승인 전에 꼭 볼 것"
@@ -184,22 +240,52 @@
       "additionalProperties": false,
       "required": ["delta", "attempt"],
       "properties": {
-        "delta": { "type": "string" },
-        "attempt": { "type": "integer", "minimum": 1 },
-        "decision": { "enum": ["PATCH", "ESCALATE", null] },
-        "condition_type": { "type": ["string", "null"] },
-        "reason_ko": { "type": ["string", "null"] },
-        "served_by": { "type": ["string", "null"] },
-        "prompt_tokens": { "type": "integer", "minimum": 0 },
-        "completion_tokens": { "type": "integer", "minimum": 0 },
-        "cached": { "type": "boolean" },
+        "delta": {
+          "type": "string"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "decision": {
+          "enum": ["PATCH", "ESCALATE", null]
+        },
+        "condition_type": {
+          "type": ["string", "null"]
+        },
+        "reason_ko": {
+          "type": ["string", "null"]
+        },
+        "served_by": {
+          "type": ["string", "null"]
+        },
+        "prompt_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "completion_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cached": {
+          "type": "boolean"
+        },
         "static_errors": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "validation": { "$ref": "#/$defs/AttemptValidation" },
-        "error": { "type": "string" },
-        "seconds": { "type": "number", "minimum": 0 }
+        "validation": {
+          "$ref": "#/$defs/AttemptValidation"
+        },
+        "error": {
+          "type": "string"
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
     "AttemptValidation": {
@@ -214,10 +300,20 @@
         "feedback"
       ],
       "properties": {
-        "ok": { "type": "boolean" },
-        "typecheck_ok": { "type": "boolean" },
-        "tests_total": { "type": "integer", "minimum": 0 },
-        "tests_failed": { "type": "integer", "minimum": 0 },
+        "ok": {
+          "type": "boolean"
+        },
+        "typecheck_ok": {
+          "type": "boolean"
+        },
+        "tests_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tests_failed": {
+          "type": "integer",
+          "minimum": 0
+        },
         "feedback": {
           "type": "string",
           "description": "다음 시도에 모델에게 준 실패 내용(통과하면 빈 문자열)"
@@ -237,18 +333,30 @@
         "rules_after"
       ],
       "properties": {
-        "id": { "type": "string" },
-        "label_ko": { "type": "string" },
-        "before": { "$ref": "#/$defs/DecisionStatusOrNull" },
-        "after": { "$ref": "#/$defs/DecisionStatusOrNull" },
-        "changed": { "type": "boolean" },
+        "id": {
+          "type": "string"
+        },
+        "label_ko": {
+          "type": "string"
+        },
+        "before": {
+          "$ref": "#/$defs/DecisionStatusOrNull"
+        },
+        "after": {
+          "$ref": "#/$defs/DecisionStatusOrNull"
+        },
+        "changed": {
+          "type": "boolean"
+        },
         "looser": {
           "type": "boolean",
           "description": "판정이 완화됨(승인 전에 꼭 확인)"
         },
         "rules_after": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -257,8 +365,12 @@
       "additionalProperties": false,
       "required": ["delta", "reason", "retryable"],
       "properties": {
-        "delta": { "type": "string" },
-        "reason": { "type": "string" },
+        "delta": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
         "retryable": {
           "type": "boolean",
           "description": "다시 실행하면 풀릴 수 있는가(LLM 호출 실패 등)"
@@ -278,24 +390,46 @@
         "failures"
       ],
       "properties": {
-        "requests": { "type": "integer", "minimum": 0 },
-        "cached": { "type": "integer", "minimum": 0 },
-        "prompt_tokens": { "type": "integer", "minimum": 0 },
-        "completion_tokens": { "type": "integer", "minimum": 0 },
-        "reasoning_tokens": { "type": "integer", "minimum": 0 },
+        "requests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cached": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "prompt_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "completion_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reasoning_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
         "models": {
           "type": "object",
           "description": "모델 → 응답 수",
-          "additionalProperties": { "type": "integer", "minimum": 0 }
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
         },
         "failures": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
         "requests_left_today": {
           "type": "object",
           "description": "API → 오늘 남은 요청 수",
-          "additionalProperties": { "type": "integer" }
+          "additionalProperties": {
+            "type": "integer"
+          }
         }
       }
     },
@@ -304,9 +438,17 @@
       "additionalProperties": false,
       "required": ["source", "total", "failed"],
       "properties": {
-        "source": { "type": "string" },
-        "total": { "type": "integer", "minimum": 0 },
-        "failed": { "type": "integer", "minimum": 0 },
+        "source": {
+          "type": "string"
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
         "restricted": {
           "type": "integer",
           "minimum": 0,
@@ -328,14 +470,24 @@
             "additionalProperties": false,
             "required": ["id", "label_ko", "expect", "got", "ok", "under"],
             "properties": {
-              "id": { "type": "string" },
-              "label_ko": { "type": "string" },
+              "id": {
+                "type": "string"
+              },
+              "label_ko": {
+                "type": "string"
+              },
               "expect": {
                 "$ref": "urn:yakgwa:contract:regulation-delta#/$defs/DecisionStatus"
               },
-              "got": { "$ref": "#/$defs/DecisionStatusOrNull" },
-              "ok": { "type": "boolean" },
-              "under": { "type": "boolean" }
+              "got": {
+                "$ref": "#/$defs/DecisionStatusOrNull"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "under": {
+                "type": "boolean"
+              }
             }
           }
         }
@@ -346,13 +498,28 @@
       "additionalProperties": false,
       "required": ["source_id", "source_url", "fetched_at", "new_hash"],
       "properties": {
-        "source_id": { "type": "string" },
-        "source_url": { "type": "string" },
-        "fetched_at": { "$ref": "#/$defs/Timestamp" },
-        "previous_hash": {
-          "oneOf": [{ "$ref": "#/$defs/Sha256" }, { "type": "null" }]
+        "source_id": {
+          "type": "string"
         },
-        "new_hash": { "$ref": "#/$defs/Sha256" }
+        "source_url": {
+          "type": "string"
+        },
+        "fetched_at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "previous_hash": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "new_hash": {
+          "$ref": "#/$defs/Sha256"
+        }
       }
     },
     "ValidationRun": {
@@ -368,17 +535,34 @@
       ],
       "properties": {
         "kind": {
-          "enum": ["SANDBOX", "GROUND_TRUTH"],
-          "description": "SANDBOX 격리 검증, GROUND_TRUTH 독립 정답 평가"
+          "enum": ["BASELINE", "ATTEMPT", "SANDBOX", "GROUND_TRUTH"],
+          "description": "BASELINE 수정 전 엔진 검증, ATTEMPT 정책 코드 수정 시도의 검증, SANDBOX 수정안 전체 검증, GROUND_TRUTH 독립 정답 평가(시험 파일 없이 읽기 전용으로 따로 실행)"
         },
-        "started_at": { "$ref": "#/$defs/Timestamp" },
-        "finished_at": { "$ref": "#/$defs/Timestamp" },
-        "ok": { "type": "boolean" },
+        "started_at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "finished_at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "ok": {
+          "type": "boolean"
+        },
         "log_path": {
           "type": "string",
-          "pattern": "^logs/[0-9]{2}-(sandbox|ground_truth)\\.json$"
+          "pattern": "^logs/[0-9]{2}-(baseline|attempt|sandbox|ground_truth)\\.json$"
         },
-        "log_sha256": { "$ref": "#/$defs/Sha256" }
+        "log_sha256": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "delta": {
+          "type": "string",
+          "description": "ATTEMPT일 때 어느 변경의 시도인가"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "ATTEMPT일 때 몇 번째 시도인가"
+        }
       }
     }
   }

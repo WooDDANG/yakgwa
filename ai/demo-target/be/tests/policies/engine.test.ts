@@ -11,10 +11,22 @@ function policy(
 }
 
 describe("decide", () => {
-  it("해당하는 규칙이 없으면 제한 없음", () => {
-    expect(decide(makeInput(), policy([])).verdict).toBe(
+  it("다루는 나라·방향인데 해당하는 규칙이 없으면 제한 없음", () => {
+    const other = [makeRule({ ingredient_inn: "other" })];
+    expect(decide(makeInput(), policy(other)).verdict).toBe(
       "NO_RESTRICTION_FOUND"
     );
+  });
+
+  it("정책이 다루지 않는 나라·방향은 UNKNOWN(제한 미발견이 아니다)", () => {
+    const rules = [makeRule({ ingredient_inn: "other" })]; // 일본 반입만 다룬다
+    expect(decide(makeInput({ country: "US" }), policy(rules)).verdict).toBe(
+      "UNKNOWN"
+    );
+    const exported = decide(makeInput({ direction: "EXPORT" }), policy(rules));
+    expect(exported.verdict).toBe("UNKNOWN");
+    expect(exported.results[0]?.reason).toContain("다루지 않는다");
+    expect(decide(makeInput(), policy([])).verdict).toBe("UNKNOWN");
   });
 
   it("걸린 규칙 중 가장 엄격한 판정을 고른다", () => {
@@ -64,10 +76,13 @@ describe("decide", () => {
 
   it("다른 나라나 방향의 규칙은 쓰지 않는다", () => {
     const rules = [
-      makeRule({ country: "SG" }),
-      makeRule({ direction: "EXPORT" }),
+      makeRule({ rule_id: "JP-OTHER", ingredient_inn: "other" }), // 일본 반입을 다룬다
+      makeRule({ rule_id: "SG", country: "SG" }),
+      makeRule({ rule_id: "JP-EXPORT", direction: "EXPORT" }),
     ];
-    expect(decide(makeInput(), policy(rules)).results).toEqual([]);
+    const decision = decide(makeInput(), policy(rules));
+    expect(decision.results).toEqual([]);
+    expect(decision.verdict).toBe("NO_RESTRICTION_FOUND");
   });
 
   it("별칭을 기준 성분명으로 바꿔 규칙을 찾는다", () => {

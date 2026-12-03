@@ -21,7 +21,9 @@
           "additionalProperties": false,
           "required": ["kind", "scenario_id"],
           "properties": {
-            "kind": { "const": "scenario" },
+            "kind": {
+              "const": "scenario"
+            },
             "scenario_id": {
               "type": "string",
               "pattern": "^S[0-9]+[a-z]?$",
@@ -34,10 +36,14 @@
           "additionalProperties": false,
           "required": ["kind"],
           "properties": {
-            "kind": { "const": "official_sources" },
+            "kind": {
+              "const": "official_sources"
+            },
             "source_ids": {
               "type": "array",
-              "items": { "type": "string" },
+              "items": {
+                "type": "string"
+              },
               "description": "확인할 공식 출처(없으면 전부). 변경 점검기가 변경 점검 보고서를 만든 뒤 이어서 수정안을 만든다"
             }
           }
@@ -47,10 +53,50 @@
           "additionalProperties": false,
           "required": ["kind", "report"],
           "properties": {
-            "kind": { "const": "change_report" },
+            "kind": {
+              "const": "change_report"
+            },
             "report": {
               "type": "object",
-              "description": "변경 점검기가 만든 변경 점검 보고서"
+              "description": "변경 점검기가 만든 변경 점검 보고서. 출처를 하나도 확인하지 않은 보고서는 받지 않는다",
+              "required": [
+                "report_id",
+                "checked_at",
+                "sources_checked",
+                "summary",
+                "changes",
+                "needs_review",
+                "llm_dismissed",
+                "source_alerts"
+              ],
+              "properties": {
+                "report_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "checked_at": {
+                  "type": "string"
+                },
+                "sources_checked": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "summary": {
+                  "type": "object"
+                },
+                "changes": {
+                  "type": "array"
+                },
+                "needs_review": {
+                  "type": "array"
+                },
+                "llm_dismissed": {
+                  "type": "array"
+                },
+                "source_alerts": {
+                  "type": "array"
+                }
+              }
             }
           }
         },
@@ -59,11 +105,15 @@
           "additionalProperties": false,
           "required": ["kind", "deltas"],
           "properties": {
-            "kind": { "const": "deltas" },
+            "kind": {
+              "const": "deltas"
+            },
             "deltas": {
               "type": "array",
               "minItems": 1,
-              "items": { "$ref": "urn:yakgwa:contract:regulation-delta" }
+              "items": {
+                "$ref": "urn:yakgwa:contract:regulation-delta"
+              }
             }
           }
         }

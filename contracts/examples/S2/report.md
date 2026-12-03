@@ -1,12 +1,12 @@
-# 규정 패치 수정안 S2-20261203-030614
+# 규정 패치 수정안 S2-20261203-042046
 
 2026-12-03
 
 - 목표: S2: 기존 허용 기준 변경
 - 상태: **검증 통과(승인 대기)**
-- 검증 기준: 커밋되지 않은 대상, 대상 지문 aef247467ed0
+- 검증 기준: 커밋되지 않은 대상, 대상 지문 d19ac2f85de2
 - 수정안 해시(patch.diff의 SHA-256): 333c6468a7ad
-- 비용: 모델 요청 0회(토큰 0+0), 샌드박스 검증 3회, 15.0초
+- 비용: 모델 요청 0회(토큰 0+0), 샌드박스 검증 3회, 11.0초
 
 ## 변경과 처리 경로
 
@@ -26,11 +26,11 @@
 ## 전체 검증(일회용 컨테이너, 네트워크 없음)
 
 - 타입 검사: 통과
-- 시험: 28개 중 실패 0개
+- 시험: 29개 중 실패 0개
 
 ## 대표 입력의 판정 변화(Shadow Impact Diff)
 
-대표 입력 14개 중 5개의 판정이 바뀐다.
+대표 입력 17개 중 7개의 판정이 바뀐다.
 
 | 입력 | 전 | 후 | |
 | :-- | :-- | :-- | :-- |
@@ -39,6 +39,8 @@
 | 에티졸람 총 60mg, 20일분, 진단서 2026-08-01 발행 | NO_RESTRICTION_FOUND | APPROVAL_REQUIRED |  |
 | 이부프로펜, 20일분 | NO_RESTRICTION_FOUND | APPROVAL_REQUIRED |  |
 | 브로마졸람(목록에 새로 오른 성분), 20일분 | NO_RESTRICTION_FOUND | APPROVAL_REQUIRED |  |
+| 경계 확인(D1): supplyDays 22 (기준 30 → 15) | NO_RESTRICTION_FOUND | APPROVAL_REQUIRED |  |
+| 경계 확인(D1): supplyDays 30 (기준 30 → 15) | NO_RESTRICTION_FOUND | APPROVAL_REQUIRED |  |
 
 ## 독립 정답 검사
 
@@ -55,13 +57,10 @@
 
 | 종류 | 결과 | 시작 | 끝 | 로그 |
 | :-- | :-- | :-- | :-- | :-- |
-| SANDBOX | 통과 | 2026-12-03T03:06:19Z | 2026-12-03T03:06:24Z | `logs/01-sandbox.json` |
-| GROUND_TRUTH | 통과 | 2026-12-03T03:06:24Z | 2026-12-03T03:06:29Z | `logs/02-ground_truth.json` |
+| BASELINE | 통과 | 2026-12-03T04:20:46Z | 2026-12-03T04:20:51Z | `logs/01-baseline.json` |
+| SANDBOX | 통과 | 2026-12-03T04:20:51Z | 2026-12-03T04:20:56Z | `logs/02-sandbox.json` |
+| GROUND_TRUTH | 통과 | 2026-12-03T04:20:56Z | 2026-12-03T04:20:57Z | `logs/03-ground_truth.json` |
 
-## 반영
+## 다음 단계
 
-검토한 뒤 승인하면 대상에 반영한다(Git 커밋은 --commit을 줄 때만).
-
-```bash
-uv run python -m patcher approve S2-20261203-030614
-```
+승인할 수 있는 수정안이다. 승인·반려와 반영은 #8의 BE가 맡는다(하네스는 대상 코드를 바꾸지 않는다).
