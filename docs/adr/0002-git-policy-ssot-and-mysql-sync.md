@@ -1,6 +1,6 @@
 # ADR-0002: Git 정책 JSON SSOT, MySQL 동기화 및 AI 운영 DB 쓰기 차단
 
-- **상태:** Accepted
+- **상태:** Accepted (승인 후 동기화와 롤백 결정은 [ADR-0006](0006-git-policy-source-and-release-loading.md)으로 대체)
 - **일자:** 2026-11-29
 
 ## 배경
