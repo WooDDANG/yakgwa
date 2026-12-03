@@ -1,8 +1,8 @@
 {
- "run_id": "S6-20261203-042516",
+ "run_id": "S6-20261203-181747",
  "goal": "S6: 공식 자료 충돌",
  "target": "ai/demo-target",
- "created_at": "2026-12-03T04:25:16Z",
+ "created_at": "2026-12-03T18:17:47Z",
  "base_fingerprint": "d19ac2f85de29d3397c2ff2ec58fa579982c36a660191604b1cd543d3cff2bcd",
  "deltas": [
   {
@@ -92,7 +92,7 @@
   "models": {},
   "failures": [],
   "requests_left_today": {
-   "nvidia": 293,
+   "nvidia": 298,
    "openrouter": 40
   }
  },
@@ -100,10 +100,10 @@
  "seconds": 0.0,
  "notes": [],
  "ground_truth": null,
- "base_commit": null,
+ "base_commit": "b066ecb02a022d2085ba62a46a2a67c0460211af",
  "base_release": null,
  "proposal_hash": null,
  "snapshots": [],
- "validation_runs": [],
+ "validation_attempts": [],
  "approvable": false
 }

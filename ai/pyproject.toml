@@ -5,13 +5,15 @@ description = "약과 규정 변경 점검기: 공식 출처와 규칙 데이터
 requires-python = ">=3.13"
 dependencies = [
   "beautifulsoup4>=4.12",
+  "fastapi>=0.165.0",
   "httpx>=0.28",
+  "jsonschema>=4.26.0",
   "pdfplumber>=0.11",
+  "uvicorn>=0.55.0",
 ]
 
 [dependency-groups]
 dev = [
-  "jsonschema>=4.26.0",
   "pytest>=8",
   "ruff>=0.8",
 ]

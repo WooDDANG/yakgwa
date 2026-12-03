@@ -120,7 +120,7 @@
    "rules": []
   }
  ],
- "seconds": 4.8,
+ "seconds": 5.0,
  "error": null,
  "output": {
   "tsc.txt": "",

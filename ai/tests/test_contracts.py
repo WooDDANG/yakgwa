@@ -41,9 +41,10 @@ def target(tmp_path):
     return Target(root)
 
 
-def test_the_four_schemas_are_valid_json_schema():
+def test_the_schemas_are_valid_json_schema():
     assert sorted(SCHEMAS) == [
         "change-proposal",
+        "maintenance-run",
         "patch-request",
         "regulation-delta",
         "validation-result",
@@ -78,9 +79,16 @@ def test_example_results_match_the_contract_and_their_files(folder):
     patch = (folder / "patch.diff").read_bytes()
     expected = hashlib.sha256(patch).hexdigest() if proposal["files"] else None
     assert proposal["proposal_hash"] == expected
-    for run in proposal["validation_runs"]:
-        log = (folder / run["log_path"]).read_bytes()
-        assert hashlib.sha256(log).hexdigest() == run["log_sha256"]
+    for attempt in proposal["validation_attempts"]:
+        log = (folder / attempt["log_path"]).read_bytes()
+        assert hashlib.sha256(log).hexdigest() == attempt["log_sha256"]
+    run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    assert errors("maintenance-run", run) == []
+    assert (run["run_id"], run["result"], run["approvable"]) == (
+        proposal["run_id"],
+        proposal["status"],
+        proposal["approvable"],
+    )
     for path in folder.rglob("*"):
         if path.is_file():
             text = path.read_text(encoding="utf-8")
@@ -95,10 +103,10 @@ def test_harness_output_matches_the_contract(target, tmp_path):
     folder = write_proposal(state, target, tmp_path / "patches")
     proposal = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
     assert errors("change-proposal", proposal) == []
-    kinds = [run["kind"] for run in proposal["validation_runs"]]
-    assert kinds == ["BASELINE", "ATTEMPT", "SANDBOX", "GROUND_TRUTH"]
+    kinds = [a["kind"] for a in proposal["validation_attempts"]]
+    assert kinds == ["BASELINE", "CODE_PATCH", "SANDBOX", "GROUND_TRUTH"]
     assert proposal["approvable"] is True
-    assert all((folder / run["log_path"]).is_file() for run in proposal["validation_runs"])
+    assert all((folder / a["log_path"]).is_file() for a in proposal["validation_attempts"])
     assert proposal["target"] == "target"  # 저장소 밖의 대상은 폴더 이름만 남긴다
     assert proposal["base_commit"] is None  # Git 밖이면 기준은 지문뿐이다
     assert (
@@ -122,7 +130,7 @@ def test_llm_failures_are_holds_that_can_be_rerun(target, tmp_path):
     proposal = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
     assert errors("change-proposal", proposal) == []
     assert proposal["proposal_hash"] is None and proposal["approvable"] is False
-    assert [run["kind"] for run in proposal["validation_runs"]] == ["BASELINE"]
+    assert [a["kind"] for a in proposal["validation_attempts"]] == ["BASELINE"]
 
 
 def test_model_holds_cannot_be_fixed_by_rerunning(target):

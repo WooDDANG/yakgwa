@@ -3,7 +3,7 @@
 순서는 코드가 강제한다: 경로 정하기 → 기준 코드 검증 → 데이터 패치 → 코드 패치(모델, 실패하면
 구조화된 피드백으로 최대 MAX_ATTEMPTS번) → 전체 검증 → 대표 판정 비교(Shadow Impact Diff)
 → 독립 정답 평가.
-대상 코드는 바꾸지 않는다. 승인·반려와 반영은 #8의 BE와 별도 반영 작업이 맡는다(#14).
+대상 코드는 바꾸지 않는다. 승인·반려와 반영은 #8의 BE와 별도 반영 작업이 맡는다(ADR-0005).
 """
 
 from __future__ import annotations
@@ -70,24 +70,27 @@ class AgentState:
     base_release: str | None = None  # 기준 PolicyRelease(BE가 알려 줄 때)
     proposal_hash: str | None = None  # patch.diff의 SHA-256(write_proposal이 채운다)
     snapshots: list[dict] = field(default_factory=list)  # 공식 출처 확인에서 비교한 스냅샷
-    validation_runs: list[dict] = field(default_factory=list)  # 검증마다 종류·시각·결과·로그
+    validation_attempts: list[dict] = field(default_factory=list)  # 검증 시도: 종류·시각·결과·로그
     # 승인할 수 있는가: 검증을 통과하고(VALIDATED) 독립 정답 평가가 있으면 그것도 통과했을 때만
     approvable: bool = False
     logs: dict[str, str] = field(default_factory=dict, repr=False)  # 로그 경로 → 내용(파일로만)
+    # 실행 오류의 까닭(샌드박스 없음, 기준 검증 실패). 실행 결과가 아니며 실행 API는 ERROR로 끝낸다
+    run_error: str | None = field(default=None, repr=False)
 
     def as_dict(self) -> dict:
         data = asdict(self)
         data.pop("logs")
+        data.pop("run_error")
         return data
 
-    def add_validation_run(
+    def add_validation_attempt(
         self, kind: str, started_at: str, finished_at: str, ok: bool, payload: dict, **extra
     ) -> None:
         record, path, text = validation_record(
-            len(self.validation_runs) + 1, kind, started_at, finished_at, ok, payload
+            len(self.validation_attempts) + 1, kind, started_at, finished_at, ok, payload
         )
         self.logs[path] = text
-        self.validation_runs.append({**record, **extra})
+        self.validation_attempts.append({**record, **extra})
 
 
 def now_utc() -> str:
@@ -195,6 +198,7 @@ class Harness:
         today: str | None = None,
         cases: list[dict] | None = None,
         log: Callable[[str], None] = print,
+        on_stage: Callable[[str, str], None] | None = None,
     ) -> None:
         self.target = target
         self.runner = runner
@@ -203,6 +207,8 @@ class Harness:
         self.today = today or datetime.now(UTC).strftime("%Y-%m-%d")
         self.cases = cases if cases is not None else json.loads(CASES_FILE.read_text("utf-8"))
         self.log = log
+        # 실행 API의 단계 이벤트(단계 이름, 한국어 메시지)
+        self.on_stage = on_stage or (lambda stage, message: None)
 
     def _policies(self) -> dict[str, dict]:
         folder = self.target.root / DATA_DIR
@@ -218,12 +224,15 @@ class Harness:
         run_id: str | None = None,
         truth: dict | None = None,
         base_release: str | None = None,
+        hypothetical: bool = False,
     ) -> AgentState:
         """수정안을 만들고 검증한다.
 
-        truth가 있으면 검증을 통과한 수정안을 독립 정답으로 한 번 더 검사한다.
+        truth가 있으면 검증을 통과한 수정안을 독립 정답으로 한 번 더 검사한다. hypothetical이면
+        (만든 규칙으로 된 시험 시나리오) 검증을 통과해도 승인할 수 없다.
         """
         started = time.monotonic()
+        self.on_stage("ROUTING", f"변경 {len(deltas)}건의 처리 경로를 정한다")
         conditions = self.target.conditions()
         policies = self._policies()
         routes = route_all(deltas, conditions, policies)
@@ -242,10 +251,11 @@ class Harness:
         try:
             work = self._run(deltas, routes, conditions, policies, state)
             if truth is not None and state.status == "VALIDATED":
+                self.on_stage("EVALUATING", f"독립 정답 {len(truth['cases'])}건으로 평가한다")
                 started_at = now_utc()
                 state.ground_truth = check_truth(self.runner, work, truth)
                 ok = passed(state.ground_truth)
-                state.add_validation_run(
+                state.add_validation_attempt(
                     "GROUND_TRUTH", started_at, now_utc(), ok, state.ground_truth
                 )
                 if not ok:  # 독립 평가에서 틀리면 수정안 전체가 실패다(승인 대기로 보이면 안 된다)
@@ -253,7 +263,11 @@ class Harness:
                     state.notes.append(failure_note(state.ground_truth))
                 self.log(f"독립 정답 검사({truth['source']}): {'통과' if ok else '틀린 판정 있음'}")
         finally:
-            state.approvable = state.status == "VALIDATED"
+            state.approvable = state.status == "VALIDATED" and not hypothetical
+            if hypothetical and state.status == "VALIDATED":
+                state.notes.append(
+                    "만든 규칙(가상)으로 된 시험 시나리오의 수정안이라 승인할 수 없다(시연·평가용)"
+                )
             state.routes = {d.id: routes[d.id].as_dict() for d in deltas}
             state.escalations = [
                 {
@@ -279,29 +293,33 @@ class Harness:
             state.status = "ESCALATED" if has_escalation else "NO_CHANGE"
             return
         problem = self.runner.problem()
-        if problem:
-            state.status = "FAILED"
-            state.notes.append(f"검증할 수 없음: {problem}")
+        if problem:  # 실행 오류: 실행 결과(검증 실패)로 적지 않는다
+            state.run_error = f"검증할 수 없음: {problem}"
+            state.notes.append(state.run_error)
             return
+        self.on_stage("BASELINE", "수정 전 판단 엔진을 샌드박스에서 검증한다")
         base = self.target.snapshot()
         # 대표 입력에 더해, 기준값을 바꾸는 변경마다 옛 값·새 값 사이의 입력으로 판정 변화를 본다
         cases = self.cases + boundary_probes(deltas, routes, policies, self.travel_date())
         started_at = now_utc()
         before, _ = self.runner.validate(base, [], cases)
-        state.add_validation_run(
+        state.add_validation_attempt(
             "BASELINE",
             started_at,
             now_utc(),
             before.ok,
             {**before.as_dict(), "output": before.output},
         )
-        if not before.ok:
-            state.status = "FAILED"
+        if not before.ok:  # 실행 오류: 수정안과 상관없이 대상 엔진이 이미 실패한다
+            state.run_error = "수정 전 판단 엔진의 검증부터 실패했다"
             state.notes.append(f"수정 전 코드의 검증부터 실패했다:\n{before.feedback()}")
             return
         work = dict(base)
         changed: set[str] = set()
         exhausted: list[str] = []  # 코드 수정을 끝까지 시도했지만 검증을 통과하지 못한 변경
+        data_deltas = [d for d in deltas if routes[d.id].kind == "DATA"]
+        if data_deltas:
+            self.on_stage("DATA_PATCH", f"정책 데이터를 고친다({len(data_deltas)}건)")
         for d in deltas:
             if routes[d.id].kind != "DATA":
                 continue
@@ -333,9 +351,10 @@ class Harness:
         if not changed:
             state.status = "FAILED" if exhausted else "ESCALATED"
             return
+        self.on_stage("VALIDATING", "수정안 전체를 샌드박스에서 검증한다")
         started_at = now_utc()
         final, formatted = self.runner.validate(work, sorted(changed), cases)
-        state.add_validation_run(
+        state.add_validation_attempt(
             "SANDBOX", started_at, now_utc(), final.ok, {**final.as_dict(), "output": final.output}
         )
         work.update(formatted)
@@ -362,6 +381,7 @@ class Harness:
             attempt: dict = {"delta": d.id, "attempt": number}
             state.attempts.append(attempt)
             self.log(f"{d.id} 코드 패치 시도 {number}/{self.max_attempts}: 모델에게 묻는 중")
+            self.on_stage("CODE_PATCH", f"{d.id} 정책 코드 수정 시도 {number}/{self.max_attempts}")
             try:
                 answer = ask_for_condition(
                     self.client, self.target, d, conditions, feedback, previous, why
@@ -383,7 +403,8 @@ class Harness:
                 cached=answer.cached,
             )
             if data.get("decision") == "ESCALATE":
-                routes[d.id] = Route("ESCALATE", f"모델이 보류함: {data.get('reason_ko', '')}")
+                reason = data.get("reason_ko", "")
+                routes[d.id] = Route("ESCALATE", f"모델이 사람 확인 필요로 넘김: {reason}")
                 attempt["seconds"] = round(time.monotonic() - started, 1)
                 return False
             errors = check_code(data, conditions)
@@ -399,8 +420,8 @@ class Harness:
             )
             started_at = now_utc()
             result, formatted = self.runner.validate(candidate, sorted(changed | paths), cases)
-            state.add_validation_run(
-                "ATTEMPT",
+            state.add_validation_attempt(
+                "CODE_PATCH",
                 started_at,
                 now_utc(),
                 result.ok,

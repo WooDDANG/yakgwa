@@ -62,11 +62,37 @@ class ValidationResult:
         return "\n".join(lines[:MAX_FEEDBACK_LINES])
 
 
+def kill_containers(prefix: str, docker: str = "docker") -> int:
+    """이름이 prefix로 시작하는 검증 컨테이너를 멈춘다(유지보수 실행이 제한 시간을 넘겼을 때).
+
+    멈춘 컨테이너 수를 돌려준다.
+    """
+    if shutil.which(docker) is None:
+        return 0
+    found = subprocess.run(
+        [docker, "ps", "-q", "--filter", f"name={prefix}"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    ids = found.stdout.split()
+    if ids:
+        subprocess.run([docker, "kill", *ids], capture_output=True, check=False)
+    return len(ids)
+
+
 class DockerRunner:
-    def __init__(self, image: str = IMAGE, timeout: float = 180, docker: str = "docker") -> None:
+    def __init__(
+        self,
+        image: str = IMAGE,
+        timeout: float = 180,
+        docker: str = "docker",
+        name_prefix: str = "yakgwa-runner-",
+    ) -> None:
         self.image = image
         self.timeout = timeout
         self.docker = docker
+        self.name_prefix = name_prefix  # 실행마다 다르게 주면 그 실행의 컨테이너만 멈출 수 있다
         self.runs = 0
 
     def problem(self) -> str | None:
@@ -97,7 +123,7 @@ class DockerRunner:
             harness.mkdir()
             (harness / "impact-cases.json").write_text(json.dumps(cases), encoding="utf-8")
             (harness / "format-files.txt").write_text("\n".join(format_paths), encoding="utf-8")
-            name = f"yakgwa-runner-{uuid.uuid4().hex[:10]}"
+            name = f"{self.name_prefix}{uuid.uuid4().hex[:10]}"
             command = self._command(name, f"{work}:{WORKDIR}:rw")
             try:
                 done = subprocess.run(
@@ -135,7 +161,7 @@ class DockerRunner:
             (work / ".harness" / "impact-cases.json").write_text(
                 json.dumps(cases), encoding="utf-8"
             )
-            name = f"yakgwa-runner-eval-{uuid.uuid4().hex[:10]}"
+            name = f"{self.name_prefix}eval-{uuid.uuid4().hex[:10]}"
             command = self._command(
                 name, f"{work}:{WORKDIR}:ro", entrypoint="node", args=[f"{SCRIPTS}/impact.mjs"]
             )

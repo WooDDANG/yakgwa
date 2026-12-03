@@ -1,4 +1,4 @@
-"""점검기 보고서나 시나리오 파일을 구조화된 변경(RegulationDelta)으로 바꾼다.
+"""점검 결과나 시나리오 파일을 구조화된 변경(RegulationDelta)으로 바꾼다.
 
 팀 AI 계획서 6.3절의 중간 표현이다. 원문 차이에서 바로 패치를 만들지 않고, 대상 성분·조건·값·
 시행일·원문 인용을 담은 변경을 먼저 만든 뒤 데이터 패치나 코드 패치로 넘긴다.
@@ -69,8 +69,11 @@ def _checks_ok(entry: dict) -> bool:
     return all((entry.get("checks") or {}).values())
 
 
-def deltas_from_report(report: dict) -> list[Delta]:
-    """점검기 보고서의 changes·needs_review·source_alerts·llm_dismissed를 변경 목록으로."""
+def deltas_from_check_result(report: dict) -> list[Delta]:
+    """점검 결과(변경 점검기 출력)를 변경 목록으로.
+
+    changes·needs_review·source_alerts·llm_dismissed를 읽는다.
+    """
     countries = {source.id: source.country for source in load_sources()}
     deltas: list[Delta] = []
 
@@ -201,10 +204,10 @@ def deltas_from_list(items: list[dict], origin: str) -> list[Delta]:
 
 
 def load_deltas(path: Path) -> tuple[dict, list[Delta]]:
-    """점검기 보고서(JSON)나 시나리오 파일({"deltas": [...]})을 읽는다. (설명, 변경 목록)"""
+    """점검 결과(JSON)나 시나리오 파일({"deltas": [...]})을 읽는다. (설명, 변경 목록)"""
     data = json.loads(path.read_text(encoding="utf-8"))
     if "deltas" in data:
         meta = {key: value for key, value in data.items() if key != "deltas"}
         return meta, deltas_from_list(data["deltas"], data.get("id", path.stem))
-    meta = {"id": path.stem, "title": f"점검기 보고서 {data.get('report_id', path.name)}"}
-    return meta, deltas_from_report(data)
+    meta = {"id": path.stem, "title": f"점검 결과 {data.get('report_id', path.name)}"}
+    return meta, deltas_from_check_result(data)

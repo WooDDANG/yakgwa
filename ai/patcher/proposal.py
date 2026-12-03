@@ -3,11 +3,11 @@
 - proposal.json: 실행 상태 전체(변경, 경로, 모델 시도, 검증, 판정 변화, 비용). 형식은 저장소
   루트 contracts/change-proposal.schema.json이 정한다.
 - patch.diff: 바꾼 파일의 차이(그 SHA-256이 proposal_hash), files/: 바꾼 파일의 새 내용
-- logs/: 검증 기록(validation_runs)마다의 결과 파일
+- logs/: 검증 시도(validation_attempts)마다의 결과 파일
 - report.md: 사람이 읽는 요약
 
 하네스는 수정안을 내는 데까지만 한다. 대상 파일을 쓰거나 커밋하지 않는다. 승인·반려와 반영은
-#8의 BE와 별도 반영 작업이 맡는다(#14).
+#8의 BE와 별도 반영 작업이 맡는다(ADR-0005).
 """
 
 from __future__ import annotations
@@ -24,10 +24,10 @@ from patcher.truth import check_truth, passed
 
 REPORTS = AI.parent / "reports" / "patches"
 STATUS_KO = {
-    "VALIDATED": "검증 통과(승인 대기)",
-    "NO_CHANGE": "바꿀 것 없음",
-    "ESCALATED": "사람 확인 필요(자동 수정 없음)",
-    "FAILED": "실패",
+    "VALIDATED": "검증 통과",
+    "NO_CHANGE": "변경 없음",
+    "ESCALATED": "사람 확인 필요",
+    "FAILED": "검증 실패",
 }
 
 
@@ -181,24 +181,25 @@ def render_report(state: AgentState, patch: str) -> str:
                 lines.append(f"| {row['label_ko']} | {row['expect']} | {row['got']} | {mark} |")
         if not passed(truth):
             lines += ["", "**틀린 판정이 있어 이 수정안은 승인할 수 없다.**"]
-    if state.validation_runs:
+    if state.validation_attempts:
         lines += [
             "",
-            "## 검증 기록",
+            "## 검증 시도",
             "",
             "| 종류 | 결과 | 시작 | 끝 | 로그 |",
             "| :-- | :-- | :-- | :-- | :-- |",
         ]
-        for run in state.validation_runs:
+        for attempt in state.validation_attempts:
             lines.append(
-                f"| {run['kind']} | {'통과' if run['ok'] else '실패'} | {run['started_at']} "
-                f"| {run['finished_at']} | `{run['log_path']}` |"
+                f"| {attempt['kind']} | {'통과' if attempt['ok'] else '실패'} "
+                f"| {attempt['started_at']} "
+                f"| {attempt['finished_at']} | `{attempt['log_path']}` |"
             )
     risks = [f"{rid}: {r['risk']}" for rid, r in state.routes.items() if r.get("risk")]
     if risks or state.escalations or state.notes:
         lines += ["", "## 사람이 볼 것", ""]
         lines += [f"- {risk}" for risk in risks]
-        lines += [f"- {e['delta']} 보류: {e['reason']}" for e in state.escalations]
+        lines += [f"- {e['delta']} 사람 확인 필요: {e['reason']}" for e in state.escalations]
         lines += [f"- {note}" for note in state.notes]
     lines += [
         "",
@@ -234,13 +235,13 @@ def check_proposal(folder: Path, target: Target, truth: dict, runner: DockerRunn
     started_at = now_utc()
     result = check_truth(runner, files, truth)
     proposal["ground_truth"] = result
-    runs = proposal.setdefault("validation_runs", [])
+    attempts = proposal.setdefault("validation_attempts", [])
     record, path, text = validation_record(
-        len(runs) + 1, "GROUND_TRUTH", started_at, now_utc(), passed(result), result
+        len(attempts) + 1, "GROUND_TRUTH", started_at, now_utc(), passed(result), result
     )
     (folder / path).parent.mkdir(parents=True, exist_ok=True)
     (folder / path).write_text(text, encoding="utf-8")
-    runs.append(record)
+    attempts.append(record)
     (folder / "proposal.json").write_text(
         json.dumps(proposal, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
     )

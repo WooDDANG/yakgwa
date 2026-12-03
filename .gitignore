@@ -38,7 +38,8 @@ npm-debug.log*
 pnpm-debug.log*
 
 # AI 하네스가 실행마다 만드는 것: 공식 출처 스냅샷·LLM 응답 캐시·하루 요청 수(컴퓨터마다 다르다),
-# 변경 점검 보고서와 수정안(보관은 BE가 맡는다, #8)
+# 점검 결과, 수정안, 유지보수 실행 기록(보관은 BE가 맡는다, #8)
 data/snapshots/
 reports/changes/
 reports/patches/
+reports/runs/

@@ -11,7 +11,7 @@ import pytest
 from checker.llm import LlmAnswer, LlmUsage
 from patcher.checks import check_code
 from patcher.data_patch import apply_data
-from patcher.delta import Delta, deltas_from_list, deltas_from_report, load_deltas
+from patcher.delta import Delta, deltas_from_check_result, deltas_from_list, load_deltas
 from patcher.evaluate import judge, summarize
 from patcher.harness import Harness
 from patcher.proposal import check_proposal, write_proposal
@@ -217,7 +217,7 @@ def test_report_entries_become_deltas_and_risky_ones_go_to_people(target):
         ],
         "llm_dismissed": [{"source_id": "ncd-application-en", "llm": {"quote": "q"}}],
     }
-    deltas = deltas_from_report(report)
+    deltas = deltas_from_check_result(report)
     assert [d.op for d in deltas] == ["REMOVE", "UPDATE", "ADD", "UNCLASSIFIED", "NONE"]
     assert deltas[1].new == 600 and deltas[2].value == 3 and deltas[2].country == "JP"
     routes = route_all(deltas, target.conditions(), policies_of(target))
@@ -340,11 +340,12 @@ def test_without_a_model_new_conditions_go_to_people(target):
     assert state.status == "ESCALATED" and "LLM 없이" in state.escalations[0]["reason"]
 
 
-def test_broken_base_code_stops_before_any_patch(target):
+def test_broken_base_code_is_a_run_error_not_a_failed_check(target):
     state = Harness(target, FakeRunner(base_ok=False), None, log=lambda _: None).propose(
         scenario("S1"), "S1"
     )
-    assert state.status == "FAILED" and state.files == {}
+    assert state.run_error == "수정 전 판단 엔진의 검증부터 실패했다"
+    assert state.status != "FAILED" and not state.approvable and state.files == {}
 
 
 def test_proposals_never_touch_the_target(target, tmp_path):
@@ -448,8 +449,8 @@ def test_reviewer_can_check_a_saved_proposal_with_their_own_expectations(target,
     saved = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
     assert saved["ground_truth"]["failed"] == 0
     assert "독립 정답 검사" in (folder / "report.md").read_text(encoding="utf-8")
-    run = saved["validation_runs"][-1]
-    assert run["kind"] == "GROUND_TRUTH" and (folder / run["log_path"]).is_file()
+    attempt = saved["validation_attempts"][-1]
+    assert attempt["kind"] == "GROUND_TRUTH" and (folder / attempt["log_path"]).is_file()
 
 
 def test_evaluation_scores_follow_the_plan_metrics(target):
@@ -515,14 +516,14 @@ def test_every_validation_is_recorded(target):
     state = Harness(target, FakeRunner(verdicts=S3_RIGHT), client, log=lambda _: None).propose(
         scenario("S3"), "S3", truth=truth_for("S3")
     )
-    kinds = [run["kind"] for run in state.validation_runs]
-    assert kinds == ["BASELINE", "ATTEMPT", "ATTEMPT", "SANDBOX", "GROUND_TRUTH"]
-    attempts = [run for run in state.validation_runs if run["kind"] == "ATTEMPT"]
+    kinds = [a["kind"] for a in state.validation_attempts]
+    assert kinds == ["BASELINE", "CODE_PATCH", "CODE_PATCH", "SANDBOX", "GROUND_TRUTH"]
+    attempts = [a for a in state.validation_attempts if a["kind"] == "CODE_PATCH"]
     assert [(r["delta"], r["attempt"], r["ok"]) for r in attempts] == [
         ("D1", 1, False),
         ("D1", 2, True),
     ]
-    assert set(state.logs) == {run["log_path"] for run in state.validation_runs}
+    assert set(state.logs) == {a["log_path"] for a in state.validation_attempts}
 
 
 def test_loosening_is_found_from_values_not_from_the_optional_effect(target):
@@ -551,7 +552,7 @@ def test_a_report_whose_sources_failed_is_held_not_no_change(target):
         "llm_dismissed": [],
         "source_alerts": [alert],
     }
-    deltas = deltas_from_report(report)
+    deltas = deltas_from_check_result(report)
     assert [d.op for d in deltas] == ["SOURCE_ERROR"]
     state = Harness(target, FakeRunner(), None, log=lambda _: None).propose(deltas, "report")
     assert state.status == "ESCALATED"
