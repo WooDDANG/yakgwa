@@ -13,6 +13,7 @@
   - [0003 — 격리 평가 경계](./adr/0003-isolated-evaluation-boundary.md)
   - [0004 — 백엔드 레이어 아키텍처](./adr/0004-layered-backend-architecture.md)
   - [0005 — 관리자 웹 기반 정책 배포 및 자동 복구](./adr/0005-web-policy-release-and-recovery.md)
+  - [0006 — Git 정책 원본과 PolicyRelease 적재](./adr/0006-git-policy-source-and-release-loading.md)
 - **아키텍처 다이어그램 (`assets/`)**
   - [약과 서버 아키텍처 (PNG)](./assets/약과%20서버%20아키텍처.png)
   - [AWS EC2 배포 아키텍처 16x9 (PNG)](<./assets/카드1%20약과%20-%20AWS%20EC2%20배포%20아키텍처%20(16x9).png>)
