@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:contract:check-result",
+  "title": "CheckResult",
+  "description": "점검 결과. 변경 점검기(ai/checker)가 공식 출처의 원문 스냅샷을 비교해 만든 규정 변경 목록으로, 유지보수 실행의 입력(PatchRequest의 check_result)이 된다. 하네스가 읽는 필드의 모양을 정하고, 점검기가 더 적는 필드(table_changes, hunks 등)는 그대로 받는다.",
+  "type": "object",
+  "required": [
+    "report_id",
+    "checked_at",
+    "sources_checked",
+    "summary",
+    "changes",
+    "needs_review",
+    "llm_dismissed",
+    "source_alerts"
+  ],
+  "properties": {
+    "report_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "checked_at": {
+      "type": "string"
+    },
+    "base_release": {
+      "type": ["string", "null"]
+    },
+    "sources_checked": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "확인한 공식 출처 수. 하나도 확인하지 않은 점검 결과는 받지 않는다"
+    },
+    "summary": {
+      "type": "object"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Change"
+      },
+      "description": "규칙 데이터에 바로 적용할 추가·수정·삭제(값까지 정해진 것)"
+    },
+    "needs_review": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ReviewItem"
+      },
+      "description": "사람이 판단할 것. 모델이 분류한 바뀐 구간과 분류하지 못한 구간"
+    },
+    "llm_dismissed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DismissedItem"
+      },
+      "description": "모델이 문구만 바뀜·규칙 아님으로 분류하고 코드 검사를 통과한 구간"
+    },
+    "source_alerts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SourceAlert"
+      },
+      "description": "받지 못했거나 모양이 바뀌어 확인하지 못한 공식 출처"
+    }
+  },
+  "$defs": {
+    "Text": {
+      "type": ["string", "null"]
+    },
+    "Value": {
+      "type": ["string", "number", "null"]
+    },
+    "Checks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "description": "코드 검사 이름 → 통과 여부(인용 확인, 숫자 확인 등)"
+    },
+    "Change": {
+      "type": "object",
+      "required": ["op"],
+      "properties": {
+        "op": {
+          "enum": ["ADD", "UPDATE", "REMOVE"]
+        },
+        "source_id": {
+          "$ref": "#/$defs/Text"
+        },
+        "source_url": {
+          "$ref": "#/$defs/Text"
+        },
+        "source_quote": {
+          "$ref": "#/$defs/Text"
+        },
+        "effective_from": {
+          "$ref": "#/$defs/Text"
+        },
+        "checks": {
+          "$ref": "#/$defs/Checks"
+        },
+        "llm_summary_ko": {
+          "$ref": "#/$defs/Text"
+        },
+        "note": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "const": "ADD"
+              }
+            }
+          },
+          "then": {
+            "required": ["rule"],
+            "properties": {
+              "rule": {
+                "$ref": "#/$defs/NewRule"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "const": "UPDATE"
+              }
+            }
+          },
+          "then": {
+            "required": ["rule_id", "field", "new"],
+            "properties": {
+              "rule_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "field": {
+                "enum": ["value", "unit", "verdict_if_triggered"]
+              },
+              "new": {
+                "$ref": "#/$defs/Value"
+              },
+              "effect": {
+                "enum": ["stricter", "looser", null]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "const": "REMOVE"
+              }
+            }
+          },
+          "then": {
+            "required": ["rule_id"],
+            "properties": {
+              "rule_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "$ref": "#/$defs/Text"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "NewRule": {
+      "type": "object",
+      "description": "ADD가 제안하는 새 규칙(정책 데이터의 규칙 행)",
+      "required": [
+        "rule_id",
+        "country",
+        "direction",
+        "ingredient_inn",
+        "condition_type"
+      ],
+      "properties": {
+        "rule_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "country": {
+          "type": "string",
+          "minLength": 1
+        },
+        "direction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ingredient_inn": {
+          "type": "string"
+        },
+        "condition_type": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/Value"
+        },
+        "unit": {
+          "$ref": "#/$defs/Text"
+        },
+        "product_form": {
+          "$ref": "#/$defs/Text"
+        },
+        "verdict_if_triggered": {
+          "$ref": "#/$defs/Text"
+        },
+        "effective_from": {
+          "$ref": "#/$defs/Text"
+        },
+        "source_id": {
+          "$ref": "#/$defs/Text"
+        },
+        "source_url": {
+          "$ref": "#/$defs/Text"
+        },
+        "source_quote": {
+          "$ref": "#/$defs/Text"
+        }
+      }
+    },
+    "ReviewItem": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/$defs/Text"
+        },
+        "note": {
+          "$ref": "#/$defs/Text"
+        },
+        "rule_id": {
+          "$ref": "#/$defs/Text"
+        },
+        "source_id": {
+          "$ref": "#/$defs/Text"
+        },
+        "source_url": {
+          "$ref": "#/$defs/Text"
+        },
+        "checks": {
+          "$ref": "#/$defs/Checks"
+        },
+        "change": {
+          "type": "object",
+          "description": "바뀐 구간(모델이 분류하지 못했을 때 더한 줄을 근거로 쓴다)",
+          "properties": {
+            "added": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "llm": {
+          "type": ["object", "null"],
+          "description": "모델의 분류. 모델이 보지 않았거나 분류하지 못한 구간은 없거나 null",
+          "required": ["kind", "condition_type"],
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "condition_type": {
+              "type": "string"
+            },
+            "ingredient": {
+              "$ref": "#/$defs/Text"
+            },
+            "new_value": {
+              "$ref": "#/$defs/Value"
+            },
+            "unit": {
+              "$ref": "#/$defs/Text"
+            },
+            "effective_from": {
+              "$ref": "#/$defs/Text"
+            },
+            "applies_to": {
+              "$ref": "#/$defs/Text"
+            },
+            "quote": {
+              "$ref": "#/$defs/Text"
+            },
+            "summary_ko": {
+              "$ref": "#/$defs/Text"
+            }
+          }
+        }
+      }
+    },
+    "DismissedItem": {
+      "type": "object",
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/Text"
+        },
+        "source_url": {
+          "$ref": "#/$defs/Text"
+        },
+        "checks": {
+          "$ref": "#/$defs/Checks"
+        },
+        "llm": {
+          "type": ["object", "null"],
+          "properties": {
+            "quote": {
+              "$ref": "#/$defs/Text"
+            },
+            "summary_ko": {
+              "$ref": "#/$defs/Text"
+            }
+          }
+        }
+      }
+    },
+    "SourceAlert": {
+      "type": "object",
+      "required": ["type", "source_id"],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "source_url": {
+          "$ref": "#/$defs/Text"
+        },
+        "detail": {
+          "$ref": "#/$defs/Text"
+        }
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@
 import json
 
 import httpx
+from test_contracts import errors
 
 from checker.config import Source
 from checker.pipeline import check_source
@@ -82,5 +83,6 @@ def test_report_shape(tmp_path):
         outcome = check_source(SRC, client, SnapshotStore(tmp_path), "2026-12-01T00:00:00Z")
     report = build_report("2026-12-01T00:00:00Z", [outcome])
     json.dumps(report)  # JSON으로 직렬화할 수 있어야 한다
+    assert errors("check-result", report) == []  # 유지보수 실행의 입력 계약에 맞는다
     assert report["summary"]["baseline"] == 1
     assert set(report) >= {"changes", "needs_review", "source_alerts", "noise_ignored", "llm_calls"}

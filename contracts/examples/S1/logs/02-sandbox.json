@@ -126,10 +126,10 @@
    ]
   }
  ],
- "seconds": 5.0,
+ "seconds": 5.8,
  "error": null,
  "output": {
-  "prettier.txt": "data/policies/jp.json 109ms\n",
+  "prettier.txt": "data/policies/jp.json 172ms\n",
   "tsc.txt": "",
   "vitest.log": "JSON report written to /opt/runner/work/.results/vitest.json\n",
   "impact.err": ""

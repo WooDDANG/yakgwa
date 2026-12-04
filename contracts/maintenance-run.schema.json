@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:contract:maintenance-run",
+  "title": "MaintenanceRun",
+  "description": "유지보수 실행 하나의 상태. 실행 시작(POST /runs)과 상태 조회(GET /runs/{run_id})가 돌려준다. 끝난 실행의 변경 보고서는 GET /runs/{run_id}/report로, 수정안이 있으면 GET /runs/{run_id}/proposal과 /diff로 받는다(#26).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "status",
+    "stage",
+    "events",
+    "input_kind",
+    "created_at",
+    "started_at",
+    "finished_at",
+    "result",
+    "approvable",
+    "error"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
+    },
+    "status": {
+      "enum": ["QUEUED", "RUNNING", "DONE", "ERROR"],
+      "description": "실행 상태. QUEUED 대기, RUNNING 실행 중, DONE 끝남(실행 결과가 있다), ERROR 실행 오류(샌드박스 없음, 기준 검증 실패, 제한 시간 초과, 예기치 않은 오류)"
+    },
+    "stage": {
+      "description": "진행 중인 단계(RUNNING일 때만, 아니면 null)",
+      "oneOf": [{ "$ref": "#/$defs/Stage" }, { "type": "null" }]
+    },
+    "events": {
+      "type": "array",
+      "description": "단계가 바뀔 때마다 남긴 이벤트(오래된 것부터)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at", "stage", "message_ko"],
+        "properties": {
+          "at": {
+            "$ref": "urn:yakgwa:contract:change-proposal#/$defs/Timestamp"
+          },
+          "stage": { "$ref": "#/$defs/Stage" },
+          "message_ko": { "type": "string" }
+        }
+      }
+    },
+    "input_kind": {
+      "enum": ["scenario", "official_sources", "check_result", "deltas"],
+      "description": "scenario면 시험 시나리오로 시작한 실행이다"
+    },
+    "created_at": {
+      "$ref": "urn:yakgwa:contract:change-proposal#/$defs/Timestamp"
+    },
+    "started_at": {
+      "oneOf": [
+        { "$ref": "urn:yakgwa:contract:change-proposal#/$defs/Timestamp" },
+        { "type": "null" }
+      ]
+    },
+    "finished_at": {
+      "oneOf": [
+        { "$ref": "urn:yakgwa:contract:change-proposal#/$defs/Timestamp" },
+        { "type": "null" }
+      ]
+    },
+    "result": {
+      "enum": ["VALIDATED", "NO_CHANGE", "ESCALATED", "FAILED", null],
+      "description": "DONE인 실행의 실행 결과: 검증 통과, 변경 없음, 사람 확인 필요, 검증 실패. 수정안(ChangeProposal)은 검증 통과와 검증 실패에만 있다. 아니면 null"
+    },
+    "approvable": {
+      "type": ["boolean", "null"],
+      "description": "DONE인 실행의 수정안을 승인할 수 있는가(ChangeProposal.approvable). 수정안이 없는 실행 결과는 false다. BE는 이 값으로만 승인 버튼을 연다. 아니면 null"
+    },
+    "error": {
+      "type": ["string", "null"],
+      "description": "실행 오류(ERROR)의 까닭(한국어)"
+    }
+  },
+  "$defs": {
+    "Stage": {
+      "enum": [
+        "CHECKING_SOURCES",
+        "ROUTING",
+        "BASELINE",
+        "DATA_PATCH",
+        "CODE_PATCH",
+        "VALIDATING",
+        "EVALUATING"
+      ],
+      "description": "CHECKING_SOURCES 공식 출처 점검(3단계), ROUTING 처리 경로 정하기, BASELINE 기준 검증, DATA_PATCH 정책 데이터 수정, CODE_PATCH 정책 코드 수정 시도, VALIDATING 전체 검증, EVALUATING 독립 정답 평가"
+    }
+  }
+}

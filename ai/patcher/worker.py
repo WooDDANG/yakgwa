@@ -1,0 +1,128 @@
+"""유지보수 실행 하나를 맡는 프로세스(실행 API가 띄운다).
+
+    python -m patcher.worker <실행 폴더>
+
+요청(request.json)을 읽어 하네스를 실행하고 단계 이벤트(events.jsonl), 결과 파일(변경 보고서와,
+있으면 수정안), 결과(result.json)를 남긴다. 실행 오류와 예기치 않은 오류는 결과를 ERROR로 남긴다.
+"""
+
+from __future__ import annotations
+
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import NamedTuple
+
+import httpx
+
+from checker.fetch import USER_AGENT
+from patcher.delta import deltas_from_check_result, deltas_from_list, load_deltas
+from patcher.harness import MAX_ATTEMPTS, Harness
+from patcher.llm_setup import llm_client, llm_options
+from patcher.proposal import write_outputs
+from patcher.runner import DockerRunner
+from patcher.runs import EventLog, container_prefix, read_json, write_result
+from patcher.target import DEMO_TARGET, REPO, Target
+from patcher.truth import truth_for
+
+SCENARIOS = Path(__file__).with_name("scenarios")
+UNSUPPORTED = {"official_sources": "공식 출처 점검 입력은 3단계에서 지원한다"}
+
+HarnessFactory = Callable[[str, dict, Callable[[str, str], None]], Harness]
+
+
+class InputError(ValueError):
+    """요청의 입력을 실행할 수 없다(없는 시나리오, 형식이 틀린 변경 목록)."""
+
+
+class RunInput(NamedTuple):
+    goal: str
+    deltas: list
+    truth: dict | None  # 독립 정답(있는 시험 시나리오만)
+    hypothetical: bool  # 만든 규칙(가상)으로 된 시험 시나리오: 수정안을 승인할 수 없다
+
+
+def resolve_input(spec: dict) -> RunInput:
+    """요청의 input → 실행할 목표, 변경 목록, 독립 정답, 가상 여부."""
+    kind = spec["kind"]
+    if kind in UNSUPPORTED:
+        raise InputError(UNSUPPORTED[kind])
+    if kind == "scenario":
+        path = SCENARIOS / f"{spec['scenario_id']}.json"
+        if not path.exists():
+            raise InputError(f"시험 시나리오가 없다: {spec['scenario_id']}")
+        meta, deltas = load_deltas(path)
+        goal = f"{meta['id']}: {meta['title']}"
+        return RunInput(goal, deltas, truth_for(meta["id"]), bool(meta.get("hypothetical")))
+    if kind == "deltas":
+        deltas = deltas_from_list(spec["deltas"], "request")
+        return RunInput(f"변경 목록({len(deltas)}건)", deltas, None, False)
+    if kind == "check_result":
+        result = spec["check_result"]
+        goal = f"점검 결과 {result.get('report_id', '')}".strip()
+        try:
+            deltas = deltas_from_check_result(result)
+        except (KeyError, TypeError, AttributeError) as exc:  # 계약(check-result) 검사가 놓친 모양
+            raise InputError(f"점검 결과의 형식이 틀렸다({type(exc).__name__}: {exc})") from exc
+        return RunInput(goal, deltas, None, False)
+    raise InputError(f"모르는 입력: {kind}")
+
+
+def default_harness(run_id: str, options: dict, on_stage: Callable[[str, str], None]) -> Harness:
+    http = httpx.Client(headers={"User-Agent": USER_AGENT})  # 실행 프로세스가 끝나면 닫힌다
+    client, why = llm_client(llm_options(options.get("use_llm", True)), http)
+    if client is None:
+        print(f"LLM 없음: {why}. 정책 코드가 필요한 변경은 사람 확인 필요로 넘긴다", flush=True)
+    runner = DockerRunner(name_prefix=container_prefix(run_id))
+    max_attempts = options.get("max_attempts", MAX_ATTEMPTS)
+    return Harness(
+        Target(DEMO_TARGET), runner, client, max_attempts=max_attempts, on_stage=on_stage
+    )
+
+
+def clean(text: str) -> str:
+    """오류 메시지에서 로컬 절대 경로(사용자 이름이 들어 있다)를 지운다."""
+    return text.replace(str(REPO), "<저장소>").replace(str(Path.home()), "~")
+
+
+def finish(folder: Path, status: str, **fields) -> None:
+    """결과를 쓴다. 실행 API가 이미 닫은 실행(제한 시간, 재시작)이면 그 결과를 덮어쓰지 않는다."""
+    if not (folder / "result.json").exists():
+        write_result(folder, status, **fields)
+
+
+def run(folder: Path, make_harness: HarnessFactory = default_harness) -> None:
+    run_id = folder.name
+    request = read_json(folder / "request.json")
+    events = EventLog(folder / "events.jsonl")
+    try:
+        spec = resolve_input(request["input"])
+        harness = make_harness(run_id, request.get("options") or {}, events.emit)
+        state = harness.propose(
+            spec.deltas,
+            spec.goal,
+            run_id=run_id,
+            truth=spec.truth,
+            base_release=request.get("base_release"),
+            hypothetical=spec.hypothetical,
+        )
+        if state.run_error:
+            finish(folder, "ERROR", error=clean(state.run_error))
+            return
+        write_outputs(state, harness.target, folder)
+        finish(folder, "DONE", result=state.status, approvable=state.approvable)
+    except Exception as exc:  # noqa: BLE001 - 실행은 어떤 오류든 ERROR로 끝낸다
+        finish(folder, "ERROR", error=clean(f"예기치 않은 오류({type(exc).__name__}): {exc}"))
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 1:
+        print("사용법: python -m patcher.worker <실행 폴더>", file=sys.stderr)
+        return 2
+    run(Path(args[0]))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

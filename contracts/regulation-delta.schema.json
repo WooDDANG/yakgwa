@@ -10,7 +10,7 @@
     "id": {
       "type": "string",
       "minLength": 1,
-      "description": "작업 안에서의 변경 ID(예: D1)"
+      "description": "유지보수 실행 안에서의 변경 ID(예: D1)"
     },
     "op": {
       "enum": [

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:yakgwa:contract:change-proposal",
   "title": "ChangeProposal",
-  "description": "하네스 작업 하나의 결과(수정안). 승인·반려와 반영은 BE가 맡는다(#8). 바뀐 파일의 diff와 변경 보고서는 따로 받는다.",
+  "description": "유지보수 실행 하나의 수정안. 실행 결과가 검증 통과나 검증 실패일 때만 있다(용어집). 승인·반려와 반영은 BE가 맡는다(#8). 바뀐 파일의 diff와 변경 보고서는 따로 받는다.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -29,14 +29,14 @@
     "base_release",
     "proposal_hash",
     "snapshots",
-    "validation_runs",
+    "validation_attempts",
     "approvable"
   ],
   "properties": {
     "run_id": {
       "type": "string",
       "minLength": 1,
-      "description": "작업 ID"
+      "description": "실행 ID"
     },
     "goal": {
       "type": "string"
@@ -67,8 +67,8 @@
       }
     },
     "status": {
-      "enum": ["VALIDATED", "NO_CHANGE", "ESCALATED", "FAILED"],
-      "description": "VALIDATED 검증과 독립 정답 평가(있을 때)를 모두 통과해 승인 대기, NO_CHANGE 의미 있는 변경 없음, ESCALATED 보류(사람 판단 필요), FAILED 검증 실패·독립 정답 평가 실패·코드 수정 재시도 소진"
+      "enum": ["VALIDATED", "FAILED"],
+      "description": "수정안이 있는 실행 결과. VALIDATED 검증 통과(검증과, 있으면 독립 정답 평가까지 통과), FAILED 검증 실패(전체 검증·독립 정답 평가 실패, 코드 수정 시도 소진). 변경 없음(NO_CHANGE)과 사람 확인 필요(ESCALATED)로 끝난 실행에는 수정안이 없고 변경 보고서만 있다. 실행 오류는 실행 결과가 아니다(MaintenanceRun.status ERROR)"
     },
     "actions": {
       "type": "array",
@@ -178,16 +178,16 @@
         "$ref": "#/$defs/Snapshot"
       }
     },
-    "validation_runs": {
+    "validation_attempts": {
       "type": "array",
-      "description": "검증 기록(PR #13의 ValidationAttempt): 수정 전 검증, 코드 수정 시도마다의 검증, 수정안 전체 검증, 독립 정답 평가. 로그 파일은 수정안 폴더 기준 경로",
+      "description": "검증 시도(ERD의 ValidationAttempt): 기준 검증, 코드 수정 시도마다의 검증, 수정안 전체 검증, 독립 정답 평가. 로그 파일은 수정안 폴더 기준 경로",
       "items": {
-        "$ref": "#/$defs/ValidationRun"
+        "$ref": "#/$defs/ValidationAttempt"
       }
     },
     "approvable": {
       "type": "boolean",
-      "description": "승인할 수 있는가. status가 VALIDATED일 때만 true다. 화면은 이 값으로 승인 버튼을 연다"
+      "description": "승인할 수 있는가. status가 VALIDATED이고 만든 규칙(가상)으로 된 시험 시나리오가 아닐 때만 true다. BE와 화면은 이 값으로만 승인 버튼을 연다"
     }
   },
   "$defs": {
@@ -217,7 +217,7 @@
       "properties": {
         "kind": {
           "enum": ["DATA", "CODE", "ESCALATE", "NONE"],
-          "description": "DATA 정책 데이터 수정, CODE 새 판단 조건(정책 코드 수정), ESCALATE 보류, NONE 변경 없음"
+          "description": "DATA 정책 데이터 수정, CODE 새 판단 조건(정책 코드 수정), ESCALATE 사람 확인 필요, NONE 변경 없음"
         },
         "reason": {
           "type": "string"
@@ -231,7 +231,7 @@
         },
         "retryable": {
           "const": true,
-          "description": "다시 실행하면 풀릴 수 있는 보류(LLM 호출 실패 등). 아니면 이 필드가 없다"
+          "description": "다시 실행하면 풀릴 수 있는 사람 확인 필요(LLM 호출 실패 등). 아니면 이 필드가 없다"
         }
       }
     },
@@ -522,7 +522,7 @@
         }
       }
     },
-    "ValidationRun": {
+    "ValidationAttempt": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -535,8 +535,8 @@
       ],
       "properties": {
         "kind": {
-          "enum": ["BASELINE", "ATTEMPT", "SANDBOX", "GROUND_TRUTH"],
-          "description": "BASELINE 수정 전 엔진 검증, ATTEMPT 정책 코드 수정 시도의 검증, SANDBOX 수정안 전체 검증, GROUND_TRUTH 독립 정답 평가(시험 파일 없이 읽기 전용으로 따로 실행)"
+          "enum": ["BASELINE", "CODE_PATCH", "SANDBOX", "GROUND_TRUTH"],
+          "description": "BASELINE 기준 검증(수정 전 엔진), CODE_PATCH 정책 코드 수정 시도의 검증, SANDBOX 수정안 전체 검증, GROUND_TRUTH 독립 정답 평가(시험 파일 없이 읽기 전용으로 따로 실행)"
         },
         "started_at": {
           "$ref": "#/$defs/Timestamp"
@@ -549,19 +549,19 @@
         },
         "log_path": {
           "type": "string",
-          "pattern": "^logs/[0-9]{2}-(baseline|attempt|sandbox|ground_truth)\\.json$"
+          "pattern": "^logs/[0-9]{2}-(baseline|code_patch|sandbox|ground_truth)\\.json$"
         },
         "log_sha256": {
           "$ref": "#/$defs/Sha256"
         },
         "delta": {
           "type": "string",
-          "description": "ATTEMPT일 때 어느 변경의 시도인가"
+          "description": "CODE_PATCH일 때 어느 변경의 시도인가"
         },
         "attempt": {
           "type": "integer",
           "minimum": 1,
-          "description": "ATTEMPT일 때 몇 번째 시도인가"
+          "description": "CODE_PATCH일 때 몇 번째 시도인가"
         }
       }
     }

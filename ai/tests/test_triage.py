@@ -10,6 +10,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from test_contracts import errors
 
 from checker import triage as triage_module
 from checker.compare import compare
@@ -186,6 +187,7 @@ def test_2024_update_is_sorted_into_rules_and_noise(tmp_path, sources, page):
     }
     assert result.usage["requests"] == 2
     assert result.usage["requests_left_today"] == {"openrouter": 8}
+    assert errors("check-result", build_report(NOW, [outcome], llm=result)) == []
 
 
 def test_recorded_answer_of_the_real_model(sources, page):
@@ -340,6 +342,7 @@ def test_value_change_and_new_ingredient_become_changes(tmp_path, sources):
     assert add["op"] == "ADD" and add["rule"]["rule_id"] == "JP-IMPORT-tapentadol-permit"
     assert add["rule"]["verdict_if_triggered"] == "APPROVAL_REQUIRED"
     assert result.needs_review == []
+    assert errors("check-result", build_report(NOW, [outcome], llm=result)) == []
 
 
 def test_table_notes_are_sent_with_their_rules(tmp_path, sources, edition, sample_rules):
@@ -367,6 +370,7 @@ def test_table_notes_are_sent_with_their_rules(tmp_path, sources, edition, sampl
     assert [e["type"] for e in result.needs_review] == ["NEW_CONDITION_TYPE"]
     assert len(result.dismissed) == 4  # 10%·1% 숫자는 그대로인 문구 수정
     report = build_report(NOW, [outcome], comparison, sample_rules.release, result)
+    assert errors("check-result", report) == []  # 유지보수 실행의 입력 계약에 맞는다
     assert [e["reason"] for e in report["needs_review"]].count("NOTE_CHANGED") == 0
     assert report["llm_calls"] == 1 and len(report["llm_dismissed"]) == 4
 
@@ -377,6 +381,7 @@ def test_without_key_the_text_changes_stay_for_people(sources, page):
     report = build_report(NOW, [outcome], llm=result)
     (text,) = report["needs_review"]
     assert text["type"] == "TEXT_CHANGED" and text["llm_status"] == "키 없음"
+    assert errors("check-result", report) == []
     assert report["llm_calls"] == 0 and report["llm_usage"] is None
 
 
