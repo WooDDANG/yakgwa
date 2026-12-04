@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, onTestFinished, test } from "vitest";
 import { readConfig } from "../src/config/env.js";
-import { loadServer } from "../src/loaders/server.js";
+import { composeApp } from "../src/loaders/compose-app.js";
 
 async function serverUrl(server: Server) {
   if (!server.listening) await once(server, "listening");
@@ -30,7 +30,7 @@ async function inspectConnections(databaseUrl: string) {
     if (harness.listening) await closeServer(harness);
   });
   const harnessUrl = await serverUrl(harness);
-  const { app, close } = loadServer(
+  const { app, close } = composeApp(
     readConfig({
       DATABASE_URL: databaseUrl,
       AI_SERVICE_URL: harnessUrl,
