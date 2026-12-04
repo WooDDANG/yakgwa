@@ -42,10 +42,26 @@ jobs:
       - run: pnpm --filter @yakgwa/be db:generate
       - run: pnpm --filter @yakgwa/be typecheck
       - run: pnpm --filter @yakgwa/be lint
-      - run: |
-          DATABASE_URL="$TEST_DATABASE_URL" pnpm --filter @yakgwa/be db:migrate
+      - name: Prisma 마이그레이션 및 통합 테스트
+        run: |
+          export DATABASE_URL="$TEST_DATABASE_URL"
+          staged_schema="$(mktemp -d)"
+          mkdir "$staged_schema/migrations"
+          cp be/prisma/schema.prisma "$staged_schema/schema.prisma"
+          cp -R be/prisma/migrations/20261204000000_catalog be/prisma/migrations/migration_lock.toml "$staged_schema/migrations/"
+          pnpm --filter @yakgwa/be db:migrate --schema "$staged_schema/schema.prisma"
+
+          mysql=(docker exec "$MYSQL_CONTAINER_ID" mysql --batch --skip-column-names -uyakgwa -pyakgwa_ci yakgwa)
+          stage_count=$("${mysql[@]}" -e "SELECT COUNT(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL;")
+          test "$stage_count" = 1
+          "${mysql[@]}" -e "INSERT INTO medication (id, item_code) VALUES ('00000000-0000-4000-8000-000000000037', 'migration-fixture');"
+          pnpm --filter @yakgwa/be db:migrate
+          pnpm --filter @yakgwa/be db:migrate
+          preserved_code=$("${mysql[@]}" -e "SELECT item_code FROM medication WHERE id = '00000000-0000-4000-8000-000000000037';")
+          test "$preserved_code" = migration-fixture
           pnpm --filter @yakgwa/be test
         env:
+          MYSQL_CONTAINER_ID: ${{ job.services.mysql.id }}
           # CI 전용 MySQL의 첫 인증에서 RSA 공개키를 가져올 수 있도록 허용한다.
           TEST_DATABASE_URL: mysql://yakgwa:yakgwa_ci@127.0.0.1:${{ job.services.mysql.ports[3306] }}/yakgwa?allowPublicKeyRetrieval=true
       - run: pnpm --filter @yakgwa/be build

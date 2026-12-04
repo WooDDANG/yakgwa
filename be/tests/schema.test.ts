@@ -136,19 +136,28 @@ test.skipIf(!databaseUrl)(
               productName: "릴리스 품목",
             },
           });
+          const ingredient = await db.ingredient.create({
+            data: { id: "test-release-ingredient", whoInn: "ibuprofen" },
+          });
           const review = {
             medicationId: medication.id,
             catalogEntryId: original.id,
             contentSha256: "d".repeat(64),
             productName: "검토 품목",
             medicationClass: "OTC" as const,
+            ingredients: {
+              create: {
+                ingredientId: ingredient.id,
+                amount: "200",
+                amountUnit: "mg",
+                basisQuantity: "1",
+                basisUnit: "tablet",
+              },
+            },
           };
           const version = await db.medicationVersion.create({ data: review });
           const revised = await db.medicationVersion.create({
             data: { ...review, contentSha256: "e".repeat(64) },
-          });
-          const ingredient = await db.ingredient.create({
-            data: { id: "test-release-ingredient", whoInn: "ibuprofen" },
           });
           const document = await db.sourceDocument.create({
             data: {
@@ -210,7 +219,7 @@ test.skipIf(!databaseUrl)(
           expect(environment.activationGeneration).toBe(0);
           await db.serviceEnvironment.update({
             where: { id: environment.id },
-            data: { activeReleaseId: release.id },
+            data: { activeReleaseId: release.id, activationGeneration: 1 },
           });
           const stored = await db.serviceEnvironment.findUniqueOrThrow({
             where: { id: environment.id },
@@ -232,6 +241,7 @@ test.skipIf(!databaseUrl)(
               },
             },
           });
+          expect(stored.activationGeneration).toBe(1);
           expect(
             stored.activeRelease?.medications[0]?.medicationVersionId
           ).toBe(version.id);
