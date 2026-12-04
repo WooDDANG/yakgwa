@@ -5,6 +5,11 @@ const environmentSchema = z.object({
     .enum(["development", "test", "production"])
     .default("development"),
   BE_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  SERVICE_ENVIRONMENT: z.string().trim().min(1).default("demo"),
+  POLICY_COMMIT_SHA: z
+    .string()
+    .regex(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/)
+    .optional(),
   DATABASE_URL: z.url({ protocol: /^mysql$/, hostname: /.+/ }),
   AI_SERVICE_URL: z.url({ protocol: /^https?$/, hostname: /.+/ }),
   AI_INTERNAL_TOKEN: z.string().regex(/^[!-~](?:[ -~]*[!-~])?$/),
