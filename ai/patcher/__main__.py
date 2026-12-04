@@ -30,7 +30,7 @@ from patcher.delta import load_deltas
 from patcher.evaluate import judge, markdown, summarize
 from patcher.harness import MAX_ATTEMPTS, Harness, now_utc
 from patcher.llm_setup import llm_client
-from patcher.proposal import REPORTS, STATUS_KO, check_proposal, write_proposal
+from patcher.proposal import HAS_PROPOSAL, REPORTS, STATUS_KO, check_proposal, write_outputs
 from patcher.runner import DockerRunner, build_image
 from patcher.runs import DEFAULT_TIMEOUT, RunManager
 from patcher.target import DEMO_TARGET, REPO, Target
@@ -95,7 +95,7 @@ def cmd_propose(args) -> int:
     if state.run_error:  # 실행 오류: 수정안을 쓰지 않는다(환경을 고친 뒤 다시 실행한다)
         print(f"실행 오류: {state.run_error}", file=sys.stderr)
         return 2
-    folder = write_proposal(state, target, args.out)
+    folder = write_outputs(state, target, args.out)
     print(f"\n상태: {STATUS_KO.get(state.status, state.status)}")
     for action in state.actions:
         print(f"  {action}")
@@ -109,7 +109,10 @@ def cmd_propose(args) -> int:
     _print_truth(state.ground_truth)
     for note in state.notes:
         print(f"  메모: {note}")
-    print(f"수정안: {folder}")
+    if state.status in HAS_PROPOSAL:
+        print(f"수정안과 변경 보고서: {folder}")
+    else:
+        print(f"변경 보고서(수정안 없음): {folder / 'report.md'}")
     return 0 if state.status in ("VALIDATED", "NO_CHANGE", "ESCALATED") else 1
 
 
@@ -150,9 +153,13 @@ def cmd_evaluate(args) -> int:
                     log=lambda message: print(f"  {message}", flush=True),
                 )
                 state = harness.propose(
-                    deltas, f"{name}: {titles[name]}", f"{name}-run{run}", truth
+                    deltas,
+                    f"{name}: {titles[name]}",
+                    f"{name}-run{run}",
+                    truth,
+                    hypothetical=bool(meta.get("hypothetical")),
                 )
-                write_proposal(state, target, out)
+                write_outputs(state, target, out)
                 row = judge(meta, state, run)
                 rows.append(row)
                 print(f"  → {'성공' if row['ok'] else '실패'}({state.status})", flush=True)
@@ -166,14 +173,15 @@ def cmd_evaluate(args) -> int:
     report = markdown(summary, rows, titles, when, model)
     (RESULTS / f"evaluation-{stamp}.md").write_text(report, encoding="utf-8")
     print("\n" + report)
-    print(f"결과: {RESULTS / f'evaluation-{stamp}.md'}, 수정안: {out}")
+    print(f"결과: {RESULTS / f'evaluation-{stamp}.md'}, 실행별 변경 보고서와 수정안: {out}")
     return 0
 
 
 def cmd_examples(args) -> int:
     """시나리오마다 새 응답 캐시로 한 번씩 실행해 계약 예시를 만든다.
 
-    예시마다 수정안(proposal.json), diff, 변경 보고서, 검증 로그를 남긴다.
+    예시마다 변경 보고서와 검증 로그를, 수정안이 있는 실행 결과(검증 통과·검증 실패)면
+    수정안(proposal.json, patch.diff)도 남긴다.
     """
     target = Target(args.target)
     names = args.scenarios or [path.stem for path in sorted(SCENARIOS.glob("*.json"))]
@@ -208,13 +216,14 @@ def cmd_examples(args) -> int:
                 print(f"{name}: 실행 오류 — {state.run_error}", file=sys.stderr)
                 unexpected.append(name)
                 continue
-            folder = write_proposal(state, target, Path(tmp) / "runs")
+            folder = write_outputs(state, target, Path(tmp) / "runs")
             dest = args.out / name
             if dest.exists():
                 shutil.rmtree(dest)
             dest.mkdir(parents=True)
             for item in ("proposal.json", "patch.diff", "report.md"):
-                shutil.copy2(folder / item, dest / item)
+                if (folder / item).exists():  # 수정안은 검증 통과·검증 실패에만 있다
+                    shutil.copy2(folder / item, dest / item)
             if (folder / "logs").is_dir():
                 shutil.copytree(folder / "logs", dest / "logs")
             record = {
@@ -309,7 +318,7 @@ def cmd_serve(args) -> int:
     )
     import uvicorn
 
-    print(f"실행 API: http://{args.host}:{port} (문서: /docs)")
+    print(f"실행 API: http://{args.host}:{port} (요청과 결과의 형식: 저장소 루트 contracts/)")
     uvicorn.run(app, host=args.host, port=port, log_level="info")
     return 0
 

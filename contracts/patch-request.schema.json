@@ -13,107 +13,65 @@
       "description": "BE가 정한 실행 ID(#26). 영문·숫자로 시작하고 영문·숫자·._-만 쓴다. 없으면 하네스가 만든다"
     },
     "input": {
-      "description": "실행할 변경의 출처. kind에 따라 필드가 다르다",
-      "oneOf": [
+      "description": "실행할 변경의 출처. kind에 따라 필드가 다르다. 틀린 곳은 필드 경로와 함께 422로 알린다",
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "enum": ["scenario", "official_sources", "check_result", "deltas"]
+        }
+      },
+      "allOf": [
         {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["kind", "scenario_id"],
-          "properties": {
-            "kind": {
-              "const": "scenario"
-            },
-            "scenario_id": {
-              "type": "string",
-              "pattern": "^S[0-9]+[a-z]?$",
-              "description": "시험 시나리오(S1, S2, S3, S3b, S4, S6, S7)"
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["kind"],
-          "properties": {
-            "kind": {
-              "const": "official_sources"
-            },
-            "source_ids": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
-              "description": "점검할 공식 출처(없으면 전부). 변경 점검기가 점검 결과를 만든 뒤 이어서 수정안을 만든다(3단계)"
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["kind", "check_result"],
-          "properties": {
-            "kind": {
-              "const": "check_result"
-            },
-            "check_result": {
-              "type": "object",
-              "description": "변경 점검기가 만든 점검 결과. 공식 출처를 하나도 확인하지 않은 점검 결과는 받지 않는다",
-              "required": [
-                "report_id",
-                "checked_at",
-                "sources_checked",
-                "summary",
-                "changes",
-                "needs_review",
-                "llm_dismissed",
-                "source_alerts"
-              ],
-              "properties": {
-                "report_id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "checked_at": {
-                  "type": "string"
-                },
-                "sources_checked": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "summary": {
-                  "type": "object"
-                },
-                "changes": {
-                  "type": "array"
-                },
-                "needs_review": {
-                  "type": "array"
-                },
-                "llm_dismissed": {
-                  "type": "array"
-                },
-                "source_alerts": {
-                  "type": "array"
-                }
+          "if": {
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "const": "scenario"
               }
             }
+          },
+          "then": {
+            "$ref": "#/$defs/ScenarioInput"
           }
         },
         {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["kind", "deltas"],
-          "properties": {
-            "kind": {
-              "const": "deltas"
-            },
-            "deltas": {
-              "type": "array",
-              "minItems": 1,
-              "items": {
-                "$ref": "urn:yakgwa:contract:regulation-delta"
+          "if": {
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "const": "official_sources"
               }
             }
+          },
+          "then": {
+            "$ref": "#/$defs/OfficialSourcesInput"
+          }
+        },
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "const": "check_result"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/CheckResultInput"
+          }
+        },
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "const": "deltas"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/DeltasInput"
           }
         }
       ]
@@ -139,6 +97,70 @@
     "base_release": {
       "type": ["string", "null"],
       "description": "기준 PolicyRelease ID(BE가 알 때)"
+    }
+  },
+  "$defs": {
+    "ScenarioInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "scenario_id"],
+      "properties": {
+        "kind": {
+          "const": "scenario"
+        },
+        "scenario_id": {
+          "type": "string",
+          "pattern": "^S[0-9]+[a-z]?$",
+          "description": "시험 시나리오(S1, S2, S3, S3b, S4, S6, S7)"
+        }
+      }
+    },
+    "OfficialSourcesInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "const": "official_sources"
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "점검할 공식 출처(없으면 전부). 변경 점검기가 점검 결과를 만든 뒤 이어서 수정안을 만든다(3단계)"
+        }
+      }
+    },
+    "CheckResultInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "check_result"],
+      "properties": {
+        "kind": {
+          "const": "check_result"
+        },
+        "check_result": {
+          "$ref": "urn:yakgwa:contract:check-result"
+        }
+      }
+    },
+    "DeltasInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "deltas"],
+      "properties": {
+        "kind": {
+          "const": "deltas"
+        },
+        "deltas": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "urn:yakgwa:contract:regulation-delta"
+          }
+        }
+      }
     }
   }
 }

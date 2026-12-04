@@ -1,10 +1,11 @@
-"""수정안 파일(reports/patches/<run_id>/)과 그 보고서.
+"""유지보수 실행의 결과 파일(reports/patches/<run_id>/): 변경 보고서와, 있으면 수정안.
 
-- proposal.json: 실행 상태 전체(변경, 경로, 모델 시도, 검증, 판정 변화, 비용). 형식은 저장소
-  루트 contracts/change-proposal.schema.json이 정한다.
-- patch.diff: 바꾼 파일의 차이(그 SHA-256이 proposal_hash), files/: 바꾼 파일의 새 내용
+- report.md: 변경 보고서(사람이 읽는 요약). 끝난 실행마다 쓴다.
 - logs/: 검증 시도(validation_attempts)마다의 결과 파일
-- report.md: 사람이 읽는 요약
+- 수정안은 검증 통과와 검증 실패에만 있다(용어집). 그때만 쓴다.
+  - proposal.json: 실행 상태 전체(변경, 경로, 모델 시도, 검증, 판정 변화, 비용). 형식은 저장소
+    루트 contracts/change-proposal.schema.json이 정한다.
+  - patch.diff: 바꾼 파일의 차이(그 SHA-256이 proposal_hash), files/: 바꾼 파일의 새 내용
 
 하네스는 수정안을 내는 데까지만 한다. 대상 파일을 쓰거나 커밋하지 않는다. 승인·반려와 반영은
 #8의 BE와 별도 반영 작업이 맡는다(ADR-0005).
@@ -29,6 +30,11 @@ STATUS_KO = {
     "ESCALATED": "사람 확인 필요",
     "FAILED": "검증 실패",
 }
+HAS_PROPOSAL = ("VALIDATED", "FAILED")  # 수정안이 있는 실행 결과(용어집)
+NO_PROPOSAL_KO = {
+    "NO_CHANGE": "바꿀 규정 변경이 없어 수정안이 없다.",
+    "ESCALATED": "사람 확인 필요로 넘긴 변경만 있어 수정안이 없다. 위의 까닭을 사람이 확인한다.",
+}
 
 
 def _sha(text: str) -> str:
@@ -49,25 +55,27 @@ def diff_text(target: Target, files: dict[str, str]) -> str:
     return "".join(chunks)
 
 
-def write_proposal(state: AgentState, target: Target, out: Path = REPORTS) -> Path:
+def write_outputs(state: AgentState, target: Target, out: Path = REPORTS) -> Path:
+    """변경 보고서와 검증 로그를 쓰고, 수정안이 있는 실행 결과면 수정안도 쓴다(폴더를 돌려준다)."""
     folder = out / state.run_id
     folder.mkdir(parents=True, exist_ok=False)
-    for path, content in state.files.items():
-        file = folder / "files" / path
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(content, encoding="utf-8")
     patch = diff_text(target, state.files)
-    (folder / "patch.diff").write_text(patch, encoding="utf-8")
     state.proposal_hash = _sha(patch) if state.files else None
     for path, text in state.logs.items():
         log = folder / path
         log.parent.mkdir(parents=True, exist_ok=True)
         log.write_text(text, encoding="utf-8")
-    data = state.as_dict()
-    data["files"] = {path: _sha(content) for path, content in state.files.items()}
-    (folder / "proposal.json").write_text(
-        json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
-    )
+    if state.status in HAS_PROPOSAL:
+        for path, content in state.files.items():
+            file = folder / "files" / path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(content, encoding="utf-8")
+        (folder / "patch.diff").write_text(patch, encoding="utf-8")
+        data = state.as_dict()
+        data["files"] = {path: _sha(content) for path, content in state.files.items()}
+        (folder / "proposal.json").write_text(
+            json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+        )
     (folder / "report.md").write_text(render_report(state, patch), encoding="utf-8")
     return folder
 
@@ -85,7 +93,7 @@ def _base_label(state: AgentState) -> str:
 def render_report(state: AgentState, patch: str) -> str:
     deltas = {d["id"]: d for d in state.deltas}
     lines = [
-        f"# 규정 패치 수정안 {state.run_id}",
+        f"# 변경 보고서 {state.run_id}",
         "",
         state.created_at[:10],
         "",
@@ -199,17 +207,24 @@ def render_report(state: AgentState, patch: str) -> str:
     if risks or state.escalations or state.notes:
         lines += ["", "## 사람이 볼 것", ""]
         lines += [f"- {risk}" for risk in risks]
-        lines += [f"- {e['delta']} 사람 확인 필요: {e['reason']}" for e in state.escalations]
+        lines += [
+            f"- {e['delta']} 사람 확인 필요: {e['reason']}"
+            + (" (다시 실행하면 풀릴 수 있다)" if e.get("retryable") else "")
+            for e in state.escalations
+        ]
         lines += [f"- {note}" for note in state.notes]
-    lines += [
-        "",
-        "## 다음 단계",
-        "",
-        "승인할 수 있는 수정안이다. 승인·반려와 반영은 #8의 BE가 맡는다"
-        "(하네스는 대상 코드를 바꾸지 않는다)."
-        if state.approvable
-        else "승인할 수 없는 수정안이다(위의 까닭을 본다). 하네스는 대상 코드를 바꾸지 않았다.",
-    ]
+    if state.approvable:
+        next_step = (
+            "승인할 수 있는 수정안이다. 승인·반려와 반영은 #8의 BE가 맡는다"
+            "(하네스는 대상 코드를 바꾸지 않는다)."
+        )
+    elif state.status in HAS_PROPOSAL:
+        next_step = (
+            "승인할 수 없는 수정안이다(위의 까닭을 본다). 하네스는 대상 코드를 바꾸지 않았다."
+        )
+    else:
+        next_step = f"{NO_PROPOSAL_KO[state.status]} 하네스는 대상 코드를 바꾸지 않았다."
+    lines += ["", "## 다음 단계", "", next_step]
     return "\n".join(lines) + "\n"
 
 
@@ -224,6 +239,8 @@ def load_state(folder: Path) -> AgentState:
 
 def check_proposal(folder: Path, target: Target, truth: dict, runner: DockerRunner) -> dict:
     """저장한 수정안을 정답으로 검사하고 proposal.json과 report.md에 결과를 더한다."""
+    if not (folder / "proposal.json").is_file():
+        raise ValueError("수정안이 없는 실행 결과다(수정안은 검증 통과와 검증 실패에만 있다)")
     proposal = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
     if not proposal["files"]:
         raise ValueError("바꾼 파일이 없는 수정안이다")

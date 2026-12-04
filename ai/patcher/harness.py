@@ -68,7 +68,7 @@ class AgentState:
     # 아래는 BE의 유지보수 기록(PR #13의 MaintenanceRun·ChangeProposalVersion·ValidationAttempt)용
     base_commit: str | None = None  # 대상이 Git에 커밋된 그대로일 때의 기준 커밋
     base_release: str | None = None  # 기준 PolicyRelease(BE가 알려 줄 때)
-    proposal_hash: str | None = None  # patch.diff의 SHA-256(write_proposal이 채운다)
+    proposal_hash: str | None = None  # patch.diff의 SHA-256(write_outputs가 채운다)
     snapshots: list[dict] = field(default_factory=list)  # 공식 출처 확인에서 비교한 스냅샷
     validation_attempts: list[dict] = field(default_factory=list)  # 검증 시도: 종류·시각·결과·로그
     # 승인할 수 있는가: 검증을 통과하고(VALIDATED) 독립 정답 평가가 있으면 그것도 통과했을 때만
@@ -224,12 +224,14 @@ class Harness:
         run_id: str | None = None,
         truth: dict | None = None,
         base_release: str | None = None,
-        hypothetical: bool = False,
+        *,
+        hypothetical: bool,
     ) -> AgentState:
         """수정안을 만들고 검증한다.
 
         truth가 있으면 검증을 통과한 수정안을 독립 정답으로 한 번 더 검사한다. hypothetical이면
-        (만든 규칙으로 된 시험 시나리오) 검증을 통과해도 승인할 수 없다.
+        (만든 규칙으로 된 시험 시나리오) 검증을 통과해도 승인할 수 없다. 부르는 곳마다 이 값을
+        빠뜨리지 않고 정하도록 기본값을 두지 않는다.
         """
         started = time.monotonic()
         self.on_stage("ROUTING", f"변경 {len(deltas)}건의 처리 경로를 정한다")

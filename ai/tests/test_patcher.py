@@ -14,7 +14,7 @@ from patcher.data_patch import apply_data
 from patcher.delta import Delta, deltas_from_check_result, deltas_from_list, load_deltas
 from patcher.evaluate import judge, summarize
 from patcher.harness import Harness
-from patcher.proposal import check_proposal, write_proposal
+from patcher.proposal import check_proposal, write_outputs
 from patcher.route import Route, route_all
 from patcher.runner import DockerRunner, ValidationResult
 from patcher.target import DEMO_TARGET, MANIFEST, REGISTRY, Target, render_registry
@@ -280,7 +280,9 @@ def test_failed_tests_are_fed_back_and_the_second_attempt_is_kept(target):
     broken = answer(handler_ts=HANDLER.replace("진단서가 유효함", "BROKEN"))
     client = FakeClient([broken, answer()])
     runner = FakeRunner()
-    state = Harness(target, runner, client, log=lambda _: None).propose(scenario("S3"), "S3")
+    state = Harness(target, runner, client, log=lambda _: None).propose(
+        scenario("S3"), "S3", hypothetical=False
+    )
     assert state.status == "VALIDATED" and state.routes["D1"]["kind"] == "CODE"
     assert [a["validation"]["ok"] for a in state.attempts] == [False, True]
     retry_prompt = client.messages[1][1]["content"]
@@ -308,7 +310,9 @@ def test_static_errors_are_fed_back_without_running_the_sandbox(target):
     )
     client = FakeClient([unsafe, answer()])
     runner = FakeRunner()
-    state = Harness(target, runner, client, log=lambda _: None).propose(scenario("S3"), "S3")
+    state = Harness(target, runner, client, log=lambda _: None).propose(
+        scenario("S3"), "S3", hypothetical=False
+    )
     assert state.status == "VALIDATED"
     assert "console" in state.attempts[0]["static_errors"][0]
     assert runner.runs == 3  # 정적 검사에서 막힌 시도는 샌드박스를 쓰지 않는다
@@ -317,7 +321,7 @@ def test_static_errors_are_fed_back_without_running_the_sandbox(target):
 def test_model_can_decline_when_the_input_lacks_what_the_rule_needs(target):
     declined = answer(decision="ESCALATE", reason_ko="하루 복용량과 체류 일수가 입력에 없다")
     state = Harness(target, FakeRunner(), FakeClient([declined]), log=lambda _: None).propose(
-        scenario("S3b"), "S3b"
+        scenario("S3b"), "S3b", hypothetical=True
     )
     assert state.status == "ESCALATED" and state.files == {}
     assert "체류 일수" in state.escalations[0]["reason"]
@@ -328,7 +332,7 @@ def test_attempts_have_a_limit(target):
     harness = Harness(
         target, FakeRunner(), FakeClient([broken] * 3), max_attempts=3, log=lambda _: None
     )
-    state = harness.propose(scenario("S3"), "S3")
+    state = harness.propose(scenario("S3"), "S3", hypothetical=False)
     # 시도를 다 쓰고도 검증에 실패하면 보류가 아니라 실패다(#14의 FAILED)
     assert state.status == "FAILED" and len(state.attempts) == 3 and not state.approvable
     assert "3번 시도" in state.escalations[0]["reason"]
@@ -336,13 +340,15 @@ def test_attempts_have_a_limit(target):
 
 
 def test_without_a_model_new_conditions_go_to_people(target):
-    state = Harness(target, FakeRunner(), None, log=lambda _: None).propose(scenario("S3"), "S3")
+    state = Harness(target, FakeRunner(), None, log=lambda _: None).propose(
+        scenario("S3"), "S3", hypothetical=False
+    )
     assert state.status == "ESCALATED" and "LLM 없이" in state.escalations[0]["reason"]
 
 
 def test_broken_base_code_is_a_run_error_not_a_failed_check(target):
     state = Harness(target, FakeRunner(base_ok=False), None, log=lambda _: None).propose(
-        scenario("S1"), "S1"
+        scenario("S1"), "S1", hypothetical=True
     )
     assert state.run_error == "수정 전 판단 엔진의 검증부터 실패했다"
     assert state.status != "FAILED" and not state.approvable and state.files == {}
@@ -351,10 +357,11 @@ def test_broken_base_code_is_a_run_error_not_a_failed_check(target):
 def test_proposals_never_touch_the_target(target, tmp_path):
     """하네스는 수정안까지만 낸다. 승인·반려와 반영은 #8의 BE가 맡는다."""
     before = target.read("data/policies/jp.json")
+    # 시나리오 파일의 변경 목록만 쓴다(가상 표시 없이): 승인할 수 있는 수정안의 보고서를 본다
     state = Harness(target, FakeRunner(), None, log=lambda _: None).propose(
-        scenario("S1"), "S1", run_id="S1-test"
+        scenario("S1"), "S1", run_id="S1-test", hypothetical=False
     )
-    folder = write_proposal(state, target, tmp_path / "patches")
+    folder = write_outputs(state, target, tmp_path / "patches")
     assert "bromazolam" in (folder / "patch.diff").read_text(encoding="utf-8")
     assert target.read("data/policies/jp.json") == before
     report = (folder / "report.md").read_text(encoding="utf-8")
@@ -369,7 +376,7 @@ docker = pytest.mark.skipif(DockerRunner().problem() is not None, reason="검증
 def test_real_sandbox_accepts_a_correct_condition_and_reports_tsc_errors(target):
     runner = DockerRunner(timeout=240)
     state = Harness(target, runner, FakeClient([answer()]), log=lambda _: None).propose(
-        scenario("S3"), "S3", truth=truth_for("S3")
+        scenario("S3"), "S3", truth=truth_for("S3"), hypothetical=False
     )
     assert state.status == "VALIDATED", state.notes
     assert state.ground_truth["failed"] == 0 and state.ground_truth["total"] == 6
@@ -415,14 +422,16 @@ def test_wrong_verdicts_in_the_answer_key_block_approval(target, tmp_path):
     harness = Harness(
         target, FakeRunner(verdicts=inverted), FakeClient([answer()]), log=lambda _: None
     )
-    state = harness.propose(scenario("S3"), "S3", run_id="S3-truth", truth=truth_for("S3"))
+    state = harness.propose(
+        scenario("S3"), "S3", run_id="S3-truth", truth=truth_for("S3"), hypothetical=False
+    )
     assert state.validation["ok"]  # 모델이 쓴 시험은 통과했다
     # 독립 정답에서 틀리면 수정안 전체가 실패다. 화면이 승인 대기로 보이면 안 된다
     assert state.status == "FAILED" and state.approvable is False
     truth = state.ground_truth
     assert (truth["total"], truth["failed"], truth["under"]) == (6, 2, 1)
     assert any("치명적 과소판정 1건" in note for note in state.notes)
-    folder = write_proposal(state, target, tmp_path / "patches")
+    folder = write_outputs(state, target, tmp_path / "patches")
     report = (folder / "report.md").read_text(encoding="utf-8")
     assert "틀림: 과소판정" in report and "승인할 수 없다" in report
 
@@ -430,7 +439,7 @@ def test_wrong_verdicts_in_the_answer_key_block_approval(target, tmp_path):
 def test_answer_key_is_never_shown_to_the_model(target):
     client = FakeClient([answer()])
     Harness(target, FakeRunner(verdicts=S3_RIGHT), client, log=lambda _: None).propose(
-        scenario("S3"), "S3", truth=truth_for("S3")
+        scenario("S3"), "S3", truth=truth_for("S3"), hypothetical=False
     )
     prompts = json.dumps(client.messages, ensure_ascii=False)
     for case in truth_for("S3")["cases"]:
@@ -440,9 +449,9 @@ def test_answer_key_is_never_shown_to_the_model(target):
 
 def test_reviewer_can_check_a_saved_proposal_with_their_own_expectations(target, tmp_path):
     state = Harness(target, FakeRunner(), None, log=lambda _: None).propose(
-        scenario("S1"), "S1", run_id="S1-review"
+        scenario("S1"), "S1", run_id="S1-review", hypothetical=True
     )
-    folder = write_proposal(state, target, tmp_path / "patches")
+    folder = write_outputs(state, target, tmp_path / "patches")
     right = {"bromazolam": "APPROVAL_REQUIRED", "ibuprofen-unaffected": "NO_RESTRICTION_FOUND"}
     result = check_proposal(folder, target, truth_for("S1"), FakeRunner(verdicts=right))
     assert (result["total"], result["failed"]) == (2, 0)
@@ -459,12 +468,14 @@ def test_evaluation_scores_follow_the_plan_metrics(target):
     s4_meta = json.loads((SCENARIOS / "S4.json").read_text(encoding="utf-8"))
     right = {"bromazolam": "APPROVAL_REQUIRED"}
     s1 = Harness(target, FakeRunner(verdicts=right), None, log=lambda _: None).propose(
-        scenario("S1"), "S1", truth=truth_for("S1")
+        scenario("S1"), "S1", truth=truth_for("S1"), hypothetical=True
     )
     inverted = {**S3_RIGHT, "cert-4-months": "NO_RESTRICTION_FOUND"}
     s3 = Harness(target, FakeRunner(verdicts=inverted), FakeClient([answer()]), log=lambda _: None)
-    s3_state = s3.propose(scenario("S3"), "S3", truth=truth_for("S3"))
-    s4 = Harness(target, FakeRunner(), None, log=lambda _: None).propose(scenario("S4"), "S4")
+    s3_state = s3.propose(scenario("S3"), "S3", truth=truth_for("S3"), hypothetical=False)
+    s4 = Harness(target, FakeRunner(), None, log=lambda _: None).propose(
+        scenario("S4"), "S4", hypothetical=False
+    )
     rows = [judge(s1_meta, s1, 1), judge(s3_meta, s3_state, 1), judge(s4_meta, s4, 1)]
     assert [row["ok"] for row in rows] == [True, False, True]
     summary = summarize(rows)
@@ -489,7 +500,7 @@ def test_real_sandbox_answer_key_catches_inverted_logic(target):
     client = FakeClient([answer(handler_ts=inverted, test_ts=flipped_test)])
     runner = DockerRunner(timeout=240)
     state = Harness(target, runner, client, log=lambda _: None).propose(
-        scenario("S3"), "S3", truth=truth_for("S3")
+        scenario("S3"), "S3", truth=truth_for("S3"), hypothetical=False
     )
     assert state.validation["ok"], state.notes  # 거꾸로 된 처리기와 그 시험은 서로 맞는다
     truth = state.ground_truth
@@ -500,7 +511,7 @@ def test_real_sandbox_answer_key_catches_inverted_logic(target):
 def test_answer_key_runs_apart_from_the_models_tests(target):
     runner = FakeRunner(verdicts=S3_RIGHT)
     Harness(target, runner, FakeClient([answer()]), log=lambda _: None).propose(
-        scenario("S3"), "S3", truth=truth_for("S3")
+        scenario("S3"), "S3", truth=truth_for("S3"), hypothetical=False
     )
     (evaluated,) = runner.evaluated
     assert not any(path.startswith("be/tests/") for path in evaluated)
@@ -514,7 +525,7 @@ def test_every_validation_is_recorded(target):
     broken = answer(handler_ts=HANDLER.replace("진단서가 유효함", "BROKEN"))
     client = FakeClient([broken, answer()])
     state = Harness(target, FakeRunner(verdicts=S3_RIGHT), client, log=lambda _: None).propose(
-        scenario("S3"), "S3", truth=truth_for("S3")
+        scenario("S3"), "S3", truth=truth_for("S3"), hypothetical=False
     )
     kinds = [a["kind"] for a in state.validation_attempts]
     assert kinds == ["BASELINE", "CODE_PATCH", "CODE_PATCH", "SANDBOX", "GROUND_TRUTH"]
@@ -554,7 +565,9 @@ def test_a_report_whose_sources_failed_is_held_not_no_change(target):
     }
     deltas = deltas_from_check_result(report)
     assert [d.op for d in deltas] == ["SOURCE_ERROR"]
-    state = Harness(target, FakeRunner(), None, log=lambda _: None).propose(deltas, "report")
+    state = Harness(target, FakeRunner(), None, log=lambda _: None).propose(
+        deltas, "report", hypothetical=False
+    )
     assert state.status == "ESCALATED"
     assert "공식 출처를 확인하지 못함" in state.escalations[0]["reason"]
 
@@ -613,7 +626,7 @@ def test_real_sandbox_s3b_answer_key_blocks_the_field_substitution(target):
     )
     client = FakeClient([substituted])
     state = Harness(target, DockerRunner(timeout=240), client, log=lambda _: None).propose(
-        scenario("S3b"), "S3b", truth=truth_for("S3b")
+        scenario("S3b"), "S3b", truth=truth_for("S3b"), hypothetical=True
     )
     assert state.validation["ok"], state.notes  # 모델이 쓴 시험은 통과한다
     assert state.status == "FAILED" and not state.approvable

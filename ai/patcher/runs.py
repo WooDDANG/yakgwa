@@ -2,14 +2,24 @@
 
 유지보수 실행 하나는 폴더 하나다(기본은 저장소 루트 reports/runs/<실행 ID>/, Git에는 올리지 않는다).
 
-- run.json: 실행 ID와 만든 시각
+- run.json: 실행 ID, 만든 시각, 마감 시각(만든 시각 + 제한 시간)
 - request.json: 시작 요청(contracts/patch-request.schema.json)
+- worker.json: 실행 프로세스를 띄웠다는 표시. 그 프로세스와 검증 컨테이너가 남지 않았음을
+  확인하면 지운다.
 - events.jsonl: 단계 이벤트(시각, 단계, 한국어 메시지)를 한 줄에 하나씩
 - result.json: 끝난 뒤의 결과(DONE 또는 ERROR, 실행 결과, 승인 가능 여부, 실행 오류의 까닭)
-- <실행 ID>/: 수정안 폴더(proposal.json, patch.diff, report.md, logs/)
+- <실행 ID>/: 결과 파일. 변경 보고서(report.md)와 검증 로그(logs/)는 끝난 실행마다, 수정안
+  (proposal.json, patch.diff, files/)은 검증 통과·검증 실패일 때만 있다.
 
-실행은 별도 프로세스(python -m patcher.worker <실행 폴더>)가 맡는다. 제한 시간을 넘기면 그
-프로세스와 그 실행의 검증 컨테이너를 멈추고 ERROR로 끝낸다. 한 번에 한 실행만 받는다(ADR-0005).
+실행은 별도 프로세스(python -m patcher.worker <실행 폴더>)가 맡고, 한 번에 한 실행만 받는다
+(ADR-0005).
+
+- 제한 시간을 넘기면 그 프로세스와 그 실행의 검증 컨테이너를 멈추고 ERROR로 끝낸다. 마감 시각을
+  넘겨 끝난 실행도 결과를 버리고 ERROR로 적는다(감시 주기 사이에 끝났더라도).
+- 하네스가 끝날 때는 진행 중인 실행을 같은 방법으로 멈춘다. 다시 시작할 때는 끝나지 않은 채
+  남은 실행의 프로세스와 컨테이너를 찾아 멈추고 ERROR로 닫는다.
+- 프로세스나 컨테이너가 남지 않았음을 확인하지 못하면(ps나 docker에 묻지 못함) 확인될 때까지 새
+  실행을 받지 않는다.
 """
 
 from __future__ import annotations
@@ -24,17 +34,19 @@ import sys
 import threading
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
 from patcher.harness import now_utc
-from patcher.runner import kill_containers
+from patcher.runner import stop_containers
 from patcher.target import AI, REPO
 
 RUNS = REPO / "reports" / "runs"
 RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 DEFAULT_TIMEOUT = 15 * 60  # 초(실행마다 제한 시간, 기본 15분)
+TIME = "%Y-%m-%dT%H:%M:%SZ"  # now_utc()의 꼴
+WORKER_FILE = "worker.json"
 STAGES = (
     "CHECKING_SOURCES",
     "ROUTING",
@@ -47,12 +59,16 @@ STAGES = (
 
 
 def container_prefix(run_id: str) -> str:
-    """실행의 검증 컨테이너 이름 앞부분(제한 시간을 넘기면 이것으로 찾아 멈춘다)."""
+    """실행의 검증 컨테이너 이름 앞부분(실행이 끝나거나 멈출 때 이것으로 찾아 멈춘다)."""
     return f"yakgwa-runner-{run_id}-"
 
 
 def new_run_id() -> str:
     return f"run-{datetime.now(UTC):%Y%m%d-%H%M%S}-{secrets.token_hex(2)}"
+
+
+def parse_time(text: str) -> datetime:
+    return datetime.strptime(text, TIME).replace(tzinfo=UTC)
 
 
 def write_json(path: Path, data) -> None:
@@ -138,6 +154,60 @@ def run_view(folder: Path) -> dict:
     }
 
 
+def worker_processes(folder: Path) -> set[tuple[int, int]] | None:
+    """이 실행 폴더를 맡은 실행 프로세스들의 (PID, 프로세스 그룹). ps를 쓰지 못하면 None.
+
+    PID는 다시 쓰일 수 있어 번호를 기록해 두지 않고 명령줄(… -m patcher.worker <실행 폴더>)로
+    찾는다. 멈춘 프로세스(<defunct>)는 명령줄이 없어 세지 않는다.
+    """
+    marker = f"patcher.worker {folder}"
+    try:
+        found = subprocess.run(
+            ["ps", "-A", "-ww", "-o", "pid=,pgid=,args="],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if found.returncode != 0:
+        return None
+    processes = set()
+    for line in found.stdout.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) == 3 and parts[2].endswith(marker):
+            processes.add((int(parts[0]), int(parts[1])))
+    return processes
+
+
+def stop_worker_group(folder: Path) -> bool:
+    """이 실행 폴더를 맡은 실행 프로세스가 남아 있으면 멈춘다.
+
+    실행 API가 띄운 실행 프로세스는 자기 그룹의 맨 앞이라 그룹째(검증 컨테이너를 부른 docker
+    명령까지) 멈추고, 아니면 그 프로세스만 멈춘다. 남은 것이 없음을 확인하면 True, 확인하지
+    못하면 False.
+    """
+    for _ in range(50):  # 0.1초씩 기다리며 약 5초까지
+        processes = worker_processes(folder)
+        if processes is None:
+            return False
+        if not processes:
+            return True
+        for pid, pgid in processes:
+            try:
+                if pid == pgid:
+                    os.killpg(pgid, signal.SIGKILL)
+                else:
+                    os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except PermissionError:
+                return False
+        time.sleep(0.1)
+    return False
+
+
 class Process(Protocol):
     def poll(self) -> int | None: ...
 
@@ -145,7 +215,7 @@ class Process(Protocol):
 
 
 class WorkerProcess:
-    """실행 프로세스. 자기 프로세스 그룹에서 돌아 제한 시간에 그룹째 멈출 수 있다."""
+    """실행 프로세스. 자기 세션(프로세스 그룹)에서 돌아 그룹째 멈출 수 있다."""
 
     def __init__(self, folder: Path) -> None:
         with (folder / "worker.log").open("ab") as log:
@@ -169,8 +239,8 @@ class WorkerProcess:
 
 
 class Busy(Exception):
-    def __init__(self, running: str) -> None:
-        super().__init__(f"다른 유지보수 실행({running})이 진행 중이다")
+    def __init__(self, running: str, message: str | None = None) -> None:
+        super().__init__(message or f"다른 유지보수 실행({running})이 진행 중이다")
         self.running = running
 
 
@@ -190,24 +260,33 @@ class RunManager:
         root: Path = RUNS,
         timeout: float = DEFAULT_TIMEOUT,
         launch: Callable[[Path], Process] = WorkerProcess,
-        cleanup: Callable[[str], object] | None = None,
+        cleanup: Callable[[str], bool] | None = None,
+        stop_worker: Callable[[Path], bool] = stop_worker_group,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.root = root
         self.timeout = timeout
         self._launch = launch
-        self._cleanup = cleanup or (lambda run_id: kill_containers(container_prefix(run_id)))
+        # 실행의 검증 컨테이너를 멈추고, 남은 것이 없음을 확인하면 True
+        self._cleanup = cleanup or (lambda run_id: stop_containers(container_prefix(run_id)))
+        # 실행 폴더를 맡은 실행 프로세스를 멈추고, 남은 것이 없음을 확인하면 True
+        self._stop_worker = stop_worker
         self._clock = clock
         self._lock = threading.Lock()
         self._running: tuple[str, Process, float] | None = None
+        # 정리를 확인하지 못한 실행 → 그 실행 프로세스가 끝난 것은 확인했는가
+        self._unsettled: dict[str, bool] = {}
         self.root.mkdir(parents=True, exist_ok=True)
-        self._close_abandoned()
+        self._recover()
 
-    def _close_abandoned(self) -> None:
-        """하네스가 다시 시작됐을 때 끝나지 않은 채 남은 실행은 ERROR로 닫는다."""
+    def _recover(self) -> None:
+        """다시 시작했을 때: 끝나지 않았거나 정리를 확인하지 못한 채 남은 실행을 정리한다."""
         for folder in sorted(self.root.iterdir()):
-            if (folder / "request.json").exists() and not (folder / "result.json").exists():
-                write_result(folder, "ERROR", error="하네스가 다시 시작되어 실행이 중단됐다")
+            if not (folder / "run.json").exists():
+                continue
+            if (folder / "result.json").exists() and not (folder / WORKER_FILE).exists():
+                continue  # 끝나고 정리까지 확인한 실행
+            self._finish(folder.name, "하네스가 다시 시작되어 실행이 중단됐다", worker_gone=False)
 
     @property
     def running(self) -> str | None:
@@ -220,6 +299,13 @@ class RunManager:
             self._reap()
             if self._running is not None:
                 raise Busy(self._running[0])
+            if self._unsettled:
+                left = min(self._unsettled)
+                raise Busy(
+                    left,
+                    f"이전 실행({left})의 실행 프로세스나 검증 컨테이너가 남지 않았는지 확인하지 "
+                    "못해 새 실행을 받지 않는다",
+                )
             run_id = request.get("run_id") or new_run_id()
             if not RUN_ID.fullmatch(run_id):
                 raise ValueError(f"실행 ID 형식이 아니다: {run_id!r}")
@@ -227,12 +313,16 @@ class RunManager:
             if folder.exists():
                 raise Duplicate(run_id)
             folder.mkdir(parents=True)
-            write_json(folder / "run.json", {"run_id": run_id, "created_at": now_utc()})
+            deadline = datetime.now(UTC) + timedelta(seconds=self.timeout)
+            meta = {"run_id": run_id, "created_at": now_utc(), "deadline_at": f"{deadline:{TIME}}"}
+            write_json(folder / "run.json", meta)
             write_json(folder / "request.json", request)
+            write_json(folder / WORKER_FILE, {"launched_at": now_utc()})
             try:
                 process = self._launch(folder)
             except OSError as exc:
                 write_result(folder, "ERROR", error=f"실행 프로세스를 시작하지 못했다: {exc}")
+                (folder / WORKER_FILE).unlink(missing_ok=True)
                 raise
             self._running = (run_id, process, self._clock())
         return self.status(run_id)
@@ -242,24 +332,68 @@ class RunManager:
         with self._lock:
             self._reap()
 
+    def close(self) -> None:
+        """하네스가 끝날 때: 진행 중인 실행의 프로세스와 검증 컨테이너를 멈추고 ERROR로 닫는다."""
+        with self._lock:
+            self._reap()
+            if self._running is None:
+                return
+            run_id, process, _ = self._running
+            process.kill()
+            self._finish(run_id, "하네스가 종료되어 실행을 멈췄다", worker_gone=True)
+            self._running = None
+
     def _reap(self) -> None:
+        for run_id, worker_gone in sorted(self._unsettled.items()):
+            self._settle(run_id, worker_gone)
         if self._running is None:
             return
         run_id, process, started = self._running
-        folder = self.root / run_id
         code = process.poll()
-        if code is not None:
-            if not (folder / "result.json").exists():
-                error = f"실행 프로세스가 결과 없이 끝났다(종료 코드 {code})"
-                write_result(folder, "ERROR", error=error)
-            self._running = None
-        elif self._clock() - started > self.timeout:
+        if code is None and self._clock() - started <= self.timeout:
+            return  # 아직 실행 중이다
+        if code is None:
             process.kill()
-            self._cleanup(run_id)
-            if not (folder / "result.json").exists():
-                minutes = f"{self.timeout / 60:g}"
-                write_result(folder, "ERROR", error=f"제한 시간({minutes}분)을 넘겨 멈췄다")
-            self._running = None
+            error = f"제한 시간({self.timeout / 60:g}분)을 넘겨 멈췄다"
+        else:
+            error = f"실행 프로세스가 결과 없이 끝났다(종료 코드 {code})"
+        self._finish(run_id, error, worker_gone=True)
+        self._running = None
+
+    def _finish(self, run_id: str, error: str, worker_gone: bool) -> None:
+        """실행을 닫는다.
+
+        결과가 없으면 error로 ERROR를 적는다. 마감 시각을 넘겨 끝났으면 결과를 버리고 ERROR로
+        적는다. 그다음 남은 실행 프로세스와 검증 컨테이너를 정리한다.
+        """
+        folder = self.root / run_id
+        result = read_json(folder / "result.json")
+        if result is None:
+            write_result(folder, "ERROR", error=error)
+        elif result["status"] == "DONE" and self._past_deadline(folder, result):
+            minutes = f"{self.timeout / 60:g}"
+            write_result(folder, "ERROR", error=f"제한 시간({minutes}분)을 넘겨 끝났다")
+        self._settle(run_id, worker_gone)
+
+    @staticmethod
+    def _past_deadline(folder: Path, result: dict) -> bool:
+        deadline = (read_json(folder / "run.json") or {}).get("deadline_at")
+        finished = result.get("finished_at")
+        return bool(deadline and finished) and parse_time(finished) > parse_time(deadline)
+
+    def _settle(self, run_id: str, worker_gone: bool) -> None:
+        """실행 프로세스와 검증 컨테이너가 남지 않았음을 확인한다(남았으면 멈춘다).
+
+        확인하면 worker.json을 지운다. 확인하지 못하면 확인될 때까지 새 실행을 받지 않는다.
+        """
+        folder = self.root / run_id
+        worker_ok = worker_gone or self._stop_worker(folder)
+        containers_ok = bool(self._cleanup(run_id))
+        if worker_ok and containers_ok:
+            (folder / WORKER_FILE).unlink(missing_ok=True)
+            self._unsettled.pop(run_id, None)
+        else:
+            self._unsettled[run_id] = worker_ok
 
     def folder(self, run_id: str) -> Path:
         folder = self.root / run_id
@@ -271,8 +405,6 @@ class RunManager:
         self.reap()
         return run_view(self.folder(run_id))
 
-    def proposal_folder(self, run_id: str) -> Path | None:
-        """끝난 실행의 수정안 폴더(수정안이 없으면 None)."""
-        folder = self.folder(run_id)
-        proposal = folder / run_id
-        return proposal if (proposal / "proposal.json").exists() else None
+    def output_folder(self, run_id: str) -> Path:
+        """실행의 결과 파일 폴더(변경 보고서와, 있으면 수정안)."""
+        return self.folder(run_id) / run_id

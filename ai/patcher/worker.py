@@ -2,8 +2,8 @@
 
     python -m patcher.worker <실행 폴더>
 
-요청(request.json)을 읽어 하네스를 실행하고 단계 이벤트(events.jsonl), 수정안 폴더,
-결과(result.json)를 남긴다. 실행 오류와 예기치 않은 오류는 결과를 ERROR로 남긴다.
+요청(request.json)을 읽어 하네스를 실행하고 단계 이벤트(events.jsonl), 결과 파일(변경 보고서와,
+있으면 수정안), 결과(result.json)를 남긴다. 실행 오류와 예기치 않은 오류는 결과를 ERROR로 남긴다.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from checker.fetch import USER_AGENT
 from patcher.delta import deltas_from_check_result, deltas_from_list, load_deltas
 from patcher.harness import MAX_ATTEMPTS, Harness
 from patcher.llm_setup import llm_client, llm_options
-from patcher.proposal import write_proposal
+from patcher.proposal import write_outputs
 from patcher.runner import DockerRunner
 from patcher.runs import EventLog, container_prefix, read_json, write_result
 from patcher.target import DEMO_TARGET, REPO, Target
@@ -60,7 +60,11 @@ def resolve_input(spec: dict) -> RunInput:
     if kind == "check_result":
         result = spec["check_result"]
         goal = f"점검 결과 {result.get('report_id', '')}".strip()
-        return RunInput(goal, deltas_from_check_result(result), None, False)
+        try:
+            deltas = deltas_from_check_result(result)
+        except (KeyError, TypeError, AttributeError) as exc:  # 계약(check-result) 검사가 놓친 모양
+            raise InputError(f"점검 결과의 형식이 틀렸다({type(exc).__name__}: {exc})") from exc
+        return RunInput(goal, deltas, None, False)
     raise InputError(f"모르는 입력: {kind}")
 
 
@@ -81,6 +85,12 @@ def clean(text: str) -> str:
     return text.replace(str(REPO), "<저장소>").replace(str(Path.home()), "~")
 
 
+def finish(folder: Path, status: str, **fields) -> None:
+    """결과를 쓴다. 실행 API가 이미 닫은 실행(제한 시간, 재시작)이면 그 결과를 덮어쓰지 않는다."""
+    if not (folder / "result.json").exists():
+        write_result(folder, status, **fields)
+
+
 def run(folder: Path, make_harness: HarnessFactory = default_harness) -> None:
     run_id = folder.name
     request = read_json(folder / "request.json")
@@ -97,13 +107,12 @@ def run(folder: Path, make_harness: HarnessFactory = default_harness) -> None:
             hypothetical=spec.hypothetical,
         )
         if state.run_error:
-            write_result(folder, "ERROR", error=clean(state.run_error))
+            finish(folder, "ERROR", error=clean(state.run_error))
             return
-        write_proposal(state, harness.target, folder)
-        write_result(folder, "DONE", result=state.status, approvable=state.approvable)
+        write_outputs(state, harness.target, folder)
+        finish(folder, "DONE", result=state.status, approvable=state.approvable)
     except Exception as exc:  # noqa: BLE001 - 실행은 어떤 오류든 ERROR로 끝낸다
-        error = clean(f"예기치 않은 오류({type(exc).__name__}): {exc}")
-        write_result(folder, "ERROR", error=error)
+        finish(folder, "ERROR", error=clean(f"예기치 않은 오류({type(exc).__name__}): {exc}"))
 
 
 def main(argv: list[str] | None = None) -> int:

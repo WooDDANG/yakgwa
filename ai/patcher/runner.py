@@ -62,23 +62,33 @@ class ValidationResult:
         return "\n".join(lines[:MAX_FEEDBACK_LINES])
 
 
-def kill_containers(prefix: str, docker: str = "docker") -> int:
-    """이름이 prefix로 시작하는 검증 컨테이너를 멈춘다(유지보수 실행이 제한 시간을 넘겼을 때).
+def stop_containers(prefix: str, docker: str = "docker") -> bool:
+    """이름이 prefix로 시작하는 검증 컨테이너를 멈추고, 남은 것이 없음을 확인한다.
 
-    멈춘 컨테이너 수를 돌려준다.
+    유지보수 실행이 끝나거나 멈출 때 부른다. docker가 없으면 띄운 컨테이너도 없으므로 True,
+    docker에 묻지 못하면(데몬이 응답하지 않음) 확인하지 못했으므로 False다.
     """
     if shutil.which(docker) is None:
-        return 0
-    found = subprocess.run(
-        [docker, "ps", "-q", "--filter", f"name={prefix}"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    ids = found.stdout.split()
-    if ids:
-        subprocess.run([docker, "kill", *ids], capture_output=True, check=False)
-    return len(ids)
+        return True
+    for _ in range(3):
+        try:
+            found = subprocess.run(
+                [docker, "ps", "-q", "--filter", f"name={prefix}"],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
+            )
+            if found.returncode != 0:
+                return False
+            ids = found.stdout.split()
+            if not ids:
+                return True
+            subprocess.run([docker, "kill", *ids], capture_output=True, check=False, timeout=30)
+        except subprocess.TimeoutExpired:
+            return False
+        time.sleep(0.5)
+    return False
 
 
 class DockerRunner:

@@ -2,7 +2,7 @@
 
 2026-12-03
 
-첫 번째 버전(`ai/checker/`)은 변경 보고서(JSON)만 쓰고 아무것도 고치지 않는다. 두 번째 버전은 팀 AI 계획서([의약품 반출·반입 서비스의 Agentic AI 기반 유지보수 계획서](../../docs/architecture/의약품%20반출·반입%20서비스의%20Agentic%20AI%20기반%20유지보수%20계획서.md)) 5.2절과 6장의 구조대로, 그 보고서를 받아 판단 엔진의 **규칙 데이터와 코드를 고치는 수정안**을 만든다. 수정안은 일회용 컨테이너에서 검증하고, 사람이 승인해야 반영된다.
+첫 번째 버전(`ai/checker/`)은 점검 결과(JSON)만 쓰고 아무것도 고치지 않는다. 두 번째 버전은 팀 AI 계획서([의약품 반출·반입 서비스의 Agentic AI 기반 유지보수 계획서](../../docs/architecture/의약품%20반출·반입%20서비스의%20Agentic%20AI%20기반%20유지보수%20계획서.md)) 5.2절과 6장의 구조대로, 그 점검 결과를 받아 판단 엔진의 **규칙 데이터와 코드를 고치는 수정안**을 만든다. 수정안은 일회용 컨테이너에서 검증하고, 사람이 승인해야 반영된다.
 
 팀 백엔드가 아직 없어서 고치는 대상은 시연용 판단 엔진([`ai/demo-target/`](../demo-target/README.md))이다. 계획서의 배치(`be/src/policies/`, `be/tests/policies/`, `data/policies/`)를 따르므로, 백엔드가 생기면 `--target`을 저장소 루트로 바꾼다.
 
@@ -127,7 +127,7 @@ uv run python -m patcher evaluate --repeat 3           # 시나리오 평가(계
 
 ## 결과 계약 (1단계)
 
-수정안(`proposal.json`)의 형식은 저장소 루트 `contracts/change-proposal.schema.json`이 정하고, `tests/test_contracts.py`가 하네스 결과와 예시가 계약을 지키는지 검사한다. 용어는 저장소 루트 `GLOSSARY.md`를 따르고, 명세는 #26이다.
+수정안은 실행 결과가 검증 통과·검증 실패일 때만 쓰고, 변경 보고서(`report.md`)는 끝난 실행마다 쓴다(`proposal.write_outputs`). 수정안(`proposal.json`)의 형식은 저장소 루트 `contracts/change-proposal.schema.json`이 정하고, `tests/test_contracts.py`가 하네스 결과와 예시가 계약을 지키는지 검사한다. 용어는 저장소 루트 `GLOSSARY.md`를 따르고, 명세는 #26이다.
 
 - `base_commit`(대상이 Git에 커밋된 그대로일 때의 기준 커밋), `base_release`(BE가 알려 줄 기준 `PolicyRelease`), `proposal_hash`(`patch.diff`의 SHA-256).
 - `validation_attempts`(검증 시도): 기준 검증(`BASELINE`), 정책 코드 수정 시도마다의 검증(`CODE_PATCH`, 변경 ID와 시도 번호), 수정안 전체 검증(`SANDBOX`), 독립 정답 평가(`GROUND_TRUTH`)마다 시작·종료 시각, 통과 여부, 로그 파일(`logs/`)과 그 해시.
@@ -142,11 +142,11 @@ uv run python -m patcher evaluate --repeat 3           # 시나리오 평가(계
 
 `uv run python -m patcher serve`로 FastAPI 유지보수 실행 API를 띄운다(기본 `127.0.0.1:8000`, 포트는 `AI_PORT`, 내부망 전용). 요청·응답과 규칙은 `contracts/README.md`에 있다.
 
-- `api.py`: 요청 검사(`contracts/`의 JSON Schema), BE와 같은 내부 토큰(`x-internal-token` 헤더, `AI_INTERNAL_TOKEN`), 응답 코드(202, 401, 404, 409, 422, 501).
-- `runs.py`: 실행 폴더(`reports/runs/<실행 ID>/`, Git에 올리지 않는다), 한 번에 한 실행, 제한 시간(기본 15분), 다시 시작했을 때 남은 실행 닫기.
-- `worker.py`: 실행마다 따로 띄우는 프로세스. 하네스를 실행하고 단계 이벤트, 수정안, 결과(실행 결과와 `approvable`)를 쓴다. 제한 시간을 넘기면 프로세스 그룹과 그 실행의 검증 컨테이너(`yakgwa-runner-<실행 ID>-…`)를 멈춘다.
+- `api.py`: 요청 검사(`contracts/`의 JSON Schema, 오류마다 필드 경로), BE와 같은 내부 토큰(`x-internal-token` 헤더, `AI_INTERNAL_TOKEN`, 앱의 모든 라우트), 응답 코드(202, 401, 404, 409, 422, 501). FastAPI 기본 문서 경로는 껐다. 수정안과 diff는 검증 통과·검증 실패에만, 변경 보고서는 끝난 실행마다 준다.
+- `runs.py`: 실행 폴더(`reports/runs/<실행 ID>/`, Git에 올리지 않는다), 한 번에 한 실행, 제한 시간(기본 15분)과 마감 시각. 하네스가 끝나거나 다시 시작할 때 남은 실행 프로세스(명령줄로 찾는다)와 검증 컨테이너를 멈추고, 남은 것이 없음을 확인하지 못하면 새 실행을 받지 않는다.
+- `worker.py`: 실행마다 따로 띄우는 프로세스. 하네스를 실행하고 단계 이벤트, 결과 파일(변경 보고서와, 있으면 수정안), 결과(실행 결과와 `approvable`)를 쓴다. 실행 API가 먼저 닫은 실행의 결과는 덮어쓰지 않는다. 제한 시간을 넘기면 프로세스 그룹과 그 실행의 검증 컨테이너(`yakgwa-runner-<실행 ID>-…`)를 멈춘다.
 - 하네스는 단계가 바뀔 때마다 이벤트(`on_stage`)를 내고, 샌드박스가 없거나 수정 전 엔진의 검증이 실패하면 `run_error`(실행 오류)를 남긴다. 실행 API는 실행을 `ERROR`로 끝내고, 명령줄은 수정안을 쓰지 않고 종료 코드 2로 알린다. 둘 다 검증 실패(`FAILED`)로 적지 않는다.
-- `tests/test_api.py`가 가짜 LLM·가짜 샌드박스로 인증, 유지보수 실행, 409·422·501, 가상 시나리오의 승인 불가, 제한 시간, 실행 오류를 검사한다.
+- `tests/test_api.py`가 가짜 LLM·가짜 샌드박스로 인증(모든 라우트), 유지보수 실행, 409·422(필드 경로)·501, 가상 시나리오의 승인 불가(평가 명령 포함), 수정안이 없는 실행 결과, 제한 시간과 마감 시각, 종료·재시작 때의 정리(실제 프로세스로), 실행 오류를 검사한다.
 
 ## 한계
 

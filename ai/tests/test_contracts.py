@@ -11,7 +11,7 @@ from test_patcher import S3_RIGHT, SCENARIOS, FakeClient, FakeRunner, answer, sc
 
 from checker.llm import LlmError
 from patcher.harness import Harness
-from patcher.proposal import write_proposal
+from patcher.proposal import write_outputs
 from patcher.target import DEMO_TARGET, REPO, Target
 from patcher.truth import truth_for
 
@@ -44,6 +44,7 @@ def target(tmp_path):
 def test_the_schemas_are_valid_json_schema():
     assert sorted(SCHEMAS) == [
         "change-proposal",
+        "check-result",
         "maintenance-run",
         "patch-request",
         "regulation-delta",
@@ -74,6 +75,16 @@ def test_every_scenario_has_an_example():
 
 @pytest.mark.parametrize("folder", EXAMPLE_FOLDERS, ids=lambda p: p.name)
 def test_example_results_match_the_contract_and_their_files(folder):
+    run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    assert errors("maintenance-run", run) == []
+    report = (folder / "report.md").read_text(encoding="utf-8")  # 변경 보고서는 끝난 실행마다
+    assert report.startswith(f"# 변경 보고서 {run['run_id']}\n")
+    has_proposal = run["result"] in ("VALIDATED", "FAILED")  # 수정안은 이 둘에만 있다(용어집)
+    assert (folder / "proposal.json").exists() == has_proposal
+    assert (folder / "patch.diff").exists() == has_proposal
+    if not has_proposal:
+        assert run["approvable"] is False and "수정안이 없다" in report
+        return
     proposal = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
     assert errors("change-proposal", proposal) == []
     patch = (folder / "patch.diff").read_bytes()
@@ -82,8 +93,6 @@ def test_example_results_match_the_contract_and_their_files(folder):
     for attempt in proposal["validation_attempts"]:
         log = (folder / attempt["log_path"]).read_bytes()
         assert hashlib.sha256(log).hexdigest() == attempt["log_sha256"]
-    run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
-    assert errors("maintenance-run", run) == []
     assert (run["run_id"], run["result"], run["approvable"]) == (
         proposal["run_id"],
         proposal["status"],
@@ -99,8 +108,10 @@ def test_harness_output_matches_the_contract(target, tmp_path):
     harness = Harness(
         target, FakeRunner(verdicts=S3_RIGHT), FakeClient([answer()]), log=lambda _: None
     )
-    state = harness.propose(scenario("S3"), "S3", run_id="S3-contract", truth=truth_for("S3"))
-    folder = write_proposal(state, target, tmp_path / "patches")
+    state = harness.propose(
+        scenario("S3"), "S3", run_id="S3-contract", truth=truth_for("S3"), hypothetical=False
+    )
+    folder = write_outputs(state, target, tmp_path / "patches")
     proposal = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
     assert errors("change-proposal", proposal) == []
     kinds = [a["kind"] for a in proposal["validation_attempts"]]
@@ -123,20 +134,21 @@ class FailingClient(FakeClient):
 
 def test_llm_failures_are_holds_that_can_be_rerun(target, tmp_path):
     harness = Harness(target, FakeRunner(), FailingClient([]), log=lambda _: None)
-    state = harness.propose(scenario("S3"), "S3", run_id="S3-llm-down")
-    assert state.status == "ESCALATED"
+    state = harness.propose(scenario("S3"), "S3", run_id="S3-llm-down", hypothetical=False)
+    assert state.status == "ESCALATED" and state.approvable is False
     assert state.escalations[0]["retryable"] is True
-    folder = write_proposal(state, target, tmp_path / "patches")
-    proposal = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
-    assert errors("change-proposal", proposal) == []
-    assert proposal["proposal_hash"] is None and proposal["approvable"] is False
-    assert [a["kind"] for a in proposal["validation_attempts"]] == ["BASELINE"]
+    folder = write_outputs(state, target, tmp_path / "patches")
+    assert not (folder / "proposal.json").exists()  # 사람 확인 필요에는 수정안이 없다
+    report = (folder / "report.md").read_text(encoding="utf-8")
+    assert "다시 실행하면 풀릴 수 있다" in report and "수정안이 없다" in report
+    assert [a["kind"] for a in state.validation_attempts] == ["BASELINE"]
+    assert (folder / state.validation_attempts[0]["log_path"]).is_file()
 
 
 def test_model_holds_cannot_be_fixed_by_rerunning(target):
     decline = answer(decision="ESCALATE", reason_ko="입력에 없는 정보", handler_ts="", test_ts="")
     harness = Harness(target, FakeRunner(), FakeClient([decline]), log=lambda _: None)
-    state = harness.propose(scenario("S3"), "S3")
+    state = harness.propose(scenario("S3"), "S3", hypothetical=False)
     assert state.escalations[0]["retryable"] is False
 
 
