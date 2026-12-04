@@ -2,7 +2,7 @@
  "ok": true,
  "typecheck_ok": true,
  "format_ok": true,
- "tests_total": 35,
+ "tests_total": 34,
  "tests_failed": 0,
  "typecheck_errors": [],
  "failures": [],
@@ -89,7 +89,7 @@
     {
      "rule": "JP-IMPORT-all-medical-certificate-max-age",
      "verdict": "APPROVAL_REQUIRED",
-     "reason": "진단서 발행일이 여행일 기준 3개월을 초과함"
+     "reason": "발행일 2026-08-01이 기준일 2026-09-20보다 오래됨"
     }
    ]
   },
@@ -126,10 +126,10 @@
    "rules": []
   }
  ],
- "seconds": 5.9,
+ "seconds": 5.8,
  "error": null,
  "output": {
-  "prettier.txt": "be/src/policies/conditions.json 58ms\nbe/src/policies/conditions/medical_certificate_max_age.ts 92ms\nbe/src/policies/registry.ts 9ms (unchanged)\nbe/tests/policies/conditions/medical_certificate_max_age.test.ts 46ms (unchanged)\ndata/policies/jp.json 79ms\n",
+  "prettier.txt": "be/src/policies/conditions.json 58ms\nbe/src/policies/conditions/medical_certificate_max_age.ts 140ms (unchanged)\nbe/src/policies/registry.ts 31ms (unchanged)\nbe/tests/policies/conditions/medical_certificate_max_age.test.ts 37ms (unchanged)\ndata/policies/jp.json 28ms\n",
   "tsc.txt": "",
   "vitest.log": "JSON report written to /opt/runner/work/.results/vitest.json\n",
   "impact.err": ""

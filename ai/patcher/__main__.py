@@ -2,10 +2,11 @@
 
 uv run python -m patcher scenarios                      # 시나리오 목록
 uv run python -m patcher propose --scenario S3          # 수정안을 만들고 검증(대상은 그대로)
-uv run python -m patcher propose --report ../reports/changes/<보고서>.json
+uv run python -m patcher propose --check-result ../reports/changes/<점검 결과>.json
 uv run python -m patcher check <run_id> --ground-truth 기대.json   # 사람이 적은 기대 판정으로 검사
 uv run python -m patcher evaluate --repeat 3            # 시나리오 평가(계획서 10장의 지표)
 uv run python -m patcher examples                       # 계약 예시(contracts/examples) 다시 만들기
+uv run python -m patcher serve                          # 실행 API(.env의 AI_INTERNAL_TOKEN)
 uv run python -m patcher build-runner                   # 검증 컨테이너 이미지 만들기(한 번)
 """
 
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -22,51 +24,26 @@ from pathlib import Path
 import httpx
 
 from checker.fetch import USER_AGENT
-from checker.llm import (
-    APIS,
-    NVIDIA,
-    OPENROUTER,
-    LlmClient,
-    ResponseCache,
-    choose_models,
-    load_api_keys,
-    make_budget,
-)
+from checker.llm import APIS, NVIDIA, OPENROUTER, ResponseCache, load_api_key
+from patcher.api import create_app
 from patcher.delta import load_deltas
 from patcher.evaluate import judge, markdown, summarize
-from patcher.harness import MAX_ATTEMPTS, Harness
-from patcher.proposal import REPORTS, STATUS_KO, check_proposal, write_proposal
+from patcher.harness import MAX_ATTEMPTS, Harness, now_utc
+from patcher.llm_setup import llm_client
+from patcher.proposal import HAS_PROPOSAL, REPORTS, STATUS_KO, check_proposal, write_outputs
 from patcher.runner import DockerRunner, build_image
-from patcher.target import AI, DEMO_TARGET, REPO, Target
+from patcher.runs import DEFAULT_TIMEOUT, RunManager
+from patcher.target import DEMO_TARGET, REPO, Target
 from patcher.truth import load_truth, passed, truth_for
 
 SCENARIOS = Path(__file__).with_name("scenarios")
 RESULTS = Path(__file__).with_name("results")
-LLM_STATE = AI.parent / "data" / "snapshots" / "_llm"
 EXAMPLES = REPO / "contracts" / "examples"
+DEFAULT_PORT = 8000  # 저장소 루트 .env.example의 AI_PORT, BE의 AI_SERVICE_URL과 같다
 
 
 def _stamp() -> str:
     return datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-
-
-def llm_client(args, http: httpx.Client, cache: ResponseCache | None = None):
-    """점검기와 같은 키·한도·모델 순서(기본: NVIDIA의 Nemotron, 안 되면 OpenRouter의 ERNIE)."""
-    if args.no_llm:
-        return None, "--no-llm"
-    keys = load_api_keys(AI.parent)
-    for api in APIS:
-        if args.llm_api == api.name and api.name not in keys:
-            return None, f"{api.label} 키가 없음(저장소 루트 .env의 {api.key_name})"
-    models = choose_models(args.llm_api, keys)
-    if not models:
-        return None, "LLM 키가 없음(저장소 루트 .env)"
-    budgets = {
-        m.api.name: make_budget(LLM_STATE, m.api, getattr(args, f"{m.api.name}_daily_limit"))
-        for m in models
-    }
-    cache = cache or ResponseCache(LLM_STATE / "cache")
-    return LlmClient(keys, http, budgets, cache, models=models), ""
 
 
 def cmd_scenarios(_args) -> int:
@@ -99,7 +76,7 @@ def cmd_propose(args) -> int:
             print(f"시나리오가 없다: {args.scenario}", file=sys.stderr)
             return 2
     else:
-        source = args.report or args.deltas
+        source = args.check_result or args.deltas
     meta, deltas = load_deltas(source)
     if args.ground_truth:
         truth = load_truth(args.ground_truth)
@@ -113,13 +90,17 @@ def cmd_propose(args) -> int:
             print(f"LLM 없음: {why} (코드 패치는 사람에게 보낸다)")
         harness = Harness(target, DockerRunner(), client, max_attempts=args.max_attempts)
         run_id = f"{meta.get('id', source.stem)}-{_stamp()}"
-        state = harness.propose(deltas, goal, run_id, truth)
-    folder = write_proposal(state, target, args.out)
+        hypothetical = bool(meta.get("hypothetical"))
+        state = harness.propose(deltas, goal, run_id, truth, hypothetical=hypothetical)
+    if state.run_error:  # 실행 오류: 수정안을 쓰지 않는다(환경을 고친 뒤 다시 실행한다)
+        print(f"실행 오류: {state.run_error}", file=sys.stderr)
+        return 2
+    folder = write_outputs(state, target, args.out)
     print(f"\n상태: {STATUS_KO.get(state.status, state.status)}")
     for action in state.actions:
         print(f"  {action}")
     for escalation in state.escalations:
-        print(f"  보류 {escalation['delta']}: {escalation['reason']}")
+        print(f"  사람 확인 필요 {escalation['delta']}: {escalation['reason']}")
     changed = [row for row in state.impact if row["changed"]]
     if state.impact:
         print(f"대표 입력 {len(state.impact)}개 중 판정이 바뀌는 것 {len(changed)}개")
@@ -128,7 +109,10 @@ def cmd_propose(args) -> int:
     _print_truth(state.ground_truth)
     for note in state.notes:
         print(f"  메모: {note}")
-    print(f"수정안: {folder}")
+    if state.status in HAS_PROPOSAL:
+        print(f"수정안과 변경 보고서: {folder}")
+    else:
+        print(f"변경 보고서(수정안 없음): {folder / 'report.md'}")
     return 0 if state.status in ("VALIDATED", "NO_CHANGE", "ESCALATED") else 1
 
 
@@ -169,9 +153,13 @@ def cmd_evaluate(args) -> int:
                     log=lambda message: print(f"  {message}", flush=True),
                 )
                 state = harness.propose(
-                    deltas, f"{name}: {titles[name]}", f"{name}-run{run}", truth
+                    deltas,
+                    f"{name}: {titles[name]}",
+                    f"{name}-run{run}",
+                    truth,
+                    hypothetical=bool(meta.get("hypothetical")),
                 )
-                write_proposal(state, target, out)
+                write_outputs(state, target, out)
                 row = judge(meta, state, run)
                 rows.append(row)
                 print(f"  → {'성공' if row['ok'] else '실패'}({state.status})", flush=True)
@@ -185,14 +173,15 @@ def cmd_evaluate(args) -> int:
     report = markdown(summary, rows, titles, when, model)
     (RESULTS / f"evaluation-{stamp}.md").write_text(report, encoding="utf-8")
     print("\n" + report)
-    print(f"결과: {RESULTS / f'evaluation-{stamp}.md'}, 수정안: {out}")
+    print(f"결과: {RESULTS / f'evaluation-{stamp}.md'}, 실행별 변경 보고서와 수정안: {out}")
     return 0
 
 
 def cmd_examples(args) -> int:
     """시나리오마다 새 응답 캐시로 한 번씩 실행해 계약 예시를 만든다.
 
-    예시마다 수정안(proposal.json), diff, 변경 보고서, 검증 로그를 남긴다.
+    예시마다 변경 보고서와 검증 로그를, 수정안이 있는 실행 결과(검증 통과·검증 실패)면
+    수정안(proposal.json, patch.diff)도 남긴다.
     """
     target = Target(args.target)
     names = args.scenarios or [path.stem for path in sorted(SCENARIOS.glob("*.json"))]
@@ -205,19 +194,54 @@ def cmd_examples(args) -> int:
             meta, deltas = load_deltas(SCENARIOS / f"{name}.json")
             client, why = llm_client(args, http, ResponseCache(Path(tmp) / f"cache-{name}"))
             if client is None:
-                print(f"{name}: LLM 없음({why}), 코드 패치가 필요한 변경은 보류된다")
-            harness = Harness(target, DockerRunner(), client, max_attempts=args.max_attempts)
+                print(f"{name}: LLM 없음({why}), 코드 수정이 필요한 변경은 사람 확인 필요로 넘긴다")
+            events: list[dict] = []
+
+            def on_stage(stage: str, message: str, events=events) -> None:
+                events.append({"at": now_utc(), "stage": stage, "message_ko": message})
+
+            harness = Harness(
+                target, DockerRunner(), client, max_attempts=args.max_attempts, on_stage=on_stage
+            )
             goal = f"{meta['id']}: {meta['title']}"
-            state = harness.propose(deltas, goal, f"{meta['id']}-{_stamp()}", truth_for(name))
-            folder = write_proposal(state, target, Path(tmp) / "runs")
+            created_at = now_utc()
+            state = harness.propose(
+                deltas,
+                goal,
+                f"{meta['id']}-{_stamp()}",
+                truth_for(name),
+                hypothetical=bool(meta.get("hypothetical")),
+            )
+            if state.run_error:
+                print(f"{name}: 실행 오류 — {state.run_error}", file=sys.stderr)
+                unexpected.append(name)
+                continue
+            folder = write_outputs(state, target, Path(tmp) / "runs")
             dest = args.out / name
             if dest.exists():
                 shutil.rmtree(dest)
             dest.mkdir(parents=True)
             for item in ("proposal.json", "patch.diff", "report.md"):
-                shutil.copy2(folder / item, dest / item)
+                if (folder / item).exists():  # 수정안은 검증 통과·검증 실패에만 있다
+                    shutil.copy2(folder / item, dest / item)
             if (folder / "logs").is_dir():
                 shutil.copytree(folder / "logs", dest / "logs")
+            record = {
+                "run_id": state.run_id,
+                "status": "DONE",
+                "stage": None,
+                "events": events,
+                "input_kind": "scenario",
+                "created_at": created_at,
+                "started_at": events[0]["at"] if events else None,
+                "finished_at": now_utc(),
+                "result": state.status,
+                "approvable": state.approvable,
+                "error": None,
+            }
+            (dest / "run.json").write_text(
+                json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+            )
             ok = judge(meta, state, 1)["ok"]
             if not ok:
                 unexpected.append(name)
@@ -226,6 +250,76 @@ def cmd_examples(args) -> int:
     if unexpected:
         print(f"기대와 다른 예시: {', '.join(unexpected)}. 다시 실행해 확인한다", file=sys.stderr)
         return 1
+    return 0
+
+
+def env_example_value(name: str) -> str | None:
+    """저장소 루트 .env.example에 적힌 예시 값.
+
+    내부 토큰을 예시 값 그대로 쓰지 못하게 비교에만 쓴다.
+    """
+    path = REPO / ".env.example"
+    if not path.is_file():
+        return None
+    for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+        key, sep, value = line.strip().partition("=")
+        if sep and key.removeprefix("export ").strip() == name:
+            return value.strip().strip("'\"") or None
+    return None
+
+
+def serve_token() -> str:
+    """BE와 같은 내부 토큰(AI_INTERNAL_TOKEN, 환경 변수나 .env).
+
+    없거나 .env.example의 예시 값 그대로면 ValueError.
+    """
+    token = load_api_key(REPO, "AI_INTERNAL_TOKEN")
+    if not token:
+        raise ValueError(
+            "내부 토큰이 없다: 저장소 루트 .env에 AI_INTERNAL_TOKEN=<길고 무작위인 문자열>을 적는다"
+            "(BE와 같은 값)"
+        )
+    if token == env_example_value("AI_INTERNAL_TOKEN"):
+        raise ValueError(
+            "내부 토큰이 .env.example의 예시 값 그대로다: BE와 함께 길고 무작위인 값으로 바꾼다"
+        )
+    return token
+
+
+def serve_port(cli_port: int | None) -> int:
+    """--port, 없으면 AI_PORT(환경 변수나 .env), 없으면 8000.
+
+    8000은 BE의 AI_SERVICE_URL 기본값과 같다.
+    """
+    if cli_port is not None:
+        return cli_port
+    value = load_api_key(REPO, "AI_PORT")
+    if not value:
+        return DEFAULT_PORT
+    if not value.isdigit() or not 0 < int(value) < 65536:
+        raise ValueError(f"AI_PORT가 포트 번호가 아니다: {value!r}")
+    return int(value)
+
+
+def cmd_serve(args) -> int:
+    """실행 API를 띄운다. BE와 같은 내부 토큰(AI_INTERNAL_TOKEN)이 없으면 띄우지 않는다."""
+    try:
+        token = serve_token()
+        port = serve_port(args.port)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    origins = load_api_key(REPO, "AI_CORS_ORIGINS")
+    timeout = float(os.environ.get("AI_RUN_TIMEOUT") or DEFAULT_TIMEOUT)
+    app = create_app(
+        RunManager(timeout=timeout),
+        token,
+        [origin.strip() for origin in (origins or "").split(",") if origin.strip()],
+    )
+    import uvicorn
+
+    print(f"실행 API: http://{args.host}:{port} (요청과 결과의 형식: 저장소 루트 contracts/)")
+    uvicorn.run(app, host=args.host, port=port, log_level="info")
     return 0
 
 
@@ -250,7 +344,7 @@ def build_parser() -> argparse.ArgumentParser:
     propose = sub.add_parser("propose", help="수정안을 만들고 샌드박스에서 검증한다")
     source = propose.add_mutually_exclusive_group(required=True)
     source.add_argument("--scenario", help="patcher/scenarios의 시나리오 id(예: S3)")
-    source.add_argument("--report", type=Path, help="점검기 보고서 JSON")
+    source.add_argument("--check-result", type=Path, help="점검 결과 JSON(변경 점검기 출력)")
     source.add_argument("--deltas", type=Path, help='변경 목록 JSON({"deltas": [...]})')
     propose.add_argument(
         "--ground-truth",
@@ -267,6 +361,10 @@ def build_parser() -> argparse.ArgumentParser:
     examples = sub.add_parser("examples", help="계약 예시(contracts/examples)를 다시 만든다")
     examples.add_argument("--scenarios", nargs="*", help="이 시나리오만(기본: 모두)")
     _llm_options(examples, EXAMPLES)
+
+    serve = sub.add_parser("serve", help="실행 API를 띄운다(내부망 전용)")
+    serve.add_argument("--host", default="127.0.0.1", help="기본은 이 컴퓨터에서만 받는다")
+    serve.add_argument("--port", type=int, help="기본은 AI_PORT, 없으면 8000")
 
     check = sub.add_parser("check", help="저장한 수정안을 기대 판정으로 검사한다")
     check.add_argument("run_id")
@@ -285,6 +383,7 @@ def main(argv: list[str] | None = None) -> int:
         "check": cmd_check,
         "evaluate": cmd_evaluate,
         "examples": cmd_examples,
+        "serve": cmd_serve,
         "build-runner": lambda _args: build_image(),
     }
     try:

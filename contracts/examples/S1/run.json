@@ -1,0 +1,39 @@
+{
+ "run_id": "S1-20261203-181527",
+ "status": "DONE",
+ "stage": null,
+ "events": [
+  {
+   "at": "2026-12-03T18:15:27Z",
+   "stage": "ROUTING",
+   "message_ko": "변경 1건의 처리 경로를 정한다"
+  },
+  {
+   "at": "2026-12-03T18:15:27Z",
+   "stage": "BASELINE",
+   "message_ko": "수정 전 판단 엔진을 샌드박스에서 검증한다"
+  },
+  {
+   "at": "2026-12-03T18:15:32Z",
+   "stage": "DATA_PATCH",
+   "message_ko": "정책 데이터를 고친다(1건)"
+  },
+  {
+   "at": "2026-12-03T18:15:32Z",
+   "stage": "VALIDATING",
+   "message_ko": "수정안 전체를 샌드박스에서 검증한다"
+  },
+  {
+   "at": "2026-12-03T18:15:38Z",
+   "stage": "EVALUATING",
+   "message_ko": "독립 정답 2건으로 평가한다"
+  }
+ ],
+ "input_kind": "scenario",
+ "created_at": "2026-12-03T18:15:27Z",
+ "started_at": "2026-12-03T18:15:27Z",
+ "finished_at": "2026-12-03T18:15:39Z",
+ "result": "VALIDATED",
+ "approvable": false,
+ "error": null
+}

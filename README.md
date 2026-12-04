@@ -174,6 +174,8 @@ pnpm --filter @yakgwa/be start
 
 실제 MySQL 통합 테스트는 로컬 DB를 실행한 뒤 `TEST_DATABASE_URL`에 접속 URL을 설정해 실행합니다. BE CI는 MySQL 8.4 서비스로 이 테스트를 실행하며, 하네스 호출은 테스트용 HTTP 서버로 검증합니다.
 
+BE 후속 작업용 의존성도 워크스페이스 설치에 포함됩니다. 로깅은 Pino, 보안 헤더와 요청 제한은 Helmet·express-rate-limit, API 문서는 Zod OpenAPI·Swagger UI를 사용합니다. 카카오 로그인과 세션은 openid-client·express-session·MySQL 세션 저장소, 하네스 공유 계약 검증은 Ajv·ajv-formats, 성분량 계산은 decimal.js를 준비했습니다. HTTP 테스트 보조 도구는 Supertest이며, 테스트 실행은 Vitest가 맡습니다. 런타임 연결은 각 기능에서 구성합니다.
+
 ### 5. 포맷 검사 및 정리
 
 ```bash
