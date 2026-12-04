@@ -68,6 +68,8 @@ model MedicationVersion {
   catalogEntry     CatalogEntry           @relation(fields: [medicationId, catalogEntryId], references: [medicationId, id], onDelete: Restrict, onUpdate: Restrict)
   ingredients      MedicationIngredient[]
 
+  releases ReleaseMedication[]
+
   @@unique([medicationId, id])
   @@map("medication_version")
 }
@@ -76,6 +78,8 @@ model Ingredient {
   id          String                 @id
   whoInn      String                 @unique @map("who_inn")
   medications MedicationIngredient[]
+
+  regulationTargets RegulationTargetIngredient[]
 
   @@map("ingredient")
 }
@@ -93,4 +97,132 @@ model MedicationIngredient {
   ingredient          Ingredient        @relation(fields: [ingredientId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("medication_ingredient")
+}
+
+enum RegulationDirection {
+  IMPORT
+  EXPORT
+}
+
+enum RegulationTargetType {
+  ALL
+  MEDICATION_CLASS
+  INGREDIENTS
+}
+
+enum ReleaseCreationPath {
+  INITIAL_SEED
+}
+
+model CountryRegulation {
+  id       String              @id
+  versions RegulationVersion[]
+
+  @@map("country_regulation")
+}
+
+model RegulationVersion {
+  id                    String                       @id @default(uuid()) @db.Char(36)
+  regulationId          String                       @map("regulation_id")
+  contentSha256         String                       @map("content_sha256") @db.Char(64)
+  countryCode           String                       @map("country_code") @db.Char(2)
+  direction             RegulationDirection
+  effectiveFrom         DateTime                     @map("effective_from") @db.Date
+  effectiveTo           DateTime?                    @map("effective_to") @db.Date
+  targetType            RegulationTargetType         @map("target_type")
+  targetMedicationClass MedicationClass?             @map("target_medication_class")
+  ingredientGroupName   String?                      @map("ingredient_group_name")
+  ruleType              String                       @map("rule_type")
+  parameters            Json
+  regulation            CountryRegulation            @relation(fields: [regulationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  targets               RegulationTargetIngredient[]
+  evidence              RegulationEvidence[]
+  releases              ReleaseRegulation[]
+
+  @@map("regulation_version")
+}
+
+model RegulationTargetIngredient {
+  regulationVersionId String            @map("regulation_version_id") @db.Char(36)
+  ingredientId        String            @map("ingredient_id")
+  regulationVersion   RegulationVersion @relation(fields: [regulationVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  ingredient          Ingredient        @relation(fields: [ingredientId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([regulationVersionId, ingredientId])
+  @@map("regulation_target_ingredient")
+}
+
+model SourceDocument {
+  id        String           @id
+  authority String
+  url       String           @db.Text
+  snapshots SourceSnapshot[]
+
+  @@map("source_document")
+}
+
+model SourceSnapshot {
+  id               String               @id @default(uuid()) @db.Char(36)
+  sourceDocumentId String               @map("source_document_id")
+  capturedAt       DateTime             @map("captured_at")
+  sourceLocation   String               @map("source_location") @db.Text
+  sourceSha256     String               @map("source_sha256") @db.Char(64)
+  sourceDocument   SourceDocument       @relation(fields: [sourceDocumentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  evidence         RegulationEvidence[]
+
+  @@index([sourceDocumentId, sourceSha256])
+  @@map("source_snapshot")
+}
+
+model RegulationEvidence {
+  id                  String            @id @default(uuid()) @db.Char(36)
+  regulationVersionId String            @map("regulation_version_id") @db.Char(36)
+  sourceSnapshotId    String            @map("source_snapshot_id") @db.Char(36)
+  locator             String            @db.Text
+  regulationVersion   RegulationVersion @relation(fields: [regulationVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sourceSnapshot      SourceSnapshot    @relation(fields: [sourceSnapshotId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("regulation_evidence")
+}
+
+model PolicyRelease {
+  id              String               @id @default(uuid()) @db.Char(36)
+  policyCommitSha String               @unique @map("policy_commit_sha") @db.VarChar(64)
+  reviewedOn      DateTime             @map("reviewed_on") @db.Date
+  creationPath    ReleaseCreationPath  @map("creation_path")
+  medications     ReleaseMedication[]
+  regulations     ReleaseRegulation[]
+  environments    ServiceEnvironment[]
+
+  @@map("policy_release")
+}
+
+model ReleaseMedication {
+  policyReleaseId     String            @map("policy_release_id") @db.Char(36)
+  medicationId        String            @map("medication_id") @db.Char(36)
+  medicationVersionId String            @map("medication_version_id") @db.Char(36)
+  policyRelease       PolicyRelease     @relation(fields: [policyReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  medicationVersion   MedicationVersion @relation(fields: [medicationId, medicationVersionId], references: [medicationId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([policyReleaseId, medicationId])
+  @@map("release_medication")
+}
+
+model ReleaseRegulation {
+  policyReleaseId     String            @map("policy_release_id") @db.Char(36)
+  regulationVersionId String            @map("regulation_version_id") @db.Char(36)
+  policyRelease       PolicyRelease     @relation(fields: [policyReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  regulationVersion   RegulationVersion @relation(fields: [regulationVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([policyReleaseId, regulationVersionId])
+  @@map("release_regulation")
+}
+
+model ServiceEnvironment {
+  id                   String         @id
+  activeReleaseId      String?        @map("active_release_id") @db.Char(36)
+  activationGeneration Int            @default(0) @map("activation_generation") @db.UnsignedInt
+  activeRelease        PolicyRelease? @relation(fields: [activeReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("service_environment")
 }
