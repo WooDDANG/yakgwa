@@ -90,12 +90,16 @@ yakgwa/
 │   └── runner/                 # 격리 검증 샌드박스 컨테이너 이미지와 검증 스크립트 (ADR-0007)
 ├── data/
 │   └── policies/               # [AI 패치 허용] Git 추적 선언적 정책 JSON 원본 (승인 시 MySQL 동기화)
+├── datasets/
+│   └── medication-reference/   # 의약품 참고 데이터 (승인된 정책 원본 아님)
 ├── fixtures/                   # 과거·신규 규정 비교 실험 자료 (S1~S7)
 ├── reports/                    # 변경 보고서, 실행 Trace 및 Baseline 비교 평가 기록
 ├── infra/                      # Docker Compose (로컬 MySQL / 배포 구성) 및 Nginx 설정
 ├── docs/                       # 서비스 문서, 에이전트 작업 규칙 및 ADR
 └── GLOSSARY.md                 # 단일 컨텍스트 도메인 용어집
 ```
+
+[`datasets/medication-reference/`](datasets/medication-reference/)는 정리된 의약품 참고자료이며, 서비스 판단에 사용하는 승인된 정책 원본이 아닙니다.
 
 | 구분           | 대상 경로 / 자원                                                                                     | AI 권한                                        |
 | -------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
