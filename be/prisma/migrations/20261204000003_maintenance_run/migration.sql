@@ -2,7 +2,9 @@
 CREATE TABLE `maintenance_run` (
     `id` CHAR(36) NOT NULL,
     `baseline_release_id` CHAR(36) NOT NULL,
-    `status` ENUM('RUNNING', 'COMPLETED', 'FAILED') NOT NULL DEFAULT 'RUNNING',
+    `status` ENUM('QUEUED', 'RUNNING', 'DONE', 'ERROR') NOT NULL DEFAULT 'RUNNING',
+    `result` ENUM('VALIDATED', 'NO_CHANGE', 'ESCALATED', 'FAILED') NULL,
+    `error_code` VARCHAR(191) NULL,
     `started_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `finished_at` DATETIME(3) NULL,
 
@@ -29,6 +31,7 @@ CREATE TABLE `change_proposal_version` (
     `patch_sha256` CHAR(64) NOT NULL,
     `report_location` TEXT NOT NULL,
     `report_sha256` CHAR(64) NOT NULL,
+    `approvable` BOOLEAN NOT NULL DEFAULT false,
 
     UNIQUE INDEX `change_proposal_version_maintenance_run_id_version_key`(`maintenance_run_id`, `version`),
     PRIMARY KEY (`id`)
@@ -38,7 +41,7 @@ CREATE TABLE `change_proposal_version` (
 CREATE TABLE `validation_attempt` (
     `id` CHAR(36) NOT NULL,
     `change_proposal_version_id` CHAR(36) NOT NULL,
-    `kind` VARCHAR(191) NOT NULL,
+    `kind` ENUM('BASELINE', 'CODE_PATCH', 'SANDBOX', 'GROUND_TRUTH') NOT NULL,
     `started_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `finished_at` DATETIME(3) NULL,
     `passed` BOOLEAN NULL,

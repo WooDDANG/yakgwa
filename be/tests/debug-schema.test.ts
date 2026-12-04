@@ -53,10 +53,30 @@ test.skipIf(!appUrl || !debugUrl)(
         snapshot,
         trace
       );
-      expect(recorded.debugStatus).toBe("recorded");
+      await expect(recorded.debugRecording).resolves.toMatchObject({
+        status: "recorded",
+      });
       expect(await debug.find(snapshot.traceId)).toMatchObject({
         policyReleaseId: release.id,
         events: [{ stage: "decision", durationMs: 5 }],
+      });
+
+      let finishDebug!: () => void;
+      const delayed = new Promise<void>((resolve) => {
+        finishDebug = resolve;
+      });
+      const pending = await recordAssessmentWithTrace(
+        assessments,
+        { record: () => delayed },
+        { ...snapshot, traceId: crypto.randomUUID() },
+        trace
+      );
+      expect(
+        await assessments.findOwned(owner.id, pending.history.id)
+      ).not.toBeNull();
+      finishDebug();
+      await expect(pending.debugRecording).resolves.toMatchObject({
+        status: "recorded",
       });
 
       const saved = await recordAssessmentWithTrace(
@@ -65,7 +85,9 @@ test.skipIf(!appUrl || !debugUrl)(
         { ...snapshot, traceId: crypto.randomUUID() },
         trace
       );
-      expect(saved.debugStatus).toBe("unavailable");
+      await expect(saved.debugRecording).resolves.toMatchObject({
+        status: "unavailable",
+      });
       expect(
         await assessments.findOwned(owner.id, saved.history.id)
       ).toMatchObject({ result: snapshot.result });

@@ -40,7 +40,10 @@ export function createAssessmentRepository(db: PrismaClient) {
         });
         return histories;
       }),
-    findForReview: (reviewerId: string, id: string) =>
+    findForReview: (
+      reviewerId: string,
+      where: { id: string } | { traceId: string }
+    ) =>
       db.$transaction(async (tx) => {
         const grant = await tx.accessGrant.findUnique({
           where: { userId: reviewerId, revokedAt: null },
@@ -48,11 +51,15 @@ export function createAssessmentRepository(db: PrismaClient) {
         if (!grant) return null;
 
         const history = await tx.assessmentHistory.findUnique({
-          where: { id },
+          where,
         });
         if (history) {
           await tx.historyAccessAudit.create({
-            data: { action: "DETAIL", reviewerId, assessmentHistoryId: id },
+            data: {
+              action: "DETAIL",
+              reviewerId,
+              assessmentHistoryId: history.id,
+            },
           });
         }
         return history;

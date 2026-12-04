@@ -44,8 +44,10 @@ test.skipIf(!databaseUrl)(
       expect(await repo.findOwned(reviewer.id, saved.id)).toBeNull();
       expect(await repo.softDelete(owner.id, saved.id)).toBe(true);
       expect(await repo.listOwned(owner.id)).toEqual([]);
-      expect(await repo.findForReview(owner.id, saved.id)).toBeNull();
-      expect(await repo.findForReview(reviewer.id, saved.id)).toMatchObject({
+      expect(await repo.findForReview(owner.id, { id: saved.id })).toBeNull();
+      expect(
+        await repo.findForReview(reviewer.id, { traceId: saved.traceId })
+      ).toMatchObject({
         traceId: saved.traceId,
       });
       expect(
@@ -126,6 +128,7 @@ test.skipIf(!databaseUrl)(
       ).rejects.toMatchObject({ code: "P2003" });
 
       const proposalData = {
+        approvable: true,
         maintenanceRunId: run.id,
         baselineCommitSha: baseline.policyCommitSha,
         patchLocation: "patch",
@@ -137,19 +140,20 @@ test.skipIf(!databaseUrl)(
         data: { ...proposalData, version: 1 },
       });
       const revision = await db.changeProposalVersion.create({
-        data: { ...proposalData, version: 2 },
+        data: { ...proposalData, approvable: false, version: 2 },
       });
       await db.validationAttempt.createMany({
         data: [
           {
             changeProposalVersionId: proposal.id,
-            kind: "POLICY",
+            kind: "SANDBOX",
             passed: false,
+            startedAt: new Date(0),
             finishedAt: new Date(0),
           },
           {
             changeProposalVersionId: proposal.id,
-            kind: "POLICY",
+            kind: "SANDBOX",
             passed: true,
             finishedAt: new Date(),
           },
@@ -160,9 +164,20 @@ test.skipIf(!databaseUrl)(
           where: { changeProposalVersionId: proposal.id },
         })
       ).toBe(2);
-      expect(await operations.finishMaintenance(run.id, "COMPLETED")).toBe(
-        true
-      );
+      await db.validationAttempt.create({
+        data: {
+          changeProposalVersionId: proposal.id,
+          kind: "GROUND_TRUTH",
+          passed: true,
+          finishedAt: new Date(),
+        },
+      });
+      expect(
+        await operations.finishMaintenance(run.id, {
+          status: "DONE",
+          result: "VALIDATED",
+        })
+      ).toBe(true);
 
       const request = {
         reviewerId: reviewer.id,
@@ -170,6 +185,9 @@ test.skipIf(!databaseUrl)(
         environmentId: env.id,
         reason: "검증 확인",
       };
+      expect(
+        await operations.approve({ ...request, proposalId: revision.id })
+      ).toBeNull();
       const [approved, duplicate] = await Promise.all([
         operations.approve(request),
         operations.approve(request),
@@ -184,28 +202,22 @@ test.skipIf(!databaseUrl)(
             reviewerId: reviewer.id,
             changeProposalVersionId: proposal.id,
             outcome: "REJECTED",
+            baselineCommitSha: proposal.baselineCommitSha,
+            patchSha256: proposal.patchSha256,
             reason: "중복",
           },
         })
       ).rejects.toMatchObject({ code: "P2002" });
-      const unrelated = await db.policyRelease.create({
-        data: {
-          ...seed,
-          policyCommitSha: crypto.randomUUID(),
-          creationPath: "CHANGE_PROPOSAL",
-          originChangeProposalVersionId: revision.id,
-        },
-      });
-      expect(
-        await operations.recordProgress(attempt.id, {
-          ciPassed: true,
-          merged: true,
-          mergeCommitSha: unrelated.policyCommitSha,
+      await expect(
+        db.policyRelease.create({
+          data: {
+            ...seed,
+            policyCommitSha: crypto.randomUUID(),
+            creationPath: "CHANGE_PROPOSAL",
+            originChangeProposalVersionId: revision.id,
+          },
         })
-      ).toBe(true);
-      expect(await operations.linkRelease(attempt.id, unrelated.id)).toBe(
-        false
-      );
+      ).rejects.toMatchObject({ code: "P2003" });
       const release = await db.policyRelease.create({
         data: {
           ...seed,
@@ -214,25 +226,9 @@ test.skipIf(!databaseUrl)(
           originChangeProposalVersionId: proposal.id,
         },
       });
+      expect(await operations.linkRelease(attempt.id, release.id)).toBe(false);
       expect(
-        await operations.recordProgress(attempt.id, {
-          mergeCommitSha: release.policyCommitSha,
-        })
-      ).toBe(true);
-      expect(await operations.linkRelease(attempt.id, release.id)).toBe(true);
-      expect(await operations.activate(attempt.id)).toBe(true);
-      expect(await operations.activate(attempt.id)).toBe(false);
-      await db.serviceEnvironment.update({
-        where: { id: env.id },
-        data: { activationGeneration: { increment: 1 } },
-      });
-      expect(await operations.restore(attempt.id)).toBe(false);
-      expect(
-        await operations.finishDeployment(
-          attempt.id,
-          "FAILED",
-          "환경 세대 변경"
-        )
+        await operations.finishDeployment(attempt.id, "FAILED", "CI 실패")
       ).toBe(true);
       const retry = await operations.retry(
         attempt.reviewDecisionId,
@@ -240,9 +236,44 @@ test.skipIf(!databaseUrl)(
       );
       expect(retry?.id).not.toBe(attempt.id);
       expect(retry?.targetReleaseId).toBeNull();
+      const retryId = retry!.id;
       expect(
-        await operations.finishDeployment(retry!.id, "FAILED", "CI 실패")
+        await operations.recordPullRequest(retryId, 42, "a".repeat(40))
       ).toBe(true);
+      expect(await operations.recordCi(retryId, "b".repeat(40), true)).toBe(
+        false
+      );
+      expect(await operations.recordCi(retryId, "a".repeat(40), true)).toBe(
+        true
+      );
+      expect(
+        await operations.recordMerge(
+          retryId,
+          "b".repeat(40),
+          release.policyCommitSha
+        )
+      ).toBe(false);
+      expect(
+        await operations.recordMerge(
+          retryId,
+          "a".repeat(40),
+          release.policyCommitSha
+        )
+      ).toBe(true);
+      expect(await operations.linkRelease(retryId, release.id)).toBe(true);
+      expect(await operations.activate(retryId)).toBe(true);
+      expect(await operations.activate(retryId)).toBe(false);
+      await db.serviceEnvironment.update({
+        where: { id: env.id },
+        data: { activationGeneration: { increment: 1 } },
+      });
+      expect(await operations.restore(retryId)).toBe(false);
+      expect(
+        await operations.finishDeployment(retryId, "FAILED", "환경 세대 변경")
+      ).toBe(true);
+      expect(
+        await operations.retry(attempt.reviewDecisionId, reviewer.id)
+      ).toBeNull();
       expect(
         await db.serviceEnvironment.findUnique({ where: { id: env.id } })
       ).toMatchObject({ activeReleaseId: release.id, activationGeneration: 2 });

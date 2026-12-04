@@ -202,6 +202,8 @@ model PolicyRelease {
 
   originChangeProposalVersionId String?                @unique @map("origin_change_proposal_version_id") @db.Char(36)
   originChangeProposalVersion   ChangeProposalVersion? @relation(fields: [originChangeProposalVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  originReviewOutcome           ReviewOutcome          @default(APPROVED) @map("origin_review_outcome")
+  originReview                  ReviewDecision?        @relation(fields: [originChangeProposalVersionId, originReviewOutcome], references: [changeProposalVersionId, outcome], onDelete: Restrict, onUpdate: Restrict)
   targetDeployments             DeploymentAttempt[]    @relation("deployment_target")
   previousDeployments           DeploymentAttempt[]    @relation("deployment_previous")
 
@@ -314,9 +316,24 @@ model HistoryAccessAudit {
 }
 
 enum MaintenanceRunStatus {
+  QUEUED
   RUNNING
-  COMPLETED
+  DONE
+  ERROR
+}
+
+enum MaintenanceRunResult {
+  VALIDATED
+  NO_CHANGE
+  ESCALATED
   FAILED
+}
+
+enum ValidationKind {
+  BASELINE
+  CODE_PATCH
+  SANDBOX
+  GROUND_TRUTH
 }
 
 enum SnapshotRole {
@@ -328,6 +345,8 @@ model MaintenanceRun {
   id                String                  @id @default(uuid()) @db.Char(36)
   baselineReleaseId String                  @map("baseline_release_id") @db.Char(36)
   status            MaintenanceRunStatus    @default(RUNNING)
+  result            MaintenanceRunResult?
+  errorCode         String?                 @map("error_code")
   startedAt         DateTime                @default(now()) @map("started_at")
   finishedAt        DateTime?               @map("finished_at")
   baselineRelease   PolicyRelease           @relation(fields: [baselineReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -361,6 +380,7 @@ model ChangeProposalVersion {
   patchSha256       String              @map("patch_sha256") @db.Char(64)
   reportLocation    String              @map("report_location") @db.Text
   reportSha256      String              @map("report_sha256") @db.Char(64)
+  approvable        Boolean             @default(false)
   maintenanceRun    MaintenanceRun      @relation(fields: [maintenanceRunId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   validations       ValidationAttempt[]
 
@@ -374,7 +394,7 @@ model ChangeProposalVersion {
 model ValidationAttempt {
   id                      String                @id @default(uuid()) @db.Char(36)
   changeProposalVersionId String                @map("change_proposal_version_id") @db.Char(36)
-  kind                    String
+  kind                    ValidationKind
   startedAt               DateTime              @default(now()) @map("started_at")
   finishedAt              DateTime?             @map("finished_at")
   passed                  Boolean?
@@ -406,6 +426,8 @@ model ReviewDecision {
   id                      String                @id @default(uuid()) @db.Char(36)
   changeProposalVersionId String                @unique @map("change_proposal_version_id") @db.Char(36)
   reviewerId              String                @map("reviewer_id") @db.Char(36)
+  baselineCommitSha       String                @map("baseline_commit_sha") @db.VarChar(64)
+  patchSha256             String                @map("patch_sha256") @db.Char(64)
   outcome                 ReviewOutcome
   reason                  String                @db.Text
   decidedAt               DateTime              @default(now()) @map("decided_at")
@@ -413,6 +435,9 @@ model ReviewDecision {
   reviewer                UserAccount           @relation(fields: [reviewerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   deployments             DeploymentAttempt[]
 
+  releases PolicyRelease[]
+
+  @@unique([changeProposalVersionId, outcome])
   @@map("review_decision")
 }
 

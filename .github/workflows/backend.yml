@@ -62,17 +62,24 @@ jobs:
           staged_schema="$(mktemp -d)"
           mkdir "$staged_schema/migrations"
           cp be/prisma/schema.prisma "$staged_schema/schema.prisma"
-          cp -R be/prisma/migrations/20261204000000_catalog be/prisma/migrations/migration_lock.toml "$staged_schema/migrations/"
+          cp -R be/prisma/migrations/20261204000000_catalog be/prisma/migrations/20261204000001_policy_release be/prisma/migrations/migration_lock.toml "$staged_schema/migrations/"
           pnpm --filter @yakgwa/be db:migrate --schema "$staged_schema/schema.prisma"
 
           mysql=(docker exec "$MYSQL_CONTAINER_ID" mysql --batch --skip-column-names -uyakgwa -pyakgwa_ci yakgwa)
           stage_count=$("${mysql[@]}" -e "SELECT COUNT(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL;")
-          test "$stage_count" = 1
+          test "$stage_count" = 2
           "${mysql[@]}" -e "INSERT INTO medication (id, item_code) VALUES ('00000000-0000-4000-8000-000000000037', 'migration-fixture');"
+          "${mysql[@]}" -e "
+            INSERT INTO policy_release (id, policy_commit_sha, reviewed_on, creation_path)
+              VALUES ('00000000-0000-4000-8000-000000000038', 'migration-release', '2026-12-04', 'INITIAL_SEED');
+            INSERT INTO service_environment (id, active_release_id)
+              VALUES ('migration-environment', '00000000-0000-4000-8000-000000000038');"
           pnpm --filter @yakgwa/be db:migrate
           pnpm --filter @yakgwa/be db:migrate
           preserved_code=$("${mysql[@]}" -e "SELECT item_code FROM medication WHERE id = '00000000-0000-4000-8000-000000000037';")
           test "$preserved_code" = migration-fixture
+          preserved_release=$("${mysql[@]}" -e "SELECT r.policy_commit_sha FROM service_environment e JOIN policy_release r ON r.id = e.active_release_id WHERE e.id = 'migration-environment';")
+          test "$preserved_release" = migration-release
           DEBUG_DATABASE_URL="$TEST_DEBUG_DATABASE_URL" pnpm --filter @yakgwa/be db:migrate:debug
           DEBUG_DATABASE_URL="$TEST_DEBUG_DATABASE_URL" pnpm --filter @yakgwa/be db:migrate:debug
           pnpm --filter @yakgwa/be test

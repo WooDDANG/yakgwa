@@ -8,14 +8,12 @@ type Review = {
   reason: string;
 };
 
-type Progress = Pick<
-  Prisma.DeploymentAttemptUpdateInput,
-  | "pullRequestNumber"
-  | "pullRequestHeadSha"
-  | "ciPassed"
-  | "merged"
-  | "mergeCommitSha"
->;
+type MaintenanceCompletion =
+  | {
+      status: "DONE";
+      result: "VALIDATED" | "NO_CHANGE" | "ESCALATED" | "FAILED";
+    }
+  | { status: "ERROR"; errorCode: string };
 
 export function createPolicyOperationsRepository(db: PrismaClient) {
   function withLock<T>(work: (tx: Prisma.TransactionClient) => Promise<T>) {
@@ -44,11 +42,15 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
     tx: Prisma.TransactionClient,
     reviewDecisionId: string,
     environmentId: string,
-    attemptNumber: number
+    attemptNumber: number,
+    baselineCommitSha: string
   ) {
     const environment = await tx.serviceEnvironment.findUniqueOrThrow({
       where: { id: environmentId },
+      include: { activeRelease: true },
     });
+    if (environment.activeRelease?.policyCommitSha !== baselineCommitSha)
+      return null;
     const attempt = await tx.deploymentAttempt.create({
       data: {
         reviewDecisionId,
@@ -80,13 +82,13 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
         return run;
       }),
 
-    finishMaintenance: (id: string, status: "COMPLETED" | "FAILED") =>
+    finishMaintenance: (id: string, completion: MaintenanceCompletion) =>
       withLock(async (tx) => {
         const lock = await readLock(tx);
         if (lock.maintenanceRunId !== id) return false;
         await tx.maintenanceRun.update({
           where: { id },
-          data: { status, finishedAt: new Date() },
+          data: { ...completion, finishedAt: new Date() },
         });
         await tx.policyOperationLock.update({
           where: { id: lockId },
@@ -102,12 +104,18 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
           where: { changeProposalVersionId: proposalId },
         });
         if (existing) return existing.outcome === "REJECTED" ? existing : null;
+        const proposal = await tx.changeProposalVersion.findUnique({
+          where: { id: proposalId },
+        });
+        if (!proposal) return null;
         return tx.reviewDecision.create({
           data: {
             reviewerId,
             changeProposalVersionId: proposalId,
             reason,
             outcome: "REJECTED",
+            baselineCommitSha: proposal.baselineCommitSha,
+            patchSha256: proposal.patchSha256,
           },
         });
       }),
@@ -131,23 +139,51 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
 
         const lock = await readLock(tx);
         if (lock.maintenanceRunId || lock.deploymentAttemptId) return null;
-        const validation = await tx.validationAttempt.findFirst({
-          where: {
-            changeProposalVersionId: proposalId,
-            finishedAt: { not: null },
-          },
-          orderBy: [{ finishedAt: "desc" }, { id: "desc" }],
+        const proposal = await tx.changeProposalVersion.findUnique({
+          where: { id: proposalId },
+          include: { maintenanceRun: true },
         });
-        if (!validation?.passed) return null;
+        if (
+          !proposal?.approvable ||
+          proposal.maintenanceRun.status !== "DONE" ||
+          proposal.maintenanceRun.result !== "VALIDATED"
+        )
+          return null;
+
+        for (const kind of ["SANDBOX", "GROUND_TRUTH"] as const) {
+          const validation = await tx.validationAttempt.findFirst({
+            where: { changeProposalVersionId: proposalId, kind },
+            orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+          });
+          if (!validation?.passed || !validation.finishedAt) return null;
+        }
+        const environment = await tx.serviceEnvironment.findUnique({
+          where: { id: environmentId },
+          include: { activeRelease: true },
+        });
+        if (
+          environment?.activeRelease?.policyCommitSha !==
+          proposal.baselineCommitSha
+        )
+          return null;
+
         const decision = await tx.reviewDecision.create({
           data: {
             reviewerId,
             changeProposalVersionId: proposalId,
             reason,
             outcome: "APPROVED",
+            baselineCommitSha: proposal.baselineCommitSha,
+            patchSha256: proposal.patchSha256,
           },
         });
-        return startDeployment(tx, decision.id, environmentId, 1);
+        return startDeployment(
+          tx,
+          decision.id,
+          environmentId,
+          1,
+          decision.baselineCommitSha
+        );
       }),
 
     retry: (reviewDecisionId: string, reviewerId: string) =>
@@ -158,21 +194,82 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
         const previous = await tx.deploymentAttempt.findFirst({
           where: { reviewDecisionId, reviewDecision: { outcome: "APPROVED" } },
           orderBy: { attemptNumber: "desc" },
+          include: {
+            reviewDecision: { include: { changeProposalVersion: true } },
+          },
         });
         if (previous?.status !== "FAILED") return null;
+        const decision = previous.reviewDecision;
+        if (
+          decision.patchSha256 !== decision.changeProposalVersion.patchSha256 ||
+          decision.baselineCommitSha !==
+            decision.changeProposalVersion.baselineCommitSha
+        )
+          return null;
         return startDeployment(
           tx,
           reviewDecisionId,
           previous.environmentId,
-          previous.attemptNumber + 1
+          previous.attemptNumber + 1,
+          decision.baselineCommitSha
         );
       }),
 
-    recordProgress: (id: string, data: Progress) =>
+    recordPullRequest: (
+      id: string,
+      pullRequestNumber: number,
+      pullRequestHeadSha: string
+    ) =>
       withLock(async (tx) => {
         const attempt = await activeDeployment(tx, id);
-        if (!attempt || attempt.targetReleaseId !== null) return false;
-        await tx.deploymentAttempt.update({ where: { id }, data });
+        if (
+          !attempt ||
+          attempt.merged ||
+          !pullRequestHeadSha ||
+          pullRequestNumber <= 0
+        )
+          return false;
+        if (
+          attempt.pullRequestNumber === pullRequestNumber &&
+          attempt.pullRequestHeadSha === pullRequestHeadSha
+        )
+          return true;
+        await tx.deploymentAttempt.update({
+          where: { id },
+          data: { pullRequestNumber, pullRequestHeadSha, ciPassed: null },
+        });
+        return true;
+      }),
+
+    recordCi: (id: string, headSha: string, ciPassed: boolean) =>
+      withLock(async (tx) => {
+        const attempt = await activeDeployment(tx, id);
+        if (
+          !attempt?.pullRequestNumber ||
+          attempt.merged ||
+          attempt.pullRequestHeadSha !== headSha
+        )
+          return false;
+        await tx.deploymentAttempt.update({
+          where: { id },
+          data: { ciPassed },
+        });
+        return true;
+      }),
+
+    recordMerge: (id: string, headSha: string, mergeCommitSha: string | null) =>
+      withLock(async (tx) => {
+        const attempt = await activeDeployment(tx, id);
+        if (
+          !attempt?.ciPassed ||
+          attempt.pullRequestHeadSha !== headSha ||
+          attempt.merged
+        )
+          return false;
+        await tx.deploymentAttempt.update({
+          where: { id },
+          data: { merged: mergeCommitSha !== null, mergeCommitSha },
+        });
         return true;
       }),
 
@@ -196,12 +293,19 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
           select: {
             originChangeProposalVersionId: true,
             policyCommitSha: true,
+            originChangeProposalVersion: {
+              select: { baselineCommitSha: true, patchSha256: true },
+            },
           },
         });
         if (
           release?.originChangeProposalVersionId !==
             attempt.reviewDecision.changeProposalVersionId ||
-          release.policyCommitSha !== attempt.mergeCommitSha
+          release.policyCommitSha !== attempt.mergeCommitSha ||
+          release.originChangeProposalVersion?.baselineCommitSha !==
+            attempt.reviewDecision.baselineCommitSha ||
+          release.originChangeProposalVersion.patchSha256 !==
+            attempt.reviewDecision.patchSha256
         )
           return false;
         await tx.deploymentAttempt.update({
