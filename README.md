@@ -127,9 +127,12 @@ yakgwa/
 
 ```bash
 pnpm install
+pnpm setup:git
 ```
 
 `pnpm install` 실행 시 `husky`의 `pre-commit`(Prettier 포맷 자동 정리)과 `commit-msg`(Conventional Commits 검사) 훅이 자동으로 연결됩니다.
+
+`pnpm setup:git`은 저장소 로컬(`.git/config`)에 팀 표준 Git 동기화 전략(`pull.rebase=true`, `rebase.autoStash=true`, `fetch.prune=true`, `push.autoSetupRemote=true`)을 적용하고 `credential.interactive` 차단을 해제합니다. 현재 브랜치가 원격과 갈라진 경우 자동으로 병합하지 않고 복구 명령만 안내하며, `pnpm check:git`으로 설정 일치 여부를 점검할 수 있습니다. 공유 브랜치에 이미 push된 커밋을 덮어쓰는 force push는 협업 충돌을 유발하므로 피합니다.
 
 ### 2. 환경변수 파일 생성
 
