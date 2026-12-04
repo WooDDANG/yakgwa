@@ -3,6 +3,7 @@
 import json
 
 import httpx
+from test_contracts import errors
 
 from checker.compare import compare
 from checker.normalize import normalize_blocks
@@ -105,6 +106,7 @@ def test_report_with_table_changes_and_rule_comparison(
     comparison = compare([outcome], sources, sample_rules, "2026-12-02T00:00:00Z")
     report = build_report("2026-12-02T00:00:00Z", [outcome], comparison, sample_rules.release)
     json.dumps(report, ensure_ascii=False)
+    assert errors("check-result", report) == []  # 유지보수 실행의 입력 계약에 맞는다
     assert report["base_release"] == "sample-2023-08-14"
     assert report["summary"]["rule_changes"] == 26
     (table,) = report["table_changes"]

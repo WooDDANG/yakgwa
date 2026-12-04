@@ -1,8 +1,8 @@
 {
- "run_id": "S2-20261203-042046",
+ "run_id": "S2-20261203-181539",
  "goal": "S2: 기존 허용 기준 변경",
  "target": "ai/demo-target",
- "created_at": "2026-12-03T04:20:46Z",
+ "created_at": "2026-12-03T18:15:39Z",
  "base_fingerprint": "d19ac2f85de29d3397c2ff2ec58fa579982c36a660191604b1cd543d3cff2bcd",
  "deltas": [
   {
@@ -244,7 +244,7 @@
     ]
    }
   ],
-  "seconds": 5.3,
+  "seconds": 5.7,
   "error": null
  },
  "impact": [
@@ -444,13 +444,15 @@
   "models": {},
   "failures": [],
   "requests_left_today": {
-   "nvidia": 295,
+   "nvidia": 300,
    "openrouter": 40
   }
  },
  "runner_runs": 3,
- "seconds": 11.0,
- "notes": [],
+ "seconds": 12.1,
+ "notes": [
+  "만든 규칙(가상)으로 된 시험 시나리오의 수정안이라 승인할 수 없다(시연·평가용)"
+ ],
  "ground_truth": {
   "source": "S2.json",
   "total": 4,
@@ -492,35 +494,35 @@
    }
   ]
  },
- "base_commit": null,
+ "base_commit": "b066ecb02a022d2085ba62a46a2a67c0460211af",
  "base_release": null,
  "proposal_hash": "333c6468a7ada1c0815d764940e3e5625b7955ca0fec4c2aca2e120493b1cf58",
  "snapshots": [],
- "validation_runs": [
+ "validation_attempts": [
   {
    "kind": "BASELINE",
-   "started_at": "2026-12-03T04:20:46Z",
-   "finished_at": "2026-12-03T04:20:51Z",
+   "started_at": "2026-12-03T18:15:39Z",
+   "finished_at": "2026-12-03T18:15:44Z",
    "ok": true,
    "log_path": "logs/01-baseline.json",
-   "log_sha256": "1a2537b0b4f9ce5e9f593de341c881fc2c7cb194c277f55f8b348ad821579c0a"
+   "log_sha256": "56f439e92f9d232e813b2975afdd76bb5203094ced9c9064f74a675059d393bc"
   },
   {
    "kind": "SANDBOX",
-   "started_at": "2026-12-03T04:20:51Z",
-   "finished_at": "2026-12-03T04:20:56Z",
+   "started_at": "2026-12-03T18:15:44Z",
+   "finished_at": "2026-12-03T18:15:50Z",
    "ok": true,
    "log_path": "logs/02-sandbox.json",
-   "log_sha256": "897867f5caacdf61dd12e6c347f0b6d001ed8d5318b62f4079b34fc6b0feed7e"
+   "log_sha256": "ce7e5bcea829e6d97311ed31d71eb74e6c046889324c4260b814fb3e12f01d1c"
   },
   {
    "kind": "GROUND_TRUTH",
-   "started_at": "2026-12-03T04:20:56Z",
-   "finished_at": "2026-12-03T04:20:57Z",
+   "started_at": "2026-12-03T18:15:50Z",
+   "finished_at": "2026-12-03T18:15:51Z",
    "ok": true,
    "log_path": "logs/03-ground_truth.json",
    "log_sha256": "da2174a4877804ea99f1e073344fc5ff034cbb1046f21ea0e843cbaae805b91d"
   }
  ],
- "approvable": true
+ "approvable": false
 }

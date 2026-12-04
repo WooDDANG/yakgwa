@@ -62,11 +62,47 @@ class ValidationResult:
         return "\n".join(lines[:MAX_FEEDBACK_LINES])
 
 
+def stop_containers(prefix: str, docker: str = "docker") -> bool:
+    """이름이 prefix로 시작하는 검증 컨테이너를 멈추고, 남은 것이 없음을 확인한다.
+
+    유지보수 실행이 끝나거나 멈출 때 부른다. docker가 없으면 띄운 컨테이너도 없으므로 True,
+    docker에 묻지 못하면(데몬이 응답하지 않음) 확인하지 못했으므로 False다.
+    """
+    if shutil.which(docker) is None:
+        return True
+    for _ in range(3):
+        try:
+            found = subprocess.run(
+                [docker, "ps", "-q", "--filter", f"name={prefix}"],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
+            )
+            if found.returncode != 0:
+                return False
+            ids = found.stdout.split()
+            if not ids:
+                return True
+            subprocess.run([docker, "kill", *ids], capture_output=True, check=False, timeout=30)
+        except subprocess.TimeoutExpired:
+            return False
+        time.sleep(0.5)
+    return False
+
+
 class DockerRunner:
-    def __init__(self, image: str = IMAGE, timeout: float = 180, docker: str = "docker") -> None:
+    def __init__(
+        self,
+        image: str = IMAGE,
+        timeout: float = 180,
+        docker: str = "docker",
+        name_prefix: str = "yakgwa-runner-",
+    ) -> None:
         self.image = image
         self.timeout = timeout
         self.docker = docker
+        self.name_prefix = name_prefix  # 실행마다 다르게 주면 그 실행의 컨테이너만 멈출 수 있다
         self.runs = 0
 
     def problem(self) -> str | None:
@@ -97,7 +133,7 @@ class DockerRunner:
             harness.mkdir()
             (harness / "impact-cases.json").write_text(json.dumps(cases), encoding="utf-8")
             (harness / "format-files.txt").write_text("\n".join(format_paths), encoding="utf-8")
-            name = f"yakgwa-runner-{uuid.uuid4().hex[:10]}"
+            name = f"{self.name_prefix}{uuid.uuid4().hex[:10]}"
             command = self._command(name, f"{work}:{WORKDIR}:rw")
             try:
                 done = subprocess.run(
@@ -135,7 +171,7 @@ class DockerRunner:
             (work / ".harness" / "impact-cases.json").write_text(
                 json.dumps(cases), encoding="utf-8"
             )
-            name = f"yakgwa-runner-eval-{uuid.uuid4().hex[:10]}"
+            name = f"{self.name_prefix}eval-{uuid.uuid4().hex[:10]}"
             command = self._command(
                 name, f"{work}:{WORKDIR}:ro", entrypoint="node", args=[f"{SCRIPTS}/impact.mjs"]
             )

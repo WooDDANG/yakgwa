@@ -1,0 +1,19 @@
+{
+ "run_id": "S7-20261203-181747",
+ "status": "DONE",
+ "stage": null,
+ "events": [
+  {
+   "at": "2026-12-03T18:17:47Z",
+   "stage": "ROUTING",
+   "message_ko": "변경 1건의 처리 경로를 정한다"
+  }
+ ],
+ "input_kind": "scenario",
+ "created_at": "2026-12-03T18:17:47Z",
+ "started_at": "2026-12-03T18:17:47Z",
+ "finished_at": "2026-12-03T18:17:47Z",
+ "result": "NO_CHANGE",
+ "approvable": false,
+ "error": null
+}

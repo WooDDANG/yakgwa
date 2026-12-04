@@ -31,7 +31,7 @@ class Route:
     reason: str
     rule_id: str | None = None  # UPDATE가 바꿀 기존 규칙
     risk: str | None = None  # 판정을 완화하는 변경 등 승인 때 꼭 볼 것
-    retryable: bool | None = None  # 다시 실행하면 풀릴 수 있는 보류(LLM 호출 실패 등)
+    retryable: bool | None = None  # 다시 실행하면 풀릴 수 있는 사람 확인 필요(LLM 호출 실패 등)
 
     def as_dict(self) -> dict:
         return {k: v for k, v in self.__dict__.items() if v is not None}

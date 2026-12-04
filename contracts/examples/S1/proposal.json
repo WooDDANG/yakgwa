@@ -1,8 +1,8 @@
 {
- "run_id": "S1-20261203-042035",
+ "run_id": "S1-20261203-181527",
  "goal": "S1: 신규 의약품 추가",
  "target": "ai/demo-target",
- "created_at": "2026-12-03T04:20:35Z",
+ "created_at": "2026-12-03T18:15:27Z",
  "base_fingerprint": "d19ac2f85de29d3397c2ff2ec58fa579982c36a660191604b1cd543d3cff2bcd",
  "deltas": [
   {
@@ -172,7 +172,7 @@
     ]
    }
   ],
-  "seconds": 5.0,
+  "seconds": 5.8,
   "error": null
  },
  "impact": [
@@ -329,13 +329,15 @@
   "models": {},
   "failures": [],
   "requests_left_today": {
-   "nvidia": 295,
+   "nvidia": 300,
    "openrouter": 40
   }
  },
  "runner_runs": 3,
- "seconds": 10.7,
- "notes": [],
+ "seconds": 11.7,
+ "notes": [
+  "만든 규칙(가상)으로 된 시험 시나리오의 수정안이라 승인할 수 없다(시연·평가용)"
+ ],
  "ground_truth": {
   "source": "S1.json",
   "total": 2,
@@ -361,35 +363,35 @@
    }
   ]
  },
- "base_commit": null,
+ "base_commit": "b066ecb02a022d2085ba62a46a2a67c0460211af",
  "base_release": null,
  "proposal_hash": "b2c11d9bca68c4cc5f6bf89caac0c2ee28020ff3929e88daa0a63bf4022a1c98",
  "snapshots": [],
- "validation_runs": [
+ "validation_attempts": [
   {
    "kind": "BASELINE",
-   "started_at": "2026-12-03T04:20:36Z",
-   "finished_at": "2026-12-03T04:20:40Z",
+   "started_at": "2026-12-03T18:15:27Z",
+   "finished_at": "2026-12-03T18:15:32Z",
    "ok": true,
    "log_path": "logs/01-baseline.json",
-   "log_sha256": "ca1bbf75ce27f4edd825771322f2ac3e3a0cd49f14c04e706d2461a9ce0184d1"
+   "log_sha256": "77b6e68b343b0e208019a439d2fc83a9bfe0ca93e45f940eff7b3ff7fd8ef515"
   },
   {
    "kind": "SANDBOX",
-   "started_at": "2026-12-03T04:20:40Z",
-   "finished_at": "2026-12-03T04:20:45Z",
+   "started_at": "2026-12-03T18:15:32Z",
+   "finished_at": "2026-12-03T18:15:38Z",
    "ok": true,
    "log_path": "logs/02-sandbox.json",
-   "log_sha256": "fea0167ff715985ce26cc5871fa5cde5e536f29f6978832d3d21e922733b16ea"
+   "log_sha256": "bc9ce25fef4cdfd97458351d301d25eec5028ed8e3d37fa32ca87202a002de56"
   },
   {
    "kind": "GROUND_TRUTH",
-   "started_at": "2026-12-03T04:20:45Z",
-   "finished_at": "2026-12-03T04:20:46Z",
+   "started_at": "2026-12-03T18:15:38Z",
+   "finished_at": "2026-12-03T18:15:39Z",
    "ok": true,
    "log_path": "logs/03-ground_truth.json",
    "log_sha256": "e10dd9c1529d3243f86b4ec827b2c2106b0c770ed5fea37647929a329b906820"
   }
  ],
- "approvable": true
+ "approvable": false
 }
