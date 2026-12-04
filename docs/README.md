@@ -45,4 +45,5 @@
 ## 5. 시스템 설명 (`explanation/`)
 
 - [약과 AI 유지보수 시스템 설명](./explanation/약과%20AI%20유지보수%20시스템%20설명.md) — 변경 점검기, Agentic 유지보수 하네스, 유지보수 실행 API, 시험 시나리오를 팀원용으로 한 번에 정리
+- [약과 AI 유지보수 시스템 설명 (Word)](./explanation/약과%20AI%20유지보수%20시스템%20설명.docx) — 위 문서의 한국어 Word 파일
 - [AI agent explanation (Word, 영문)](./explanation/AI%20agent%20explanation.docx) — 위 문서와 같은 내용을 영문 Word 파일로 정리
