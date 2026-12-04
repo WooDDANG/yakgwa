@@ -41,7 +41,7 @@ flowchart TD
     REPO --> DB[(MySQL · 승인된 정책 데이터)]
     S[공식 기관 자료 · 식약처/MHLW/INCB 등] --> AI[AI Maintenance Harness · Python/FastAPI]
     APP -->|관리자 수동 실행 · 내부 HTTP| AI
-    AI -->|패치 검증 요청| W[격리 Worktree + Vitest · be/src/sandbox/]
+    AI -->|수정안 검증| W[격리 검증 샌드박스 · 일회용 Docker · ai/runner/]
     W -->|구조화된 성공/실패 피드백| AI
     AI -->|진행 상황 · 변경 보고서| APP
     APP -->|웹 승인 후 반영 요청| P[별도 반영 작업 · GitHub PR/CI/머지 · 배포 및 복구]
@@ -78,7 +78,6 @@ yakgwa/
 │   │   ├── services/           # 의약품 판단·정책 버전 반영 유스케이스
 │   │   ├── repositories/       # Prisma 기반 MySQL 접근 계층
 │   │   ├── policies/           # [AI 패치 허용] 순수 결정론적 정책 함수
-│   │   ├── sandbox/            # Git Worktree 격리 패치 적용 및 Vitest 실행기
 │   │   └── review/             # 관리자 웹의 유지보수·승인 API
 │   └── tests/
 │       ├── policies/           # [AI 패치 허용] 정책 단위 테스트
@@ -87,7 +86,8 @@ yakgwa/
 │   ├── ingestion/              # 공식 문서 수집 · 스냅샷 · Hash Diff
 │   ├── harness/                # Workflow 상태 머신 및 Evaluator-Optimizer 루프
 │   ├── tools/                  # 문서 비교 · 정책 탐색 · 패치 생성 도구
-│   └── prompts/                # 해석 · 패치 · 원문 대조 Evaluator 프롬프트
+│   ├── prompts/                # 해석 · 패치 · 원문 대조 Evaluator 프롬프트
+│   └── runner/                 # 격리 검증 샌드박스 컨테이너 이미지와 검증 스크립트 (ADR-0007)
 ├── data/
 │   └── policies/               # [AI 패치 허용] Git 추적 선언적 정책 JSON 원본 (승인 시 MySQL 동기화)
 ├── fixtures/                   # 과거·신규 규정 비교 실험 자료 (S1~S7)
@@ -97,11 +97,11 @@ yakgwa/
 └── GLOSSARY.md                 # 단일 컨텍스트 도메인 용어집
 ```
 
-| 구분           | 대상 경로 / 자원                                           | AI 권한                                     |
-| -------------- | ---------------------------------------------------------- | ------------------------------------------- |
-| 패치 제안 허용 | `be/src/policies/`, `be/tests/policies/`, `data/policies/` | 격리 Worktree 내 수정안 생성 가능           |
-| 접근·수정 차단 | `be/tests/evaluation/`                                     | 읽기·수정 모두 차단 (독립 평가 무결성 유지) |
-| 운영·보안 경계 | `be/src/review/`, `be/src/sandbox/`, `infra/`, 운영 MySQL  | 직접 쓰기 및 무승인 배포 금지               |
+| 구분           | 대상 경로 / 자원                                                                                     | AI 권한                                        |
+| -------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 패치 제안 허용 | `be/src/policies/`, `be/tests/policies/`, `data/policies/`                                           | 수정안 생성 가능 (격리 검증 샌드박스에서 검증) |
+| 접근·수정 차단 | `be/tests/evaluation/`                                                                               | 읽기·수정 모두 차단 (독립 평가 무결성 유지)    |
+| 운영·보안 경계 | `be/src/review/`, `ai/runner/`, `ai/patcher/runner.py`, `ai/patcher/target.py`, `infra/`, 운영 MySQL | 직접 쓰기 및 무승인 배포 금지                  |
 
 ## 기술 스택
 
