@@ -94,4 +94,3 @@ ALTER TABLE `medication_ingredient` ADD CONSTRAINT `medication_ingredient_medica
 
 -- AddForeignKey
 ALTER TABLE `medication_ingredient` ADD CONSTRAINT `medication_ingredient_ingredient_id_fkey` FOREIGN KEY (`ingredient_id`) REFERENCES `ingredient`(`id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-

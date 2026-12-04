@@ -131,4 +131,3 @@ ALTER TABLE `release_regulation` ADD CONSTRAINT `release_regulation_regulation_v
 
 -- AddForeignKey
 ALTER TABLE `service_environment` ADD CONSTRAINT `service_environment_active_release_id_fkey` FOREIGN KEY (`active_release_id`) REFERENCES `policy_release`(`id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
-
