@@ -101,7 +101,7 @@ test("원격과 갈라진 브랜치에서는 커밋을 바꾸지 않고 분기 �
   const cloneA = path.join(root, "clone-a");
   const cloneB = path.join(root, "clone-b");
 
-  git(root, ["init", "--bare", remote]);
+  git(root, ["init", "--bare", "-b", "main", remote]);
   git(root, ["clone", remote, cloneA]);
   git(cloneA, ["config", "user.name", "User A"]);
   git(cloneA, ["config", "user.email", "a@example.com"]);
