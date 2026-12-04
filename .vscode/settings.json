@@ -1,0 +1,5 @@
+{
+  "git.autofetch": "all",
+  "git.rebaseWhenSync": true,
+  "git.pruneOnFetch": true
+}
