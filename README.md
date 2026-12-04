@@ -140,11 +140,12 @@ cp .env.example .env
 ### 3. 로컬 MySQL 실행
 
 ```bash
-docker compose -f infra/docker-compose.yml --env-file .env up -d --wait mysql
+docker compose -f infra/docker-compose.yml --env-file .env up -d --wait mysql mysql-debug
 pnpm --filter @yakgwa/be db:migrate
+pnpm --filter @yakgwa/be db:migrate:debug
 ```
 
-`db:migrate`는 `DATABASE_URL`의 DB에 아직 적용하지 않은 Prisma 마이그레이션을 적용합니다. MySQL 사용자·암호·DB 이름·포트는 Compose 설정과 일치시킵니다. 같은 명령을 다시 실행하면 적용된 마이그레이션은 건너뜁니다.
+`db:migrate`는 `DATABASE_URL`의 DB에 아직 적용하지 않은 Prisma 마이그레이션을 적용합니다. `db:migrate:debug`는 별도 `DEBUG_DATABASE_URL`의 디버깅 DB에 적용합니다. 두 DB의 사용자·암호·이름·포트는 각 Compose 서비스 설정과 일치시킵니다. 기존 `.env`를 사용 중이면 `.env.example`의 디버깅 DB 설정을 추가합니다. 같은 명령을 다시 실행하면 적용된 마이그레이션은 건너뜁니다.
 
 MySQL 컨테이너 상태를 확인하거나 종료하려면 다음 명령을 사용합니다. `down` 이후 같은 Compose 프로젝트로 다시 기동하면 named volume에 스키마와 데이터가 유지됩니다.
 
@@ -175,7 +176,7 @@ pnpm --filter @yakgwa/be test:startup
 pnpm --filter @yakgwa/be start
 ```
 
-실제 MySQL 통합 테스트는 테스트용 DB에 마이그레이션을 적용한 뒤 같은 접속 URL을 `TEST_DATABASE_URL`에 설정해 실행합니다. MySQL 8.4의 로컬 인증을 위해 Prisma 어댑터의 테스트 URL에 `allowPublicKeyRetrieval=true`를 추가할 수 있습니다. BE CI는 MySQL 8.4 서비스로 이 테스트를 실행하며, 하네스 호출은 테스트용 HTTP 서버로 검증합니다.
+실제 MySQL 통합 테스트는 테스트용 DB에 마이그레이션을 적용한 뒤 접속 URL을 각각 `TEST_DATABASE_URL`과 `TEST_DEBUG_DATABASE_URL`에 설정해 실행합니다. MySQL 8.4의 로컬 인증을 위해 Prisma 어댑터의 테스트 URL에 `allowPublicKeyRetrieval=true`를 추가할 수 있습니다. BE CI는 MySQL 8.4 서비스로 이 테스트를 실행하며, 하네스 호출은 테스트용 HTTP 서버로 검증합니다.
 
 BE 후속 작업용 의존성도 워크스페이스 설치에 포함됩니다. 로깅은 Pino, 보안 헤더와 요청 제한은 Helmet·express-rate-limit, API 문서는 Zod OpenAPI·Swagger UI를 사용합니다. 카카오 로그인과 세션은 openid-client·express-session·MySQL 세션 저장소, 하네스 공유 계약 검증은 Ajv·ajv-formats, 성분량 계산은 decimal.js를 준비했습니다. HTTP 테스트 보조 도구는 Supertest이며, 테스트 실행은 Vitest가 맡습니다. 런타임 연결은 각 기능에서 구성합니다.
 
