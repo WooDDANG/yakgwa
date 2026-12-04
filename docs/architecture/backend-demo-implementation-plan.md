@@ -29,6 +29,8 @@
 
 ## HTTP 계약과 판정 흐름
 
+로컬 MySQL에 마이그레이션을 적용하고 BE를 빌드한 뒤 `pnpm --filter @yakgwa/be db:seed:demo`로 가상 품목과 가상 정책을 적재한다. 명령이 출력한 `SERVICE_ENVIRONMENT`와 `POLICY_COMMIT_SHA`로 BE를 시작한다. `GET /api/medications?q=가상`에서 선택한 `medicationId`를 `POST /api/assessments`의 `medications` 목록에 넣는다. 요청의 목적지는 `destination: "JP"`이며, 가상 정제 6정은 `quantity: 6`, `unit: "tablet"`로 제출한다.
+
 구현 계획상의 경로는 `GET /api/medications`, `POST /api/assessments`다. FE 연동 전에 이름과 응답 예시를 확정한다.
 
 - **검색**은 상품명을 받아 릴리스에 포함된 품목 ID, 상품명, 함량, 제형, 업체명을 반환한다. 결과가 없으면 빈 목록을 반환한다.

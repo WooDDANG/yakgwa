@@ -1,0 +1,117 @@
+import request from "supertest";
+import { expect, test } from "vitest";
+import { createApp } from "../src/app.js";
+
+const dependencies = {
+  internalToken: "test-token",
+  checkConnections: async () => ({
+    mysql: "ok" as const,
+    harness: "ok" as const,
+  }),
+};
+
+test("검색에서 선택한 품목을 고정된 정책 버전의 근거와 함께 판정한다", async () => {
+  const medicationId = "11111111-1111-4111-8111-111111111111";
+  const evidence = {
+    url: "https://example.test/regulation",
+    locator: "제1조",
+  };
+  const app = createApp({
+    ...dependencies,
+    searchMedications: async () => [
+      {
+        medicationId,
+        productName: "가상 정제",
+        manufacturer: null,
+        dosageForm: "정제",
+        strengths: [],
+      },
+    ],
+    loadAssessment: async () => ({
+      policyVersion: "release-1",
+      policyCommitSha: "a".repeat(40),
+      medicationDataVersion: "medication-version-1",
+      reviewedOn: "2026-12-04",
+      productName: "가상 정제",
+      medicationClass: "OTC",
+      ingredients: [
+        {
+          ingredientId: "sample",
+          whoInn: "sample",
+          amount: "30",
+          amountUnit: "mg",
+          basisQuantity: "1",
+          basisUnit: "tablet",
+        },
+      ],
+      rules: [
+        {
+          id: "test-prohibition",
+          type: "prohibited",
+          parameters: {},
+          targetType: "ALL",
+          targetMedicationClass: null,
+          targetIngredientIds: [],
+          evidence: [evidence],
+        },
+      ],
+    }),
+  });
+  const search = await request(app).get("/api/medications?q=test").expect(200);
+  const assessment = await request(app)
+    .post("/api/assessments")
+    .send({
+      destination: "JP",
+      medications: [
+        {
+          medicationId: search.body.medications[0].medicationId,
+          quantity: 6,
+          unit: "tablet",
+        },
+      ],
+    })
+    .expect(200);
+  expect(assessment.body).toMatchObject({
+    policyVersion: "release-1",
+    policyCommitSha: "a".repeat(40),
+    medicationDataVersion: "medication-version-1",
+    reviewedOn: "2026-12-04",
+    medications: [
+      { medicationId, status: "PROHIBITED", rules: [{ evidence: [evidence] }] },
+    ],
+    ingredientTotals: [{ whoInn: "sample", amount: "180", unit: "mg" }],
+  });
+});
+
+test("의약품 검색은 입력을 검증하고 일치하는 품목이 없으면 빈 목록을 반환한다", async () => {
+  const app = createApp({
+    ...dependencies,
+    searchMedications: async (query) => {
+      expect(query).toBe("가상 정제");
+      return [];
+    },
+  });
+
+  await request(app).get("/api/medications").expect(400);
+  await request(app).get("/api/medications?q=a&q=b").expect(400);
+  await request(app)
+    .get("/api/medications")
+    .query({ q: " 가상 정제 " })
+    .expect(200, { medications: [] });
+});
+
+test("정책 버전을 사용할 수 없으면 503을 반환하고 내부 점검에 상태를 표시한다", async () => {
+  const app = createApp({
+    ...dependencies,
+    checkPolicyRelease: async () => ({ status: "mismatch" }),
+  });
+
+  await request(app).get("/api/medications?q=test").expect(503, {
+    code: "POLICY_RELEASE_UNAVAILABLE",
+  });
+  await request(app).get("/internal/health/policy-release").expect(401);
+  await request(app)
+    .get("/internal/health/policy-release")
+    .set("x-internal-token", "test-token")
+    .expect(503, { status: "mismatch" });
+});

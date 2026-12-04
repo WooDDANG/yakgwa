@@ -7,6 +7,7 @@
     "start": "node --env-file-if-exists=../.env dist/server.js",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
+    "db:seed:demo": "node --env-file-if-exists=../.env dist/loaders/seed-demo.js",
     "db:validate": "prisma validate",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
