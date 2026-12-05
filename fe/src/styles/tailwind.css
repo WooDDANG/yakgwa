@@ -1,0 +1,12 @@
+@layer theme, base, components, utilities;
+
+/* 테마와 기본 설정을 이 진입점에서 함께 컴파일합니다. Preflight는 제외합니다. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./tokens.css";
+@import "./global.css";
+
+/* 기존 시안의 최대 너비 기준을 그대로 사용합니다. */
+@custom-variant tablet (@media (max-width: 760px));
+@custom-variant mobile (@media (max-width: 600px));
+@custom-variant compact (@media (max-width: 400px));
