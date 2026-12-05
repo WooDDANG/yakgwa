@@ -52,7 +52,6 @@ flowchart TD
 
 ## AI 안전성 및 수정 권한 경계
 
-
 AI가 운영 DB나 평가 테스트를 임의로 훼손하지 못하도록 수정 가능 경로와 차단 경로를 엄격히 분리합니다. 상세 설계는 [ADR-0004](docs/adr/0004-layered-backend-architecture.md)와 [ADR-0005](docs/adr/0005-web-policy-release-and-recovery.md)에 정의합니다.
 
 [`datasets/medication-reference/`](datasets/medication-reference/)는 정리된 의약품 참고자료이며, 서비스 판단에 사용하는 승인된 정책 원본이 아닙니다.
