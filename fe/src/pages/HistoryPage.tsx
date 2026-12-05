@@ -5,7 +5,7 @@ import {
   sampleMedications,
 } from "../features/medication-search/sampleData";
 
-function RecordsPage() {
+function HistoryPage() {
   const [searchHistory] = useState(loadRecentSearches);
 
   return (
@@ -35,4 +35,4 @@ function RecordsPage() {
   );
 }
 
-export default RecordsPage;
+export default HistoryPage;

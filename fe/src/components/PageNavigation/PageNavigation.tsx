@@ -3,7 +3,7 @@ import Icon from "../Icon/Icon";
 
 const navigationItems = [
   { to: "/", label: "조회", icon: "pill", size: 25 },
-  { to: "/records", label: "기록", icon: "history", size: 23 },
+  { to: "/history", label: "기록", icon: "history", size: 23 },
   { to: "/guide", label: "안내", icon: "info", size: 23 },
 ] as const;
 

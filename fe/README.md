@@ -57,7 +57,7 @@ Tailwind는 `@tailwindcss/vite` 플러그인과 `src/styles/tailwind.css`를 통
 ## 페이지
 
 - `/`: 메인 페이지 — 서비스의 주요 화면
-- `/records`: 기록 페이지 — 이전 확인 기록
+- `/history`: 기록 페이지 — 이전 확인 기록
 - `/guide`: 안내 페이지 — 서비스 이용 방법
 - `/about`: 설명 페이지 — 서비스 소개
 
@@ -107,7 +107,7 @@ src/
       useMedicationSearch.ts # 조회 화면 상태와 동작
   pages/
     MainPage.tsx          # 메인 조회 페이지 조합
-    RecordsPage.tsx       # 기록 페이지
+    HistoryPage.tsx       # 기록 페이지
     GuidePage.tsx         # 이용 안내 페이지
     AboutPage.tsx         # 서비스 소개 페이지
   styles/
@@ -130,4 +130,4 @@ npm run preview
 ```
 
 `build`는 TypeScript 검사 후 `dist/`에 배포 파일을 생성합니다.
-배포 서버에서는 `/records`, `/guide`, `/about` 등의 경로에 직접 접속하거나 새로고침할 때도 `index.html`을 제공하도록 SPA fallback을 설정합니다.
+배포 서버에서는 `/history`, `/guide`, `/about` 등의 경로에 직접 접속하거나 새로고침할 때도 `index.html`을 제공하도록 SPA fallback을 설정합니다.
