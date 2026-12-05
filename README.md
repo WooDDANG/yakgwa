@@ -54,6 +54,8 @@ flowchart TD
 
 AI가 운영 DB나 평가 테스트를 임의로 훼손하지 못하도록 수정 가능 경로와 차단 경로를 엄격히 분리합니다. 상세 설계는 [ADR-0004](docs/adr/0004-layered-backend-architecture.md)와 [ADR-0005](docs/adr/0005-web-policy-release-and-recovery.md)에 정의합니다.
 
+[`datasets/medication-reference/`](datasets/medication-reference/)는 정리된 의약품 참고자료이며, 서비스 판단에 사용하는 승인된 정책 원본이 아닙니다.
+
 | 구분           | 대상 경로 / 자원                                                                                     | AI 권한                                        |
 | -------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | 패치 제안 허용 | `be/src/policies/`, `be/tests/policies/`, `data/policies/`                                           | 수정안 생성 가능 (격리 검증 샌드박스에서 검증) |
@@ -83,16 +85,37 @@ AI가 운영 DB나 평가 테스트를 임의로 훼손하지 못하도록 수�
 
 ```text
 yakgwa/
-├── fe/           # React + TypeScript 프런트엔드 (사용자 판단 UI + 관리자 HITL 검토 UI)
-├── be/           # Express + Prisma 백엔드 (결정론적 판단 엔진, 정책 API, 관리자 승인 API)
-├── ai/           # FastAPI 기반 Agentic 유지보수 하네스 및 격리 검증 러너 (상세: ai/README.md)
-├── contracts/    # BE ↔ AI 하네스 간 공유 스키마 및 계약
-├── data/         # Git 추적 선언적 정책 JSON 원본 (승인 시 MySQL 동기화)
-├── fixtures/     # 규정 변화 비교 실험 시나리오 (S1~S7)
-├── reports/      # 변경 보고서, 실행 Trace 및 Baseline 비교 평가 기록
-├── infra/        # Docker Compose (로컬 MySQL / 배포 구성) 및 Nginx 설정
-├── docs/         # 서비스 기획·설계 문서, 에이전트 규칙 및 ADR
-└── GLOSSARY.md   # 단일 컨텍스트 도메인 용어집
+├── fe/                         # React + TypeScript 프런트엔드 (사용자 판단 UI + 관리자 HITL 검토 UI)
+├── be/                         # Node.js + TypeScript + Express + Prisma + Vitest 백엔드
+│   ├── src/
+│   │   ├── config/             # BE 환경변수 검증
+│   │   ├── loaders/            # 서버 의존성 조립
+│   │   ├── clients/            # 하네스 HTTP 연결
+│   │   ├── app.ts              # Express 앱 생성 및 라우터 등록
+│   │   ├── api/                # HTTP 라우트와 컨트롤러
+│   │   ├── middlewares/        # 내부 요청 인증
+│   │   ├── services/           # 의약품 판단·정책 버전 반영 유스케이스
+│   │   ├── repositories/       # Prisma 기반 MySQL 접근 계층
+│   │   ├── policies/           # [AI 패치 허용] 순수 결정론적 정책 함수
+│   │   └── review/             # 관리자 웹의 유지보수·승인 API
+│   └── tests/
+│       ├── policies/           # [AI 패치 허용] 정책 단위 테스트
+│       └── evaluation/         # [AI 접근 차단] 독립 정답 평가 테스트
+├── ai/                         # Python + FastAPI (Agentic 유지보수 하네스 전담)
+│   ├── ingestion/              # 공식 문서 수집 · 스냅샷 · Hash Diff
+│   ├── harness/                # Workflow 상태 머신 및 Evaluator-Optimizer 루프
+│   ├── tools/                  # 문서 비교 · 정책 탐색 · 패치 생성 도구
+│   ├── prompts/                # 해석 · 패치 · 원문 대조 Evaluator 프롬프트
+│   └── runner/                 # 격리 검증 샌드박스 컨테이너 이미지와 검증 스크립트 (ADR-0007)
+├── data/
+│   └── policies/               # [AI 패치 허용] Git 추적 선언적 정책 JSON 원본 (승인 시 MySQL 동기화)
+├── datasets/
+│   └── medication-reference/   # 의약품 참고 데이터 (승인된 정책 원본 아님)
+├── fixtures/                   # 과거·신규 규정 비교 실험 자료 (S1~S7)
+├── reports/                    # 변경 보고서, 실행 Trace 및 Baseline 비교 평가 기록
+├── infra/                      # Docker Compose (로컬 MySQL / 배포 구성) 및 Nginx 설정
+├── docs/                       # 서비스 문서, 에이전트 작업 규칙 및 ADR
+└── GLOSSARY.md                 # 단일 컨텍스트 도메인 용어집
 ```
 
 ## 빠른 시작
