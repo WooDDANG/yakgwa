@@ -5,7 +5,7 @@ import chevron from "../../assets/icons/chevron.svg?no-inline";
 import close from "../../assets/icons/close.svg?no-inline";
 import history from "../../assets/icons/history.svg?no-inline";
 import info from "../../assets/icons/info.svg?no-inline";
-import pill from "../../assets/icons/pill.svg?no-inline";
+import pill from "../../assets/icons/pill.png?no-inline";
 import plane from "../../assets/icons/plane.svg?no-inline";
 import reset from "../../assets/icons/reset.svg?no-inline";
 import restore from "../../assets/icons/restore.svg?no-inline";

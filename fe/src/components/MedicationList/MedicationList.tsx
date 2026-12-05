@@ -63,11 +63,11 @@ function MedicationList({
                 </button>
                 <button
                   type="button"
-                  className="grid size-10 place-items-center rounded-full border-0 bg-danger-bg p-0 text-danger hover:bg-[color-mix(in_srgb,var(--color-danger-bg)_90%,var(--color-danger))]"
+                  className="min-h-10 shrink-0 rounded-full border-0 bg-danger-bg px-4 py-[0.55rem] text-sm/normal font-semibold whitespace-nowrap text-danger hover:bg-[color-mix(in_srgb,var(--color-danger-bg)_90%,var(--color-danger))]"
                   aria-label={`${medication.name} 제거`}
                   onClick={() => onRemove(medication.id)}
                 >
-                  <Icon name="close" size={18} />
+                  제거
                 </button>
               </div>
             </li>

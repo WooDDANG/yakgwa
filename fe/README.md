@@ -52,7 +52,7 @@ Tailwind는 `@tailwindcss/vite` 플러그인과 `src/styles/tailwind.css`를 통
 - 티켓 헤더와 국가명은 Source Code Pro를 우선 지정합니다. 해당 글꼴에 없는 한글은 Noto Sans KR로 표시합니다.
 - 데스크톱은 전달받은 크기·굵기·줄 높이·자간(px)을 적용합니다. 모바일에서는 제목·국가명·로고·배지를 축소하고 검색 입력은 16px을 유지합니다.
 - 헤더 로고는 `public/images/logo.svg` 파일을 이미지로 표시합니다. 워드마크도 SVG에 포함되어 별도 로고 폰트는 필요하지 않습니다.
-- 아이콘은 `src/assets/icons/`의 개별 SVG 파일로 관리하며, TSX에 SVG 도형을 작성하지 않습니다. `Icon`에서 단색 아이콘은 CSS 마스크로 현재 글자색을 적용하고 다색 알약 아이콘은 이미지로 표시합니다. 빌드 결과에도 아이콘은 별도 SVG 파일로 포함됩니다.
+- 아이콘은 `src/assets/icons/`의 개별 파일로 관리하며, TSX에 SVG 도형을 작성하지 않습니다. `Icon`에서 단색 SVG 아이콘은 CSS 마스크로 현재 글자색을 적용하고 다색 알약 아이콘은 `pill.png` 이미지로 표시합니다. 빌드 결과에도 아이콘은 별도 SVG·PNG 파일로 포함됩니다.
 
 ## 페이지
 
@@ -85,10 +85,10 @@ Tailwind는 `@tailwindcss/vite` 플러그인과 `src/styles/tailwind.css`를 통
 ```text
 src/
   assets/
-    icons/               # 개별 SVG 아이콘 파일
+    icons/               # 개별 SVG·PNG 아이콘 파일
   components/
     Badge/               # 서비스 설명·출입국 팁의 공통 라벨
-    Icon/                # SVG 파일 매핑과 공통 아이콘 표시
+    Icon/                # 이미지 파일 매핑과 공통 아이콘 표시
     Modal/               # 공통 모달·키보드 포커스·배경 스크롤 처리
     MedicationDetailsModal/ # 의약품 상세 정보
     MedicationList/      # 추가한 약 목록
