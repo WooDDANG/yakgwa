@@ -1,8 +1,8 @@
-import {
-  assessMedication,
-  type AssessmentData,
-  type AssessmentMedication,
-} from "../policies/assessment.js";
+import type {
+  AssessmentData,
+  AssessmentMedication,
+} from "../entity/assessment.js";
+import { assessMedication } from "../policies/assessment.js";
 
 export type LoadAssessment = (
   medicationId: string

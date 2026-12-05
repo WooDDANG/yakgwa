@@ -1,8 +1,10 @@
 import { Router } from "express";
-import { z } from "zod";
+import {
+  searchQuery,
+  type MedicationSearchResponse,
+} from "../../dto/medication-search.dto.js";
+import { invalidSearchQuery, policyReleaseUnavailable } from "../errors.js";
 import type { SearchMedications } from "../../services/medication-search.js";
-
-const searchQuery = z.object({ q: z.string().trim().min(1).max(100) });
 
 export function createMedicationsRouter(searchMedications: SearchMedications) {
   const router = Router();
@@ -10,17 +12,17 @@ export function createMedicationsRouter(searchMedications: SearchMedications) {
     response.set("Cache-Control", "no-store");
     const query = searchQuery.safeParse(request.query);
     if (!query.success) {
-      response.status(400).json({ code: "INVALID_SEARCH_QUERY" });
+      response.status(400).json(invalidSearchQuery);
       return;
     }
 
     const medications = await searchMedications(query.data.q).catch(() => null);
     if (medications === null) {
-      response.status(503).json({ code: "POLICY_RELEASE_UNAVAILABLE" });
+      response.status(503).json(policyReleaseUnavailable);
       return;
     }
 
-    response.json({ medications });
+    response.json({ medications } satisfies MedicationSearchResponse);
   });
   return router;
 }

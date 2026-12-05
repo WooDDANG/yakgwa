@@ -1,7 +1,7 @@
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../generated/prisma/client.js";
-import type { AssessmentData } from "../policies/assessment.js";
-import type { MedicationSearchResult } from "../services/medication-search.js";
+import type { AssessmentData } from "../entity/assessment.js";
+import type { MedicationSearchResult } from "../entity/medication-search.js";
 
 export function createMysqlRepository(databaseUrl: string) {
   const adapter = new PrismaMariaDb(databaseUrl);

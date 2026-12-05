@@ -1,4 +1,6 @@
 import express from "express";
+import swaggerUi from "swagger-ui-express";
+import { openApiDocument } from "./api/openapi.js";
 import { createAssessmentsRouter } from "./api/routes/assessments.route.js";
 import type { LoadAssessment } from "./services/assessment.js";
 import {
@@ -25,6 +27,16 @@ export function createApp({
   checkPolicyRelease = async () => ({ status: "not_configured" }),
 }: AppDependencies) {
   const app = express();
+  app.get("/openapi.json", (_request, response) => {
+    response.json(openApiDocument);
+  });
+  app.use(
+    "/api-docs",
+    swaggerUi.serve,
+    swaggerUi.setup(null, {
+      swaggerOptions: { url: "/openapi.json", validatorUrl: null },
+    })
+  );
   app.use(
     createHealthRouter(internalToken, checkConnections, checkPolicyRelease)
   );

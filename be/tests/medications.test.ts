@@ -1,5 +1,7 @@
 import request from "supertest";
 import { expect, test } from "vitest";
+import { assessmentResult } from "../src/dto/assessment.dto.js";
+import { searchResult } from "../src/dto/medication-search.dto.js";
 import { createApp } from "../src/app.js";
 
 const dependencies = {
@@ -58,6 +60,7 @@ test("검색에서 선택한 품목을 고정된 정책 버전의 근거와 함�
     }),
   });
   const search = await request(app).get("/api/medications?q=test").expect(200);
+  expect(searchResult.parse(search.body)).toEqual(search.body);
   const assessment = await request(app)
     .post("/api/assessments")
     .send({
@@ -66,11 +69,12 @@ test("검색에서 선택한 품목을 고정된 정책 버전의 근거와 함�
         {
           medicationId: search.body.medications[0].medicationId,
           quantity: 6,
-          unit: "tablet",
+          unit: `${" ".repeat(32)}tablet `,
         },
       ],
     })
     .expect(200);
+  expect(assessmentResult.parse(assessment.body)).toEqual(assessment.body);
   expect(assessment.body).toMatchObject({
     policyVersion: "release-1",
     policyCommitSha: "a".repeat(40),
@@ -94,9 +98,10 @@ test("의약품 검색은 입력을 검증하고 일치하는 품목이 없으�
 
   await request(app).get("/api/medications").expect(400);
   await request(app).get("/api/medications?q=a&q=b").expect(400);
+  await request(app).get("/api/medications").query({ q: " " }).expect(400);
   await request(app)
     .get("/api/medications")
-    .query({ q: " 가상 정제 " })
+    .query({ q: `${" ".repeat(100)}가상 정제 ` })
     .expect(200, { medications: [] });
 });
 

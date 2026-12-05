@@ -3,29 +3,26 @@ import express, {
   type ErrorRequestHandler,
   type RequestHandler,
 } from "express";
-import { z } from "zod";
+import {
+  assessmentRequest,
+  type AssessmentResponse,
+} from "../../dto/assessment.dto.js";
+import {
+  invalidAssessmentRequest,
+  policyReleaseUnavailable,
+  unsupportedMedication,
+} from "../errors.js";
 import {
   assess as assessSelection,
   type LoadAssessment,
 } from "../../services/assessment.js";
-
-const assessmentRequest = z.strictObject({
-  destination: z.literal("JP"),
-  medications: z.tuple([
-    z.strictObject({
-      medicationId: z.uuid(),
-      quantity: z.number().int().positive(),
-      unit: z.string().trim().min(1).max(32),
-    }),
-  ]),
-});
 
 const invalidBody: ErrorRequestHandler = (error, _request, response, next) => {
   if (error.type !== "entity.parse.failed") {
     next(error);
     return;
   }
-  response.status(400).json({ code: "INVALID_ASSESSMENT_REQUEST" });
+  response.status(400).json(invalidAssessmentRequest);
 };
 
 export function createAssessmentsRouter(loadAssessment: LoadAssessment) {
@@ -35,7 +32,7 @@ export function createAssessmentsRouter(loadAssessment: LoadAssessment) {
     const result = assessmentRequest.safeParse(request.body);
     if (!result.success) {
       response.status(400).json({
-        code: "INVALID_ASSESSMENT_REQUEST",
+        ...invalidAssessmentRequest,
         issues: result.error.issues.map(({ path, message }) => ({
           path,
           message,
@@ -49,14 +46,14 @@ export function createAssessmentsRouter(loadAssessment: LoadAssessment) {
       () => null
     );
     if (data === null) {
-      response.status(503).json({ code: "POLICY_RELEASE_UNAVAILABLE" });
+      response.status(503).json(policyReleaseUnavailable);
       return;
     }
     if (data === "unsupported_medication") {
-      response.status(400).json({ code: "UNSUPPORTED_MEDICATION" });
+      response.status(400).json(unsupportedMedication);
       return;
     }
-    response.json(data);
+    response.json(data satisfies AssessmentResponse);
   };
   router.post(
     "/api/assessments",

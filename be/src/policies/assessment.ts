@@ -1,43 +1,14 @@
 import { Decimal } from "decimal.js";
 
-export interface AssessmentMedication {
-  medicationId: string;
-  quantity: number;
-  unit: string;
-}
+import type {
+  AssessmentData,
+  AssessmentMedication,
+} from "../entity/assessment.js";
 
-export interface AssessmentData {
-  policyVersion: string;
-  policyCommitSha: string;
-  medicationDataVersion: string;
-  reviewedOn: string;
-  productName: string;
-  medicationClass: "OTC" | "PRESCRIPTION";
-  ingredients: {
-    ingredientId: string;
-    whoInn: string;
-    amount: string | null;
-    amountUnit: string | null;
-    basisQuantity: string;
-    basisUnit: string;
-  }[];
-  rules: {
-    id: string;
-    type: string;
-    parameters: unknown;
-    effectiveFrom?: string;
-    effectiveTo?: string | null;
-    targetType: "ALL" | "INGREDIENTS" | "MEDICATION_CLASS";
-    targetMedicationClass: "OTC" | "PRESCRIPTION" | null;
-    targetIngredientIds: string[];
-    evidence: {
-      url: string;
-      locator: string;
-      authority?: string;
-      checkedOn?: string;
-    }[];
-  }[];
-}
+export type {
+  AssessmentData,
+  AssessmentMedication,
+} from "../entity/assessment.js";
 
 export function assessMedication(
   input: AssessmentMedication,
@@ -71,7 +42,7 @@ export function assessMedication(
       Object.keys(rule.parameters).length === 0;
     return {
       ...rule,
-      status: supported ? "PROHIBITED" : "UNKNOWN",
+      status: supported ? ("PROHIBITED" as const) : ("UNKNOWN" as const),
       reason: supported
         ? "적용 기준에 따라 반입이 금지됩니다."
         : "이 기준의 판정에 필요한 조건 또는 근거를 확인할 수 없습니다.",
@@ -107,7 +78,7 @@ export function assessMedication(
       knownSubtotal: known ? subtotal.toString() : null,
     };
   });
-  const status = prohibited ? "PROHIBITED" : "UNKNOWN";
+  const status = prohibited ? ("PROHIBITED" as const) : ("UNKNOWN" as const);
   return {
     policyVersion: data.policyVersion,
     policyCommitSha: data.policyCommitSha,
