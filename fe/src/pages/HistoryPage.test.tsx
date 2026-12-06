@@ -196,4 +196,36 @@ test("재조회할 기록을 불러오지 못하면 판정을 요청하지 않�
     )
   ).toBeTruthy();
   expect(requestsTo("POST /api/assessments")).toHaveLength(0);
+  // 사라진 기록이 남지 않도록 서버의 최신 목록으로 맞춘다.
+  await waitFor(() =>
+    expect(requestsTo("GET /api/assessments/history")).toHaveLength(2)
+  );
+});
+
+test("기록을 불러오는 동안 재조회를 다시 눌러도 판정은 한 번만 요청한다", async () => {
+  onApi("GET /api/assessments/history", () =>
+    jsonResponse({
+      histories: [historySummary(firstHistoryId)],
+      nextCursor: null,
+    })
+  );
+  onApi("GET /api/assessments/history/:historyId", ({ params }) =>
+    jsonResponse(
+      historyDetail(params.historyId, [{ medicationId: tylenol.medicationId }])
+    )
+  );
+  onApi("POST /api/assessments", () =>
+    jsonResponse(assessmentResult({ historyId: secondHistoryId }))
+  );
+  renderApp("/history");
+
+  const reassess = within(
+    await screen.findByRole("article", { name: /일본 조회 기록/ })
+  ).getByRole("button", { name: "재조회" });
+  fireEvent.click(reassess);
+  fireEvent.click(reassess);
+
+  await screen.findByRole("region", { name: "일본 입국 판정 결과" });
+  expect(requestsTo("GET /api/assessments/history/:historyId")).toHaveLength(1);
+  expect(requestsTo("POST /api/assessments")).toHaveLength(1);
 });

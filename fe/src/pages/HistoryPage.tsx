@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { classifyApiFailure, deleteResource } from "../api/client";
 import { apiFailureMessage } from "../api/failureMessages";
 import { useApiGet } from "../api/useApiGet";
@@ -233,7 +233,10 @@ function HistoryPage() {
   const assessment = useAssessment();
   const [openHistoryId, setOpenHistoryId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
-  const reassessing = assessment.state.status === "pending";
+  // 카드 재조회는 기록 상세를 먼저 불러오므로, 그동안에도 재조회를 막는다.
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const loadingHistoryRef = useRef(false);
+  const reassessing = assessment.state.status === "pending" || loadingHistory;
 
   // 재조회는 당시 목적지·약·수량·단위로 최신 정책 버전 기준 판정을 다시 받는다.
   function reassess({ destination, medications }: AssessmentRequest) {
@@ -244,13 +247,21 @@ function HistoryPage() {
 
   // 목록 카드에는 요약만 있어, 상세에서 당시 요청 입력을 불러와 재조회한다.
   async function reassessHistory(historyId: string) {
+    if (loadingHistoryRef.current) return;
+    loadingHistoryRef.current = true;
+    setLoadingHistory(true);
     setNotice("");
     try {
       reassess(await fetchHistoryRequest(historyId));
     } catch (error) {
+      // 사라진 기록이 남지 않도록 안내하고 서버의 최신 목록으로 맞춘다.
       setNotice(
         apiFailureMessage(classifyApiFailure(error), snapshotFailureOverrides)
       );
+      await history.reload();
+    } finally {
+      loadingHistoryRef.current = false;
+      setLoadingHistory(false);
     }
   }
 

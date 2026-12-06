@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { classifyApiFailure } from "../../api/client";
 import type {
   AssessmentRequest,
   AssessmentRequestItem,
@@ -68,9 +69,18 @@ export function useMedicationSearch(defaultDestination: string | null) {
    */
   async function restoreSearch(pending: Promise<AssessmentRequest>) {
     let search: AssessmentRequest;
-    let medications: Medication[];
     try {
       search = await pending;
+    } catch (error) {
+      setError(
+        classifyApiFailure(error) === "not-found"
+          ? "최근 검색 기록을 불러오지 못했어요. 이미 삭제되었을 수 있어요."
+          : "최근 검색 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+      );
+      return;
+    }
+    let medications: Medication[];
+    try {
       medications = await Promise.all(
         search.medications.map(({ medicationId }) =>
           fetchMedication(medicationId)
@@ -84,12 +94,21 @@ export function useMedicationSearch(defaultDestination: string | null) {
     }
     setDestination(search.destination);
     setSelectedMedications(medications);
+    // 단위 없이 수량만 보낸 기록은 수량 입력의 기본 단위로 채운다.
     setQuantities(
       Object.fromEntries(
-        search.medications.flatMap(({ medicationId, quantity, unit }) =>
-          quantity !== undefined && unit
-            ? [[medicationId, { quantity: String(quantity), unit }]]
-            : []
+        search.medications.flatMap(({ quantity, unit }, index) =>
+          quantity === undefined
+            ? []
+            : [
+                [
+                  medications[index].medicationId,
+                  {
+                    quantity: String(quantity),
+                    unit: unit ?? medicationUnits(medications[index])[0] ?? "",
+                  },
+                ],
+              ]
         )
       )
     );

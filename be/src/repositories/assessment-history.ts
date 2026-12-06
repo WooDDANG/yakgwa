@@ -4,6 +4,7 @@ import type {
   AssessmentHistory,
   AssessmentSnapshot,
   HistoryAssessment,
+  HistoryInput,
 } from "../services/assessment-history.js";
 
 function jsonObject(value: object): Prisma.InputJsonObject {
@@ -83,10 +84,7 @@ export function createAssessmentHistoryRepository(
       const stored = record.input as unknown as HistoryAssessment;
       const input: Partial<HistoryAssessment> = { ...stored };
       delete input.destination;
-      return {
-        ...snapshot(record.result),
-        input: input as Omit<HistoryAssessment, "destination">,
-      };
+      return { ...snapshot(record.result), input: input as HistoryInput };
     },
   };
 }

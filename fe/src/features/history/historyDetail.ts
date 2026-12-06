@@ -1,14 +1,10 @@
 import { getJson } from "../../api/client";
-import type {
-  AssessmentRequest,
-  AssessmentRequestItem,
-  AssessmentResult,
-} from "../assessment/types";
+import type { AssessmentRequest, AssessmentResult } from "../assessment/types";
 import { historyItemPath } from "./useHistoryList";
 
 /** 조회 기록 상세: 조회 당시 판정 스냅샷과 그때의 요청 입력 */
 export type HistoryDetail = AssessmentResult & {
-  input: { medications: AssessmentRequestItem[] };
+  input: Omit<AssessmentRequest, "destination">;
 };
 
 /** 조회 기록을 같은 입력(목적지·약·수량·단위)으로 다시 판정할 요청 */
