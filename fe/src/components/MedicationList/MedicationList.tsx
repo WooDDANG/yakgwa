@@ -32,6 +32,8 @@ function QuantityField({
   onChange: (change: Partial<QuantityInput>) => void;
 }) {
   const units = medicationUnits(medication);
+  // 함량 기준 단위가 없는 약은 BE가 수량을 성분량으로 환산할 수 없어 입력을 받지 않는다.
+  if (units.length === 0) return null;
   return (
     <div className="flex items-center gap-1.5">
       <input
@@ -101,7 +103,7 @@ function MedicationList({
               <ProductImage
                 imageUrl={medication.imageUrl}
                 alt={`${medication.productName} 제품 사진`}
-                className="mobile:h-[46px] mobile:w-[42px]"
+                className="size-12 mobile:h-[46px] mobile:w-[42px]"
               />
               <div className="min-w-0 flex-1 mobile:basis-[calc(100%-52px)]">
                 <h3 className="m-0 text-sm/5 font-semibold">

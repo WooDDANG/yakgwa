@@ -33,6 +33,11 @@ export type HistoryList =
       loadMoreFailure: ApiFailure | null;
     };
 
+/** 조회 기록 하나(`/api/assessments/history/{historyId}`)의 경로 */
+export function historyItemPath(historyId: string) {
+  return `/assessments/history/${encodeURIComponent(historyId)}`;
+}
+
 function historyPath(limit: number, cursor?: string) {
   const query = new URLSearchParams({ limit: String(limit) });
   if (cursor) query.set("cursor", cursor);

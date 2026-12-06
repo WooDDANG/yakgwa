@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { apiFailureMessage } from "../../api/failureMessages";
 import EvidenceLinks from "../EvidenceLinks/EvidenceLinks";
 import Modal from "../Modal/Modal";
+import ProductImage from "../ProductImage/ProductImage";
 import StatusBadge from "../StatusBadge/StatusBadge";
 import { useMedicationDetail } from "../../features/medication-detail/useMedicationDetail";
 import type { MedicationDetail } from "../../features/medication-detail/useMedicationDetail";
@@ -55,13 +56,11 @@ function MedicationDetailsModal({
 
   return (
     <Modal title="의약품 상세보기" onClose={onClose}>
-      {shown.imageUrl && (
-        <img
-          className="mb-4 h-32 w-full rounded-2xl border border-solid border-border object-contain"
-          src={shown.imageUrl}
-          alt={`${shown.productName} 제품 사진`}
-        />
-      )}
+      <ProductImage
+        imageUrl={shown.imageUrl}
+        alt={`${shown.productName} 제품 사진`}
+        className="mb-4 h-32 w-full"
+      />
       <dl className="m-0">
         {details.map(({ label, value }) => (
           <div
@@ -140,6 +139,12 @@ function CountrySummaryList({ items }: { items: SummaryItem[] }) {
 function DetailSummaries({ detail }: { detail: MedicationDetail }) {
   const { noRestrictionOrConditional, restricted, undetermined } =
     detail.countrySummaries;
+  // 최근 업데이트에는 국가 코드만 오므로 국가별 요약의 국가 이름으로 바꿔 보여 준다.
+  const countryNames = new Map(
+    [...noRestrictionOrConditional, ...restricted, ...undetermined].map(
+      ({ countryCode, countryName }) => [countryCode, countryName]
+    )
+  );
   const groups = [
     {
       title: "제한 미발견·조건부",
@@ -188,7 +193,8 @@ function DetailSummaries({ detail }: { detail: MedicationDetail }) {
                 <span className="font-semibold text-ink">
                   {update.updatedAt}
                 </span>{" "}
-                · {update.countryCode} · {update.summary}{" "}
+                · {countryNames.get(update.countryCode) ?? update.countryCode} ·{" "}
+                {update.summary}{" "}
                 <a
                   className="font-semibold text-teal underline-offset-2 hover:underline"
                   href={update.sourceUrl}

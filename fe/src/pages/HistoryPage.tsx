@@ -9,7 +9,11 @@ import type { AssessmentResult } from "../features/assessment/types";
 import { useAssessment } from "../features/assessment/useAssessment";
 import { countryName, useCountries } from "../features/countries/useCountries";
 import type { Countries } from "../features/countries/useCountries";
-import { useHistoryList } from "../features/history/useHistoryList";
+import { assessmentTitle } from "../features/assessment/format";
+import {
+  historyItemPath,
+  useHistoryList,
+} from "../features/history/useHistoryList";
 import type { HistorySummary } from "../features/history/useHistoryList";
 
 const HISTORY_PAGE_SIZE = 10;
@@ -103,7 +107,7 @@ function HistoryCard({
       />
       <div className="min-w-0 flex-1">
         <h2 className="m-0 text-base/normal font-bold">
-          대한민국 → {destination}
+          {countryName(countries, history.origin)} → {destination}
         </h2>
         <p className="!m-0 text-xs/normal">
           <AssessedAt value={history.assessedAt} /> · 정책 버전{" "}
@@ -139,12 +143,15 @@ function HistoryCard({
   );
 }
 
+// 조회 기록 저장소를 쓸 수 없을 때(503 ASSESSMENT_HISTORY_UNAVAILABLE)의 안내
+const historyUnavailable =
+  "지금은 조회 기록을 불러올 수 없어요. 잠시 후 다시 시도해 주세요.";
+
 const snapshotFailureOverrides = {
   "not-found": "이 조회 기록을 찾을 수 없어요. 이미 삭제되었을 수 있어요.",
   "invalid-request":
     "이 조회 기록을 찾을 수 없어요. 이미 삭제되었을 수 있어요.",
-  unavailable:
-    "지금은 조회 기록을 불러올 수 없어요. 잠시 후 다시 시도해 주세요.",
+  unavailable: historyUnavailable,
   unexpected: "조회 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
 };
 
@@ -162,9 +169,7 @@ function HistorySnapshot({
   onBack,
   onReassess,
 }: HistorySnapshotProps) {
-  const snapshot = useApiGet<AssessmentResult>(
-    `/assessments/history/${encodeURIComponent(historyId)}`
-  );
+  const snapshot = useApiGet<AssessmentResult>(historyItemPath(historyId));
   const backButton = (
     <button type="button" className={buttonClassName} onClick={onBack}>
       기록 목록으로
@@ -189,7 +194,7 @@ function HistorySnapshot({
   return (
     <AssessmentReport
       result={result}
-      title={`${countryName(countries, result.destination ?? "")} 입국 판정 결과`}
+      title={assessmentTitle(countries, result.destination ?? "")}
       description={
         <p className="!m-0 !mt-1 text-sm/normal">
           {result.assessedAt && (
@@ -244,9 +249,7 @@ function HistoryPage() {
   async function deleteHistory(historyId: string) {
     setDeleteNotice("");
     try {
-      await deleteResource(
-        `/assessments/history/${encodeURIComponent(historyId)}`
-      );
+      await deleteResource(historyItemPath(historyId));
       history.removeFromList(historyId);
     } catch (error) {
       // 이미 없는 기록이거나 결과를 알 수 없으면 서버의 최신 목록으로 맞춘다.
@@ -255,6 +258,7 @@ function HistoryPage() {
         failure === "not-found"
           ? "이미 삭제된 기록이에요. 목록을 새로 불러왔어요."
           : `${apiFailureMessage(failure, {
+              unavailable: historyUnavailable,
               unexpected: "기록을 삭제하지 못했어요.",
             })} 목록을 새로 불러왔어요.`
       );
@@ -273,7 +277,7 @@ function HistoryPage() {
     return (
       <AssessmentReport
         result={result}
-        title={`${countryName(countries, result.destination ?? "")} 입국 판정 결과`}
+        title={assessmentTitle(countries, result.destination ?? "")}
         actions={
           <button
             type="button"
@@ -321,6 +325,7 @@ function HistoryPage() {
         <>
           <p className="!text-danger" role="alert">
             {apiFailureMessage(list.failure, {
+              unavailable: historyUnavailable,
               unexpected: "조회 기록을 불러오지 못했어요.",
             })}
           </p>
@@ -352,6 +357,7 @@ function HistoryPage() {
             {list.loadMoreFailure && (
               <p className="!text-danger" role="alert">
                 {apiFailureMessage(list.loadMoreFailure, {
+                  unavailable: historyUnavailable,
                   unexpected: "다음 기록을 불러오지 못했어요.",
                 })}
               </p>

@@ -18,7 +18,6 @@ export function useCountrySelect(
     width: 192,
     maxHeight: 240,
   });
-  const available = options;
 
   function show() {
     setActive(value);
@@ -32,7 +31,7 @@ export function useCountrySelect(
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    const index = available.findIndex((country) => country.code === active);
+    const index = options.findIndex((country) => country.code === active);
 
     switch (event.key) {
       case "ArrowDown":
@@ -44,8 +43,7 @@ export function useCountrySelect(
         }
         const direction = event.key === "ArrowDown" ? 1 : -1;
         setActive(
-          available[(index + direction + available.length) % available.length]
-            .code
+          options[(index + direction + options.length) % options.length].code
         );
         break;
       }
@@ -53,9 +51,7 @@ export function useCountrySelect(
       case "End":
         event.preventDefault();
         setOpen(true);
-        setActive(
-          available[event.key === "Home" ? 0 : available.length - 1].code
-        );
+        setActive(options[event.key === "Home" ? 0 : options.length - 1].code);
         break;
       case "Enter":
       case " ":
@@ -80,7 +76,7 @@ export function useCountrySelect(
           event.key.length !== 1
         )
           return;
-        const match = available.find(
+        const match = options.find(
           (country) =>
             country.name.startsWith(event.key) ||
             country.code3.toLowerCase().startsWith(event.key.toLowerCase())

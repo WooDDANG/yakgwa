@@ -114,6 +114,7 @@ test("상세보기는 약 상세 API로 기본 정보, 국가별 반입 요약, 
 
   const updates = within(dialog).getByRole("region", { name: "최근 업데이트" });
   expect(updates.textContent).toContain("2026-12-04");
+  expect(updates.textContent).toContain("일본");
   expect(updates.textContent).toContain("후생노동성 반입 기준 검토 반영");
   expect(
     within(updates).getByRole("link", { name: /MHLW/ }).getAttribute("href")
@@ -137,4 +138,7 @@ test("상세 정보를 찾을 수 없으면(404) 모달에서 안내한다", asy
     )
   ).toBeTruthy();
   expect(within(dialog).getByText("타이레놀정500밀리그램")).toBeTruthy();
+  expect(
+    within(dialog).getByRole("img", { name: "제품 사진 없음" })
+  ).toBeTruthy();
 });

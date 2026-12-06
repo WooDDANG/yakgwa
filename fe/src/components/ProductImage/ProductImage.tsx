@@ -4,13 +4,18 @@ type ProductImageProps = {
   /** 제품 사진 URL. 없으면 알약 아이콘으로 대신한다. */
   imageUrl: string | null | undefined;
   alt: string;
+  /** 크기·여백 클래스. 기본은 48px 정사각형이다. */
   className?: string;
 };
 
 const baseClassName =
-  "size-12 shrink-0 rounded-[13px] border border-solid border-border bg-soft";
+  "shrink-0 rounded-[13px] border border-solid border-border bg-soft";
 
-function ProductImage({ imageUrl, alt, className = "" }: ProductImageProps) {
+function ProductImage({
+  imageUrl,
+  alt,
+  className = "size-12",
+}: ProductImageProps) {
   if (imageUrl) {
     return (
       <img

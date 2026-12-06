@@ -2,14 +2,6 @@
 export type DecisionStatus =
   "PROHIBITED" | "UNKNOWN" | "APPROVAL_REQUIRED" | "NO_RESTRICTION_FOUND";
 
-/** 상태별 개수처럼 품목의 displayLabel이 없을 때 쓰는 GLOSSARY.md의 표시 라벨 */
-export const decisionStatusLabels: Record<DecisionStatus, string> = {
-  PROHIBITED: "반입 금지",
-  UNKNOWN: "판단 보류",
-  APPROVAL_REQUIRED: "조건 확인",
-  NO_RESTRICTION_FOUND: "제한 미발견",
-};
-
 // 판정 근거로 쓴 공식 출처의 위치
 export type Evidence = {
   url: string;

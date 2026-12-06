@@ -66,7 +66,7 @@ test("조회하면 담은 약 전체를 판정하고 약별 판정·이유·다�
   const counts = within(report).getByRole("list", { name: "판정 상태별 개수" });
   expect(counts.textContent).toContain("조건 확인 1");
   expect(counts.textContent).toContain("판단 보류 1");
-  expect(counts.textContent).toContain("반입 금지 0");
+  expect(counts.textContent).not.toContain("반입 금지");
 
   expect(report.textContent).toContain("검토일 2026-12-04");
   expect(report.textContent).toContain("정책 버전 2026.12.04");

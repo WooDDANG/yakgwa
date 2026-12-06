@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { AssessmentRequestItem } from "../assessment/types";
+import { fetchMedication } from "./api";
 import { medicationUnits } from "./format";
 import type { Medication, RestoredSearch } from "./types";
 
@@ -58,9 +59,21 @@ export function useMedicationSearch(defaultDestination: string | null) {
     setError("");
   }
 
-  function restoreSearch(search: RestoredSearch) {
+  /** 조회 기록의 목적지와 약 목록을 다시 채운다. 품목 정보는 약 상세 API로 가져온다. */
+  async function restoreSearch(search: RestoredSearch) {
+    let medications: Medication[];
+    try {
+      medications = await Promise.all(
+        search.medicationIds.map(fetchMedication)
+      );
+    } catch {
+      setError(
+        "최근 검색 기록의 약 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+      );
+      return;
+    }
     setDestination(search.destination);
-    setSelectedMedications([...search.medications]);
+    setSelectedMedications(medications);
     setQuantities({});
     setQuery("");
     setError("");
@@ -108,7 +121,6 @@ export function useMedicationSearch(defaultDestination: string | null) {
     selectedMedications,
     quantityOf,
     error,
-    showError: setError,
     setDestination,
     setQuery,
     addMedication,

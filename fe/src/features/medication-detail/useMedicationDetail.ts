@@ -1,4 +1,5 @@
 import { useApiGet } from "../../api/useApiGet";
+import { medicationPath } from "../medication-search/api";
 import type { DecisionStatus, Evidence } from "../assessment/types";
 import type { Medication } from "../medication-search/types";
 
@@ -32,7 +33,5 @@ export type MedicationDetail = Medication & {
 };
 
 export function useMedicationDetail(medicationId: string) {
-  return useApiGet<MedicationDetail>(
-    `/medications/${encodeURIComponent(medicationId)}`
-  );
+  return useApiGet<MedicationDetail>(medicationPath(medicationId));
 }

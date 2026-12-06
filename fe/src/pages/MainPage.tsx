@@ -7,10 +7,9 @@ import MedicationSearch from "../components/MedicationSearch/MedicationSearch";
 import TravelTip from "../components/TravelTip/TravelTip";
 import TripTicket from "../components/TripTicket/TripTicket";
 import { useAssessment } from "../features/assessment/useAssessment";
-import { countryName, useCountries } from "../features/countries/useCountries";
+import { assessmentTitle } from "../features/assessment/format";
+import { useCountries } from "../features/countries/useCountries";
 import { useHistoryList } from "../features/history/useHistoryList";
-import type { HistorySummary } from "../features/history/useHistoryList";
-import { fetchMedication } from "../features/medication-search/api";
 import { useMedicationSearch } from "../features/medication-search/useMedicationSearch";
 import type { Medication } from "../features/medication-search/types";
 import { showComingSoon } from "../utils/showComingSoon";
@@ -26,6 +25,7 @@ function MainPage() {
       : null
   );
   const assessment = useAssessment();
+  const recent = useHistoryList(2);
   const [details, setDetails] = useState<Medication | null>(null);
   const pending = assessment.state.status === "pending";
 
@@ -38,20 +38,6 @@ function MainPage() {
       if (result) void recent.reload();
     });
   }
-
-  async function restoreHistory(history: HistorySummary) {
-    try {
-      const medications = await Promise.all(
-        history.items.map(({ medicationId }) => fetchMedication(medicationId))
-      );
-      search.restoreSearch({ destination: history.destination, medications });
-    } catch {
-      search.showError(
-        "최근 검색 기록의 약 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
-      );
-    }
-  }
-  const recent = useHistoryList(2);
 
   return (
     <div>
@@ -70,10 +56,10 @@ function MainPage() {
         <div className="rounded-[25px] border border-solid border-border bg-white p-8 shadow-card tablet:p-5 compact:p-4">
           <AssessmentReport
             result={assessment.state.result}
-            title={`${countryName(
+            title={assessmentTitle(
               countries,
               assessment.state.result.destination ?? search.destination ?? ""
-            )} 입국 판정 결과`}
+            )}
             actions={
               <button
                 type="button"
@@ -94,7 +80,14 @@ function MainPage() {
               recent.list.status === "success" ? recent.list.histories : []
             }
             onDestinationChange={search.setDestination}
-            onRestore={(history) => void restoreHistory(history)}
+            onRestore={(history) =>
+              void search.restoreSearch({
+                destination: history.destination,
+                medicationIds: history.items.map(
+                  ({ medicationId }) => medicationId
+                ),
+              })
+            }
           />
           <MedicationSearch
             query={search.query}

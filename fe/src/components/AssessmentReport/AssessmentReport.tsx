@@ -4,7 +4,6 @@ import EvidenceLinks from "../EvidenceLinks/EvidenceLinks";
 import ProductImage from "../ProductImage/ProductImage";
 import StatusBadge from "../StatusBadge/StatusBadge";
 import IngredientTotals from "./IngredientTotals";
-import { decisionStatusLabels } from "../../features/assessment/types";
 import type {
   AssessmentResult,
   DecisionStatus,
@@ -26,11 +25,16 @@ const statusOrder: DecisionStatus[] = [
   "NO_RESTRICTION_FOUND",
 ];
 
-function statusLabel(result: AssessmentResult, status: DecisionStatus) {
-  return (
-    result.medications.find((medication) => medication.status === status)
-      ?.displayLabel ?? decisionStatusLabels[status]
-  );
+// 상태별 개수는 품목 판정을 센 값이므로, 개수가 있는 상태마다 그 상태의 품목이 있고
+// 라벨은 그 품목의 BE displayLabel을 쓴다. FE가 판정 문구를 만들지 않는다.
+function statusCounts(result: AssessmentResult) {
+  return statusOrder.flatMap((status) => {
+    const label = result.medications.find(
+      (medication) => medication.status === status
+    )?.displayLabel;
+    const count = result.counts[status];
+    return label && count > 0 ? [{ status, label, count }] : [];
+  });
 }
 
 function AssessmentReport({
@@ -70,14 +74,16 @@ function AssessmentReport({
         aria-label="판정 상태별 개수"
         className="m-0 grid list-none grid-cols-4 gap-2 p-0 mobile:grid-cols-2"
       >
-        {statusOrder.map((status) => (
+        {statusCounts(result).map(({ status, label, count }) => (
           <li
             key={status}
             className="flex items-center justify-between gap-2 rounded-2xl border border-solid border-border px-3 py-2.5"
           >
-            <StatusBadge status={status} label={statusLabel(result, status)} />
-            <span className="sr-only"> </span>
-            <strong className="text-lg/normal">{result.counts[status]}</strong>
+            <StatusBadge status={status} label={label} />
+            <strong className="text-lg/normal">
+              <span className="sr-only"> </span>
+              {count}
+            </strong>
           </li>
         ))}
       </ul>
@@ -119,14 +125,18 @@ function AssessmentReport({
 
       <IngredientTotals result={result} />
 
-      {result.referenceSources.length > 0 && (
-        <section aria-labelledby={sourcesId}>
-          <h3 id={sourcesId} className="m-0 text-sm/normal font-bold">
-            참고 자료
-          </h3>
+      <section aria-labelledby={sourcesId}>
+        <h3 id={sourcesId} className="m-0 text-sm/normal font-bold">
+          참고 자료
+        </h3>
+        {result.referenceSources.length > 0 ? (
           <EvidenceLinks evidence={result.referenceSources} />
-        </section>
-      )}
+        ) : (
+          <p className="m-0 mt-2 text-xs/normal text-muted">
+            이 판정에 연결된 참고 자료가 없어요.
+          </p>
+        )}
+      </section>
 
       <p
         className="m-0 rounded-2xl bg-soft px-4 py-3 text-sm/[1.7] text-secondary"
