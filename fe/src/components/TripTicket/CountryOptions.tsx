@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import type { CSSProperties, RefObject } from "react";
-import { countries } from "../../features/medication-search/sampleData";
+import { countries } from "../../features/medication-search/countries";
 import type { CountryCode } from "../../features/medication-search/types";
 
 type CountryOptionsProps = {

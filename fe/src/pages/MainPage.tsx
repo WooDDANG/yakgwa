@@ -41,7 +41,9 @@ function MainPage() {
         />
         <MedicationSearch
           query={search.query}
-          selectedIds={search.selectedMedications.map(({ id }) => id)}
+          selectedIds={search.selectedMedications.map(
+            ({ medicationId }) => medicationId
+          )}
           onQueryChange={search.setQuery}
           onAdd={search.addMedication}
           onCamera={showComingSoon}
