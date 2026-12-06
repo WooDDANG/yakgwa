@@ -45,3 +45,7 @@ data/snapshots/
 reports/changes/
 reports/patches/
 reports/runs/
+
+# Claude Code: 공유 설정(settings.json, hooks/)은 커밋하고 개인 설정과 작업 공간은 뺀다
+.claude/settings.local.json
+.claude/worktrees/
