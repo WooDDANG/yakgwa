@@ -51,6 +51,7 @@ from checker.nvidia_scheduler import (
     NvidiaKeyPool,
     NvidiaReservation,
     SchedulerError,
+    default_concurrency,
     load_nvidia_credentials,
 )
 
@@ -210,13 +211,17 @@ class LlmSettings:
     @classmethod
     def from_env(cls, env: Mapping[str, str], **fields) -> LlmSettings:
         """환경 값 사전(`.env` + 환경 변수)에서 키와 한도를 읽는다. `fields`가 우선한다."""
+        nvidia_keys = tuple(load_nvidia_credentials(env))
         read = {
-            "nvidia_keys": tuple(load_nvidia_credentials(env)),
+            "nvidia_keys": nvidia_keys,
             "openrouter_key": env.get(OPENROUTER.key_name, "").strip() or None,
             "nvidia_requests_per_minute": _int_setting(
                 env, "NVIDIA_REQUESTS_PER_MINUTE", DEFAULT_REQUESTS_PER_MINUTE
             ),
-            "concurrency": _int_setting(env, "AI_CALL_CONCURRENCY", DEFAULT_CONCURRENCY),
+            # 설정이 없으면 키 수 - 1(키 하나는 비상용)
+            "concurrency": _int_setting(
+                env, "AI_CALL_CONCURRENCY", default_concurrency(len(nvidia_keys))
+            ),
         }
         return cls(**{**read, **fields})
 
