@@ -60,7 +60,7 @@ async function addBothParacetamolProducts() {
   for (const name of [tylenol.productName, tylenolEr.productName]) {
     searchFor("타이레놀");
     fireEvent.click(
-      await screen.findByRole("button", { name: `${name} 추가` })
+      await screen.findByRole("option", { name: `${name} 추가` })
     );
   }
 }

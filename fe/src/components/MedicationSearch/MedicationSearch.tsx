@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+import type { KeyboardEvent } from "react";
 import { apiFailureMessage } from "../../api/failureMessages";
 import Icon from "../Icon/Icon";
 import { describeMedication } from "../../features/medication-search/format";
@@ -29,17 +30,69 @@ function MedicationSearch({
   onAdd,
   onCamera,
 }: MedicationSearchProps) {
+  const listId = useId();
   const [expanded, setExpanded] = useState(false);
+  // 가리키는 결과는 품목 ID로 기억한다. 결과가 바뀌어 그 품목이 없으면 아무것도 가리키지 않는다.
+  const [activeId, setActiveId] = useState<string | null>(null);
   const results = useMedicationResults(query);
   const showResults = expanded && results.status !== "idle";
+  const options =
+    showResults && results.status === "success" ? results.medications : [];
+  const active = options.find(({ medicationId }) => medicationId === activeId);
+
+  function close() {
+    setExpanded(false);
+    setActiveId(null);
+  }
+
+  function add(medication: Medication) {
+    if (selectedIds.includes(medication.medicationId)) return;
+    onAdd(medication);
+    close();
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    const index = active ? options.indexOf(active) : -1;
+    // 결과가 닫혀 있으면 열기만 하고, 열려 있으면 가리키는 결과를 순환해 옮긴다.
+    const move = (next: (count: number) => number) => {
+      event.preventDefault();
+      setExpanded(true);
+      if (options.length > 0)
+        setActiveId(options[next(options.length)].medicationId);
+    };
+
+    switch (event.key) {
+      case "ArrowDown":
+        return move((count) => (index + 1) % count);
+      case "ArrowUp":
+        return move((count) =>
+          index < 0 ? count - 1 : (index - 1 + count) % count
+        );
+      case "Home":
+      case "End":
+        // 결과가 없으면 입력 안 커서 이동을 그대로 둔다.
+        if (options.length === 0) return;
+        return move((count) => (event.key === "Home" ? 0 : count - 1));
+      case "Enter":
+        if (!active) return;
+        event.preventDefault();
+        add(active);
+        return;
+      case "Escape":
+        if (!showResults) return;
+        // 검색 입력의 기본 Esc 동작(검색어 지우기)을 막고 결과만 닫는다.
+        event.preventDefault();
+        close();
+        return;
+    }
+  }
 
   return (
     <div className="flex items-start gap-2.5">
       <div
         className="relative min-w-0 flex-1"
         onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget))
-            setExpanded(false);
+          if (!event.currentTarget.contains(event.relatedTarget)) close();
         }}
       >
         <form
@@ -54,15 +107,24 @@ function MedicationSearch({
           <input
             className="min-w-0 w-full flex-1 border-0 bg-transparent px-0 py-3 text-sm/[normal] font-normal text-ink outline-none placeholder:text-muted placeholder:opacity-100 mobile:text-base/[normal]"
             type="search"
+            role="combobox"
             aria-label="약 이름 또는 성분 검색"
+            aria-autocomplete="list"
+            aria-expanded={showResults}
+            aria-controls={options.length > 0 ? listId : undefined}
+            aria-activedescendant={
+              active ? optionId(listId, active.medicationId) : undefined
+            }
             placeholder="약 이름을 입력하세요. (예: 타이레놀)"
             value={query}
             maxLength={100}
             onChange={(event) => {
               onQueryChange(event.target.value);
               setExpanded(true);
+              setActiveId(null);
             }}
             onFocus={() => setExpanded(true)}
+            onKeyDown={onKeyDown}
             autoComplete="off"
           />
           <button
@@ -79,12 +141,12 @@ function MedicationSearch({
             aria-label="의약품 검색 결과"
           >
             <SearchResults
+              listId={listId}
               results={results}
               selectedIds={selectedIds}
-              onAdd={(medication) => {
-                onAdd(medication);
-                setExpanded(false);
-              }}
+              activeId={active?.medicationId ?? null}
+              onActive={setActiveId}
+              onAdd={add}
             />
           </section>
         )}
@@ -101,13 +163,27 @@ function MedicationSearch({
   );
 }
 
+function optionId(listId: string, medicationId: string) {
+  return `${listId}-${medicationId}`;
+}
+
 type SearchResultsProps = {
+  listId: string;
   results: Exclude<MedicationResults, { status: "idle" }>;
   selectedIds: string[];
+  activeId: string | null;
+  onActive: (medicationId: string) => void;
   onAdd: (medication: Medication) => void;
 };
 
-function SearchResults({ results, selectedIds, onAdd }: SearchResultsProps) {
+function SearchResults({
+  listId,
+  results,
+  selectedIds,
+  activeId,
+  onActive,
+  onAdd,
+}: SearchResultsProps) {
   if (results.status === "loading") {
     return (
       <p className={`m-0 ${messageClassName}`} role="status">
@@ -131,30 +207,40 @@ function SearchResults({ results, selectedIds, onAdd }: SearchResultsProps) {
         검색 결과 · {medications.length}개
       </p>
       {medications.length > 0 ? (
-        <ul className="m-0 list-none p-0">
+        <ul
+          id={listId}
+          className="m-0 list-none p-0"
+          role="listbox"
+          aria-label="의약품 검색 결과"
+          // 결과를 눌러도 검색 입력의 초점이 빠져 결과가 닫히지 않게 한다.
+          onMouseDown={(event) => event.preventDefault()}
+        >
           {medications.map((medication) => {
             const added = selectedIds.includes(medication.medicationId);
+            const highlighted = medication.medicationId === activeId;
             return (
-              <li key={medication.medicationId}>
-                <button
-                  className="flex w-full items-center justify-between gap-2 rounded-[10px] border-0 bg-white p-3 text-left enabled:hover:bg-mint disabled:cursor-default disabled:opacity-55"
-                  type="button"
-                  disabled={added}
-                  onClick={() => onAdd(medication)}
-                  aria-label={`${medication.productName} ${added ? "이미 추가됨" : "추가"}`}
-                >
-                  <span className="min-w-0">
-                    <strong className="block text-sm/normal font-semibold text-ink">
-                      {medication.productName}
-                    </strong>
-                    <small className="mt-[0.2rem] block text-[0.8rem]/normal wrap-anywhere text-muted">
-                      {describeMedication(medication)}
-                    </small>
-                  </span>
-                  <span className="text-sm/normal whitespace-nowrap text-teal">
-                    {added ? "추가됨" : "+ 추가"}
-                  </span>
-                </button>
+              <li
+                id={optionId(listId, medication.medicationId)}
+                key={medication.medicationId}
+                role="option"
+                aria-selected={highlighted}
+                aria-disabled={added}
+                aria-label={`${medication.productName} ${added ? "이미 추가됨" : "추가"}`}
+                className={`flex w-full items-center justify-between gap-2 rounded-[10px] p-3 text-left aria-disabled:cursor-default aria-disabled:opacity-55 ${added ? "" : "cursor-pointer hover:bg-mint"} ${highlighted ? "bg-mint" : "bg-white"}`}
+                onPointerMove={() => onActive(medication.medicationId)}
+                onClick={() => onAdd(medication)}
+              >
+                <span className="min-w-0">
+                  <strong className="block text-sm/normal font-semibold text-ink">
+                    {medication.productName}
+                  </strong>
+                  <small className="mt-[0.2rem] block text-[0.8rem]/normal wrap-anywhere text-muted">
+                    {describeMedication(medication)}
+                  </small>
+                </span>
+                <span className="text-sm/normal whitespace-nowrap text-teal">
+                  {added ? "추가됨" : "+ 추가"}
+                </span>
               </li>
             );
           })}

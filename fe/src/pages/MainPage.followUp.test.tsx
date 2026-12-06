@@ -91,7 +91,7 @@ async function lookupWithQuantity() {
   await screen.findByRole("combobox", { name: "도착 국가" });
   searchFor("타이레놀");
   fireEvent.click(
-    await screen.findByRole("button", { name: `${tylenol.productName} 추가` })
+    await screen.findByRole("option", { name: `${tylenol.productName} 추가` })
   );
   fireEvent.change(
     screen.getByRole("spinbutton", { name: `${tylenol.productName} 수량` }),
