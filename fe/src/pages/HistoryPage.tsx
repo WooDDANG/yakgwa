@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { classifyApiFailure, deleteResource } from "../api/client";
 import { apiFailureMessage } from "../api/failureMessages";
 import { useApiGet } from "../api/useApiGet";
 import AssessmentReport from "../components/AssessmentReport/AssessmentReport";
@@ -33,7 +34,54 @@ type HistoryCardProps = {
   reassessing: boolean;
   onDetails: () => void;
   onReassess: () => void;
+  onDelete: () => Promise<void>;
 };
+
+const dangerButtonClassName =
+  "min-h-10 rounded-full border-0 bg-danger-bg px-4 py-[0.55rem] text-sm/normal font-semibold whitespace-nowrap text-danger hover:bg-[color-mix(in_srgb,var(--color-danger-bg)_90%,var(--color-danger))] disabled:cursor-not-allowed disabled:opacity-50";
+
+// 실수로 지우지 않도록 삭제 버튼을 누르면 카드 안에서 한 번 더 확인한다.
+function DeleteControl({ onDelete }: { onDelete: () => Promise<void> }) {
+  const [step, setStep] = useState<"idle" | "confirming" | "deleting">("idle");
+
+  if (step === "idle") {
+    return (
+      <button
+        type="button"
+        className={dangerButtonClassName}
+        onClick={() => setStep("confirming")}
+      >
+        삭제
+      </button>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="group">
+      <span className="text-sm/normal text-danger">이 기록을 삭제할까요?</span>
+      <button
+        type="button"
+        className={dangerButtonClassName}
+        disabled={step === "deleting"}
+        onClick={() => {
+          setStep("deleting");
+          // 삭제에 실패하면 목록을 다시 불러오므로, 카드가 남아 있으면 처음 상태로 돌린다.
+          void onDelete().finally(() => setStep("idle"));
+        }}
+      >
+        {step === "deleting" ? "삭제 중" : "삭제 확인"}
+      </button>
+      <button
+        type="button"
+        className={buttonClassName}
+        disabled={step === "deleting"}
+        onClick={() => setStep("idle")}
+      >
+        취소
+      </button>
+    </div>
+  );
+}
 
 function HistoryCard({
   history,
@@ -41,6 +89,7 @@ function HistoryCard({
   reassessing,
   onDetails,
   onReassess,
+  onDelete,
 }: HistoryCardProps) {
   const destination = countryName(countries, history.destination);
   return (
@@ -83,6 +132,7 @@ function HistoryCard({
           >
             재조회
           </button>
+          <DeleteControl onDelete={onDelete} />
         </div>
       </div>
     </article>
@@ -172,6 +222,7 @@ function HistoryPage() {
   const history = useHistoryList(HISTORY_PAGE_SIZE);
   const assessment = useAssessment();
   const [openHistoryId, setOpenHistoryId] = useState<string | null>(null);
+  const [deleteNotice, setDeleteNotice] = useState("");
   const reassessing = assessment.state.status === "pending";
 
   // 재조회는 같은 목적지와 약으로 최신 정책 버전 기준 판정을 다시 받는다.
@@ -188,6 +239,27 @@ function HistoryPage() {
       .then((result) => {
         if (result) setOpenHistoryId(null);
       });
+  }
+
+  async function deleteHistory(historyId: string) {
+    setDeleteNotice("");
+    try {
+      await deleteResource(
+        `/assessments/history/${encodeURIComponent(historyId)}`
+      );
+      history.removeFromList(historyId);
+    } catch (error) {
+      // 이미 없는 기록이거나 결과를 알 수 없으면 서버의 최신 목록으로 맞춘다.
+      const failure = classifyApiFailure(error);
+      setDeleteNotice(
+        failure === "not-found"
+          ? "이미 삭제된 기록이에요. 목록을 새로 불러왔어요."
+          : `${apiFailureMessage(failure, {
+              unexpected: "기록을 삭제하지 못했어요.",
+            })} 목록을 새로 불러왔어요.`
+      );
+      await history.reload();
+    }
   }
 
   function backToList() {
@@ -232,6 +304,11 @@ function HistoryPage() {
   return (
     <>
       <h1>기록</h1>
+      {deleteNotice && (
+        <p className="!text-danger" role="alert">
+          {deleteNotice}
+        </p>
+      )}
       {assessment.state.status === "error" && (
         <p className="!text-danger" role="alert">
           {assessment.state.message}
@@ -269,6 +346,7 @@ function HistoryPage() {
                 reassessing={reassessing}
                 onDetails={() => setOpenHistoryId(item.historyId)}
                 onReassess={() => reassess(item.destination, item.items)}
+                onDelete={() => deleteHistory(item.historyId)}
               />
             ))}
             {list.loadMoreFailure && (
