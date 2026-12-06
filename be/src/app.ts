@@ -8,6 +8,7 @@ import {
   historyError,
 } from "./api/routes/assessment-history.route.js";
 import type { AssessmentHistory } from "./services/assessment-history.js";
+import helmet from "helmet";
 import swaggerUi from "swagger-ui-express";
 import { openApiDocument } from "./api/openapi.js";
 import { createAssessmentsRouter } from "./api/routes/assessments.route.js";
@@ -47,11 +48,20 @@ export function createApp({
 }: AppDependencies) {
   const app = express();
   app.set("trust proxy", trustProxyHops);
+  app.use(helmet());
   app.get("/openapi.json", (_request, response) => {
     response.json(openApiDocument);
   });
   app.use(
     "/api-docs",
+    // 평문 HTTP 배포에서도 Swagger UI 자산이 열리도록 HTTPS 강제 업그레이드를 빼고,
+    // 문서 설명에 들어간 외부 HTTPS 이미지를 허용한다. 스크립트는 계속 같은 출처만 쓴다.
+    helmet.contentSecurityPolicy({
+      directives: {
+        imgSrc: ["'self'", "data:", "https:"],
+        upgradeInsecureRequests: null,
+      },
+    }),
     swaggerUi.serve,
     swaggerUi.setup(null, {
       swaggerOptions: { url: "/openapi.json", validatorUrl: null },
