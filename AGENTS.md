@@ -8,6 +8,10 @@
 
 `be/tests/evaluation/`(독립 정답 평가 테스트)과 실제 `.env` 파일(`.env.example` 제외)은 읽거나 고치지 않는다. 평가 기준 변경은 사람이 직접 한다. Claude Code에서는 `.claude/settings.json`의 deny 규칙과 `.claude/hooks/guard-protected-paths.mjs`가 이를 강제한다.
 
+## 세션 전용 worktree
+
+에이전트 세션은 각자 `.claude/worktrees/<이름>`(이름은 작업 브랜치의 `/`를 `-`로 바꾼 값, 예: `ticket-152-worktree-guide`)에 전용 worktree를 만들어 시작하고, 브랜치 전환은 자기 worktree 안에서만 한다. 다른 세션이 쓰는 worktree의 브랜치는 그 세션의 것으로 둔다. 이는 작업 공간만 나누는 규칙이며, 이슈는 여전히 하나씩 차례로 진행한다.
+
 ## Agent skills
 
 ### Issue tracker
