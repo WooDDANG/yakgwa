@@ -116,6 +116,7 @@ enum RegulationTargetType {
 
 enum ReleaseCreationPath {
   INITIAL_SEED
+  CHANGE_PROPOSAL
 }
 
 model CountryRegulation {
@@ -157,10 +158,11 @@ model RegulationTargetIngredient {
 }
 
 model SourceDocument {
-  id        String           @id
-  authority String
-  url       String           @db.Text
-  snapshots SourceSnapshot[]
+  id           String           @id
+  authority    String
+  url          String           @db.Text
+  snapshots    SourceSnapshot[]
+  runSnapshots RunSnapshot[]
 
   @@map("source_document")
 }
@@ -173,7 +175,9 @@ model SourceSnapshot {
   sourceSha256     String               @map("source_sha256") @db.Char(64)
   sourceDocument   SourceDocument       @relation(fields: [sourceDocumentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   evidence         RegulationEvidence[]
+  runSnapshots     RunSnapshot[]
 
+  @@unique([sourceDocumentId, id])
   @@index([sourceDocumentId, sourceSha256])
   @@map("source_snapshot")
 }
@@ -198,6 +202,14 @@ model PolicyRelease {
   regulations         ReleaseRegulation[]
   environments        ServiceEnvironment[]
   assessmentHistories AssessmentHistory[]
+  maintenanceRuns     MaintenanceRun[]
+
+  originChangeProposalVersionId String?                @unique @map("origin_change_proposal_version_id") @db.Char(36)
+  originChangeProposalVersion   ChangeProposalVersion? @relation(fields: [originChangeProposalVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  originReviewOutcome           ReviewOutcome          @default(APPROVED) @map("origin_review_outcome")
+  originReview                  ReviewDecision?        @relation(fields: [originChangeProposalVersionId, originReviewOutcome], references: [changeProposalVersionId, outcome], onDelete: Restrict, onUpdate: Restrict)
+  targetDeployments             DeploymentAttempt[]    @relation("deployment_target")
+  previousDeployments           DeploymentAttempt[]    @relation("deployment_previous")
 
   @@map("policy_release")
 }
@@ -229,25 +241,31 @@ model ServiceEnvironment {
   activationGeneration Int            @default(0) @map("activation_generation") @db.UnsignedInt
   activeRelease        PolicyRelease? @relation(fields: [activeReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
+  deployments DeploymentAttempt[]
+
   @@map("service_environment")
 }
 
 model AssessmentHistory {
-  id              String        @id @default(uuid()) @db.Char(36)
-  sessionId       String        @map("session_id") @db.VarChar(128)
-  userId          String?       @map("user_id") @db.Char(36)
-  policyReleaseId String        @map("policy_release_id") @db.Char(36)
-  traceId         String        @unique @map("trace_id") @db.VarChar(64)
-  origin          String        @db.Char(2)
-  destination     String        @db.Char(2)
+  id              String               @id @default(uuid()) @db.Char(36)
+  sessionId       String               @map("session_id") @db.VarChar(128)
+  userId          String?              @map("user_id") @db.Char(36)
+  policyReleaseId String               @map("policy_release_id") @db.Char(36)
+  traceId         String               @unique @map("trace_id") @db.VarChar(64)
+  origin          String               @db.Char(2)
+  destination     String               @db.Char(2)
   input           Json
   result          Json
   evidence        Json
-  assessedAt      DateTime      @default(now()) @map("assessed_at")
-  deletedAt       DateTime?     @map("deleted_at")
-  policyRelease   PolicyRelease @relation(fields: [policyReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assessedAt      DateTime             @default(now()) @map("assessed_at")
+  deletedAt       DateTime?            @map("deleted_at")
+  policyRelease   PolicyRelease        @relation(fields: [policyReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  // 로그인 사용자의 기록만 계정에 연결하고, 비로그인 기록은 세션으로만 구분한다.
+  user            UserAccount?         @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  historyReads    HistoryAccessAudit[]
 
   @@index([sessionId, deletedAt, assessedAt, id])
+  @@index([userId, deletedAt, assessedAt])
   @@index([policyReleaseId])
   @@map("assessment_history")
 }
@@ -259,4 +277,224 @@ model AssessmentSession {
 
   @@index([expires])
   @@map("assessment_session")
+}
+
+enum LoginProvider {
+  KAKAO
+}
+
+enum HistoryAccessAction {
+  LIST
+  DETAIL
+}
+
+model UserAccount {
+  id           String               @id @default(uuid()) @db.Char(36)
+  createdAt    DateTime             @default(now()) @map("created_at")
+  identities   LoginIdentity[]
+  assessments  AssessmentHistory[]
+  accessGrant  AccessGrant?
+  historyReads HistoryAccessAudit[]
+
+  decisions ReviewDecision[]
+
+  @@map("user_account")
+}
+
+model LoginIdentity {
+  id              String        @id @default(uuid()) @db.Char(36)
+  userId          String        @map("user_id") @db.Char(36)
+  provider        LoginProvider
+  providerSubject String        @map("provider_subject")
+  user            UserAccount   @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([provider, providerSubject])
+  @@map("login_identity")
+}
+
+model AccessGrant {
+  userId    String      @id @map("user_id") @db.Char(36)
+  grantedAt DateTime    @default(now()) @map("granted_at")
+  revokedAt DateTime?   @map("revoked_at")
+  user      UserAccount @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("access_grant")
+}
+
+model HistoryAccessAudit {
+  id                  String              @id @default(uuid()) @db.Char(36)
+  reviewerId          String              @map("reviewer_id") @db.Char(36)
+  assessmentHistoryId String?             @map("assessment_history_id") @db.Char(36)
+  filterUserId        String?             @map("filter_user_id") @db.Char(36)
+  action              HistoryAccessAction
+  accessedAt          DateTime            @default(now()) @map("accessed_at")
+  reviewer            UserAccount         @relation(fields: [reviewerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assessmentHistory   AssessmentHistory?  @relation(fields: [assessmentHistoryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("history_access_audit")
+}
+
+enum MaintenanceRunStatus {
+  QUEUED
+  RUNNING
+  DONE
+  ERROR
+}
+
+enum MaintenanceRunResult {
+  VALIDATED
+  NO_CHANGE
+  ESCALATED
+  FAILED
+}
+
+enum ValidationKind {
+  BASELINE
+  CODE_PATCH
+  SANDBOX
+  GROUND_TRUTH
+}
+
+enum SnapshotRole {
+  PREVIOUS
+  CURRENT
+}
+
+model MaintenanceRun {
+  id                String                  @id @default(uuid()) @db.Char(36)
+  baselineReleaseId String                  @map("baseline_release_id") @db.Char(36)
+  status            MaintenanceRunStatus    @default(RUNNING)
+  result            MaintenanceRunResult?
+  errorCode         String?                 @map("error_code")
+  startedAt         DateTime                @default(now()) @map("started_at")
+  finishedAt        DateTime?               @map("finished_at")
+  baselineRelease   PolicyRelease           @relation(fields: [baselineReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  snapshots         RunSnapshot[]
+  proposals         ChangeProposalVersion[]
+
+  lock PolicyOperationLock?
+
+  @@map("maintenance_run")
+}
+
+model RunSnapshot {
+  maintenanceRunId String         @map("maintenance_run_id") @db.Char(36)
+  sourceDocumentId String         @map("source_document_id")
+  sourceSnapshotId String         @map("source_snapshot_id") @db.Char(36)
+  role             SnapshotRole
+  maintenanceRun   MaintenanceRun @relation(fields: [maintenanceRunId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sourceDocument   SourceDocument @relation(fields: [sourceDocumentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sourceSnapshot   SourceSnapshot @relation(fields: [sourceDocumentId, sourceSnapshotId], references: [sourceDocumentId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([maintenanceRunId, sourceDocumentId, role])
+  @@map("run_snapshot")
+}
+
+model ChangeProposalVersion {
+  id                String              @id @default(uuid()) @db.Char(36)
+  maintenanceRunId  String              @map("maintenance_run_id") @db.Char(36)
+  version           Int                 @db.UnsignedInt
+  baselineCommitSha String              @map("baseline_commit_sha") @db.VarChar(64)
+  patchLocation     String              @map("patch_location") @db.Text
+  patchSha256       String              @map("patch_sha256") @db.Char(64)
+  reportLocation    String              @map("report_location") @db.Text
+  reportSha256      String              @map("report_sha256") @db.Char(64)
+  approvable        Boolean             @default(false)
+  maintenanceRun    MaintenanceRun      @relation(fields: [maintenanceRunId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  validations       ValidationAttempt[]
+
+  review  ReviewDecision?
+  release PolicyRelease?
+
+  @@unique([maintenanceRunId, version])
+  @@map("change_proposal_version")
+}
+
+model ValidationAttempt {
+  id                      String                @id @default(uuid()) @db.Char(36)
+  changeProposalVersionId String                @map("change_proposal_version_id") @db.Char(36)
+  kind                    ValidationKind
+  startedAt               DateTime              @default(now()) @map("started_at")
+  finishedAt              DateTime?             @map("finished_at")
+  passed                  Boolean?
+  resultLocation          String?               @map("result_location") @db.Text
+  resultSha256            String?               @map("result_sha256") @db.Char(64)
+  changeProposalVersion   ChangeProposalVersion @relation(fields: [changeProposalVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("validation_attempt")
+}
+
+enum ReviewOutcome {
+  APPROVED
+  REJECTED
+}
+
+enum DeploymentStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum DeploymentRecovery {
+  RESTORED
+  FAILED
+  STALE
+}
+
+model ReviewDecision {
+  id                      String                @id @default(uuid()) @db.Char(36)
+  changeProposalVersionId String                @unique @map("change_proposal_version_id") @db.Char(36)
+  reviewerId              String                @map("reviewer_id") @db.Char(36)
+  baselineCommitSha       String                @map("baseline_commit_sha") @db.VarChar(64)
+  patchSha256             String                @map("patch_sha256") @db.Char(64)
+  outcome                 ReviewOutcome
+  reason                  String                @db.Text
+  decidedAt               DateTime              @default(now()) @map("decided_at")
+  changeProposalVersion   ChangeProposalVersion @relation(fields: [changeProposalVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reviewer                UserAccount           @relation(fields: [reviewerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  deployments             DeploymentAttempt[]
+
+  releases PolicyRelease[]
+
+  @@unique([changeProposalVersionId, outcome])
+  @@map("review_decision")
+}
+
+model DeploymentAttempt {
+  id                 String               @id @default(uuid()) @db.Char(36)
+  reviewDecisionId   String               @map("review_decision_id") @db.Char(36)
+  environmentId      String               @map("environment_id")
+  attemptNumber      Int                  @map("attempt_number") @db.UnsignedInt
+  targetReleaseId    String?              @map("target_release_id") @db.Char(36)
+  previousReleaseId  String?              @map("previous_release_id") @db.Char(36)
+  startingGeneration Int                  @map("starting_generation") @db.UnsignedInt
+  appliedGeneration  Int?                 @map("applied_generation") @db.UnsignedInt
+  pullRequestNumber  Int?                 @map("pull_request_number") @db.UnsignedInt
+  pullRequestHeadSha String?              @map("pull_request_head_sha") @db.VarChar(64)
+  ciPassed           Boolean?             @map("ci_passed")
+  merged             Boolean?
+  mergeCommitSha     String?              @map("merge_commit_sha") @db.VarChar(64)
+  status             DeploymentStatus     @default(RUNNING)
+  failureReason      String?              @map("failure_reason") @db.Text
+  recovery           DeploymentRecovery?
+  startedAt          DateTime             @default(now()) @map("started_at")
+  finishedAt         DateTime?            @map("finished_at")
+  reviewDecision     ReviewDecision       @relation(fields: [reviewDecisionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  environment        ServiceEnvironment   @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  targetRelease      PolicyRelease?       @relation("deployment_target", fields: [targetReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  previousRelease    PolicyRelease?       @relation("deployment_previous", fields: [previousReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  lock               PolicyOperationLock?
+
+  @@unique([reviewDecisionId, attemptNumber])
+  @@map("deployment_attempt")
+}
+
+model PolicyOperationLock {
+  id                  Int                @id @db.UnsignedInt
+  maintenanceRunId    String?            @unique @map("maintenance_run_id") @db.Char(36)
+  deploymentAttemptId String?            @unique @map("deployment_attempt_id") @db.Char(36)
+  maintenanceRun      MaintenanceRun?    @relation(fields: [maintenanceRunId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  deploymentAttempt   DeploymentAttempt? @relation(fields: [deploymentAttemptId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("policy_operation_lock")
 }

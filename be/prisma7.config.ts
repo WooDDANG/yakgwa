@@ -1,14 +1,7 @@
 import { defineConfig } from "prisma/config";
+import { loadLocalEnvironment } from "./prisma-env.js";
 
 loadLocalEnvironment();
-
-function loadLocalEnvironment() {
-  try {
-    process.loadEnvFile("../.env");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-  }
-}
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
