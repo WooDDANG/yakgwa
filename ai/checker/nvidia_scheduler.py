@@ -172,6 +172,10 @@ class NvidiaPoolBusyError(SchedulerError):
         self.retry_after_ms = max(1, retry_after_ms)
 
 
+class SlotWaitTimeout(SchedulerError):
+    """AI 호출 슬롯을 대기 상한 안에 받지 못했다."""
+
+
 class KeyRejected(Exception):
     """키 하나로 보낸 요청이 키 때문에 거절됐다(`KEY_STATUSES`의 HTTP 상태).
 
@@ -391,6 +395,7 @@ class NvidiaKeyPool:
         forbidden_cooldown_ms: int = FORBIDDEN_COOLDOWN_MS,
         rate_limit_retries: int = 2,
         now_ms: Callable[[], int] = _default_now_ms,
+        monotonic: Callable[[], float] = time.monotonic,  # 대기 상한을 재는 시계(초)
         enable_heartbeat: bool = True,
     ) -> None:
         if (
@@ -418,6 +423,7 @@ class NvidiaKeyPool:
         self.forbidden_cooldown_ms = forbidden_cooldown_ms
         self.rate_limit_retries = rate_limit_retries
         self._now_ms = now_ms
+        self._monotonic = monotonic
         self._enable_heartbeat = enable_heartbeat
 
     def close(self) -> None:
@@ -515,20 +521,22 @@ class NvidiaKeyPool:
         max_wait_s: float = 120.0,
         sleep: Callable[[float], None] = time.sleep,
     ) -> NvidiaReservation:
-        """사용 가능한 키가 나올 때까지 최대 `max_wait_s`초 기다렸다가 예약한다."""
-        waited_s = 0.0
+        """사용 가능한 키가 나올 때까지 최대 `max_wait_s`초 기다렸다가 예약한다.
+
+        상한은 sleep의 합이 아니라 실제로 흐른 시간(SQLite busy 재시도 포함)으로 잰다.
+        """
+        started = self._monotonic()
         while True:
             try:
                 return self.reserve()
             except NvidiaPoolBusyError as exc:
                 wait_s = exc.retry_after_ms / 1000.0
-                if waited_s + wait_s > max_wait_s:
+                if self._monotonic() - started + wait_s > max_wait_s:
                     raise NvidiaPoolBusyError(
-                        f"NVIDIA 키 풀 대기 한도({max_wait_s:.0f}초) 초과: {exc}",
+                        f"NVIDIA 키 대기 한도({max_wait_s:.0f}초) 초과: {exc}",
                         retry_after_ms=exc.retry_after_ms,
                     ) from exc
                 sleep(wait_s)
-                waited_s += wait_s
 
     def run_with_key(
         self,
@@ -717,6 +725,7 @@ class AiCallScheduler:
         heartbeat_ms: int = DEFAULT_HEARTBEAT_MS,
         poll_interval_s: float = 0.025,
         now_ms: Callable[[], int] = _default_now_ms,
+        monotonic: Callable[[], float] = time.monotonic,  # 대기 상한을 재는 시계(초)
         sleep: Callable[[float], None] = time.sleep,
         enable_heartbeat: bool = True,
     ) -> None:
@@ -733,20 +742,25 @@ class AiCallScheduler:
         self.heartbeat_ms = heartbeat_ms
         self.poll_interval_s = poll_interval_s
         self._now_ms = now_ms
+        self._monotonic = monotonic
         self._sleep = sleep
         self._enable_heartbeat = enable_heartbeat
 
     def close(self) -> None:
         self._store.close()
 
-    def acquire(self) -> AiCallPermit:
+    def acquire(self, max_wait_s: float | None = None) -> AiCallPermit:
+        """FIFO 차례가 오면 슬롯을 받는다. `max_wait_s`(실제로 흐른 시간)를 넘기면 포기한다."""
         lease_id = str(uuid.uuid4())
         started = self._now_ms()
+        waiting_since = self._monotonic()
         self._enqueue(lease_id)
         try:
             while True:
                 if self._try_acquire(lease_id):
                     break
+                if max_wait_s is not None and self._monotonic() - waiting_since >= max_wait_s:
+                    raise SlotWaitTimeout(f"AI 호출 슬롯 대기 한도({max_wait_s:.0f}초) 초과")
                 self._sleep(self.poll_interval_s)
 
             return AiCallPermit(

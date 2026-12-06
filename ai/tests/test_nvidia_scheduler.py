@@ -17,6 +17,7 @@ from checker.llm import (
     NEMOTRON_NVIDIA,
     Budget,
     LlmClient,
+    LlmError,
     LlmSettings,
     ResponseCache,
     build_llm_client,
@@ -32,6 +33,7 @@ from checker.nvidia_scheduler import (
     NvidiaCredential,
     NvidiaKeyPool,
     NvidiaPoolBusyError,
+    SlotWaitTimeout,
     load_nvidia_credentials,
     parse_retry_after_ms,
 )
@@ -135,6 +137,7 @@ def test_settings_read_keys_and_limits_from_the_repo_env_file(tmp_path, monkeypa
         ({"AI_CALL_CONCURRENCY": "0"}, {}, "동시성 슬롯 수"),
         ({"AI_CALL_CONCURRENCY": "99"}, {}, "동시성 슬롯 수"),
         ({}, {"key_wait_s": 0}, "키 대기 상한"),
+        ({}, {"slot_wait_s": -1}, "슬롯 대기 상한"),
         ({}, {"daily_limits": {"nvidia": -1}}, "하루 한도"),
     ],
 )
@@ -767,7 +770,7 @@ def test_lease_loss_during_202_polling_drops_the_pending_answer(tmp_path):
     assert sent == ["POST", "POST"]  # 상태를 묻지 않고 새 요청을 보냈다
 
 
-def test_a_key_lost_while_waiting_for_a_slot_is_not_used_to_send(tmp_path):
+def test_never_sends_with_a_key_another_process_now_holds(tmp_path):
     rig = None
     holder = None
     sent_while_other_holds: list[bool] = []
@@ -786,3 +789,165 @@ def test_a_key_lost_while_waiting_for_a_slot_is_not_used_to_send(tmp_path):
     rig.client.complete_json(MESSAGES, "check", SCHEMA)
     # 잃은 키로는 보내지 않았다: 다른 프로세스가 키를 돌려준 뒤에야 한 번 보냈다
     assert sent_while_other_holds == [False]
+
+
+# --- #123: 실제로 흐른 시간 기준 대기 상한, 슬롯을 먼저 받고 키는 나중에 ---
+
+
+class _SlowWorld:
+    """sleep은 짧게 끝나도(또는 0초여도) 다른 일(SQLite busy 재시도 등)로 시간이 흐르는 세상."""
+
+    def __init__(self, per_look_s: float) -> None:
+        self.now_s = 0.0
+        self.per_look_s = per_look_s
+        self.sleeps = 0
+
+    def monotonic(self) -> float:
+        self.now_s += self.per_look_s  # 시계를 볼 때마다 sleep 밖에서 시간이 흘렀다
+        return self.now_s
+
+    def sleep(self, _seconds: float) -> None:
+        self.sleeps += 1
+
+
+def test_key_wait_limit_counts_time_spent_outside_sleep(tmp_path):
+    db = tmp_path / "scheduler.sqlite3"
+    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+    world = _SlowWorld(per_look_s=50.0)
+    pool = NvidiaKeyPool(db, creds, monotonic=world.monotonic, enable_heartbeat=False)
+    other = NvidiaKeyPool(db, creds, enable_heartbeat=False)
+    with other.reserve():  # 다른 프로세스가 키를 쥐고 있다(0.5초마다 다시 보라는 답)
+        with pytest.raises(NvidiaPoolBusyError, match="대기 한도"):
+            pool.wait_and_reserve(max_wait_s=120.0, sleep=world.sleep)
+    # sleep 합(0.5초씩)이 아니라 실제로 흐른 시간(볼 때마다 50초)으로 120초를 넘겨 멈췄다
+    assert world.sleeps <= 3
+
+
+def test_slot_wait_gives_up_after_the_limit_and_leaves_the_queue(tmp_path):
+    db = tmp_path / "scheduler.sqlite3"
+    world = _SlowWorld(per_look_s=50.0)
+    holder = AiCallScheduler(db, limit=1, enable_heartbeat=False)
+    waiter = AiCallScheduler(
+        db, limit=1, monotonic=world.monotonic, sleep=world.sleep, enable_heartbeat=False
+    )
+    with holder.acquire():
+        with pytest.raises(SlotWaitTimeout, match="슬롯 대기 한도"):
+            waiter.acquire(max_wait_s=120.0)
+    assert world.sleeps <= 3
+    impatient = AiCallScheduler(db, limit=1, sleep=world.sleep, enable_heartbeat=False)
+    with impatient.acquire():  # 포기한 대기자는 대기열에 남지 않는다
+        pass
+
+
+def _nvidia_client(tmp_path, clock, *, key_wait_s=120.0, slot_wait_s=120.0, slot_sleep=None):
+    db = tmp_path / "scheduler.sqlite3"
+    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+    seconds = lambda: clock() / 1000.0  # noqa: E731
+    pool = NvidiaKeyPool(db, creds, now_ms=clock, monotonic=seconds, enable_heartbeat=False)
+    scheduler = AiCallScheduler(
+        db,
+        limit=1,
+        now_ms=clock,
+        monotonic=seconds,
+        sleep=slot_sleep or (lambda s: clock.advance(int(s * 1000))),
+        enable_heartbeat=False,
+    )
+    return LlmClient(
+        {},
+        httpx.Client(transport=httpx.MockTransport(lambda _req: nvidia_ok())),
+        {"nvidia": Budget(tmp_path / "usage-nvidia.json", 50, "2026-12-06", "NVIDIA")},
+        ResponseCache(tmp_path / "cache"),
+        models=(NEMOTRON_NVIDIA,),
+        sleep=lambda s: clock.advance(int(s * 1000)),
+        clock=seconds,
+        nvidia_pool=pool,
+        scheduler=scheduler,
+        max_pool_wait_s=key_wait_s,
+        max_slot_wait_s=slot_wait_s,
+    )
+
+
+def test_key_wait_and_slot_wait_fail_with_different_reasons(tmp_path):
+    clock = FakeClock()
+    db = tmp_path / "scheduler.sqlite3"
+    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+
+    other_pool = NvidiaKeyPool(db, creds, now_ms=clock, enable_heartbeat=False)
+    with other_pool.reserve():  # 키를 다른 프로세스가 쥐고 놓지 않는다
+        client = _nvidia_client(tmp_path / "a", clock, key_wait_s=5.0)
+        client.nvidia_pool = NvidiaKeyPool(
+            db, creds, now_ms=clock, monotonic=lambda: clock() / 1000.0, enable_heartbeat=False
+        )
+        with pytest.raises(LlmError, match="키 대기 한도"):
+            client.complete_json(MESSAGES, "check", SCHEMA)
+
+    holder = AiCallScheduler(tmp_path / "b" / "scheduler.sqlite3", limit=1, enable_heartbeat=False)
+    with holder.acquire():  # 슬롯을 다른 프로세스가 쥐고 놓지 않는다
+        client = _nvidia_client(tmp_path / "b", clock, slot_wait_s=5.0)
+        with pytest.raises(LlmError, match="슬롯 대기 한도"):
+            client.complete_json(MESSAGES, "check", SCHEMA)
+
+
+def test_the_key_stays_free_while_waiting_for_a_call_slot(tmp_path):
+    clock = FakeClock()
+    db = tmp_path / "scheduler.sqlite3"
+    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+    other_pool = NvidiaKeyPool(db, creds, now_ms=clock, enable_heartbeat=False)
+    holder = AiCallScheduler(db, limit=1, enable_heartbeat=False).acquire()
+    other_got_the_key: list[bool] = []
+
+    def slot_sleep(seconds: float) -> None:
+        clock.advance(int(seconds * 1000))
+        try:
+            other_pool.reserve().release()  # 슬롯을 기다리는 동안 다른 프로세스가 키를 쓸 수 있다
+            other_got_the_key.append(True)
+        except NvidiaPoolBusyError:
+            other_got_the_key.append(False)
+        holder.release()
+
+    client = _nvidia_client(tmp_path, clock, slot_sleep=slot_sleep)
+    client.complete_json(MESSAGES, "check", SCHEMA)
+    assert other_got_the_key == [True]
+
+
+def test_a_slot_lost_while_waiting_for_a_key_is_not_used_to_send(tmp_path):
+    clock = FakeClock()
+    db = tmp_path / "scheduler.sqlite3"
+    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+    other_pool = NvidiaKeyPool(db, creds, now_ms=clock, enable_heartbeat=False)
+    other_slots = AiCallScheduler(db, limit=1, now_ms=clock, enable_heartbeat=False)
+    held = {"key": other_pool.reserve(), "slot": None, "other_has_slot": False}
+
+    def key_sleep(seconds: float) -> None:
+        # 키를 기다리는 동안 슬롯 lease가 끝나 다른 프로세스가 슬롯을 가져갔다
+        clock.advance(int(seconds * 1000) + 1_001)
+        if held["slot"] is None:
+            held["slot"] = other_slots.acquire()
+            held["other_has_slot"] = True
+            time.sleep(0.05)  # heartbeat가 상실을 알아챌 시간
+        elif held["other_has_slot"]:
+            held["slot"].release()
+            held["other_has_slot"] = False
+        held["key"].release()
+
+    sent_while_other_has_slot: list[bool] = []
+
+    def handler(_request):
+        sent_while_other_has_slot.append(held["other_has_slot"])
+        return nvidia_ok()
+
+    pool = NvidiaKeyPool(db, creds, now_ms=clock, enable_heartbeat=False)
+    scheduler = AiCallScheduler(db, limit=1, lease_ms=1_000, heartbeat_ms=5, now_ms=clock)
+    client = LlmClient(
+        {},
+        httpx.Client(transport=httpx.MockTransport(handler)),
+        {"nvidia": Budget(tmp_path / "usage-nvidia.json", 50, "2026-12-06", "NVIDIA")},
+        ResponseCache(tmp_path / "cache"),
+        models=(NEMOTRON_NVIDIA,),
+        sleep=key_sleep,
+        clock=lambda: clock() / 1000.0,
+        nvidia_pool=pool,
+        scheduler=scheduler,
+    )
+    client.complete_json(MESSAGES, "check", SCHEMA)
+    assert sent_while_other_has_slot == [False]  # 잃은 슬롯으로는 보내지 않았다

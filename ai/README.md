@@ -40,8 +40,10 @@ uv run ruff check . && uv run ruff format --check .
   - NVIDIA 분당 요청 수: `NVIDIA_REQUESTS_PER_MINUTE`, 1..60000, 기본 40
   - 동시성 슬롯 수: `AI_CALL_CONCURRENCY`, 1..16, 기본 1
 - 키 대기와 동시성 슬롯:
-  - 키를 기다리는 상한은 기본 120초다.
-  - 여러 프로세스가 동시에 돌아도 AI 호출은 프로세스 간 FIFO 동시성 슬롯을 받아야 나간다.
+  - 여러 프로세스가 동시에 돌아도 AI 호출은 프로세스 간 FIFO 동시성 슬롯을 먼저 받고, 그다음 NVIDIA 키를 예약한다. 슬롯을 기다리는 동안에는 키를 쥐지 않아 다른 프로세스가 그 키를 쓸 수 있다.
+  - 키 대기와 슬롯 대기는 각각 기본 120초(`key_wait_s`, `slot_wait_s`)가 상한이다. sleep 시간의 합이 아니라 실제로 흐른 시간(SQLite 잠금 재시도 포함)으로 잰다.
+  - 상한을 넘으면 그 묶음은 바뀐 본문 구간 그대로 사람 확인으로 넘어간다. `llm_status`에는 '키 대기 한도'인지 '슬롯 대기 한도'인지가 적힌다.
+  - 보내기 전, 응답을 받은 직후, 202 폴링 중에 키·슬롯 lease를 확인한다. 잃었으면 받은 답을 버리고 다시 보낸다.
   - OpenRouter만 부르는 요청도 기본으로 슬롯을 쓴다(`openrouter_fifo=True`). 끄면 OpenRouter 요청은 슬롯을 기다리지 않는다.
 - 한도:
   - OpenRouter 무료는 크레딧 없이 하루 50회, 분당 20회다. 점검기는 하루 40회(`--openrouter-daily-limit`)까지만 부른다.
