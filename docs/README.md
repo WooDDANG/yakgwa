@@ -39,13 +39,17 @@
 - [약과 서비스 공식 데이터 출처 및 내용 리스트업](./research/약과%20서비스%20공식%20데이터%20출처%20및%20내용%20리스트업.md) — 식약처·MHLW·NCD·INCB·FDA·HSA 출처 및 일본 MVP 검증 결과
 - [약과 서비스 유사 Agentic AI 유지보수 사례 및 아키텍처 조사](./research/약과%20서비스%20유사%20Agentic%20AI%20유지보수%20사례%20및%20아키텍처%20조사.md) — 해외 의약품 체커, Stripe Minions·AWS·Ramp 등 유사 사례 비교 분석
 
-## 4. 에이전트 작업 규칙 (`agents/`)
+## 4. 서비스 구현 이력 (`service/`)
+
+제품 구현 때 참고한 기술 설계·조사 문서의 2026-11-30 판입니다. 이후 갱신하지 않으며, 최신 내용은 위 1~3절의 원본을 봅니다. 목록은 [service/README.md](./service/README.md)에 있습니다.
+
+## 5. 에이전트 작업 규칙 (`agents/`)
 
 - [domain.md](./agents/domain.md) — 도메인 문서(`GLOSSARY.md`, `docs/adr/`) 관리 규칙
 - [issue-tracker.md](./agents/issue-tracker.md) — GitHub Issues 관리 규칙
 - [triage-labels.md](./agents/triage-labels.md) — Triage 라벨 규칙
 
-## 5. 시스템 설명 (`explanation/`)
+## 6. 시스템 설명 (`explanation/`)
 
 - [약과 AI 유지보수 시스템 설명](./explanation/약과%20AI%20유지보수%20시스템%20설명.md) — 변경 점검기, Agentic 유지보수 하네스, 유지보수 실행 API, 시험 시나리오를 팀원용으로 한 번에 정리
 - [약과 AI 유지보수 시스템 설명 (Word)](./explanation/약과%20AI%20유지보수%20시스템%20설명.docx) — 위 문서의 한국어 Word 파일
