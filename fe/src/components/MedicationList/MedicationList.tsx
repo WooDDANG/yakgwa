@@ -1,9 +1,18 @@
 import Icon from "../Icon/Icon";
-import { describeMedication } from "../../features/medication-search/format";
+import {
+  describeMedication,
+  medicationUnits,
+} from "../../features/medication-search/format";
+import type { QuantityInput } from "../../features/medication-search/useMedicationSearch";
 import type { Medication } from "../../features/medication-search/types";
 
 type MedicationListProps = {
   medications: Medication[];
+  quantityOf: (medication: Medication) => QuantityInput;
+  onQuantityChange: (
+    medication: Medication,
+    change: Partial<QuantityInput>
+  ) => void;
   onRemove: (id: string) => void;
   onDetails: (medication: Medication) => void;
 };
@@ -33,8 +42,57 @@ function MedicationImage({ medication }: { medication: Medication }) {
   );
 }
 
+const fieldClassName =
+  "min-h-10 rounded-xl border border-solid border-border bg-white px-2.5 text-sm/normal text-ink";
+
+// 소지 수량과 단위. 비워 두면 수량 없이 판정한다.
+function QuantityField({
+  medication,
+  value,
+  onChange,
+}: {
+  medication: Medication;
+  value: QuantityInput;
+  onChange: (change: Partial<QuantityInput>) => void;
+}) {
+  const units = medicationUnits(medication);
+  return (
+    <div className="flex items-center gap-1.5">
+      <input
+        type="number"
+        min={1}
+        step={1}
+        inputMode="numeric"
+        placeholder="수량"
+        aria-label={`${medication.productName} 수량`}
+        className={`${fieldClassName} w-20`}
+        value={value.quantity}
+        onChange={(event) => onChange({ quantity: event.target.value })}
+      />
+      {units.length > 1 ? (
+        <select
+          aria-label={`${medication.productName} 단위`}
+          className={fieldClassName}
+          value={value.unit}
+          onChange={(event) => onChange({ unit: event.target.value })}
+        >
+          {units.map((unit) => (
+            <option key={unit} value={unit}>
+              {unit}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <span className="text-sm/normal text-muted">{value.unit}</span>
+      )}
+    </div>
+  );
+}
+
 function MedicationList({
   medications,
+  quantityOf,
+  onQuantityChange,
   onRemove,
   onDetails,
 }: MedicationListProps) {
@@ -74,6 +132,11 @@ function MedicationList({
                 </p>
               </div>
               <div className="flex items-center gap-3 mobile:w-full mobile:justify-end">
+                <QuantityField
+                  medication={medication}
+                  value={quantityOf(medication)}
+                  onChange={(change) => onQuantityChange(medication, change)}
+                />
                 <button
                   type="button"
                   className="min-h-10 rounded-full border border-solid border-border bg-white px-4 py-[0.55rem] text-sm/normal font-semibold whitespace-nowrap text-teal hover:border-teal hover:bg-mint"

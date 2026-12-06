@@ -16,6 +16,21 @@ export const ezn6 = {
   ],
 };
 
+export const tylenolEr = {
+  ...tylenol,
+  medicationId: "00000000-0000-4000-8000-000000000005",
+  productName: "타이레놀8시간이알서방정",
+  strengths: [
+    {
+      whoInn: "paracetamol",
+      amount: "650",
+      amountUnit: "mg",
+      basisQuantity: "1",
+      basisUnit: "tablet",
+    },
+  ],
+};
+
 export const mhlwEvidence = {
   url: "https://www.mhlw.go.jp/medicines",
   locator: "2항",

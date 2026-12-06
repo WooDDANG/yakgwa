@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import EvidenceLinks from "../EvidenceLinks/EvidenceLinks";
 import Icon from "../Icon/Icon";
 import StatusBadge from "../StatusBadge/StatusBadge";
+import IngredientTotals from "./IngredientTotals";
 import { decisionStatusLabels } from "../../features/assessment/types";
 import type {
   AssessmentResult,
@@ -126,6 +127,8 @@ function AssessmentReport({
           </li>
         ))}
       </ul>
+
+      <IngredientTotals result={result} />
 
       {result.referenceSources.length > 0 && (
         <section aria-labelledby={sourcesId}>

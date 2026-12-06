@@ -27,11 +27,10 @@ function MainPage() {
   const pending = assessment.state.status === "pending";
 
   function lookup() {
-    if (pending || !search.prepareLookup() || !search.destination) return;
-    void assessment.assess(
-      search.destination,
-      search.selectedMedications.map(({ medicationId }) => ({ medicationId }))
-    );
+    if (pending) return;
+    const items = search.prepareLookup();
+    if (!items || !search.destination) return;
+    void assessment.assess(search.destination, items);
   }
   const visibleRecentSearches = search.recentSearches.slice(0, 3);
 
@@ -87,6 +86,8 @@ function MainPage() {
           />
           <MedicationList
             medications={search.selectedMedications}
+            quantityOf={search.quantityOf}
+            onQuantityChange={search.changeQuantity}
             onRemove={search.removeMedication}
             onDetails={setDetails}
           />
