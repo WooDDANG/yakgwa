@@ -14,9 +14,12 @@
 실행은 별도 프로세스(python -m patcher.worker <실행 폴더>)가 맡고, 한 번에 한 실행만 받는다
 (ADR-0005).
 
-- 제한 시간을 넘기면 그 프로세스와 그 실행의 검증 컨테이너를 멈추고 ERROR로 끝낸다. 마감 시각을
-  넘겨 끝난 실행도 결과를 버리고 ERROR로 적는다(감시 주기 사이에 끝났더라도).
-- 하네스가 끝날 때는 진행 중인 실행을 같은 방법으로 멈춘다. 다시 시작할 때는 끝나지 않은 채
+- 제한 시간을 넘기면 ERROR를 적고 그 프로세스와 그 실행의 검증 컨테이너를 멈춘다. 프로세스에는
+  먼저 SIGTERM으로 쥔 키·슬롯 lease를 풀 기회(STOP_GRACE초)를 주고, 그 안에 끝나지 않으면
+  SIGKILL로 멈춘다(그때 lease는 만료로만 풀린다). 마감 시각을 넘겨 끝난 실행도 결과를 버리고
+  ERROR로 적는다(감시 주기 사이에 끝났더라도).
+- 하네스가 끝날 때는 진행 중인 실행의 프로세스(그룹)를 곧바로 SIGKILL로 멈추고 검증 컨테이너를
+  멈춘다. 다시 시작할 때는 끝나지 않은 채
   남은 실행의 프로세스와 컨테이너를 찾아 멈추고 ERROR로 닫는다.
 - 프로세스나 컨테이너가 남지 않았음을 확인하지 못하면(ps나 docker에 묻지 못함) 확인될 때까지 새
   실행을 받지 않는다.
@@ -45,6 +48,7 @@ from patcher.target import AI, REPO
 RUNS = REPO / "reports" / "runs"
 RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 DEFAULT_TIMEOUT = 15 * 60  # 초(실행마다 제한 시간, 기본 15분)
+STOP_GRACE = 10  # 초(제한 시간을 넘긴 실행 프로세스가 키·슬롯 lease를 풀고 끝나기를 기다리는 시간)
 TIME = "%Y-%m-%dT%H:%M:%SZ"  # now_utc()의 꼴
 WORKER_FILE = "worker.json"
 STAGES = (
@@ -208,10 +212,34 @@ def stop_worker_group(folder: Path) -> bool:
     return False
 
 
+def stop_process_group(popen: subprocess.Popen, grace_s: float) -> None:
+    """자기 그룹의 맨 앞인 프로세스를 그룹째 멈춘다.
+
+    먼저 SIGTERM으로 정리할 기회(쥔 키·슬롯 lease 풀기)를 주고, grace_s초 안에 끝나지 않으면
+    SIGKILL로 멈춘다. 그때 그 lease는 만료로만 풀린다.
+    """
+    try:
+        os.killpg(popen.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        popen.wait(timeout=grace_s)
+        return
+    except subprocess.TimeoutExpired:
+        pass
+    try:
+        os.killpg(popen.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    popen.wait(timeout=30)
+
+
 class Process(Protocol):
     def poll(self) -> int | None: ...
 
     def kill(self) -> None: ...
+
+    def stop(self, grace_s: float) -> None: ...
 
 
 class WorkerProcess:
@@ -236,6 +264,9 @@ class WorkerProcess:
         except ProcessLookupError:
             pass
         self.popen.wait(timeout=30)
+
+    def stop(self, grace_s: float) -> None:
+        stop_process_group(self.popen, grace_s)
 
 
 class Busy(Exception):
@@ -263,9 +294,11 @@ class RunManager:
         cleanup: Callable[[str], bool] | None = None,
         stop_worker: Callable[[Path], bool] = stop_worker_group,
         clock: Callable[[], float] = time.monotonic,
+        stop_grace: float = STOP_GRACE,
     ) -> None:
         self.root = root
         self.timeout = timeout
+        self.stop_grace = stop_grace
         self._launch = launch
         # 실행의 검증 컨테이너를 멈추고, 남은 것이 없음을 확인하면 True
         self._cleanup = cleanup or (lambda run_id: stop_containers(container_prefix(run_id)))
@@ -353,8 +386,11 @@ class RunManager:
         if code is None and self._clock() - started <= self.timeout:
             return  # 아직 실행 중이다
         if code is None:
-            process.kill()
             error = f"제한 시간({self.timeout / 60:g}분)을 넘겨 멈췄다"
+            # 결과를 먼저 적어, 정리하며 끝나는 실행 프로세스가 결과를 덮어쓰지 않게 한다
+            if read_json(self.root / run_id / "result.json") is None:
+                write_result(self.root / run_id, "ERROR", error=error)
+            process.stop(self.stop_grace)
         else:
             error = f"실행 프로세스가 결과 없이 끝났다(종료 코드 {code})"
         self._finish(run_id, error, worker_gone=True)

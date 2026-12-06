@@ -1,9 +1,17 @@
 import { isRegulationEffective } from "../entity/regulation.js";
+import { z } from "zod";
 import { createAssessmentHistoryRepository } from "./assessment-history.js";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../generated/prisma/client.js";
 import type { AssessmentData } from "../entity/assessment.js";
+import type { NextActions } from "../entity/regulation.js";
+import { decisionStatuses } from "../entity/decision-status.js";
 import type { MedicationSearchResult } from "../entity/medication-search.js";
+
+// regulation_version.next_actions JSON. 적재기가 검증해 넣지만, 읽을 때도 형식을 확인한 뒤 좁힌다.
+const storedNextActions = z
+  .partialRecord(z.enum(decisionStatuses), z.string())
+  .nullable() satisfies z.ZodType<NextActions>;
 
 export function createMysqlRepository(databaseUrl: string) {
   const adapter = new PrismaMariaDb(databaseUrl);
@@ -80,6 +88,7 @@ export function createMysqlRepository(databaseUrl: string) {
             authority: sourceSnapshot.sourceDocument.authority,
             checkedOn: policyRelease.reviewedOn.toISOString().slice(0, 10),
           })),
+          nextActions: storedNextActions.parse(rule.nextActions),
         },
       }));
     const data: AssessmentData = {

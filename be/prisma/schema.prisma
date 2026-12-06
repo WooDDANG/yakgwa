@@ -139,6 +139,7 @@ model RegulationVersion {
   ingredientGroupName   String?                      @map("ingredient_group_name")
   ruleType              String                       @map("rule_type")
   parameters            Json
+  nextActions           Json?                        @map("next_actions")
   regulation            CountryRegulation            @relation(fields: [regulationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   targets               RegulationTargetIngredient[]
   evidence              RegulationEvidence[]

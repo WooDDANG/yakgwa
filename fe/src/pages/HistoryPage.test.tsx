@@ -39,7 +39,7 @@ test("기록 화면은 기록 카드를 최신순으로 보여 주고, 더 보�
     "2026-12-06T03:00:00.000Z"
   );
   expect(first.textContent).toContain(tylenol.productName);
-  expect(within(first).getByText("조건 확인")).toBeTruthy();
+  expect(within(first).getByText("사전 승인·서류 필요")).toBeTruthy();
   expect(within(first).getByText("판단 보류")).toBeTruthy();
   expect(
     within(first).getByRole("img", { name: "제품 사진 없음" })

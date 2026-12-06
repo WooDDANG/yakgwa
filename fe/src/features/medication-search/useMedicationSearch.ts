@@ -203,11 +203,19 @@ export function useMedicationSearch(
         items.push({ medicationId });
         continue;
       }
-      if (!/^[1-9]\d*$/.test(quantity.trim()) || !unit) {
-        setError("수량은 1 이상의 정수로 입력하거나 비워 두세요.");
+      // 판정 요청 수량 계약: 1 이상 Number.MAX_SAFE_INTEGER 이하의 정수
+      const count = Number(quantity.trim());
+      if (
+        !/^[1-9]\d*$/.test(quantity.trim()) ||
+        !Number.isSafeInteger(count) ||
+        !unit
+      ) {
+        setError(
+          `수량은 1 이상 ${Number.MAX_SAFE_INTEGER.toLocaleString("en-US")} 이하의 정수로 입력하거나 비워 두세요.`
+        );
         return null;
       }
-      items.push({ medicationId, quantity: Number(quantity.trim()), unit });
+      items.push({ medicationId, quantity: count, unit });
     }
     setError("");
     return items;

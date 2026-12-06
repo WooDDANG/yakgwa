@@ -14,6 +14,7 @@ uv run ruff check . && uv run ruff format --check .
 ```
 
 - 같은 검사(`uv sync --locked`, ruff check, ruff format 검사, pytest)를 PR마다 CI(`.github/workflows/ai.yml`)가 돌린다. 커밋할 때는 바뀐 `ai/` 파이썬 파일에 ruff가 돌므로 uv가 PATH에 있어야 한다.
+- 테스트용 API 키는 `testkey-`로 시작한다. 모든 테스트가 끝나면 `tests/conftest.py`의 `key_leak_guard`가 그 테스트의 임시 폴더(캐시, SQLite, 사용량 파일; 키 파일 `.env`는 제외)와 `LlmClient`의 실패·사용량 기록에 이 문자열이 남지 않았는지 확인한다.
 - 스냅샷은 `data/snapshots/<출처 id>/`, 보고서는 `reports/changes/<시각>.json`에 쓴다.
 - `--rules`가 없으면 `data/policies/`의 JSON을 쓰고, 그곳도 비어 있으면 규칙 대조를 건너뛴다.
 - `--only <출처 id>`로 일부 출처만 점검할 수 있다.

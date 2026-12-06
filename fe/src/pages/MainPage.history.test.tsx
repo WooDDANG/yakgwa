@@ -130,7 +130,7 @@ test("판정이 끝나면 새 기록을 메인 최근 기록에 반영한다", a
 
   searchFor("타이레놀");
   fireEvent.click(
-    await screen.findByRole("button", { name: `${tylenol.productName} 추가` })
+    await screen.findByRole("option", { name: `${tylenol.productName} 추가` })
   );
   fireEvent.click(screen.getByRole("button", { name: "조회" }));
   await screen.findByRole("region", { name: "일본 입국 판정 결과" });
@@ -261,7 +261,7 @@ test("최근 검색 기록을 불러오는 사이 약 목록을 바꾸면 늦게
   await details.requested(tylenol.medicationId);
   searchFor("이지엔");
   fireEvent.click(
-    await screen.findByRole("button", { name: `${ezn6.productName} 추가` })
+    await screen.findByRole("option", { name: `${ezn6.productName} 추가` })
   );
   expect(within(recentHistory()).queryByRole("status")).toBeNull();
 
@@ -312,7 +312,7 @@ test("최근 검색 기록의 약을 하나도 찾을 수 없으면 실패를 �
   const [restore] = await renderWithRecent(historySummary(firstHistoryId));
   searchFor("이지엔");
   fireEvent.click(
-    await screen.findByRole("button", { name: `${ezn6.productName} 추가` })
+    await screen.findByRole("option", { name: `${ezn6.productName} 추가` })
   );
 
   fireEvent.click(restore);

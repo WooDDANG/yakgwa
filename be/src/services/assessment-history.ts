@@ -23,8 +23,24 @@ export type AssessmentSnapshot = AssessmentResult & {
   assessedAt: string;
 };
 
+type AssessedMedication = AssessmentResult["medications"][number];
+type StoredRule = Omit<AssessedMedication["rules"][number], "nextAction"> & {
+  nextAction?: string | null;
+};
+
+/**
+ * 저장된 조회 기록의 판정 스냅샷. 저장 당시 응답을 그대로 돌려주므로,
+ * 기준별 다음 행동이 생기기 전에 저장된 기록에는 rules[].nextAction이 없을 수 있다.
+ */
+export type StoredAssessmentSnapshot = Omit<
+  AssessmentSnapshot,
+  "medications"
+> & {
+  medications: (Omit<AssessedMedication, "rules"> & { rules: StoredRule[] })[];
+};
+
 /** 조회 기록 상세: 당시 판정 스냅샷과 재조회에 쓰는 당시 요청 입력 */
-export type HistoryDetail = AssessmentSnapshot & { input: HistoryInput };
+export type HistoryDetail = StoredAssessmentSnapshot & { input: HistoryInput };
 
 export interface HistoryPosition {
   assessedAt: string;
@@ -41,12 +57,12 @@ export interface AssessmentHistory {
     sessionId: string,
     limit: number,
     after?: HistoryPosition
-  ): Promise<AssessmentSnapshot[]>;
+  ): Promise<StoredAssessmentSnapshot[]>;
   remove(sessionId: string, historyId: string): Promise<boolean>;
   find(sessionId: string, historyId: string): Promise<HistoryDetail | null>;
 }
 
-export function summarizeHistory(snapshot: AssessmentSnapshot) {
+export function summarizeHistory(snapshot: StoredAssessmentSnapshot) {
   const {
     historyId,
     origin,

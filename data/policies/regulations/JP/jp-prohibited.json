@@ -1,0 +1,32 @@
+{
+  "direction": "IMPORT",
+  "effectiveFrom": "2026-12-06",
+  "effectiveTo": null,
+  "target": {
+    "type": "INGREDIENTS",
+    "ingredientGroup": "jp-prohibited"
+  },
+  "ruleType": "prohibited",
+  "parameters": {},
+  "evidence": [
+    {
+      "sourceId": "ncd-controlled-list",
+      "locator": "Prohibited Substance ✔ 행 · p. 2 Amphetamine (INN: Dexamphetamine), p. 5 Heroin, p. 6 Methamphetamine, p. 6 Methaqualone"
+    },
+    {
+      "sourceId": "ncd-application",
+      "locator": "#prohibited · 본국 처방약이라도 휴대 수출입할 수 없는 성분(Heroin, Opium powder, Methamphetamine and Amphetamine, Methaqualone)"
+    },
+    {
+      "sourceId": "jp-stimulants-act",
+      "locator": "제2조 제1항 제1호(フエニルアミノプロパン·フエニルメチルアミノプロパン), 제13조(覚醒剤의 수출입 금지)"
+    },
+    {
+      "sourceId": "jp-narcotics-act",
+      "locator": "제12조 제1항(ジアセチルモルヒネ의 수출입 금지), 제13조 제1항 괄호(휴대 수입 허가 대상에서 제외)"
+    }
+  ],
+  "nextActions": {
+    "PROHIBITED": "일본에 반입할 수 없습니다. 본국에서 처방받은 약이라도 휴대해 들어갈 수 없으니 가져가지 마세요."
+  }
+}

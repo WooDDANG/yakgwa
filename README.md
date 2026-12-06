@@ -69,7 +69,6 @@ MySQL 기동과 `.env`의 `DATABASE_URL` 설정을 마친 뒤 실행합니다.
 
 ```bash
 pnpm --filter @yakgwa/be db:migrate
-pnpm --filter @yakgwa/be db:generate
 python3 data-pipeline/korea_catalog.py load
 ```
 
@@ -162,6 +161,8 @@ pnpm setup:git
 cp .env.example .env
 ```
 
+`pnpm install`은 BE `postinstall`에서 서비스 DB와 디버깅 DB의 Prisma 클라이언트를 생성합니다. DB 연결은 필요하지 않습니다. 설치 뒤 Prisma 스키마를 바꿨다면 `pnpm --filter @yakgwa/be db:generate`로 다시 생성합니다.
+
 ### 2. 로컬 MySQL 실행 및 마이그레이션
 
 ```bash
@@ -175,7 +176,6 @@ pnpm --filter @yakgwa/be db:migrate:debug
 ### 3. 백엔드 실행 및 확인
 
 ```bash
-pnpm --filter @yakgwa/be db:generate
 pnpm --filter @yakgwa/be dev
 curl -i http://127.0.0.1:3000/health
 ```
@@ -194,6 +194,22 @@ pnpm run format:check
 ```
 
 실제 MySQL 통합 테스트는 마이그레이션을 적용한 테스트용 DB 주소를 `TEST_DATABASE_URL`과 `TEST_DEBUG_DATABASE_URL`에 설정해 실행합니다. 설정하지 않으면 해당 테스트는 건너뜁니다.
+
+### Git hook
+
+`pnpm install` 시 husky가 아래 훅을 설치합니다.
+
+- **`pre-commit`:** 시크릿 스캔 후 `lint-staged`(`lint-staged.config.mjs`)로 스테이징된 파일만 검사합니다. 위반이 있으면 커밋을 막습니다.
+  - 모든 파일: Prettier
+  - `ai/**/*.py`: Ruff
+  - `fe/**/*.{ts,tsx,js,jsx}`: FE 설정(`fe/.oxlintrc.json`)의 `oxlint`(경고도 위반으로 봄)
+  - `be/**/*.{ts,js,mjs}`: BE flat config(`be/eslint.config.mjs`)의 ESLint
+  - `be/prisma/**/*.prisma`: 본 스키마와 디버깅 스키마의 `prisma validate`(DB 연결 불필요)
+  - 실패 재현: `pnpm run check:secrets`, `pnpm --filter @yakgwa/fe exec oxlint --deny-warnings`, `pnpm --filter @yakgwa/be lint`, `pnpm --filter @yakgwa/be db:validate`
+- **`commit-msg`:** commitlint로 Conventional Commits 형식을 검사합니다.
+  - 브랜치 이름의 이슈 번호(예: `fix/125-…`의 `125`)와 다른 이슈를 닫는 커밋(`Closes #N`, `Fixes #N` 등)을 거부합니다(`scripts/check-closing-issue.mjs`, #163).
+- **`pre-push`:** `pnpm run check:push`를 실행하고, 실패하면 push를 막습니다. Prisma 클라이언트를 생성한 뒤 FE·BE `typecheck`와 DB 없이 도는 BE 정책·판정 단위 테스트(`pnpm run test:policy`)를 돌립니다. `be/tests`에서 이름이 `-mysql.test.ts`로 끝나는 MySQL 테스트와 독립 정답 평가 테스트만 빼고 모두 고르므로, MySQL이 필요한 테스트는 반드시 이 이름 규칙을 따릅니다. MySQL 없이 몇 초 안에 끝나며, MySQL 통합 테스트와 AI 전체 테스트는 CI가 맡습니다.
+  - 실패 재현: `pnpm run check:push`, 또는 단계별로 `pnpm --filter @yakgwa/fe typecheck`, `pnpm --filter @yakgwa/be typecheck`, `pnpm run test:policy`
 
 ## 법적 면책 고지
 

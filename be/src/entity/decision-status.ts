@@ -1,11 +1,23 @@
+/**
+ * 판정 상태 표시 문구(#131 사양 표). GLOSSARY 판정 상태 표의 UI 표시에서 이모지를 뺀 문구이고,
+ * UNKNOWN만 괄호 보충 "(확인 필요)"도 빼고 "판단 보류"로 쓴다.
+ */
 export const decisionLabels = {
   PROHIBITED: "반입 금지",
   UNKNOWN: "판단 보류",
-  APPROVAL_REQUIRED: "조건 확인",
-  NO_RESTRICTION_FOUND: "제한 미발견",
+  APPROVAL_REQUIRED: "사전 승인·서류 필요",
+  NO_RESTRICTION_FOUND: "확인 범위 내 제한 미발견",
 } as const;
 
 export type DecisionStatus = keyof typeof decisionLabels;
+
+/** 판정 상태 4단계. HTTP 스키마·정책 파일 검증·저장소 검증이 함께 쓴다. */
+export const decisionStatuses = [
+  "PROHIBITED",
+  "UNKNOWN",
+  "APPROVAL_REQUIRED",
+  "NO_RESTRICTION_FOUND",
+] as const satisfies readonly DecisionStatus[];
 
 export function representativeStatus(
   statuses: DecisionStatus[]

@@ -153,7 +153,7 @@ export function assessMedicationRules(
 ) {
   return data.rules
     .filter((rule) => applies(rule, data))
-    .map((rule) => {
+    .map(({ nextActions, ...rule }) => {
       const ingredientDecisions = evaluateLimit(rule, data, totals);
       let decision: DaysSupplyDecision | undefined;
       if (rule.type === "days_supply_limit" && input) {
@@ -178,9 +178,21 @@ export function assessMedicationRules(
         status,
         displayLabel: decisionLabels[status],
         reason: decision?.reason ?? reasons[status],
+        nextAction: nextActions?.[status] ?? null,
         question: decision?.question,
       };
     });
+}
+
+/** 대표 판정을 만든 기준의 다음 행동. 그런 기준이 없으면 상태별 고정 문구다. */
+function representativeNextAction(
+  status: DecisionStatus,
+  rules: { status: DecisionStatus; nextAction: string | null }[]
+) {
+  return (
+    rules.find((rule) => rule.status === status && rule.nextAction)
+      ?.nextAction ?? actions[status]
+  );
 }
 
 export function medicationStatus(
@@ -260,7 +272,7 @@ export function assessSelection(
       displayLabel: decisionLabels[status],
       reason: reasons[status],
       rules,
-      nextAction: actions[status],
+      nextAction: representativeNextAction(status, rules),
     };
   });
   const referenceSources = new Map(

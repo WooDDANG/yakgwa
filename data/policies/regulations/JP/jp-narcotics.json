@@ -1,0 +1,36 @@
+{
+  "direction": "IMPORT",
+  "effectiveFrom": "2026-12-06",
+  "effectiveTo": null,
+  "target": {
+    "type": "INGREDIENTS",
+    "ingredientGroup": "jp-narcotics"
+  },
+  "ruleType": "approval_required",
+  "parameters": {},
+  "evidence": [
+    {
+      "sourceId": "jp-narcotics-act",
+      "locator": "제13조 제1항 단서(자기 질병 치료 목적 휴대 수입의 후생노동대신 허가), 별표 제1 제25호(옥시코돈)·제28호(히드로모르폰)·제67호(페티딘류)·제72호(모르핀)"
+    },
+    {
+      "sourceId": "jp-narcotics-designation-order",
+      "locator": "제1조 제34호(케타민)·제61호(타펜타돌)·제96호(펜타닐)"
+    },
+    {
+      "sourceId": "jp-narcotics-act-rules",
+      "locator": "제6조의2(신청서와 의사 진단서 제출)"
+    },
+    {
+      "sourceId": "ncd-application",
+      "locator": "#narcotics · Medical certificate(발행 3개월 이내), Application Procedure(입국 14일 전, 입국 공항 관할 마약취체부)"
+    },
+    {
+      "sourceId": "ncd-controlled-list",
+      "locator": "N 표시 행 · p. 1 1-methyl-4-phenylpiperidine-4-carboxylic acid ester (Ex. Pethidine), p. 5 Fentanyl·Hydromorphone·Ketamine, p. 7 Morphine·Oxycodone, p. 9 Tapentadol"
+    }
+  ],
+  "nextActions": {
+    "APPROVAL_REQUIRED": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다."
+  }
+}

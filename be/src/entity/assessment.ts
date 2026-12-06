@@ -1,3 +1,5 @@
+import type { NextActions } from "./regulation.js";
+
 export const assessmentDisclaimer =
   "이 결과는 여행 준비를 위한 참고 정보이며 공식 반입 허가를 대신하지 않습니다.";
 
@@ -68,6 +70,8 @@ export interface AssessmentData {
       authority?: string;
       checkedOn?: string;
     }[];
+    /** 기준이 판정 상태별로 정한 다음 행동. 없으면 상태별 고정 문구를 쓴다. */
+    nextActions?: NextActions;
   }[];
 }
 

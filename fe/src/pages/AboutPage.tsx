@@ -18,7 +18,7 @@ function AboutPage() {
       </section>
       <div>
         <Link
-          className="inline-flex min-h-11 items-center rounded-lg bg-[#1d4ed8] px-5 py-2.5 font-semibold text-white no-underline hover:bg-[#1e40af] focus-visible:outline-[#2563eb]"
+          className="inline-flex min-h-11 items-center rounded-lg bg-teal px-5 py-2.5 font-semibold text-white no-underline hover:bg-[color-mix(in_srgb,var(--color-teal)_90%,black)] focus-visible:outline-teal"
           to="/"
         >
           메인으로 이동

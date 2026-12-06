@@ -12,6 +12,7 @@ import { useCountries } from "../features/countries/useCountries";
 import { useHistoryList } from "../features/history/useHistoryList";
 import { useMedicationSearch } from "../features/medication-search/useMedicationSearch";
 import type { Medication } from "../features/medication-search/types";
+import type { FollowUpAnswer } from "../features/assessment/types";
 import { fetchHistoryRequest } from "../features/history/historyDetail";
 import { showComingSoon } from "../utils/showComingSoon";
 
@@ -30,16 +31,42 @@ function MainPage() {
   );
   const recent = useHistoryList(2);
   const [details, setDetails] = useState<Medication | null>(null);
+  // 추가 질문마다 마지막으로 보낸 답. 다시 조회할 때도 함께 보내고, BE는 지금 필요 없는 답을 무시한다.
+  const [answers, setAnswers] = useState<FollowUpAnswer[]>([]);
   const pending = assessment.state.status === "pending";
 
   function lookup() {
     if (pending) return;
     const items = search.prepareLookup();
     if (!items || !search.destination) return;
-    void assessment.assess(search.destination, items).then((result) => {
-      // 판정이 끝나면 BE가 새 조회 기록을 남기므로 최근 기록을 다시 불러온다.
-      if (result) void recent.reload();
-    });
+    void assessment
+      .assess(search.destination, items, answers)
+      .then(reloadRecentOnSuccess);
+  }
+
+  // 판정이 끝나면 BE가 새 조회 기록을 남기므로 최근 기록을 다시 불러온다.
+  function reloadRecentOnSuccess(result: unknown) {
+    if (result) void recent.reload();
+  }
+
+  // 약 목록을 다시 입력하지 않고, 현재 목적지·약 목록·수량과 모든 답으로 결과를 갱신한다.
+  function answerFollowUp(answer: FollowUpAnswer) {
+    const items = search.prepareLookup();
+    if (!items || !search.destination) return;
+    const next = [
+      ...answers.filter(({ questionId }) => questionId !== answer.questionId),
+      answer,
+    ];
+    setAnswers(next);
+    void assessment
+      .answer(search.destination, items, next)
+      .then(reloadRecentOnSuccess);
+  }
+
+  // 새로 입력을 시작하면 이전 답은 쓰지 않는다.
+  function reset() {
+    setAnswers([]);
+    search.reset();
   }
 
   return (
@@ -59,6 +86,12 @@ function MainPage() {
         <div className="rounded-[25px] border border-solid border-border bg-white p-8 shadow-card tablet:p-5 compact:p-4">
           <AssessmentReport
             result={assessment.state.result}
+            followUp={{
+              answers,
+              submitting: assessment.state.answering,
+              error: assessment.state.answerError,
+              onAnswer: answerFollowUp,
+            }}
             title={assessmentTitle(
               countries,
               assessment.state.result.destination ?? search.destination ?? ""
@@ -84,9 +117,10 @@ function MainPage() {
             }
             restoring={search.restoring}
             onDestinationChange={search.setDestination}
-            onRestore={(history) =>
-              void search.restoreSearch(fetchHistoryRequest(history.historyId))
-            }
+            onRestore={(history) => {
+              setAnswers([]);
+              void search.restoreSearch(fetchHistoryRequest(history.historyId));
+            }}
           />
           <MedicationSearch
             query={search.query}
@@ -116,7 +150,7 @@ function MainPage() {
               <button
                 type="button"
                 className={`${actionButtonClassName} border-border bg-white text-teal hover:bg-mint`}
-                onClick={search.reset}
+                onClick={reset}
               >
                 <Icon name="reset" size={17} />
                 초기화

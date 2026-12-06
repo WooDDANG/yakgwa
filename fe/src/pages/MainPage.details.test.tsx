@@ -23,7 +23,7 @@ const tylenolDetail = {
         countryCode: "JP",
         countryName: "일본",
         status: "APPROVAL_REQUIRED",
-        displayLabel: "조건 확인",
+        displayLabel: "사전 승인·서류 필요",
         summary: "2개월분을 넘으면 사전 확인 서류가 필요합니다.",
         conditions: [],
         evidence: [jpEvidence],
@@ -68,7 +68,7 @@ async function openDetails() {
   renderApp();
   searchFor("타이레놀");
   fireEvent.click(
-    await screen.findByRole("button", { name: "타이레놀정500밀리그램 추가" })
+    await screen.findByRole("option", { name: "타이레놀정500밀리그램 추가" })
   );
   fireEvent.click(
     screen.getByRole("button", { name: "타이레놀정500밀리그램 상세보기" })
@@ -91,10 +91,10 @@ test("상세보기는 약 상세 API로 기본 정보, 국가별 반입 요약, 
   expect(within(dialog).getByText("paracetamol 500mg/tablet")).toBeTruthy();
 
   const allowed = within(dialog).getByRole("region", {
-    name: "제한 미발견·조건부",
+    name: "확인 범위 내 제한 미발견·조건부",
   });
   expect(allowed.textContent).toContain("일본");
-  expect(allowed.textContent).toContain("조건 확인");
+  expect(allowed.textContent).toContain("사전 승인·서류 필요");
   expect(allowed.textContent).toContain(
     "2개월분을 넘으면 사전 확인 서류가 필요합니다."
   );
@@ -141,4 +141,26 @@ test("상세 정보를 찾을 수 없으면(404) 모달에서 안내한다", asy
   expect(
     within(dialog).getByRole("img", { name: "제품 사진 없음" })
   ).toBeTruthy();
+});
+
+test("상세보기의 국가별 그룹 제목은 '국가별 반입 요약'보다 한 단계 낮은 제목이다", async () => {
+  onApi("GET /api/medications/:medicationId", () =>
+    jsonResponse(tylenolDetail)
+  );
+  const dialog = await openDetails();
+
+  const summary = await within(dialog).findByRole("heading", {
+    name: "국가별 반입 요약",
+  });
+  const summaryLevel = Number(summary.tagName.slice(1));
+  for (const name of [
+    "확인 범위 내 제한 미발견·조건부",
+    "제한",
+    "판단 보류",
+    "최근 업데이트",
+  ]) {
+    expect(
+      within(dialog).getByRole("heading", { name, level: summaryLevel + 1 })
+    ).toBeTruthy();
+  }
 });
