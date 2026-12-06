@@ -454,10 +454,15 @@
           "minimum": 0,
           "description": "제한 대상(PROHIBITED, APPROVAL_REQUIRED) 기대 판정 수"
         },
+        "unknown_expected": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "판단 보류(UNKNOWN) 기대 판정 수"
+        },
         "under": {
           "type": "integer",
           "minimum": 0,
-          "description": "제한 대상을 더 낮게 판정한 수(치명적 과소판정). 1 이상이면 승인할 수 없다"
+          "description": "치명적 과소판정 수: 제한 대상을 더 낮게 판정했거나, UNKNOWN 기대에 NO_RESTRICTION_FOUND를 냈다. 1 이상이면 승인할 수 없다"
         },
         "error": {
           "type": "string",

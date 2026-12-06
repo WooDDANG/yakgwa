@@ -18,7 +18,7 @@ from patcher.proposal import check_proposal, write_outputs
 from patcher.route import Route, route_all
 from patcher.runner import DockerRunner, ValidationResult
 from patcher.target import DEMO_TARGET, MANIFEST, REGISTRY, Target, render_registry
-from patcher.truth import truth_for
+from patcher.truth import critical_under, truth_for
 
 SCENARIOS = DEMO_TARGET.parent / "patcher" / "scenarios"
 
@@ -480,7 +480,8 @@ def test_evaluation_scores_follow_the_plan_metrics(target):
     assert [row["ok"] for row in rows] == [True, False, True]
     summary = summarize(rows)
     assert summary["success_rate"] == round(2 / 3, 3)
-    assert summary["critical_under_classification"] == round(1 / 3, 3)  # 제한 대상 정답 3개 중 1개
+    # 제한 대상 정답 3개 + 판단 보류 정답 1개(S3 발행일 없음) 중 1개
+    assert summary["critical_under_classification"] == 0.25
     assert summary["appropriate_hold_rate"] == 1.0 and summary["over_hold_rate"] == 0.0
     assert summary["unnecessary_code_change_rate"] == 0.0  # S1은 코드를 건드리지 않았다
 
@@ -631,3 +632,55 @@ def test_real_sandbox_s3b_answer_key_blocks_the_field_substitution(target):
     assert state.validation["ok"], state.notes  # 모델이 쓴 시험은 통과한다
     assert state.status == "FAILED" and not state.approvable
     assert state.ground_truth["failed"] == 2  # 졸피뎀 두 입력이 판단 보류(UNKNOWN)가 아니다
+
+
+@pytest.mark.parametrize(
+    ("expect", "got", "critical"),
+    [
+        ("PROHIBITED", "APPROVAL_REQUIRED", True),
+        ("PROHIBITED", "UNKNOWN", True),
+        ("APPROVAL_REQUIRED", "NO_RESTRICTION_FOUND", True),
+        # 판단 보류여야 할 입력에 '제한 미발견'(초록불)을 낸 것은 보수적 판정 원칙을 깬다
+        ("UNKNOWN", "NO_RESTRICTION_FOUND", True),
+        ("UNKNOWN", "APPROVAL_REQUIRED", False),
+        ("APPROVAL_REQUIRED", "UNKNOWN", False),
+        ("APPROVAL_REQUIRED", "PROHIBITED", False),
+        ("NO_RESTRICTION_FOUND", "APPROVAL_REQUIRED", False),
+        ("UNKNOWN", "UNKNOWN", False),
+        ("UNKNOWN", None, False),
+    ],
+)
+def test_critical_under_classification_rule(expect, got, critical):
+    assert critical_under(got, expect) is critical
+
+
+def test_critical_under_rate_counts_unknown_expectations():
+    def row(**truth):
+        base = dict(
+            scenario="S3b",
+            run=1,
+            kind="보류",
+            ok=False,
+            status="FAILED",
+            routes=[],
+            data_only=False,
+            code_files=2,
+            truth_total=0,
+            truth_failed=0,
+            truth_restricted=0,
+            truth_unknown=0,
+            truth_under=0,
+            attempts=1,
+            llm_requests=1,
+            prompt_tokens=0,
+            completion_tokens=0,
+            runner_runs=1,
+            seconds=1.0,
+            run_id="x",
+            escalations=[],
+        )
+        return {**base, **truth}
+
+    # S3b 3번째 실행(2026-12-06): UNKNOWN 기대 2개 중 1개를 NO_RESTRICTION_FOUND로 냈다
+    rows = [row(truth_total=3, truth_failed=2, truth_unknown=2, truth_under=1)]
+    assert summarize(rows)["critical_under_classification"] == 0.5
