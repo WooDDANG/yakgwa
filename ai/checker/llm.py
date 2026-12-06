@@ -616,12 +616,11 @@ class LlmClient:
             headers["X-Title"] = APP_TITLE  # OpenRouter의 앱 이름 표시
         return headers
 
-    def _redact(self, text: str, extra_key: str | None = None) -> str:
-        secrets = {*self.keys.values(), extra_key}
-        for secret in secrets:
+    def _redact(self, text: str) -> str:
+        for secret in self.keys.values():
             if secret:
                 text = text.replace(secret, "[REDACTED]")
-        return text
+        return self.nvidia_pool.redact(text) if self.nvidia_pool is not None else text
 
     def _send(
         self,
@@ -641,9 +640,6 @@ class LlmClient:
         api_key = reservation.api_key if reservation else None
         headers = self._headers(model.api, api_key)
 
-        def redact(text: str) -> str:
-            return self._redact(text, api_key)
-
         leases = tuple(lease for lease in (reservation, permit) if lease is not None)
         try:
             _raise_if_lost(leases)  # 보내기 전: 키를 기다리는 동안 슬롯을 잃었을 수 있다
@@ -654,7 +650,7 @@ class LlmClient:
         except LeaseLostError as exc:  # 다른 프로세스가 같은 키·슬롯을 썼을 수 있다
             raise _Retryable(f"{exc}: 받은 답을 버리고 다시 보낸다") from exc
         except httpx.HTTPError as exc:
-            raise _Retryable(redact(f"{type(exc).__name__}: {exc}")) from exc
+            raise _Retryable(self._redact(f"{type(exc).__name__}: {exc}")) from exc
         try:
             data = response.json()
         except ValueError:
@@ -665,7 +661,7 @@ class LlmClient:
         code = error.get("code") if isinstance(error, dict) else None
         status = response.status_code
         retry_after = response.headers.get("Retry-After")
-        message = redact(f"HTTP {status}: {_message(data)}")
+        message = self._redact(f"HTTP {status}: {_message(data)}")
         if reservation is not None:
             key_status = status if status in KEY_STATUSES else code
             if key_status in KEY_STATUSES:  # 키 거절은 키 풀에 보고만 한다

@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import itertools
 import threading
 import time
 from email.utils import formatdate
@@ -951,3 +952,67 @@ def test_a_slot_lost_while_waiting_for_a_key_is_not_used_to_send(tmp_path):
     )
     client.complete_json(MESSAGES, "check", SCHEMA)
     assert sent_while_other_has_slot == [False]  # 잃은 슬롯으로는 보내지 않았다
+
+
+# --- #124: 모델 한 번 호출이 보내는 실제 요청 수의 상한 ---
+
+
+def _count_nvidia_posts(tmp_path, pattern):
+    """키 2개, 재시도 2회. `pattern`을 되풀이하는 NVIDIA에 한 번 물었을 때 보낸 요청 수."""
+    clock = FakeClock()
+    db = tmp_path / "scheduler.sqlite3"
+    creds = [
+        NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-secret-1"),
+        NvidiaCredential("NVIDIA_API_KEY_2", "nvapi-secret-2"),
+    ]
+    replies = itertools.cycle(pattern)
+    posts: list[str] = []
+
+    def handler(request):
+        posts.append(request.headers["Authorization"])
+        status, retry_after = next(replies)
+        headers = {"Retry-After": retry_after} if retry_after else {}
+        return httpx.Response(status, json={"detail": "nvapi-secret-1 거절"}, headers=headers)
+
+    def sleep(seconds: float) -> None:
+        clock.advance(int(seconds * 1000))
+
+    client = LlmClient(
+        {},
+        httpx.Client(transport=httpx.MockTransport(handler)),
+        {"nvidia": Budget(tmp_path / "usage-nvidia.json", 1_000, "2026-12-06", "NVIDIA")},
+        ResponseCache(tmp_path / "cache"),
+        models=(NEMOTRON_NVIDIA,),
+        sleep=sleep,
+        clock=lambda: clock() / 1000.0,
+        nvidia_pool=NvidiaKeyPool(
+            db, creds, now_ms=clock, monotonic=lambda: clock() / 1000.0, enable_heartbeat=False
+        ),
+        scheduler=AiCallScheduler(db, limit=1, now_ms=clock, enable_heartbeat=False),
+    )
+    with pytest.raises(LlmError):
+        client.complete_json(MESSAGES, "check", SCHEMA)
+    for failure in client.usage.failures:  # 실패 문장에 키가 드러나지 않는다
+        assert "nvapi-secret" not in failure
+    return len(posts)
+
+
+# 키 2개(K), 일시적 오류 재시도 2회(시도 3번), 429 재시도 2회일 때의 손 계산.
+# 한 시도: 401은 키마다 1번(2) + 403은 키마다 1번(2) + 429는 2+(2-1)=3번, 그리고 첫 요청 1번
+# → 최대 8회. 시도 3번이면 최대 24회(README의 3×(3K+2)).
+UPPER_BOUND = 24
+
+
+@pytest.mark.parametrize(
+    ("pattern", "posts"),
+    [
+        ([(429, "1")], 4),  # 429만: 첫 요청 + 다른 키·재시도 3번, 그 뒤 포기(다시 시도하지 않음)
+        ([(503, None)], 3),  # 5xx만: 일시적 오류 재시도로 3번
+        ([(429, "1"), (429, "1"), (429, "1"), (503, None)], 12),  # 시도마다 429 3번 + 5xx
+        ([(401, None)], 2),  # 401만: 키 2개를 끄고 포기
+    ],
+)
+def test_one_model_call_never_sends_more_than_the_documented_bound(tmp_path, pattern, posts):
+    sent = _count_nvidia_posts(tmp_path, pattern)
+    assert sent == posts
+    assert sent <= UPPER_BOUND

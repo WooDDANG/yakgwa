@@ -429,6 +429,12 @@ class NvidiaKeyPool:
     def close(self) -> None:
         self._store.close()
 
+    def redact(self, text: str) -> str:
+        """글에 든 이 풀의 키를 모두 `[REDACTED]`로 가린다(키 목록은 밖에 내주지 않는다)."""
+        for cred in self._keys.values():
+            text = text.replace(cred.api_key, "[REDACTED]")
+        return text
+
     def reserve(self) -> NvidiaReservation:
         ids = list(self._keys.keys())
         placeholders = ",".join("?" for _ in ids)
