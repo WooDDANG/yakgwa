@@ -48,18 +48,17 @@ test("빌드한 서버는 유효한 설정으로 기동한다", { timeout: 6000 
   expectHealthy()
 );
 
-const productionToken = "p".repeat(32);
-const production = {
+const productionEnvironment = {
   NODE_ENV: "production",
   TRUST_PROXY_HOPS: "1",
-  AI_INTERNAL_TOKEN: productionToken,
+  AI_INTERNAL_TOKEN: "p".repeat(32),
   ASSESSMENT_SESSION_SECRET: "s".repeat(32),
 };
 
 test(
   "빌드한 서버는 운영 필수값을 갖춘 운영 설정으로 기동한다",
   { timeout: 6000 },
-  () => expectHealthy(production)
+  () => expectHealthy(productionEnvironment)
 );
 
 function startRejected(overrides) {
@@ -73,34 +72,43 @@ function startRejected(overrides) {
   return result.stderr;
 }
 
-test("운영 환경에서는 프록시 신뢰 단계가 없으면 기동하지 않는다", () => {
-  for (const hops of [undefined, "0"]) {
-    const overrides = { ...production, TRUST_PROXY_HOPS: hops };
-    if (hops === undefined) delete overrides.TRUST_PROXY_HOPS;
-    assert.match(startRejected(overrides), /TRUST_PROXY_HOPS/);
-  }
+test("운영 환경에서는 프록시 신뢰 단계를 설정하지 않으면 기동하지 않는다", () => {
+  const withoutHops = { ...productionEnvironment };
+  delete withoutHops.TRUST_PROXY_HOPS;
+  assert.match(startRejected(withoutHops), /TRUST_PROXY_HOPS/);
+});
+
+test("운영 환경에서는 프록시 신뢰 단계가 0이면 기동하지 않는다", () => {
+  const stderr = startRejected({
+    ...productionEnvironment,
+    TRUST_PROXY_HOPS: "0",
+  });
+  assert.match(stderr, /TRUST_PROXY_HOPS/);
 });
 
 test("운영 환경에서는 32자 미만 내부 토큰으로 기동하지 않는다", () => {
   const shortToken = "short-internal-token";
   const stderr = startRejected({
-    ...production,
+    ...productionEnvironment,
     AI_INTERNAL_TOKEN: shortToken,
   });
   assert.match(stderr, /AI_INTERNAL_TOKEN/);
   assert.ok(!stderr.includes(shortToken));
 });
 
+test("운영 환경에서는 .env.example의 예시 내부 토큰으로 기동하지 않는다", () => {
+  const exampleToken = "replace-with-local-shared-secret";
+  const stderr = startRejected({
+    ...productionEnvironment,
+    AI_INTERNAL_TOKEN: exampleToken,
+  });
+  assert.match(stderr, /AI_INTERNAL_TOKEN/);
+  assert.ok(!stderr.includes(exampleToken));
+});
+
 test("빌드한 서버는 호스트가 없는 DATABASE_URL로 시작할 수 없다", () => {
   const invalidUrl = "mysql:invalid-database-url";
-  const result = spawnSync(process.execPath, ["dist/server.js"], {
-    env: { ...environment, DATABASE_URL: invalidUrl },
-    encoding: "utf8",
-    timeout: 4000,
-  });
-
-  assert.ifError(result.error);
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /DATABASE_URL/);
-  assert.ok(!result.stderr.includes(invalidUrl));
+  const stderr = startRejected({ DATABASE_URL: invalidUrl });
+  assert.match(stderr, /DATABASE_URL/);
+  assert.ok(!stderr.includes(invalidUrl));
 });
