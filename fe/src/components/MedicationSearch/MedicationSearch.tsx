@@ -1,13 +1,25 @@
 import { useState } from "react";
+import { apiFailureMessage } from "../../api/failureMessages";
 import Icon from "../Icon/Icon";
-import { sampleMedications } from "../../features/medication-search/sampleData";
+import { describeMedication } from "../../features/medication-search/format";
+import type { Medication } from "../../features/medication-search/types";
+import { useMedicationResults } from "../../features/medication-search/useMedicationResults";
+import type { MedicationResults } from "../../features/medication-search/useMedicationResults";
 
 type MedicationSearchProps = {
   query: string;
   selectedIds: string[];
   onQueryChange: (value: string) => void;
-  onAdd: (id: string) => void;
+  onAdd: (medication: Medication) => void;
   onCamera: () => void;
+};
+
+const messageClassName = "p-3 text-sm/[1.8] text-muted";
+
+const searchFailureOverrides = {
+  "invalid-request": "검색어를 1~100자로 입력해 주세요.",
+  "not-found": "의약품을 검색하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  unexpected: "의약품을 검색하지 못했어요. 잠시 후 다시 시도해 주세요.",
 };
 
 function MedicationSearch({
@@ -18,14 +30,8 @@ function MedicationSearch({
   onCamera,
 }: MedicationSearchProps) {
   const [expanded, setExpanded] = useState(false);
-  const normalized = query.toLowerCase().replace(/\s/g, "");
-  const matches = sampleMedications.filter((medication) =>
-    `${medication.name}${medication.ingredient}`
-      .toLowerCase()
-      .replace(/\s/g, "")
-      .includes(normalized)
-  );
-  const showResults = expanded && query.trim().length > 0;
+  const results = useMedicationResults(query);
+  const showResults = expanded && results.status !== "idle";
 
   return (
     <div className="flex items-start gap-2.5">
@@ -49,8 +55,9 @@ function MedicationSearch({
             className="min-w-0 w-full flex-1 border-0 bg-transparent px-0 py-3 text-sm/[normal] font-normal text-ink outline-none placeholder:text-muted placeholder:opacity-100 mobile:text-base/[normal]"
             type="search"
             aria-label="약 이름 또는 성분 검색"
-            placeholder="약 이름을 입력하세요. (예: 타이레놀, 이부프로펜)"
+            placeholder="약 이름을 입력하세요. (예: 타이레놀)"
             value={query}
+            maxLength={100}
             onChange={(event) => {
               onQueryChange(event.target.value);
               setExpanded(true);
@@ -71,51 +78,14 @@ function MedicationSearch({
             className="absolute top-[calc(100%+8px)] left-0 z-5 w-full rounded-2xl border border-solid border-border bg-white p-2 shadow-popover mobile:w-[calc(100%+58px)]"
             aria-label="의약품 검색 결과"
           >
-            <p
-              className="m-0 px-3 py-2 text-xs/normal text-muted"
-              role="status"
-            >
-              예시 검색 결과 · {matches.length}개
-            </p>
-            {matches.length > 0 ? (
-              <ul className="m-0 list-none p-0">
-                {matches.map((medication) => {
-                  const added = selectedIds.includes(medication.id);
-                  return (
-                    <li key={medication.id}>
-                      <button
-                        className="flex w-full items-center justify-between gap-2 rounded-[10px] border-0 bg-white p-3 text-left enabled:hover:bg-mint disabled:cursor-default disabled:opacity-55"
-                        type="button"
-                        disabled={added}
-                        onClick={() => {
-                          onAdd(medication.id);
-                          setExpanded(false);
-                        }}
-                        aria-label={`${medication.name} ${added ? "이미 추가됨" : "추가"}`}
-                      >
-                        <span>
-                          <strong className="block text-sm/normal font-semibold text-ink">
-                            {medication.name}
-                          </strong>
-                          <small className="mt-[0.2rem] block text-[0.8rem]/normal text-muted">
-                            {medication.ingredient}
-                          </small>
-                        </span>
-                        <span className="text-sm/normal whitespace-nowrap text-teal">
-                          {added ? "추가됨" : "+ 추가"}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <div className="p-3 text-sm/[1.8] text-muted">
-                일치하는 예시 의약품이 없어요.
-                <br />
-                타이레놀, 이지엔 또는 지르텍을 검색해 보세요.
-              </div>
-            )}
+            <SearchResults
+              results={results}
+              selectedIds={selectedIds}
+              onAdd={(medication) => {
+                onAdd(medication);
+                setExpanded(false);
+              }}
+            />
           </section>
         )}
       </div>
@@ -128,6 +98,73 @@ function MedicationSearch({
         <Icon name="camera" size={21} />
       </button>
     </div>
+  );
+}
+
+type SearchResultsProps = {
+  results: Exclude<MedicationResults, { status: "idle" }>;
+  selectedIds: string[];
+  onAdd: (medication: Medication) => void;
+};
+
+function SearchResults({ results, selectedIds, onAdd }: SearchResultsProps) {
+  if (results.status === "loading") {
+    return (
+      <p className={`m-0 ${messageClassName}`} role="status">
+        의약품을 찾는 중이에요.
+      </p>
+    );
+  }
+
+  if (results.status === "error") {
+    return (
+      <p className={`m-0 ${messageClassName}`} role="alert">
+        {apiFailureMessage(results.failure, searchFailureOverrides)}
+      </p>
+    );
+  }
+
+  const { medications } = results;
+  return (
+    <>
+      <p className="m-0 px-3 py-2 text-xs/normal text-muted" role="status">
+        검색 결과 · {medications.length}개
+      </p>
+      {medications.length > 0 ? (
+        <ul className="m-0 list-none p-0">
+          {medications.map((medication) => {
+            const added = selectedIds.includes(medication.medicationId);
+            return (
+              <li key={medication.medicationId}>
+                <button
+                  className="flex w-full items-center justify-between gap-2 rounded-[10px] border-0 bg-white p-3 text-left enabled:hover:bg-mint disabled:cursor-default disabled:opacity-55"
+                  type="button"
+                  disabled={added}
+                  onClick={() => onAdd(medication)}
+                  aria-label={`${medication.productName} ${added ? "이미 추가됨" : "추가"}`}
+                >
+                  <span className="min-w-0">
+                    <strong className="block text-sm/normal font-semibold text-ink">
+                      {medication.productName}
+                    </strong>
+                    <small className="mt-[0.2rem] block text-[0.8rem]/normal wrap-anywhere text-muted">
+                      {describeMedication(medication)}
+                    </small>
+                  </span>
+                  <span className="text-sm/normal whitespace-nowrap text-teal">
+                    {added ? "추가됨" : "+ 추가"}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className={`m-0 ${messageClassName}`}>
+          일치하는 의약품이 없어요. 상품명을 다시 확인해 주세요.
+        </p>
+      )}
+    </>
   );
 }
 

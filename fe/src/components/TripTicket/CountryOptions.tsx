@@ -1,18 +1,17 @@
 import { createPortal } from "react-dom";
 import type { CSSProperties, RefObject } from "react";
-import { countries } from "../../features/medication-search/sampleData";
-import type { CountryCode } from "../../features/medication-search/types";
+import type { Country } from "../../features/countries/useCountries";
 
 type CountryOptionsProps = {
   id: string;
   label: string;
   listRef: RefObject<HTMLUListElement | null>;
   position: CSSProperties;
-  value: CountryCode;
-  active: CountryCode;
-  excluded: CountryCode;
-  onActive: (code: CountryCode) => void;
-  onSelect: (code: CountryCode) => void;
+  options: Country[];
+  value: string;
+  active: string;
+  onActive: (code: string) => void;
+  onSelect: (code: string) => void;
 };
 
 function CountryOptions({
@@ -20,9 +19,9 @@ function CountryOptions({
   label,
   listRef,
   position,
+  options,
   value,
   active,
-  excluded,
   onActive,
   onSelect,
 }: CountryOptionsProps) {
@@ -36,9 +35,8 @@ function CountryOptions({
       className="fixed z-20 m-0 list-none overflow-y-auto overscroll-contain rounded-2xl border border-solid border-border bg-white p-1.5 font-body shadow-popover"
       onMouseDown={(event) => event.preventDefault()}
     >
-      {countries.map((country) => {
+      {options.map((country) => {
         const selected = country.code === value;
-        const disabled = country.code === excluded;
         const highlighted = country.code === active;
 
         return (
@@ -47,14 +45,9 @@ function CountryOptions({
             key={country.code}
             role="option"
             aria-selected={selected}
-            aria-disabled={disabled}
-            className={`flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-sm/5 transition-colors ${disabled ? "cursor-not-allowed text-muted opacity-45" : `cursor-pointer ${selected ? "bg-mint font-semibold text-teal" : "text-secondary"} ${highlighted ? "bg-mint" : "hover:bg-soft"}`}`}
-            onPointerMove={() => {
-              if (!disabled) onActive(country.code);
-            }}
-            onClick={() => {
-              if (!disabled) onSelect(country.code);
-            }}
+            className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-sm/5 transition-colors ${selected ? "bg-mint font-semibold text-teal" : "text-secondary"} ${highlighted ? "bg-mint" : "hover:bg-soft"}`}
+            onPointerMove={() => onActive(country.code)}
+            onClick={() => onSelect(country.code)}
           >
             <span
               aria-hidden="true"

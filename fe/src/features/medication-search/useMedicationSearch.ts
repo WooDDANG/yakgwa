@@ -1,88 +1,131 @@
 import { useState } from "react";
-import { sampleMedications } from "./sampleData";
-import {
-  addRecentSearch,
-  loadRecentSearches,
-  saveRecentSearches,
-} from "./recentSearchStorage";
-import type { CountryCode, SearchSnapshot } from "./types";
+import type { AssessmentRequestItem } from "../assessment/types";
+import { fetchMedication } from "./api";
+import { medicationUnits } from "./format";
+import type { Medication, RestoredSearch } from "./types";
 
-export function useMedicationSearch() {
-  const [departure, setDeparture] = useState<CountryCode>("KR");
-  const [destination, setDestination] = useState<CountryCode>("JP");
+/** 약별 소지 수량 입력. quantity가 빈 문자열이면 수량 없이 판정한다. */
+export type QuantityInput = { quantity: string; unit: string };
+
+/** defaultDestination: 지원 국가 목록의 첫 목적지. 불러오기 전에는 null이다. */
+export function useMedicationSearch(defaultDestination: string | null) {
+  const [selectedDestination, setDestination] = useState<string | null>(null);
+  const destination = selectedDestination ?? defaultDestination;
   const [query, setQuery] = useState("");
-  const [selectedIds, setSelectedIds] = useState(
-    sampleMedications.map(({ id }) => id)
+  const [selectedMedications, setSelectedMedications] = useState<Medication[]>(
+    []
   );
-  const [recentSearches, setRecentSearches] = useState(loadRecentSearches);
+  const [quantities, setQuantities] = useState<Record<string, QuantityInput>>(
+    {}
+  );
   const [error, setError] = useState("");
 
-  const selectedMedications = selectedIds.flatMap((id) =>
-    sampleMedications.filter((medication) => medication.id === id)
-  );
-
-  function addMedication(id: string) {
-    setSelectedIds((previous) =>
-      previous.includes(id) ? previous : [...previous, id]
+  function addMedication(medication: Medication) {
+    setSelectedMedications((previous) =>
+      previous.some(
+        ({ medicationId }) => medicationId === medication.medicationId
+      )
+        ? previous
+        : [...previous, medication]
     );
     setQuery("");
     setError("");
   }
 
-  function removeMedication(id: string) {
-    setSelectedIds((previous) =>
-      previous.filter((selectedId) => selectedId !== id)
+  function removeMedication(medicationId: string) {
+    setSelectedMedications((previous) =>
+      previous.filter((medication) => medication.medicationId !== medicationId)
+    );
+    setQuantities(({ [medicationId]: _removed, ...rest }) => rest);
+  }
+
+  function quantityOf(medication: Medication): QuantityInput {
+    return (
+      quantities[medication.medicationId] ?? {
+        quantity: "",
+        unit: medicationUnits(medication)[0] ?? "",
+      }
     );
   }
 
-  function restoreSearch(search: SearchSnapshot) {
-    setDeparture(search.departure);
+  function changeQuantity(
+    medication: Medication,
+    change: Partial<QuantityInput>
+  ) {
+    setQuantities((previous) => ({
+      ...previous,
+      [medication.medicationId]: { ...quantityOf(medication), ...change },
+    }));
+    setError("");
+  }
+
+  /** 조회 기록의 목적지와 약 목록을 다시 채운다. 품목 정보는 약 상세 API로 가져온다. */
+  async function restoreSearch(search: RestoredSearch) {
+    let medications: Medication[];
+    try {
+      medications = await Promise.all(
+        search.medicationIds.map(fetchMedication)
+      );
+    } catch {
+      setError(
+        "최근 검색 기록의 약 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+      );
+      return;
+    }
     setDestination(search.destination);
-    setSelectedIds([...search.medicationIds]);
+    setSelectedMedications(medications);
+    setQuantities({});
     setQuery("");
     setError("");
   }
 
   function reset() {
-    setDeparture("KR");
-    setDestination("JP");
-    setSelectedIds([]);
+    setDestination(null);
+    setSelectedMedications([]);
+    setQuantities({});
     setQuery("");
     setError("");
   }
 
-  function prepareLookup() {
-    if (selectedIds.length === 0) {
+  /** 조회 조건을 확인해 판정 요청 품목을 만든다. 조건이 맞지 않으면 안내하고 null을 돌려준다. */
+  function prepareLookup(): AssessmentRequestItem[] | null {
+    if (selectedMedications.length === 0) {
       setError("조회할 약을 한 개 이상 추가해 주세요.");
-      return false;
+      return null;
     }
-    if (departure === destination) {
-      setError("출발 국가와 도착 국가를 다르게 선택해 주세요.");
-      return false;
+    if (!destination) {
+      setError("도착 국가를 선택해 주세요.");
+      return null;
     }
-    const nextRecentSearches = addRecentSearch(recentSearches, {
-      departure,
-      destination,
-      medicationIds: selectedIds,
-    });
-    saveRecentSearches(nextRecentSearches);
-    setRecentSearches(nextRecentSearches);
+    const items: AssessmentRequestItem[] = [];
+    for (const medication of selectedMedications) {
+      const { quantity, unit } = quantityOf(medication);
+      const { medicationId } = medication;
+      if (quantity.trim() === "") {
+        items.push({ medicationId });
+        continue;
+      }
+      if (!/^[1-9]\d*$/.test(quantity.trim()) || !unit) {
+        setError("수량은 1 이상의 정수로 입력하거나 비워 두세요.");
+        return null;
+      }
+      items.push({ medicationId, quantity: Number(quantity.trim()), unit });
+    }
     setError("");
-    return true;
+    return items;
   }
 
   return {
-    departure,
     destination,
     query,
     selectedMedications,
-    recentSearches,
+    quantityOf,
     error,
-    setDeparture,
     setDestination,
     setQuery,
     addMedication,
     removeMedication,
+    changeQuantity,
     restoreSearch,
     reset,
     prepareLookup,

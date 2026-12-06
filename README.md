@@ -56,6 +56,25 @@ AI가 운영 DB나 평가 테스트를 임의로 훼손하지 못하도록 수�
 
 [`datasets/medication-reference/`](datasets/medication-reference/)는 정리된 의약품 참고자료이며, 서비스 판단에 사용하는 승인된 정책 원본이 아닙니다.
 
+[`data-pipeline/`](data-pipeline/)에서 국내 참고 CSV의 품목·성분 연결을 검사하고, 품목별 카탈로그를 JSONL로 변환하거나 MySQL에 적재할 수 있습니다.
+
+```bash
+python3 data-pipeline/korea_catalog.py check
+python3 data-pipeline/korea_catalog.py export > /tmp/yakgwa-korea-catalog.jsonl
+```
+
+MySQL 기동과 `.env`의 `DATABASE_URL` 설정을 마친 뒤 실행합니다.
+
+`pnpm db:check:local`로 설정 주소와 실행 중인 `yakgwa-mysql`의 포트를 비교할 수 있습니다. Prisma는 대상 DB 이름을 표시하고 실행 중인 포트로 마이그레이션 상태를 조회합니다. 포트가 다르거나 마이그레이션이 대기 중이면 종료 코드 1을 반환합니다.
+
+```bash
+pnpm --filter @yakgwa/be db:migrate
+pnpm --filter @yakgwa/be db:generate
+python3 data-pipeline/korea_catalog.py load
+```
+
+`load`는 제품명, 업체명, 허가 상태, 전문·일반 구분과 성분 원문을 `CatalogEntry`에 저장합니다. `CatalogImport`에는 입력 CSV 폴더 위치와 `export`로 재현할 수 있는 JSONL의 SHA-256을 기록합니다. 같은 변환본을 다시 적재하면 기존 `CatalogImport`를 재사용합니다. 서비스 검색·판정에 품목을 노출하려면 검토한 성분과 함량을 활성 `PolicyRelease`에 연결해야 합니다. [ADR-0006 Git 정책 원본과 PolicyRelease 적재](docs/adr/0006-git-policy-source-and-release-loading.md)
+
 | 구분           | 대상 경로 / 자원                                                                                     | AI 권한                                        |
 | -------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | 패치 제안 허용 | `be/src/policies/`, `be/tests/policies/`, `data/policies/`                                           | 수정안 생성 가능 (격리 검증 샌드박스에서 검증) |
@@ -109,6 +128,7 @@ yakgwa/
 │   └── runner/                 # 격리 검증 샌드박스 컨테이너 이미지와 검증 스크립트 (ADR-0007)
 ├── data/
 │   └── policies/               # [AI 패치 허용] Git 추적 선언적 정책 JSON 원본 (승인 시 MySQL 동기화)
+├── data-pipeline/              # 의약품 참고 CSV 검증 및 변환
 ├── datasets/
 │   └── medication-reference/   # 의약품 참고 데이터 (승인된 정책 원본 아님)
 ├── fixtures/                   # 과거·신규 규정 비교 실험 자료 (S1~S7)
