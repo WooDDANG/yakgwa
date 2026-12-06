@@ -38,14 +38,14 @@ from checker.nvidia_scheduler import (
     DEFAULT_CONCURRENCY,
     DEFAULT_REQUESTS_PER_MINUTE,
     DEFAULT_SCHEDULER_DB,
+    KEY_STATUSES,
     MAX_CONCURRENCY,
     MAX_REQUESTS_PER_MINUTE,
     AiCallPermit,
     AiCallScheduler,
-    NvidiaAllKeysAuthError,
-    NvidiaAllKeysForbiddenError,
+    KeyPoolGaveUp,
+    KeyRejected,
     NvidiaCredential,
-    NvidiaKeyFailure,
     NvidiaKeyPool,
     NvidiaReservation,
     SchedulerError,
@@ -451,13 +451,13 @@ class LlmClient:
         apis = {model.api.name for model in models}
         # 키·한도를 하나만 주면 모델들의 모든 API에 쓴다(시험, API 하나만 쓸 때)
         keys = dict(keys) if isinstance(keys, dict) else dict.fromkeys(apis, keys)
-        if nvidia_pool is not None and NVIDIA.name in apis and NVIDIA.name not in keys:
-            keys[NVIDIA.name] = nvidia_pool.api_keys[0]
+        # 키 풀이 있으면 NVIDIA 키는 요청마다 키 풀이 고른다
+        keyed = apis - {NVIDIA.name} if nvidia_pool is not None else apis
         budgets = budgets if isinstance(budgets, dict) else dict.fromkeys(apis, budgets)
-        missing = sorted(apis - (keys.keys() & budgets.keys()))
+        missing = sorted((keyed - keys.keys()) | (apis - budgets.keys()))
         if missing:
             raise ValueError(f"키나 하루 한도가 없는 API: {missing}")
-        self.keys = {name: keys[name] for name in apis}
+        self.keys = {name: keys[name] for name in keyed}
         self.budgets = {name: budgets[name] for name in sorted(apis)}
         self.http = http
         self.cache = cache
@@ -559,10 +559,11 @@ class LlmClient:
         raise (LlmCutOff if cut_off and not blocked else LlmError)("; ".join(errors))
 
     def _call_with_retries(self, model: ModelChoice, body: dict) -> LlmAnswer:
-        if model.api == NVIDIA and self.nvidia_pool is not None:
-            return self._call_with_nvidia_pool(model, body)
+        """일시적 오류(네트워크, 5xx, 키 풀 밖의 429)는 여기에서만 다시 시도한다."""
         for attempt in range(self.retries + 1):
             try:
+                if model.api == NVIDIA and self.nvidia_pool is not None:
+                    return self._call_with_nvidia_pool(model, body)
                 return self._call(model, body)
             except _Retryable as exc:
                 if attempt == self.retries:
@@ -571,36 +572,18 @@ class LlmClient:
         raise AssertionError("unreachable")
 
     def _call_with_nvidia_pool(self, model: ModelChoice, body: dict) -> LlmAnswer:
+        """키 풀이 고른 키로 보낸다. 키 거절의 처리는 키 풀이 정한다."""
         assert self.nvidia_pool is not None
-        transient_attempts = 0
-
-        def _invoke(reservation: NvidiaReservation) -> LlmAnswer:
-            return self._call(model, body, reservation=reservation)
-
-        while True:
-            try:
-                return self.nvidia_pool.run_with_key(
-                    _invoke,
-                    max_wait_s=self.max_pool_wait_s,
-                    max_rate_limit_retries=self.retries,
-                    sleep=self.sleep,
-                )
-            except _Retryable as exc:
-                if transient_attempts >= self.retries:
-                    raise LlmError(str(exc)) from exc
-                self.sleep(
-                    exc.wait if exc.wait is not None else self.backoff * (transient_attempts + 1)
-                )
-                transient_attempts += 1
-            except (NvidiaAllKeysAuthError, NvidiaAllKeysForbiddenError) as exc:
-                code = 401 if isinstance(exc, NvidiaAllKeysAuthError) else 403
-                raise _fatal(f"HTTP {code}: {exc} ({NVIDIA.key_name} 키나 계정을 확인)") from exc
-            except NvidiaKeyFailure as exc:
-                if exc.status in (401, 403):
-                    raise _fatal(str(exc)) from exc
-                raise LlmError(str(exc)) from exc
-            except SchedulerError as exc:
-                raise LlmError(str(exc)) from exc
+        try:
+            return self.nvidia_pool.run_with_key(
+                lambda reservation: self._call(model, body, reservation=reservation),
+                max_wait_s=self.max_pool_wait_s,
+                sleep=self.sleep,
+            )
+        except KeyPoolGaveUp as exc:
+            if exc.key_problem:
+                raise _fatal(f"{exc} ({NVIDIA.key_name} 키나 계정을 확인)") from exc
+            raise LlmError(str(exc)) from exc
 
     def _headers(self, api: Api, api_key: str | None = None) -> dict[str, str]:
         token = api_key if api_key is not None else self.keys[api.name]
@@ -609,10 +592,8 @@ class LlmClient:
             headers["X-Title"] = APP_TITLE  # OpenRouter의 앱 이름 표시
         return headers
 
-    def _redact(self, text: str) -> str:
-        secrets = set(self.keys.values())
-        if self.nvidia_pool is not None:
-            secrets.update(self.nvidia_pool.api_keys)
+    def _redact(self, text: str, extra_key: str | None = None) -> str:
+        secrets = {*self.keys.values(), extra_key}
         for secret in secrets:
             if secret:
                 text = text.replace(secret, "[REDACTED]")
@@ -632,7 +613,12 @@ class LlmClient:
                     self.sleep(wait)
             self._last_request = self.clock()
         self.usage.requests += 1
-        headers = self._headers(model.api, reservation.api_key if reservation else None)
+        api_key = reservation.api_key if reservation else None
+        headers = self._headers(model.api, api_key)
+
+        def redact(text: str) -> str:
+            return self._redact(text, api_key)
+
         scheduled = self.scheduler is not None and (
             self.scheduled_apis is None or model.api.name in self.scheduled_apis
         )
@@ -643,7 +629,7 @@ class LlmClient:
                 response = self.http.post(model.api.url, json=body, headers=headers, timeout=300)
                 response = self._wait_for_result(model.api, response, headers, reservation, permit)
         except httpx.HTTPError as exc:
-            raise _Retryable(self._redact(f"{type(exc).__name__}: {exc}")) from exc
+            raise _Retryable(redact(f"{type(exc).__name__}: {exc}")) from exc
         except SchedulerError as exc:
             raise LlmError(str(exc)) from exc
         try:
@@ -655,27 +641,21 @@ class LlmClient:
         error = data.get("error")
         code = error.get("code") if isinstance(error, dict) else None
         status = response.status_code
+        retry_after = response.headers.get("Retry-After")
+        message = redact(f"HTTP {status}: {_message(data)}")
+        if reservation is not None:
+            key_status = status if status in KEY_STATUSES else code
+            if key_status in KEY_STATUSES:  # 키 거절은 키 풀에 보고만 한다
+                raise KeyRejected(key_status, message, retry_after=retry_after)
         if status in RETRYABLE or code in RETRYABLE:
-            retry_after = response.headers.get("Retry-After")
-            if reservation is not None and (status == 429 or code == 429):
-                raise NvidiaKeyFailure(
-                    429,
-                    self._redact(f"HTTP {status}: {_message(data)}"),
-                    retry_after=retry_after,
-                )
             raise _Retryable(
-                self._redact(f"HTTP {status}: {_message(data)}"),
+                message,
                 wait=float(retry_after) if retry_after and retry_after.isdigit() else None,
             )
         if status in (401, 402, 403):
-            auth_msg = self._redact(
-                f"HTTP {status}: {_message(data)} ({model.api.key_name} 키나 계정을 확인)"
-            )
-            if reservation is not None and status in (401, 403):
-                raise NvidiaKeyFailure(status, auth_msg)
-            raise _fatal(auth_msg)
+            raise _fatal(f"{message} ({model.api.key_name} 키나 계정을 확인)")
         if status != 200 or error:
-            raise LlmError(self._redact(f"HTTP {status}: {_message(data)}"))
+            raise LlmError(message)
         tokens = _tokens(data)
         # 쓰지 못한 답(잘린 답, JSON이 아닌 답)의 토큰도 이미 쓴 것이라 센다
         self.usage.prompt_tokens += tokens["prompt_tokens"]

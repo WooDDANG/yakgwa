@@ -89,10 +89,9 @@ class NvidiaCredential:
         return f"NvidiaCredential(name={self.name!r}, api_key='[REDACTED]')"
 
 
-def credential_id(credential: NvidiaCredential | str) -> str:
+def credential_id(api_key: str) -> str:
     """API 키의 SHA-256 해시(DB 저장용 식별자)."""
-    raw = credential.api_key if isinstance(credential, NvidiaCredential) else credential
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    return hashlib.sha256(api_key.encode("utf-8")).hexdigest()
 
 
 def load_nvidia_credentials(env: Mapping[str, str]) -> list[NvidiaCredential]:
@@ -153,10 +152,6 @@ class SchedulerError(Exception):
     """키 풀·호출 스케줄러 기본 오류."""
 
 
-class SchedulerCancelledError(SchedulerError):
-    """대기나 예약이 취소되었거나 lease를 잃었다."""
-
-
 class NvidiaAllKeysAuthError(SchedulerError):
     """설정된 모든 NVIDIA API 키가 401로 비활성화되었다."""
 
@@ -177,13 +172,48 @@ class NvidiaPoolBusyError(SchedulerError):
         self.retry_after_ms = max(1, retry_after_ms)
 
 
-class NvidiaKeyFailure(Exception):
-    """예약된 NVIDIA 키로 호출했을 때 발생한 키 단위 HTTP 오류(401·403·429)."""
+class KeyRejected(Exception):
+    """키 하나로 보낸 요청이 키 때문에 거절됐다(`KEY_STATUSES`의 HTTP 상태).
+
+    `run_with_key`의 `work`가 던진다. 무엇을 할지(키를 끌지, 쉬게 할지, 다른 키로 바꿀지)는
+    키 풀이 정한다.
+    """
 
     def __init__(self, status: int, message: str, *, retry_after: str | None = None) -> None:
         super().__init__(message)
         self.status = status
         self.retry_after = retry_after
+
+
+class KeyPoolGaveUp(SchedulerError):
+    """키 풀이 이 요청을 더 보내지 않기로 했다.
+
+    `key_problem`이 참이면 키나 계정의 문제(모든 키가 401·403)라 이번 실행에서 NVIDIA를 다시
+    부르지 않는다. 거짓이면 한도·대기 때문이라 다른 모델은 불러도 된다.
+    """
+
+    def __init__(self, message: str, *, key_problem: bool) -> None:
+        super().__init__(message)
+        self.key_problem = key_problem
+
+
+@dataclass(frozen=True)
+class _KeyPolicy:
+    """키가 거절당했을 때의 처리(상태 코드마다 하나)."""
+
+    disable: bool  # 키를 끈다(다시 켜지 않는다)
+    forbid: bool  # 모델 권한 쿨다운(forbidden_cooldown_ms)을 건다
+    cooldown_from_retry_after: bool  # Retry-After만큼 쉬게 한다
+    key_problem: bool  # 다 써도 안 되면 키·계정 문제다
+
+
+# 키 거절 정책 표: 401·403·429의 처리는 여기에서만 정한다
+_KEY_POLICIES: dict[int, _KeyPolicy] = {
+    401: _KeyPolicy(disable=True, forbid=False, cooldown_from_retry_after=False, key_problem=True),
+    403: _KeyPolicy(disable=False, forbid=True, cooldown_from_retry_after=False, key_problem=True),
+    429: _KeyPolicy(disable=False, forbid=False, cooldown_from_retry_after=True, key_problem=False),
+}
+KEY_STATUSES = frozenset(_KEY_POLICIES)
 
 
 class _SqliteStore:
@@ -359,6 +389,7 @@ class NvidiaKeyPool:
         heartbeat_ms: int = DEFAULT_HEARTBEAT_MS,
         window_ms: int = DEFAULT_WINDOW_MS,
         forbidden_cooldown_ms: int = FORBIDDEN_COOLDOWN_MS,
+        rate_limit_retries: int = 2,
         now_ms: Callable[[], int] = _default_now_ms,
         enable_heartbeat: bool = True,
     ) -> None:
@@ -374,7 +405,7 @@ class NvidiaKeyPool:
         deduped: dict[str, NvidiaCredential] = {}
         for cred in credentials:
             if cred.api_key.strip():
-                cid = credential_id(cred)
+                cid = credential_id(cred.api_key)
                 deduped.setdefault(cid, NvidiaCredential(cred.name, cred.api_key.strip()))
         if not deduped:
             raise ValueError("설정된 NVIDIA API 키가 없다")
@@ -385,23 +416,14 @@ class NvidiaKeyPool:
         self.heartbeat_ms = heartbeat_ms
         self.window_ms = window_ms
         self.forbidden_cooldown_ms = forbidden_cooldown_ms
+        self.rate_limit_retries = rate_limit_retries
         self._now_ms = now_ms
         self._enable_heartbeat = enable_heartbeat
-
-    @property
-    def key_count(self) -> int:
-        return len(self._keys)
-
-    @property
-    def api_keys(self) -> tuple[str, ...]:
-        return tuple(cred.api_key for cred in self._keys.values())
 
     def close(self) -> None:
         self._store.close()
 
-    def reserve(self, cancel_event: threading.Event | None = None) -> NvidiaReservation:
-        if cancel_event is not None and cancel_event.is_set():
-            raise SchedulerCancelledError("NVIDIA 키 예약이 취소되었다")
+    def reserve(self) -> NvidiaReservation:
         ids = list(self._keys.keys())
         placeholders = ",".join("?" for _ in ids)
         owner = str(uuid.uuid4())
@@ -424,8 +446,6 @@ class NvidiaKeyPool:
                 "DELETE FROM nvidia_account_request WHERE started_at <= ?",
                 (now - self.window_ms,),
             )
-            if cancel_event is not None and cancel_event.is_set():
-                raise SchedulerCancelledError("NVIDIA 키 예약이 취소되었다")
             row = conn.execute(
                 f"""
                 UPDATE nvidia_account_budget
@@ -478,7 +498,7 @@ class NvidiaKeyPool:
             raise AssertionError("unreachable")
 
         cred = self._keys[selected]
-        reservation = NvidiaReservation(
+        return NvidiaReservation(
             name=cred.name,
             api_key=cred.api_key,
             owner=owner,
@@ -489,23 +509,17 @@ class NvidiaKeyPool:
             thread_name=f"nvidia-lease-{owner[:8]}",
         )
 
-        if cancel_event is not None and cancel_event.is_set():
-            reservation.release()
-            raise SchedulerCancelledError("NVIDIA 키 예약이 취소되었다")
-        return reservation
-
     def wait_and_reserve(
         self,
         *,
         max_wait_s: float = 120.0,
         sleep: Callable[[float], None] = time.sleep,
-        cancel_event: threading.Event | None = None,
     ) -> NvidiaReservation:
         """사용 가능한 키가 나올 때까지 최대 `max_wait_s`초 기다렸다가 예약한다."""
         waited_s = 0.0
         while True:
             try:
-                return self.reserve(cancel_event=cancel_event)
+                return self.reserve()
             except NvidiaPoolBusyError as exc:
                 wait_s = exc.retry_after_ms / 1000.0
                 if waited_s + wait_s > max_wait_s:
@@ -513,13 +527,7 @@ class NvidiaKeyPool:
                         f"NVIDIA 키 풀 대기 한도({max_wait_s:.0f}초) 초과: {exc}",
                         retry_after_ms=exc.retry_after_ms,
                     ) from exc
-                if cancel_event is not None and sleep is time.sleep:
-                    if cancel_event.wait(wait_s):
-                        raise SchedulerCancelledError("NVIDIA 키 예약 대기가 취소되었다") from None
-                else:
-                    sleep(wait_s)
-                    if cancel_event is not None and cancel_event.is_set():
-                        raise SchedulerCancelledError("NVIDIA 키 예약 대기가 취소되었다") from None
+                sleep(wait_s)
                 waited_s += wait_s
 
     def run_with_key(
@@ -527,36 +535,38 @@ class NvidiaKeyPool:
         work: Callable[[NvidiaReservation], object],
         *,
         max_wait_s: float = 120.0,
-        max_rate_limit_retries: int = 2,
         sleep: Callable[[float], None] = time.sleep,
-        cancel_event: threading.Event | None = None,
     ):
-        """키를 예약해 `work`를 실행하고, 401·403·429 발생 시 실패 기록 후 다른 키로 전환한다."""
-        auth_switches = 0
-        rate_limit_attempts = 0
-        max_rate_limit_attempts = max_rate_limit_retries + max(0, self.key_count - 1)
+        """키를 예약해 `work`를 실행한다.
+
+        `work`가 `KeyRejected`를 던지면 `_KEY_POLICIES`대로 그 키를 기록하고 다른 키로 다시
+        보낸다. 더 보내지 않기로 하면 `KeyPoolGaveUp` 하나로 알린다.
+        """
+        tries = {status: 0 for status in _KEY_POLICIES}
+        # 키 거절 횟수 상한: 인증·권한은 키마다 한 번, 한도(429)는 재시도 수 + 다른 키 수
+        limits = {
+            status: len(self._keys)
+            if policy.key_problem
+            else (self.rate_limit_retries + len(self._keys) - 1)
+            for status, policy in _KEY_POLICIES.items()
+        }
         while True:
-            reservation = self.wait_and_reserve(
-                max_wait_s=max_wait_s,
-                sleep=sleep,
-                cancel_event=cancel_event,
-            )
+            try:
+                reservation = self.wait_and_reserve(max_wait_s=max_wait_s, sleep=sleep)
+            except (NvidiaAllKeysAuthError, NvidiaAllKeysForbiddenError) as exc:
+                raise KeyPoolGaveUp(str(exc), key_problem=True) from exc
+            except NvidiaPoolBusyError as exc:
+                raise KeyPoolGaveUp(str(exc), key_problem=False) from exc
             try:
                 return work(reservation)
-            except NvidiaKeyFailure as exc:
-                if exc.status == 429:
-                    retry_ms = parse_retry_after_ms(exc.retry_after, now_ms=self._now_ms())
-                    self.record_failure(reservation, 429, retry_ms)
-                    if rate_limit_attempts >= max_rate_limit_attempts:
-                        raise
-                    rate_limit_attempts += 1
-                elif exc.status in (401, 403):
-                    self.record_failure(reservation, exc.status)
-                    if auth_switches >= self.key_count:
-                        raise
-                    auth_switches += 1
-                else:
+            except KeyRejected as exc:
+                if exc.status not in _KEY_POLICIES:
                     raise
+                self.record_failure(reservation, exc.status, exc.retry_after)
+                if tries[exc.status] >= limits[exc.status]:
+                    key_problem = _KEY_POLICIES[exc.status].key_problem
+                    raise KeyPoolGaveUp(str(exc), key_problem=key_problem) from exc
+                tries[exc.status] += 1
             finally:
                 reservation.release()
 
@@ -645,52 +655,36 @@ class NvidiaKeyPool:
         self,
         reservation: NvidiaReservation,
         status: int,
-        retry_after_ms: int = 60_000,
+        retry_after: str | None = None,
     ) -> None:
-        """HTTP 오류 코드에 따라 해당 키의 비활성화·쿨다운을 기록한다."""
-        cid = credential_id(reservation.api_key)
-        if status == 401:
+        """거절된 키를 `_KEY_POLICIES`대로 기록한다(끄기, 권한 쿨다운, Retry-After 쿨다운)."""
+        policy = _KEY_POLICIES[status]
+        now = self._now_ms()
+        until = now
+        if policy.forbid:
+            until = now + self.forbidden_cooldown_ms
+        elif policy.cooldown_from_retry_after:
+            until = now + max(1, parse_retry_after_ms(retry_after, now_ms=now))
 
-            def _disable(conn: sqlite3.Connection) -> None:
-                conn.execute(
-                    """
-                    UPDATE nvidia_account_budget
-                    SET disabled = 1
-                    WHERE id = ? AND lease_owner = ?
-                    """,
-                    (cid, reservation.owner),
-                )
+        def _update(conn: sqlite3.Connection) -> None:
+            conn.execute(
+                """
+                UPDATE nvidia_account_budget
+                SET disabled = MAX(disabled, ?),
+                    cooldown_until = MAX(cooldown_until, ?),
+                    forbidden_until = MAX(forbidden_until, ?)
+                WHERE id = ? AND lease_owner = ?
+                """,
+                (
+                    int(policy.disable),
+                    until,
+                    until if policy.forbid else 0,
+                    credential_id(reservation.api_key),
+                    reservation.owner,
+                ),
+            )
 
-            self._store.transaction(_disable)
-        elif status == 403:
-
-            def _forbid(conn: sqlite3.Connection) -> None:
-                until = self._now_ms() + self.forbidden_cooldown_ms
-                conn.execute(
-                    """
-                    UPDATE nvidia_account_budget
-                    SET cooldown_until = MAX(cooldown_until, ?),
-                        forbidden_until = MAX(forbidden_until, ?)
-                    WHERE id = ? AND lease_owner = ?
-                    """,
-                    (until, until, cid, reservation.owner),
-                )
-
-            self._store.transaction(_forbid)
-        elif status == 429:
-
-            def _cooldown(conn: sqlite3.Connection) -> None:
-                until = self._now_ms() + max(1, retry_after_ms)
-                conn.execute(
-                    """
-                    UPDATE nvidia_account_budget
-                    SET cooldown_until = MAX(cooldown_until, ?)
-                    WHERE id = ? AND lease_owner = ?
-                    """,
-                    (until, cid, reservation.owner),
-                )
-
-            self._store.transaction(_cooldown)
+        self._store.transaction(_update)
 
 
 class AiCallPermit(Lease):
@@ -743,25 +737,12 @@ class AiCallScheduler:
     def close(self) -> None:
         self._store.close()
 
-    def run(
-        self,
-        work: Callable[[AiCallPermit], object],
-        *,
-        cancel_event: threading.Event | None = None,
-    ):
-        with self.acquire(cancel_event=cancel_event) as permit:
-            return work(permit)
-
-    def acquire(self, cancel_event: threading.Event | None = None) -> AiCallPermit:
+    def acquire(self) -> AiCallPermit:
         lease_id = str(uuid.uuid4())
         started = self._now_ms()
-        if cancel_event is not None and cancel_event.is_set():
-            raise SchedulerCancelledError("AI 호출 슬롯 대기가 취소되었다")
         self._enqueue(lease_id)
         try:
             while True:
-                if cancel_event is not None and cancel_event.is_set():
-                    raise SchedulerCancelledError("AI 호출 슬롯 대기가 취소되었다")
                 if self._try_acquire(lease_id):
                     break
                 self._sleep(self.poll_interval_s)

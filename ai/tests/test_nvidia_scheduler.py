@@ -23,15 +23,15 @@ from checker.llm import (
 )
 from checker.nvidia_scheduler import (
     AiCallScheduler,
+    KeyPoolGaveUp,
+    KeyRejected,
     Lease,
     LeaseLostError,
     NvidiaAllKeysAuthError,
     NvidiaAllKeysForbiddenError,
     NvidiaCredential,
-    NvidiaKeyFailure,
     NvidiaKeyPool,
     NvidiaPoolBusyError,
-    SchedulerCancelledError,
     load_nvidia_credentials,
     parse_retry_after_ms,
 )
@@ -228,7 +228,7 @@ def test_key_pool_failure_modes_401_403_429(tmp_path):
 
     # 첫 키 429(15초 쿨다운) → 두 번째 키 즉시 선택
     r1 = pool.reserve()
-    pool.record_failure(r1, 429, retry_after_ms=15_000)
+    pool.record_failure(r1, 429, retry_after="15")
     r1.release()
 
     r2 = pool.reserve()
@@ -317,24 +317,25 @@ def test_ai_call_scheduler_fifo_order_and_concurrency_limit(tmp_path):
     assert order == ["first", "second", "third"]
 
 
-def test_ai_call_scheduler_cancel_cleans_up_queue(tmp_path):
+def test_ai_call_scheduler_leaves_the_queue_when_a_waiter_gives_up(tmp_path):
     db = tmp_path / "scheduler.sqlite3"
-    scheduler = AiCallScheduler(db, limit=1, poll_interval_s=0.01, enable_heartbeat=False)
 
-    cancel = threading.Event()
-    with scheduler.acquire():
+    class GiveUp(Exception):
+        pass
 
-        def cancel_soon() -> None:
-            time.sleep(0.04)
-            cancel.set()
+    def give_up(_seconds: float) -> None:
+        raise GiveUp  # 기다리던 프로세스가 중단됐다(예: Ctrl-C)
 
-        threading.Thread(target=cancel_soon, daemon=True).start()
-        with pytest.raises(SchedulerCancelledError):
-            scheduler.acquire(cancel_event=cancel)
+    holder = AiCallScheduler(db, limit=1, enable_heartbeat=False)
+    waiter = AiCallScheduler(db, limit=1, sleep=give_up, enable_heartbeat=False)
+    with holder.acquire():
+        with pytest.raises(GiveUp):
+            waiter.acquire()
 
-    # 취소된 대기자 정리가 끝나 다음 호출이 정상 획득된다
-    with scheduler.acquire() as permit:
-        assert permit.wait_ms >= 0
+    # 포기한 대기자는 대기열에서 빠져, 다음 호출이 앞에 막히지 않고 기다림 없이 슬롯을 받는다
+    impatient = AiCallScheduler(db, limit=1, sleep=give_up, enable_heartbeat=False)
+    with impatient.acquire() as permit:
+        assert permit.lease_id
 
 
 # --- LlmClient 통합 ---
@@ -465,7 +466,7 @@ def test_key_pool_run_with_key_rotates_and_enforces_max_wait(tmp_path):
     def work(res):
         attempts.append(res.name)
         if len(attempts) == 1:
-            raise NvidiaKeyFailure(429, "rate limited", retry_after="5")
+            raise KeyRejected(429, "rate limited", retry_after="5")
         return res.name
 
     winner = pool.run_with_key(work, max_wait_s=10.0, sleep=fake_sleep)
@@ -473,12 +474,47 @@ def test_key_pool_run_with_key_rotates_and_enforces_max_wait(tmp_path):
     assert winner == attempts[1]
     assert sleeps == []
 
-    # 두 키 모두 긴 쿨다운이면 max_wait_s 초과로 NvidiaPoolBusyError 발생
+    # 두 키 모두 긴 쿨다운이면 대기 상한을 넘겨 포기한다(키 문제는 아니다)
     def always_429(_res):
-        raise NvidiaKeyFailure(429, "busy", retry_after="60")
+        raise KeyRejected(429, "busy", retry_after="60")
 
-    with pytest.raises(NvidiaPoolBusyError):
+    with pytest.raises(KeyPoolGaveUp) as gave_up:
         pool.run_with_key(always_429, max_wait_s=10.0, sleep=fake_sleep)
+    assert gave_up.value.key_problem is False
+
+
+@pytest.mark.parametrize(
+    ("statuses", "key_problem"),
+    [
+        ((401, 401), True),  # 모든 키가 무효: 이번 실행에서 NVIDIA를 다시 부르지 않는다
+        ((403, 403), True),  # 모든 키가 모델 권한 없음
+        ((429, 429, 429, 429, 429, 429), False),  # 한도에 걸렸을 뿐: 다른 모델은 부를 수 있다
+    ],
+)
+def test_key_pool_gives_up_with_one_verdict_per_kind_of_failure(tmp_path, statuses, key_problem):
+    """#121: 일하는 쪽은 상태 코드만 보고하고, 키 풀은 포기할 때 키 문제인지만 알려 준다."""
+    clock = FakeClock()
+
+    def fake_sleep(seconds: float) -> None:
+        clock.advance(int(seconds * 1000))
+
+    creds = [
+        NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1"),
+        NvidiaCredential("NVIDIA_API_KEY_2", "nvapi-2"),
+    ]
+    pool = NvidiaKeyPool(tmp_path / "s.sqlite3", creds, now_ms=clock, enable_heartbeat=False)
+    replies = iter(statuses)
+    tried: list[str] = []
+
+    def work(res):
+        tried.append(res.name)
+        raise KeyRejected(next(replies), "거절", retry_after="1")
+
+    with pytest.raises(KeyPoolGaveUp) as gave_up:
+        pool.run_with_key(work, max_wait_s=600.0, sleep=fake_sleep)
+    assert gave_up.value.key_problem is key_problem
+    assert set(tried) == {"NVIDIA_API_KEY_1", "NVIDIA_API_KEY_2"}  # 두 키를 모두 써 봤다
+    assert len(tried) <= len(statuses)
 
 
 def test_heartbeat_sets_lease_lost_when_lease_is_stolen(tmp_path):
