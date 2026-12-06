@@ -70,18 +70,17 @@ test("정책 버전 불일치는 한 번 확인되면 유지된다", async () =>
 });
 
 test("준비된 정책 버전은 이후 DB 오류와 관계없이 유지된다", async () => {
-  let calls = 0;
+  let available = true;
   const app = compose(
     fakeRepository(async () => {
-      calls += 1;
-      if (calls > 1) throw new Error("connection refused");
+      if (!available) throw new Error("connection refused");
       return ready;
     })
   );
 
   await request(app).get("/api/countries").expect(200);
+  available = false;
   await request(app).get("/api/countries").expect(200);
-  expect(calls).toBe(1);
 });
 
 test("동시에 들어온 요청은 진행 중인 정책 버전 확인 하나를 함께 기다린다", async () => {

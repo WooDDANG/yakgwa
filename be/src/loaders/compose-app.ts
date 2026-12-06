@@ -26,23 +26,23 @@ export function composeApp(
   const expectedCommit = config.POLICY_COMMIT_SHA;
   const checkPolicyRelease: CheckPolicyRelease = pinPolicyRelease(async () => {
     if (!expectedCommit) return { status: "not_configured" };
-    try {
-      const release = await mysql.findActiveRelease(
-        config.SERVICE_ENVIRONMENT,
-        expectedCommit
-      );
-      return release
-        ? {
-            status: "ready",
-            releaseId: release.id,
-            policyCommitSha: release.policyCommitSha,
-          }
-        : { status: "mismatch" };
-    } catch {
-      return { status: "unavailable" };
-    }
+    const release = await mysql.findActiveRelease(
+      config.SERVICE_ENVIRONMENT,
+      expectedCommit
+    );
+    return release
+      ? {
+          status: "ready",
+          releaseId: release.id,
+          policyCommitSha: release.policyCommitSha,
+        }
+      : { status: "mismatch" };
   });
   void checkPolicyRelease();
+  async function withReadyRelease<T>(load: (releaseId: string) => Promise<T>) {
+    const release = await checkPolicyRelease();
+    return release.status === "ready" ? load(release.releaseId) : null;
+  }
   const checkHarness = createHarnessCheck(
     config.AI_SERVICE_URL,
     config.AI_INTERNAL_TOKEN
@@ -57,38 +57,24 @@ export function composeApp(
     internalToken: config.AI_INTERNAL_TOKEN,
     checkConnections: () => checkConnections(mysql.check, checkHarness),
     checkPolicyRelease,
-    listDestinations: async () => {
-      const pinnedRelease = await checkPolicyRelease();
-      return pinnedRelease.status === "ready"
-        ? mysql.listDestinations(pinnedRelease.releaseId)
-        : null;
-    },
-    loadAssessment: async (medicationId, destination) => {
-      const pinnedRelease = await checkPolicyRelease();
-      return pinnedRelease.status === "ready"
-        ? mysql.loadAssessment(
-            pinnedRelease.releaseId,
-            medicationId,
-            destination
-          )
-        : null;
-    },
-    loadMedicationDetail: async (medicationId) => {
-      const pinnedRelease = await checkPolicyRelease();
-      if (pinnedRelease.status !== "ready") return null;
-      const detail = await mysql.loadMedicationDetail(
-        pinnedRelease.releaseId,
-        medicationId
-      );
-      if (detail === "medication_not_found") return detail;
-      return describeMedication(detail.medication, detail.data, detail.rules);
-    },
-    searchMedications: async (query) => {
-      const pinnedRelease = await checkPolicyRelease();
-      return pinnedRelease.status === "ready"
-        ? mysql.searchMedications(pinnedRelease.releaseId, query)
-        : null;
-    },
+    listDestinations: () => withReadyRelease(mysql.listDestinations),
+    loadAssessment: (medicationId, destination) =>
+      withReadyRelease((releaseId) =>
+        mysql.loadAssessment(releaseId, medicationId, destination)
+      ),
+    loadMedicationDetail: (medicationId) =>
+      withReadyRelease(async (releaseId) => {
+        const detail = await mysql.loadMedicationDetail(
+          releaseId,
+          medicationId
+        );
+        if (detail === "medication_not_found") return detail;
+        return describeMedication(detail.medication, detail.data, detail.rules);
+      }),
+    searchMedications: (query) =>
+      withReadyRelease((releaseId) =>
+        mysql.searchMedications(releaseId, query)
+      ),
   });
 
   return {

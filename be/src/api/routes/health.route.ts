@@ -4,8 +4,6 @@ import type { CheckPolicyRelease } from "../../services/policy-release.js";
 import type { ConnectionHealth } from "../../services/connection-health.js";
 import { health, internalHealth } from "../controllers/health.controller.js";
 
-export type { CheckPolicyRelease } from "../../services/policy-release.js";
-
 export function createHealthRouter(
   internalToken: string,
   checkConnections: () => Promise<ConnectionHealth>,
