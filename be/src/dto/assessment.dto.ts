@@ -3,22 +3,38 @@ import { z } from "zod";
 export const assessmentRequest = z.strictObject({
   destination: z.literal("JP"),
   medications: z
-    .tuple([
+    .array(
       z.strictObject({
         medicationId: z.uuid(),
-        quantity: z.number().int().positive().meta({
-          maximum: Number.MAX_SAFE_INTEGER,
-        }),
-        unit: z.string().trim().min(1).max(32).meta({
-          type: "string",
-          description: "앞뒤 공백을 제거한 뒤 길이가 1~32여야 합니다.",
-        }),
-      }),
-    ])
-    .meta({ minItems: 1, maxItems: 1 }),
+        quantity: z
+          .number()
+          .int()
+          .positive()
+          .meta({
+            maximum: Number.MAX_SAFE_INTEGER,
+          })
+          .optional(),
+        unit: z
+          .string()
+          .trim()
+          .min(1)
+          .max(32)
+          .meta({
+            type: "string",
+            description: "앞뒤 공백을 제거한 뒤 길이가 1~32여야 합니다.",
+          })
+          .optional(),
+      })
+    )
+    .min(1),
 });
 
-const decisionStatus = z.enum(["PROHIBITED", "UNKNOWN"]);
+export const decisionStatus = z.enum([
+  "PROHIBITED",
+  "UNKNOWN",
+  "APPROVAL_REQUIRED",
+  "NO_RESTRICTION_FOUND",
+]);
 const evidence = z.object({
   url: z.string(),
   locator: z.string(),
@@ -36,6 +52,7 @@ export const assessmentResult = z.object({
     z.object({
       medicationId: z.uuid(),
       productName: z.string(),
+      medicationDataVersion: z.string(),
       status: decisionStatus,
       reason: z.string(),
       rules: z.array(
@@ -50,7 +67,7 @@ export const assessmentResult = z.object({
           targetIngredientIds: z.array(z.string()),
           evidence: z.array(evidence),
           status: decisionStatus,
-          reason: z.string(),
+              reason: z.string(),
         })
       ),
       nextAction: z.string(),
@@ -68,6 +85,9 @@ export const assessmentResult = z.object({
       amount: z.string().nullable(),
       unit: z.string().nullable(),
       knownSubtotal: z.string().nullable(),
+      contributions: z.array(
+        z.object({ medicationId: z.uuid(), amount: z.string().nullable() })
+      ),
     })
   ),
   questions: z.array(z.unknown()),

@@ -69,7 +69,7 @@ registry.registerPath({
 registry.registerPath({
   method: "post",
   path: "/api/assessments",
-  summary: "일본 입국 단일 품목 판정",
+  summary: "일본 입국 다품목 판정",
   description:
     "검색 응답의 medicationId를 넣어 가상 정제 6정을 판정할 수 있습니다.",
   request: {

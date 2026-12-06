@@ -151,3 +151,81 @@ test("지원 목적지는 정책 버전에서 읽고 사용할 수 없으면 503
   });
 });
 
+test("같은 성분의 확인된 소계가 상한을 넘으면 수량이 누락된 품목이 있어도 판정한다", async () => {
+  const ids = [
+    "11111111-1111-4111-8111-111111111111",
+    "22222222-2222-4222-8222-222222222222",
+    "33333333-3333-4333-8333-333333333333",
+  ];
+  const app = createApp({
+    ...dependencies,
+    loadAssessment: async (medicationId) => ({
+      policyVersion: "release-1",
+      policyCommitSha: "a".repeat(40),
+      medicationDataVersion: medicationId,
+      reviewedOn: "2026-12-04",
+      productName: "가상 정제",
+      medicationClass: "OTC",
+      ingredients: [
+        {
+          ingredientId: "sample",
+          whoInn: "sample",
+          amount: medicationId === ids[1] ? "0.03" : "30",
+          amountUnit: medicationId === ids[1] ? "g" : "mg",
+          basisQuantity: "1",
+          basisUnit: "tablet",
+        },
+      ],
+      rules: [
+        {
+          id: "sample-limit",
+          type: "quantity_limit",
+          parameters: {
+            maximum: "80",
+            unit: "mg",
+            onExceed: "APPROVAL_REQUIRED",
+          },
+          targetType: "INGREDIENTS",
+          targetMedicationClass: null,
+          targetIngredientIds: ["sample"],
+          evidence: [
+            { url: "https://example.test/regulation", locator: "제1조" },
+          ],
+        },
+      ],
+    }),
+  });
+
+  const { body } = await request(app)
+    .post("/api/assessments")
+    .send({
+      destination: "JP",
+      medications: [
+        { medicationId: ids[0], quantity: 2, unit: "tablet" },
+        { medicationId: ids[1], quantity: 1, unit: "tablet" },
+        { medicationId: ids[2] },
+      ],
+    })
+    .expect(200);
+  expect(body).toMatchObject({
+    counts: { APPROVAL_REQUIRED: 3 },
+    medications: ids.map((medicationId) => ({
+      medicationId,
+      status: "APPROVAL_REQUIRED",
+    })),
+    ingredientTotals: [
+      {
+        whoInn: "sample",
+        unit: "mg",
+        amount: null,
+        knownSubtotal: "90",
+        contributions: [
+          { medicationId: ids[0], amount: "60" },
+          { medicationId: ids[1], amount: "30" },
+          { medicationId: ids[2], amount: null },
+        ],
+      },
+    ],
+  });
+});
+

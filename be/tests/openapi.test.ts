@@ -2,7 +2,7 @@ import request from "supertest";
 import { expect, test } from "vitest";
 import { createApp } from "../src/app.js";
 
-test("Swagger UI에서 공개 데모 API와 단일 품목 요청 형식을 읽을 수 있다", async () => {
+test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 수 있다", async () => {
   const app = createApp({
     internalToken: "test-token",
     checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
@@ -40,21 +40,17 @@ test("Swagger UI에서 공개 데모 API와 단일 품목 요청 형식을 읽�
     paths["/api/assessments"].post.requestBody.content["application/json"];
   expect(requestBody.schema.properties.medications).toMatchObject({
     minItems: 1,
-    maxItems: 1,
-    prefixItems: [
-      {
-        properties: {
-          quantity: { maximum: Number.MAX_SAFE_INTEGER },
-          unit: {
-            type: "string",
-            description: "앞뒤 공백을 제거한 뒤 길이가 1~32여야 합니다.",
-          },
+    items: {
+      properties: {
+        quantity: { maximum: Number.MAX_SAFE_INTEGER },
+        unit: {
+          type: "string",
+          description: "앞뒤 공백을 제거한 뒤 길이가 1~32여야 합니다.",
         },
       },
-    ],
+    },
   });
-  const [medicationSchema] =
-    requestBody.schema.properties.medications.prefixItems;
+  const medicationSchema = requestBody.schema.properties.medications.items;
   expect(medicationSchema.properties.unit).not.toHaveProperty("minLength");
   expect(medicationSchema.properties.unit).not.toHaveProperty("maxLength");
   const responseSchema =
@@ -98,7 +94,7 @@ test("판정 요청의 기존 오류 본문과 413 상태를 유지한다", asyn
       issues: [
         {
           path: ["medications"],
-          message: "Invalid input: expected tuple, received null",
+          message: "Invalid input: expected array, received null",
         },
       ],
     });

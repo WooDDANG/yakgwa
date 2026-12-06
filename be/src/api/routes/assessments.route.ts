@@ -41,10 +41,11 @@ export function createAssessmentsRouter(loadAssessment: LoadAssessment) {
       return;
     }
 
-    const [medication] = result.data.medications;
-    const data = await assessSelection(loadAssessment, medication).catch(
-      () => null
-    );
+    const data = await assessSelection(
+      loadAssessment,
+      result.data.destination,
+      result.data.medications
+    ).catch(() => null);
     if (data === null) {
       response.status(503).json(policyReleaseUnavailable);
       return;

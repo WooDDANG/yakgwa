@@ -1,7 +1,7 @@
 export interface AssessmentMedication {
   medicationId: string;
-  quantity: number;
-  unit: string;
+  quantity?: number;
+  unit?: string;
 }
 
 export interface AssessmentData {
@@ -35,4 +35,9 @@ export interface AssessmentData {
       checkedOn?: string;
     }[];
   }[];
+}
+
+export interface AssessmentSelection {
+  input: AssessmentMedication;
+  data: AssessmentData;
 }
