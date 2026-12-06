@@ -231,7 +231,7 @@ test("모름으로 답하면 며칠분 기준만 판단 보류와 그 이유를 
 });
 
 test.each(["0", "-1", "abc", ""])(
-  "본인 1일 복용량이 0보다 큰 수가 아니면(%j) 제출하지 않고 안내한다",
+  "답이 0보다 큰 수가 아니면(%j) 제출하지 않고 질문 종류와 무관한 문구로 안내한다",
   async (value) => {
     onApi("POST /api/assessments", () => jsonResponse(awaiting));
     const question = await lookupWithQuantity();
@@ -239,7 +239,7 @@ test.each(["0", "-1", "abc", ""])(
     answer(question, value);
 
     expect(within(question).getByRole("alert").textContent).toBe(
-      "본인 1일 복용량은 0보다 큰 수로 입력해 주세요."
+      "0보다 큰 수를 입력하세요."
     );
     expect(requestsTo("POST /api/assessments")).toHaveLength(1);
   }
