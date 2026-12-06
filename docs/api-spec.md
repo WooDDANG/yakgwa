@@ -31,10 +31,24 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 
 ### 공통 에러 응답 형식
 
+모든 오류 응답은 JSON이고 본문은 `{ "code": "..." }` 형식이다. 스택이나 내부 메시지는 담지 않는다. 판정 요청 형식 오류만 `issues`를 함께 담을 수 있다.
+
+경로별 오류:
+
 - `400 Bad Request`: 요청 형식 오류 또는 미지원 품목 (`INVALID_SEARCH_QUERY`, `INVALID_ASSESSMENT_REQUEST`, `UNSUPPORTED_MEDICATION`)
 - `404 Not Found`: 존재하지 않는 리소스 (`MEDICATION_NOT_FOUND`, `HISTORY_NOT_FOUND`)
-- `413 Payload Too Large`: 요청 본문 크기 초과 (16 KB)
 - `503 Service Unavailable`: 활성 **정책 버전 (`PolicyRelease`)** 사용 불가 (`POLICY_RELEASE_UNAVAILABLE`)
+
+모든 경로에 공통인 오류(OpenAPI `CommonError`):
+
+| 상태  | `code`                   | 조건                                                                                     |
+| :---- | :----------------------- | :--------------------------------------------------------------------------------------- |
+| `4xx` | `INVALID_REQUEST`        | 경로별 코드가 없는 클라이언트 오류(요청 중단, 잘못된 압축 본문 등). 원래 상태를 유지한다 |
+| `401` | `UNAUTHORIZED`           | 내부 API 인증 실패. `Cache-Control: no-store`를 붙인다                                   |
+| `404` | `NOT_FOUND`              | 정의되지 않은 경로                                                                       |
+| `413` | `PAYLOAD_TOO_LARGE`      | 요청 본문 크기 초과 (16 KB)                                                              |
+| `415` | `UNSUPPORTED_MEDIA_TYPE` | 지원하지 않는 요청 본문 문자셋·인코딩                                                    |
+| `500` | `INTERNAL_ERROR`         | 처리되지 않은 서버 오류                                                                  |
 
 ---
 
@@ -281,7 +295,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 }
 ```
 
-- **에러**: `400` (`INVALID_ASSESSMENT_REQUEST`, `UNSUPPORTED_MEDICATION`), `413` (16 KB 초과), `503` (`POLICY_RELEASE_UNAVAILABLE`)
+- **에러**: `400` (`INVALID_ASSESSMENT_REQUEST`, `UNSUPPORTED_MEDICATION`, `INVALID_REQUEST`), `413` (`PAYLOAD_TOO_LARGE`, 16 KB 초과), `503` (`POLICY_RELEASE_UNAVAILABLE`)
 
 ---
 
