@@ -27,6 +27,29 @@ export const assessmentRequest = z.strictObject({
       })
     )
     .min(1),
+  answers: z
+    .array(
+      z.union([
+        z.strictObject({
+          questionId: z.string().min(1).max(128),
+          value: z.strictObject({
+            amount: z.number().positive().meta({
+              description:
+                "본인 1일 복용량. 반입 수량과 같은 단위이며 소수를 허용합니다.",
+            }),
+          }),
+        }),
+        z.strictObject({
+          questionId: z.string().min(1).max(128),
+          dontKnow: z.literal(true),
+        }),
+      ])
+    )
+    .max(100)
+    .optional()
+    .meta({
+      description: "추가 질문의 답. 지금 필요하지 않은 질문의 답은 무시합니다.",
+    }),
 });
 
 export const decisionStatus = z.enum([
@@ -109,7 +132,17 @@ export const assessmentResult = z.object({
       contributions: z.array(contribution),
     })
   ),
-  questions: z.array(z.unknown()),
+  questions: z.array(
+    z.object({
+      questionId: z.string(),
+      kind: z.literal("TRAVELER_DAILY_DOSE"),
+      medicationId: z.uuid(),
+      ruleIds: z.array(z.string()),
+      unit: z.string(),
+      state: z.enum(["AWAITING_ANSWER", "ANSWERED", "DONT_KNOW"]),
+      prompt: z.string(),
+    })
+  ),
   disclaimer: z.string(),
 });
 

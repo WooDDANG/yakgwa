@@ -11,6 +11,7 @@ import {
   medicationStatus,
   quantityLimit,
 } from "../policies/assessment.js";
+import { daysSupplyLimit } from "../policies/days-supply.js";
 
 type DetailMedication = MedicationSearchResult &
   Pick<AssessmentData, "medicationClass"> & { approvedDosage: string | null };
@@ -34,6 +35,19 @@ export function describeMedication(
     .map(([countryCode, rules]) => {
       const applicable = assessMedicationRules({ ...data, rules }, []).map(
         (rule) => {
+          // 상세에는 반입 수량이 없으므로 수량 상한처럼 넘을 때의 판정을 조건으로 보여 준다.
+          const days = daysSupplyLimit(rule);
+          if (days) {
+            return {
+              ...rule,
+              status:
+                days.onExceed === "APPROVAL_REQUIRED"
+                  ? days.onExceed
+                  : "UNKNOWN",
+              reason: `${days.maxDays}일분 초과 시 ${decisionLabels[days.onExceed]}`,
+              condition: null,
+            } as const;
+          }
           const limit = quantityLimit(rule);
           if (!limit) return { ...rule, condition: null };
           const status =

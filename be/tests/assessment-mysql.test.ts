@@ -16,7 +16,7 @@ test.skipIf(!databaseUrl)(
       adapter: new PrismaMariaDb(databaseUrl!),
     });
     const key = randomUUID();
-    const { hash, policyCommitSha, itemCode, productName, url } =
+    const { hash, policyCommitSha, itemCode, productName, prescription, url } =
       demoFixture(key);
     const config = readConfig({
       DATABASE_URL: databaseUrl,
@@ -67,8 +67,15 @@ test.skipIf(!databaseUrl)(
           countrySummaries: {
             restricted: [{ countryCode: "JP", status: "PROHIBITED" }],
           },
-          recentUpdates: [{ sourceUrl: url }],
         });
+        expect(
+          detail.body.recentUpdates
+            .map(({ summary }: { summary: string }) => summary)
+            .sort()
+        ).toEqual([
+          "60일분 초과 시 조건 확인",
+          "적용 기준에 따라 반입이 금지됩니다.",
+        ]);
         const expectedVersion =
           await prisma.releaseMedication.findUniqueOrThrow({
             where: {
@@ -95,7 +102,15 @@ test.skipIf(!databaseUrl)(
             {
               medicationId,
               status: "PROHIBITED",
-              rules: [{ evidence: [{ url, locator: "제1조" }] }],
+              // 금지 기준과 일반의약품 며칠분 기준이 함께 적용된다(정렬 순서는 버전 ID 순).
+              rules: expect.arrayContaining([
+                expect.objectContaining({
+                  type: "prohibited",
+                  evidence: [
+                    expect.objectContaining({ url, locator: "제1조" }),
+                  ],
+                }),
+              ]),
             },
           ],
           ingredientTotals: [{ whoInn: key, amount: "180", unit: "mg" }],
@@ -104,6 +119,60 @@ test.skipIf(!databaseUrl)(
         expect(result.body.medicationDataVersion).toBe(
           expectedVersion.medicationVersionId
         );
+        // 일반의약품 며칠분 기준은 적재된 허가 1일 최대 복용량(3 tablet)으로 계산한다.
+        expect(
+          result.body.medications[0].rules.find(
+            ({ type }: { type: string }) => type === "days_supply_limit"
+          )
+        ).toMatchObject({
+          status: "NO_RESTRICTION_FOUND",
+          reason: "반입 수량은 2일분으로 기준 60일분 이내입니다.",
+        });
+        expect(result.body.questions).toEqual([]);
+
+        // 가상 전문의약품은 본인 1일 복용량을 묻고, 답하면 며칠분으로 판정한다.
+        const prescriptionSearch = await request(app)
+          .get("/api/medications")
+          .query({ q: prescription.productName })
+          .expect(200);
+        const [{ medicationId: prescriptionId }] =
+          prescriptionSearch.body.medications;
+        const prescriptionInput = {
+          destination: "JP",
+          medications: [
+            { medicationId: prescriptionId, quantity: 60, unit: "tablet" },
+          ],
+        };
+        const asked = await request(app)
+          .post("/api/assessments")
+          .send(prescriptionInput)
+          .expect(200);
+        expect(asked.body.questions).toMatchObject([
+          {
+            questionId: `TRAVELER_DAILY_DOSE:${prescriptionId}`,
+            state: "AWAITING_ANSWER",
+            unit: "tablet",
+          },
+        ]);
+        expect(asked.body.medications[0].status).toBe("UNKNOWN");
+        const answered = await request(app)
+          .post("/api/assessments")
+          .send({
+            ...prescriptionInput,
+            answers: [
+              {
+                questionId: `TRAVELER_DAILY_DOSE:${prescriptionId}`,
+                value: { amount: 1 },
+              },
+            ],
+          })
+          .expect(200);
+        expect(answered.body.questions).toMatchObject([{ state: "ANSWERED" }]);
+        expect(answered.body.medications[0]).toMatchObject({
+          status: "APPROVAL_REQUIRED",
+          rules: [{ reason: "반입 수량은 60일분으로 기준 30일분을 넘습니다." }],
+        });
+
         const historyPath = "/api/assessments/history";
         const historyId = result.body.historyId;
         expect(historyId).toMatch(/^[a-f0-9-]{36}$/);
@@ -347,18 +416,21 @@ test.skipIf(!databaseUrl)(
           await db.releaseRegulation.deleteMany({ where: release });
           await db.releaseMedication.deleteMany({ where: release });
           await db.policyRelease.deleteMany({ where: { policyCommitSha } });
-          const rule = { regulationVersion: { regulationId: key } };
+          const regulationId = { startsWith: key };
+          const rule = { regulationVersion: { regulationId } };
           await db.regulationEvidence.deleteMany({ where: rule });
           await db.regulationTargetIngredient.deleteMany({ where: rule });
-          await db.regulationVersion.deleteMany({
-            where: { regulationId: key },
+          await db.regulationVersion.deleteMany({ where: { regulationId } });
+          await db.countryRegulation.deleteMany({
+            where: { id: regulationId },
           });
-          await db.countryRegulation.deleteMany({ where: { id: key } });
           await db.sourceSnapshot.deleteMany({
             where: { sourceDocumentId: key },
           });
           await db.sourceDocument.deleteMany({ where: { id: key } });
-          const itemCodes = { in: [itemCode, `${itemCode}-second`] };
+          const itemCodes = {
+            in: [itemCode, `${itemCode}-second`, prescription.itemCode],
+          };
           const medication = { medication: { itemCode: itemCodes } };
           await db.medicationIngredient.deleteMany({
             where: { medicationVersion: medication },
@@ -367,7 +439,9 @@ test.skipIf(!databaseUrl)(
           await db.catalogEntry.deleteMany({ where: medication });
           await db.medication.deleteMany({ where: { itemCode: itemCodes } });
           await db.catalogImport.deleteMany({ where: { sourceSha256: hash } });
-          await db.ingredient.deleteMany({ where: { id: key } });
+          await db.ingredient.deleteMany({
+            where: { id: { in: [key, prescription.whoInn] } },
+          });
         });
       } finally {
         await prisma.$disconnect();

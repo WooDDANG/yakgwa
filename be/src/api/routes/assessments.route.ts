@@ -55,7 +55,8 @@ export function createAssessmentsRouter(
     const data = await assessSelection(
       loadAssessment,
       result.data.destination,
-      result.data.medications
+      result.data.medications,
+      result.data.answers
     ).catch(() => null);
     if (data === null) {
       response.status(503).json(policyReleaseUnavailable);

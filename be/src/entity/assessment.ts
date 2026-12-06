@@ -7,6 +7,11 @@ export interface AssessmentMedication {
   unit?: string;
 }
 
+/** 추가 질문에 대한 여행자의 답. 값을 주거나 모름으로 답한다. */
+export type FollowUpAnswer =
+  | { questionId: string; value: { amount: number } }
+  | { questionId: string; dontKnow: true };
+
 export interface AssessmentData {
   policyVersion: string;
   policyCommitSha: string;
@@ -15,6 +20,8 @@ export interface AssessmentData {
   productName: string;
   imageUrl?: string | null;
   medicationClass: "OTC" | "PRESCRIPTION";
+  /** 품목 버전의 허가 1일 최대 복용량. 확인하지 못했으면 없다. */
+  maxDaily?: { quantity: string; unit: string } | null;
   ingredients: {
     ingredientId: string;
     whoInn: string;
