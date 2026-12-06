@@ -36,15 +36,15 @@ export function describeMedication(
       const applicable = assessMedicationRules({ ...data, rules }, []).map(
         (rule) => {
           // 상세에는 반입 수량이 없으므로 수량 상한처럼 넘을 때의 판정을 조건으로 보여 준다.
-          const days = daysSupplyLimit(rule);
-          if (days) {
+          const daysLimit = daysSupplyLimit(rule);
+          if (daysLimit) {
             return {
               ...rule,
               status:
-                days.onExceed === "APPROVAL_REQUIRED"
-                  ? days.onExceed
+                daysLimit.onExceed === "APPROVAL_REQUIRED"
+                  ? daysLimit.onExceed
                   : "UNKNOWN",
-              reason: `${days.maxDays}일분 초과 시 ${decisionLabels[days.onExceed]}`,
+              reason: `${daysLimit.maxDays}일분 초과 시 ${decisionLabels[daysLimit.onExceed]}`,
               condition: null,
             } as const;
           }

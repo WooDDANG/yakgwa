@@ -195,6 +195,49 @@ describe("전문의약품의 본인 1일 복용량 추가 질문", () => {
     });
   });
 
+  test("같은 품목을 여러 줄로 담으면 수량을 합쳐 며칠분을 계산하고 질문은 하나만 만든다", async () => {
+    const half = { medicationId: rx, quantity: 20, unit: "tablet" };
+    const result = await assess({
+      medications: [half, half],
+      answers: [{ questionId: rxQuestionId, value: { amount: 1 } }],
+    });
+
+    expect(result.questions).toMatchObject([
+      { questionId: rxQuestionId, ruleIds: ["jp-rx-days"], state: "ANSWERED" },
+    ]);
+    // 20 + 20 = 40일분: 줄마다 20일분으로 나눠 기준을 피하지 못한다.
+    for (const medication of result.medications)
+      expect(medication.status).toBe("APPROVAL_REQUIRED");
+  });
+
+  test("같은 품목의 줄마다 단위가 다르면 합치지 않고 그 기준만 판단 보류로 둔다", async () => {
+    const result = await assess({
+      medications: [
+        { medicationId: rx, quantity: 20, unit: "tablet" },
+        { medicationId: rx, quantity: 2, unit: "box" },
+      ],
+    });
+
+    expect(result.questions).toEqual([]);
+    expect(ruleOf(result, rx, "jp-rx-days")).toMatchObject({
+      status: "UNKNOWN",
+      reason:
+        "반입 수량과 1일 복용량의 단위가 달라 며칠분을 계산할 수 없습니다.",
+    });
+  });
+
+  test("수량에 단위가 없으면 묻지 않고 그 기준만 판단 보류로 둔다", async () => {
+    const result = await assess({
+      medications: [{ medicationId: rx, quantity: 20 }],
+    });
+
+    expect(result.questions).toEqual([]);
+    expect(ruleOf(result, rx, "jp-rx-days")).toMatchObject({
+      status: "UNKNOWN",
+      reason: "반입 수량의 단위가 없어 며칠분을 계산할 수 없습니다.",
+    });
+  });
+
   test("금지 기준과 답변 대기가 함께 있으면 대표 판정은 반입 금지이고 보류 이유는 기준에 남는다", async () => {
     const result = await assess({
       medications: [{ medicationId: rxBanned, quantity: 10, unit: "tablet" }],

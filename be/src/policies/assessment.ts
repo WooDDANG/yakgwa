@@ -3,9 +3,9 @@ import { assessmentDisclaimer } from "../entity/assessment.js";
 import { isRegulationEffective } from "../entity/regulation.js";
 import type {
   AssessmentData,
-  AssessmentMedication,
   AssessmentSelection,
   FollowUpAnswer,
+  FollowUpQuestion,
 } from "../entity/assessment.js";
 import {
   decisionLabels,
@@ -20,8 +20,9 @@ import {
 import {
   daysSupplyParameters,
   evaluateDaysSupply,
-  travelerDailyDose,
+  medicationQuantities,
   type DaysSupplyDecision,
+  type MedicationQuantity,
 } from "./days-supply.js";
 
 type Rule = AssessmentData["rules"][number];
@@ -136,9 +137,10 @@ function unconditionalStatus(rule: Rule): DecisionStatus {
   return unconditionalStatuses.get(rule.type) ?? "UNKNOWN";
 }
 
-/** 판정 요청의 품목 입력과 추가 질문의 답. 의약품 상세처럼 입력이 없으면 생략한다. */
+/** 판정 요청의 품목 반입 수량과 추가 질문의 답. 의약품 상세처럼 입력이 없으면 생략한다. */
 export interface RuleInput {
-  medication: AssessmentMedication;
+  medicationId: string;
+  quantity: MedicationQuantity;
   answers: ReadonlyMap<string, FollowUpAnswer>;
 }
 
@@ -156,7 +158,8 @@ export function assessMedicationRules(
         decision = evaluateDaysSupply(
           rule,
           data,
-          input.medication,
+          input.medicationId,
+          input.quantity,
           input.answers
         );
       }
@@ -176,10 +179,6 @@ export function assessMedicationRules(
         question: decision?.question,
       };
     });
-}
-
-function questionPrompt(productName: string, unit: string) {
-  return `${productName}을(를) 하루에 몇 ${unit}씩 복용하나요?`;
 }
 
 export function medicationStatus(
@@ -209,15 +208,9 @@ export function assessSelection(
   const answerById = new Map(
     answers.map((answer) => [answer.questionId, answer])
   );
+  const quantities = medicationQuantities(selection);
   // 같은 입력을 요구하는 규칙은 질문 하나로 묶는다(ADR-0008).
-  const questions = new Map<
-    string,
-    NonNullable<DaysSupplyDecision["question"]> & {
-      kind: typeof travelerDailyDose;
-      ruleIds: string[];
-      prompt: string;
-    }
-  >();
+  const questions = new Map<string, FollowUpQuestion>();
   const { data } = selection[0];
   const ingredientTotals = totalIngredients(selection);
   const counts = {
@@ -232,7 +225,8 @@ export function assessSelection(
   >();
   const medications = selection.map(({ input, data }) => {
     const rules = assessMedicationRules(data, ingredientTotals, {
-      medication: input,
+      medicationId: input.medicationId,
+      quantity: quantities.get(input.medicationId)!,
       answers: answerById,
     }).map(({ ingredientDecisions: related, question, ...rule }) => {
       for (const entry of related)
@@ -242,14 +236,14 @@ export function assessSelection(
         );
       if (question) {
         const existing = questions.get(question.questionId);
-        if (existing) existing.ruleIds.push(rule.id);
-        else
+        if (!existing)
           questions.set(question.questionId, {
             ...question,
-            kind: travelerDailyDose,
             ruleIds: [rule.id],
-            prompt: questionPrompt(data.productName, question.unit),
           });
+        // 같은 품목을 여러 줄로 담아도 기준 ID는 한 번만 묶는다.
+        else if (!existing.ruleIds.includes(rule.id))
+          existing.ruleIds.push(rule.id);
       }
       return rule;
     });
@@ -282,17 +276,8 @@ export function assessSelection(
     counts,
     ingredientTotals,
     ingredientDecisions: [...ingredientDecisions.values()],
-    questions: [...questions.values()].map(
-      ({ questionId, kind, medicationId, ruleIds, unit, state, prompt }) => ({
-        questionId,
-        kind,
-        medicationId,
-        ruleIds,
-        unit,
-        state,
-        prompt,
-      })
-    ),
+    questions: [...questions.values()],
+
     disclaimer: assessmentDisclaimer,
   };
 }

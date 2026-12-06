@@ -1,9 +1,11 @@
 import { Decimal } from "decimal.js";
 import { z } from "zod";
-import type {
-  AssessmentData,
-  AssessmentMedication,
-  FollowUpAnswer,
+import {
+  travelerDailyDoseKind,
+  type AssessmentData,
+  type AssessmentSelection,
+  type FollowUpAnswer,
+  type FollowUpQuestion,
 } from "../entity/assessment.js";
 import type { DecisionStatus } from "../entity/decision-status.js";
 
@@ -18,11 +20,9 @@ export const daysSupplyParameters = z.strictObject({
   onExceed: z.enum(["PROHIBITED", "APPROVAL_REQUIRED"]),
 });
 
-export const travelerDailyDose = "TRAVELER_DAILY_DOSE";
-
 /** 추가 질문 ID는 질문 종류와 품목으로 정해진다. 정책 버전이 바뀌어도 같다. */
 export function travelerDoseQuestionId(medicationId: string) {
-  return `${travelerDailyDose}:${medicationId}`;
+  return `${travelerDailyDoseKind}:${medicationId}`;
 }
 
 export const daysSupplyReasons = {
@@ -30,24 +30,57 @@ export const daysSupplyReasons = {
   awaitingAnswer: "본인 1일 복용량에 답하면 며칠분을 확인할 수 있습니다.",
   dontKnow: "본인 1일 복용량을 알 수 없어 며칠분 기준을 판단 보류합니다.",
   noQuantity: "반입 수량이 없어 며칠분을 계산할 수 없습니다.",
+  noUnit: "반입 수량의 단위가 없어 며칠분을 계산할 수 없습니다.",
   noApprovedMax: "허가 1일 최대 복용량을 확인하지 못했습니다.",
   unitMismatch:
     "반입 수량과 1일 복용량의 단위가 달라 며칠분을 계산할 수 없습니다.",
 };
 
-export type FollowUpQuestionState =
-  "AWAITING_ANSWER" | "ANSWERED" | "DONT_KNOW";
+/** 한 품목의 반입 수량. 같은 품목을 여러 줄로 담았으면 합친다. */
+export type MedicationQuantity =
+  | { status: "MISSING_QUANTITY" | "MISSING_UNIT" | "MIXED_UNITS" }
+  | { status: "KNOWN"; quantity: Decimal; unit: string };
+
+/**
+ * 품목별 반입 수량을 합친다. 줄을 나눠 담아 며칠분 기준을 피하지 못하도록,
+ * 수량이나 단위가 빠진 줄이 있거나 단위가 섞이면 합계를 확인하지 못한 것으로 둔다.
+ */
+export function medicationQuantities(selection: AssessmentSelection[]) {
+  const lines = new Map<string, AssessmentSelection["input"][]>();
+  for (const { input } of selection) {
+    lines.set(input.medicationId, [
+      ...(lines.get(input.medicationId) ?? []),
+      input,
+    ]);
+  }
+  return new Map(
+    [...lines].map(([medicationId, items]): [string, MedicationQuantity] => {
+      if (items.some(({ quantity }) => quantity === undefined))
+        return [medicationId, { status: "MISSING_QUANTITY" }];
+      if (items.some(({ unit }) => !unit))
+        return [medicationId, { status: "MISSING_UNIT" }];
+      const units = new Set(items.map(({ unit }) => unit!));
+      if (units.size > 1) return [medicationId, { status: "MIXED_UNITS" }];
+      return [
+        medicationId,
+        {
+          status: "KNOWN",
+          quantity: items.reduce(
+            (sum, { quantity }) => sum.plus(quantity!),
+            new Decimal(0)
+          ),
+          unit: [...units][0],
+        },
+      ];
+    })
+  );
+}
 
 export type DaysSupplyDecision = {
   status: DecisionStatus;
   reason: string;
-  /** 이 기준이 본인 1일 복용량을 물어야 할 때만 있다. */
-  question?: {
-    questionId: string;
-    medicationId: string;
-    unit: string;
-    state: FollowUpQuestionState;
-  };
+  /** 이 기준이 본인 1일 복용량을 물어야 할 때만 있다. 같은 질문의 기준 ID는 판정 엔진이 묶는다. */
+  question?: Omit<FollowUpQuestion, "ruleIds">;
 };
 
 type Rule = AssessmentData["rules"][number];
@@ -59,65 +92,75 @@ export function daysSupplyLimit(rule: Rule) {
   return parsed.success ? parsed.data : null;
 }
 
-const unknown = (reason: string): DaysSupplyDecision => ({
-  status: "UNKNOWN",
-  reason,
-});
+const undetermined = (
+  reason: string,
+  question?: DaysSupplyDecision["question"]
+): DaysSupplyDecision => ({ status: "UNKNOWN", reason, question });
+
+const unavailableQuantityReasons = {
+  MISSING_QUANTITY: daysSupplyReasons.noQuantity,
+  MISSING_UNIT: daysSupplyReasons.noUnit,
+  MIXED_UNITS: daysSupplyReasons.unitMismatch,
+};
 
 export function evaluateDaysSupply(
   rule: Rule,
   data: AssessmentData,
-  input: AssessmentMedication,
+  medicationId: string,
+  quantity: MedicationQuantity,
   answers: ReadonlyMap<string, FollowUpAnswer>
 ): DaysSupplyDecision {
   const limit = daysSupplyLimit(rule);
-  if (!limit) return unknown(daysSupplyReasons.insufficient);
-  const { maxDays, doseSource, onExceed } = limit;
+  if (!limit) return undetermined(daysSupplyReasons.insufficient);
   // 수량은 기본 입력이라 추가 질문으로 묻지 않는다.
-  if (input.quantity === undefined) {
-    return unknown(daysSupplyReasons.noQuantity);
+  if (quantity.status !== "KNOWN") {
+    return undetermined(unavailableQuantityReasons[quantity.status]);
   }
-  if (!input.unit) return unknown(daysSupplyReasons.unitMismatch);
 
   let dose: { amount: Decimal; unit: string };
   let question: DaysSupplyDecision["question"];
-  if (doseSource === "APPROVED_MAX") {
+  if (limit.doseSource === "APPROVED_MAX") {
     // 규정이 허가 용법·용량을 쓰라고 하므로 여행자 답으로 대신하지 않는다.
-    if (!data.maxDaily) return unknown(daysSupplyReasons.noApprovedMax);
-    dose = {
-      amount: new Decimal(data.maxDaily.quantity),
-      unit: data.maxDaily.unit,
-    };
+    const approved = data.maxDaily && new Decimal(data.maxDaily.quantity);
+    if (!data.maxDaily || !approved?.gt(0)) {
+      return undetermined(daysSupplyReasons.noApprovedMax);
+    }
+    dose = { amount: approved, unit: data.maxDaily.unit };
   } else {
-    const base = {
-      questionId: travelerDoseQuestionId(input.medicationId),
-      medicationId: input.medicationId,
-      unit: input.unit,
-    };
-    const answer = answers.get(base.questionId);
+    const questionId = travelerDoseQuestionId(medicationId);
+    const asked = (
+      state: FollowUpQuestion["state"]
+    ): Omit<FollowUpQuestion, "ruleIds"> => ({
+      questionId,
+      kind: travelerDailyDoseKind,
+      medicationId,
+      unit: quantity.unit,
+      state,
+      prompt: `${data.productName}을(를) 하루에 몇 ${quantity.unit}씩 복용하나요?`,
+    });
+    const answer = answers.get(questionId);
     if (!answer) {
-      return {
-        ...unknown(daysSupplyReasons.awaitingAnswer),
-        question: { ...base, state: "AWAITING_ANSWER" },
-      };
+      return undetermined(
+        daysSupplyReasons.awaitingAnswer,
+        asked("AWAITING_ANSWER")
+      );
     }
     if ("dontKnow" in answer) {
-      return {
-        ...unknown(daysSupplyReasons.dontKnow),
-        question: { ...base, state: "DONT_KNOW" },
-      };
+      return undetermined(daysSupplyReasons.dontKnow, asked("DONT_KNOW"));
     }
-    question = { ...base, state: "ANSWERED" };
-    dose = { amount: new Decimal(answer.value.amount), unit: input.unit };
+    question = asked("ANSWERED");
+    // 질문은 반입 수량의 단위로 묻는다.
+    dose = { amount: new Decimal(answer.value.amount), unit: quantity.unit };
   }
   // 확인되지 않은 단위 환산은 하지 않는다(성분 합산과 같은 원칙).
-  if (dose.unit !== input.unit || dose.amount.lte(0)) {
-    return { ...unknown(daysSupplyReasons.unitMismatch), question };
+  if (dose.unit !== quantity.unit) {
+    return undetermined(daysSupplyReasons.unitMismatch, question);
   }
 
-  const days = new Decimal(input.quantity).div(dose.amount);
+  const days = quantity.quantity.div(dose.amount);
   // 표시값이 기준을 넘는지와 어긋나지 않도록 소수 첫째 자리에서 올린다.
   const shown = days.toDecimalPlaces(1, Decimal.ROUND_UP).toString();
+  const { maxDays, onExceed } = limit;
   return days.gt(maxDays)
     ? {
         status: onExceed,

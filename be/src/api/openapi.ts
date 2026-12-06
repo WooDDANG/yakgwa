@@ -97,7 +97,7 @@ registry.registerPath({
   path: "/api/assessments",
   summary: "목적지 의약품 반입 판정",
   description: [
-    "검색 응답의 medicationId를 넣어 가상 정제 6정을 판정할 수 있습니다.",
+    "검색 응답의 medicationId와 반입 수량·단위를 넣어 판정합니다.",
     "판정에 여행자 정보가 더 필요하면 응답 questions에 추가 질문이 답변 대기(AWAITING_ANSWER)로 나옵니다.",
     "같은 약 목록에 answers를 붙여 다시 보내면 판정이 갱신됩니다. 데모의 가상 전문 정제로 이 흐름을 재현할 수 있습니다.",
   ].join("\n\n"),

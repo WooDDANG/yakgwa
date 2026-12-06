@@ -7,6 +7,29 @@ export interface AssessmentMedication {
   unit?: string;
 }
 
+/** 추가 질문 종류: 여행자의 본인 1일 복용량 */
+export const travelerDailyDoseKind = "TRAVELER_DAILY_DOSE";
+
+export const followUpQuestionStates = [
+  "AWAITING_ANSWER",
+  "ANSWERED",
+  "DONT_KNOW",
+] as const;
+
+/** 판정 엔진이 적용 기준에서 만든 추가 질문(ADR-0008) */
+export interface FollowUpQuestion {
+  questionId: string;
+  kind: typeof travelerDailyDoseKind;
+  medicationId: string;
+  /** 이 답을 요구하는 기준 ID */
+  ruleIds: string[];
+  /** 답의 단위. 그 품목의 반입 수량 단위다. */
+  unit: string;
+  state: (typeof followUpQuestionStates)[number];
+  /** BE가 주는 질문 문구. FE는 그대로 보여 준다. */
+  prompt: string;
+}
+
 /** 추가 질문에 대한 여행자의 답. 값을 주거나 모름으로 답한다. */
 export type FollowUpAnswer =
   | { questionId: string; value: { amount: number } }

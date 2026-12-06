@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  followUpQuestionStates,
+  travelerDailyDoseKind,
+} from "../entity/assessment.js";
+
+const questionId = z.string().min(1).max(128);
 
 export const assessmentRequest = z.strictObject({
   destination: z.string().regex(/^[A-Z]{2}$/),
@@ -31,7 +37,7 @@ export const assessmentRequest = z.strictObject({
     .array(
       z.union([
         z.strictObject({
-          questionId: z.string().min(1).max(128),
+          questionId,
           value: z.strictObject({
             amount: z.number().positive().meta({
               description:
@@ -40,7 +46,7 @@ export const assessmentRequest = z.strictObject({
           }),
         }),
         z.strictObject({
-          questionId: z.string().min(1).max(128),
+          questionId,
           dontKnow: z.literal(true),
         }),
       ])
@@ -135,11 +141,11 @@ export const assessmentResult = z.object({
   questions: z.array(
     z.object({
       questionId: z.string(),
-      kind: z.literal("TRAVELER_DAILY_DOSE"),
+      kind: z.literal(travelerDailyDoseKind),
       medicationId: z.uuid(),
       ruleIds: z.array(z.string()),
       unit: z.string(),
-      state: z.enum(["AWAITING_ANSWER", "ANSWERED", "DONT_KNOW"]),
+      state: z.enum(followUpQuestionStates),
       prompt: z.string(),
     })
   ),
