@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
 from typing import NamedTuple
 
@@ -22,14 +23,15 @@ from patcher.harness import MAX_ATTEMPTS, Harness
 from patcher.proposal import write_outputs
 from patcher.runner import DockerRunner
 from patcher.runs import EventLog, container_prefix, read_json, write_result
-from patcher.target import DEMO_TARGET, REPO, Target
+from patcher.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from patcher.truth import truth_for
 
 SCENARIOS = Path(__file__).with_name("scenarios")
-LLM_STATE = REPO / "data" / "snapshots" / "_llm"
 UNSUPPORTED = {"official_sources": "공식 출처 점검 입력은 3단계에서 지원한다"}
 
-HarnessFactory = Callable[[str, dict, Callable[[str, str], None]], Harness]
+# (실행 ID, 실행 옵션, 단계 알림, 리소스) → 하네스. 조립 중에 연 것(LLM 클라이언트 등)은
+# 리소스에 넣는다. 워커가 실행이 어떻게 끝나든(조립 실패 포함) 리소스를 닫는다.
+HarnessFactory = Callable[[str, dict, Callable[[str, str], None], ExitStack], Harness]
 
 
 class InputError(ValueError):
@@ -69,12 +71,16 @@ def resolve_input(spec: dict) -> RunInput:
     raise InputError(f"모르는 입력: {kind}")
 
 
-def default_harness(run_id: str, options: dict, on_stage: Callable[[str, str], None]) -> Harness:
-    http = httpx.Client(headers={"User-Agent": USER_AGENT})  # 실행 프로세스가 끝나면 닫힌다
+def default_harness(
+    run_id: str, options: dict, on_stage: Callable[[str, str], None], resources: ExitStack
+) -> Harness:
+    http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
     settings = LlmSettings(enabled=options.get("use_llm", True))
     client, why = build_llm_client(settings, REPO, LLM_STATE, http)
     if client is None:
         print(f"LLM 없음: {why}. 정책 코드가 필요한 변경은 사람 확인 필요로 넘긴다", flush=True)
+    else:
+        resources.enter_context(client)
     runner = DockerRunner(name_prefix=container_prefix(run_id))
     max_attempts = options.get("max_attempts", MAX_ATTEMPTS)
     return Harness(
@@ -97,10 +103,10 @@ def run(folder: Path, make_harness: HarnessFactory = default_harness) -> None:
     run_id = folder.name
     request = read_json(folder / "request.json")
     events = EventLog(folder / "events.jsonl")
-    harness: Harness | None = None
+    resources = ExitStack()
     try:
         spec = resolve_input(request["input"])
-        harness = make_harness(run_id, request.get("options") or {}, events.emit)
+        harness = make_harness(run_id, request.get("options") or {}, events.emit, resources)
         state = harness.propose(
             spec.deltas,
             spec.goal,
@@ -117,9 +123,7 @@ def run(folder: Path, make_harness: HarnessFactory = default_harness) -> None:
     except Exception as exc:  # noqa: BLE001 - 실행은 어떤 오류든 ERROR로 끝낸다
         finish(folder, "ERROR", error=clean(f"예기치 않은 오류({type(exc).__name__}): {exc}"))
     finally:
-        client = getattr(harness, "llm", None) if harness is not None else None
-        if client is not None and hasattr(client, "close"):
-            client.close()
+        resources.close()
 
 
 def main(argv: list[str] | None = None) -> int:

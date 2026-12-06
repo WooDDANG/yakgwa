@@ -18,6 +18,7 @@ import os
 import shutil
 import sys
 import tempfile
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -39,13 +40,12 @@ from patcher.harness import MAX_ATTEMPTS, Harness, now_utc
 from patcher.proposal import HAS_PROPOSAL, REPORTS, STATUS_KO, check_proposal, write_outputs
 from patcher.runner import DockerRunner, build_image
 from patcher.runs import DEFAULT_TIMEOUT, RunManager
-from patcher.target import DEMO_TARGET, REPO, Target
+from patcher.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from patcher.truth import load_truth, passed, truth_for
 
 SCENARIOS = Path(__file__).with_name("scenarios")
 RESULTS = Path(__file__).with_name("results")
 EXAMPLES = REPO / "contracts" / "examples"
-LLM_STATE = REPO / "data" / "snapshots" / "_llm"
 DEFAULT_PORT = 8000  # 저장소 루트 .env.example의 AI_PORT, BE의 AI_SERVICE_URL과 같다
 
 
@@ -93,16 +93,13 @@ def cmd_propose(args) -> int:
     goal = f"{meta.get('id', source.stem)}: {meta.get('title', '')}".strip(": ")
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
         client, why = build_llm_client(LlmSettings.from_args(args), REPO, LLM_STATE, http)
-        try:
+        with client or nullcontext():
             if client is None:
                 print(f"LLM 없음: {why} (코드 패치는 사람에게 보낸다)")
             harness = Harness(target, DockerRunner(), client, max_attempts=args.max_attempts)
             run_id = f"{meta.get('id', source.stem)}-{_stamp()}"
             hypothetical = bool(meta.get("hypothetical"))
             state = harness.propose(deltas, goal, run_id, truth, hypothetical=hypothetical)
-        finally:
-            if client is not None:
-                client.close()
     if state.run_error:  # 실행 오류: 수정안을 쓰지 않는다(환경을 고친 뒤 다시 실행한다)
         print(f"실행 오류: {state.run_error}", file=sys.stderr)
         return 2
@@ -159,7 +156,7 @@ def cmd_evaluate(args) -> int:
                     http,
                     cache=ResponseCache(Path(tmp) / f"{name}-{run}"),
                 )
-                try:
+                with client or nullcontext():
                     if client is not None:
                         model = client.models[0].id
                     print(f"== {name} 실행 {run}/{args.repeat}", flush=True)
@@ -177,9 +174,6 @@ def cmd_evaluate(args) -> int:
                         truth,
                         hypothetical=bool(meta.get("hypothetical")),
                     )
-                finally:
-                    if client is not None:
-                        client.close()
                 write_outputs(state, target, out)
                 row = judge(meta, state, run)
                 rows.append(row)
@@ -220,7 +214,7 @@ def cmd_examples(args) -> int:
                 http,
                 cache=ResponseCache(Path(tmp) / f"cache-{name}"),
             )
-            try:
+            with client or nullcontext():
                 if client is None:
                     print(
                         f"{name}: LLM 없음({why}), 코드 수정이 필요한 변경은 사람 확인 필요로 넘김"
@@ -246,9 +240,6 @@ def cmd_examples(args) -> int:
                     truth_for(name),
                     hypothetical=bool(meta.get("hypothetical")),
                 )
-            finally:
-                if client is not None:
-                    client.close()
             if state.run_error:
                 print(f"{name}: 실행 오류 — {state.run_error}", file=sys.stderr)
                 unexpected.append(name)

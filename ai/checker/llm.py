@@ -36,6 +36,7 @@ import httpx
 
 from checker.nvidia_scheduler import (
     DEFAULT_SCHEDULER_DB,
+    AiCallPermit,
     AiCallScheduler,
     NvidiaAllKeysAuthError,
     NvidiaAllKeysForbiddenError,
@@ -643,15 +644,14 @@ class LlmClient:
         response: httpx.Response,
         headers: dict[str, str],
         reservation: NvidiaReservation | None = None,
-        permit: object | None = None,
+        permit: AiCallPermit | None = None,
     ) -> httpx.Response:
         """NVIDIA는 답이 늦으면 202와 요청 id(NVCF-REQID)를 준다. 답이 나올 때까지 묻는다."""
         polls = 0
-        permit_lost = getattr(permit, "lease_lost", None)
         while response.status_code == 202:
             if reservation is not None and reservation.lease_lost.is_set():
                 raise _Retryable("NVIDIA 키 lease를 잃어 재시도한다")
-            if permit_lost is not None and permit_lost.is_set():
+            if permit is not None and permit.lease_lost.is_set():
                 raise _Retryable("AI 호출 동시성 lease를 잃어 재시도한다")
             request_id = response.headers.get("NVCF-REQID", "")
             if api.status_url is None or not REQUEST_ID.fullmatch(request_id):

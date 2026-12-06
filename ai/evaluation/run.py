@@ -25,6 +25,7 @@ import json
 import time
 import tomllib
 from collections import Counter
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
@@ -262,7 +263,7 @@ def run(args) -> dict:
     rows = []
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
         client, reason = build_llm_client(settings, AI.parent, LLM_STATE, http)
-        try:
+        with client or nullcontext():
             answers = Answers(args.model, client, args.fallback)
             if client is None and not args.offline:
                 answers.no_call = reason
@@ -308,9 +309,6 @@ def run(args) -> dict:
                                     "text": (item.added or item.removed)[0][:120],
                                 }
                             )
-        finally:
-            if client is not None:
-                client.close()
     model = choice.id + (f" (없으면 {MODELS[args.fallback].id})" if args.fallback else "")
     return {"model": model, "rows": rows, "calls": answers.calls, "notes": answers.notes}
 

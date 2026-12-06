@@ -25,6 +25,8 @@ from checker.llm import (
 )
 from checker.nvidia_scheduler import (
     AiCallScheduler,
+    Lease,
+    LeaseLostError,
     NvidiaAllKeysAuthError,
     NvidiaAllKeysForbiddenError,
     NvidiaCredential,
@@ -493,6 +495,33 @@ def test_heartbeat_sets_lease_lost_when_lease_is_stolen(tmp_path):
     with scheduler.acquire() as permit:
         clock.advance(200)
         assert permit.lease_lost.wait(timeout=1.0)
+
+
+def test_key_reservation_and_call_slot_report_a_lost_lease_the_same_way(tmp_path):
+    """#115: 키 예약과 동시성 슬롯은 같은 lease 손잡이로 상실을 알리고 해제를 여러 번 받는다."""
+    db = tmp_path / "scheduler.sqlite3"
+    clock = FakeClock()
+    pool = NvidiaKeyPool(
+        db,
+        [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")],
+        lease_ms=100,
+        heartbeat_ms=20,
+        now_ms=clock,
+        enable_heartbeat=True,
+    )
+    scheduler = AiCallScheduler(
+        db, limit=1, lease_ms=100, heartbeat_ms=20, now_ms=clock, enable_heartbeat=True
+    )
+    for take in (pool.reserve, scheduler.acquire):
+        lease = take()
+        assert isinstance(lease, Lease)
+        lease.raise_if_lost()  # 살아 있으면 아무 일도 없다
+        clock.advance(200)
+        assert lease.lease_lost.wait(timeout=1.0)
+        with pytest.raises(LeaseLostError):
+            lease.raise_if_lost()
+        lease.release()
+        lease.release()  # 두 번째 해제도 오류 없이 지나간다
 
 
 # --- #97: LLM 런타임 단일 조립 및 .env 파싱 ---

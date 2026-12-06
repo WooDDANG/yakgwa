@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 import httpx
@@ -83,11 +84,8 @@ def cmd_run(args) -> int:
     comparison = compare(outcomes, by_id, ruleset, checked_at) if ruleset else None
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
         client, reason = _llm_client(args, http)
-        try:
+        with client or nullcontext():
             llm = triage(outcomes, comparison, ruleset, by_id, client, checked_at, reason)
-        finally:
-            if client is not None:
-                client.close()
     report = build_report(
         checked_at, outcomes, comparison, ruleset.release if ruleset else None, llm
     )
@@ -130,11 +128,8 @@ def cmd_replay(args) -> int:
     comparison = compare([outcome], sources, ruleset, checked_at) if ruleset else None
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
         client, reason = _llm_client(args, http)
-        try:
+        with client or nullcontext():
             llm = triage([outcome], comparison, ruleset, sources, client, checked_at, reason)
-        finally:
-            if client is not None:
-                client.close()
     report = build_report(
         checked_at, [outcome], comparison, ruleset.release if ruleset else None, llm
     )

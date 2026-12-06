@@ -24,7 +24,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
@@ -353,8 +353,16 @@ class _SqliteStore:
                 self._memory_conn = None
 
 
-class _LeaseHandle:
-    """공용 lease·heartbeat 수명 관리자(idempotent release + daemon heartbeat 스레드)."""
+class LeaseLostError(SchedulerError):
+    """heartbeat 갱신에 실패해 키나 슬롯의 lease를 잃었다(다른 프로세스가 가져갔을 수 있다)."""
+
+
+class Lease:
+    """키 예약과 AI 호출 슬롯이 함께 쓰는 lease 손잡이.
+
+    daemon heartbeat 스레드가 lease를 갱신하고, 갱신에 실패하면 `lease_lost`를 켠다.
+    해제는 여러 번 불러도 한 번만 일어난다.
+    """
 
     def __init__(
         self,
@@ -369,7 +377,7 @@ class _LeaseHandle:
         self._stop = threading.Event()
         self._clear_fn = clear_fn
         self._released = False
-        self._lock = threading.Lock()
+        self._release_lock = threading.Lock()
         self._thread: threading.Thread | None = None
 
         if enable_heartbeat and heartbeat_ms > 0:
@@ -388,8 +396,13 @@ class _LeaseHandle:
             self._thread = threading.Thread(target=_heartbeat, name=thread_name, daemon=True)
             self._thread.start()
 
+    def raise_if_lost(self) -> None:
+        """lease를 잃었으면 LeaseLostError를 낸다."""
+        if self.lease_lost.is_set():
+            raise LeaseLostError(f"{self!r}의 lease를 잃었다")
+
     def release(self) -> None:
-        with self._lock:
+        with self._release_lock:
             if self._released:
                 return
             self._released = True
@@ -398,31 +411,24 @@ class _LeaseHandle:
             self._thread.join(timeout=1.0)
         self._clear_fn()
 
-
-@dataclass
-class NvidiaReservation:
-    """예약된 NVIDIA API 키와 lease 수명 관리 핸들."""
-
-    name: str
-    api_key: str
-    owner: str
-    _lease: _LeaseHandle = field(repr=False)
-
-    @property
-    def lease_lost(self) -> threading.Event:
-        return self._lease.lease_lost
-
-    def __repr__(self) -> str:
-        return f"NvidiaReservation(name={self.name!r}, owner={self.owner!r}, api_key='[REDACTED]')"
-
-    def release(self) -> None:
-        self._lease.release()
-
-    def __enter__(self) -> NvidiaReservation:
+    def __enter__(self):
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
         self.release()
+
+
+class NvidiaReservation(Lease):
+    """예약된 NVIDIA API 키의 lease."""
+
+    def __init__(self, *, name: str, api_key: str, owner: str, **lease) -> None:
+        super().__init__(**lease)
+        self.name = name
+        self.api_key = api_key
+        self.owner = owner
+
+    def __repr__(self) -> str:
+        return f"NvidiaReservation(name={self.name!r}, owner={self.owner!r}, api_key='[REDACTED]')"
 
 
 class NvidiaKeyPool:
@@ -556,7 +562,11 @@ class NvidiaKeyPool:
             self._raise_unavailable(ids, placeholders, now)
             raise AssertionError("unreachable")
 
-        lease = _LeaseHandle(
+        cred = self._keys[selected]
+        reservation = NvidiaReservation(
+            name=cred.name,
+            api_key=cred.api_key,
+            owner=owner,
             renew_fn=lambda: self._renew_lease(selected, owner),
             clear_fn=lambda: self._clear_lease(selected, owner),
             heartbeat_ms=self.heartbeat_ms,
@@ -565,16 +575,9 @@ class NvidiaKeyPool:
         )
 
         if cancel_event is not None and cancel_event.is_set():
-            lease.release()
+            reservation.release()
             raise SchedulerCancelledError("NVIDIA 키 예약이 취소되었다")
-
-        cred = self._keys[selected]
-        return NvidiaReservation(
-            name=cred.name,
-            api_key=cred.api_key,
-            owner=owner,
-            _lease=lease,
-        )
+        return reservation
 
     def wait_and_reserve(
         self,
@@ -775,26 +778,16 @@ class NvidiaKeyPool:
             self._store.transaction(_cooldown)
 
 
-@dataclass
-class AiCallPermit:
-    """획득한 FIFO 동시성 슬롯과 lease 수명 관리 핸들."""
+class AiCallPermit(Lease):
+    """획득한 FIFO 동시성 슬롯의 lease."""
 
-    lease_id: str
-    wait_ms: int
-    _lease: _LeaseHandle = field(repr=False)
+    def __init__(self, *, lease_id: str, wait_ms: int, **lease) -> None:
+        super().__init__(**lease)
+        self.lease_id = lease_id
+        self.wait_ms = wait_ms
 
-    @property
-    def lease_lost(self) -> threading.Event:
-        return self._lease.lease_lost
-
-    def release(self) -> None:
-        self._lease.release()
-
-    def __enter__(self) -> AiCallPermit:
-        return self
-
-    def __exit__(self, exc_type, exc, tb) -> None:
-        self.release()
+    def __repr__(self) -> str:
+        return f"AiCallPermit(lease_id={self.lease_id!r})"
 
 
 class AiCallScheduler:
@@ -858,17 +851,14 @@ class AiCallScheduler:
                     break
                 self._sleep(self.poll_interval_s)
 
-            lease = _LeaseHandle(
+            return AiCallPermit(
+                lease_id=lease_id,
+                wait_ms=max(0, self._now_ms() - started),
                 renew_fn=lambda: self._renew(lease_id),
                 clear_fn=lambda: self._remove(lease_id),
                 heartbeat_ms=self.heartbeat_ms,
                 enable_heartbeat=self._enable_heartbeat,
                 thread_name=f"ai-slot-{lease_id[:8]}",
-            )
-            return AiCallPermit(
-                lease_id=lease_id,
-                wait_ms=max(0, self._now_ms() - started),
-                _lease=lease,
             )
         except BaseException:
             self._remove(lease_id)

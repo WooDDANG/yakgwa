@@ -65,7 +65,7 @@ def harness_factory(target, runner=None):
     """실행마다 가짜 샌드박스로 하네스를 만든다. S1의 독립 정답대로 판정한다."""
     verdicts = {case["id"]: case["expect"] for case in truth_for("S1")["cases"]}
 
-    def make(run_id, options, on_stage):
+    def make(run_id, options, on_stage, resources):
         return Harness(
             target,
             runner or FakeRunner(verdicts=verdicts),
@@ -469,6 +469,30 @@ def test_the_worker_keeps_a_result_the_api_already_wrote(tmp_path, target):
     worker.run(folder, harness_factory(target))
     result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
     assert result["status"] == "ERROR" and "다시 시작" in result["error"]
+
+
+def test_the_worker_closes_the_llm_client_even_if_building_the_harness_fails(tmp_path):
+    """#115: LLM 클라이언트를 연 뒤 하네스 조립(샌드박스 러너 등)이 실패해도 클라이언트를 닫는다."""
+    folder = tmp_path / "runs" / "broken"
+    folder.mkdir(parents=True)
+    (folder / "request.json").write_text(json.dumps(S1), encoding="utf-8")
+    closed = []
+
+    class Client:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            closed.append(True)
+
+    def make(run_id, options, on_stage, resources):
+        resources.enter_context(Client())
+        raise RuntimeError("샌드박스 러너를 만들지 못했다")
+
+    worker.run(folder, make)
+    result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
+    assert result["status"] == "ERROR" and "샌드박스 러너" in result["error"]
+    assert closed == [True]
 
 
 def test_the_cli_reports_a_missing_sandbox_as_a_run_error(tmp_path, target, monkeypatch, capsys):
