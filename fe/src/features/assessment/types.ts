@@ -23,10 +23,34 @@ type Contribution = {
   unit: string | null;
 };
 
-/** 판정 요청(`POST /api/assessments`)의 목적지와 약 목록 */
+/**
+ * 추가 질문의 답. 본인 1일 복용량은 반입 수량과 같은 단위의 0보다 큰 수이고,
+ * 모름이면 `dontKnow`를 보낸다.
+ */
+export type FollowUpAnswer =
+  | { questionId: string; value: { amount: number } }
+  | { questionId: string; dontKnow: true };
+
+/** 판정 요청(`POST /api/assessments`)의 목적지와 약 목록, 추가 질문의 답 */
 export type AssessmentRequest = {
   destination: string;
   medications: AssessmentRequestItem[];
+  answers?: FollowUpAnswer[];
+};
+
+/** 추가 질문의 상태. 답변 대기는 질문의 상태이고 판정 상태가 아니다. */
+export type FollowUpQuestionState =
+  "AWAITING_ANSWER" | "ANSWERED" | "DONT_KNOW";
+
+/** 적용 기준이 요구해 BE가 품목별로 묻는 추가 질문. `prompt`는 그대로 보여 준다. */
+export type FollowUpQuestion = {
+  questionId: string;
+  kind: "TRAVELER_DAILY_DOSE";
+  medicationId: string;
+  ruleIds: string[];
+  unit: string;
+  state: FollowUpQuestionState;
+  prompt: string;
 };
 
 // BE 판정 응답(`POST /api/assessments`)과 조회 기록 스냅샷의 형태를 따른다.
@@ -76,6 +100,6 @@ export type AssessmentResult = {
     knownSubtotal: string | null;
     contributions: Contribution[];
   }[];
-  questions: unknown[];
+  questions: FollowUpQuestion[];
   disclaimer: string;
 };

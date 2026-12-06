@@ -3,11 +3,23 @@ import type { ReactNode } from "react";
 import EvidenceLinks from "../EvidenceLinks/EvidenceLinks";
 import ProductImage from "../ProductImage/ProductImage";
 import StatusBadge from "../StatusBadge/StatusBadge";
+import FollowUpQuestion from "./FollowUpQuestion";
 import IngredientTotals from "./IngredientTotals";
 import type {
   AssessmentResult,
   DecisionStatus,
+  FollowUpAnswer,
 } from "../../features/assessment/types";
+
+/** 추가 질문에 답해 결과를 갱신하는 데 필요한 값. 없으면 질문을 보여 주지 않는다. */
+export type FollowUpAnswering = {
+  /** 질문마다 마지막으로 보낸 답 */
+  answers: FollowUpAnswer[];
+  submitting: boolean;
+  /** 답변을 반영하지 못했을 때의 안내 */
+  error: string;
+  onAnswer: (answer: FollowUpAnswer) => void;
+};
 
 type AssessmentReportProps = {
   result: AssessmentResult;
@@ -16,6 +28,7 @@ type AssessmentReportProps = {
   description?: ReactNode;
   /** 결과 아래의 동작 버튼 */
   actions?: ReactNode;
+  followUp?: FollowUpAnswering;
 };
 
 const statusOrder: DecisionStatus[] = [
@@ -42,6 +55,7 @@ function AssessmentReport({
   title,
   description,
   actions,
+  followUp,
 }: AssessmentReportProps) {
   const titleId = useId();
   const sourcesId = useId();
@@ -118,10 +132,35 @@ function AssessmentReport({
               <EvidenceLinks
                 evidence={medication.rules.flatMap(({ evidence }) => evidence)}
               />
+              {followUp &&
+                result.questions
+                  .filter(
+                    ({ medicationId }) =>
+                      medicationId === medication.medicationId
+                  )
+                  .map((question) => (
+                    <FollowUpQuestion
+                      key={question.questionId}
+                      question={question}
+                      productName={medication.productName}
+                      rules={medication.rules}
+                      answer={followUp.answers.find(
+                        ({ questionId }) => questionId === question.questionId
+                      )}
+                      submitting={followUp.submitting}
+                      onAnswer={followUp.onAnswer}
+                    />
+                  ))}
             </div>
           </li>
         ))}
       </ul>
+
+      {followUp?.error && (
+        <p className="m-0 text-sm/normal text-danger" role="alert">
+          {followUp.error}
+        </p>
+      )}
 
       <IngredientTotals result={result} />
 

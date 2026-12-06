@@ -75,11 +75,14 @@ test("requires_review 기준은 근거와 함께 판단 보류가 되고 제한 
       expect.objectContaining({
         id: "jp-personal-import-review",
         status: "UNKNOWN",
+        displayLabel: "판단 보류",
         evidence,
       }),
       expect.objectContaining({
         id: "jp-paracetamol-allowed",
         status: "NO_RESTRICTION_FOUND",
+        // 무조건 반입 가능으로 오해하지 않도록 확인 범위를 문구에 밝힌다.
+        displayLabel: "확인 범위 내 제한 미발견",
       }),
     ])
   );

@@ -46,12 +46,16 @@ class StuckProcess:
 
     def __init__(self):
         self.killed = False
+        self.stopped_with = None
 
     def poll(self):
         return None
 
     def kill(self):
         self.killed = True
+
+    def stop(self, grace_s):
+        self.stopped_with = grace_s
 
 
 @pytest.fixture
@@ -343,8 +347,31 @@ def test_runs_past_the_time_limit_are_stopped_with_their_containers(tmp_path):
     run = client.get("/runs/slow", headers=HEADERS).json()
     assert run["status"] == "ERROR" and "제한 시간(1분)" in run["error"]
     assert errors("maintenance-run", run) == []
-    assert stuck.killed and stopped == ["slow"]
+    assert stuck.stopped_with == 10 and stopped == ["slow"]  # lease를 풀 기회(10초)를 준다
     assert client.post("/runs", json=S1, headers=HEADERS).status_code == 202  # 다음 실행은 된다
+
+
+class FinishesWhenStopped(StuckProcess):
+    """멈추라는 말을 듣고 정리하다가 결과(DONE)를 쓰려는 실행 프로세스."""
+
+    def __init__(self, folder):
+        super().__init__()
+        self.folder = folder
+
+    def stop(self, grace_s):
+        super().stop(grace_s)
+        worker.finish(self.folder, "DONE", result="VALIDATED", approvable=True)
+
+
+def test_a_timed_out_run_keeps_its_time_limit_error_while_the_worker_cleans_up(tmp_path):
+    """#166: 정리할 기회를 준 동안 실행 프로세스가 결과를 쓰려 해도 시간 초과 결과는 그대로다."""
+    now = [0.0]
+    client = api(tmp_path, FinishesWhenStopped, timeout=60, clock=lambda: now[0])
+    client.post("/runs", json={"run_id": "slow", **S1}, headers=HEADERS)
+    now[0] = 61
+    run = client.get("/runs/slow", headers=HEADERS).json()
+    assert run["status"] == "ERROR" and run["error"] == "제한 시간(1분)을 넘겨 멈췄다"
+    assert (run["result"], run["approvable"]) == (None, None)
 
 
 def test_a_missing_sandbox_is_a_run_error_with_no_result(tmp_path, target):
