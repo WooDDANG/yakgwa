@@ -573,8 +573,10 @@ class LlmClient:
                 cut_off = cut_off or isinstance(exc, LlmCutOff)
                 continue
             stored = {k: v for k, v in answer.__dict__.items() if k != "cached"}
+            # 답에 든 키 원문(요청에 쓰지 않은 키 포함)은 캐시에 남기지 않는다
+            stored = json.loads(self._redact(json.dumps(stored, ensure_ascii=False)))
             self.cache.put(ResponseCache.key(body), stored)
-            return answer
+            return LlmAnswer(**stored)
         if len(spent) == len(payloads):
             raise BudgetExhausted("; ".join(dict.fromkeys(spent)))
         raise (LlmCutOff if cut_off and not blocked else LlmError)("; ".join(errors))

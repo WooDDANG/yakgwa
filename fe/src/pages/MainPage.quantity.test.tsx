@@ -60,10 +60,14 @@ async function addBothParacetamolProducts() {
   for (const name of [tylenol.productName, tylenolEr.productName]) {
     searchFor("타이레놀");
     fireEvent.click(
-      await screen.findByRole("button", { name: `${name} 추가` })
+      await screen.findByRole("option", { name: `${name} 추가` })
     );
   }
 }
+
+// 판정 요청 수량 계약(1 이상 Number.MAX_SAFE_INTEGER 이하의 정수)과 같은 범위 안내
+const quantityGuide =
+  "수량은 1 이상 9,007,199,254,740,991 이하의 정수로 입력하거나 비워 두세요.";
 
 function quantityInput(productName: string) {
   return screen.getByRole("spinbutton", {
@@ -140,8 +144,39 @@ test("수량이 양의 정수가 아니면 판정을 요청하지 않고 안내�
   setQuantity(tylenol.productName, "1.5");
   fireEvent.click(screen.getByRole("button", { name: "조회" }));
 
-  expect(
-    screen.getByText("수량은 1 이상의 정수로 입력하거나 비워 두세요.")
-  ).toBeTruthy();
+  expect(screen.getByText(quantityGuide)).toBeTruthy();
   expect(requestsTo("POST /api/assessments")).toHaveLength(0);
+});
+
+test("수량이 Number.MAX_SAFE_INTEGER를 넘으면 판정을 요청하지 않고 수량 범위를 안내한다", async () => {
+  await addBothParacetamolProducts();
+
+  setQuantity(tylenol.productName, "9007199254740992");
+  fireEvent.click(screen.getByRole("button", { name: "조회" }));
+
+  expect(screen.getByText(quantityGuide)).toBeTruthy();
+  expect(requestsTo("POST /api/assessments")).toHaveLength(0);
+});
+
+test("수량이 Number.MAX_SAFE_INTEGER와 같으면 그 수량으로 판정을 요청한다", async () => {
+  onApi("POST /api/assessments", () =>
+    jsonResponse(paracetamolResult(null, "5000", null))
+  );
+  await addBothParacetamolProducts();
+
+  setQuantity(tylenol.productName, "9007199254740991");
+  fireEvent.click(screen.getByRole("button", { name: "조회" }));
+
+  await screen.findByRole("region", { name: "성분별 합계" });
+  expect(requestsTo("POST /api/assessments")[0].body).toEqual({
+    destination: "JP",
+    medications: [
+      {
+        medicationId: tylenol.medicationId,
+        quantity: 9007199254740991,
+        unit: "tablet",
+      },
+      { medicationId: tylenolEr.medicationId },
+    ],
+  });
 });
