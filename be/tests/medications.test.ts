@@ -212,6 +212,7 @@ test("같은 성분의 확인된 소계가 상한을 넘으면 수량이 누락�
     medications: ids.map((medicationId) => ({
       medicationId,
       status: "APPROVAL_REQUIRED",
+      displayLabel: "조건 확인",
     })),
     ingredientTotals: [
       {

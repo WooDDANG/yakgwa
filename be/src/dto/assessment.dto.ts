@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const assessmentRequest = z.strictObject({
-  destination: z.literal("JP"),
+  destination: z.string().regex(/^[A-Z]{2}$/),
   medications: z
     .array(
       z.strictObject({
@@ -53,7 +53,9 @@ export const assessmentResult = z.object({
       medicationId: z.uuid(),
       productName: z.string(),
       medicationDataVersion: z.string(),
+      imageUrl: z.string().nullable(),
       status: decisionStatus,
+      displayLabel: z.string(),
       reason: z.string(),
       rules: z.array(
         z.object({
@@ -67,7 +69,8 @@ export const assessmentResult = z.object({
           targetIngredientIds: z.array(z.string()),
           evidence: z.array(evidence),
           status: decisionStatus,
-              reason: z.string(),
+          displayLabel: z.string(),
+          reason: z.string(),
         })
       ),
       nextAction: z.string(),

@@ -10,6 +10,7 @@ export interface AssessmentData {
   medicationDataVersion: string;
   reviewedOn: string;
   productName: string;
+  imageUrl?: string | null;
   medicationClass: "OTC" | "PRESCRIPTION";
   ingredients: {
     ingredientId: string;

@@ -41,10 +41,10 @@ export function composeApp(config: ServerConfig) {
         ? mysql.listDestinations(pinnedRelease.releaseId)
         : null;
     },
-    loadAssessment: async (medicationId) => {
+    loadAssessment: async (medicationId, destination) => {
       const pinnedRelease = await release;
       return pinnedRelease.status === "ready"
-        ? mysql.loadAssessment(pinnedRelease.releaseId, medicationId)
+        ? mysql.loadAssessment(pinnedRelease.releaseId, medicationId, destination)
         : null;
     },
     searchMedications: async (query) => {

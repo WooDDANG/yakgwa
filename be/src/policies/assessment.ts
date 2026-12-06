@@ -5,6 +5,7 @@ import type {
   AssessmentSelection,
 } from "../entity/assessment.js";
 import {
+  decisionLabels,
   representativeStatus,
   type DecisionStatus,
 } from "../entity/decision-status.js";
@@ -110,7 +111,8 @@ export function assessMedicationRules(
       return {
         ...rule,
         status,
-          reason: reasons[status],
+        displayLabel: decisionLabels[status],
+        reason: reasons[status],
       };
     });
 }
@@ -134,7 +136,9 @@ export function assessSelection(
       medicationId: input.medicationId,
       medicationDataVersion: data.medicationDataVersion,
       productName: data.productName,
+      imageUrl: data.imageUrl ?? null,
       status,
+      displayLabel: decisionLabels[status],
       reason: reasons[status],
       rules,
       nextAction: actions[status],

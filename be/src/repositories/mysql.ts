@@ -50,7 +50,8 @@ export function createMysqlRepository(databaseUrl: string) {
     },
     async loadAssessment(
       releaseId: string,
-      medicationId: string
+      medicationId: string,
+      destination: string
     ): Promise<AssessmentData | "unsupported_medication"> {
       const entry = await prisma.releaseMedication.findUnique({
         where: {
@@ -69,7 +70,7 @@ export function createMysqlRepository(databaseUrl: string) {
               reviewedOn: true,
               regulations: {
                 where: {
-                  regulationVersion: { countryCode: "JP", direction: "IMPORT" },
+                  regulationVersion: { countryCode: destination, direction: "IMPORT" },
                 },
                 orderBy: { regulationVersionId: "asc" },
                 select: {
@@ -117,6 +118,7 @@ export function createMysqlRepository(databaseUrl: string) {
         medicationDataVersion: medicationVersion.id,
         reviewedOn: policyRelease.reviewedOn.toISOString().slice(0, 10),
         productName: medicationVersion.productName,
+        imageUrl: medicationVersion.imageUrl,
         medicationClass: medicationVersion.medicationClass,
         ingredients: medicationVersion.ingredients.map((item) => ({
           ingredientId: item.ingredientId,
