@@ -503,7 +503,7 @@ def test_the_worker_closes_the_llm_client_even_if_building_the_harness_fails(tmp
     folder = tmp_path / "runs" / "broken"
     folder.mkdir(parents=True)
     (folder / "request.json").write_text(json.dumps(S1), encoding="utf-8")
-    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-test")
+    monkeypatch.setenv("NVIDIA_API_KEY", "testkey-nvapi-test")
     monkeypatch.setattr(worker, "LLM_STATE", tmp_path / "llm")
     closed = []
     build = worker.build_llm_client

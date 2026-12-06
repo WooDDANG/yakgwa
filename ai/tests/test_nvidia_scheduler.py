@@ -84,19 +84,19 @@ def ernie_ok(content: str = '{"ok": true}') -> httpx.Response:
 def test_load_nvidia_credentials_prefers_numbered_keys_and_deduplicates(tmp_path):
     creds = load_nvidia_credentials(
         env={
-            "NVIDIA_API_KEY": "nvapi-single",
-            "NVIDIA_API_KEY_2": "nvapi-two",
-            "NVIDIA_API_KEY_1": "nvapi-one",
-            "NVIDIA_API_KEY_3": "nvapi-one",  # 중복 제거
-            "NVIDIA_API_KEY_10": "nvapi-ten",
+            "NVIDIA_API_KEY": "testkey-nvapi-single",
+            "NVIDIA_API_KEY_2": "testkey-nvapi-two",
+            "NVIDIA_API_KEY_1": "testkey-nvapi-one",
+            "NVIDIA_API_KEY_3": "testkey-nvapi-one",  # 중복 제거
+            "NVIDIA_API_KEY_10": "testkey-nvapi-ten",
         }
     )
     assert [(c.name, c.api_key) for c in creds] == [
-        ("NVIDIA_API_KEY_1", "nvapi-one"),
-        ("NVIDIA_API_KEY_2", "nvapi-two"),
-        ("NVIDIA_API_KEY_10", "nvapi-ten"),
+        ("NVIDIA_API_KEY_1", "testkey-nvapi-one"),
+        ("NVIDIA_API_KEY_2", "testkey-nvapi-two"),
+        ("NVIDIA_API_KEY_10", "testkey-nvapi-ten"),
     ]
-    assert "nvapi-one" not in repr(creds[0])
+    assert "testkey-nvapi-one" not in repr(creds[0])
 
 
 def test_settings_read_keys_and_limits_from_the_repo_env_file(tmp_path, monkeypatch):
@@ -110,7 +110,7 @@ def test_settings_read_keys_and_limits_from_the_repo_env_file(tmp_path, monkeypa
     ):
         monkeypatch.delenv(name, raising=False)
     (tmp_path / ".env").write_text(
-        "NVIDIA_API_KEY=nvapi-from-file\nOPENROUTER_API_KEY=sk-or-file\n"
+        "NVIDIA_API_KEY=testkey-nvapi-from-file\nOPENROUTER_API_KEY=testkey-sk-or-file\n"
         "NVIDIA_REQUESTS_PER_MINUTE=25\nAI_CALL_CONCURRENCY=3\n",
         encoding="utf-8",
     )
@@ -118,12 +118,16 @@ def test_settings_read_keys_and_limits_from_the_repo_env_file(tmp_path, monkeypa
 
     settings = LlmSettings.from_repo(tmp_path)
     assert [(c.name, c.api_key) for c in settings.nvidia_keys] == [
-        ("NVIDIA_API_KEY", "nvapi-from-file")
+        ("NVIDIA_API_KEY", "testkey-nvapi-from-file")
     ]
-    assert settings.keys == {"nvidia": "nvapi-from-file", "openrouter": "sk-or-file"}
+    assert settings.keys == {
+        "nvidia": "testkey-nvapi-from-file",
+        "openrouter": "testkey-sk-or-file",
+    }
     assert (settings.nvidia_requests_per_minute, settings.concurrency) == (25, 4)
     # 설정을 출력해도 키가 드러나지 않는다
-    assert "nvapi-from-file" not in repr(settings) and "sk-or-file" not in repr(settings)
+    assert "testkey-nvapi-from-file" not in repr(settings)
+    assert "testkey-sk-or-file" not in repr(settings)
 
     defaults = LlmSettings.from_env({})
     assert (defaults.nvidia_requests_per_minute, defaults.concurrency) == (40, 1)
@@ -132,12 +136,12 @@ def test_settings_read_keys_and_limits_from_the_repo_env_file(tmp_path, monkeypa
 
 def test_concurrency_defaults_to_key_count_minus_one():
     """설정이 없으면 키 하나를 비상용으로 남기고 나머지 수만큼 동시에 부른다."""
-    four = {f"NVIDIA_API_KEY_{i}": f"nvapi-{i}" for i in range(1, 5)}
+    four = {f"NVIDIA_API_KEY_{i}": f"testkey-nvapi-{i}" for i in range(1, 5)}
     assert LlmSettings.from_env(four).concurrency == 3
-    assert LlmSettings.from_env({"NVIDIA_API_KEY": "nvapi-only"}).concurrency == 1
+    assert LlmSettings.from_env({"NVIDIA_API_KEY": "testkey-nvapi-only"}).concurrency == 1
     # 값이 같은 키는 하나로 센다
     assert LlmSettings.from_env({"NVIDIA_API_KEY_1": "a", "NVIDIA_API_KEY_2": "a"}).concurrency == 1
-    many = {f"NVIDIA_API_KEY_{i}": f"nvapi-{i}" for i in range(1, 31)}
+    many = {f"NVIDIA_API_KEY_{i}": f"testkey-nvapi-{i}" for i in range(1, 31)}
     assert LlmSettings.from_env(many).concurrency == 16
     # 직접 정한 값이 이긴다
     assert LlmSettings.from_env({**four, "AI_CALL_CONCURRENCY": "4"}).concurrency == 4
@@ -177,8 +181,8 @@ def test_key_pool_round_robin_and_exclusive_lease_across_instances(tmp_path):
     db = tmp_path / "scheduler.sqlite3"
     clock = FakeClock()
     creds = [
-        NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-secret-1"),
-        NvidiaCredential("NVIDIA_API_KEY_2", "nvapi-secret-2"),
+        NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-secret-1"),
+        NvidiaCredential("NVIDIA_API_KEY_2", "testkey-nvapi-secret-2"),
     ]
     pool_a = NvidiaKeyPool(db, creds, now_ms=clock, enable_heartbeat=False)
     pool_b = NvidiaKeyPool(db, creds, now_ms=clock, enable_heartbeat=False)
@@ -203,8 +207,8 @@ def test_key_pool_round_robin_and_exclusive_lease_across_instances(tmp_path):
 
     # DB 파일에 원본 API 키가 절대 평문으로 저장되지 않는다
     raw_bytes = db.read_bytes()
-    assert b"nvapi-secret-1" not in raw_bytes
-    assert b"nvapi-secret-2" not in raw_bytes
+    assert b"testkey-nvapi-secret-1" not in raw_bytes
+    assert b"testkey-nvapi-secret-2" not in raw_bytes
 
 
 def test_key_pool_rpm_sliding_window_and_recovery(tmp_path):
@@ -212,7 +216,7 @@ def test_key_pool_rpm_sliding_window_and_recovery(tmp_path):
     clock = FakeClock()
     pool = NvidiaKeyPool(
         db,
-        [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")],
+        [NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1")],
         requests_per_minute=2,
         now_ms=clock,
         enable_heartbeat=False,
@@ -239,8 +243,8 @@ def test_key_pool_failure_modes_401_403_429(tmp_path):
     db = tmp_path / "scheduler.sqlite3"
     clock = FakeClock()
     creds = [
-        NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1"),
-        NvidiaCredential("NVIDIA_API_KEY_2", "nvapi-2"),
+        NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1"),
+        NvidiaCredential("NVIDIA_API_KEY_2", "testkey-nvapi-2"),
     ]
     pool = NvidiaKeyPool(db, creds, now_ms=clock, enable_heartbeat=False)
 
@@ -286,7 +290,7 @@ def test_key_pool_reclaims_expired_lease(tmp_path):
     clock = FakeClock()
     pool = NvidiaKeyPool(
         db,
-        [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")],
+        [NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1")],
         lease_ms=5_000,
         now_ms=clock,
         enable_heartbeat=False,
@@ -383,7 +387,7 @@ def _make_pooled_client(tmp_path, responses, creds, clock, *, rpm=40, limit=1):
     scheduler = AiCallScheduler(db, limit=limit, now_ms=clock, enable_heartbeat=False)
     day = "2026-12-06"
     client = LlmClient(
-        {"openrouter": "sk-or-test"},
+        {"openrouter": "testkey-sk-or-test"},
         httpx.Client(transport=httpx.MockTransport(handler)),
         {
             "nvidia": Budget(tmp_path / "usage-nvidia.json", 50, day, "NVIDIA"),
@@ -402,12 +406,12 @@ def _make_pooled_client(tmp_path, responses, creds, clock, *, rpm=40, limit=1):
 def test_llm_client_rotates_on_401_and_429_without_falling_back_to_ernie(tmp_path):
     clock = FakeClock()
     creds = [
-        NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-key-1"),
-        NvidiaCredential("NVIDIA_API_KEY_2", "nvapi-key-2"),
-        NvidiaCredential("NVIDIA_API_KEY_3", "nvapi-key-3"),
+        NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-key-1"),
+        NvidiaCredential("NVIDIA_API_KEY_2", "testkey-nvapi-key-2"),
+        NvidiaCredential("NVIDIA_API_KEY_3", "testkey-nvapi-key-3"),
     ]
     responses = [
-        httpx.Response(401, json={"detail": "bad key nvapi-key-1"}),
+        httpx.Response(401, json={"detail": "bad key testkey-nvapi-key-1"}),
         httpx.Response(429, json={"detail": "rate limit"}, headers={"Retry-After": "30"}),
         nvidia_ok(),
     ]
@@ -425,12 +429,12 @@ def test_llm_client_rotates_on_401_and_429_without_falling_back_to_ernie(tmp_pat
 def test_llm_client_falls_back_to_ernie_when_all_nvidia_keys_fail_auth(tmp_path):
     clock = FakeClock()
     creds = [
-        NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-bad-1"),
-        NvidiaCredential("NVIDIA_API_KEY_2", "nvapi-bad-2"),
+        NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-bad-1"),
+        NvidiaCredential("NVIDIA_API_KEY_2", "testkey-nvapi-bad-2"),
     ]
     responses = [
-        httpx.Response(401, json={"detail": "invalid nvapi-bad-1"}),
-        httpx.Response(401, json={"detail": "invalid nvapi-bad-2"}),
+        httpx.Response(401, json={"detail": "invalid testkey-nvapi-bad-1"}),
+        httpx.Response(401, json={"detail": "invalid testkey-nvapi-bad-2"}),
         ernie_ok(),
     ]
     client, seen, _ = _make_pooled_client(tmp_path, responses, creds, clock)
@@ -440,15 +444,15 @@ def test_llm_client_falls_back_to_ernie_when_all_nvidia_keys_fail_auth(tmp_path)
     assert "nvidia" in client.blocked
     # 오류 메시지에 키가 노출되지 않는다
     for failure in client.usage.failures:
-        assert "nvapi-bad-1" not in failure
-        assert "nvapi-bad-2" not in failure
+        assert "testkey-nvapi-bad-1" not in failure
+        assert "testkey-nvapi-bad-2" not in failure
 
 
 def test_llm_client_waits_for_cooldown_when_all_nvidia_keys_hit_429(tmp_path):
     clock = FakeClock()
     creds = [
-        NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1"),
-        NvidiaCredential("NVIDIA_API_KEY_2", "nvapi-2"),
+        NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1"),
+        NvidiaCredential("NVIDIA_API_KEY_2", "testkey-nvapi-2"),
     ]
     responses = [
         httpx.Response(429, json={"detail": "busy"}, headers={"Retry-After": "10"}),
@@ -474,8 +478,8 @@ def test_key_pool_run_with_key_rotates_and_enforces_max_wait(tmp_path):
         clock.advance(int(seconds * 1000))
 
     creds = [
-        NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1"),
-        NvidiaCredential("NVIDIA_API_KEY_2", "nvapi-2"),
+        NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1"),
+        NvidiaCredential("NVIDIA_API_KEY_2", "testkey-nvapi-2"),
     ]
     pool = NvidiaKeyPool(db, creds, now_ms=clock, enable_heartbeat=False)
 
@@ -517,8 +521,8 @@ def test_key_pool_gives_up_with_one_verdict_per_kind_of_failure(tmp_path, status
         clock.advance(int(seconds * 1000))
 
     creds = [
-        NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1"),
-        NvidiaCredential("NVIDIA_API_KEY_2", "nvapi-2"),
+        NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1"),
+        NvidiaCredential("NVIDIA_API_KEY_2", "testkey-nvapi-2"),
     ]
     pool = NvidiaKeyPool(tmp_path / "s.sqlite3", creds, now_ms=clock, enable_heartbeat=False)
     replies = iter(statuses)
@@ -540,7 +544,7 @@ def test_heartbeat_sets_lease_lost_when_lease_is_stolen(tmp_path):
     clock = FakeClock()
     pool = NvidiaKeyPool(
         db,
-        [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")],
+        [NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1")],
         lease_ms=100,
         heartbeat_ms=20,
         now_ms=clock,
@@ -570,7 +574,7 @@ def test_key_reservation_and_call_slot_report_a_lost_lease_the_same_way(tmp_path
     clock = FakeClock()
     pool = NvidiaKeyPool(
         db,
-        [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")],
+        [NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1")],
         lease_ms=100,
         heartbeat_ms=20,
         now_ms=clock,
@@ -602,7 +606,7 @@ def test_build_llm_client_assembles_only_from_settings(tmp_path):
         seen.append(request)
         return nvidia_ok()
 
-    keys = {"NVIDIA_API_KEY_1": "nvapi-a", "NVIDIA_API_KEY_2": "nvapi-b"}
+    keys = {"NVIDIA_API_KEY_1": "testkey-nvapi-a", "NVIDIA_API_KEY_2": "testkey-nvapi-b"}
     with httpx.Client(transport=httpx.MockTransport(handler)) as http:
         disabled, why = build_llm_client(LlmSettings(enabled=False), state_dir, http)
         assert disabled is None and "건너뜀" in why
@@ -617,7 +621,7 @@ def test_build_llm_client_assembles_only_from_settings(tmp_path):
         assert reason == ""
         with client:
             _ask(client, "공개 규정 글")
-    assert [r.headers["Authorization"] for r in seen] == ["Bearer nvapi-a"]
+    assert [r.headers["Authorization"] for r in seen] == ["Bearer testkey-nvapi-a"]
 
 
 # --- #117: 설정 객체 하나로 LLM 런타임 한도를 정한다 ---
@@ -642,7 +646,7 @@ def test_requests_per_minute_from_settings_paces_nvidia_requests(tmp_path):
         return nvidia_ok()
 
     settings = LlmSettings.from_env(
-        {"NVIDIA_API_KEY": "nvapi-1", "NVIDIA_REQUESTS_PER_MINUTE": "1"}, api="nvidia"
+        {"NVIDIA_API_KEY": "testkey-nvapi-1", "NVIDIA_REQUESTS_PER_MINUTE": "1"}, api="nvidia"
     )
     with httpx.Client(transport=httpx.MockTransport(handler)) as http:
         client, why = build_llm_client(
@@ -664,7 +668,7 @@ def test_openrouter_fifo_setting_decides_whether_openrouter_calls_wait_for_a_slo
 ):
     state_dir = tmp_path / "state"
     settings = LlmSettings.from_env(
-        {"OPENROUTER_API_KEY": "sk-or-test"}, api="openrouter", openrouter_fifo=fifo
+        {"OPENROUTER_API_KEY": "testkey-sk-or-test"}, api="openrouter", openrouter_fifo=fifo
     )
     # 다른 프로세스가 하나뿐인 슬롯을 잡고 있다
     other = AiCallScheduler(state_dir / "scheduler.sqlite3", limit=1, enable_heartbeat=False)
@@ -693,7 +697,7 @@ def test_openrouter_fifo_setting_decides_whether_openrouter_calls_wait_for_a_slo
 def test_key_failure_is_recorded_even_after_the_lease_was_lost(tmp_path, status):
     db = tmp_path / "scheduler.sqlite3"
     clock = FakeClock()
-    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1")]
     mine = NvidiaKeyPool(db, creds, lease_ms=1_000, now_ms=clock, enable_heartbeat=False)
     other = NvidiaKeyPool(db, creds, lease_ms=1_000, now_ms=clock, enable_heartbeat=False)
     calls: list[str] = []
@@ -719,7 +723,7 @@ class _LeaseLossRig:
     def __init__(self, tmp_path, handler, *, slot_sleep=None):
         self.clock = FakeClock()
         self.db = tmp_path / "scheduler.sqlite3"
-        creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+        creds = [NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1")]
         lease = {"lease_ms": 1_000, "heartbeat_ms": 5, "now_ms": self.clock}
         self.pool = NvidiaKeyPool(self.db, creds, **lease)
         self.other = NvidiaKeyPool(self.db, creds, enable_heartbeat=False, now_ms=self.clock)
@@ -827,7 +831,7 @@ class _SlowWorld:
 
 def test_key_wait_limit_counts_time_spent_outside_sleep(tmp_path):
     db = tmp_path / "scheduler.sqlite3"
-    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1")]
     world = _SlowWorld(per_look_s=50.0)
     pool = NvidiaKeyPool(db, creds, monotonic=world.monotonic, enable_heartbeat=False)
     other = NvidiaKeyPool(db, creds, enable_heartbeat=False)
@@ -856,7 +860,7 @@ def test_slot_wait_gives_up_after_the_limit_and_leaves_the_queue(tmp_path):
 
 def _nvidia_client(tmp_path, clock, *, key_wait_s=120.0, slot_wait_s=120.0, slot_sleep=None):
     db = tmp_path / "scheduler.sqlite3"
-    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1")]
     seconds = lambda: clock() / 1000.0  # noqa: E731
     pool = NvidiaKeyPool(db, creds, now_ms=clock, monotonic=seconds, enable_heartbeat=False)
     scheduler = AiCallScheduler(
@@ -885,7 +889,7 @@ def _nvidia_client(tmp_path, clock, *, key_wait_s=120.0, slot_wait_s=120.0, slot
 def test_key_wait_and_slot_wait_fail_with_different_reasons(tmp_path):
     clock = FakeClock()
     db = tmp_path / "scheduler.sqlite3"
-    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1")]
 
     other_pool = NvidiaKeyPool(db, creds, now_ms=clock, enable_heartbeat=False)
     with other_pool.reserve():  # 키를 다른 프로세스가 쥐고 놓지 않는다
@@ -906,7 +910,7 @@ def test_key_wait_and_slot_wait_fail_with_different_reasons(tmp_path):
 def test_the_key_stays_free_while_waiting_for_a_call_slot(tmp_path):
     clock = FakeClock()
     db = tmp_path / "scheduler.sqlite3"
-    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1")]
     other_pool = NvidiaKeyPool(db, creds, now_ms=clock, enable_heartbeat=False)
     holder = AiCallScheduler(db, limit=1, enable_heartbeat=False).acquire()
     other_got_the_key: list[bool] = []
@@ -928,7 +932,7 @@ def test_the_key_stays_free_while_waiting_for_a_call_slot(tmp_path):
 def test_a_slot_lost_while_waiting_for_a_key_is_not_used_to_send(tmp_path):
     clock = FakeClock()
     db = tmp_path / "scheduler.sqlite3"
-    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-1")]
     other_pool = NvidiaKeyPool(db, creds, now_ms=clock, enable_heartbeat=False)
     other_slots = AiCallScheduler(db, limit=1, now_ms=clock, enable_heartbeat=False)
     held = {"key": other_pool.reserve(), "slot": None, "other_has_slot": False}
@@ -978,8 +982,8 @@ def _count_nvidia_posts(tmp_path, pattern):
     clock = FakeClock()
     db = tmp_path / "scheduler.sqlite3"
     creds = [
-        NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-secret-1"),
-        NvidiaCredential("NVIDIA_API_KEY_2", "nvapi-secret-2"),
+        NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-secret-1"),
+        NvidiaCredential("NVIDIA_API_KEY_2", "testkey-nvapi-secret-2"),
     ]
     replies = itertools.cycle(pattern)
     posts: list[str] = []
@@ -988,7 +992,8 @@ def _count_nvidia_posts(tmp_path, pattern):
         posts.append(request.headers["Authorization"])
         status, retry_after = next(replies)
         headers = {"Retry-After": retry_after} if retry_after else {}
-        return httpx.Response(status, json={"detail": "nvapi-secret-1 거절"}, headers=headers)
+        detail = {"detail": "testkey-nvapi-secret-1 거절"}
+        return httpx.Response(status, json=detail, headers=headers)
 
     def sleep(seconds: float) -> None:
         clock.advance(int(seconds * 1000))
@@ -1009,7 +1014,7 @@ def _count_nvidia_posts(tmp_path, pattern):
     with pytest.raises(LlmError):
         client.complete_json(MESSAGES, "check", SCHEMA)
     for failure in client.usage.failures:  # 실패 문장에 키가 드러나지 않는다
-        assert "nvapi-secret" not in failure
+        assert "testkey-nvapi-secret" not in failure
     return len(posts)
 
 
@@ -1044,7 +1049,7 @@ def test_one_retries_setting_bounds_both_transient_and_rate_limit_retries(tmp_pa
         posts.append(status)
         return httpx.Response(status, json={"detail": "거절"}, headers={"Retry-After": "1"})
 
-    settings = LlmSettings.from_env({"NVIDIA_API_KEY": "nvapi-1"}, api="nvidia", retries=0)
+    settings = LlmSettings.from_env({"NVIDIA_API_KEY": "testkey-nvapi-1"}, api="nvidia", retries=0)
     with httpx.Client(transport=httpx.MockTransport(handler)) as http:
         client, _ = build_llm_client(
             settings, tmp_path, http, now_ms=clock, sleep=lambda s: clock.advance(int(s * 1000))

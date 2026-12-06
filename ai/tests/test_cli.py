@@ -50,13 +50,13 @@ def test_nvidia_is_used_first_when_its_key_is_saved(tmp_path, monkeypatch):
         argv = ["replay", "--source", "x", page, page, "--state-dir", str(tmp_path / "s")]
         return cli._llm_client(cli.build_parser().parse_args([*argv, *options]), httpx.Client())
 
-    env.write_text("OPENROUTER_API_KEY=sk-or-test\n")
+    env.write_text("OPENROUTER_API_KEY=testkey-sk-or-test\n")
     client, _ = client_for()
     assert client.models == (NEMOTRON, ERNIE) and set(client.budgets) == {"openrouter"}
     client, why = client_for("--llm-api", "nvidia")
     assert client is None and "NVIDIA_API_KEY" in why
 
-    env.write_text("OPENROUTER_API_KEY=sk-or-test\nNVIDIA_API_KEY=nvapi-test\n")
+    env.write_text("OPENROUTER_API_KEY=testkey-sk-or-test\nNVIDIA_API_KEY=testkey-nvapi-test\n")
     client, _ = client_for("--nvidia-daily-limit", "50")
     assert client.models == (NEMOTRON_NVIDIA, ERNIE)
     assert client.budgets["nvidia"].path == tmp_path / "s" / "_llm" / "usage-nvidia.json"

@@ -158,12 +158,12 @@ def test_daily_limit_stops_requests(tmp_path):
 def test_api_key_from_environment_or_env_file(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     assert env_value(tmp_path, "OPENROUTER_API_KEY") is None
-    (tmp_path / ".env").write_text("﻿OTHER=1\nexport OPENROUTER_API_KEY='sk-or-test'\n")
-    assert env_value(tmp_path, "OPENROUTER_API_KEY") == "sk-or-test"
+    (tmp_path / ".env").write_text("﻿OTHER=1\nexport OPENROUTER_API_KEY='testkey-sk-or-test'\n")
+    assert env_value(tmp_path, "OPENROUTER_API_KEY") == "testkey-sk-or-test"
     (tmp_path / ".env").write_text("OPENROUTER_API_KEY=\n")
     assert env_value(tmp_path, "OPENROUTER_API_KEY") is None
-    monkeypatch.setenv("OPENROUTER_API_KEY", "from-env")
-    assert env_value(tmp_path, "OPENROUTER_API_KEY") == "from-env"
+    monkeypatch.setenv("OPENROUTER_API_KEY", "testkey-from-env")
+    assert env_value(tmp_path, "OPENROUTER_API_KEY") == "testkey-from-env"
 
 
 def cut_off(model=None):
@@ -236,7 +236,7 @@ def two_apis(tmp_path, responses, nvidia_limit=10, openrouter_limit=10):
 
     day = "2026-12-03"
     client = LlmClient(
-        {"nvidia": "nvapi-test", "openrouter": "sk-or-test"},
+        {"nvidia": "testkey-nvapi-test", "openrouter": "testkey-sk-or-test"},
         httpx.Client(transport=httpx.MockTransport(handler)),
         {
             "nvidia": Budget(tmp_path / "usage-nvidia.json", nvidia_limit, day, "NVIDIA"),
@@ -257,7 +257,7 @@ def test_nvidia_request_has_only_fields_nvidia_accepts(tmp_path):
     assert answer.served_by == f"{NEMOTRON_NVIDIA.id} @ NVIDIA" and answer.reasoning_tokens == 30
     request = seen[0]
     assert str(request.url) == "https://integrate.api.nvidia.com/v1/chat/completions"
-    assert request.headers["Authorization"] == "Bearer nvapi-test"
+    assert request.headers["Authorization"] == "Bearer testkey-nvapi-test"
     assert "X-Title" not in request.headers
     body = json.loads(request.content)
     # NVIDIA는 모르는 필드(OpenRouter의 provider)가 있으면 요청을 받지 않는다
@@ -274,7 +274,7 @@ def test_pending_nvidia_answer_is_fetched_from_the_status_address(tmp_path):
     assert client.complete_json(MESSAGES, "check", SCHEMA).data == {"ok": True}
     assert [request.method for request in seen] == ["POST", "GET", "GET"]
     assert str(seen[1].url) == f"https://integrate.api.nvidia.com/v1/status/{REQUEST_ID}"
-    assert seen[1].headers["Authorization"] == "Bearer nvapi-test"
+    assert seen[1].headers["Authorization"] == "Bearer testkey-nvapi-test"
     assert sleeps == [5.0, 5.0]
     # 답을 묻는 것은 새 요청이 아니다
     assert client.usage.requests == 1 and client.budgets["nvidia"].used == 1
@@ -309,6 +309,25 @@ def test_key_error_on_one_api_leaves_the_other_working(tmp_path):
     assert hosts == ["integrate.api.nvidia.com", "openrouter.ai", "openrouter.ai"]
 
 
+def test_other_api_key_in_an_error_reply_is_not_kept_in_failures(tmp_path):
+    # NVIDIA에 보낸 요청의 오류 답에 OpenRouter 키가 들어 있다(#121 회귀: 그 요청의 키만 가렸다)
+    leaked = error(500, "upstream said testkey-sk-or-test")
+    client, _, _ = two_apis(tmp_path, [leaked] * 3 + [reply(model=ERNIE.id)])
+    assert client.complete_json(MESSAGES, "check", SCHEMA).model == ERNIE.id
+    assert "[REDACTED]" in client.usage.failures[0]
+    assert "testkey-sk-or-test" not in client.usage.failures[0]
+
+
+def test_other_api_key_in_an_answer_is_not_kept_in_the_cache(tmp_path):
+    content = '{"ok": true, "note": "echo testkey-sk-or-test"}'
+    client, _, _ = two_apis(tmp_path, [nvidia_reply(content)])
+    answer = client.complete_json(MESSAGES, "check", SCHEMA)
+    assert answer.data == {"ok": True, "note": "echo [REDACTED]"}
+    # 같은 요청을 다시 하면 캐시에서 가린 답을 돌려준다
+    again = client.complete_json(MESSAGES, "check", SCHEMA)
+    assert again.cached and again.data == answer.data
+
+
 def test_each_api_has_its_own_daily_limit(tmp_path):
     responses = [nvidia_reply(), reply(model=ERNIE.id)]
     client, seen, _ = two_apis(tmp_path, responses, nvidia_limit=1, openrouter_limit=1)
@@ -325,10 +344,10 @@ def test_each_api_has_its_own_daily_limit(tmp_path):
 
 
 def test_nvidia_comes_first_when_its_key_is_saved():
-    both = {"nvidia": "nvapi-test", "openrouter": "sk-or-test"}
+    both = {"nvidia": "testkey-nvapi-test", "openrouter": "testkey-sk-or-test"}
     assert choose_models("auto", both) == (NEMOTRON_NVIDIA, ERNIE)
-    assert choose_models("auto", {"openrouter": "sk-or-test"}) == (NEMOTRON, ERNIE)
-    assert choose_models("auto", {"nvidia": "nvapi-test"}) == (NEMOTRON_NVIDIA,)
+    assert choose_models("auto", {"openrouter": "testkey-sk-or-test"}) == (NEMOTRON, ERNIE)
+    assert choose_models("auto", {"nvidia": "testkey-nvapi-test"}) == (NEMOTRON_NVIDIA,)
     assert choose_models("openrouter", both) == (NEMOTRON, ERNIE)
     assert choose_models("auto", {}) == ()
     with pytest.raises(ValueError):
@@ -338,14 +357,16 @@ def test_nvidia_comes_first_when_its_key_is_saved():
 def test_both_keys_are_read_by_name_and_usage_files_stay_apart(tmp_path, monkeypatch):
     for api in (NVIDIA, OPENROUTER):
         monkeypatch.delenv(api.key_name, raising=False)
-    (tmp_path / ".env").write_text("OPENROUTER_API_KEY=sk-or-test\nNVIDIA_API_KEY=nvapi-test\n")
-    assert env_value(tmp_path, NVIDIA.key_name) == "nvapi-test"
+    (tmp_path / ".env").write_text(
+        "OPENROUTER_API_KEY=testkey-sk-or-test\nNVIDIA_API_KEY=testkey-nvapi-test\n"
+    )
+    assert env_value(tmp_path, NVIDIA.key_name) == "testkey-nvapi-test"
     assert LlmSettings.from_repo(tmp_path).keys == {
-        "nvidia": "nvapi-test",
-        "openrouter": "sk-or-test",
+        "nvidia": "testkey-nvapi-test",
+        "openrouter": "testkey-sk-or-test",
     }
-    (tmp_path / ".env").write_text("NVIDIA_API_KEY=\nOPENROUTER_API_KEY=sk-or-test\n")
-    assert LlmSettings.from_repo(tmp_path).keys == {"openrouter": "sk-or-test"}
+    (tmp_path / ".env").write_text("NVIDIA_API_KEY=\nOPENROUTER_API_KEY=testkey-sk-or-test\n")
+    assert LlmSettings.from_repo(tmp_path).keys == {"openrouter": "testkey-sk-or-test"}
     assert make_budget(tmp_path, OPENROUTER).path == tmp_path / "usage.json"  # 이전 기록 그대로
     nvidia = make_budget(tmp_path, NVIDIA)
     assert (nvidia.path.name, nvidia.daily_limit) == ("usage-nvidia.json", 300)
