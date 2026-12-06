@@ -1,12 +1,7 @@
 import { useState } from "react";
-import {
-  addRecentSearch,
-  loadRecentSearches,
-  saveRecentSearches,
-} from "./recentSearchStorage";
 import type { AssessmentRequestItem } from "../assessment/types";
 import { medicationUnits } from "./format";
-import type { Medication, SearchSnapshot } from "./types";
+import type { Medication, RestoredSearch } from "./types";
 
 /** 약별 소지 수량 입력. quantity가 빈 문자열이면 수량 없이 판정한다. */
 export type QuantityInput = { quantity: string; unit: string };
@@ -22,7 +17,6 @@ export function useMedicationSearch(defaultDestination: string | null) {
   const [quantities, setQuantities] = useState<Record<string, QuantityInput>>(
     {}
   );
-  const [recentSearches, setRecentSearches] = useState(loadRecentSearches);
   const [error, setError] = useState("");
 
   function addMedication(medication: Medication) {
@@ -64,7 +58,7 @@ export function useMedicationSearch(defaultDestination: string | null) {
     setError("");
   }
 
-  function restoreSearch(search: SearchSnapshot) {
+  function restoreSearch(search: RestoredSearch) {
     setDestination(search.destination);
     setSelectedMedications([...search.medications]);
     setQuantities({});
@@ -104,12 +98,6 @@ export function useMedicationSearch(defaultDestination: string | null) {
       }
       items.push({ medicationId, quantity: Number(quantity.trim()), unit });
     }
-    const nextRecentSearches = addRecentSearch(recentSearches, {
-      destination,
-      medications: selectedMedications,
-    });
-    saveRecentSearches(nextRecentSearches);
-    setRecentSearches(nextRecentSearches);
     setError("");
     return items;
   }
@@ -119,8 +107,8 @@ export function useMedicationSearch(defaultDestination: string | null) {
     query,
     selectedMedications,
     quantityOf,
-    recentSearches,
     error,
+    showError: setError,
     setDestination,
     setQuery,
     addMedication,

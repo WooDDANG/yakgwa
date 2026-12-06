@@ -35,7 +35,7 @@ function MedicationDetailsModal({
   onClose,
 }: MedicationDetailsModalProps) {
   const state = useMedicationDetail(medication.medicationId);
-  const detail = state.status === "success" ? state.detail : null;
+  const detail = state.status === "success" ? state.data : null;
   const shown = detail ?? medication;
   const details = [
     { label: "의약품", value: shown.productName },

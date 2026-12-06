@@ -15,7 +15,6 @@ if (!HTMLDialogElement.prototype.showModal) {
 beforeEach(() => {
   resetApiMock();
   vi.stubGlobal("fetch", fetchMock);
-  window.localStorage.clear();
 });
 
 afterEach(() => {

@@ -81,28 +81,6 @@ test.each([
   }
 );
 
-test("형식이 손상된 최근 검색 기록은 화면을 깨뜨리지 않고 무시한다", () => {
-  window.localStorage.setItem(
-    "yakgwa:recent-searches:v2",
-    JSON.stringify([
-      {
-        departure: "KR",
-        destination: "JP",
-        medications: [{ ...tylenol, strengths: [null] }],
-      },
-      {
-        departure: "KR",
-        destination: "JP",
-        medications: [{ medicationId: "x", productName: "y", strengths: [] }],
-      },
-    ])
-  );
-
-  renderApp();
-
-  expect(screen.getByText("최근 검색 기록이 없어요.")).toBeTruthy();
-});
-
 test("이전 검색어의 늦은 응답이 최신 검색 결과를 덮어쓰지 않는다", async () => {
   const tacenol = {
     ...tylenol,

@@ -3,8 +3,8 @@ import PageNavigation from "./components/PageNavigation/PageNavigation";
 import SiteHeader from "./components/SiteHeader/SiteHeader";
 import AboutPage from "./pages/AboutPage";
 import GuidePage from "./pages/GuidePage";
+import HistoryPage from "./pages/HistoryPage";
 import MainPage from "./pages/MainPage";
-import RecordsPage from "./pages/RecordsPage";
 
 function App() {
   const { pathname } = useLocation();
@@ -24,7 +24,7 @@ function App() {
       >
         <Routes>
           <Route path="/" element={<MainPage />} />
-          <Route path="/records" element={<RecordsPage />} />
+          <Route path="/history" element={<HistoryPage />} />
           <Route path="/guide" element={<GuidePage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/info" element={<Navigate to="/guide" replace />} />

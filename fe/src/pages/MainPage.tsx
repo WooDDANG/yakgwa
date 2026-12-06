@@ -8,6 +8,9 @@ import TravelTip from "../components/TravelTip/TravelTip";
 import TripTicket from "../components/TripTicket/TripTicket";
 import { useAssessment } from "../features/assessment/useAssessment";
 import { countryName, useCountries } from "../features/countries/useCountries";
+import { useHistoryList } from "../features/history/useHistoryList";
+import type { HistorySummary } from "../features/history/useHistoryList";
+import { fetchMedication } from "../features/medication-search/api";
 import { useMedicationSearch } from "../features/medication-search/useMedicationSearch";
 import type { Medication } from "../features/medication-search/types";
 import { showComingSoon } from "../utils/showComingSoon";
@@ -30,9 +33,25 @@ function MainPage() {
     if (pending) return;
     const items = search.prepareLookup();
     if (!items || !search.destination) return;
-    void assessment.assess(search.destination, items);
+    void assessment.assess(search.destination, items).then((result) => {
+      // 판정이 끝나면 BE가 새 조회 기록을 남기므로 최근 기록을 다시 불러온다.
+      if (result) void recent.reload();
+    });
   }
-  const visibleRecentSearches = search.recentSearches.slice(0, 3);
+
+  async function restoreHistory(history: HistorySummary) {
+    try {
+      const medications = await Promise.all(
+        history.items.map(({ medicationId }) => fetchMedication(medicationId))
+      );
+      search.restoreSearch({ destination: history.destination, medications });
+    } catch {
+      search.showError(
+        "최근 검색 기록의 약 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+      );
+    }
+  }
+  const recent = useHistoryList(2);
 
   return (
     <div>
@@ -71,9 +90,11 @@ function MainPage() {
           <TripTicket
             countries={countries}
             destination={search.destination}
-            recentSearches={visibleRecentSearches}
+            recentSearches={
+              recent.list.status === "success" ? recent.list.histories : []
+            }
             onDestinationChange={search.setDestination}
-            onRestore={search.restoreSearch}
+            onRestore={(history) => void restoreHistory(history)}
           />
           <MedicationSearch
             query={search.query}

@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
-import { classifyApiFailure, getJson } from "../../api/client";
-import type { ApiFailure } from "../../api/client";
+import { useApiGet } from "../../api/useApiGet";
 import type { DecisionStatus, Evidence } from "../assessment/types";
 import type { Medication } from "../medication-search/types";
 
@@ -33,38 +31,8 @@ export type MedicationDetail = Medication & {
   }[];
 };
 
-export type MedicationDetailState =
-  | { status: "loading" }
-  | { status: "error"; failure: ApiFailure }
-  | { status: "success"; detail: MedicationDetail };
-
-export function useMedicationDetail(
-  medicationId: string
-): MedicationDetailState {
-  const [settled, setSettled] = useState<{
-    medicationId: string;
-    state: MedicationDetailState;
-  } | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    getJson<MedicationDetail>(
-      `/medications/${encodeURIComponent(medicationId)}`,
-      controller.signal
-    ).then(
-      (detail) =>
-        setSettled({ medicationId, state: { status: "success", detail } }),
-      (error: unknown) => {
-        if (controller.signal.aborted) return;
-        setSettled({
-          medicationId,
-          state: { status: "error", failure: classifyApiFailure(error) },
-        });
-      }
-    );
-    return () => controller.abort();
-  }, [medicationId]);
-
-  if (settled?.medicationId !== medicationId) return { status: "loading" };
-  return settled.state;
+export function useMedicationDetail(medicationId: string) {
+  return useApiGet<MedicationDetail>(
+    `/medications/${encodeURIComponent(medicationId)}`
+  );
 }

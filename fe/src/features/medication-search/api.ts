@@ -9,3 +9,10 @@ export async function searchMedications(query: string, signal?: AbortSignal) {
   );
   return medications;
 }
+
+/** 조회 기록을 다시 채울 때 품목 정보를 약 상세 API로 가져온다. */
+export function fetchMedication(medicationId: string) {
+  return getJson<Medication>(
+    `/medications/${encodeURIComponent(medicationId)}`
+  );
+}

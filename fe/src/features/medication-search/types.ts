@@ -17,9 +17,8 @@ export type Medication = {
   strengths: MedicationStrength[];
 };
 
-export type SearchSnapshot = {
-  id: string;
-  // 출발 국가는 한국으로 고정이므로 목적지 국가 코드(ISO 3166-1 alpha-2)만 저장한다.
+/** 조회 기록에서 불러와 조회 화면에 다시 채우는 목적지와 약 목록 */
+export type RestoredSearch = {
   destination: string;
   medications: Medication[];
 };

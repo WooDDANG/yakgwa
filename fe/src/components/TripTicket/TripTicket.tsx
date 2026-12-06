@@ -2,7 +2,7 @@ import Icon from "../Icon/Icon";
 import CountrySelect from "./CountrySelect";
 import { countryName } from "../../features/countries/useCountries";
 import type { Countries, Country } from "../../features/countries/useCountries";
-import type { SearchSnapshot } from "../../features/medication-search/types";
+import type { HistorySummary } from "../../features/history/useHistoryList";
 
 const ticketBarClassName =
   "flex h-10 items-center gap-[0.6rem] px-5 text-white";
@@ -10,9 +10,9 @@ const ticketBarClassName =
 type TripTicketProps = {
   countries: Countries;
   destination: string | null;
-  recentSearches: SearchSnapshot[];
+  recentSearches: HistorySummary[];
   onDestinationChange: (value: string) => void;
-  onRestore: (search: SearchSnapshot) => void;
+  onRestore: (history: HistorySummary) => void;
 };
 
 // 출발 국가는 한국으로 고정되어 선택하지 않고 표시만 한다.
@@ -129,16 +129,16 @@ function TripTicket({
         {recentSearches.length > 0 ? (
           <ul className="m-0 grid list-none gap-2 p-5 tablet:grid-cols-3 tablet:gap-1.5 tablet:p-3 compact:grid-cols-1">
             {recentSearches.map((search, index) => (
-              <li key={search.id}>
+              <li key={search.historyId}>
                 <button
                   className="flex min-h-[34px] w-full items-center justify-between rounded-full border border-solid border-border bg-white px-3.5 py-[0.35rem] text-left text-xs/4 font-semibold tracking-[0.1px] text-secondary hover:border-teal hover:bg-mint tablet:gap-1 tablet:px-2 tablet:py-[0.4rem]"
                   type="button"
                   onClick={() => onRestore(search)}
-                  aria-label={`최근 검색 ${index + 1}: ${countryName(countries, search.destination)}, 약 ${search.medications.length}개 불러오기`}
+                  aria-label={`최근 검색 ${index + 1}: ${countryName(countries, search.destination)}, 약 ${search.medicationCount}개 불러오기`}
                 >
                   <span>
                     {countryName(countries, search.destination)} · 약{" "}
-                    {search.medications.length}개
+                    {search.medicationCount}개
                   </span>
                   <Icon name="restore" size={15} className="text-teal" />
                 </button>

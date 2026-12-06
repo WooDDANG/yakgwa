@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 import EvidenceLinks from "../EvidenceLinks/EvidenceLinks";
-import Icon from "../Icon/Icon";
+import ProductImage from "../ProductImage/ProductImage";
 import StatusBadge from "../StatusBadge/StatusBadge";
 import IngredientTotals from "./IngredientTotals";
 import { decisionStatusLabels } from "../../features/assessment/types";
@@ -88,21 +88,10 @@ function AssessmentReport({
             key={medication.medicationId}
             className="flex gap-3 rounded-[17px] border border-solid border-border bg-white px-4 py-4 mobile:p-3"
           >
-            {medication.imageUrl ? (
-              <img
-                className="size-12 shrink-0 rounded-[13px] border border-solid border-border object-cover"
-                src={medication.imageUrl}
-                alt={`${medication.productName} 제품 사진`}
-              />
-            ) : (
-              <span
-                className="grid size-12 shrink-0 place-items-center rounded-[13px] border border-solid border-border bg-soft"
-                role="img"
-                aria-label="제품 사진 없음"
-              >
-                <Icon name="pill" size={26} />
-              </span>
-            )}
+            <ProductImage
+              imageUrl={medication.imageUrl}
+              alt={`${medication.productName} 제품 사진`}
+            />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="m-0 text-base/normal font-semibold">

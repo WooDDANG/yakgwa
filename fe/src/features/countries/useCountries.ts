@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { getJson } from "../../api/client";
+import { useApiGet } from "../../api/useApiGet";
 
 // BE 지원 국가 응답(`GET /api/countries`)의 국가 형태를 따른다.
 export type Country = {
@@ -19,28 +18,10 @@ export type Countries =
   | ({ status: "success" } & CountriesResponse);
 
 export function useCountries(): Countries {
-  const [attempt, setAttempt] = useState(0);
-  const [settled, setSettled] = useState<{
-    attempt: number;
-    result: CountriesResponse | null;
-  } | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    getJson<CountriesResponse>("/countries", controller.signal).then(
-      (result) => setSettled({ attempt, result }),
-      () => {
-        if (!controller.signal.aborted) setSettled({ attempt, result: null });
-      }
-    );
-    return () => controller.abort();
-  }, [attempt]);
-
-  if (settled?.attempt !== attempt) return { status: "loading" };
-  if (settled.result === null) {
-    return { status: "error", retry: () => setAttempt((value) => value + 1) };
-  }
-  return { status: "success", ...settled.result };
+  const state = useApiGet<CountriesResponse>("/countries");
+  if (state.status === "success") return { status: "success", ...state.data };
+  if (state.status === "error") return { status: "error", retry: state.retry };
+  return state;
 }
 
 /** 국가 코드에 맞는 국가 이름. 목록에 없으면 코드를 그대로 쓴다. */

@@ -31,6 +31,37 @@ export const tylenolEr = {
   ],
 };
 
+/** 조회 기록 목록(`GET /api/assessments/history`)의 기록 카드 예시 */
+export function historySummary(
+  historyId: string,
+  overrides: Record<string, unknown> = {}
+) {
+  return {
+    historyId,
+    assessedAt: "2026-12-06T03:00:00.000Z",
+    origin: "KR",
+    destination: "JP",
+    policyVersion: "2026.12.04",
+    thumbnailUrl: null,
+    medicationCount: 2,
+    items: [
+      {
+        medicationId: tylenol.medicationId,
+        productName: tylenol.productName,
+        status: "APPROVAL_REQUIRED",
+        displayLabel: "조건 확인",
+      },
+      {
+        medicationId: ezn6.medicationId,
+        productName: ezn6.productName,
+        status: "UNKNOWN",
+        displayLabel: "판단 보류",
+      },
+    ],
+    ...overrides,
+  };
+}
+
 export const mhlwEvidence = {
   url: "https://www.mhlw.go.jp/medicines",
   locator: "2항",
