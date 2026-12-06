@@ -24,7 +24,7 @@ from checker.compare import RULE_SUFFIX, VERDICT_OF, cites, rule_slug
 from checker.config import Source
 from checker.llm import BudgetExhausted, LlmAnswer, LlmClient, LlmCutOff, LlmError
 from checker.rules import CONDITION_TYPES, RuleSet
-from checker.tables import term_key
+from checker.tables import _GREEK, clean, term_key
 
 RULE_KINDS = ("NEW_RULE", "VALUE_CHANGED", "RULE_REMOVED")
 DISMISS_KINDS = ("WORDING_ONLY", "NOT_A_RULE")
@@ -180,15 +180,22 @@ def unit_numbers(lines: list[str]) -> set[tuple[str, str]]:
 # '覚醒剤原料' 안의 '覚醒剤'을 따로 세지 않는다.
 # 영어는 명시적 금지와 규제 대상 이름만 본다. 허가 기관 페이지라 'permit'·'approved'·
 # 'cannot'이 신청 안내(메일 장애, 신청서 작성 요령)에 늘 나와서, 넣으면 평가 잡음 31곳 중
-# 4곳을 사람에게 보냈다(2026-12-06 측정).
+# 4곳을 사람에게 보냈다. 지금 목록은 일본어·영어 보관본 11쌍의 잡음 31곳 중 0곳, 규정 변경
+# 8곳 중 6곳에 걸린다(2026-12-06 측정). 같은 말이 양쪽에 있으면 개수·순서는 보지 않는다.
 _RULE_TERMS = tuple(
     (key, re.compile(pattern))
     for key, pattern in (
+        # 금지가 부정으로 풀린 말. '금지' 앞에서 찾아 지운다.
+        (
+            "not banned",
+            r"禁止(?:されて|され|して)?(?:いません|いない|ません|ない)|"
+            r"금지(?:되|하)지\s*않|\bnot (?:be )?(?:prohibited|forbidden|banned)\b",
+        ),
         # 금지·불가
         ("ban", r"禁止|금지|prohibit\w*|forbid\w*|\bban(?:s|ned)?\b|illegal"),
         (
             "cannot",
-            r"できません|できない|認められません|認められない|불가|할 수 없|"
+            r"できません|できない|認められません|認められない|불가(?!피|결)|할 수 없|"
             r"\bnot (?:be )?(?:allowed|permitted)\b",
         ),
         ("punished", r"処罰|처벌|punish\w*|penalt\w*"),
@@ -213,11 +220,13 @@ _DASHES_AND_SPACES = re.compile(r"[\s\-‐‑‒–—―−]+")
 def rule_terms(lines: list[str], ingredients: frozenset[str] = frozenset()) -> set[str]:
     """구간에 있는 규정 효력의 말(_RULE_TERMS의 key)과 규칙 성분명.
 
-    ingredients는 이 출처를 인용하는 규칙의 성분명·별칭(term_key 형태)이다.
+    ingredients는 이 출처를 인용하는 규칙의 성분명·별칭(term_key 형태)이다. 본문도
+    term_key와 같이 제로폭 문자를 지우고(clean) 그리스 문자를 이름으로 바꿔 대조한다.
     """
-    text = unicodedata.normalize("NFKC", " ".join(lines)).casefold()
+    text = unicodedata.normalize("NFKC", clean(" ".join(lines))).casefold()
     text = text.replace("覚せい剤", "覚醒剤")  # 같은 법률 용어의 옛 표기
-    found = {name for name in ingredients if name in _DASHES_AND_SPACES.sub("", text)}
+    compact = _DASHES_AND_SPACES.sub("", text.translate(_GREEK))
+    found = {name for name in ingredients if name in compact}
     for key, pattern in _RULE_TERMS:
         text, hits = pattern.subn(" ", text)
         if hits:

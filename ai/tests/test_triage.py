@@ -330,6 +330,10 @@ def test_removed_stimulant_import_ban_is_never_dismissed(tmp_path, sources):
         ("麻薬を携帯して輸入することはできません。", "麻薬を携帯して輸入することができます。"),
         ("Cannabis products are prohibited.", "Cannabis products need a permit."),
         ("대마 제품은 반입이 금지된다.", "대마 제품은 사전 허가를 받으면 반입할 수 있다."),
+        # 금지가 부정으로 풀린 경우(같은 '금지' 낱말이 양쪽에 있다)
+        ("Cannabis products are prohibited.", "Cannabis products are not prohibited."),
+        ("大麻製品の輸入は禁止されています。", "大麻製品の輸入は禁止されていません。"),
+        ("대마 제품은 반입이 금지된다.", "대마 제품은 반입이 금지되지 않는다."),
     ],
 )
 def test_ban_turned_into_permission_is_never_dismissed(tmp_path, sources, removed, added):
@@ -347,6 +351,8 @@ def test_ban_turned_into_permission_is_never_dismissed(tmp_path, sources, remove
         # 신청 안내의 'cannot'·'permit'은 규정 효력의 말로 보지 않는다(평가 사례 DE-6, I3-1)
         ("", 'Our email system cannot view "HEIC files".'),
         ("We are unable to process application documents or issue permits.", ""),
+        # '불가피'는 불가(금지)가 아니다
+        ("메일 장애로 처리 지연이 불가피합니다.", "메일 장애로 처리가 늦어질 수 있습니다."),
     ],
 )
 def test_wording_change_without_rule_terms_is_still_dismissed(tmp_path, sources, removed, added):
@@ -368,7 +374,8 @@ def test_removed_rule_ingredient_is_never_dismissed(tmp_path, sources):
         "source_id": EN,
     }
     ruleset = RuleSet(rules=[rule], aliases={"tapentadol": ["Palexia"]})
-    removed = ["Palexia and tramadol tablets: see the list of controlled substances."]
+    # 제로폭 공백이 끼어도 별칭으로 알아본다
+    removed = ["Pale​xia and tramadol tablets: see the list of controlled substances."]
     added = ["Tramadol tablets: see the list of controlled substances."]
     assert len(dismissed_by_model(tmp_path, sources, removed, added, source_id=EN).dismissed) == 1
     result = dismissed_by_model(tmp_path / "rules", sources, removed, added, ruleset, EN)
