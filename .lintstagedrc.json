@@ -1,7 +1,4 @@
 {
   "*": "prettier --ignore-unknown --write",
-  "ai/**/*.py": [
-    "uv run --project ai ruff check --fix",
-    "uv run --project ai ruff format"
-  ]
+  "ai/**/*.py": "sh scripts/ai-ruff.sh"
 }
