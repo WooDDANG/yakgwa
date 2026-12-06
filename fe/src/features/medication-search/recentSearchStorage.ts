@@ -1,7 +1,14 @@
-import { countries, sampleMedications } from "./sampleData";
-import type { CountryCode, SearchSnapshot } from "./types";
+import { countries } from "./countries";
+import type {
+  CountryCode,
+  Medication,
+  MedicationStrength,
+  SearchSnapshot,
+} from "./types";
 
-const STORAGE_KEY = "yakgwa:recent-searches:v1";
+// 서버 조회 기록(#85)으로 옮기기 전까지 쓰는 브라우저 저장 기록이다.
+// v1은 예시 의약품 ID만 저장했으므로 v2부터 검색 응답의 품목을 그대로 저장한다.
+const STORAGE_KEY = "yakgwa:recent-searches:v2";
 
 type SearchCriteria = Omit<SearchSnapshot, "id">;
 
@@ -9,22 +16,61 @@ function isCountryCode(value: unknown): value is CountryCode {
   return countries.some(({ code }) => code === value);
 }
 
+function isStringOrNull(value: unknown): value is string | null {
+  return typeof value === "string" || value === null;
+}
+
+function isStrength(value: unknown): value is MedicationStrength {
+  if (typeof value !== "object" || value === null) return false;
+  const strength = value as Partial<Record<keyof MedicationStrength, unknown>>;
+  return (
+    typeof strength.whoInn === "string" &&
+    isStringOrNull(strength.amount) &&
+    isStringOrNull(strength.amountUnit) &&
+    typeof strength.basisQuantity === "string" &&
+    typeof strength.basisUnit === "string"
+  );
+}
+
+// 저장 기록은 사용자가 바꿀 수 있으므로 화면이 쓰는 필드를 모두 확인한다.
+function isMedication(value: unknown): value is Medication {
+  if (typeof value !== "object" || value === null) return false;
+  const medication = value as Partial<Record<keyof Medication, unknown>>;
+  return (
+    typeof medication.medicationId === "string" &&
+    typeof medication.productName === "string" &&
+    isStringOrNull(medication.manufacturer) &&
+    isStringOrNull(medication.dosageForm) &&
+    (medication.category === undefined ||
+      isStringOrNull(medication.category)) &&
+    (medication.imageUrl === undefined ||
+      isStringOrNull(medication.imageUrl)) &&
+    Array.isArray(medication.strengths) &&
+    medication.strengths.every(isStrength)
+  );
+}
+
 function createSnapshot({
   departure,
   destination,
-  medicationIds,
+  medications,
 }: SearchCriteria): SearchSnapshot {
-  const uniqueMedicationIds = [...new Set(medicationIds)];
+  const uniqueMedications = medications.filter(
+    (medication, index) =>
+      medications.findIndex(
+        ({ medicationId }) => medicationId === medication.medicationId
+      ) === index
+  );
 
   return {
     id: JSON.stringify([
       departure,
       destination,
-      [...uniqueMedicationIds].sort(),
+      uniqueMedications.map(({ medicationId }) => medicationId).sort(),
     ]),
     departure,
     destination,
-    medicationIds: uniqueMedicationIds,
+    medications: uniqueMedications,
   };
 }
 
@@ -33,28 +79,21 @@ function parseSnapshot(value: unknown): SearchSnapshot | null {
   if (
     !("departure" in value) ||
     !("destination" in value) ||
-    !("medicationIds" in value)
+    !("medications" in value)
   )
     return null;
 
-  const { departure, destination, medicationIds } = value;
+  const { departure, destination, medications } = value;
   if (
     !isCountryCode(departure) ||
     !isCountryCode(destination) ||
     departure === destination
   )
     return null;
-  if (!Array.isArray(medicationIds) || medicationIds.length === 0) return null;
-  if (
-    !medicationIds.every(
-      (id): id is string =>
-        typeof id === "string" &&
-        sampleMedications.some((medication) => medication.id === id)
-    )
-  )
-    return null;
+  if (!Array.isArray(medications) || medications.length === 0) return null;
+  if (!medications.every(isMedication)) return null;
 
-  return createSnapshot({ departure, destination, medicationIds });
+  return createSnapshot({ departure, destination, medications });
 }
 
 export function loadRecentSearches(): SearchSnapshot[] {

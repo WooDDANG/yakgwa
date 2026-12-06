@@ -1,7 +1,7 @@
 import Icon from "../Icon/Icon";
 import CountryOptions from "./CountryOptions";
 import { useCountrySelect } from "./useCountrySelect";
-import { getCountry } from "../../features/medication-search/sampleData";
+import { getCountry } from "../../features/medication-search/countries";
 import type { CountryCode } from "../../features/medication-search/types";
 
 type CountrySelectProps = {

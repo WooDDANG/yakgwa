@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { countries } from "../../features/medication-search/sampleData";
+import { countries } from "../../features/medication-search/countries";
 import type { CountryCode } from "../../features/medication-search/types";
 
 export function useCountrySelect(
