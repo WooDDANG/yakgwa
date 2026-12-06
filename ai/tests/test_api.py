@@ -65,7 +65,7 @@ def harness_factory(target, runner=None):
     """실행마다 가짜 샌드박스로 하네스를 만든다. S1의 독립 정답대로 판정한다."""
     verdicts = {case["id"]: case["expect"] for case in truth_for("S1")["cases"]}
 
-    def make(run_id, options, on_stage):
+    def make(run_id, options, on_stage, resources):
         return Harness(
             target,
             runner or FakeRunner(verdicts=verdicts),
@@ -469,6 +469,33 @@ def test_the_worker_keeps_a_result_the_api_already_wrote(tmp_path, target):
     worker.run(folder, harness_factory(target))
     result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
     assert result["status"] == "ERROR" and "다시 시작" in result["error"]
+
+
+def test_the_worker_closes_the_llm_client_even_if_building_the_harness_fails(tmp_path, monkeypatch):
+    """#115: 기본 하네스가 LLM 클라이언트를 연 뒤 샌드박스 러너에서 실패해도 닫는다."""
+    folder = tmp_path / "runs" / "broken"
+    folder.mkdir(parents=True)
+    (folder / "request.json").write_text(json.dumps(S1), encoding="utf-8")
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-test")
+    monkeypatch.setattr(worker, "LLM_STATE", tmp_path / "llm")
+    closed = []
+    build = worker.build_llm_client
+
+    def build_and_watch(*args, **kwargs):
+        client, why = build(*args, **kwargs)
+        close = client.close
+        client.close = lambda: (closed.append(True), close())
+        return client, why
+
+    def no_sandbox(**_kwargs):
+        raise RuntimeError("샌드박스 러너를 만들지 못했다")
+
+    monkeypatch.setattr(worker, "build_llm_client", build_and_watch)
+    monkeypatch.setattr(worker, "DockerRunner", no_sandbox)
+    worker.run(folder)
+    result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
+    assert result["status"] == "ERROR" and "샌드박스 러너" in result["error"]
+    assert closed == [True]
 
 
 def test_the_cli_reports_a_missing_sandbox_as_a_run_error(tmp_path, target, monkeypatch, capsys):
