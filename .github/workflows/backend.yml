@@ -37,6 +37,9 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @yakgwa/be db:validate
       - run: pnpm --filter @yakgwa/be db:generate
