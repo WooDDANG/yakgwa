@@ -7,6 +7,7 @@ import {
   medicationDetailParams,
   medicationDetailResult,
 } from "../dto/medication-detail.dto.js";
+import { countriesResult } from "../dto/countries.dto.js";
 import { assessmentRequest } from "../dto/assessment.dto.js";
 import {
   historyList,
@@ -46,23 +47,12 @@ registry.registerPath({
   },
 });
 
-const country = z.object({
-  code: z.string().regex(/^[A-Z]{2}$/),
-  name: z.string(),
-});
-
 registry.registerPath({
   method: "get",
   path: "/api/countries",
   summary: "활성 정책 버전의 지원 목적지 국가",
   responses: {
-    200: json(
-      "출발 국가와 지원 목적지",
-      z.object({
-        origin: country,
-        destinations: z.array(country),
-      })
-    ),
+    200: json("출발 국가와 지원 목적지", countriesResult),
     503: releaseUnavailable,
   },
 });

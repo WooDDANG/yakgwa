@@ -150,8 +150,8 @@ test("지원 목적지는 정책 버전에서 읽고 사용할 수 없으면 503
   await request(app)
     .get("/api/countries")
     .expect(200, {
-      origin: { code: "KR", name: "대한민국" },
-      destinations: [{ code: "JP", name: "일본" }],
+      origin: { code: "KR", code3: "KOR", name: "대한민국" },
+      destinations: [{ code: "JP", code3: "JPN", name: "일본" }],
     });
   await request(createApp(dependencies)).get("/api/countries").expect(503, {
     code: "POLICY_RELEASE_UNAVAILABLE",

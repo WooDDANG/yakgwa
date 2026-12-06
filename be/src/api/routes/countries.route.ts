@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { country } from "../../entity/country.js";
+import type { CountriesResponse } from "../../dto/countries.dto.js";
+import { country, originCountry } from "../../entity/country.js";
 import { policyReleaseUnavailable } from "../errors.js";
 
 export type ListDestinations = () => Promise<string[] | null>;
@@ -13,7 +14,12 @@ export function createCountriesRouter(listDestinations: ListDestinations) {
       response.status(503).json(policyReleaseUnavailable);
       return;
     }
-    response.json({ origin: country("KR"), destinations: codes.map(country) });
+    response.json({
+      origin: originCountry,
+      destinations: codes
+        .map(country)
+        .filter((destination) => destination !== null),
+    } satisfies CountriesResponse);
   });
   return router;
 }

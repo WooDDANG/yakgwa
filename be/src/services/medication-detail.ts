@@ -1,5 +1,5 @@
 import type { AssessmentData } from "../entity/assessment.js";
-import { country } from "../entity/country.js";
+import { countryName } from "../entity/country.js";
 import {
   decisionLabels,
   representativeStatus,
@@ -24,7 +24,7 @@ export function describeMedication(
     return {
       details: {
         countryCode,
-        countryName: country(countryCode).name,
+        countryName: countryName(countryCode),
         status,
         displayLabel: decisionLabels[status],
         summary,

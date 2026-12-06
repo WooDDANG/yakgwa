@@ -34,8 +34,8 @@ test.skipIf(!databaseUrl)(
         await request(app)
           .get("/api/countries")
           .expect(200, {
-            origin: { code: "KR", name: "대한민국" },
-            destinations: [{ code: "JP", name: "일본" }],
+            origin: { code: "KR", code3: "KOR", name: "대한민국" },
+            destinations: [{ code: "JP", code3: "JPN", name: "일본" }],
           });
         const search = await request(app)
           .get("/api/medications")
