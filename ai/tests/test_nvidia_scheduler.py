@@ -130,6 +130,19 @@ def test_settings_read_keys_and_limits_from_the_repo_env_file(tmp_path, monkeypa
     assert defaults.keys == {}
 
 
+def test_concurrency_defaults_to_key_count_minus_one():
+    """설정이 없으면 키 하나를 비상용으로 남기고 나머지 수만큼 동시에 부른다."""
+    four = {f"NVIDIA_API_KEY_{i}": f"nvapi-{i}" for i in range(1, 5)}
+    assert LlmSettings.from_env(four).concurrency == 3
+    assert LlmSettings.from_env({"NVIDIA_API_KEY": "nvapi-only"}).concurrency == 1
+    # 값이 같은 키는 하나로 센다
+    assert LlmSettings.from_env({"NVIDIA_API_KEY_1": "a", "NVIDIA_API_KEY_2": "a"}).concurrency == 1
+    many = {f"NVIDIA_API_KEY_{i}": f"nvapi-{i}" for i in range(1, 31)}
+    assert LlmSettings.from_env(many).concurrency == 16
+    # 직접 정한 값이 이긴다
+    assert LlmSettings.from_env({**four, "AI_CALL_CONCURRENCY": "4"}).concurrency == 4
+
+
 @pytest.mark.parametrize(
     ("env", "fields", "words"),
     [

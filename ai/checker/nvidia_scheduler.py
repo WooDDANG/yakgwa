@@ -11,6 +11,7 @@
 - 401은 해당 키 영구 비활성화, 403은 1시간 쿨다운(남은 키가 모두 403이면 즉시 중단),
   429는 `Retry-After`(기본 60초) 쿨다운 뒤 다른 키로 전환한다.
 - `AiCallScheduler`는 프로세스 간 FIFO 대기열과 동시성 상한(`AI_CALL_CONCURRENCY`)을 강제한다.
+  설정이 없으면 키 수 - 1(최소 1)이고, 남는 키 하나는 비상용이다(`default_concurrency`).
 """
 
 from __future__ import annotations
@@ -74,6 +75,14 @@ CREATE TABLE IF NOT EXISTS ai_call_lease (
 CREATE INDEX IF NOT EXISTS idx_ai_call_lease_state_until
     ON ai_call_lease (state, lease_until);
 """
+
+
+def default_concurrency(key_count: int) -> int:
+    """`AI_CALL_CONCURRENCY`가 없을 때의 동시성: NVIDIA 키 수 - 1(1..MAX_CONCURRENCY).
+
+    키 하나를 비상용으로 남겨, 다른 키가 429·403으로 쉬는 동안에도 넘어갈 키가 있게 한다.
+    """
+    return min(max(DEFAULT_CONCURRENCY, key_count - 1), MAX_CONCURRENCY)
 
 
 def _default_now_ms() -> int:
