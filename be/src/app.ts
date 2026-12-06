@@ -12,10 +12,8 @@ import swaggerUi from "swagger-ui-express";
 import { openApiDocument } from "./api/openapi.js";
 import { createAssessmentsRouter } from "./api/routes/assessments.route.js";
 import type { LoadAssessment } from "./services/assessment.js";
-import {
-  createHealthRouter,
-  type CheckPolicyRelease,
-} from "./api/routes/health.route.js";
+import { createHealthRouter } from "./api/routes/health.route.js";
+import type { CheckPolicyRelease } from "./services/policy-release.js";
 import { createMedicationsRouter } from "./api/routes/medications.route.js";
 import type { ConnectionHealth } from "./services/connection-health.js";
 import type { LoadMedicationDetail } from "./services/medication-detail.js";
