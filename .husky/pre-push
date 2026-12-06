@@ -1,1 +1,4 @@
+# git이 훅에 내보낸 GIT_DIR·GIT_INDEX_FILE 등이 남으면 테스트 안의 git 명령이
+# 임시 저장소가 아니라 push 중인 이 저장소에 커밋한다. 검사 전에 모두 지운다.
+unset $(git rev-parse --local-env-vars)
 pnpm run check:push
