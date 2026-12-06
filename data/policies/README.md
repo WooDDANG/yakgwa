@@ -97,6 +97,14 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫
     - `APPROVED_MAX`는 품목의 `maxDaily`(허가 1일 최대 복용량)를 쓰고, `TRAVELER`는 본인 1일 복용량을 추가 질문으로 받습니다(ADR-0008).
     - 일반의약품·전문의약품 구분은 `target`의 `MEDICATION_CLASS`로 정합니다.
 - `evidence`는 하나 이상이어야 하고, 없는 출처를 가리키면 적재가 실패합니다.
+- `nextActions`(선택)는 판정 상태별 다음 행동 문구입니다. 키는 `PROHIBITED`, `UNKNOWN`, `APPROVAL_REQUIRED`, `NO_RESTRICTION_FOUND` 중 필요한 것만 두고, 값은 빈 문자열이 아니어야 합니다. 다른 키나 값이 있으면 적재가 실패합니다.
+  - 판정 응답의 기준별 항목에는 그 기준이 판정된 상태의 문구가 나오고, 문구가 없으면 `null`입니다.
+  - 품목의 대표 다음 행동은 대표 판정과 같은 상태로 판정된 기준의 문구를 쓰고, 그런 문구가 없으면 상태별 기본 문구를 씁니다.
+
+  ```json
+  "nextActions": { "PROHIBITED": "일본에 반입할 수 없습니다. …" }
+  ```
+
 - 규정 ID는 나라가 달라도 겹치면 안 됩니다.
 
 ## `ingredient-groups/<이름>.json`

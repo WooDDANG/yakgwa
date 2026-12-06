@@ -162,6 +162,7 @@ async function loadRegulation(
       ingredientGroupName: regulation.ingredientGroupName,
       ruleType: regulation.ruleType,
       parameters: regulation.parameters as Prisma.InputJsonObject,
+      nextActions: regulation.nextActions ?? Prisma.DbNull,
       targets: {
         create: regulation.targetIngredients.map((whoInn) => ({
           ingredientId: ingredientIds.get(whoInn)!,

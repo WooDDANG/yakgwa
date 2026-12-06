@@ -106,9 +106,16 @@ export const assessmentResult = z.object({
           status: decisionStatus,
           displayLabel: z.string(),
           reason: z.string(),
+          nextAction: z.string().nullable().meta({
+            description:
+              "이 기준이 판정 상태에 대해 정한 다음 행동. 정하지 않았으면 null입니다.",
+          }),
         })
       ),
-      nextAction: z.string(),
+      nextAction: z.string().meta({
+        description:
+          "품목의 대표 다음 행동. 대표 판정을 만든 기준의 다음 행동을 쓰고, 없으면 판정 상태별 기본 문구입니다.",
+      }),
     })
   ),
   counts: z.object({
