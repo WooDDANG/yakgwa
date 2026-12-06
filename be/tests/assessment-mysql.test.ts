@@ -73,7 +73,7 @@ test.skipIf(!databaseUrl)(
             .map(({ summary }: { summary: string }) => summary)
             .sort()
         ).toEqual([
-          "60일분 초과 시 조건 확인",
+          "60일분 초과 시 사전 승인·서류 필요",
           "적용 기준에 따라 반입이 금지됩니다.",
         ]);
         const expectedVersion =
@@ -192,6 +192,29 @@ test.skipIf(!databaseUrl)(
           },
         };
         await owner.get(`${historyPath}/${historyId}`).expect(200, savedDetail);
+        // 표시 문구가 바뀌어도 이미 저장된 조회 기록은 저장 당시 문구를 그대로 돌려준다.
+        const legacyLabel = "이전 표시 문구";
+        const legacyResult = {
+          ...result.body,
+          medications: result.body.medications.map((medication: object) => ({
+            ...medication,
+            displayLabel: legacyLabel,
+          })),
+        };
+        await prisma.assessmentHistory.update({
+          where: { id: historyId },
+          data: { result: legacyResult },
+        });
+        await owner
+          .get(`${historyPath}/${historyId}`)
+          .expect(200, { ...savedDetail, ...legacyResult });
+        expect(
+          (await owner.get(historyPath).expect(200)).body.histories[0].items
+        ).toMatchObject([{ displayLabel: legacyLabel }]);
+        await prisma.assessmentHistory.update({
+          where: { id: historyId },
+          data: { result: result.body },
+        });
         await request(app)
           .get(`${historyPath}/${historyId}`)
           .expect(404, { code: "HISTORY_NOT_FOUND" });
@@ -284,7 +307,7 @@ test.skipIf(!databaseUrl)(
               {
                 countryCode: "SG",
                 status: "APPROVAL_REQUIRED",
-                summary: "80 mg 초과 시 조건 확인",
+                summary: "80 mg 초과 시 사전 승인·서류 필요",
                 conditions: [
                   { maximum: "80", unit: "mg", onExceed: "APPROVAL_REQUIRED" },
                 ],
