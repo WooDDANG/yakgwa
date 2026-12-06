@@ -13,7 +13,7 @@
     "db:validate": "prisma validate",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run --no-file-parallelism",
     "test:startup": "node --test tests/startup.mjs",
     "build": "tsc -p tsconfig.build.json"
   },
