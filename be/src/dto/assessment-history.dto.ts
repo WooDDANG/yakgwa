@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  assessedMedication,
+  assessedRule,
   assessmentRequest,
   assessmentResult,
   decisionStatus,
@@ -25,10 +27,26 @@ export const historyFields = historyPosition.extend({
   origin: z.literal("KR"),
   destination: z.string().regex(/^[A-Z]{2}$/),
 });
+/** 판정 응답: 방금 판정한 결과와 조회 기록 ID */
 export const historySnapshot = assessmentResult.extend(historyFields.shape);
+/**
+ * 저장된 조회 기록의 판정 스냅샷. 저장 당시 응답을 그대로 돌려주므로,
+ * 기준별 다음 행동이 생기기 전에 저장된 기록에는 rules[].nextAction이 없을 수 있다.
+ */
+const storedRule = assessedRule.extend({
+  nextAction: assessedRule.shape.nextAction.optional().meta({
+    description:
+      "이 기준이 판정 상태에 대해 정한 다음 행동. 정하지 않았으면 null이고, 이 필드가 생기기 전에 저장된 조회 기록에는 없습니다.",
+  }),
+});
+const storedSnapshot = historySnapshot.extend({
+  medications: z.array(
+    assessedMedication.extend({ rules: z.array(storedRule) })
+  ),
+});
 /** 재조회에 쓰는 당시 요청 입력. 판정 요청에서 목적지를 뺀 나머지와 같다. */
 export const historyInput = assessmentRequest.omit({ destination: true });
-export const historyDetail = historySnapshot.extend({ input: historyInput });
+export const historyDetail = storedSnapshot.extend({ input: historyInput });
 export const historyList = z.object({
   histories: z.array(
     historyFields.extend({

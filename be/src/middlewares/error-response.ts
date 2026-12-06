@@ -1,13 +1,14 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import {
   internalError,
+  invalidRequest,
   notFound,
   payloadTooLarge,
   unsupportedMediaType,
 } from "../api/errors.js";
 
-// body-parser가 붙이는 HTTP 상태 중 클라이언트 원인으로 구분해 알리는 것만 오류 코드로 옮긴다.
-const clientErrors = new Map<unknown, { code: string }>([
+// body-parser가 붙이는 HTTP 상태 중 따로 구분해 알리는 것은 전용 오류 코드로 옮긴다.
+const clientErrors = new Map<number, { code: string }>([
   [413, payloadTooLarge],
   [415, unsupportedMediaType],
 ]);
@@ -15,6 +16,20 @@ const clientErrors = new Map<unknown, { code: string }>([
 export const notFoundResponse: RequestHandler = (_request, response) => {
   response.status(404).json(notFound);
 };
+
+// body-parser 등이 이미 정한 4xx 클라이언트 오류 상태. 그 밖의 값은 서버 오류로 본다.
+function clientErrorStatus(error: unknown) {
+  if (typeof error !== "object" || error === null || !("status" in error)) {
+    return null;
+  }
+  const { status } = error;
+  return typeof status === "number" &&
+    Number.isInteger(status) &&
+    status >= 400 &&
+    status < 500
+    ? status
+    : null;
+}
 
 export const errorResponse: ErrorRequestHandler = (
   error: unknown,
@@ -26,13 +41,10 @@ export const errorResponse: ErrorRequestHandler = (
     next(error);
     return;
   }
-  const status =
-    typeof error === "object" && error !== null && "status" in error
-      ? error.status
-      : undefined;
-  const clientError = clientErrors.get(status);
-  if (clientError) {
-    response.status(status as number).json(clientError);
+  const status = clientErrorStatus(error);
+  if (status !== null) {
+    // 요청 중단·잘못된 압축 본문처럼 클라이언트 원인인 오류는 원래 상태를 유지한다.
+    response.status(status).json(clientErrors.get(status) ?? invalidRequest);
     return;
   }
   // 스택과 내부 오류 메시지는 응답에 싣지 않는다.

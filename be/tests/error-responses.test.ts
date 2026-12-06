@@ -1,6 +1,8 @@
+import express from "express";
 import request from "supertest";
 import { expect, test } from "vitest";
 import { createApp } from "../src/app.js";
+import { errorResponse } from "../src/middlewares/error-response.js";
 
 function createTestApp(
   overrides: Partial<Parameters<typeof createApp>[0]> = {}
@@ -51,6 +53,52 @@ test("판정 본문 JSON 파싱 오류는 기존 400 INVALID_ASSESSMENT_REQUEST�
     .send("{")
     .expect(400, { code: "INVALID_ASSESSMENT_REQUEST" });
 });
+
+test("판정 요청의 잘못된 압축 본문은 500이 아니라 원래 400 상태의 INVALID_REQUEST로 답한다", async () => {
+  await request(createTestApp())
+    .post("/api/assessments")
+    .set("Content-Type", "application/json")
+    .set("Content-Encoding", "gzip")
+    .send("gzip이 아닌 본문")
+    .expect("Content-Type", /json/)
+    .expect(400, { code: "INVALID_REQUEST" });
+});
+
+// body-parser처럼 status를 붙인 오류를 던지는 경로에 오류 응답 미들웨어만 단다.
+function appThrowing(error: unknown) {
+  const app = express();
+  app.get("/", () => {
+    throw error;
+  });
+  app.use(errorResponse);
+  return app;
+}
+
+test.each([
+  [400, "request.aborted"],
+  [400, "request.size.invalid"],
+])(
+  "body-parser가 정한 %i(%s) 클라이언트 오류는 그 상태 그대로 INVALID_REQUEST로 답한다",
+  async (status, type) => {
+    await request(appThrowing(Object.assign(new Error(type), { status, type })))
+      .get("/")
+      .expect("Content-Type", /json/)
+      .expect(status, { code: "INVALID_REQUEST" });
+  }
+);
+
+test.each([
+  ["5xx 상태", { status: 503 }],
+  ["문자열 상태", { status: "400" }],
+  ["정수가 아닌 상태", { status: 400.5 }],
+])(
+  "%s처럼 4xx 정수가 아닌 status는 500 INTERNAL_ERROR로 답한다",
+  async (_label, fields) => {
+    await request(appThrowing(Object.assign(new Error("내부"), fields)))
+      .get("/")
+      .expect(500, { code: "INTERNAL_ERROR" });
+  }
+);
 
 test("처리되지 않은 오류는 스택과 메시지 없이 500 INTERNAL_ERROR로 답한다", async () => {
   const response = await request(

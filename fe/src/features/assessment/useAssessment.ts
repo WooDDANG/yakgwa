@@ -49,37 +49,54 @@ function requestBody(
     : { destination, medications };
 }
 
+function succeeded(result: AssessmentResult): AssessmentState {
+  return { status: "success", result, answering: false, answerError: "" };
+}
+
 export function useAssessment() {
   const [state, setState] = useState<AssessmentState>({ status: "idle" });
-  // 상태가 다시 그려지기 전에 버튼을 두 번 눌러도 요청은 한 번만 보낸다.
-  const pending = useRef(false);
+  // 요청 차수. 새 요청이나 결과 닫기가 일어나면 올려서, 늦게 도착한 이전 응답을 버린다.
+  const generation = useRef(0);
+  // 진행 중인 요청의 차수. 상태가 다시 그려지기 전에 버튼을 두 번 눌러도 요청은 한 번만 보낸다.
+  const inFlight = useRef<number | null>(null);
 
-  async function assess(
+  /**
+   * 판정 요청을 보내고, 그 사이 더 새로운 요청이나 결과 닫기가 없었을 때만 결과를 반영한다.
+   * start는 요청을 보내기 전, fail은 최신 요청이 실패했을 때 바꿀 상태만 바꾼다.
+   */
+  async function run(
+    body: AssessmentRequest,
+    start: () => void,
+    fail: (message: string) => void
+  ) {
+    if (inFlight.current === generation.current) return null;
+    const current = ++generation.current;
+    inFlight.current = current;
+    const stale = () => current !== generation.current;
+    start();
+    try {
+      const result = await postJson<AssessmentResult>("/assessments", body);
+      if (stale()) return null;
+      setState(succeeded(result));
+      return result;
+    } catch (error) {
+      if (!stale()) fail(assessmentErrorMessage(error));
+      return null;
+    } finally {
+      if (inFlight.current === current) inFlight.current = null;
+    }
+  }
+
+  function assess(
     destination: string,
     medications: AssessmentRequestItem[],
     answers: FollowUpAnswer[] = []
   ) {
-    if (pending.current) return null;
-    pending.current = true;
-    setState({ status: "pending" });
-    try {
-      const result = await postJson<AssessmentResult>(
-        "/assessments",
-        requestBody(destination, medications, answers)
-      );
-      setState({
-        status: "success",
-        result,
-        answering: false,
-        answerError: "",
-      });
-      return result;
-    } catch (error) {
-      setState({ status: "error", message: assessmentErrorMessage(error) });
-      return null;
-    } finally {
-      pending.current = false;
-    }
+    return run(
+      requestBody(destination, medications, answers),
+      () => setState({ status: "pending" }),
+      (message) => setState({ status: "error", message })
+    );
   }
 
   /**
@@ -91,39 +108,30 @@ export function useAssessment() {
     medications: AssessmentRequestItem[],
     answers: FollowUpAnswer[]
   ) {
-    if (pending.current || state.status !== "success") return null;
-    pending.current = true;
-    setState({ ...state, answering: true, answerError: "" });
-    try {
-      const result = await postJson<AssessmentResult>(
-        "/assessments",
-        requestBody(destination, medications, answers)
-      );
-      setState({
-        status: "success",
-        result,
-        answering: false,
-        answerError: "",
-      });
-      return result;
-    } catch (error) {
-      setState({
-        ...state,
-        answering: false,
-        answerError: assessmentErrorMessage(error),
-      });
-      return null;
-    } finally {
-      pending.current = false;
-    }
+    if (state.status !== "success") return null;
+    return run(
+      requestBody(destination, medications, answers),
+      () => updateSuccess({ answering: true, answerError: "" }),
+      (answerError) => updateSuccess({ answering: false, answerError })
+    );
+  }
+
+  // 결과 화면의 답변 진행 상태만 바꾼다. 그 사이 결과를 닫았으면 그대로 둔다.
+  function updateSuccess(change: { answering: boolean; answerError: string }) {
+    setState((previous) =>
+      previous.status === "success" ? { ...previous, ...change } : previous
+    );
   }
 
   return {
     state,
     assess,
     answer,
-    /** 결과나 오류 안내를 닫고 입력 화면으로 돌아간다. */
-    dismiss: () => setState({ status: "idle" }),
+    /** 결과나 오류 안내를 닫고 입력 화면으로 돌아간다. 진행 중인 요청의 응답은 버린다. */
+    dismiss: () => {
+      generation.current += 1;
+      setState({ status: "idle" });
+    },
     /** 오류 안내만 지운다. 진행 중이거나 끝난 판정은 그대로 둔다. */
     clearError: () =>
       setState((previous) =>

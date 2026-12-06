@@ -58,7 +58,7 @@ function FollowUpQuestion({
     event.preventDefault();
     const amount = parseAmount(amountText);
     if (amount === null) {
-      setError("본인 1일 복용량은 0보다 큰 수로 입력해 주세요.");
+      setError("0보다 큰 수를 입력하세요.");
       return;
     }
     setError("");

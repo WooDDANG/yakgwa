@@ -231,7 +231,7 @@ test("모름으로 답하면 며칠분 기준만 판단 보류와 그 이유를 
 });
 
 test.each(["0", "-1", "abc", ""])(
-  "본인 1일 복용량이 0보다 큰 수가 아니면(%j) 제출하지 않고 안내한다",
+  "답이 0보다 큰 수가 아니면(%j) 제출하지 않고 질문 종류와 무관한 문구로 안내한다",
   async (value) => {
     onApi("POST /api/assessments", () => jsonResponse(awaiting));
     const question = await lookupWithQuantity();
@@ -239,8 +239,74 @@ test.each(["0", "-1", "abc", ""])(
     answer(question, value);
 
     expect(within(question).getByRole("alert").textContent).toBe(
-      "본인 1일 복용량은 0보다 큰 수로 입력해 주세요."
+      "0보다 큰 수를 입력하세요."
     );
     expect(requestsTo("POST /api/assessments")).toHaveLength(1);
   }
 );
+
+// 첫 조회 뒤의 판정 응답은 테스트가 차례로 직접 돌려준다.
+function holdLaterResponses() {
+  const waiting: ((response: Response) => void)[] = [];
+  onApi("POST /api/assessments", () =>
+    requestsTo("POST /api/assessments").length === 1
+      ? jsonResponse(awaiting)
+      : new Promise<Response>((resolve) => waiting.push(resolve))
+  );
+  return waiting;
+}
+
+const answeredResult = followUpResult("ANSWERED", {
+  status: "NO_RESTRICTION_FOUND",
+  displayLabel: "제한 미발견",
+  reason: "며칠분이 기준 이하입니다.",
+});
+
+async function answerThenGoBack() {
+  const waiting = holdLaterResponses();
+  answer(await lookupWithQuantity(), "2");
+  await waitFor(() => expect(waiting).toHaveLength(1));
+  fireEvent.click(screen.getByRole("button", { name: "약 목록으로 돌아가기" }));
+  return waiting;
+}
+
+async function settle() {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+test.each([
+  ["성공", () => jsonResponse(answeredResult)],
+  ["실패", () => jsonResponse({ code: "INTERNAL_ERROR" }, 500)],
+])(
+  "답변 응답을 기다리는 동안 약 목록으로 돌아가면 늦게 온 응답(%s)으로 결과 화면을 다시 띄우지 않는다",
+  async (_label, response) => {
+    const [respondToAnswer] = await answerThenGoBack();
+
+    respondToAnswer(response());
+    await settle();
+
+    expect(
+      screen.queryByRole("group", { name: `${tylenol.productName} 추가 질문` })
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: "조회" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  }
+);
+
+test("답변 응답을 기다리는 동안 약 목록으로 돌아가 다시 조회하면 늦게 온 답변 응답 대신 새 조회 결과를 보여 준다", async () => {
+  const waiting = await answerThenGoBack();
+
+  fireEvent.click(screen.getByRole("button", { name: "조회" }));
+  await waitFor(() => expect(waiting).toHaveLength(2));
+  const [respondToAnswer, respondToLookup] = waiting;
+  respondToAnswer(jsonResponse(answeredResult));
+  await settle();
+  expect(
+    screen.queryByRole("group", { name: `${tylenol.productName} 추가 질문` })
+  ).toBeNull();
+
+  respondToLookup(jsonResponse(awaiting));
+  await waitFor(() =>
+    expect(currentQuestion().textContent).toContain("답변 대기")
+  );
+});

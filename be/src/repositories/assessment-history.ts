@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import type {
   AssessmentHistory,
-  AssessmentSnapshot,
+  StoredAssessmentSnapshot,
   HistoryAssessment,
   HistoryInput,
 } from "../services/assessment-history.js";
@@ -11,9 +11,9 @@ function jsonObject(value: object): Prisma.InputJsonObject {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonObject;
 }
 
-function snapshot(result: Prisma.JsonValue): AssessmentSnapshot {
+function snapshot(result: Prisma.JsonValue): StoredAssessmentSnapshot {
   // 저장 당시 응답을 유지하기 위해 현재 판정 DTO로 다시 변환하지 않는다.
-  return result as unknown as AssessmentSnapshot;
+  return result as unknown as StoredAssessmentSnapshot;
 }
 
 export function createAssessmentHistoryRepository(

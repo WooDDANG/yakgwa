@@ -37,6 +37,28 @@ test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 �
       "application/json"
     ].schema.required
   ).toContain("input");
+  // 기준별 다음 행동은 판정 응답에는 늘 있지만, 그 필드가 생기기 전에 저장된 조회 기록에는 없을 수 있다.
+  const ruleOf = (schema: {
+    properties: {
+      medications: { items: { properties: { rules: { items: unknown } } } };
+    };
+  }) =>
+    schema.properties.medications.items.properties.rules.items as {
+      required: string[];
+      properties: Record<string, unknown>;
+    };
+  const assessedRule = ruleOf(
+    paths["/api/assessments"].post.responses["200"].content["application/json"]
+      .schema
+  );
+  const storedRule = ruleOf(
+    paths["/api/assessments/history/{historyId}"].get.responses["200"].content[
+      "application/json"
+    ].schema
+  );
+  expect(assessedRule.required).toContain("nextAction");
+  expect(storedRule.properties).toHaveProperty("nextAction");
+  expect(storedRule.required).not.toContain("nextAction");
   expect(paths["/api/medications"].get.parameters).toContainEqual(
     expect.objectContaining({
       name: "q",
@@ -115,6 +137,7 @@ test("OpenAPI 문서가 공통 JSON 오류 코드를 드러낸다", async () => 
   }) => response.content["application/json"].schema;
 
   expect(body.components.schemas.CommonError.properties.code.enum).toEqual([
+    "INVALID_REQUEST",
     "PAYLOAD_TOO_LARGE",
     "UNSUPPORTED_MEDIA_TYPE",
     "NOT_FOUND",
@@ -122,6 +145,9 @@ test("OpenAPI 문서가 공통 JSON 오류 코드를 드러낸다", async () => 
     "UNAUTHORIZED",
   ]);
   const assessment = body.paths["/api/assessments"].post.responses;
+  expect(JSON.stringify(codeOf(assessment[400]))).toContain(
+    '"INVALID_REQUEST"'
+  );
   expect(codeOf(assessment[413])).toMatchObject({
     properties: { code: { enum: ["PAYLOAD_TOO_LARGE"] } },
   });
