@@ -9,6 +9,7 @@
     "check:secrets:all": "node scripts/check-secrets.mjs --all",
     "setup:git": "node scripts/setup-git.mjs",
     "check:git": "node scripts/setup-git.mjs --check",
+    "db:check:local": "node --env-file-if-exists=.env scripts/check-local-db.mjs",
     "test:scripts": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {

@@ -42,9 +42,8 @@ from checker.llm import (
     LlmClient,
     LlmCutOff,
     LlmError,
-    ResponseCache,
-    load_api_key,
-    make_budget,
+    LlmSettings,
+    build_llm_client,
 )
 from checker.pipeline import analyze
 from checker.triage import (
@@ -253,63 +252,65 @@ def run(args) -> dict:
         cases = [c for c in cases if c["id"] in args.cases]
     sources = {s.id: s for s in load_sources()}
     choice = MODELS[args.model]
-    key = None if args.offline else load_api_key(AI.parent, choice.api.key_name)
-    http = httpx.Client(headers={"User-Agent": USER_AGENT})
-    client = (
-        LlmClient(
-            key,
-            http,
-            make_budget(LLM_STATE, choice.api, args.daily_limit),
-            ResponseCache(LLM_STATE / "cache"),
-            models=(choice,),
-        )
-        if key
-        else None
+    limit = choice.api.daily_limit if args.daily_limit is None else args.daily_limit
+    settings = LlmSettings(
+        enabled=not args.offline,
+        api=choice.api.name,
+        daily_limits={choice.api.name: limit},
+        models=(choice,),
     )
-    answers = Answers(args.model, client, args.fallback)
-    if client is None and not args.offline:
-        answers.no_call = f"{choice.api.label} 키가 없음(저장소 루트 .env의 {choice.api.key_name})"
     rows = []
-    for case in cases:
-        source = sources[case["source"]]
-        old = analyze(source, read_page(case["old"]), None)
-        outcome = analyze(source, read_page(case["new"]), old.lines, "", old.rows)
-        items = build_items(outcome, None)
-        labels = label_parts(case, items)
-        print(f"{case['id']}: {outcome.status}, 바뀐 구간 {len(items)}곳", flush=True)
-        too_long = partial(prompt_too_long, source, source.url, [])
-        for start in range(0, len(items), MAX_CHANGES_PER_CALL):
-            chunk = items[start : start + MAX_CHANGES_PER_CALL]
-            number = start // MAX_CHANGES_PER_CALL + 1
-            # 점검기와 같이: 답이 잘리면 반으로 나눠 다시 부른다
-            pieces = ask_in_halves(chunk, partial(answers, case["id"], source, number), too_long)
-            for piece in pieces:
-                decided = {}
-                if piece.answer is not None:
-                    result = apply_answer(source, source.url, piece.items, piece.answer)
-                    decided = decide(result, piece.items)
-                else:
-                    name = f"{case['id']}-{number}{piece.label}"
-                    answers.notes.append(f"{name}: 채점하지 못함({piece.error})")
-                for item in piece.items:
-                    label = labels[item.number]
-                    part = decided.get(item.number, {"decision": "NOT_RUN", "llm": []})
-                    if part["decision"] is None:
-                        part["decision"] = "FLAG"  # 모델이 분류하지 않으면 사람에게 간다
-                    rows.append(
-                        {
-                            "case": case["id"],
-                            "part": item.number,
-                            "label": label["label"],
-                            "why": label.get("why", ""),
-                            "decision": part["decision"],
-                            "extraction": extraction(label, part["llm"])
-                            if label["label"] == "RULE" and part["llm"]
-                            else {},
-                            "llm": part["llm"],
-                            "text": (item.added or item.removed)[0][:120],
-                        }
+    with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
+        client, reason = build_llm_client(settings, AI.parent, LLM_STATE, http)
+        try:
+            answers = Answers(args.model, client, args.fallback)
+            if client is None and not args.offline:
+                answers.no_call = reason
+            for case in cases:
+                source = sources[case["source"]]
+                old = analyze(source, read_page(case["old"]), None)
+                outcome = analyze(source, read_page(case["new"]), old.lines, "", old.rows)
+                items = build_items(outcome, None)
+                labels = label_parts(case, items)
+                print(f"{case['id']}: {outcome.status}, 바뀐 구간 {len(items)}곳", flush=True)
+                too_long = partial(prompt_too_long, source, source.url, [])
+                for start in range(0, len(items), MAX_CHANGES_PER_CALL):
+                    chunk = items[start : start + MAX_CHANGES_PER_CALL]
+                    number = start // MAX_CHANGES_PER_CALL + 1
+                    # 점검기와 같이: 답이 잘리면 반으로 나눠 다시 부른다
+                    pieces = ask_in_halves(
+                        chunk, partial(answers, case["id"], source, number), too_long
                     )
+                    for piece in pieces:
+                        decided = {}
+                        if piece.answer is not None:
+                            result = apply_answer(source, source.url, piece.items, piece.answer)
+                            decided = decide(result, piece.items)
+                        else:
+                            name = f"{case['id']}-{number}{piece.label}"
+                            answers.notes.append(f"{name}: 채점하지 못함({piece.error})")
+                        for item in piece.items:
+                            label = labels[item.number]
+                            part = decided.get(item.number, {"decision": "NOT_RUN", "llm": []})
+                            if part["decision"] is None:
+                                part["decision"] = "FLAG"  # 모델이 분류하지 않으면 사람에게 간다
+                            rows.append(
+                                {
+                                    "case": case["id"],
+                                    "part": item.number,
+                                    "label": label["label"],
+                                    "why": label.get("why", ""),
+                                    "decision": part["decision"],
+                                    "extraction": extraction(label, part["llm"])
+                                    if label["label"] == "RULE" and part["llm"]
+                                    else {},
+                                    "llm": part["llm"],
+                                    "text": (item.added or item.removed)[0][:120],
+                                }
+                            )
+        finally:
+            if client is not None:
+                client.close()
     model = choice.id + (f" (없으면 {MODELS[args.fallback].id})" if args.fallback else "")
     return {"model": model, "rows": rows, "calls": answers.calls, "notes": answers.notes}
 

@@ -24,12 +24,18 @@ from pathlib import Path
 import httpx
 
 from checker.fetch import USER_AGENT
-from checker.llm import APIS, NVIDIA, OPENROUTER, ResponseCache, load_api_key
+from checker.llm import (
+    LlmSettings,
+    ResponseCache,
+    add_llm_args,
+    build_llm_client,
+    load_api_key,
+    read_env_file,
+)
 from patcher.api import create_app
 from patcher.delta import load_deltas
 from patcher.evaluate import judge, markdown, summarize
 from patcher.harness import MAX_ATTEMPTS, Harness, now_utc
-from patcher.llm_setup import llm_client
 from patcher.proposal import HAS_PROPOSAL, REPORTS, STATUS_KO, check_proposal, write_outputs
 from patcher.runner import DockerRunner, build_image
 from patcher.runs import DEFAULT_TIMEOUT, RunManager
@@ -39,6 +45,7 @@ from patcher.truth import load_truth, passed, truth_for
 SCENARIOS = Path(__file__).with_name("scenarios")
 RESULTS = Path(__file__).with_name("results")
 EXAMPLES = REPO / "contracts" / "examples"
+LLM_STATE = REPO / "data" / "snapshots" / "_llm"
 DEFAULT_PORT = 8000  # 저장소 루트 .env.example의 AI_PORT, BE의 AI_SERVICE_URL과 같다
 
 
@@ -85,13 +92,17 @@ def cmd_propose(args) -> int:
     target = Target(args.target)
     goal = f"{meta.get('id', source.stem)}: {meta.get('title', '')}".strip(": ")
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
-        client, why = llm_client(args, http)
-        if client is None:
-            print(f"LLM 없음: {why} (코드 패치는 사람에게 보낸다)")
-        harness = Harness(target, DockerRunner(), client, max_attempts=args.max_attempts)
-        run_id = f"{meta.get('id', source.stem)}-{_stamp()}"
-        hypothetical = bool(meta.get("hypothetical"))
-        state = harness.propose(deltas, goal, run_id, truth, hypothetical=hypothetical)
+        client, why = build_llm_client(LlmSettings.from_args(args), REPO, LLM_STATE, http)
+        try:
+            if client is None:
+                print(f"LLM 없음: {why} (코드 패치는 사람에게 보낸다)")
+            harness = Harness(target, DockerRunner(), client, max_attempts=args.max_attempts)
+            run_id = f"{meta.get('id', source.stem)}-{_stamp()}"
+            hypothetical = bool(meta.get("hypothetical"))
+            state = harness.propose(deltas, goal, run_id, truth, hypothetical=hypothetical)
+        finally:
+            if client is not None:
+                client.close()
     if state.run_error:  # 실행 오류: 수정안을 쓰지 않는다(환경을 고친 뒤 다시 실행한다)
         print(f"실행 오류: {state.run_error}", file=sys.stderr)
         return 2
@@ -141,24 +152,34 @@ def cmd_evaluate(args) -> int:
             truth = truth_for(name)
             for run in range(1, args.repeat + 1):
                 # 반복마다 빈 캐시: 같은 프롬프트라도 모델을 다시 불러 흔들림을 잰다
-                client, why = llm_client(args, http, ResponseCache(Path(tmp) / f"{name}-{run}"))
-                if client is not None:
-                    model = client.models[0].id
-                print(f"== {name} 실행 {run}/{args.repeat}", flush=True)
-                harness = Harness(
-                    target,
-                    DockerRunner(),
-                    client,
-                    max_attempts=args.max_attempts,
-                    log=lambda message: print(f"  {message}", flush=True),
+                client, why = build_llm_client(
+                    LlmSettings.from_args(args),
+                    REPO,
+                    LLM_STATE,
+                    http,
+                    cache=ResponseCache(Path(tmp) / f"{name}-{run}"),
                 )
-                state = harness.propose(
-                    deltas,
-                    f"{name}: {titles[name]}",
-                    f"{name}-run{run}",
-                    truth,
-                    hypothetical=bool(meta.get("hypothetical")),
-                )
+                try:
+                    if client is not None:
+                        model = client.models[0].id
+                    print(f"== {name} 실행 {run}/{args.repeat}", flush=True)
+                    harness = Harness(
+                        target,
+                        DockerRunner(),
+                        client,
+                        max_attempts=args.max_attempts,
+                        log=lambda message: print(f"  {message}", flush=True),
+                    )
+                    state = harness.propose(
+                        deltas,
+                        f"{name}: {titles[name]}",
+                        f"{name}-run{run}",
+                        truth,
+                        hypothetical=bool(meta.get("hypothetical")),
+                    )
+                finally:
+                    if client is not None:
+                        client.close()
                 write_outputs(state, target, out)
                 row = judge(meta, state, run)
                 rows.append(row)
@@ -192,26 +213,42 @@ def cmd_examples(args) -> int:
     ):
         for name in names:
             meta, deltas = load_deltas(SCENARIOS / f"{name}.json")
-            client, why = llm_client(args, http, ResponseCache(Path(tmp) / f"cache-{name}"))
-            if client is None:
-                print(f"{name}: LLM 없음({why}), 코드 수정이 필요한 변경은 사람 확인 필요로 넘긴다")
-            events: list[dict] = []
-
-            def on_stage(stage: str, message: str, events=events) -> None:
-                events.append({"at": now_utc(), "stage": stage, "message_ko": message})
-
-            harness = Harness(
-                target, DockerRunner(), client, max_attempts=args.max_attempts, on_stage=on_stage
+            client, why = build_llm_client(
+                LlmSettings.from_args(args),
+                REPO,
+                LLM_STATE,
+                http,
+                cache=ResponseCache(Path(tmp) / f"cache-{name}"),
             )
-            goal = f"{meta['id']}: {meta['title']}"
-            created_at = now_utc()
-            state = harness.propose(
-                deltas,
-                goal,
-                f"{meta['id']}-{_stamp()}",
-                truth_for(name),
-                hypothetical=bool(meta.get("hypothetical")),
-            )
+            try:
+                if client is None:
+                    print(
+                        f"{name}: LLM 없음({why}), 코드 수정이 필요한 변경은 사람 확인 필요로 넘김"
+                    )
+                events: list[dict] = []
+
+                def on_stage(stage: str, message: str, events=events) -> None:
+                    events.append({"at": now_utc(), "stage": stage, "message_ko": message})
+
+                harness = Harness(
+                    target,
+                    DockerRunner(),
+                    client,
+                    max_attempts=args.max_attempts,
+                    on_stage=on_stage,
+                )
+                goal = f"{meta['id']}: {meta['title']}"
+                created_at = now_utc()
+                state = harness.propose(
+                    deltas,
+                    goal,
+                    f"{meta['id']}-{_stamp()}",
+                    truth_for(name),
+                    hypothetical=bool(meta.get("hypothetical")),
+                )
+            finally:
+                if client is not None:
+                    client.close()
             if state.run_error:
                 print(f"{name}: 실행 오류 — {state.run_error}", file=sys.stderr)
                 unexpected.append(name)
@@ -258,14 +295,8 @@ def env_example_value(name: str) -> str | None:
 
     내부 토큰을 예시 값 그대로 쓰지 못하게 비교에만 쓴다.
     """
-    path = REPO / ".env.example"
-    if not path.is_file():
-        return None
-    for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
-        key, sep, value = line.strip().partition("=")
-        if sep and key.removeprefix("export ").strip() == name:
-            return value.strip().strip("'\"") or None
-    return None
+    value = read_env_file(REPO / ".env.example").get(name, "").strip()
+    return value or None
 
 
 def serve_token() -> str:
@@ -327,12 +358,7 @@ def _llm_options(command: argparse.ArgumentParser, out: Path = REPORTS) -> None:
     command.add_argument("--target", type=Path, default=DEMO_TARGET, help="판단 엔진 폴더")
     command.add_argument("--out", type=Path, default=out, help="결과를 쓸 폴더")
     command.add_argument("--max-attempts", type=int, default=MAX_ATTEMPTS)
-    command.add_argument("--no-llm", action="store_true", help="코드 패치 없이(데이터만)")
-    command.add_argument(
-        "--llm-api", choices=("auto", NVIDIA.name, OPENROUTER.name), default="auto"
-    )
-    for api in APIS:
-        command.add_argument(f"--{api.name}-daily-limit", type=int, default=api.daily_limit)
+    add_llm_args(command, no_llm_help="코드 패치 없이(데이터만)")
 
 
 def build_parser() -> argparse.ArgumentParser:
