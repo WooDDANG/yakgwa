@@ -26,6 +26,11 @@ import {
   medicationNotFound,
   invalidSearchQueryError,
   policyReleaseUnavailableError,
+  commonError,
+  errorCodeSchema,
+  internalError,
+  payloadTooLarge,
+  unsupportedMediaType,
 } from "./errors.js";
 
 const registry = new OpenAPIRegistry();
@@ -34,12 +39,24 @@ function json(description: string, schema: z.ZodType) {
   return { description, content: { "application/json": { schema } } };
 }
 
+const internalServerError = json(
+  "처리되지 않은 서버 오류입니다. 스택과 내부 메시지는 싣지 않습니다.",
+  errorCodeSchema(internalError)
+);
+
+function registerPath(route: Parameters<typeof registry.registerPath>[0]) {
+  registry.registerPath({
+    ...route,
+    responses: { ...route.responses, 500: internalServerError },
+  });
+}
+
 const releaseUnavailable = json(
   "활성 정책 버전을 사용할 수 없습니다.",
   policyReleaseUnavailableError
 );
 
-registry.registerPath({
+registerPath({
   method: "get",
   path: "/health",
   summary: "서버 기동 확인",
@@ -48,7 +65,7 @@ registry.registerPath({
   },
 });
 
-registry.registerPath({
+registerPath({
   method: "get",
   path: "/api/countries",
   summary: "활성 정책 버전의 지원 목적지 국가",
@@ -58,7 +75,7 @@ registry.registerPath({
   },
 });
 
-registry.registerPath({
+registerPath({
   method: "get",
   path: "/api/medications",
   summary: "활성 정책 버전의 의약품 검색",
@@ -72,7 +89,7 @@ registry.registerPath({
   },
 });
 
-registry.registerPath({
+registerPath({
   method: "get",
   path: "/api/medications/{medicationId}",
   summary: "의약품 상세와 국가별 반입 요약",
@@ -93,7 +110,7 @@ registry.registerPath({
 
 const exampleMedicationId = "00000000-0000-4000-8000-000000000000";
 
-registry.registerPath({
+registerPath({
   method: "post",
   path: "/api/assessments",
   summary: "목적지 의약품 반입 판정",
@@ -171,7 +188,14 @@ registry.registerPath({
       "요청 형식이 잘못되었거나 판정을 지원하지 않는 품목입니다.",
       assessmentError
     ),
-    413: { description: "요청 본문이 16 KB를 초과합니다." },
+    413: json(
+      "요청 본문이 16 KB를 초과합니다.",
+      errorCodeSchema(payloadTooLarge)
+    ),
+    415: json(
+      "지원하지 않는 문자셋 또는 본문 인코딩입니다.",
+      errorCodeSchema(unsupportedMediaType)
+    ),
     503: json(
       "정책 버전 또는 조회 기록 저장소를 사용할 수 없습니다.",
       z.object({
@@ -199,7 +223,7 @@ const sessionCookie = registry.registerComponent(
   }
 );
 
-registry.registerPath({
+registerPath({
   method: "get",
   path: "/api/assessments/history",
   summary: "현재 세션의 조회 기록 목록",
@@ -215,7 +239,7 @@ registry.registerPath({
   },
 });
 
-registry.registerPath({
+registerPath({
   method: "get",
   path: "/api/assessments/history/{historyId}",
   summary: "당시 정책 버전으로 저장한 조회 기록 상세",
@@ -228,7 +252,7 @@ registry.registerPath({
   },
 });
 
-registry.registerPath({
+registerPath({
   method: "delete",
   path: "/api/assessments/history/{historyId}",
   summary: "현재 세션의 조회 기록 삭제",
@@ -241,9 +265,11 @@ registry.registerPath({
   },
 });
 
-export const openApiDocument = new OpenApiGeneratorV31(
-  registry.definitions
-).generateDocument({
+export const openApiDocument = new OpenApiGeneratorV31([
+  ...registry.definitions,
+  // 경로와 무관하게 날 수 있는 오류 코드(정의되지 않은 경로, 내부 API 인증 실패 포함)를 한곳에 모은다.
+  { type: "schema", schema: commonError },
+]).generateDocument({
   openapi: "3.1.0",
   info: { title: "약과 데모 API", version: "1.0.0" },
 });

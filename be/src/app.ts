@@ -19,6 +19,10 @@ import { createMedicationsRouter } from "./api/routes/medications.route.js";
 import type { ConnectionHealth } from "./services/connection-health.js";
 import type { LoadMedicationDetail } from "./services/medication-detail.js";
 import type { SearchMedications } from "./services/medication-search.js";
+import {
+  errorResponse,
+  notFoundResponse,
+} from "./middlewares/error-response.js";
 
 interface AppDependencies {
   internalToken: string;
@@ -82,5 +86,7 @@ export function createApp({
   app.use(
     createAssessmentsRouter(loadAssessment, assessmentHistory?.repository)
   );
+  app.use(notFoundResponse);
+  app.use(errorResponse);
   return app;
 }
