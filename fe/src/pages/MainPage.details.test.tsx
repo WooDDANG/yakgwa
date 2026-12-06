@@ -68,7 +68,7 @@ async function openDetails() {
   renderApp();
   searchFor("타이레놀");
   fireEvent.click(
-    await screen.findByRole("button", { name: "타이레놀정500밀리그램 추가" })
+    await screen.findByRole("option", { name: "타이레놀정500밀리그램 추가" })
   );
   fireEvent.click(
     screen.getByRole("button", { name: "타이레놀정500밀리그램 상세보기" })

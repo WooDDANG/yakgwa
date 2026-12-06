@@ -13,7 +13,7 @@ async function addMedications(...names: string[]) {
   for (const name of names) {
     searchFor("정");
     fireEvent.click(
-      await screen.findByRole("button", { name: `${name} 추가` })
+      await screen.findByRole("option", { name: `${name} 추가` })
     );
   }
 }
@@ -195,7 +195,7 @@ test("판정이 실패한 뒤 약을 추가하면 이전 판정 오류 문구가
 
   searchFor("정");
   fireEvent.click(
-    await screen.findByRole("button", { name: `${tylenolEr.productName} 추가` })
+    await screen.findByRole("option", { name: `${tylenolEr.productName} 추가` })
   );
 
   expect(screen.queryByRole("alert")).toBeNull();
