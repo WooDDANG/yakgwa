@@ -79,7 +79,7 @@ Tailwind는 `@tailwindcss/vite` 플러그인과 `src/styles/tailwind.css`를 통
 - 담은 약마다 소지 수량(양의 정수)과 함량 기준 단위를 입력할 수 있습니다. 비워 두면 수량 없이 판정합니다.
 - 상세보기는 `GET /api/medications/{medicationId}`로 기본 정보·전문/일반 구분·허가 용법과 국가별 반입 요약(제한 미발견·조건부, 제한, 판단 보류), 최근 업데이트, 정책 버전·면책 고지를 모달에 표시합니다.
 - 조회는 `POST /api/assessments`로 담은 약 전체를 판정하고 같은 화면에 결과를 보여 줍니다. 약별 `displayLabel`·이유·다음 행동·근거 링크, 상태별 개수, WHO INN 성분별 총량·품목별 기여량(확정할 수 없으면 확인된 소계), 검토일·정책 버전·참고 자료·면책 고지를 표시합니다. 판정 상태는 색만으로 구분하지 않고 아이콘과 텍스트 라벨을 함께 씁니다. 판정을 기다리는 동안에는 조회를 다시 보낼 수 없고, 결과에서 돌아가면 담은 약·수량·목적지가 그대로 남습니다.
-- 최근 검색 기록은 BE 조회 기록(`GET /api/assessments/history?limit=2`)의 최근 2개를 표시하며, 판정이 끝나면 다시 불러옵니다. 누르면 그 기록의 목적지와 약 목록을 약 상세 API로 다시 채웁니다. 기록에는 조회 당시 수량이 없어 수량은 비워 둡니다.
+- 최근 검색 기록은 BE 조회 기록(`GET /api/assessments/history?limit=2`)의 최근 2개를 표시하며, 판정이 끝나면 다시 불러옵니다. 누르면 기록 상세(`GET /api/assessments/history/{historyId}`)의 당시 요청 입력으로 목적지·약 목록·수량·단위를 다시 채웁니다. 품목 정보는 약 상세 API로 가져옵니다.
 - 초기화하면 담은 약과 수량이 비워지고 도착 국가는 기본 목적지로 돌아갑니다.
 - 사진 검색은 아직 연결하지 않았으며 브라우저 기본 `alert('준비중')`을 표시합니다.
 
@@ -88,7 +88,7 @@ Tailwind는 `@tailwindcss/vite` 플러그인과 `src/styles/tailwind.css`를 통
 - 이 브라우저 세션의 BE 조회 기록을 최신순으로 10개씩 불러오고, 더 보기로 다음 기록을 이어 불러옵니다. 기록이 없으면 빈 목록을 안내합니다.
 - 기록 카드는 목적지, 조회 시각, 정책 버전, 대표 제품 사진, 약별 `displayLabel`을 표시합니다.
 - 상세보기는 `GET /api/assessments/history/{historyId}`의 조회 당시 스냅샷을 판정 결과와 같은 형태로 보여 주며 스냅샷임을 정책 버전과 함께 밝힙니다. 없는 기록(404)은 안내합니다.
-- 재조회는 같은 목적지와 약으로 최신 정책 버전 기준 판정을 다시 받아 새 결과를 보여 줍니다.
+- 재조회는 조회 당시의 목적지·약·수량·단위로 최신 정책 버전 기준 판정을 다시 받아 새 결과를 보여 줍니다. 목록 카드에서 재조회하면 기록 상세에서 당시 요청 입력을 먼저 불러옵니다.
 - 삭제는 카드 안에서 한 번 더 확인한 뒤 `DELETE /api/assessments/history/{historyId}`를 요청합니다. 성공(204)하면 카드를 지우고, 이미 없는 기록(404)이나 실패는 안내한 뒤 목록을 새로 불러옵니다.
 
 안내 페이지는 기본 화면입니다.
@@ -128,13 +128,14 @@ src/
     countries/
       useCountries.ts    # 지원 국가 목록과 국가 이름 조회
     history/
+      historyDetail.ts   # 조회 기록 상세(스냅샷·당시 요청 입력)와 재조회 요청
       useHistoryList.ts  # 조회 기록 목록, 이어 불러오기, 다시 불러오기
     medication-detail/
       useMedicationDetail.ts # 약 상세와 국가별 반입 요약
     medication-search/
       api.ts             # BE 의약품 검색·단건 조회 요청
       format.ts          # 함량·제형·업체 표시 문구와 수량 단위
-      types.ts           # 의약품(BE 응답 형태)·불러온 조회 조건 타입
+      types.ts           # 의약품(BE 응답 형태) 타입
       useMedicationResults.ts # 검색어 지연 요청과 검색 결과 상태
       useMedicationSearch.ts # 조회 화면 상태(목적지·담은 약·수량)와 동작
   pages/

@@ -8,12 +8,18 @@ export interface HistoryAssessment {
   medications: AssessmentMedication[];
 }
 
+/** 재조회에 쓰는 당시 요청 입력(목적지는 스냅샷에 있다). */
+export type HistoryInput = Omit<HistoryAssessment, "destination">;
+
 export type AssessmentSnapshot = AssessmentResult & {
   historyId: string;
   origin: string;
   destination: string;
   assessedAt: string;
 };
+
+/** 조회 기록 상세: 당시 판정 스냅샷과 재조회에 쓰는 당시 요청 입력 */
+export type HistoryDetail = AssessmentSnapshot & { input: HistoryInput };
 
 export interface HistoryPosition {
   assessedAt: string;
@@ -32,10 +38,7 @@ export interface AssessmentHistory {
     after?: HistoryPosition
   ): Promise<AssessmentSnapshot[]>;
   remove(sessionId: string, historyId: string): Promise<boolean>;
-  find(
-    sessionId: string,
-    historyId: string
-  ): Promise<AssessmentSnapshot | null>;
+  find(sessionId: string, historyId: string): Promise<HistoryDetail | null>;
 }
 
 export function summarizeHistory(snapshot: AssessmentSnapshot) {

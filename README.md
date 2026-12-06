@@ -75,6 +75,14 @@ python3 data-pipeline/korea_catalog.py load
 
 `load`는 제품명, 업체명, 허가 상태, 전문·일반 구분과 성분 원문을 `CatalogEntry`에 저장합니다. `CatalogImport`에는 입력 CSV 폴더 위치와 `export`로 재현할 수 있는 JSONL의 SHA-256을 기록합니다. 같은 변환본을 다시 적재하면 기존 `CatalogImport`를 재사용합니다. 서비스 검색·판정에 품목을 노출하려면 검토한 성분과 함량을 활성 `PolicyRelease`에 연결해야 합니다. [ADR-0006 Git 정책 원본과 PolicyRelease 적재](docs/adr/0006-git-policy-source-and-release-loading.md)
 
+카탈로그를 적재한 뒤 `data/policies/`의 정책 원본을 정책 버전으로 적재하고 활성화합니다. 작업 트리가 아니라 지정한 커밋(기본 `HEAD`)의 파일을 읽으므로, 정책 원본을 바꿨다면 먼저 커밋합니다. 파일 형식은 [`data/policies/README.md`](data/policies/README.md)에 있습니다.
+
+```bash
+pnpm --filter @yakgwa/be db:load:policies --environment demo --commit HEAD
+```
+
+명령이 출력한 `SERVICE_ENVIRONMENT`와 `POLICY_COMMIT_SHA`를 `.env`에 넣고 BE를 시작합니다. 검토 품목이 카탈로그 원본과 대조되지 않거나 형식이 틀리면 적재 전체가 실패하고 기존 활성 버전이 유지됩니다. 실제 품목 없이 화면만 확인할 때는 `pnpm --filter @yakgwa/be db:seed:demo`로 같은 적재 경로에 가상 품목과 가상 정책을 넣습니다.
+
 | 구분           | 대상 경로 / 자원                                                                                     | AI 권한                                        |
 | -------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | 패치 제안 허용 | `be/src/policies/`, `be/tests/policies/`, `data/policies/`                                           | 수정안 생성 가능 (격리 검증 샌드박스에서 검증) |
