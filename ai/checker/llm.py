@@ -173,6 +173,8 @@ class LlmSettings:
     concurrency: int = DEFAULT_CONCURRENCY
     key_wait_s: float = 120.0
     slot_wait_s: float = 120.0
+    # 재시도 수: 일시적 오류(네트워크·5xx·lease 상실)와 키 풀의 429 재시도가 함께 쓴다
+    retries: int = 2
     # OpenRouter만 부르는 요청에도 프로세스 간 FIFO 동시성 슬롯을 쓸지(기본: 쓴다)
     openrouter_fifo: bool = True
 
@@ -189,6 +191,8 @@ class LlmSettings:
             raise ValueError(f"키 대기 상한은 0보다 커야 한다: {self.key_wait_s!r}")
         if not self.slot_wait_s > 0:
             raise ValueError(f"슬롯 대기 상한은 0보다 커야 한다: {self.slot_wait_s!r}")
+        if isinstance(self.retries, bool) or not isinstance(self.retries, int) or self.retries < 0:
+            raise ValueError(f"재시도 수는 0 이상의 정수여야 한다: {self.retries!r}")
         for name, limit in self.daily_limits.items():
             if limit < 0:
                 raise ValueError(f"{name} 하루 한도는 0 이상이어야 한다: {limit!r}")
@@ -298,6 +302,7 @@ def build_llm_client(
             db,
             settings.nvidia_keys,
             requests_per_minute=settings.nvidia_requests_per_minute,
+            rate_limit_retries=settings.retries,
             **clock,
         )
         if uses_nvidia
@@ -314,6 +319,7 @@ def build_llm_client(
         budgets,
         cache or ResponseCache(state_dir / "cache"),
         models=models,
+        retries=settings.retries,
         sleep=sleep,
         clock=time.monotonic if now_ms is None else lambda: now_ms() / 1000.0,
         nvidia_pool=nvidia_pool,
@@ -629,20 +635,21 @@ class LlmClient:
         reservation: NvidiaReservation | None,
         permit: AiCallPermit | None,
     ) -> LlmAnswer:
-        self.budgets[model.api.name].spend()
         if reservation is None:
             if self._last_request is not None:
                 wait = self.min_interval - (self.clock() - self._last_request)
                 if wait > 0:
                     self.sleep(wait)
             self._last_request = self.clock()
-        self.usage.requests += 1
         api_key = reservation.api_key if reservation else None
         headers = self._headers(model.api, api_key)
 
         leases = tuple(lease for lease in (reservation, permit) if lease is not None)
         try:
             _raise_if_lost(leases)  # 보내기 전: 키를 기다리는 동안 슬롯을 잃었을 수 있다
+            # 보낼 때만 하루 한도와 요청 수를 센다(보내지 않은 시도는 세지 않는다)
+            self.budgets[model.api.name].spend()
+            self.usage.requests += 1
             # 무료 추론 모델은 답이 늦다(구간 13곳에 107초)
             response = self.http.post(model.api.url, json=body, headers=headers, timeout=300)
             response = self._wait_for_result(model.api, response, headers, leases)

@@ -471,25 +471,28 @@ def test_the_worker_keeps_a_result_the_api_already_wrote(tmp_path, target):
     assert result["status"] == "ERROR" and "다시 시작" in result["error"]
 
 
-def test_the_worker_closes_the_llm_client_even_if_building_the_harness_fails(tmp_path):
-    """#115: LLM 클라이언트를 연 뒤 하네스 조립(샌드박스 러너 등)이 실패해도 클라이언트를 닫는다."""
+def test_the_worker_closes_the_llm_client_even_if_building_the_harness_fails(tmp_path, monkeypatch):
+    """#115: 기본 하네스가 LLM 클라이언트를 연 뒤 샌드박스 러너에서 실패해도 닫는다."""
     folder = tmp_path / "runs" / "broken"
     folder.mkdir(parents=True)
     (folder / "request.json").write_text(json.dumps(S1), encoding="utf-8")
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-test")
+    monkeypatch.setattr(worker, "LLM_STATE", tmp_path / "llm")
     closed = []
+    build = worker.build_llm_client
 
-    class Client:
-        def __enter__(self):
-            return self
+    def build_and_watch(*args, **kwargs):
+        client, why = build(*args, **kwargs)
+        close = client.close
+        client.close = lambda: (closed.append(True), close())
+        return client, why
 
-        def __exit__(self, *exc):
-            closed.append(True)
-
-    def make(run_id, options, on_stage, resources):
-        resources.enter_context(Client())
+    def no_sandbox(**_kwargs):
         raise RuntimeError("샌드박스 러너를 만들지 못했다")
 
-    worker.run(folder, make)
+    monkeypatch.setattr(worker, "build_llm_client", build_and_watch)
+    monkeypatch.setattr(worker, "DockerRunner", no_sandbox)
+    worker.run(folder)
     result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
     assert result["status"] == "ERROR" and "샌드박스 러너" in result["error"]
     assert closed == [True]

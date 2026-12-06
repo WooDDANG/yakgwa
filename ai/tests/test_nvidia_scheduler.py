@@ -139,6 +139,7 @@ def test_settings_read_keys_and_limits_from_the_repo_env_file(tmp_path, monkeypa
         ({"AI_CALL_CONCURRENCY": "99"}, {}, "동시성 슬롯 수"),
         ({}, {"key_wait_s": 0}, "키 대기 상한"),
         ({}, {"slot_wait_s": -1}, "슬롯 대기 상한"),
+        ({}, {"retries": -1}, "재시도 수"),
         ({}, {"daily_limits": {"nvidia": -1}}, "하루 한도"),
     ],
 )
@@ -952,6 +953,8 @@ def test_a_slot_lost_while_waiting_for_a_key_is_not_used_to_send(tmp_path):
     )
     client.complete_json(MESSAGES, "check", SCHEMA)
     assert sent_while_other_has_slot == [False]  # 잃은 슬롯으로는 보내지 않았다
+    # 보내지 않은 시도는 하루 한도와 요청 수에 잡히지 않는다
+    assert (client.budgets["nvidia"].used, client.usage.requests) == (1, 1)
 
 
 # --- #124: 모델 한 번 호출이 보내는 실제 요청 수의 상한 ---
@@ -1016,3 +1019,23 @@ def test_one_model_call_never_sends_more_than_the_documented_bound(tmp_path, pat
     sent = _count_nvidia_posts(tmp_path, pattern)
     assert sent == posts
     assert sent <= UPPER_BOUND
+
+
+@pytest.mark.parametrize("status", [429, 503])
+def test_one_retries_setting_bounds_both_transient_and_rate_limit_retries(tmp_path, status):
+    """재시도 수는 설정 객체 한 곳에서 정한다: 0이면 5xx든 429든 한 번만 보낸다."""
+    clock = FakeClock()
+    posts: list[int] = []
+
+    def handler(_request):
+        posts.append(status)
+        return httpx.Response(status, json={"detail": "거절"}, headers={"Retry-After": "1"})
+
+    settings = LlmSettings.from_env({"NVIDIA_API_KEY": "nvapi-1"}, api="nvidia", retries=0)
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        client, _ = build_llm_client(
+            settings, tmp_path, http, now_ms=clock, sleep=lambda s: clock.advance(int(s * 1000))
+        )
+        with client, pytest.raises(LlmError):
+            _ask(client, "공개 규정 글")
+    assert len(posts) == 1
