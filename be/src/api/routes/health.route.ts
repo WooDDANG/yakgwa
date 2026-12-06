@@ -1,12 +1,8 @@
 import { Router } from "express";
 import { requireInternalToken } from "../../middlewares/internal-token.js";
+import type { CheckPolicyRelease } from "../../services/policy-release.js";
 import type { ConnectionHealth } from "../../services/connection-health.js";
 import { health, internalHealth } from "../controllers/health.controller.js";
-
-export type CheckPolicyRelease = () => Promise<
-  | { status: "ready"; releaseId: string; policyCommitSha: string }
-  | { status: "not_configured" | "mismatch" | "unavailable" }
->;
 
 export function createHealthRouter(
   internalToken: string,
