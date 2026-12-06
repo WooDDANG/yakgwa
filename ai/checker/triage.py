@@ -7,8 +7,8 @@
 - 모델 답: 구간마다 종류(새 규칙·값 변경·규칙 삭제·문구만·규칙 아님), 조건 유형, 값, 원문 인용
 - 코드 검사: 인용이 원문에 그대로 있는지, 값이 인용 안에 있는지, 값·날짜 형식
 - 결과: 기존 규칙의 값만 바뀐 것과 성분이 정해진 새 규칙은 changes, 나머지 규칙 변경은
-  needs_review, '문구만'·'규칙 아님'은 llm_dismissed. 단, 기간·함량 같은 숫자가 바뀐 구간은
-  모델이 무엇이라 하든 사람에게 보낸다.
+  needs_review, '문구만'·'규칙 아님'은 llm_dismissed. 단, 기간·함량 같은 숫자나 금지·허가
+  표현·규제 대상 이름(규칙 성분명 포함)이 바뀐 구간은 모델이 무엇이라 하든 사람에게 보낸다.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from checker.compare import RULE_SUFFIX, VERDICT_OF, cites, rule_slug
 from checker.config import Source
 from checker.llm import BudgetExhausted, LlmAnswer, LlmClient, LlmCutOff, LlmError
 from checker.rules import CONDITION_TYPES, RuleSet
-from checker.tables import term_key
+from checker.tables import _GREEK, clean, term_key
 
 RULE_KINDS = ("NEW_RULE", "VALUE_CHANGED", "RULE_REMOVED")
 DISMISS_KINDS = ("WORDING_ONLY", "NOT_A_RULE")
@@ -171,6 +171,67 @@ _DATES = re.compile(
 def unit_numbers(lines: list[str]) -> set[tuple[str, str]]:
     text = _DATES.sub(" ", unicodedata.normalize("NFKC", " ".join(lines)))
     return {(str(float(n)), unit.rstrip("s")) for n, unit in _UNIT_NUMBER.findall(text.lower())}
+
+
+# 규정의 효력을 정하는 말(#213): 금지·허가 표현과 규제 대상 이름. 이 말이 구간 앞뒤에서
+# 생기거나 사라지면 모델이 '문구만 바뀜'이라 해도 사람에게 보낸다(숫자 보호와 같은 방식).
+# 2026-12-06 재실행에서 모델이 WORDING_ONLY로 넘긴 A-2(허가 대상에 각성제 원료 추가)와
+# B-6(각성제 원료·에페드린 수입 금지 문장 삭제)이 근거다. 위에서부터 찾고 찾은 곳은 지워서
+# '覚醒剤原料' 안의 '覚醒剤'을 따로 세지 않는다.
+# 영어는 명시적 금지와 규제 대상 이름만 본다. 허가 기관 페이지라 'permit'·'approved'·
+# 'cannot'이 신청 안내(메일 장애, 신청서 작성 요령)에 늘 나와서, 넣으면 평가 잡음 31곳 중
+# 4곳을 사람에게 보냈다. 지금 목록은 일본어·영어 보관본 11쌍의 잡음 31곳 중 0곳, 규정 변경
+# 8곳 중 6곳에 걸린다(2026-12-06 측정). 같은 말이 양쪽에 있으면 개수·순서는 보지 않는다.
+_RULE_TERMS = tuple(
+    (key, re.compile(pattern))
+    for key, pattern in (
+        # 금지가 부정으로 풀린 말. '금지' 앞에서 찾아 지운다.
+        (
+            "not banned",
+            r"禁止(?:されて|され|して)?(?:いません|いない|ません|ない)|"
+            r"금지(?:되|하)지\s*않|\bnot (?:be )?(?:prohibited|forbidden|banned)\b",
+        ),
+        # 금지·불가
+        ("ban", r"禁止|금지|prohibit\w*|forbid\w*|\bban(?:s|ned)?\b|illegal"),
+        (
+            "cannot",
+            r"できません|できない|認められません|認められない|불가(?!피|결)|할 수 없|"
+            r"\bnot (?:be )?(?:allowed|permitted)\b",
+        ),
+        ("punished", r"処罰|처벌|punish\w*|penalt\w*"),
+        # 허가·승인
+        ("permit", r"許可|허가"),
+        ("approval", r"承認|승인"),
+        # 규제 대상
+        ("stimulant raw material", r"覚醒剤原料|각성제\s*원료|stimulants? raw materials?"),
+        ("stimulant", r"覚醒剤|각성제|stimulants?\b"),
+        ("narcotic", r"麻薬|마약|narcotics?\b"),
+        ("psychotropic", r"向精神薬|향정신|psychotropics?\b"),
+        ("cannabis", r"大麻|대마|cannabis|marijuana"),
+        ("ephedrine", r"エフェドリン|에페드린|ephedrine"),
+    )
+)
+
+
+# 성분명 대조용: term_key처럼 공백과 하이픈을 지운다.
+_DASHES_AND_SPACES = re.compile(r"[\s\-‐‑‒–—―−]+")
+
+
+def rule_terms(lines: list[str], ingredients: frozenset[str] = frozenset()) -> set[str]:
+    """구간에 있는 규정 효력의 말(_RULE_TERMS의 key)과 규칙 성분명.
+
+    ingredients는 이 출처를 인용하는 규칙의 성분명·별칭(term_key 형태)이다. 본문도
+    term_key와 같이 제로폭 문자를 지우고(clean) 그리스 문자를 이름으로 바꿔 대조한다.
+    """
+    text = unicodedata.normalize("NFKC", clean(" ".join(lines))).casefold()
+    text = text.replace("覚せい剤", "覚醒剤")  # 같은 법률 용어의 옛 표기
+    compact = _DASHES_AND_SPACES.sub("", text.translate(_GREEK))
+    found = {name for name in ingredients if name in compact}
+    for key, pattern in _RULE_TERMS:
+        text, hits = pattern.subn(" ", text)
+        if hits:
+            found.add(key)
+    return found
 
 
 def contradicts_itself(finding: dict) -> bool:
@@ -410,6 +471,13 @@ class _SourceTriage:
         self.ruleset = ruleset
         self.result = result
         self.today = today
+        self.ingredients = frozenset(
+            name
+            for rule in ruleset.rules
+            if cites(rule, source, url)
+            for name in ruleset.terms(rule.get("ingredient_inn") or "")
+            if name
+        )
 
     def entry(self, finding: dict, item: Item, checks: dict) -> dict:
         llm = {key: finding[key] for key in finding if key != "change"}
@@ -461,6 +529,16 @@ class _SourceTriage:
                     "UNCLEAR",
                     "NUMBERS_CHANGED",
                     "모델은 규칙 변경이 아니라고 했지만 기간·함량 같은 숫자가 바뀌었다",
+                    entry,
+                )
+            elif rule_terms(item.removed, self.ingredients) != rule_terms(
+                item.added, self.ingredients
+            ):
+                self.review(
+                    "UNCLEAR",
+                    "RULE_TERMS_CHANGED",
+                    "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이"
+                    " 바뀌었다",
                     entry,
                 )
             elif not checks["quote_found"]:
