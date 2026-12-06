@@ -1,9 +1,12 @@
 import { useRef, useState } from "react";
 import { classifyApiFailure } from "../../api/client";
-import type { AssessmentRequestItem } from "../assessment/types";
+import type {
+  AssessmentRequest,
+  AssessmentRequestItem,
+} from "../assessment/types";
 import { fetchMedication } from "./api";
 import { medicationUnits } from "./format";
-import type { Medication, RestoredSearch } from "./types";
+import type { Medication } from "./types";
 
 /** 약별 소지 수량 입력. quantity가 빈 문자열이면 수량 없이 판정한다. */
 export type QuantityInput = { quantity: string; unit: string };
@@ -87,30 +90,76 @@ export function useMedicationSearch(
   }
 
   /**
-   * 조회 기록의 목적지와 약 목록을 다시 채운다. 품목 정보는 약 상세 API로 가져온다.
+   * 조회 기록의 목적지·약 목록·수량을 다시 채운다. pending은 그 기록의 당시 요청 입력이다.
+   * 기록에는 품목 ID만 있어 품목 정보는 약 상세 API로 다시 가져온다.
    * 찾을 수 없는(404) 품목은 빼고 채우며, 그 밖의 실패가 있거나 하나도 못 가져오면 입력을 그대로 둔다.
    */
-  async function restoreSearch(search: RestoredSearch) {
+  async function restoreSearch(pending: Promise<AssessmentRequest>) {
     const current = ++restoreGeneration.current;
+    const stale = () => current !== restoreGeneration.current;
     setRestoring(true);
+
+    let search: AssessmentRequest;
+    try {
+      search = await pending;
+    } catch (error) {
+      if (stale()) return;
+      setRestoring(false);
+      setError(
+        classifyApiFailure(error) === "not-found"
+          ? "최근 검색 기록을 불러오지 못했어요. 이미 삭제되었을 수 있어요."
+          : "최근 검색 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+      );
+      return;
+    }
+    if (stale()) return;
+
     const results = await Promise.allSettled(
-      search.medicationIds.map(fetchMedication)
+      search.medications.map(({ medicationId }) =>
+        fetchMedication(medicationId)
+      )
     );
-    if (current !== restoreGeneration.current) return;
+    if (stale()) return;
     setRestoring(false);
 
-    const medications: Medication[] = [];
+    // 품목 정보와 당시 요청 품목(수량·단위)을 짝지어 둔다.
+    const restored: { medication: Medication; item: AssessmentRequestItem }[] =
+      [];
     let missing = 0;
-    for (const result of results) {
-      if (result.status === "fulfilled") medications.push(result.value);
-      else if (classifyApiFailure(result.reason) === "not-found") missing += 1;
-      else return restoreFailed();
+    for (const [index, result] of results.entries()) {
+      if (result.status === "fulfilled") {
+        restored.push({
+          medication: result.value,
+          item: search.medications[index],
+        });
+      } else if (classifyApiFailure(result.reason) === "not-found") {
+        missing += 1;
+      } else {
+        return restoreFailed();
+      }
     }
-    if (medications.length === 0) return restoreFailed();
+    if (restored.length === 0) return restoreFailed();
 
     setSelectedDestination(search.destination);
-    setSelectedMedications(medications);
-    setQuantities({});
+    setSelectedMedications(restored.map(({ medication }) => medication));
+    // 단위 없이 수량만 보낸 기록은 수량 입력의 기본 단위로 채운다.
+    setQuantities(
+      Object.fromEntries(
+        restored.flatMap(({ medication, item: { quantity, unit } }) =>
+          quantity === undefined
+            ? []
+            : [
+                [
+                  medication.medicationId,
+                  {
+                    quantity: String(quantity),
+                    unit: unit ?? medicationUnits(medication)[0] ?? "",
+                  },
+                ],
+              ]
+        )
+      )
+    );
     setQuery("");
     setError(
       missing > 0

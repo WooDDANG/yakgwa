@@ -16,10 +16,3 @@ export type Medication = {
   imageUrl?: string | null;
   strengths: MedicationStrength[];
 };
-
-/** 조회 기록에서 불러와 조회 화면에 다시 채우는 목적지와 약 목록 */
-export type RestoredSearch = {
-  destination: string;
-  /** 조회 기록에는 품목 ID만 있어 약 상세 API로 품목 정보를 다시 가져온다. */
-  medicationIds: string[];
-};

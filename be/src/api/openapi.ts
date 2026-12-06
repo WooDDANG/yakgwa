@@ -13,6 +13,7 @@ import {
   historyList,
   historyParams,
   historyQuery,
+  historyDetail,
   historySnapshot,
 } from "../dto/assessment-history.dto.js";
 import { searchQuery, searchResult } from "../dto/medication-search.dto.js";
@@ -173,7 +174,7 @@ registry.registerPath({
   security: [{ [sessionCookie.name]: [] }],
   request: { params: historyParams },
   responses: {
-    200: json("판정 스냅샷", historySnapshot),
+    200: json("판정 스냅샷과 당시 요청 입력", historyDetail),
     404: historyMissing,
     503: historyStorageUnavailable,
   },

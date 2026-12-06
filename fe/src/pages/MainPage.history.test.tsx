@@ -4,6 +4,7 @@ import { japan, jsonResponse, korea, onApi, requestsTo } from "../test/apiMock";
 import {
   assessmentResult,
   ezn6,
+  historyDetail,
   historySummary,
 } from "../test/assessmentFixtures";
 import { renderApp, searchFor, tylenol } from "../test/render";
@@ -15,7 +16,7 @@ function recentHistory() {
   return screen.getByRole("complementary", { name: "최근 검색 기록" });
 }
 
-test("메인 화면은 서버의 최근 조회 기록 2개를 보여 주고, 누르면 그 목적지와 약 목록을 불러온다", async () => {
+test("메인 화면은 서버의 최근 조회 기록 2개를 보여 주고, 누르면 그 목적지·약 목록·수량을 불러온다", async () => {
   onApi("GET /api/assessments/history", () =>
     jsonResponse({
       histories: [
@@ -27,6 +28,15 @@ test("메인 화면은 서버의 최근 조회 기록 2개를 보여 주고, 누
   );
   onApi("GET /api/medications/:medicationId", ({ params }) =>
     jsonResponse(params.medicationId === ezn6.medicationId ? ezn6 : tylenol)
+  );
+  onApi("GET /api/assessments/history/:historyId", ({ params }) =>
+    jsonResponse(
+      historyDetail(params.historyId, [
+        { medicationId: tylenol.medicationId, quantity: 20, unit: "tablet" },
+        // 단위 없이 수량만 보낸 기록도 수량을 버리지 않고 기본 단위로 채운다.
+        { medicationId: ezn6.medicationId, quantity: 3 },
+      ])
+    )
   );
   renderApp();
 
@@ -52,6 +62,55 @@ test("메인 화면은 서버의 최근 조회 기록 2개를 보여 주고, 누
   expect(
     screen.getByRole("combobox", { name: "도착 국가" }).textContent
   ).toContain("일본");
+  expect(
+    requestsTo("GET /api/assessments/history/:historyId")[0].params.historyId
+  ).toBe(firstHistoryId);
+  const quantity = (productName: string) =>
+    (
+      within(list).getByRole("spinbutton", {
+        name: `${productName} 수량`,
+      }) as HTMLInputElement
+    ).value;
+  expect(quantity(tylenol.productName)).toBe("20");
+  expect(quantity(ezn6.productName)).toBe("3");
+
+  // 불러온 그대로 조회하면 당시 수량·단위로 판정을 요청한다.
+  onApi("POST /api/assessments", () => jsonResponse(assessmentResult()));
+  fireEvent.click(screen.getByRole("button", { name: "조회" }));
+  await screen.findByRole("region", { name: "일본 입국 판정 결과" });
+  expect(requestsTo("POST /api/assessments")[0].body).toEqual({
+    destination: "JP",
+    medications: [
+      { medicationId: tylenol.medicationId, quantity: 20, unit: "tablet" },
+      { medicationId: ezn6.medicationId, quantity: 3, unit: "capsule" },
+    ],
+  });
+});
+
+test("최근 검색 기록을 불러오지 못하면 기록을 찾지 못했다고 안내한다", async () => {
+  onApi("GET /api/assessments/history", () =>
+    jsonResponse({
+      histories: [historySummary(firstHistoryId)],
+      nextCursor: null,
+    })
+  );
+  onApi("GET /api/assessments/history/:historyId", () =>
+    jsonResponse({ code: "HISTORY_NOT_FOUND" }, 404)
+  );
+  renderApp();
+
+  fireEvent.click(
+    await within(recentHistory()).findByRole("button", {
+      name: "최근 검색 1: 일본, 약 2개 불러오기",
+    })
+  );
+
+  expect(
+    await screen.findByText(
+      "최근 검색 기록을 불러오지 못했어요. 이미 삭제되었을 수 있어요."
+    )
+  ).toBeTruthy();
+  expect(requestsTo("GET /api/medications/:medicationId")).toHaveLength(0);
 });
 
 test("판정이 끝나면 새 기록을 메인 최근 기록에 반영한다", async () => {
@@ -105,11 +164,15 @@ function deferMedicationDetails() {
         pending.set(params.medicationId, resolve)
       )
   );
+  /** 약 상세 요청이 나갈 때까지 기다린다(기록 상세를 먼저 불러온 뒤에 나간다). */
+  async function requested(medicationId: string) {
+    await waitFor(() => expect(pending.has(medicationId)).toBe(true));
+  }
   return {
-    respond(medicationId: string, response: Response) {
-      const resolve = pending.get(medicationId);
-      if (!resolve)
-        throw new Error(`대기 중인 요청이 없습니다: ${medicationId}`);
+    requested,
+    async respond(medicationId: string, response: Response) {
+      await requested(medicationId);
+      const resolve = pending.get(medicationId)!;
       pending.delete(medicationId);
       resolve(response);
     },
@@ -122,6 +185,20 @@ async function renderWithRecent(
   onApi("GET /api/assessments/history", () =>
     jsonResponse({ histories, nextCursor: null })
   );
+  // 불러오기는 기록 상세에서 당시 요청 입력(약 목록)을 먼저 가져온다.
+  onApi("GET /api/assessments/history/:historyId", ({ params }) => {
+    const history = histories.find(
+      ({ historyId }) => historyId === params.historyId
+    );
+    return history
+      ? jsonResponse(
+          historyDetail(
+            params.historyId,
+            history.items.map(({ medicationId }) => ({ medicationId }))
+          )
+        )
+      : jsonResponse({ code: "HISTORY_NOT_FOUND" }, 404);
+  });
   renderApp();
   await screen.findByRole("combobox", { name: "도착 국가" });
   return within(recentHistory()).findAllByRole("button", {
@@ -146,7 +223,7 @@ test("최근 검색 기록을 불러오는 동안 진행 중임을 보여 준다
     "최근 검색 기록을 불러오는 중이에요."
   );
 
-  details.respond(tylenol.medicationId, jsonResponse(tylenol));
+  await details.respond(tylenol.medicationId, jsonResponse(tylenol));
 
   await waitFor(() =>
     expect(addedMedicationNames()).toEqual([tylenol.productName])
@@ -159,13 +236,15 @@ test("최근 검색 기록을 연달아 누르면 먼저 누른 기록의 응답
   const [first, second] = await renderWithRecent(firstHistory, secondHistory);
 
   fireEvent.click(first);
+  await details.requested(tylenol.medicationId);
   fireEvent.click(second);
-  details.respond(ezn6.medicationId, jsonResponse(ezn6));
+  await details.requested(ezn6.medicationId);
+  await details.respond(ezn6.medicationId, jsonResponse(ezn6));
   await waitFor(() =>
     expect(addedMedicationNames()).toEqual([ezn6.productName])
   );
 
-  details.respond(tylenol.medicationId, jsonResponse(tylenol));
+  await details.respond(tylenol.medicationId, jsonResponse(tylenol));
 
   await waitFor(() =>
     expect(within(recentHistory()).queryByRole("status")).toBeNull()
@@ -179,13 +258,14 @@ test("최근 검색 기록을 불러오는 사이 약 목록을 바꾸면 늦게
   const [restore] = await renderWithRecent(firstHistory);
 
   fireEvent.click(restore);
+  await details.requested(tylenol.medicationId);
   searchFor("이지엔");
   fireEvent.click(
     await screen.findByRole("button", { name: `${ezn6.productName} 추가` })
   );
   expect(within(recentHistory()).queryByRole("status")).toBeNull();
 
-  details.respond(tylenol.medicationId, jsonResponse(tylenol));
+  await details.respond(tylenol.medicationId, jsonResponse(tylenol));
 
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(addedMedicationNames()).toEqual([ezn6.productName]);
@@ -196,9 +276,10 @@ test("최근 검색 기록을 불러오는 사이 초기화하면 늦게 온 불
   const [restore] = await renderWithRecent(firstHistory);
 
   fireEvent.click(restore);
+  await details.requested(tylenol.medicationId);
   fireEvent.click(screen.getByRole("button", { name: "초기화" }));
 
-  details.respond(tylenol.medicationId, jsonResponse(tylenol));
+  await details.respond(tylenol.medicationId, jsonResponse(tylenol));
 
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(addedMedicationNames()).toEqual([]);
@@ -265,14 +346,48 @@ test("최근 검색 기록을 불러오는 사이 도착 국가를 바꾸면 늦
   const [restore] = await renderWithRecent(firstHistory);
 
   fireEvent.click(restore);
+  await details.requested(tylenol.medicationId);
   fireEvent.click(screen.getByRole("combobox", { name: "도착 국가" }));
   fireEvent.click(screen.getByRole("option", { name: /태국/ }));
 
-  details.respond(tylenol.medicationId, jsonResponse(tylenol));
+  await details.respond(tylenol.medicationId, jsonResponse(tylenol));
 
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(addedMedicationNames()).toEqual([]);
   expect(
     screen.getByRole("combobox", { name: "도착 국가" }).textContent
   ).toContain("태국");
+});
+
+test("앞쪽 약을 찾을 수 없어도 남은 약에 당시 수량을 맞게 채운다", async () => {
+  onApi("GET /api/assessments/history", () =>
+    jsonResponse({
+      histories: [historySummary(firstHistoryId)],
+      nextCursor: null,
+    })
+  );
+  onApi("GET /api/assessments/history/:historyId", ({ params }) =>
+    jsonResponse(
+      historyDetail(params.historyId, [
+        { medicationId: tylenol.medicationId, quantity: 20, unit: "tablet" },
+        { medicationId: ezn6.medicationId, quantity: 3, unit: "capsule" },
+      ])
+    )
+  );
+  onApi("GET /api/medications/:medicationId", ({ params }) =>
+    params.medicationId === ezn6.medicationId
+      ? jsonResponse(ezn6)
+      : jsonResponse({ code: "MEDICATION_NOT_FOUND" }, 404)
+  );
+  renderApp();
+
+  fireEvent.click(
+    await within(recentHistory()).findByRole("button", { name: /최근 검색 1/ })
+  );
+
+  const quantity = (await screen.findByRole("spinbutton", {
+    name: `${ezn6.productName} 수량`,
+  })) as HTMLInputElement;
+  expect(quantity.value).toBe("3");
+  expect(addedMedicationNames()).toEqual([ezn6.productName]);
 });
