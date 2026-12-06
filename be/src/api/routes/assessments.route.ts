@@ -1,3 +1,5 @@
+import type { AssessmentHistory } from "../../services/assessment-history.js";
+import { historyUnavailable } from "../errors.js";
 import express, {
   Router,
   type ErrorRequestHandler,
@@ -25,7 +27,16 @@ const invalidBody: ErrorRequestHandler = (error, _request, response, next) => {
   response.status(400).json(invalidAssessmentRequest);
 };
 
-export function createAssessmentsRouter(loadAssessment: LoadAssessment) {
+declare module "express-session" {
+  interface SessionData {
+    assessmentHistoryEnabled?: boolean;
+  }
+}
+
+export function createAssessmentsRouter(
+  loadAssessment: LoadAssessment,
+  history?: AssessmentHistory
+) {
   const router = Router();
   const assess: RequestHandler = async (request, response) => {
     response.set("Cache-Control", "no-store");
@@ -54,7 +65,23 @@ export function createAssessmentsRouter(loadAssessment: LoadAssessment) {
       response.status(400).json(unsupportedMedication);
       return;
     }
-    response.json(data satisfies AssessmentResponse);
+    if (!history) {
+      response.json(data satisfies AssessmentResponse);
+      return;
+    }
+    try {
+      if (!request.session.assessmentHistoryEnabled) {
+        request.session.assessmentHistoryEnabled = true;
+        await new Promise<void>((resolve, reject) =>
+          request.session.save((error: unknown) =>
+            error ? reject(error) : resolve()
+          )
+        );
+      }
+      response.json(await history.record(request.sessionID, result.data, data));
+    } catch {
+      response.status(503).json(historyUnavailable);
+    }
   };
   router.post(
     "/api/assessments",

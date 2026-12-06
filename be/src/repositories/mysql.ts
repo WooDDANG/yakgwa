@@ -1,4 +1,5 @@
 import { describeMedication } from "../services/medication-detail.js";
+import { createAssessmentHistoryRepository } from "./assessment-history.js";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../generated/prisma/client.js";
 import type { AssessmentData } from "../entity/assessment.js";
@@ -104,6 +105,7 @@ export function createMysqlRepository(databaseUrl: string) {
   }
 
   return {
+    history: createAssessmentHistoryRepository(prisma),
     async findActiveRelease(environment: string, expectedCommit: string) {
       const service = await prisma.serviceEnvironment.findUnique({
         where: { id: environment },

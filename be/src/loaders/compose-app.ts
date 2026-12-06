@@ -1,3 +1,4 @@
+import { createAssessmentSession } from "./assessment-session.js";
 import { createApp } from "../app.js";
 import type { CheckPolicyRelease } from "../api/routes/health.route.js";
 import { createHarnessCheck } from "../clients/maintenance-harness.js";
@@ -31,7 +32,13 @@ export function composeApp(config: ServerConfig) {
     config.AI_SERVICE_URL,
     config.AI_INTERNAL_TOKEN
   );
+  const session = createAssessmentSession(config);
   const app = createApp({
+    assessmentHistory: {
+      repository: mysql.history,
+      session: session.middleware,
+    },
+    trustProxyHops: config.TRUST_PROXY_HOPS,
     internalToken: config.AI_INTERNAL_TOKEN,
     checkConnections: () => checkConnections(mysql.check, checkHarness),
     checkPolicyRelease: () => release,
@@ -65,5 +72,10 @@ export function composeApp(config: ServerConfig) {
     },
   });
 
-  return { app, close: mysql.close };
+  return {
+    app,
+    async close() {
+      await Promise.all([mysql.close(), session.close()]);
+    },
+  };
 }

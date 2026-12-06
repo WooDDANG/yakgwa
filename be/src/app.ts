@@ -2,7 +2,12 @@ import {
   createCountriesRouter,
   type ListDestinations,
 } from "./api/routes/countries.route.js";
-import express from "express";
+import express, { type RequestHandler } from "express";
+import {
+  createAssessmentHistoryRouter,
+  historyError,
+} from "./api/routes/assessment-history.route.js";
+import type { AssessmentHistory } from "./services/assessment-history.js";
 import swaggerUi from "swagger-ui-express";
 import { openApiDocument } from "./api/openapi.js";
 import { createAssessmentsRouter } from "./api/routes/assessments.route.js";
@@ -18,6 +23,11 @@ import type { SearchMedications } from "./services/medication-search.js";
 
 interface AppDependencies {
   internalToken: string;
+  assessmentHistory?: {
+    repository: AssessmentHistory;
+    session: RequestHandler;
+  };
+  trustProxyHops?: number;
   checkConnections: () => Promise<ConnectionHealth>;
   listDestinations?: ListDestinations;
   loadMedicationDetail?: LoadMedicationDetail;
@@ -29,6 +39,8 @@ interface AppDependencies {
 export function createApp({
   internalToken,
   checkConnections,
+  assessmentHistory,
+  trustProxyHops = 0,
   listDestinations = async () => null,
   loadMedicationDetail = async () => null,
   searchMedications = async () => null,
@@ -36,6 +48,7 @@ export function createApp({
   checkPolicyRelease = async () => ({ status: "not_configured" }),
 }: AppDependencies) {
   const app = express();
+  app.set("trust proxy", trustProxyHops);
   app.get("/openapi.json", (_request, response) => {
     response.json(openApiDocument);
   });
@@ -51,6 +64,15 @@ export function createApp({
   );
   app.use(createCountriesRouter(listDestinations));
   app.use(createMedicationsRouter(searchMedications, loadMedicationDetail));
-  app.use(createAssessmentsRouter(loadAssessment));
+  if (assessmentHistory) {
+    app.use("/api/assessments", assessmentHistory.session, historyError);
+    app.use(
+      "/api/assessments/history",
+      createAssessmentHistoryRouter(assessmentHistory.repository)
+    );
+  }
+  app.use(
+    createAssessmentsRouter(loadAssessment, assessmentHistory?.repository)
+  );
   return app;
 }

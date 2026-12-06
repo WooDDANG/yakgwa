@@ -21,6 +21,8 @@ test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 �
   const { paths } = body;
   expect(Object.keys(paths).sort()).toEqual([
     "/api/assessments",
+    "/api/assessments/history",
+    "/api/assessments/history/{historyId}",
     "/api/countries",
     "/api/medications",
     "/api/medications/{medicationId}",

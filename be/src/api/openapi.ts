@@ -7,10 +7,19 @@ import {
   medicationDetailParams,
   medicationDetailResult,
 } from "../dto/medication-detail.dto.js";
-import { assessmentRequest, assessmentResult } from "../dto/assessment.dto.js";
+import { assessmentRequest } from "../dto/assessment.dto.js";
+import {
+  historyList,
+  historyParams,
+  historyQuery,
+  historySnapshot,
+} from "../dto/assessment-history.dto.js";
 import { searchQuery, searchResult } from "../dto/medication-search.dto.js";
 import {
   assessmentError,
+  historyNotFound,
+  historyUnavailable,
+  invalidHistoryQuery,
   invalidMedicationId,
   medicationNotFound,
   invalidSearchQueryError,
@@ -118,13 +127,65 @@ registry.registerPath({
     },
   },
   responses: {
-    200: json("판정 결과", assessmentResult),
+    200: json("판정 결과와 조회 기록 ID", historySnapshot),
     400: json(
       "요청 형식이 잘못되었거나 판정을 지원하지 않는 품목입니다.",
       assessmentError
     ),
     413: { description: "요청 본문이 16 KB를 초과합니다." },
-    503: releaseUnavailable,
+    503: json(
+      "정책 버전 또는 조회 기록 저장소를 사용할 수 없습니다.",
+      z.object({
+        code: z.enum(["POLICY_RELEASE_UNAVAILABLE", historyUnavailable.code]),
+      })
+    ),
+  },
+});
+
+const historyStorageUnavailable = json(
+  "조회 기록 저장소를 사용할 수 없습니다.",
+  z.object({ code: z.literal(historyUnavailable.code) })
+);
+const historyMissing = json(
+  "조회 기록을 찾을 수 없습니다.",
+  z.object({ code: z.literal(historyNotFound.code) })
+);
+const sessionCookie = registry.registerComponent(
+  "securitySchemes",
+  "assessmentSession",
+  {
+    type: "apiKey",
+    in: "cookie",
+    name: "yakgwa.sid",
+  }
+);
+
+registry.registerPath({
+  method: "get",
+  path: "/api/assessments/history",
+  summary: "현재 세션의 조회 기록 목록",
+  security: [{ [sessionCookie.name]: [] }],
+  request: { query: historyQuery },
+  responses: {
+    200: json("조회 기록 목록", historyList),
+    400: json(
+      "페이지 요청 형식 오류",
+      z.object({ code: z.literal(invalidHistoryQuery.code) })
+    ),
+    503: historyStorageUnavailable,
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/assessments/history/{historyId}",
+  summary: "당시 정책 버전으로 저장한 조회 기록 상세",
+  security: [{ [sessionCookie.name]: [] }],
+  request: { params: historyParams },
+  responses: {
+    200: json("판정 스냅샷", historySnapshot),
+    404: historyMissing,
+    503: historyStorageUnavailable,
   },
 });
 

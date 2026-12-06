@@ -2,6 +2,11 @@ import { z } from "zod";
 
 export const invalidMedicationId = { code: "INVALID_MEDICATION_ID" } as const;
 export const medicationNotFound = { code: "MEDICATION_NOT_FOUND" } as const;
+export const historyNotFound = { code: "HISTORY_NOT_FOUND" } as const;
+export const historyUnavailable = {
+  code: "ASSESSMENT_HISTORY_UNAVAILABLE",
+} as const;
+export const invalidHistoryQuery = { code: "INVALID_HISTORY_QUERY" } as const;
 export const invalidSearchQuery = { code: "INVALID_SEARCH_QUERY" } as const;
 export const invalidAssessmentRequest = {
   code: "INVALID_ASSESSMENT_REQUEST",
