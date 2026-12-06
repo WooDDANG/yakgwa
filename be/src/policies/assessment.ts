@@ -1,142 +1,219 @@
-import { Decimal } from "decimal.js";
+import { z } from "zod";
+import { assessmentDisclaimer } from "../entity/assessment.js";
+import { isRegulationEffective } from "../entity/regulation.js";
+import type {
+  AssessmentData,
+  AssessmentSelection,
+} from "../entity/assessment.js";
+import {
+  decisionLabels,
+  representativeStatus,
+  type DecisionStatus,
+} from "../entity/decision-status.js";
+import {
+  subtotalForUnit,
+  totalIngredients,
+  type IngredientTotal,
+} from "./ingredient-totals.js";
 
-export interface AssessmentMedication {
-  medicationId: string;
-  quantity: number;
-  unit: string;
-}
+type Rule = AssessmentData["rules"][number];
 
-export interface AssessmentData {
-  policyVersion: string;
-  policyCommitSha: string;
-  medicationDataVersion: string;
-  reviewedOn: string;
-  productName: string;
-  medicationClass: "OTC" | "PRESCRIPTION";
-  ingredients: {
-    ingredientId: string;
-    whoInn: string;
-    amount: string | null;
-    amountUnit: string | null;
-    basisQuantity: string;
-    basisUnit: string;
-  }[];
-  rules: {
-    id: string;
-    type: string;
-    parameters: unknown;
-    effectiveFrom?: string;
-    effectiveTo?: string | null;
-    targetType: "ALL" | "INGREDIENTS" | "MEDICATION_CLASS";
-    targetMedicationClass: "OTC" | "PRESCRIPTION" | null;
-    targetIngredientIds: string[];
-    evidence: {
-      url: string;
-      locator: string;
-      authority?: string;
-      checkedOn?: string;
-    }[];
-  }[];
-}
+const limitParameters = z.strictObject({
+  maximum: z.union([
+    z.number().nonnegative(),
+    z.string().regex(/^\d+(?:\.\d+)?$/),
+  ]),
+  unit: z.string().min(1),
+  onExceed: z.enum(["PROHIBITED", "APPROVAL_REQUIRED"]),
+});
 
-export function assessMedication(
-  input: AssessmentMedication,
-  data: AssessmentData
-) {
-  const ingredientIds = new Set(
-    data.ingredients.map(({ ingredientId }) => ingredientId)
-  );
-  const applicable = data.rules.filter((rule) => {
-    if (
-      (rule.effectiveFrom && rule.effectiveFrom > data.reviewedOn) ||
-      (rule.effectiveTo && rule.effectiveTo < data.reviewedOn)
-    )
-      return false;
-    switch (rule.targetType) {
-      case "ALL":
-        return true;
-      case "MEDICATION_CLASS":
-        return rule.targetMedicationClass === data.medicationClass;
-      case "INGREDIENTS":
-        return rule.targetIngredientIds.some((id) => ingredientIds.has(id));
-    }
-  });
-  const rules = applicable.map((rule) => {
-    const supported =
-      rule.type === "prohibited" &&
-      rule.evidence.length > 0 &&
-      typeof rule.parameters === "object" &&
-      rule.parameters !== null &&
-      !Array.isArray(rule.parameters) &&
-      Object.keys(rule.parameters).length === 0;
-    return {
-      ...rule,
-      status: supported ? "PROHIBITED" : "UNKNOWN",
-      reason: supported
-        ? "적용 기준에 따라 반입이 금지됩니다."
-        : "이 기준의 판정에 필요한 조건 또는 근거를 확인할 수 없습니다.",
-    };
-  });
-  const prohibited = rules.some((rule) => rule.status === "PROHIBITED");
-  const ingredients = new Map<string, AssessmentData["ingredients"]>();
-  for (const ingredient of data.ingredients) {
-    const entries = ingredients.get(ingredient.whoInn) ?? [];
-    entries.push(ingredient);
-    ingredients.set(ingredient.whoInn, entries);
-  }
-  const ingredientTotals = Array.from(ingredients, ([whoInn, entries]) => {
-    const units = new Set(entries.map((entry) => entry.amountUnit));
-    const unit = units.size === 1 ? entries[0].amountUnit : null;
-    let subtotal = new Decimal(0);
-    let known = 0;
-    for (const entry of entries) {
-      if (!unit || entry.amount === null || entry.basisUnit !== input.unit)
-        continue;
-      const basis = new Decimal(entry.basisQuantity);
-      if (!basis.gt(0)) continue;
-      subtotal = subtotal.plus(
-        new Decimal(entry.amount).times(input.quantity).div(basis)
+const unconditionalStatuses: ReadonlyMap<string, DecisionStatus> = new Map([
+  ["prohibited", "PROHIBITED"],
+  ["approval_required", "APPROVAL_REQUIRED"],
+  ["no_restriction_found", "NO_RESTRICTION_FOUND"],
+]);
+
+const reasons: Record<DecisionStatus, string> = {
+  PROHIBITED: "적용 기준에 따라 반입이 금지됩니다.",
+  UNKNOWN: "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
+  APPROVAL_REQUIRED: "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
+  NO_RESTRICTION_FOUND: "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
+};
+const actions: Record<DecisionStatus, string> = {
+  PROHIBITED: "해당 의약품의 반입을 피하고 공식 안내를 확인하세요.",
+  UNKNOWN: "출국 전에 관할 기관의 공식 안내를 확인하세요.",
+  APPROVAL_REQUIRED: "출국 전에 필요한 서류와 신청 절차를 확인하세요.",
+  NO_RESTRICTION_FOUND: "출국 전에 최신 공식 안내를 확인하세요.",
+};
+
+function applies(rule: Rule, data: AssessmentData) {
+  if (!isRegulationEffective(rule, data.reviewedOn)) return false;
+  switch (rule.targetType) {
+    case "ALL":
+      return true;
+    case "MEDICATION_CLASS":
+      return rule.targetMedicationClass === data.medicationClass;
+    case "INGREDIENTS":
+      return data.ingredients.some(({ ingredientId }) =>
+        rule.targetIngredientIds.includes(ingredientId)
       );
-      known++;
-    }
-    const amount = known === entries.length ? subtotal.toString() : null;
+  }
+}
+
+export function quantityLimit(rule: Rule) {
+  if (
+    rule.type !== "quantity_limit" ||
+    rule.targetType !== "INGREDIENTS" ||
+    !rule.evidence.length
+  )
+    return null;
+  const parsed = limitParameters.safeParse(rule.parameters);
+  return parsed.success ? parsed.data : null;
+}
+
+function evaluateLimit(
+  rule: Rule,
+  data: AssessmentData,
+  totals: IngredientTotal[]
+) {
+  const limit = quantityLimit(rule);
+  if (!limit) return [];
+  const targeted = new Set(
+    data.ingredients
+      .filter(({ ingredientId }) =>
+        rule.targetIngredientIds.includes(ingredientId)
+      )
+      .map(({ whoInn }) => whoInn)
+  );
+  return totals
+    .filter(({ whoInn }) => targeted.has(whoInn))
+    .map((total) => {
+      const { amount, complete } = subtotalForUnit(
+        total.contributions,
+        limit.unit
+      );
+      let status: DecisionStatus = "UNKNOWN";
+      if (amount?.gt(limit.maximum)) status = limit.onExceed;
+      else if (amount !== null && complete) status = "NO_RESTRICTION_FOUND";
+      return {
+        ruleId: rule.id,
+        whoInn: total.whoInn,
+        status,
+        displayLabel: decisionLabels[status],
+        maximum: String(limit.maximum),
+        unit: limit.unit,
+        knownSubtotal: amount?.toString() ?? null,
+        contributions: total.contributions,
+      };
+    });
+}
+
+function unconditionalStatus(rule: Rule): DecisionStatus {
+  if (
+    !rule.evidence.length ||
+    !z.strictObject({}).safeParse(rule.parameters).success
+  )
+    return "UNKNOWN";
+  return unconditionalStatuses.get(rule.type) ?? "UNKNOWN";
+}
+
+export function assessMedicationRules(
+  data: AssessmentData,
+  totals: IngredientTotal[]
+) {
+  return data.rules
+    .filter((rule) => applies(rule, data))
+    .map((rule) => {
+      const ingredientDecisions = evaluateLimit(rule, data, totals);
+      const status = ingredientDecisions.length
+        ? representativeStatus(ingredientDecisions.map(({ status }) => status))
+        : unconditionalStatus(rule);
+      return {
+        ...rule,
+        ingredientDecisions,
+        status,
+        displayLabel: decisionLabels[status],
+        reason: reasons[status],
+      };
+    });
+}
+
+export function medicationStatus(
+  data: AssessmentData,
+  rules: (Pick<Rule, "targetType" | "targetIngredientIds"> & {
+    status: DecisionStatus;
+  })[]
+) {
+  const status = representativeStatus(rules.map((rule) => rule.status));
+  if (status !== "NO_RESTRICTION_FOUND") return status;
+  const covered =
+    data.ingredients.length > 0 &&
+    data.ingredients.every(({ ingredientId }) =>
+      rules.some(
+        (rule) =>
+          rule.targetType !== "INGREDIENTS" ||
+          rule.targetIngredientIds.includes(ingredientId)
+      )
+    );
+  return covered ? status : "UNKNOWN";
+}
+
+export function assessSelection(
+  selection: [AssessmentSelection, ...AssessmentSelection[]]
+) {
+  const { data } = selection[0];
+  const ingredientTotals = totalIngredients(selection);
+  const counts = {
+    PROHIBITED: 0,
+    UNKNOWN: 0,
+    APPROVAL_REQUIRED: 0,
+    NO_RESTRICTION_FOUND: 0,
+  };
+  const ingredientDecisions = new Map<
+    string,
+    ReturnType<typeof evaluateLimit>[number]
+  >();
+  const medications = selection.map(({ input, data }) => {
+    const rules = assessMedicationRules(data, ingredientTotals).map(
+      ({ ingredientDecisions: related, ...rule }) => {
+        for (const entry of related)
+          ingredientDecisions.set(
+            JSON.stringify([entry.ruleId, entry.whoInn]),
+            entry
+          );
+        return rule;
+      }
+    );
+    const status = medicationStatus(data, rules);
+    counts[status]++;
     return {
-      whoInn,
-      amount,
-      unit,
-      knownSubtotal: known ? subtotal.toString() : null,
+      medicationId: input.medicationId,
+      medicationDataVersion: data.medicationDataVersion,
+      productName: data.productName,
+      imageUrl: data.imageUrl ?? null,
+      status,
+      displayLabel: decisionLabels[status],
+      reason: reasons[status],
+      rules,
+      nextAction: actions[status],
     };
   });
-  const status = prohibited ? "PROHIBITED" : "UNKNOWN";
+  const referenceSources = new Map(
+    medications
+      .flatMap(({ rules }) => rules.flatMap(({ evidence }) => evidence))
+      .map((source) => [JSON.stringify(source), source])
+  );
   return {
     policyVersion: data.policyVersion,
     policyCommitSha: data.policyCommitSha,
     medicationDataVersion: data.medicationDataVersion,
     reviewedOn: data.reviewedOn,
-    referenceSources: data.rules.flatMap((rule) => rule.evidence),
-    medications: [
-      {
-        medicationId: input.medicationId,
-        productName: data.productName,
-        status,
-        reason: prohibited
-          ? "반입 금지 기준에 해당합니다."
-          : "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
-        rules,
-        nextAction: prohibited
-          ? "해당 의약품의 반입을 피하고 공식 안내를 확인하세요."
-          : "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-      },
-    ],
-    counts: {
-      PROHIBITED: Number(prohibited),
-      UNKNOWN: Number(!prohibited),
-      APPROVAL_REQUIRED: 0,
-      NO_RESTRICTION_FOUND: 0,
-    },
+    referenceSources: [...referenceSources.values()],
+    medications,
+    counts,
     ingredientTotals,
+    ingredientDecisions: [...ingredientDecisions.values()],
     questions: [],
-    disclaimer:
-      "이 결과는 여행 준비를 위한 참고 정보이며 공식 반입 허가를 대신하지 않습니다.",
+    disclaimer: assessmentDisclaimer,
   };
 }

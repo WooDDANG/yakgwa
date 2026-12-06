@@ -1,26 +1,54 @@
+import { medicationDetailParams } from "../../dto/medication-detail.dto.js";
+import type { LoadMedicationDetail } from "../../services/medication-detail.js";
+import { invalidMedicationId, medicationNotFound } from "../errors.js";
 import { Router } from "express";
-import { z } from "zod";
+import {
+  searchQuery,
+  type MedicationSearchResponse,
+} from "../../dto/medication-search.dto.js";
+import { invalidSearchQuery, policyReleaseUnavailable } from "../errors.js";
 import type { SearchMedications } from "../../services/medication-search.js";
 
-const searchQuery = z.object({ q: z.string().trim().min(1).max(100) });
-
-export function createMedicationsRouter(searchMedications: SearchMedications) {
+export function createMedicationsRouter(
+  searchMedications: SearchMedications,
+  loadMedicationDetail: LoadMedicationDetail
+) {
   const router = Router();
   router.get("/api/medications", async (request, response) => {
     response.set("Cache-Control", "no-store");
     const query = searchQuery.safeParse(request.query);
     if (!query.success) {
-      response.status(400).json({ code: "INVALID_SEARCH_QUERY" });
+      response.status(400).json(invalidSearchQuery);
       return;
     }
 
     const medications = await searchMedications(query.data.q).catch(() => null);
     if (medications === null) {
-      response.status(503).json({ code: "POLICY_RELEASE_UNAVAILABLE" });
+      response.status(503).json(policyReleaseUnavailable);
       return;
     }
 
-    response.json({ medications });
+    response.json({ medications } satisfies MedicationSearchResponse);
+  });
+  router.get("/api/medications/:medicationId", async (request, response) => {
+    response.set("Cache-Control", "no-store");
+    const params = medicationDetailParams.safeParse(request.params);
+    if (!params.success) {
+      response.status(400).json(invalidMedicationId);
+      return;
+    }
+    const detail = await loadMedicationDetail(params.data.medicationId).catch(
+      () => null
+    );
+    if (detail === null) {
+      response.status(503).json(policyReleaseUnavailable);
+      return;
+    }
+    if (detail === "medication_not_found") {
+      response.status(404).json(medicationNotFound);
+      return;
+    }
+    response.json(detail);
   });
   return router;
 }
