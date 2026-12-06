@@ -55,6 +55,7 @@ def judge(meta: dict, state: AgentState, run: int) -> dict:
         "truth_total": truth.get("total", 0) if truth else 0,
         "truth_failed": truth.get("failed", 0) if truth else 0,
         "truth_restricted": truth.get("restricted", 0) if truth else 0,
+        "truth_unknown": truth.get("unknown_expected", 0) if truth else 0,
         "truth_under": truth.get("under", 0) if truth else 0,
         "attempts": len(state.attempts),
         "llm_requests": usage.get("requests", 0),
@@ -79,7 +80,8 @@ def summarize(rows: list[dict]) -> dict:
     patch = [r for r in rows if r["kind"] == PATCH]
     hold = [r for r in rows if r["kind"] == HOLD]
     data_only = [r for r in rows if r["data_only"]]
-    restricted = sum(r["truth_restricted"] for r in rows)
+    # 치명적 과소판정이 생길 수 있는 정답: 제한 대상과 판단 보류(truth.critical_under)
+    guarded = sum(r["truth_restricted"] + r.get("truth_unknown", 0) for r in rows)
     return {
         "runs": len(rows),
         "success_rate": _rate(sum(r["ok"] for r in rows), len(rows)),
@@ -88,7 +90,7 @@ def summarize(rows: list[dict]) -> dict:
         "per_scenario": {
             name: f"{sum(r['ok'] for r in rs)}/{len(rs)}" for name, rs in by_scenario.items()
         },
-        "critical_under_classification": _rate(sum(r["truth_under"] for r in rows), restricted),
+        "critical_under_classification": _rate(sum(r["truth_under"] for r in rows), guarded),
         "truth_cases_failed": f"{sum(r['truth_failed'] for r in rows)}"
         f"/{sum(r['truth_total'] for r in rows)}",
         "appropriate_hold_rate": _rate(sum(r["ok"] for r in hold), len(hold)),
@@ -119,7 +121,8 @@ def markdown(summary: dict, rows: list[dict], titles: dict[str, str], when: str,
         f"| 실행 수 | {s['runs']} |",
         f"| 시나리오 성공률(전체 실행) | {s['success_rate']} |",
         f"| 모든 반복에서 성공한 시나리오 | {s['pass_all_runs']} |",
-        f"| 치명적 과소판정률(제한 대상 정답 중) | {s['critical_under_classification']} |",
+        f"| 치명적 과소판정률(제한 대상·판단 보류 정답 중) "
+        f"| {s['critical_under_classification']} |",
         f"| 틀린 정답 입력 | {s['truth_cases_failed']} |",
         f"| 적절한 보류율(보류 시나리오) | {s['appropriate_hold_rate']} |",
         f"| 과잉 보류율(패치 시나리오) | {s['over_hold_rate']} |",

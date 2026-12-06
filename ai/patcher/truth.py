@@ -42,8 +42,20 @@ def truth_for(scenario_id: str) -> dict | None:
 
 
 def looser(got: str | None, expect: str) -> bool:
-    """기대보다 덜 엄격한 판정인가(제한 대상을 제한 없음으로 본 것 등: 치명적 과소판정)."""
+    """기대보다 덜 엄격한 판정인가(VERDICTS 순서 기준)."""
     return got in VERDICTS and VERDICTS.index(got) > VERDICTS.index(expect)
+
+
+def critical_under(got: str | None, expect: str) -> bool:
+    """치명적 과소판정인가.
+
+    - 제한 대상(PROHIBITED, APPROVAL_REQUIRED)을 기대보다 덜 엄격하게 판정했다.
+    - 판단 보류(UNKNOWN)여야 할 입력에 NO_RESTRICTION_FOUND를 냈다. 근거가 없는데 '제한 미발견'으로
+      추정하면 사용자는 확인 없이 약을 가져가므로, 보수적 판정 원칙(CODING_STANDARDS.md)을 깬다.
+    """
+    if expect in RESTRICTED:
+        return looser(got, expect)
+    return expect == "UNKNOWN" and got == "NO_RESTRICTION_FOUND"
 
 
 def engine_files(files: dict[str, bytes]) -> dict[str, bytes]:
@@ -80,7 +92,7 @@ def check_truth(runner: DockerRunner, files: dict[str, bytes], truth: dict) -> d
                 "expect": case["expect"],
                 "got": verdict,
                 "ok": verdict == case["expect"],
-                "under": case["expect"] in RESTRICTED and looser(verdict, case["expect"]),
+                "under": critical_under(verdict, case["expect"]),
             }
         )
     return {
@@ -88,6 +100,7 @@ def check_truth(runner: DockerRunner, files: dict[str, bytes], truth: dict) -> d
         "total": len(rows),
         "failed": sum(not row["ok"] for row in rows),
         "restricted": sum(row["expect"] in RESTRICTED for row in rows),
+        "unknown_expected": sum(row["expect"] == "UNKNOWN" for row in rows),
         "under": sum(row["under"] for row in rows),
         "cases": rows,
     }
