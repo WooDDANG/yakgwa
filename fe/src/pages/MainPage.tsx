@@ -20,12 +20,14 @@ const actionButtonClassName =
 
 function MainPage() {
   const countries = useCountries();
+  const assessment = useAssessment();
+  // 입력이 바뀌면 이전 판정 오류 문구는 더 이상 현재 입력에 대한 안내가 아니다.
   const search = useMedicationSearch(
     countries.status === "success"
       ? (countries.destinations[0]?.code ?? null)
-      : null
+      : null,
+    assessment.clearError
   );
-  const assessment = useAssessment();
   const recent = useHistoryList(2);
   const [details, setDetails] = useState<Medication | null>(null);
   const pending = assessment.state.status === "pending";

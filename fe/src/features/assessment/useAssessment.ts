@@ -58,5 +58,10 @@ export function useAssessment() {
     assess,
     /** 결과나 오류 안내를 닫고 입력 화면으로 돌아간다. */
     dismiss: () => setState({ status: "idle" }),
+    /** 오류 안내만 지운다. 진행 중이거나 끝난 판정은 그대로 둔다. */
+    clearError: () =>
+      setState((previous) =>
+        previous.status === "error" ? { status: "idle" } : previous
+      ),
   };
 }
