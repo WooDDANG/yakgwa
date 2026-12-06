@@ -1,0 +1,160 @@
+name: PR Boundary
+
+# 보호 대상 경로를 바꾼 PR에 검토 안내를 남기고, 독립 정답 평가 테스트를 바꾸면서
+# 변경 사유를 적지 않은 PR은 실패시킨다. PR 본문을 고치면(edited) 다시 검사하도록
+# CI 워크플로와 분리했다.
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: pr-boundary-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pr-boundary:
+    name: Protected Path Gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check protected paths
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+            const pull_number = pr.number;
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number,
+              per_page: 100,
+            });
+
+            // requiredSection이 있는 규칙은 PR 본문의 해당 섹션이 비어 있으면 검사를 실패시킨다.
+            const rules = [
+              {
+                prefix: "be/tests/evaluation/",
+                label: "독립 정답 평가 테스트 (`be/tests/evaluation/`)",
+                note: "AI 접근 차단 구역입니다. 평가 기준 변경 사유가 PR 본문에 명시되었는지 확인해 주세요.",
+                requiredSection: "평가 기준 변경 사유",
+              },
+              {
+                prefix: "data/policies/",
+                label: "정책 JSON 원본 (`data/policies/`)",
+                note: "원문 출처·확인 일자·면책 기준과 HITL 승인 후 MySQL 동기화 영향을 검토해 주세요.",
+              },
+              {
+                prefix: "be/src/review/",
+                label: "HITL 승인 게이트 (`be/src/review/`)",
+                note: "무승인 반영 차단과 버전·롤백 경로를 확인해 주세요.",
+              },
+              {
+                prefix: "ai/runner/",
+                label: "격리 검증 샌드박스 이미지 (`ai/runner/`)",
+                note: "검증 스크립트가 복사된 작업 공간만 다루고 독립 정답 평가 테스트를 읽지 않는지 확인해 주세요.",
+              },
+              {
+                prefix: "ai/patcher/runner.py",
+                label: "격리 검증 샌드박스 실행 조건 (`ai/patcher/runner.py`)",
+                note: "네트워크 차단, 읽기 전용 루트, 권한 제거, 자원·시간 한도, 비밀값 미전달이 유지되는지 확인해 주세요.",
+              },
+              {
+                prefix: "ai/patcher/target.py",
+                label: "샌드박스 복사 허용 경로 (`ai/patcher/target.py`)",
+                note: "샌드박스로 복사하는 경로(`SNAPSHOT`)가 AI 수정 허용 경로를 넘지 않고 독립 정답 평가 테스트를 포함하지 않는지 확인해 주세요.",
+              },
+              {
+                prefix: "infra/",
+                label: "인프라·배포 설정 (`infra/`)",
+                note: "AI(`:8000`)와 MySQL(`:3306`)의 내부망 격리가 유지되는지 확인해 주세요.",
+              },
+            ];
+
+            // PR 본문에서 `## <heading>` 섹션의 내용을 HTML 주석을 뺀 채로 돌려준다.
+            function sectionText(body, heading) {
+              const lines = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").split(/\r?\n/);
+              const start = lines.findIndex((l) => l.trim() === `## ${heading}`);
+              if (start === -1) return "";
+              const rest = lines.slice(start + 1);
+              const end = rest.findIndex((l) => /^#{1,2}\s/.test(l));
+              return (end === -1 ? rest : rest.slice(0, end)).join("\n").trim();
+            }
+
+            const matched = rules
+              .map((rule) => ({
+                ...rule,
+                files: files
+                  .map((f) => f.filename)
+                  .filter((name) => name.startsWith(rule.prefix)),
+              }))
+              .filter((item) => item.files.length > 0);
+
+            if (matched.length === 0) {
+              core.info("보호 대상 경로 변경 없음 — 코멘트 생략.");
+              return;
+            }
+
+            const missing = matched.filter(
+              (item) => item.requiredSection && !sectionText(pr.body, item.requiredSection)
+            );
+
+            const marker = "<!-- yakgwa-boundary-guard -->";
+            const sections = matched.map(
+              (item) =>
+                `- **${item.label}**: ${item.note}\n  - 변경 파일: ${item.files.map((f) => `\`${f}\``).join(", ")}`
+            );
+            const failures = missing.map(
+              (item) =>
+                `- **${item.label}**: PR 본문의 \`## ${item.requiredSection}\` 섹션이 비어 있습니다. 사유를 적으면 검사가 다시 실행됩니다.`
+            );
+            const body = [
+              marker,
+              "### 보호 대상 경로 변경 감지 안내",
+              "",
+              "이 PR에는 핵심 보안·평가·정책 경계 파일 변경이 포함되어 있습니다. 리뷰 시 아래 항목을 함께 확인해 주세요.",
+              "",
+              ...sections,
+              ...(failures.length > 0 ? ["", "### ❌ 머지 전에 필요한 것", "", ...failures] : []),
+            ].join("\n");
+
+            // 포크 PR은 토큰에 쓰기 권한이 없어 댓글 대신 경고로 남긴다. 실패 판정은 똑같이 적용한다.
+            if (pr.head.repo.full_name !== `${owner}/${repo}`) {
+              core.warning(body);
+            } else {
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner,
+                repo,
+                issue_number: pull_number,
+                per_page: 100,
+              });
+              const existing = comments.find((c) => c.body?.includes(marker));
+              if (existing) {
+                await github.rest.issues.updateComment({
+                  owner,
+                  repo,
+                  comment_id: existing.id,
+                  body,
+                });
+              } else {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: pull_number,
+                  body,
+                });
+              }
+            }
+
+            if (missing.length > 0) {
+              core.setFailed(
+                `변경 사유가 없는 보호 경로 변경: ${missing.map((item) => item.prefix).join(", ")}`
+              );
+            }
