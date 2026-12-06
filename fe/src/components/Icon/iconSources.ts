@@ -10,6 +10,10 @@ import plane from "../../assets/icons/plane.svg?no-inline";
 import reset from "../../assets/icons/reset.svg?no-inline";
 import restore from "../../assets/icons/restore.svg?no-inline";
 import search from "../../assets/icons/search.svg?no-inline";
+import statusClear from "../../assets/icons/status-clear.svg?no-inline";
+import statusConditional from "../../assets/icons/status-conditional.svg?no-inline";
+import statusProhibited from "../../assets/icons/status-prohibited.svg?no-inline";
+import statusUnknown from "../../assets/icons/status-unknown.svg?no-inline";
 import takeoff from "../../assets/icons/takeoff.svg?no-inline";
 
 export const iconSources = {
@@ -25,6 +29,10 @@ export const iconSources = {
   reset,
   restore,
   search,
+  statusClear,
+  statusConditional,
+  statusProhibited,
+  statusUnknown,
   takeoff,
 };
 

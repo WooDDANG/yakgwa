@@ -13,6 +13,8 @@
   --color-danger: #a93445; /* Accent - red */
   --color-danger-bg: #ffe4e8; /* Accent - light pink */
   --color-pink: #f36c7b; /* Accent - pink */
+  --color-caution: #7a4f00; /* Accent - 조건 확인 글자 */
+  --color-caution-bg: #fff1d1; /* Accent - 조건 확인 배경 */
 
   --background-image-ticket: linear-gradient(
     105deg,

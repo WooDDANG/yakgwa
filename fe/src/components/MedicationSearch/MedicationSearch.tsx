@@ -18,6 +18,7 @@ const messageClassName = "p-3 text-sm/[1.8] text-muted";
 
 const searchFailureMessages: Record<ApiFailure, string> = {
   "invalid-request": "검색어를 1~100자로 입력해 주세요.",
+  "not-found": "의약품을 검색하지 못했어요. 잠시 후 다시 시도해 주세요.",
   unavailable:
     "지금은 의약품 정보를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.",
   unreachable: "서버에 연결하지 못했어요. 네트워크 상태를 확인해 주세요.",
