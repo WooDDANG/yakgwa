@@ -3,6 +3,7 @@ import {
   followUpQuestionStates,
   travelerDailyDoseKind,
 } from "../entity/assessment.js";
+import { decisionStatuses } from "../entity/decision-status.js";
 
 const questionId = z.string().min(1).max(128);
 
@@ -58,12 +59,7 @@ export const assessmentRequest = z.strictObject({
     }),
 });
 
-export const decisionStatus = z.enum([
-  "PROHIBITED",
-  "UNKNOWN",
-  "APPROVAL_REQUIRED",
-  "NO_RESTRICTION_FOUND",
-]);
+export const decisionStatus = z.enum(decisionStatuses);
 export const evidence = z.object({
   url: z.string(),
   locator: z.string(),

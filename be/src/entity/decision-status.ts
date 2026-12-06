@@ -11,6 +11,14 @@ export const decisionLabels = {
 
 export type DecisionStatus = keyof typeof decisionLabels;
 
+/** 판정 상태 4단계. HTTP 스키마·정책 파일 검증·저장소 검증이 함께 쓴다. */
+export const decisionStatuses = [
+  "PROHIBITED",
+  "UNKNOWN",
+  "APPROVAL_REQUIRED",
+  "NO_RESTRICTION_FOUND",
+] as const satisfies readonly DecisionStatus[];
+
 export function representativeStatus(
   statuses: DecisionStatus[]
 ): DecisionStatus {

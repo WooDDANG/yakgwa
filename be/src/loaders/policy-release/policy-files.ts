@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z } from "zod";
-import { decisionStatus } from "../../dto/assessment.dto.js";
+import { decisionStatuses } from "../../entity/decision-status.js";
 import type { NextActions } from "../../entity/regulation.js";
 import { ruleParameterSchemas } from "../../policies/assessment.js";
 
@@ -21,7 +21,7 @@ const medicationClass = z.enum(["OTC", "PRESCRIPTION"]);
 
 /** 판정 상태별 다음 행동 문구. 그 기준이 해당 상태로 판정될 때 보여 준다. */
 const nextActions = z.partialRecord(
-  decisionStatus,
+  z.enum(decisionStatuses),
   nonEmptyText
 ) satisfies z.ZodType<NonNullable<NextActions>>;
 
