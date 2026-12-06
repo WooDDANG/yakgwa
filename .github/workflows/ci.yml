@@ -213,7 +213,6 @@ jobs:
               });
             }
 
+  # be와 fe 검증은 각각 backend.yml, frontend.yml에서 실행한다.
   # 추후 앱 뼈대 세팅 시 아래 Job을 활성화한다.
-  # - be: Prisma validate, TypeScript typecheck, ESLint, Vitest (policies & evaluation)
-  # - fe: TypeScript typecheck, ESLint, Vite build
   # - ai: uv sync, Ruff lint/format check, Pytest
