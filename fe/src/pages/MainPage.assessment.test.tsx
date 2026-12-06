@@ -43,7 +43,7 @@ test("조회하면 담은 약 전체를 판정하고 약별 판정·이유·다�
   const tylenolResult = within(report)
     .getByRole("heading", { name: "타이레놀정500밀리그램" })
     .closest("li")!;
-  expect(within(tylenolResult).getByText("조건 확인")).toBeTruthy();
+  expect(within(tylenolResult).getByText("사전 승인·서류 필요")).toBeTruthy();
   expect(tylenolResult.textContent).toContain(
     "2개월분을 넘으면 사전 확인 서류가 필요합니다."
   );
@@ -64,7 +64,7 @@ test("조회하면 담은 약 전체를 판정하고 약별 판정·이유·다�
   );
 
   const counts = within(report).getByRole("list", { name: "판정 상태별 개수" });
-  expect(counts.textContent).toContain("조건 확인 1");
+  expect(counts.textContent).toContain("사전 승인·서류 필요 1");
   expect(counts.textContent).toContain("판단 보류 1");
   expect(counts.textContent).not.toContain("반입 금지");
 

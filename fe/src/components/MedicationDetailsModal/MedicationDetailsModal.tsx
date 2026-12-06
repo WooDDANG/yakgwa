@@ -147,7 +147,7 @@ function DetailSummaries({ detail }: { detail: MedicationDetail }) {
   );
   const groups = [
     {
-      title: "제한 미발견·조건부",
+      title: "확인 범위 내 제한 미발견·조건부",
       items: noRestrictionOrConditional.map(({ summary, ...item }) => ({
         ...item,
         description: summary,
