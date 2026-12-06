@@ -1,0 +1,36 @@
+name: AI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ai-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ai:
+    name: AI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: ai/uv.lock
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: ai/.python-version
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      # 검증 이미지(Docker)가 필요한 격리 검증 샌드박스 테스트는 이미지가 없어 건너뛴다(-rs로 사유를 남긴다).
+      - run: uv run pytest -q -rs
