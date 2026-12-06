@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import signal
 import sys
 from collections.abc import Callable
 from contextlib import ExitStack
@@ -32,6 +33,19 @@ UNSUPPORTED = {"official_sources": "공식 출처 점검 입력은 3단계에서
 # (실행 ID, 실행 옵션, 단계 알림, 리소스) → 하네스. 조립 중에 연 것(LLM 클라이언트 등)은
 # 리소스에 넣는다. 워커가 실행이 어떻게 끝나든(조립 실패 포함) 리소스를 닫는다.
 HarnessFactory = Callable[[str, dict, Callable[[str, str], None], ExitStack], Harness]
+
+
+class Stopped(BaseException):
+    """실행 API가 실행을 멈췄다(SIGTERM).
+
+    실행 오류(Exception)로 잡히지 않고 올라가며 with 블록과 finally가 쥔 키·슬롯 lease와
+    리소스를 푼다. 결과는 실행 API가 적는다.
+    """
+
+
+def _on_sigterm(signum, frame) -> None:
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)  # 정리하는 동안 다시 끊기지 않게
+    raise Stopped
 
 
 class InputError(ValueError):
@@ -126,13 +140,23 @@ def run(folder: Path, make_harness: HarnessFactory = default_harness) -> None:
         resources.close()
 
 
+def serve(folder: Path, make_harness: HarnessFactory = default_harness) -> int:
+    """실행 프로세스로서 실행한다. SIGTERM을 받으면 쥔 것을 풀고 128 + SIGTERM으로 끝난다."""
+    signal.signal(signal.SIGTERM, _on_sigterm)
+    try:
+        run(folder, make_harness)
+    except Stopped:
+        print("실행 API가 실행을 멈춰 키·슬롯 lease와 리소스를 풀고 끝낸다", flush=True)
+        return 128 + signal.SIGTERM
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 1:
         print("사용법: python -m patcher.worker <실행 폴더>", file=sys.stderr)
         return 2
-    run(Path(args[0]))
-    return 0
+    return serve(Path(args[0]))
 
 
 if __name__ == "__main__":

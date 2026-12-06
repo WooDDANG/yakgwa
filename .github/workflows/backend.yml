@@ -99,7 +99,6 @@ jobs:
           python-version-file: .python-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @yakgwa/be db:validate
-      - run: pnpm --filter @yakgwa/be db:generate
       - run: pnpm --filter @yakgwa/be typecheck
       - run: pnpm --filter @yakgwa/be lint
       - name: Prisma 마이그레이션 및 통합 테스트

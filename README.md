@@ -69,7 +69,6 @@ MySQL 기동과 `.env`의 `DATABASE_URL` 설정을 마친 뒤 실행합니다.
 
 ```bash
 pnpm --filter @yakgwa/be db:migrate
-pnpm --filter @yakgwa/be db:generate
 python3 data-pipeline/korea_catalog.py load
 ```
 
@@ -162,6 +161,8 @@ pnpm setup:git
 cp .env.example .env
 ```
 
+`pnpm install`은 BE `postinstall`에서 서비스 DB와 디버깅 DB의 Prisma 클라이언트를 생성합니다. DB 연결은 필요하지 않습니다. 설치 뒤 Prisma 스키마를 바꿨다면 `pnpm --filter @yakgwa/be db:generate`로 다시 생성합니다.
+
 ### 2. 로컬 MySQL 실행 및 마이그레이션
 
 ```bash
@@ -175,7 +176,6 @@ pnpm --filter @yakgwa/be db:migrate:debug
 ### 3. 백엔드 실행 및 확인
 
 ```bash
-pnpm --filter @yakgwa/be db:generate
 pnpm --filter @yakgwa/be dev
 curl -i http://127.0.0.1:3000/health
 ```
