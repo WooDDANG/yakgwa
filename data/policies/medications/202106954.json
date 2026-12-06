@@ -1,0 +1,37 @@
+{
+  "catalogSha256": "a66592c2aa29b11c056bbdc338c8c4de2ec5d6a4aaee74fc62689a215fd05ef0",
+  "productName": "타이레놀콜드-에스정",
+  "manufacturer": "켄뷰코리아판매유한회사",
+  "dosageForm": "정제",
+  "medicationClass": "OTC",
+  "ingredients": [
+    {
+      "whoInn": "paracetamol",
+      "amount": "325",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+    },
+    {
+      "whoInn": "dextromethorphan",
+      "amount": null,
+      "amountUnit": null,
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+    },
+    {
+      "whoInn": "pseudoephedrine",
+      "amount": null,
+      "amountUnit": null,
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+    },
+    {
+      "whoInn": "chlorphenamine",
+      "amount": null,
+      "amountUnit": null,
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+    }
+  ]
+}

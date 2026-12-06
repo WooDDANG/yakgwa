@@ -1,7 +1,15 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { promisify } from "node:util";
 import { expect, test } from "vitest";
 import {
@@ -74,6 +82,31 @@ test("항목별 정책 파일을 파일 이름을 안정 ID로 삼아 읽는다"
       ingredientGroupName: "stimulants",
     },
   ]);
+});
+
+test("근거가 판단 보류를 가리키는 규정은 requires_review로 적재한다", () => {
+  const files = validFiles();
+  const path = "regulations/JP/stimulants.json";
+  files.set(
+    path,
+    json({ ...JSON.parse(files.get(path)!), ruleType: "requires_review" })
+  );
+  expect(parsePolicyFiles(files).regulations).toMatchObject([
+    { id: "stimulants", ruleType: "requires_review" },
+  ]);
+});
+
+test("저장소의 정책 원본은 형식 검증을 통과한다", async () => {
+  const root = join(import.meta.dirname, "../../data/policies");
+  const entries = await readdir(root, { recursive: true, withFileTypes: true });
+  const files = new Map<string, string>();
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+    const path = join(entry.parentPath, entry.name);
+    files.set(relative(root, path), await readFile(path, "utf8"));
+  }
+  expect(files.size).toBeGreaterThan(0);
+  expect(() => parsePolicyFiles(files)).not.toThrow();
 });
 
 test("형식 오류는 파일 경로와 필드 경로를 함께 알린다", () => {

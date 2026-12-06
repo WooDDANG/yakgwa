@@ -1,0 +1,16 @@
+{
+  "direction": "IMPORT",
+  "effectiveFrom": "2026-12-06",
+  "effectiveTo": null,
+  "target": {
+    "type": "ALL"
+  },
+  "ruleType": "requires_review",
+  "parameters": {},
+  "evidence": [
+    {
+      "sourceId": "mhlw-personal-import",
+      "locator": "1. Drugs, Quasi drugs · 개인 휴대 반입과 분량 조건"
+    }
+  ]
+}

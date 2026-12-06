@@ -90,6 +90,7 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫
   - `{ "type": "INGREDIENTS", "ingredientGroup": "<성분군 이름>" }`
 - `ruleType`과 `parameters`는 판단 엔진이 아는 규칙 유형이어야 합니다.
   - `prohibited`, `approval_required`, `no_restriction_found`: 파라미터는 `{}`입니다.
+  - `requires_review`: 파라미터는 `{}`입니다. 공식 근거는 있지만 현재 입력으로 자동 확정할 수 없는 기준이고, 판단 보류(`UNKNOWN`)로 판정합니다.
   - `quantity_limit`: `{ "maximum": "4000", "unit": "mg", "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED" }`
   - `days_supply_limit`: `{ "maxDays": 30, "doseSource": "APPROVED_MAX" | "TRAVELER", "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED" }`
     - 며칠분(반입 수량 ÷ 1일 복용량)이 `maxDays`를 넘으면 `onExceed`로 판정합니다.
