@@ -207,6 +207,7 @@ pnpm run format:check
   - `be/prisma/**/*.prisma`: 본 스키마와 디버깅 스키마의 `prisma validate`(DB 연결 불필요)
   - 실패 재현: `pnpm run check:secrets`, `pnpm --filter @yakgwa/fe exec oxlint --deny-warnings`, `pnpm --filter @yakgwa/be lint`, `pnpm --filter @yakgwa/be db:validate`
 - **`commit-msg`:** commitlint로 Conventional Commits 형식을 검사합니다.
+  - 브랜치 이름의 이슈 번호(예: `fix/125-…`의 `125`)와 다른 이슈를 닫는 커밋(`Closes #N`, `Fixes #N` 등)을 거부합니다(`scripts/check-closing-issue.mjs`, #163).
 - **`pre-push`:** `pnpm run check:push`를 실행하고, 실패하면 push를 막습니다. Prisma 클라이언트를 생성한 뒤 FE·BE `typecheck`와 DB 없이 도는 BE 정책·판정 단위 테스트(`pnpm run test:policy`)를 돌립니다. `be/tests`에서 이름이 `-mysql.test.ts`로 끝나는 MySQL 테스트와 독립 정답 평가 테스트만 빼고 모두 고르므로, MySQL이 필요한 테스트는 반드시 이 이름 규칙을 따릅니다. MySQL 없이 몇 초 안에 끝나며, MySQL 통합 테스트와 AI 전체 테스트는 CI가 맡습니다.
   - 실패 재현: `pnpm run check:push`, 또는 단계별로 `pnpm --filter @yakgwa/fe typecheck`, `pnpm --filter @yakgwa/be typecheck`, `pnpm run test:policy`
 
