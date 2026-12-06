@@ -1,8 +1,12 @@
 import { useState } from "react";
-import type { AssessmentRequestItem } from "../assessment/types";
+import { classifyApiFailure } from "../../api/client";
+import type {
+  AssessmentRequest,
+  AssessmentRequestItem,
+} from "../assessment/types";
 import { fetchMedication } from "./api";
 import { medicationUnits } from "./format";
-import type { Medication, RestoredSearch } from "./types";
+import type { Medication } from "./types";
 
 /** 약별 소지 수량 입력. quantity가 빈 문자열이면 수량 없이 판정한다. */
 export type QuantityInput = { quantity: string; unit: string };
@@ -75,12 +79,28 @@ export function useMedicationSearch(
     onInputChange();
   }
 
-  /** 조회 기록의 목적지와 약 목록을 다시 채운다. 품목 정보는 약 상세 API로 가져온다. */
-  async function restoreSearch(search: RestoredSearch) {
+  /**
+   * 조회 기록의 목적지·약 목록·수량을 다시 채운다.
+   * 기록에는 품목 ID만 있어 품목 정보는 약 상세 API로 다시 가져온다.
+   */
+  async function restoreSearch(pending: Promise<AssessmentRequest>) {
+    let search: AssessmentRequest;
+    try {
+      search = await pending;
+    } catch (error) {
+      setError(
+        classifyApiFailure(error) === "not-found"
+          ? "최근 검색 기록을 불러오지 못했어요. 이미 삭제되었을 수 있어요."
+          : "최근 검색 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+      );
+      return;
+    }
     let medications: Medication[];
     try {
       medications = await Promise.all(
-        search.medicationIds.map(fetchMedication)
+        search.medications.map(({ medicationId }) =>
+          fetchMedication(medicationId)
+        )
       );
     } catch {
       setError(
@@ -90,7 +110,24 @@ export function useMedicationSearch(
     }
     setSelectedDestination(search.destination);
     setSelectedMedications(medications);
-    setQuantities({});
+    // 단위 없이 수량만 보낸 기록은 수량 입력의 기본 단위로 채운다.
+    setQuantities(
+      Object.fromEntries(
+        search.medications.flatMap(({ quantity, unit }, index) =>
+          quantity === undefined
+            ? []
+            : [
+                [
+                  medications[index].medicationId,
+                  {
+                    quantity: String(quantity),
+                    unit: unit ?? medicationUnits(medications[index])[0] ?? "",
+                  },
+                ],
+              ]
+        )
+      )
+    );
     setQuery("");
     setError("");
     onInputChange();
