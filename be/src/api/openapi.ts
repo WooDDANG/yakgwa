@@ -185,7 +185,7 @@ registerPath({
   responses: {
     200: json("판정 결과와 조회 기록 ID", historySnapshot),
     400: json(
-      "요청 형식이 잘못되었거나 판정을 지원하지 않는 품목입니다.",
+      "요청 형식이 잘못되었거나 판정을 지원하지 않는 품목입니다. 압축 해제처럼 본문을 읽지 못하면 INVALID_REQUEST입니다.",
       assessmentError
     ),
     413: json(
