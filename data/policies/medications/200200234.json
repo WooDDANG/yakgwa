@@ -1,0 +1,16 @@
+{
+  "catalogSha256": "a66592c2aa29b11c056bbdc338c8c4de2ec5d6a4aaee74fc62689a215fd05ef0",
+  "productName": "프로비질정200밀리그램(모다피닐)",
+  "manufacturer": "제이더블유중외제약(주)",
+  "dosageForm": "정제",
+  "medicationClass": "PRESCRIPTION",
+  "ingredients": [
+    {
+      "whoInn": "modafinil",
+      "amount": "200",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+    }
+  ]
+}

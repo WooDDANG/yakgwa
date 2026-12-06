@@ -40,6 +40,8 @@ const unconditionalStatuses: ReadonlyMap<string, DecisionStatus> = new Map([
   ["prohibited", "PROHIBITED"],
   ["approval_required", "APPROVAL_REQUIRED"],
   ["no_restriction_found", "NO_RESTRICTION_FOUND"],
+  // 공식 근거는 있지만 현재 입력으로 자동 확정할 수 없는 기준
+  ["requires_review", "UNKNOWN"],
 ]);
 
 const noParameters = z.strictObject({});
