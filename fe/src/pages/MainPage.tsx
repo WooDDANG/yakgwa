@@ -1,11 +1,13 @@
 import { useState } from "react";
+import AssessmentReport from "../components/AssessmentReport/AssessmentReport";
 import Icon from "../components/Icon/Icon";
 import MedicationDetailsModal from "../components/MedicationDetailsModal/MedicationDetailsModal";
 import MedicationList from "../components/MedicationList/MedicationList";
 import MedicationSearch from "../components/MedicationSearch/MedicationSearch";
 import TravelTip from "../components/TravelTip/TravelTip";
 import TripTicket from "../components/TripTicket/TripTicket";
-import { useCountries } from "../features/countries/useCountries";
+import { useAssessment } from "../features/assessment/useAssessment";
+import { countryName, useCountries } from "../features/countries/useCountries";
 import { useMedicationSearch } from "../features/medication-search/useMedicationSearch";
 import type { Medication } from "../features/medication-search/types";
 import { showComingSoon } from "../utils/showComingSoon";
@@ -20,7 +22,17 @@ function MainPage() {
       ? (countries.destinations[0]?.code ?? null)
       : null
   );
+  const assessment = useAssessment();
   const [details, setDetails] = useState<Medication | null>(null);
+  const pending = assessment.state.status === "pending";
+
+  function lookup() {
+    if (pending || !search.prepareLookup() || !search.destination) return;
+    void assessment.assess(
+      search.destination,
+      search.selectedMedications.map(({ medicationId }) => ({ medicationId }))
+    );
+  }
   const visibleRecentSearches = search.recentSearches.slice(0, 3);
 
   return (
@@ -36,57 +48,78 @@ function MainPage() {
           확인하세요.
         </p>
       </header>
-      <div className="flex min-h-[890px] flex-col gap-[34px] rounded-[25px] border border-solid border-border bg-white p-8 shadow-card tablet:min-h-[780px] tablet:gap-7 tablet:p-5 compact:p-4">
-        <TripTicket
-          countries={countries}
-          destination={search.destination}
-          recentSearches={visibleRecentSearches}
-          onDestinationChange={search.setDestination}
-          onRestore={search.restoreSearch}
-        />
-        <MedicationSearch
-          query={search.query}
-          selectedIds={search.selectedMedications.map(
-            ({ medicationId }) => medicationId
-          )}
-          onQueryChange={search.setQuery}
-          onAdd={search.addMedication}
-          onCamera={showComingSoon}
-        />
-        <MedicationList
-          medications={search.selectedMedications}
-          onRemove={search.removeMedication}
-          onDetails={setDetails}
-        />
-        <div className="mt-7">
-          {search.error && (
-            <p className="m-0 mb-4 text-sm/normal text-danger" role="alert">
-              {search.error}
-            </p>
-          )}
-          <div className="grid grid-cols-2 gap-3 compact:gap-2">
-            <button
-              type="button"
-              className={`${actionButtonClassName} border-border bg-white text-teal hover:bg-mint`}
-              onClick={search.reset}
-            >
-              <Icon name="reset" size={17} />
-              초기화
-            </button>
-            <button
-              type="button"
-              disabled={countries.status !== "success"}
-              className={`${actionButtonClassName} border-teal bg-teal text-white hover:bg-[color-mix(in_srgb,var(--color-teal)_90%,black)]`}
-              onClick={() => {
-                if (search.prepareLookup()) showComingSoon();
-              }}
-            >
-              <Icon name="checklist" size={20} />
-              조회
-            </button>
+      {assessment.state.status === "success" ? (
+        <div className="rounded-[25px] border border-solid border-border bg-white p-8 shadow-card tablet:p-5 compact:p-4">
+          <AssessmentReport
+            result={assessment.state.result}
+            title={`${countryName(
+              countries,
+              assessment.state.result.destination ?? search.destination ?? ""
+            )} 입국 판정 결과`}
+            actions={
+              <button
+                type="button"
+                className={`${actionButtonClassName} border-border bg-white text-teal hover:bg-mint`}
+                onClick={assessment.dismiss}
+              >
+                약 목록으로 돌아가기
+              </button>
+            }
+          />
+        </div>
+      ) : (
+        <div className="flex min-h-[890px] flex-col gap-[34px] rounded-[25px] border border-solid border-border bg-white p-8 shadow-card tablet:min-h-[780px] tablet:gap-7 tablet:p-5 compact:p-4">
+          <TripTicket
+            countries={countries}
+            destination={search.destination}
+            recentSearches={visibleRecentSearches}
+            onDestinationChange={search.setDestination}
+            onRestore={search.restoreSearch}
+          />
+          <MedicationSearch
+            query={search.query}
+            selectedIds={search.selectedMedications.map(
+              ({ medicationId }) => medicationId
+            )}
+            onQueryChange={search.setQuery}
+            onAdd={search.addMedication}
+            onCamera={showComingSoon}
+          />
+          <MedicationList
+            medications={search.selectedMedications}
+            onRemove={search.removeMedication}
+            onDetails={setDetails}
+          />
+          <div className="mt-7">
+            {(search.error || assessment.state.status === "error") && (
+              <p className="m-0 mb-4 text-sm/normal text-danger" role="alert">
+                {search.error ||
+                  (assessment.state.status === "error" &&
+                    assessment.state.message)}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-3 compact:gap-2">
+              <button
+                type="button"
+                className={`${actionButtonClassName} border-border bg-white text-teal hover:bg-mint`}
+                onClick={search.reset}
+              >
+                <Icon name="reset" size={17} />
+                초기화
+              </button>
+              <button
+                type="button"
+                disabled={countries.status !== "success" || pending}
+                className={`${actionButtonClassName} border-teal bg-teal text-white hover:bg-[color-mix(in_srgb,var(--color-teal)_90%,black)]`}
+                onClick={lookup}
+              >
+                <Icon name="checklist" size={20} />
+                {pending ? "조회 중" : "조회"}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
       <TravelTip />
       {details && (
         <MedicationDetailsModal

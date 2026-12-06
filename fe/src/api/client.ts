@@ -3,11 +3,14 @@ const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
 export class ApiError extends Error {
   readonly status: number;
+  /** BE 오류 응답 본문의 code(예: `UNSUPPORTED_MEDICATION`). 없으면 undefined. */
+  readonly code: string | undefined;
 
-  constructor(status: number) {
-    super(`API 요청이 HTTP ${status}로 실패했습니다.`);
+  constructor(status: number, code?: string) {
+    super(`API 요청이 HTTP ${status}${code ? ` ${code}` : ""}로 실패했습니다.`);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -15,13 +18,15 @@ export class ApiError extends Error {
  * 화면이 안내 문구를 고를 때 쓰는 API 실패 종류.
  * - invalid-request: 요청 형식 오류(400)
  * - not-found: 요청한 리소스가 없음(404)
- * - unavailable: 활성 정책 버전을 사용할 수 없음(503 `POLICY_RELEASE_UNAVAILABLE`)
+ * - too-large: 요청 본문이 너무 큼(413)
+ * - unavailable: 활성 정책 버전·조회 기록 저장소를 사용할 수 없음(503)
  * - unreachable: BE에 닿지 못함(연결 실패, 프록시의 502·504)
  * - unexpected: 그 밖의 실패
  */
 export type ApiFailure =
   | "invalid-request"
   | "not-found"
+  | "too-large"
   | "unavailable"
   | "unreachable"
   | "unexpected";
@@ -30,6 +35,7 @@ export function classifyApiFailure(error: unknown): ApiFailure {
   if (error instanceof ApiError) {
     if (error.status === 400) return "invalid-request";
     if (error.status === 404) return "not-found";
+    if (error.status === 413) return "too-large";
     if (error.status === 503) return "unavailable";
     if (error.status === 502 || error.status === 504) return "unreachable";
     return "unexpected";
@@ -39,11 +45,51 @@ export function classifyApiFailure(error: unknown): ApiFailure {
   return "unexpected";
 }
 
-export async function getJson<T>(path: string, signal?: AbortSignal) {
+async function errorCode(response: Response) {
+  try {
+    const body: unknown = await response.json();
+    if (typeof body === "object" && body !== null && "code" in body) {
+      return typeof body.code === "string" ? body.code : undefined;
+    }
+  } catch {
+    // 프록시가 보낸 HTML 같은 JSON이 아닌 오류 본문은 code 없이 처리한다.
+  }
+  return undefined;
+}
+
+type RequestOptions = {
+  method?: "GET" | "POST" | "DELETE";
+  body?: unknown;
+  signal?: AbortSignal;
+};
+
+async function request(
+  path: string,
+  { method = "GET", body, signal }: RequestOptions = {}
+) {
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: { Accept: "application/json" },
+    method,
+    headers: {
+      Accept: "application/json",
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
     signal,
   });
-  if (!response.ok) throw new ApiError(response.status);
-  return (await response.json()) as T;
+  if (!response.ok) {
+    throw new ApiError(response.status, await errorCode(response));
+  }
+  return response;
+}
+
+export async function getJson<T>(path: string, signal?: AbortSignal) {
+  return (await (await request(path, { signal })).json()) as T;
+}
+
+export async function postJson<T>(path: string, body: unknown) {
+  return (await (await request(path, { method: "POST", body })).json()) as T;
+}
+
+export async function deleteResource(path: string) {
+  await request(path, { method: "DELETE" });
 }

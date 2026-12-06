@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
-import type { ApiFailure } from "../../api/client";
+import { apiFailureMessage } from "../../api/failureMessages";
 import EvidenceLinks from "../EvidenceLinks/EvidenceLinks";
 import Modal from "../Modal/Modal";
 import StatusBadge from "../StatusBadge/StatusBadge";
@@ -14,14 +14,11 @@ type MedicationDetailsModalProps = {
   onClose: () => void;
 };
 
-const detailFailureMessages: Record<ApiFailure, string> = {
-  "not-found":
-    "이 의약품의 상세 정보를 찾을 수 없어요. 검색에서 다시 골라 주세요.",
-  "invalid-request":
-    "이 의약품의 상세 정보를 찾을 수 없어요. 검색에서 다시 골라 주세요.",
-  unavailable:
-    "지금은 의약품 정보를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.",
-  unreachable: "서버에 연결하지 못했어요. 네트워크 상태를 확인해 주세요.",
+const notFoundMessage =
+  "이 의약품의 상세 정보를 찾을 수 없어요. 검색에서 다시 골라 주세요.";
+const detailFailureOverrides = {
+  "not-found": notFoundMessage,
+  "invalid-request": notFoundMessage,
   unexpected: "상세 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
 };
 
@@ -83,7 +80,7 @@ function MedicationDetailsModal({
       )}
       {state.status === "error" && (
         <p className="mt-4 mb-0 text-sm/[1.8] text-danger" role="alert">
-          {detailFailureMessages[state.failure]}
+          {apiFailureMessage(state.failure, detailFailureOverrides)}
         </p>
       )}
       {detail && <DetailSummaries detail={detail} />}

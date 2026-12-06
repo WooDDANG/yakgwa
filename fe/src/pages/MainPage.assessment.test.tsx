@@ -1,0 +1,164 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { jsonResponse, onApi, requestsTo } from "../test/apiMock";
+import { assessmentResult, ezn6 } from "../test/assessmentFixtures";
+import { renderApp, searchFor, tylenol } from "../test/render";
+
+async function addMedications(...names: string[]) {
+  onApi("GET /api/medications", () =>
+    jsonResponse({ medications: [tylenol, ezn6] })
+  );
+  renderApp();
+  await screen.findByRole("combobox", { name: "도착 국가" });
+  for (const name of names) {
+    searchFor("정");
+    fireEvent.click(
+      await screen.findByRole("button", { name: `${name} 추가` })
+    );
+  }
+}
+
+function lookup() {
+  fireEvent.click(screen.getByRole("button", { name: "조회" }));
+}
+
+test("조회하면 담은 약 전체를 판정하고 약별 판정·이유·다음 행동·근거와 정책 정보를 보여 준다", async () => {
+  onApi("POST /api/assessments", () => jsonResponse(assessmentResult()));
+  await addMedications("타이레놀정500밀리그램", "이지엔6이브연질캡슐");
+
+  lookup();
+
+  const report = await screen.findByRole("region", {
+    name: "일본 입국 판정 결과",
+  });
+  const [request] = requestsTo("POST /api/assessments");
+  expect(request.body).toEqual({
+    destination: "JP",
+    medications: [
+      { medicationId: tylenol.medicationId },
+      { medicationId: ezn6.medicationId },
+    ],
+  });
+
+  const tylenolResult = within(report)
+    .getByRole("heading", { name: "타이레놀정500밀리그램" })
+    .closest("li")!;
+  expect(within(tylenolResult).getByText("조건 확인")).toBeTruthy();
+  expect(tylenolResult.textContent).toContain(
+    "2개월분을 넘으면 사전 확인 서류가 필요합니다."
+  );
+  expect(tylenolResult.textContent).toContain("출국 전에 수량을 확인하세요.");
+  expect(
+    within(tylenolResult)
+      .getByRole("link", { name: /MHLW/ })
+      .getAttribute("href")
+  ).toBe("https://www.mhlw.go.jp/medicines");
+
+  // 판단 보류는 오류가 아니라 정상 결과로 보여 준다.
+  const eznResult = within(report)
+    .getByRole("heading", { name: "이지엔6이브연질캡슐" })
+    .closest("li")!;
+  expect(within(eznResult).getByText("판단 보류")).toBeTruthy();
+  expect(eznResult.textContent).toContain(
+    "수량을 입력하지 않아 기준을 확정할 수 없습니다."
+  );
+
+  const counts = within(report).getByRole("list", { name: "판정 상태별 개수" });
+  expect(counts.textContent).toContain("조건 확인 1");
+  expect(counts.textContent).toContain("판단 보류 1");
+  expect(counts.textContent).toContain("반입 금지 0");
+
+  expect(report.textContent).toContain("검토일 2026-12-04");
+  expect(report.textContent).toContain("정책 버전 2026.12.04");
+  expect(
+    within(within(report).getByRole("region", { name: "참고 자료" })).getByRole(
+      "link",
+      { name: /MHLW/ }
+    )
+  ).toBeTruthy();
+  expect(
+    within(report).getByText(
+      "본 결과는 참고용이며 공식 통관 허가를 보장하지 않습니다."
+    )
+  ).toBeTruthy();
+});
+
+test("결과 화면에서 돌아가면 담은 약과 목적지가 그대로 남아 있다", async () => {
+  onApi("POST /api/assessments", () => jsonResponse(assessmentResult()));
+  await addMedications("타이레놀정500밀리그램");
+
+  lookup();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "약 목록으로 돌아가기" })
+  );
+
+  const list = screen.getByRole("region", { name: /추가한 약 목록/ });
+  expect(
+    within(list).getByRole("heading", { name: "타이레놀정500밀리그램" })
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("combobox", { name: "도착 국가" }).textContent
+  ).toContain("일본");
+});
+
+test.each([
+  {
+    situation: "지원하지 않는 품목이면(400)",
+    respond: () => jsonResponse({ code: "UNSUPPORTED_MEDICATION" }, 400),
+    message:
+      "판정을 지원하지 않는 의약품이 포함되어 있어요. 목록에서 빼고 다시 조회해 주세요.",
+  },
+  {
+    situation: "요청 형식이 올바르지 않으면(400)",
+    respond: () => jsonResponse({ code: "INVALID_ASSESSMENT_REQUEST" }, 400),
+    message:
+      "조회 조건이 올바르지 않아요. 약 목록을 확인하고 다시 조회해 주세요.",
+  },
+  {
+    situation: "요청이 너무 크면(413)",
+    respond: () => new Response("Payload Too Large", { status: 413 }),
+    message: "한 번에 조회할 약이 너무 많아요. 약 개수를 줄여 주세요.",
+  },
+  {
+    situation: "정책 버전을 사용할 수 없으면(503)",
+    respond: () => jsonResponse({ code: "POLICY_RELEASE_UNAVAILABLE" }, 503),
+    message:
+      "지금은 의약품 정보를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.",
+  },
+])("$situation 결과 대신 그 상황을 안내한다", async ({ respond, message }) => {
+  onApi("POST /api/assessments", respond);
+  await addMedications("타이레놀정500밀리그램");
+
+  lookup();
+
+  expect(await screen.findByText(message)).toBeTruthy();
+  expect(screen.queryByRole("region", { name: /판정 결과/ })).toBeNull();
+});
+
+test("판정을 기다리는 동안에는 조회를 다시 보낼 수 없다", async () => {
+  onApi("POST /api/assessments", () => new Promise(() => {}));
+  await addMedications("타이레놀정500밀리그램");
+
+  lookup();
+  await waitFor(() =>
+    expect(
+      (screen.getByRole("button", { name: "조회 중" }) as HTMLButtonElement)
+        .disabled
+    ).toBe(true)
+  );
+  fireEvent.click(screen.getByRole("button", { name: "조회 중" }));
+
+  expect(requestsTo("POST /api/assessments")).toHaveLength(1);
+});
+
+test("약을 담지 않으면 판정을 요청하지 않고 안내한다", async () => {
+  renderApp();
+  await screen.findByRole("combobox", { name: "도착 국가" });
+
+  lookup();
+
+  expect(
+    screen.getByText("조회할 약을 한 개 이상 추가해 주세요.")
+  ).toBeTruthy();
+  expect(requestsTo("POST /api/assessments")).toHaveLength(0);
+});
