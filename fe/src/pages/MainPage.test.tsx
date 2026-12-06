@@ -1,69 +1,11 @@
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
-import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import App from "../App";
-
-const tylenol = {
-  medicationId: "00000000-0000-4000-8000-000000000001",
-  productName: "타이레놀정500밀리그램",
-  manufacturer: "한국존슨앤드존슨",
-  dosageForm: "정제",
-  strengths: [
-    {
-      whoInn: "paracetamol",
-      amount: "500",
-      amountUnit: "mg",
-      basisQuantity: "1",
-      basisUnit: "tablet",
-    },
-  ],
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
-const fetchMock = vi.fn<typeof fetch>();
-
-beforeEach(() => {
-  fetchMock.mockReset();
-  vi.stubGlobal("fetch", fetchMock);
-  window.localStorage.clear();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
-
-function renderMainPage() {
-  render(
-    <MemoryRouter initialEntries={["/"]}>
-      <App />
-    </MemoryRouter>
-  );
-}
-
-function searchFor(query: string) {
-  fireEvent.change(
-    screen.getByRole("searchbox", { name: "약 이름 또는 성분 검색" }),
-    { target: { value: query } }
-  );
-}
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { jsonResponse, onApi, requestsTo } from "../test/apiMock";
+import { renderApp, searchFor, tylenol } from "../test/render";
 
 test("상품명으로 검색하면 BE 검색 결과를 함량·제형·업체명과 함께 보여 준다", async () => {
-  fetchMock.mockResolvedValue(jsonResponse({ medications: [tylenol] }));
-  renderMainPage();
+  onApi("GET /api/medications", () => jsonResponse({ medications: [tylenol] }));
+  renderApp();
 
   searchFor("타이레놀");
 
@@ -76,14 +18,13 @@ test("상품명으로 검색하면 BE 검색 결과를 함량·제형·업체명
   expect(option.textContent).toContain("paracetamol 500mg");
   expect(option.textContent).toContain("정제");
   expect(option.textContent).toContain("한국존슨앤드존슨");
-  expect(String(fetchMock.mock.calls[0][0])).toBe(
-    `/api/medications?q=${encodeURIComponent("타이레놀")}`
-  );
+  const [request] = requestsTo("GET /api/medications");
+  expect(request.url.searchParams.get("q")).toBe("타이레놀");
 });
 
 test("BE 응답을 기다리는 동안 검색 중임을 안내한다", async () => {
-  fetchMock.mockImplementation(() => new Promise(() => {}));
-  renderMainPage();
+  onApi("GET /api/medications", () => new Promise(() => {}));
+  renderApp();
 
   searchFor("타이레놀");
 
@@ -128,8 +69,8 @@ test.each([
 ])(
   "$situation 검색 결과에 그 상황을 안내한다",
   async ({ respond, message }) => {
-    fetchMock.mockImplementation(async () => respond());
-    renderMainPage();
+    onApi("GET /api/medications", respond);
+    renderApp();
 
     searchFor("없는약");
 
@@ -157,36 +98,35 @@ test("형식이 손상된 최근 검색 기록은 화면을 깨뜨리지 않고 
     ])
   );
 
-  renderMainPage();
+  renderApp();
 
   expect(screen.getByText("최근 검색 기록이 없어요.")).toBeTruthy();
 });
 
 test("이전 검색어의 늦은 응답이 최신 검색 결과를 덮어쓰지 않는다", async () => {
-  const ezn6 = {
+  const tacenol = {
     ...tylenol,
     medicationId: "00000000-0000-4000-8000-000000000002",
     productName: "타세놀8시간이알서방정",
   };
   let respondToFirstSearch: (response: Response) => void = () => {};
-  fetchMock
-    .mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
+  onApi("GET /api/medications", ({ url }) =>
+    url.searchParams.get("q") === "타"
+      ? new Promise((resolve) => {
           respondToFirstSearch = resolve;
         })
-    )
-    .mockImplementationOnce(async () =>
-      jsonResponse({ medications: [tylenol] })
-    );
-  renderMainPage();
+      : jsonResponse({ medications: [tylenol] })
+  );
+  renderApp();
 
   searchFor("타");
-  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  await waitFor(() =>
+    expect(requestsTo("GET /api/medications")).toHaveLength(1)
+  );
   searchFor("타이레놀");
   await screen.findByRole("button", { name: "타이레놀정500밀리그램 추가" });
 
-  respondToFirstSearch(jsonResponse({ medications: [ezn6] }));
+  respondToFirstSearch(jsonResponse({ medications: [tacenol] }));
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   expect(
@@ -210,10 +150,10 @@ test("담은 약에 제품 사진이 있으면 보여 주고, 없으면 기본 �
     productName: "이지엔6이브연질캡슐",
     imageUrl: null,
   };
-  fetchMock.mockResolvedValue(
+  onApi("GET /api/medications", () =>
     jsonResponse({ medications: [zyrtec, ezn6, tylenol] })
   );
-  renderMainPage();
+  renderApp();
 
   for (const name of [
     "지르텍정",
@@ -240,8 +180,8 @@ test("담은 약에 제품 사진이 있으면 보여 주고, 없으면 기본 �
 });
 
 test("빈 목록으로 시작하고, 검색 결과를 고르면 담은 약 목록에 추가한다", async () => {
-  fetchMock.mockResolvedValue(jsonResponse({ medications: [tylenol] }));
-  renderMainPage();
+  onApi("GET /api/medications", () => jsonResponse({ medications: [tylenol] }));
+  renderApp();
 
   const list = screen.getByRole("region", { name: /추가한 약 목록/ });
   expect(within(list).getByText("아직 추가한 약이 없어요.")).toBeTruthy();
