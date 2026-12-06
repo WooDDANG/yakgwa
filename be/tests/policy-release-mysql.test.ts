@@ -1,0 +1,373 @@
+import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import request from "supertest";
+import { expect, test } from "vitest";
+import { readConfig } from "../src/config/env.js";
+import { PrismaClient } from "../src/generated/prisma/client.js";
+import { composeApp } from "../src/loaders/compose-app.js";
+import { loadPolicyRelease } from "../src/loaders/policy-release/load-policy-release.js";
+
+const databaseUrl = process.env.TEST_DATABASE_URL;
+const json = (value: unknown) => JSON.stringify(value);
+const commit = () => randomBytes(20).toString("hex");
+
+/** 테스트마다 겹치지 않는 가상 카탈로그 품목 둘과 그 정책 원본 파일을 만든다. */
+async function catalogAndFiles(prisma: PrismaClient) {
+  const key = randomUUID();
+  const catalogSha256 = createHash("sha256").update(key).digest("hex");
+  const itemCodes = [0, 1].map(() =>
+    String(randomInt(100_000_000, 1_000_000_000))
+  );
+  const catalog = await prisma.catalogImport.create({
+    data: {
+      sourceLocation: key,
+      sourceSha256: catalogSha256,
+      importedAt: new Date("2026-12-04"),
+      provider: "통합 테스트",
+    },
+  });
+  for (const itemCode of itemCodes) {
+    const medication = await prisma.medication.create({ data: { itemCode } });
+    await prisma.catalogEntry.create({
+      data: {
+        catalogImportId: catalog.id,
+        medicationId: medication.id,
+        itemCode,
+        productName: `${key} 원본 ${itemCode}`,
+      },
+    });
+  }
+  const [inn, otherInn, groupInn] = ["a", "b", "c"].map((n) => `${key}-${n}`);
+  const medication = (itemCode: string, whoInn: string) =>
+    json({
+      catalogSha256,
+      productName: `${key} 검토 ${itemCode}`,
+      dosageForm: "정제",
+      medicationClass: "OTC",
+      ingredients: [
+        {
+          whoInn,
+          amount: "30",
+          amountUnit: "mg",
+          basisQuantity: "1",
+          basisUnit: "tablet",
+        },
+      ],
+    });
+  const files = new Map([
+    ["release.json", json({ reviewedOn: "2026-12-04" })],
+    [`medications/${itemCodes[0]}.json`, medication(itemCodes[0], inn)],
+    [`medications/${itemCodes[1]}.json`, medication(itemCodes[1], otherInn)],
+    [
+      `sources/${key}.json`,
+      json({
+        authority: "가상 출처",
+        url: `https://example.test/${key}`,
+        snapshot: {
+          sha256: catalogSha256,
+          capturedAt: "2026-12-04T00:00:00.000Z",
+          location: `snapshots/${key}.html`,
+        },
+      }),
+    ],
+    [`ingredient-groups/${key}.json`, json({ ingredients: [otherInn] })],
+    [
+      `regulations/JP/${key}-direct.json`,
+      json({
+        direction: "IMPORT",
+        effectiveFrom: "2026-01-01",
+        target: { type: "INGREDIENTS", ingredients: [inn] },
+        ruleType: "prohibited",
+        parameters: {},
+        evidence: [{ sourceId: key, locator: "제1조" }],
+      }),
+    ],
+    [
+      `regulations/JP/${key}-group.json`,
+      json({
+        direction: "IMPORT",
+        effectiveFrom: "2026-01-01",
+        target: { type: "INGREDIENTS", ingredientGroup: key },
+        ruleType: "approval_required",
+        parameters: {},
+        evidence: [{ sourceId: key, locator: "제2조" }],
+      }),
+    ],
+  ]);
+  return { key, catalogSha256, itemCodes, groupInn, otherInn, files };
+}
+
+async function counts(prisma: PrismaClient, key: string, itemCodes: string[]) {
+  const medications = { medication: { itemCode: { in: itemCodes } } };
+  return {
+    medicationVersions: await prisma.medicationVersion.count({
+      where: medications,
+    }),
+    regulationVersions: await prisma.regulationVersion.count({
+      where: { regulationId: { startsWith: key } },
+    }),
+    sourceDocuments: await prisma.sourceDocument.count({ where: { id: key } }),
+    releases: await prisma.policyRelease.count({
+      where: { medications: { some: { medicationVersion: medications } } },
+    }),
+  };
+}
+
+const client = () =>
+  new PrismaClient({ adapter: new PrismaMariaDb(databaseUrl!) });
+
+test.skipIf(!databaseUrl)(
+  "정책 원본 커밋을 적재·활성화하면 상태 확인과 검색·판정이 같은 정책 버전을 쓴다",
+  async () => {
+    const prisma = client();
+    try {
+      const { key, itemCodes, files } = await catalogAndFiles(prisma);
+      const commitSha = commit();
+      const environment = randomUUID();
+      const release = await loadPolicyRelease(prisma, {
+        commitSha,
+        files,
+        environment,
+      });
+      expect(release).toMatchObject({
+        policyCommitSha: commitSha,
+        creationPath: "INITIAL_SEED",
+      });
+
+      const { app, close } = composeApp(
+        readConfig({
+          DATABASE_URL: databaseUrl,
+          SERVICE_ENVIRONMENT: environment,
+          POLICY_COMMIT_SHA: commitSha,
+          AI_SERVICE_URL: "http://127.0.0.1:8000",
+          AI_INTERNAL_TOKEN: "test-token",
+          ASSESSMENT_SESSION_SECRET: "integration-session-secret".repeat(2),
+        })
+      );
+      try {
+        await request(app)
+          .get("/internal/health/policy-release")
+          .set("x-internal-token", "test-token")
+          .expect(200, {
+            status: "ready",
+            releaseId: release.id,
+            policyCommitSha: commitSha,
+          });
+        const search = await request(app)
+          .get("/api/medications")
+          .query({ q: `${key} 검토` })
+          .expect(200);
+        expect(
+          search.body.medications.map(
+            (m: { productName: string }) => m.productName
+          )
+        ).toEqual(itemCodes.map((code) => `${key} 검토 ${code}`).sort());
+        const first = search.body.medications.find(
+          (m: { productName: string }) => m.productName.endsWith(itemCodes[0])
+        );
+        const assessment = await request(app)
+          .post("/api/assessments")
+          .send({
+            destination: "JP",
+            medications: [{ medicationId: first.medicationId }],
+          })
+          .expect(200);
+        expect(assessment.body).toMatchObject({
+          policyVersion: release.id,
+          medications: [
+            {
+              status: "PROHIBITED",
+              rules: [
+                {
+                  evidence: [
+                    { url: `https://example.test/${key}`, locator: "제1조" },
+                  ],
+                },
+              ],
+            },
+          ],
+        });
+      } finally {
+        await close();
+      }
+    } finally {
+      await prisma.$disconnect();
+    }
+  }
+);
+
+test.skipIf(!databaseUrl)(
+  "같은 커밋은 행을 늘리지 않고, 바뀐 항목만 새 버전 행을 만든다",
+  async () => {
+    const prisma = client();
+    try {
+      const { key, itemCodes, groupInn, files } = await catalogAndFiles(prisma);
+      const environment = randomUUID();
+      const firstCommit = commit();
+      const first = await loadPolicyRelease(prisma, {
+        commitSha: firstCommit,
+        files,
+        environment,
+      });
+      const loaded = await counts(prisma, key, itemCodes);
+      expect(loaded).toEqual({
+        medicationVersions: 2,
+        regulationVersions: 2,
+        sourceDocuments: 1,
+        releases: 1,
+      });
+
+      const again = await loadPolicyRelease(prisma, {
+        commitSha: firstCommit,
+        files,
+        environment,
+      });
+      expect(again.id).toBe(first.id);
+      expect(await counts(prisma, key, itemCodes)).toEqual(loaded);
+
+      const changed = new Map(files);
+      const path = `medications/${itemCodes[0]}.json`;
+      changed.set(
+        path,
+        json({ ...JSON.parse(files.get(path)!), productName: `${key} 개정` })
+      );
+      changed.set(
+        `ingredient-groups/${key}.json`,
+        json({
+          ingredients: [
+            ...JSON.parse(files.get(`ingredient-groups/${key}.json`)!)
+              .ingredients,
+            groupInn,
+          ],
+        })
+      );
+      const second = await loadPolicyRelease(prisma, {
+        commitSha: commit(),
+        files: changed,
+        environment,
+      });
+      expect(await counts(prisma, key, itemCodes)).toEqual({
+        medicationVersions: 3,
+        regulationVersions: 3,
+        sourceDocuments: 1,
+        releases: 2,
+      });
+
+      const linked = async (releaseId: string) => {
+        const release = await prisma.policyRelease.findUniqueOrThrow({
+          where: { id: releaseId },
+          include: {
+            medications: { include: { medicationVersion: true } },
+            regulations: {
+              include: { regulationVersion: { include: { targets: true } } },
+            },
+          },
+        });
+        return {
+          medications: new Map(
+            release.medications.map((m) => [
+              m.medicationVersion.productName,
+              m.medicationVersionId,
+            ])
+          ),
+          regulations: new Map(
+            release.regulations.map((r) => [
+              r.regulationVersion.regulationId,
+              r.regulationVersion,
+            ])
+          ),
+        };
+      };
+      const before = await linked(first.id);
+      const after = await linked(second.id);
+      const unchangedName = `${key} 검토 ${itemCodes[1]}`;
+      expect(after.medications.get(unchangedName)).toBe(
+        before.medications.get(unchangedName)
+      );
+      expect(after.medications.get(`${key} 개정`)).toBeDefined();
+      expect(after.regulations.get(`${key}-direct`)!.id).toBe(
+        before.regulations.get(`${key}-direct`)!.id
+      );
+      const group = after.regulations.get(`${key}-group`)!;
+      expect(group.id).not.toBe(before.regulations.get(`${key}-group`)!.id);
+      expect(group.ingredientGroupName).toBe(key);
+      expect(group.targets.map((t) => t.ingredientId)).toContain(groupInn);
+      const service = await prisma.serviceEnvironment.findUniqueOrThrow({
+        where: { id: environment },
+      });
+      expect(service).toMatchObject({
+        activeReleaseId: second.id,
+        activationGeneration: 2,
+      });
+    } finally {
+      await prisma.$disconnect();
+    }
+  }
+);
+
+test.skipIf(!databaseUrl)(
+  "원본 대조나 형식 검증에 실패하면 아무것도 남기지 않고 기존 활성 버전을 유지한다",
+  async () => {
+    const prisma = client();
+    try {
+      const { key, itemCodes, files } = await catalogAndFiles(prisma);
+      const environment = randomUUID();
+      const active = await loadPolicyRelease(prisma, {
+        commitSha: commit(),
+        files,
+        environment,
+      });
+      const loaded = await counts(prisma, key, itemCodes);
+
+      const otherKey = randomUUID();
+      const mismatched = new Map(files);
+      mismatched.set(
+        `sources/${otherKey}.json`,
+        files.get(`sources/${key}.json`)!
+      );
+      const path = `regulations/JP/${key}-direct.json`;
+      const rule = JSON.parse(files.get(path)!);
+      mismatched.set(
+        path,
+        json({ ...rule, evidence: [{ sourceId: otherKey, locator: "제3조" }] })
+      );
+      const medicationPath = `medications/${itemCodes[1]}.json`;
+      mismatched.set(
+        medicationPath,
+        json({
+          ...JSON.parse(files.get(medicationPath)!),
+          catalogSha256: "f".repeat(64),
+        })
+      );
+      const invalid = new Map(files);
+      invalid.set("release.json", json({ reviewedOn: "어제" }));
+
+      for (const [changed, message] of [
+        [mismatched, new RegExp(itemCodes[1])],
+        [invalid, /release\.json/],
+      ] as const) {
+        await expect(
+          loadPolicyRelease(prisma, {
+            commitSha: commit(),
+            files: changed,
+            environment,
+          })
+        ).rejects.toThrow(message);
+        expect(await counts(prisma, key, itemCodes)).toEqual(loaded);
+        expect(
+          await prisma.sourceDocument.count({ where: { id: otherKey } })
+        ).toBe(0);
+        expect(
+          await prisma.serviceEnvironment.findUniqueOrThrow({
+            where: { id: environment },
+          })
+        ).toMatchObject({
+          activeReleaseId: active.id,
+          activationGeneration: 1,
+        });
+      }
+    } finally {
+      await prisma.$disconnect();
+    }
+  }
+);

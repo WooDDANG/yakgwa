@@ -1,0 +1,103 @@
+# 정책 원본 (`data/policies/`)
+
+결정론적 판단 엔진이 쓰는 검토된 정책 데이터의 Git 정본입니다. 항목 하나를 JSON 파일 하나로 두고, 파일 이름(확장자 제외)을 안정 ID로 씁니다([ADR-0006](../../docs/adr/0006-git-policy-source-and-release-loading.md)). `pnpm --filter @yakgwa/be db:load:policies`가 지정한 커밋의 파일을 읽어 정책 버전(`PolicyRelease`)으로 적재합니다. 이 README와 `.gitkeep`은 적재하지 않습니다.
+
+```text
+data/policies/
+├── release.json                            # 정책 버전의 검토일
+├── medications/<품목기준코드 9자리>.json     # 검토 품목 데이터
+├── regulations/<나라 코드>/<규정 ID>.json    # 규정
+├── sources/<출처 ID>.json                  # 원문 근거
+└── ingredient-groups/<이름>.json           # 성분군
+```
+
+ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫자 값(함량, 기준 수량, 1일 최대 복용량)은 숫자나 `"500"` 같은 십진수 문자열로 적습니다. 정의되지 않은 필드가 있으면 적재가 실패합니다.
+
+## `release.json`
+
+```json
+{ "reviewedOn": "2026-12-04" }
+```
+
+`reviewedOn`은 이 정책 버전의 검토일이고, 규정의 시행일·종료일을 이 날짜 기준으로 적용합니다.
+
+## `medications/<품목기준코드>.json`
+
+```json
+{
+  "catalogSha256": "<대조한 식약처 카탈로그 적재본의 SHA-256>",
+  "productName": "타이레놀정500밀리그람(아세트아미노펜)",
+  "manufacturer": "켄뷰코리아판매유한회사",
+  "dosageForm": "정제",
+  "category": "해열.진통.소염제",
+  "imageUrl": null,
+  "medicationClass": "OTC",
+  "maxDaily": { "quantity": "8", "unit": "tablet" },
+  "ingredients": [
+    {
+      "whoInn": "paracetamol",
+      "amount": "500",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "percentage": null
+    }
+  ]
+}
+```
+
+- `catalogSha256`은 `CatalogImport`의 원본 해시입니다. 적재할 때 이 적재본에서 품목기준코드로 `CatalogEntry`를 찾고, 없으면 적재 전체가 실패합니다. 그래서 먼저 `python3 data-pipeline/korea_catalog.py load`로 카탈로그를 적재해야 합니다.
+- `medicationClass`는 `OTC`(일반) 또는 `PRESCRIPTION`(전문)입니다. `maxDaily`는 허가 용법·용량의 1일 최대 복용량이며, 모르면 `null`로 둡니다.
+- 성분 함량은 WHO INN 기준으로 기록합니다. 염·수화물 함량과 유리 염기 함량 중 무엇을 쓰는지는 적용할 규정의 기준을 따릅니다.
+
+## `sources/<출처 ID>.json`
+
+```json
+{
+  "authority": "후생노동성",
+  "url": "https://www.mhlw.go.jp/...",
+  "snapshot": {
+    "sha256": "<원문 스냅샷의 SHA-256>",
+    "capturedAt": "2026-12-04T00:00:00.000Z",
+    "location": "snapshots/jp-mhlw-personal-import.html"
+  }
+}
+```
+
+원문 스냅샷 파일(HTML·PDF)은 Git 밖에 둡니다. 적재는 해시와 위치만 기록하고 파일이 있는지는 확인하지 않습니다. 같은 출처 ID를 다른 기관·URL로 다시 쓰면 적재가 실패합니다.
+
+## `regulations/<나라 코드>/<규정 ID>.json`
+
+```json
+{
+  "direction": "IMPORT",
+  "effectiveFrom": "2026-01-01",
+  "effectiveTo": null,
+  "target": {
+    "type": "INGREDIENTS",
+    "ingredientGroup": "stimulant-precursors"
+  },
+  "ruleType": "prohibited",
+  "parameters": {},
+  "evidence": [{ "sourceId": "jp-mhlw", "locator": "별표 1" }]
+}
+```
+
+- `target`은 다음 중 하나입니다.
+  - `{ "type": "ALL" }`
+  - `{ "type": "MEDICATION_CLASS", "medicationClass": "OTC" }`
+  - `{ "type": "INGREDIENTS", "ingredients": ["<WHO INN>", …] }`
+  - `{ "type": "INGREDIENTS", "ingredientGroup": "<성분군 이름>" }`
+- `ruleType`과 `parameters`는 판단 엔진이 아는 규칙 유형이어야 합니다.
+  - `prohibited`, `approval_required`, `no_restriction_found`: 파라미터는 `{}`입니다.
+  - `quantity_limit`: `{ "maximum": "4000", "unit": "mg", "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED" }`
+- `evidence`는 하나 이상이어야 하고, 없는 출처를 가리키면 적재가 실패합니다.
+- 규정 ID는 나라가 달라도 겹치면 안 됩니다.
+
+## `ingredient-groups/<이름>.json`
+
+```json
+{ "ingredients": ["pseudoephedrine", "ephedrine"] }
+```
+
+적재할 때 성분군을 쓰는 규정의 대상 성분 목록으로 펼칩니다. 구성원이 바뀌면 그 성분군을 쓰는 규정의 새 버전이 생깁니다.
