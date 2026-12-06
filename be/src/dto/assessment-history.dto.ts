@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { assessmentResult, decisionStatus } from "./assessment.dto.js";
+import {
+  assessmentRequest,
+  assessmentResult,
+  decisionStatus,
+} from "./assessment.dto.js";
 
 export const historyParams = z.object({ historyId: z.uuid() });
 export const historyPosition = historyParams.extend({
@@ -22,6 +26,9 @@ export const historyFields = historyPosition.extend({
   destination: z.string().regex(/^[A-Z]{2}$/),
 });
 export const historySnapshot = assessmentResult.extend(historyFields.shape);
+/** 재조회에 쓰는 당시 요청 입력. 판정 요청에서 목적지를 뺀 나머지와 같다. */
+export const historyInput = assessmentRequest.omit({ destination: true });
+export const historyDetail = historySnapshot.extend({ input: historyInput });
 export const historyList = z.object({
   histories: z.array(
     historyFields.extend({

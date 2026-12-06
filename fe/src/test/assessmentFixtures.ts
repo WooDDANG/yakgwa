@@ -1,3 +1,4 @@
+import type { AssessmentRequestItem } from "../features/assessment/types";
 import { tylenol } from "./render";
 
 export const ezn6 = {
@@ -129,5 +130,17 @@ export function assessmentResult(overrides: Record<string, unknown> = {}) {
     questions: [],
     disclaimer: "본 결과는 참고용이며 공식 통관 허가를 보장하지 않습니다.",
     ...overrides,
+  };
+}
+
+/** 조회 기록 상세(`GET /api/assessments/history/{historyId}`): 판정 스냅샷과 당시 요청 입력 */
+export function historyDetail(
+  historyId: string,
+  medications: AssessmentRequestItem[],
+  overrides: Record<string, unknown> = {}
+) {
+  return {
+    ...assessmentResult({ historyId, ...overrides }),
+    input: { medications },
   };
 }
