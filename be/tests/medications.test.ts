@@ -135,3 +135,19 @@ test("정책 버전을 사용할 수 없으면 503을 반환하고 내부 점검
     .expect(503, { status: "mismatch" });
 });
 
+test("지원 목적지는 정책 버전에서 읽고 사용할 수 없으면 503을 반환한다", async () => {
+  const app = createApp({
+    ...dependencies,
+    listDestinations: async () => ["JP"],
+  });
+  await request(app)
+    .get("/api/countries")
+    .expect(200, {
+      origin: { code: "KR", name: "대한민국" },
+      destinations: [{ code: "JP", name: "일본" }],
+    });
+  await request(createApp(dependencies)).get("/api/countries").expect(503, {
+    code: "POLICY_RELEASE_UNAVAILABLE",
+  });
+});
+

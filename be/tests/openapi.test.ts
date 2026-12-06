@@ -21,6 +21,7 @@ test("Swagger UI에서 공개 데모 API와 단일 품목 요청 형식을 읽�
   const { paths } = body;
   expect(Object.keys(paths).sort()).toEqual([
     "/api/assessments",
+    "/api/countries",
     "/api/medications",
     "/health",
   ]);

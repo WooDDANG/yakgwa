@@ -18,6 +18,36 @@ export function createMysqlRepository(databaseUrl: string) {
       const release = service?.activeRelease;
       return release?.policyCommitSha === expectedCommit ? release : null;
     },
+    async listDestinations(releaseId: string): Promise<string[] | null> {
+      const release = await prisma.policyRelease.findUnique({
+        where: { id: releaseId },
+        select: {
+          reviewedOn: true,
+          regulations: {
+            where: { regulationVersion: { direction: "IMPORT" } },
+            select: {
+              regulationVersion: {
+                select: {
+                  countryCode: true,
+                  effectiveFrom: true,
+                  effectiveTo: true,
+                },
+              },
+            },
+          },
+        },
+      });
+      if (!release) return null;
+      const codes = release.regulations
+        .map(({ regulationVersion }) => regulationVersion)
+        .filter(
+          ({ effectiveFrom, effectiveTo }) =>
+            effectiveFrom <= release.reviewedOn &&
+            (effectiveTo === null || effectiveTo >= release.reviewedOn)
+        )
+        .map(({ countryCode }) => countryCode);
+      return [...new Set(codes)].sort();
+    },
     async loadAssessment(
       releaseId: string,
       medicationId: string

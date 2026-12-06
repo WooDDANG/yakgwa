@@ -35,6 +35,12 @@ export function composeApp(config: ServerConfig) {
     internalToken: config.AI_INTERNAL_TOKEN,
     checkConnections: () => checkConnections(mysql.check, checkHarness),
     checkPolicyRelease: () => release,
+    listDestinations: async () => {
+      const pinnedRelease = await release;
+      return pinnedRelease.status === "ready"
+        ? mysql.listDestinations(pinnedRelease.releaseId)
+        : null;
+    },
     loadAssessment: async (medicationId) => {
       const pinnedRelease = await release;
       return pinnedRelease.status === "ready"

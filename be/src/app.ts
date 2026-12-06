@@ -1,4 +1,5 @@
 import express from "express";
+import { createCountriesRouter, type ListDestinations } from "./api/routes/countries.route.js";
 import swaggerUi from "swagger-ui-express";
 import { openApiDocument } from "./api/openapi.js";
 import { createAssessmentsRouter } from "./api/routes/assessments.route.js";
@@ -14,6 +15,7 @@ import type { SearchMedications } from "./services/medication-search.js";
 interface AppDependencies {
   internalToken: string;
   checkConnections: () => Promise<ConnectionHealth>;
+  listDestinations?: ListDestinations;
   searchMedications?: SearchMedications;
   loadAssessment?: LoadAssessment;
   checkPolicyRelease?: CheckPolicyRelease;
@@ -22,6 +24,7 @@ interface AppDependencies {
 export function createApp({
   internalToken,
   checkConnections,
+  listDestinations = async () => null,
   searchMedications = async () => null,
   loadAssessment = async () => null,
   checkPolicyRelease = async () => ({ status: "not_configured" }),
@@ -40,6 +43,7 @@ export function createApp({
   app.use(
     createHealthRouter(internalToken, checkConnections, checkPolicyRelease)
   );
+  app.use(createCountriesRouter(listDestinations));
   app.use(createMedicationsRouter(searchMedications));
   app.use(createAssessmentsRouter(loadAssessment));
   return app;

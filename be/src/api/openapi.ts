@@ -31,6 +31,27 @@ registry.registerPath({
   },
 });
 
+const country = z.object({
+  code: z.string().regex(/^[A-Z]{2}$/),
+  name: z.string(),
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/countries",
+  summary: "활성 정책 버전의 지원 목적지 국가",
+  responses: {
+    200: json(
+      "출발 국가와 지원 목적지",
+      z.object({
+        origin: country,
+        destinations: z.array(country),
+      })
+    ),
+    503: releaseUnavailable,
+  },
+});
+
 registry.registerPath({
   method: "get",
   path: "/api/medications",
