@@ -98,3 +98,54 @@ test("이미 없는 기록을 삭제하면 안내하고 목록을 다시 불러�
   );
   expect(requestsTo("GET /api/assessments/history")).toHaveLength(2);
 });
+
+test("불러온 기록을 모두 지워도 남은 기록이 있으면 더 보기로 이어서 볼 수 있다", async () => {
+  onApi("GET /api/assessments/history", ({ url }) =>
+    url.searchParams.get("cursor") === "page-2"
+      ? jsonResponse({
+          histories: [historySummary(secondHistoryId, { medicationCount: 2 })],
+          nextCursor: null,
+        })
+      : jsonResponse({
+          histories: [historySummary(firstHistoryId, { medicationCount: 1 })],
+          nextCursor: "page-2",
+        })
+  );
+  onApi(
+    "DELETE /api/assessments/history/:historyId",
+    () => new Response(null, { status: 204 })
+  );
+  renderApp("/history");
+
+  const card = await cardWithMedicationCount(1);
+  fireEvent.click(within(card).getByRole("button", { name: "삭제" }));
+  fireEvent.click(within(card).getByRole("button", { name: "삭제 확인" }));
+
+  await waitFor(() =>
+    expect(
+      screen.queryAllByRole("article", { name: /조회 기록/ })
+    ).toHaveLength(0)
+  );
+  expect(screen.queryByText("아직 조회 기록이 없어요.")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
+
+  expect(await cardWithMedicationCount(2)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
+});
+
+test("불러온 기록을 모두 지웠고 남은 기록도 없으면 빈 목록을 안내한다", async () => {
+  serveHistories([firstHistoryId]);
+  onApi(
+    "DELETE /api/assessments/history/:historyId",
+    () => new Response(null, { status: 204 })
+  );
+  renderApp("/history");
+
+  const card = await cardWithMedicationCount(1);
+  fireEvent.click(within(card).getByRole("button", { name: "삭제" }));
+  fireEvent.click(within(card).getByRole("button", { name: "삭제 확인" }));
+
+  expect(await screen.findByText("아직 조회 기록이 없어요.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
+});
