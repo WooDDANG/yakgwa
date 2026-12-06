@@ -18,11 +18,27 @@ const environmentSchema = z
     AI_INTERNAL_TOKEN: z.string().regex(/^[!-~](?:[ -~]*[!-~])?$/),
   })
   .superRefine((config, context) => {
-    if (config.NODE_ENV === "production" && !config.ASSESSMENT_SESSION_SECRET) {
+    if (config.NODE_ENV !== "production") return;
+    if (!config.ASSESSMENT_SESSION_SECRET) {
       context.addIssue({
         code: "custom",
         path: ["ASSESSMENT_SESSION_SECRET"],
         message: "운영 환경에 세션 서명 키를 설정하세요.",
+      });
+    }
+    // 운영 세션 쿠키는 secure라서 HTTPS를 종료하는 프록시를 신뢰해야 발급된다.
+    if (config.TRUST_PROXY_HOPS < 1) {
+      context.addIssue({
+        code: "custom",
+        path: ["TRUST_PROXY_HOPS"],
+        message: "운영 환경에 신뢰할 프록시 홉 수를 1 이상으로 설정하세요.",
+      });
+    }
+    if (config.AI_INTERNAL_TOKEN.length < 32) {
+      context.addIssue({
+        code: "custom",
+        path: ["AI_INTERNAL_TOKEN"],
+        message: "운영 환경의 내부 토큰은 32자 이상이어야 합니다.",
       });
     }
   });

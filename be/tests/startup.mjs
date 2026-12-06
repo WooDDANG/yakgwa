@@ -12,14 +12,14 @@ const environment = {
   AI_INTERNAL_TOKEN: "test-token",
 };
 
-test("빌드한 서버는 유효한 설정으로 기동한다", { timeout: 6000 }, async () => {
+async function expectHealthy(overrides = {}) {
   const listener = createServer().listen(0, "127.0.0.1");
   await once(listener, "listening");
   const { port } = listener.address();
   await new Promise((resolve) => listener.close(resolve));
 
   const server = spawn(process.execPath, ["dist/server.js"], {
-    env: { ...environment, BE_PORT: String(port) },
+    env: { ...environment, ...overrides, BE_PORT: String(port) },
     stdio: "ignore",
   });
   const exited = once(server, "close");
@@ -42,6 +42,53 @@ test("빌드한 서버는 유효한 설정으로 기동한다", { timeout: 6000 
     server.kill();
     await exited;
   }
+}
+
+test("빌드한 서버는 유효한 설정으로 기동한다", { timeout: 6000 }, () =>
+  expectHealthy()
+);
+
+const productionToken = "p".repeat(32);
+const production = {
+  NODE_ENV: "production",
+  TRUST_PROXY_HOPS: "1",
+  AI_INTERNAL_TOKEN: productionToken,
+  ASSESSMENT_SESSION_SECRET: "s".repeat(32),
+};
+
+test(
+  "빌드한 서버는 운영 필수값을 갖춘 운영 설정으로 기동한다",
+  { timeout: 6000 },
+  () => expectHealthy(production)
+);
+
+function startRejected(overrides) {
+  const result = spawnSync(process.execPath, ["dist/server.js"], {
+    env: { ...environment, ...overrides },
+    encoding: "utf8",
+    timeout: 4000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 1);
+  return result.stderr;
+}
+
+test("운영 환경에서는 프록시 신뢰 단계가 없으면 기동하지 않는다", () => {
+  for (const hops of [undefined, "0"]) {
+    const overrides = { ...production, TRUST_PROXY_HOPS: hops };
+    if (hops === undefined) delete overrides.TRUST_PROXY_HOPS;
+    assert.match(startRejected(overrides), /TRUST_PROXY_HOPS/);
+  }
+});
+
+test("운영 환경에서는 32자 미만 내부 토큰으로 기동하지 않는다", () => {
+  const shortToken = "short-internal-token";
+  const stderr = startRejected({
+    ...production,
+    AI_INTERNAL_TOKEN: shortToken,
+  });
+  assert.match(stderr, /AI_INTERNAL_TOKEN/);
+  assert.ok(!stderr.includes(shortToken));
 });
 
 test("빌드한 서버는 호스트가 없는 DATABASE_URL로 시작할 수 없다", () => {
