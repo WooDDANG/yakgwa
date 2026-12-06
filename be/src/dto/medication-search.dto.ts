@@ -22,6 +22,7 @@ export const searchResult = z.object({
       productName: z.string(),
       manufacturer: z.string().nullable(),
       dosageForm: z.string().nullable(),
+      imageUrl: z.string().nullable(),
       strengths: z.array(strength),
     })
   ),

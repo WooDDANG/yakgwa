@@ -3,6 +3,7 @@ export interface MedicationSearchResult {
   productName: string;
   manufacturer: string | null;
   dosageForm: string | null;
+  imageUrl: string | null;
   strengths: {
     whoInn: string;
     amount: string | null;

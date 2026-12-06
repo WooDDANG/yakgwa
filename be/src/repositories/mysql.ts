@@ -122,6 +122,7 @@ export function createMysqlRepository(databaseUrl: string) {
               productName: true,
               manufacturer: true,
               dosageForm: true,
+              imageUrl: true,
               ingredients: {
                 orderBy: [{ ingredientId: "asc" }, { id: "asc" }],
                 select: {
@@ -141,6 +142,7 @@ export function createMysqlRepository(databaseUrl: string) {
         productName: medicationVersion.productName,
         manufacturer: medicationVersion.manufacturer,
         dosageForm: medicationVersion.dosageForm,
+        imageUrl: medicationVersion.imageUrl,
         strengths: medicationVersion.ingredients.map(
           ({ ingredient, ...strength }) => ({
             whoInn: ingredient.whoInn,

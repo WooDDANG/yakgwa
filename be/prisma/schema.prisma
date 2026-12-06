@@ -61,6 +61,7 @@ model MedicationVersion {
   productName      String                 @map("product_name")
   manufacturer     String?
   dosageForm       String?                @map("dosage_form")
+  imageUrl         String?                @map("image_url") @db.Text
   medicationClass  MedicationClass        @map("medication_class")
   maxDailyQuantity Decimal?               @map("max_daily_quantity") @db.Decimal(20, 8)
   maxDailyUnit     String?                @map("max_daily_unit")

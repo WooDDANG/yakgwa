@@ -26,6 +26,15 @@ test("검색에서 선택한 품목을 고정된 정책 버전의 근거와 함�
         productName: "가상 정제",
         manufacturer: null,
         dosageForm: "정제",
+        imageUrl: "https://example.test/pill.png",
+        strengths: [],
+      },
+      {
+        medicationId: "22222222-2222-4222-8222-222222222222",
+        productName: "이미지 없는 가상 정제",
+        manufacturer: null,
+        dosageForm: null,
+        imageUrl: null,
         strengths: [],
       },
     ],
@@ -61,6 +70,11 @@ test("검색에서 선택한 품목을 고정된 정책 버전의 근거와 함�
   });
   const search = await request(app).get("/api/medications?q=test").expect(200);
   expect(searchResult.parse(search.body)).toEqual(search.body);
+  expect(
+    search.body.medications.map(
+      (item: { imageUrl: string | null }) => item.imageUrl
+    )
+  ).toEqual(["https://example.test/pill.png", null]);
   const assessment = await request(app)
     .post("/api/assessments")
     .send({
@@ -120,3 +134,4 @@ test("정책 버전을 사용할 수 없으면 503을 반환하고 내부 점검
     .set("x-internal-token", "test-token")
     .expect(503, { status: "mismatch" });
 });
+
