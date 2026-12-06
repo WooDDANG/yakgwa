@@ -20,6 +20,7 @@ export const medicationSummary = z.object({
   productName: z.string(),
   manufacturer: z.string().nullable(),
   dosageForm: z.string().nullable(),
+  category: z.string().nullable(),
   imageUrl: z.string().nullable(),
   strengths: z.array(strength),
 });

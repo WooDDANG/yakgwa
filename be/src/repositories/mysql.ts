@@ -181,6 +181,7 @@ export function createMysqlRepository(databaseUrl: string) {
           dosageForm: medicationVersion.dosageForm,
           medicationClass: medicationVersion.medicationClass,
           approvedDosage: medicationVersion.catalogEntry.approvedDosage,
+          category: medicationVersion.category,
           imageUrl: medicationVersion.imageUrl,
           strengths: data.ingredients.map(
             ({ whoInn, amount, amountUnit, basisQuantity, basisUnit }) => ({
@@ -219,6 +220,7 @@ export function createMysqlRepository(databaseUrl: string) {
               productName: true,
               manufacturer: true,
               dosageForm: true,
+              category: true,
               imageUrl: true,
               ingredients: {
                 orderBy: [{ ingredientId: "asc" }, { id: "asc" }],
@@ -239,6 +241,7 @@ export function createMysqlRepository(databaseUrl: string) {
         productName: medicationVersion.productName,
         manufacturer: medicationVersion.manufacturer,
         dosageForm: medicationVersion.dosageForm,
+        category: medicationVersion.category,
         imageUrl: medicationVersion.imageUrl,
         strengths: medicationVersion.ingredients.map(
           ({ ingredient, ...strength }) => ({

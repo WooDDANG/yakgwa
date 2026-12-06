@@ -26,6 +26,7 @@ test("검색에서 선택한 품목을 고정된 정책 버전의 근거와 함�
         productName: "가상 정제",
         manufacturer: null,
         dosageForm: "정제",
+        category: "가상 분류",
         imageUrl: "https://example.test/pill.png",
         strengths: [],
       },
@@ -34,6 +35,7 @@ test("검색에서 선택한 품목을 고정된 정책 버전의 근거와 함�
         productName: "이미지 없는 가상 정제",
         manufacturer: null,
         dosageForm: null,
+        category: null,
         imageUrl: null,
         strengths: [],
       },
@@ -69,7 +71,12 @@ test("검색에서 선택한 품목을 고정된 정책 버전의 근거와 함�
     }),
   });
   const search = await request(app).get("/api/medications?q=test").expect(200);
-  expect(searchResult.parse(search.body)).toEqual(search.body);
+  const parsed = searchResult.parse(search.body);
+  expect(parsed).toEqual(search.body);
+  expect(parsed.medications.map(({ category }) => category)).toEqual([
+    "가상 분류",
+    null,
+  ]);
   expect(
     search.body.medications.map(
       (item: { imageUrl: string | null }) => item.imageUrl
@@ -241,6 +248,7 @@ test("의약품 상세에는 같은 정책 버전의 반입 요약과 공식 출
             productName: "가상 정제",
             manufacturer: null,
             dosageForm: "정제",
+            category: null,
             imageUrl: null,
             medicationClass: "OTC",
             approvedDosage: null,

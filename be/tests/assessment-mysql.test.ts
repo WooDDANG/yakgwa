@@ -47,6 +47,7 @@ test.skipIf(!databaseUrl)(
           manufacturer: null,
           dosageForm: "정제",
           imageUrl: null,
+          category: null,
           strengths: [
             {
               whoInn: key,
@@ -142,6 +143,7 @@ test.skipIf(!databaseUrl)(
               productName: entry.productName,
               medicationClass: "OTC",
               imageUrl: "https://example.test/pill.png",
+              category: "가상 분류",
               ingredients: {
                 create: {
                   ingredientId: key,
@@ -162,6 +164,10 @@ test.skipIf(!databaseUrl)(
           });
           return medication.id;
         });
+        const secondDetail = await request(app)
+          .get(`/api/medications/${secondId}`)
+          .expect(200);
+        expect(secondDetail.body.category).toBe("가상 분류");
         const withSecond = await owner
           .post("/api/assessments")
           .send({
