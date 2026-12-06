@@ -234,3 +234,27 @@ test("판정이 실패한 뒤 초기화하면 이전 판정 오류 문구도 사
 
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+test("판정을 기다리는 동안 입력을 바꿔도 조회 중 상태를 유지하고 결과를 보여 준다", async () => {
+  let respond: (response: Response) => void = () => {};
+  onApi(
+    "POST /api/assessments",
+    () => new Promise<Response>((resolve) => (respond = resolve))
+  );
+  await addMedications("타이레놀정500밀리그램", "이지엔6이브연질캡슐");
+  lookup();
+  await screen.findByRole("button", { name: "조회 중" });
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "이지엔6이브연질캡슐 제거" })
+  );
+
+  expect(
+    (screen.getByRole("button", { name: "조회 중" }) as HTMLButtonElement)
+      .disabled
+  ).toBe(true);
+  respond(jsonResponse(assessmentResult()));
+  expect(
+    await screen.findByRole("region", { name: "일본 입국 판정 결과" })
+  ).toBeTruthy();
+});

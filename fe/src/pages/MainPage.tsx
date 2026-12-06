@@ -25,7 +25,7 @@ function MainPage() {
     countries.status === "success"
       ? (countries.destinations[0]?.code ?? null)
       : null,
-    assessment.dismiss
+    assessment.clearError
   );
   const recent = useHistoryList(2);
   const [details, setDetails] = useState<Medication | null>(null);

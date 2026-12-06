@@ -13,7 +13,7 @@ export type QuantityInput = { quantity: string; unit: string };
  */
 export function useMedicationSearch(
   defaultDestination: string | null,
-  onInputChange: () => void = () => {}
+  onInputChange: () => void
 ) {
   const [selectedDestination, setSelectedDestination] = useState<string | null>(
     null
