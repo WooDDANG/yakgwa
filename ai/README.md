@@ -39,7 +39,7 @@ uv run ruff check . && uv run ruff format --check .
 - 런타임 설정: 점검기·패치 하네스·평가 실행기는 설정 객체(`LlmSettings`) 하나로 LLM 클라이언트를 만든다. 다음 값을 저장소 루트 `.env`와 환경 변수에서 한 번만 읽는다. 같은 이름이 둘 다 있으면 환경 변수가 이긴다. 값이 범위를 벗어나면 조립 전에 거절한다.
   - 키: `NVIDIA_API_KEY_1`, `_2`, … (없으면 `NVIDIA_API_KEY`)와 `OPENROUTER_API_KEY`
   - NVIDIA 분당 요청 수: `NVIDIA_REQUESTS_PER_MINUTE`, 1..60000, 기본 40
-  - 동시성 슬롯 수: `AI_CALL_CONCURRENCY`, 1..16, 기본 1
+  - 동시성 슬롯 수: `AI_CALL_CONCURRENCY`, 1..16, 기본은 NVIDIA 키 수 - 1(최소 1). 남는 키 하나는 다른 키가 429·403으로 쉴 때 넘어갈 비상용이다
 - 키 대기와 동시성 슬롯:
   - 여러 프로세스가 동시에 돌아도 AI 호출은 프로세스 간 FIFO 동시성 슬롯을 먼저 받고, 그다음 NVIDIA 키를 예약한다. 슬롯을 기다리는 동안에는 키를 쥐지 않아 다른 프로세스가 그 키를 쓸 수 있다.
   - 키 대기와 슬롯 대기는 각각 기본 120초(`key_wait_s`, `slot_wait_s`)가 상한이다. sleep 시간의 합이 아니라 실제로 흐른 시간(SQLite 잠금 재시도 포함)으로 잰다.

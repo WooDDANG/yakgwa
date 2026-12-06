@@ -15,7 +15,7 @@ import httpx
 
 from checker.config import Source
 from checker.diff import line_diff, text_hash
-from checker.extract import find_link, html_blocks, pdf_blocks
+from checker.extract import find_link, html_blocks, html_list_titles, pdf_blocks
 from checker.fetch import FetchResult, fetch
 from checker.normalize import normalize_blocks
 from checker.rowdiff import diff_rows, rows_fingerprint
@@ -111,7 +111,8 @@ def analyze(
 
     outcome.status = "changed"
     if not text_same:
-        outcome.hunks = line_diff(previous_lines, lines)
+        titles = line_titles(source, raw, lines) if blocks and source.kind == "html" else {}
+        outcome.hunks = line_diff(previous_lines, lines, titles=titles)
     if not rows_same:
         changes = diff_rows(previous_rows, parsed.rows)
         removed = len(changes["removed"])
@@ -124,6 +125,27 @@ def analyze(
             )
         outcome.row_changes = changes
     return outcome
+
+
+def line_titles(source: Source, raw: bytes, lines: list[str]) -> dict[int, str]:
+    """정규화한 본문 줄 번호 → 그 줄이 첫 줄인 목록 항목의 목록 제목.
+
+    목록 항목을 문서 순서대로 본문 줄에 앞에서부터 맞춘다. 무시 규칙에 걸려 빠진 항목은 건너뛴다.
+    """
+    titles: dict[int, str] = {}
+    position = 0
+    for first, title in html_list_titles(raw, source.selectors):
+        kept, _ = normalize_blocks([first], source.ignore, source.strip)
+        if not kept:
+            continue
+        found = next((i for i in range(position, len(lines)) if lines[i] == kept[0]), None)
+        if found is None:
+            continue
+        clean, _ = normalize_blocks([title], (), source.strip)
+        if clean:
+            titles[found] = clean[0]
+        position = found + 1
+    return titles
 
 
 def sha256(data: bytes) -> str:
