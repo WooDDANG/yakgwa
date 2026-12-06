@@ -33,6 +33,19 @@ const unconditionalStatuses: ReadonlyMap<string, DecisionStatus> = new Map([
   ["no_restriction_found", "NO_RESTRICTION_FOUND"],
 ]);
 
+const noParameters = z.strictObject({});
+
+/** 규칙 유형별 파라미터 스키마. 정책 원본 적재와 판정이 같은 정의를 쓴다. */
+export const ruleParameterSchemas: ReadonlyMap<string, z.ZodType> = new Map<
+  string,
+  z.ZodType
+>([
+  ["quantity_limit", limitParameters],
+  ...[...unconditionalStatuses.keys()].map(
+    (type) => [type, noParameters] as const
+  ),
+]);
+
 const reasons: Record<DecisionStatus, string> = {
   PROHIBITED: "적용 기준에 따라 반입이 금지됩니다.",
   UNKNOWN: "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
@@ -109,10 +122,7 @@ function evaluateLimit(
 }
 
 function unconditionalStatus(rule: Rule): DecisionStatus {
-  if (
-    !rule.evidence.length ||
-    !z.strictObject({}).safeParse(rule.parameters).success
-  )
+  if (!rule.evidence.length || !noParameters.safeParse(rule.parameters).success)
     return "UNKNOWN";
   return unconditionalStatuses.get(rule.type) ?? "UNKNOWN";
 }

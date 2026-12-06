@@ -23,7 +23,14 @@ type Contribution = {
   unit: string | null;
 };
 
+/** 판정 요청(`POST /api/assessments`)의 목적지와 약 목록 */
+export type AssessmentRequest = {
+  destination: string;
+  medications: AssessmentRequestItem[];
+};
+
 // BE 판정 응답(`POST /api/assessments`)과 조회 기록 스냅샷의 형태를 따른다.
+
 export type AssessmentResult = {
   historyId?: string;
   origin?: string;

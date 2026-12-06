@@ -1,0 +1,165 @@
+import { execFile } from "node:child_process";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { promisify } from "node:util";
+import { expect, test } from "vitest";
+import {
+  parsePolicyFiles,
+  readPolicyFilesAtCommit,
+} from "../src/loaders/policy-release/policy-files.js";
+
+const run = promisify(execFile);
+const json = (value: unknown) => JSON.stringify(value, null, 2);
+
+const validFiles = () =>
+  new Map([
+    ["release.json", json({ reviewedOn: "2026-12-04" })],
+    [
+      "medications/202106092.json",
+      json({
+        catalogSha256: "a".repeat(64),
+        productName: "가상 해열제정",
+        medicationClass: "OTC",
+        maxDaily: { quantity: "8", unit: "tablet" },
+        ingredients: [
+          {
+            whoInn: "paracetamol",
+            amount: "500",
+            amountUnit: "mg",
+            basisQuantity: "1",
+            basisUnit: "tablet",
+          },
+        ],
+      }),
+    ],
+    [
+      "sources/jp-mhlw.json",
+      json({
+        authority: "가상 기관",
+        url: "https://example.test/jp",
+        snapshot: {
+          sha256: "b".repeat(64),
+          capturedAt: "2026-12-04T00:00:00.000Z",
+          location: "snapshots/jp-mhlw.html",
+        },
+      }),
+    ],
+    ["ingredient-groups/stimulants.json", json({ ingredients: ["x", "y"] })],
+    [
+      "regulations/JP/stimulants.json",
+      json({
+        direction: "IMPORT",
+        effectiveFrom: "2026-01-01",
+        target: { type: "INGREDIENTS", ingredientGroup: "stimulants" },
+        ruleType: "prohibited",
+        parameters: {},
+        evidence: [{ sourceId: "jp-mhlw", locator: "제1조" }],
+      }),
+    ],
+  ]);
+
+test("항목별 정책 파일을 파일 이름을 안정 ID로 삼아 읽는다", () => {
+  const policy = parsePolicyFiles(validFiles());
+  expect(policy.reviewedOn).toBe("2026-12-04");
+  expect(policy.medications).toMatchObject([
+    { itemCode: "202106092", productName: "가상 해열제정" },
+  ]);
+  expect(policy.sources).toMatchObject([{ id: "jp-mhlw" }]);
+  expect(policy.regulations).toMatchObject([
+    {
+      id: "stimulants",
+      countryCode: "JP",
+      targetIngredients: ["x", "y"],
+      ingredientGroupName: "stimulants",
+    },
+  ]);
+});
+
+test("형식 오류는 파일 경로와 필드 경로를 함께 알린다", () => {
+  const files = validFiles();
+  files.set(
+    "medications/202106092.json",
+    json({ ...JSON.parse(files.get("medications/202106092.json")!), x: 1 })
+  );
+  files.set("regulations/JP/broken.json", "{");
+  expect(() => parsePolicyFiles(files)).toThrow(
+    /medications\/202106092\.json[^\n]*x[\s\S]*regulations\/JP\/broken\.json/
+  );
+});
+
+test.each([
+  [
+    "없는 출처",
+    (files: Map<string, string>) => files.delete("sources/jp-mhlw.json"),
+    /jp-mhlw/,
+  ],
+  [
+    "없는 성분군",
+    (files: Map<string, string>) =>
+      files.delete("ingredient-groups/stimulants.json"),
+    /stimulants/,
+  ],
+  [
+    "모르는 규칙 유형",
+    (files: Map<string, string>) => {
+      const path = "regulations/JP/stimulants.json";
+      const rule = JSON.parse(files.get(path)!);
+      files.set(path, json({ ...rule, ruleType: "unknown_rule" }));
+    },
+    /unknown_rule/,
+  ],
+  [
+    "규칙 유형에 맞지 않는 파라미터",
+    (files: Map<string, string>) => {
+      const path = "regulations/JP/stimulants.json";
+      const rule = JSON.parse(files.get(path)!);
+      files.set(path, json({ ...rule, ruleType: "quantity_limit" }));
+    },
+    /parameters/,
+  ],
+  [
+    "정책 원본 밖의 파일",
+    (files: Map<string, string>) => files.set("rules/jp.json", "{}"),
+    /rules\/jp\.json/,
+  ],
+])("%s가 있으면 적재하지 않는다", (_name, change, message) => {
+  const files = validFiles();
+  change(files);
+  expect(() => parsePolicyFiles(files)).toThrow(message);
+});
+
+test("작업 트리가 아니라 지정한 커밋의 정책 파일을 읽는다", async () => {
+  const repo = await mkdtemp(join(await realpath(tmpdir()), "yakgwa-policy-"));
+  const git = (...args: string[]) =>
+    run(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@example.test", ...args],
+      {
+        cwd: repo,
+      }
+    );
+  try {
+    await git("init", "-q");
+    for (const [path, contents] of validFiles()) {
+      const file = join(repo, "data/policies", path);
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, contents);
+    }
+    await writeFile(join(repo, "data/policies/.gitkeep"), "");
+    await git("add", ".");
+    await git("commit", "-q", "-m", "policy");
+    const { stdout } = await git("rev-parse", "HEAD");
+    await writeFile(
+      join(repo, "data/policies/release.json"),
+      json({ reviewedOn: "2030-01-01" })
+    );
+
+    const read = await readPolicyFilesAtCommit(repo, "HEAD");
+    expect(read.commitSha).toBe(stdout.trim());
+    expect(parsePolicyFiles(read.files).reviewedOn).toBe("2026-12-04");
+    expect([...read.files.keys()]).not.toContain(".gitkeep");
+  } finally {
+    await rm(repo, { recursive: true, force: true });
+  }
+});
