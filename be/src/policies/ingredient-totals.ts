@@ -1,5 +1,8 @@
 import { Decimal } from "decimal.js";
-import type { AssessmentSelection } from "../entity/assessment.js";
+import type {
+  AssessmentData,
+  AssessmentSelection,
+} from "../entity/assessment.js";
 
 const Amount = Decimal.clone({ precision: 60 });
 const massInMg = new Map([
@@ -12,73 +15,110 @@ const massInMg = new Map([
   ["mcg", "0.001"],
 ]);
 
-export function convertAmount(amount: Decimal, from: string, to: string) {
+function convertAmount(amount: Decimal, from: string, to: string) {
   if (from === to) return amount;
   const source = massInMg.get(from);
   const target = massInMg.get(to);
   return source && target ? amount.times(source).div(target) : null;
 }
 
-export function totalIngredients(selection: AssessmentSelection[]) {
-  const portions = selection.flatMap(({ input, data }) =>
-    data.ingredients.map((ingredient) => ({
-      ...ingredient,
-      medicationId: input.medicationId,
-      calculated:
-        input.quantity === undefined ||
-        !input.unit ||
-        !ingredient.amountUnit ||
-        ingredient.amount === null ||
-        new Amount(ingredient.basisQuantity).lte(0)
-          ? null
-          : (convertAmount(
-              new Amount(input.quantity),
-              input.unit,
-              ingredient.basisUnit
-            )
-              ?.times(ingredient.amount)
-              .div(ingredient.basisQuantity) ?? null),
-    }))
-  );
-
-  const groups = new Map<string, typeof portions>();
-  for (const portion of portions) {
-    const entries = groups.get(portion.whoInn) ?? [];
-    entries.push(portion);
-    groups.set(portion.whoInn, entries);
+function calculateAmount(
+  input: AssessmentSelection["input"],
+  ingredient: AssessmentData["ingredients"][number]
+) {
+  const { amount, basisQuantity, basisUnit } = ingredient;
+  if (
+    input.quantity === undefined ||
+    !input.unit ||
+    !ingredient.amountUnit ||
+    amount === null
+  ) {
+    return null;
   }
+  const basis = new Amount(basisQuantity);
+  const strength = new Amount(amount);
+  if (
+    !basis.isFinite() ||
+    !basis.gt(0) ||
+    !strength.isFinite() ||
+    strength.isNegative()
+  ) {
+    return null;
+  }
+  const quantity = convertAmount(
+    new Amount(input.quantity),
+    input.unit,
+    basisUnit
+  );
+  return quantity?.times(strength).div(basis) ?? null;
+}
+
+interface Contribution {
+  medicationId: string;
+  amount: string | null;
+  unit: string | null;
+}
+
+export function subtotalForUnit(contributions: Contribution[], unit: string) {
+  const known = contributions.flatMap(({ amount, unit: source }) => {
+    if (amount === null || source === null) return [];
+    const value = convertAmount(new Amount(amount), source, unit);
+    return value === null ? [] : [value];
+  });
+  return {
+    amount: known.length
+      ? known.reduce((subtotal, value) => subtotal.plus(value), new Amount(0))
+      : null,
+    complete: known.length === contributions.length,
+  };
+}
+
+export function totalIngredients(selection: AssessmentSelection[]) {
+  const groups = new Map<string, Contribution[]>();
+  for (const { input, data } of selection) {
+    for (const ingredient of data.ingredients) {
+      const entries = groups.get(ingredient.whoInn) ?? [];
+      entries.push({
+        medicationId: input.medicationId,
+        amount: calculateAmount(input, ingredient)?.toString() ?? null,
+        unit: ingredient.amountUnit,
+      });
+      groups.set(ingredient.whoInn, entries);
+    }
+  }
+
   return Array.from(groups, ([whoInn, entries]) => {
-    const units = new Set(
-      entries.flatMap(({ amountUnit }) => (amountUnit ? [amountUnit] : []))
+    const knownUnits = entries.flatMap(({ amount, unit }) =>
+      amount !== null && unit ? [unit] : []
     );
+    const units = [
+      ...new Set(
+        knownUnits.length
+          ? knownUnits
+          : entries.flatMap(({ unit }) => (unit ? [unit] : []))
+      ),
+    ].sort();
     const unit =
-      units.size <= 1
-        ? ([...units][0] ?? null)
-        : [...units].every((value) => massInMg.has(value))
-          ? "mg"
-          : null;
-    const contributions = entries.map(
-      ({ medicationId, amountUnit, calculated }) => {
-        const amount =
-          calculated && amountUnit && unit
-            ? convertAmount(calculated, amountUnit, unit)
-            : null;
-        return { medicationId, amount: amount?.toString() ?? null };
-      }
-    );
-    const known = contributions.flatMap(({ amount }) =>
-      amount === null ? [] : [amount]
-    );
-    const knownSubtotal = known.length
-      ? known
-          .reduce((subtotal, amount) => subtotal.plus(amount), new Amount(0))
-          .toString()
-      : null;
+      units.length > 1 && units.some((unit) => massInMg.has(unit))
+        ? "mg"
+        : (units[0] ?? null);
+    const subtotal = unit ? subtotalForUnit(entries, unit) : null;
+    const knownSubtotal = subtotal?.amount?.toString() ?? null;
+    const contributions = entries.map((contribution) => {
+      if (contribution.amount === null || !contribution.unit || !unit)
+        return contribution;
+      const converted = convertAmount(
+        new Amount(contribution.amount),
+        contribution.unit,
+        unit
+      );
+      return converted === null
+        ? contribution
+        : { ...contribution, amount: converted.toString(), unit };
+    });
     return {
       whoInn,
-      amount: contributions.every(({ amount }) => amount !== null)
-        ? knownSubtotal
-        : null,
+      amount: subtotal?.complete ? knownSubtotal : null,
       unit,
       knownSubtotal,
       contributions,

@@ -158,11 +158,12 @@ test("지원 목적지는 정책 버전에서 읽고 사용할 수 없으면 503
   });
 });
 
-test("같은 성분의 확인된 소계가 상한을 넘으면 수량이 누락된 품목이 있어도 판정한다", async () => {
+test("같은 성분의 확인된 소계가 상한을 넘으면 수량 누락과 환산 불가 단위가 있어도 판정한다", async () => {
   const ids = [
     "11111111-1111-4111-8111-111111111111",
     "22222222-2222-4222-8222-222222222222",
     "33333333-3333-4333-8333-333333333333",
+    "44444444-4444-4444-8444-444444444444",
   ];
   const app = createApp({
     ...dependencies,
@@ -177,8 +178,18 @@ test("같은 성분의 확인된 소계가 상한을 넘으면 수량이 누락�
         {
           ingredientId: "sample",
           whoInn: "sample",
-          amount: medicationId === ids[1] ? "0.03" : "30",
-          amountUnit: medicationId === ids[1] ? "g" : "mg",
+          amount:
+            medicationId === ids[3]
+              ? "5"
+              : medicationId === ids[1]
+                ? "0.03"
+                : "30",
+          amountUnit:
+            medicationId === ids[3]
+              ? "IU"
+              : medicationId === ids[1]
+                ? "g"
+                : "mg",
           basisQuantity: "1",
           basisUnit: "tablet",
         },
@@ -211,16 +222,29 @@ test("같은 성분의 확인된 소계가 상한을 넘으면 수량이 누락�
         { medicationId: ids[0], quantity: 2, unit: "tablet" },
         { medicationId: ids[1], quantity: 1, unit: "tablet" },
         { medicationId: ids[2] },
+        { medicationId: ids[3], quantity: 1, unit: "tablet" },
       ],
     })
     .expect(200);
   expect(body).toMatchObject({
-    counts: { APPROVAL_REQUIRED: 3 },
+    counts: { APPROVAL_REQUIRED: 4 },
     medications: ids.map((medicationId) => ({
       medicationId,
       status: "APPROVAL_REQUIRED",
       displayLabel: "조건 확인",
     })),
+    ingredientDecisions: [
+      {
+        ruleId: "sample-limit",
+        whoInn: "sample",
+        status: "APPROVAL_REQUIRED",
+        maximum: "80",
+        knownSubtotal: "90",
+        contributions: expect.arrayContaining([
+          { medicationId: ids[3], amount: "5", unit: "IU" },
+        ]),
+      },
+    ],
     ingredientTotals: [
       {
         whoInn: "sample",
@@ -231,6 +255,7 @@ test("같은 성분의 확인된 소계가 상한을 넘으면 수량이 누락�
           { medicationId: ids[0], amount: "60" },
           { medicationId: ids[1], amount: "30" },
           { medicationId: ids[2], amount: null },
+          { medicationId: ids[3], amount: "5", unit: "IU" },
         ],
       },
     ],

@@ -237,6 +237,28 @@ test.skipIf(!databaseUrl)(
         await owner.delete(`${historyPath}/${historyId}`).expect(204, "");
         await owner.get(`${historyPath}/${historyId}`).expect(404);
         await owner.delete(`${historyPath}/${historyId}`).expect(404);
+        const partial = await request(app)
+          .post("/api/assessments")
+          .send({
+            destination: "JP",
+            medications: [
+              { medicationId, quantity: 3, unit: "tablet" },
+              { medicationId: secondId },
+            ],
+          })
+          .expect(200);
+        expect(partial.body.ingredientTotals).toMatchObject([
+          {
+            whoInn: key,
+            amount: null,
+            knownSubtotal: "90",
+            unit: "mg",
+            contributions: [
+              { medicationId, amount: "90", unit: "mg" },
+              { medicationId: secondId, amount: null },
+            ],
+          },
+        ]);
         const remaining = await owner.get(historyPath).expect(200);
         expect(
           remaining.body.histories.map(

@@ -42,6 +42,12 @@ const evidence = z.object({
   checkedOn: z.iso.date().optional(),
 });
 
+const contribution = z.object({
+  medicationId: z.uuid(),
+  amount: z.string().nullable(),
+  unit: z.string().nullable(),
+});
+
 export const assessmentResult = z.object({
   policyVersion: z.string(),
   policyCommitSha: z.string(),
@@ -88,9 +94,19 @@ export const assessmentResult = z.object({
       amount: z.string().nullable(),
       unit: z.string().nullable(),
       knownSubtotal: z.string().nullable(),
-      contributions: z.array(
-        z.object({ medicationId: z.uuid(), amount: z.string().nullable() })
-      ),
+      contributions: z.array(contribution),
+    })
+  ),
+  ingredientDecisions: z.array(
+    z.object({
+      ruleId: z.string(),
+      whoInn: z.string(),
+      status: decisionStatus,
+      displayLabel: z.string(),
+      maximum: z.string(),
+      unit: z.string(),
+      knownSubtotal: z.string().nullable(),
+      contributions: z.array(contribution),
     })
   ),
   questions: z.array(z.unknown()),

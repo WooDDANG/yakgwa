@@ -1,4 +1,3 @@
-import { Decimal } from "decimal.js";
 import { z } from "zod";
 import type {
   AssessmentData,
@@ -10,7 +9,7 @@ import {
   type DecisionStatus,
 } from "../entity/decision-status.js";
 import {
-  convertAmount,
+  subtotalForUnit,
   totalIngredients,
   type IngredientTotal,
 } from "./ingredient-totals.js";
@@ -63,40 +62,60 @@ function applies(rule: Rule, data: AssessmentData) {
   }
 }
 
-function evaluateRule(
+export function quantityLimit(rule: Rule) {
+  if (
+    rule.type !== "quantity_limit" ||
+    rule.targetType !== "INGREDIENTS" ||
+    !rule.evidence.length
+  )
+    return null;
+  const parsed = limitParameters.safeParse(rule.parameters);
+  return parsed.success ? parsed.data : null;
+}
+
+function evaluateLimit(
   rule: Rule,
   data: AssessmentData,
   totals: IngredientTotal[]
-): DecisionStatus {
-  if (!rule.evidence.length) return "UNKNOWN";
-  if (rule.type === "quantity_limit" && rule.targetType === "INGREDIENTS") {
-    const parameters = limitParameters.safeParse(rule.parameters);
-    if (!parameters.success) return "UNKNOWN";
-    const { maximum, unit, onExceed } = parameters.data;
-    const ingredients = new Set(
-      data.ingredients
-        .filter(({ ingredientId }) =>
-          rule.targetIngredientIds.includes(ingredientId)
-        )
-        .map(({ whoInn }) => whoInn)
-    );
-    const statuses = totals
-      .filter(({ whoInn }) => ingredients.has(whoInn))
-      .map((total) => {
-        if (total.knownSubtotal === null || total.unit === null)
-          return "UNKNOWN";
-        const amount = convertAmount(
-          new Decimal(total.knownSubtotal),
-          total.unit,
-          unit
-        );
-        if (amount === null) return "UNKNOWN";
-        if (amount.gt(maximum)) return onExceed;
-        return total.amount === null ? "UNKNOWN" : "NO_RESTRICTION_FOUND";
-      });
-    return representativeStatus(statuses);
-  }
-  if (!z.strictObject({}).safeParse(rule.parameters).success) return "UNKNOWN";
+) {
+  const limit = quantityLimit(rule);
+  if (!limit) return [];
+  const targeted = new Set(
+    data.ingredients
+      .filter(({ ingredientId }) =>
+        rule.targetIngredientIds.includes(ingredientId)
+      )
+      .map(({ whoInn }) => whoInn)
+  );
+  return totals
+    .filter(({ whoInn }) => targeted.has(whoInn))
+    .map((total) => {
+      const { amount, complete } = subtotalForUnit(
+        total.contributions,
+        limit.unit
+      );
+      let status: DecisionStatus = "UNKNOWN";
+      if (amount?.gt(limit.maximum)) status = limit.onExceed;
+      else if (amount !== null && complete) status = "NO_RESTRICTION_FOUND";
+      return {
+        ruleId: rule.id,
+        whoInn: total.whoInn,
+        status,
+        displayLabel: decisionLabels[status],
+        maximum: String(limit.maximum),
+        unit: limit.unit,
+        knownSubtotal: amount?.toString() ?? null,
+        contributions: total.contributions,
+      };
+    });
+}
+
+function unconditionalStatus(rule: Rule): DecisionStatus {
+  if (
+    !rule.evidence.length ||
+    !z.strictObject({}).safeParse(rule.parameters).success
+  )
+    return "UNKNOWN";
   return unconditionalStatuses.get(rule.type) ?? "UNKNOWN";
 }
 
@@ -107,9 +126,13 @@ export function assessMedicationRules(
   return data.rules
     .filter((rule) => applies(rule, data))
     .map((rule) => {
-      const status = evaluateRule(rule, data, totals);
+      const ingredientDecisions = evaluateLimit(rule, data, totals);
+      const status = ingredientDecisions.length
+        ? representativeStatus(ingredientDecisions.map(({ status }) => status))
+        : unconditionalStatus(rule);
       return {
         ...rule,
+        ingredientDecisions,
         status,
         displayLabel: decisionLabels[status],
         reason: reasons[status],
@@ -128,9 +151,35 @@ export function assessSelection(
     APPROVAL_REQUIRED: 0,
     NO_RESTRICTION_FOUND: 0,
   };
+  const ingredientDecisions = new Map<
+    string,
+    ReturnType<typeof evaluateLimit>[number]
+  >();
   const medications = selection.map(({ input, data }) => {
-    const rules = assessMedicationRules(data, ingredientTotals);
-    const status = representativeStatus(rules.map((rule) => rule.status));
+    const rules = assessMedicationRules(data, ingredientTotals).map(
+      ({ ingredientDecisions: related, ...rule }) => {
+        for (const entry of related)
+          ingredientDecisions.set(
+            JSON.stringify([entry.ruleId, entry.whoInn]),
+            entry
+          );
+        return rule;
+      }
+    );
+    let status = representativeStatus(rules.map((rule) => rule.status));
+    if (
+      status === "NO_RESTRICTION_FOUND" &&
+      (!data.ingredients.length ||
+        data.ingredients.some(
+          ({ ingredientId }) =>
+            !rules.some(
+              (rule) =>
+                rule.targetType !== "INGREDIENTS" ||
+                rule.targetIngredientIds.includes(ingredientId)
+            )
+        ))
+    )
+      status = "UNKNOWN";
     counts[status]++;
     return {
       medicationId: input.medicationId,
@@ -158,6 +207,7 @@ export function assessSelection(
     medications,
     counts,
     ingredientTotals,
+    ingredientDecisions: [...ingredientDecisions.values()],
     questions: [],
     disclaimer:
       "이 결과는 여행 준비를 위한 참고 정보이며 공식 반입 허가를 대신하지 않습니다.",
