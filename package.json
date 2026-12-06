@@ -9,6 +9,8 @@
     "check:secrets:all": "node scripts/check-secrets.mjs --all",
     "setup:git": "node scripts/setup-git.mjs",
     "check:git": "node scripts/setup-git.mjs --check",
+    "check:push": "pnpm --dir be run db:generate && pnpm --dir fe run typecheck && pnpm --dir be run typecheck && pnpm run test:policy",
+    "test:policy": "pnpm --dir be exec vitest run tests/requires-review.test.ts tests/follow-up-questions.test.ts tests/medications.test.ts tests/policy-files.test.ts",
     "db:check:local": "node --env-file-if-exists=.env scripts/check-local-db.mjs",
     "test:scripts": "node --test scripts/*.test.mjs"
   },

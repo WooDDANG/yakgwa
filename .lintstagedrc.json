@@ -1,4 +1,0 @@
-{
-  "*": "prettier --ignore-unknown --write",
-  "ai/**/*.py": "sh scripts/ai-ruff.sh"
-}
