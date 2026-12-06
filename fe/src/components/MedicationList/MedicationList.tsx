@@ -1,4 +1,5 @@
 import Icon from "../Icon/Icon";
+import { describeMedication } from "../../features/medication-search/format";
 import type { Medication } from "../../features/medication-search/types";
 
 type MedicationListProps = {
@@ -6,6 +7,31 @@ type MedicationListProps = {
   onRemove: (id: string) => void;
   onDetails: (medication: Medication) => void;
 };
+
+const thumbnailClassName =
+  "size-12 shrink-0 rounded-[13px] border border-solid border-border bg-soft mobile:h-[46px] mobile:w-[42px]";
+
+function MedicationImage({ medication }: { medication: Medication }) {
+  if (medication.imageUrl) {
+    return (
+      <img
+        className={`${thumbnailClassName} object-cover`}
+        src={medication.imageUrl}
+        alt={`${medication.productName} 제품 사진`}
+      />
+    );
+  }
+
+  return (
+    <span
+      className={`${thumbnailClassName} grid place-items-center`}
+      role="img"
+      aria-label="제품 사진 없음"
+    >
+      <Icon name="pill" size={26} />
+    </span>
+  );
+}
 
 function MedicationList({
   medications,
@@ -35,28 +61,23 @@ function MedicationList({
         <ul className="m-0 grid list-none gap-3 p-0">
           {medications.map((medication) => (
             <li
-              key={medication.id}
+              key={medication.medicationId}
               className="flex min-h-[82px] items-center gap-3 rounded-[17px] border border-solid border-border bg-white px-4 py-[15px] mobile:flex-wrap mobile:gap-2.5 mobile:p-3"
             >
-              <span
-                className="size-12 shrink-0 rounded-[13px] border border-solid border-border bg-soft mobile:h-[46px] mobile:w-[42px]"
-                aria-hidden="true"
-              />
+              <MedicationImage medication={medication} />
               <div className="min-w-0 flex-1 mobile:basis-[calc(100%-52px)]">
                 <h3 className="m-0 text-sm/5 font-semibold">
-                  {medication.name}
+                  {medication.productName}
                 </h3>
                 <p className="m-0 mt-[0.15rem] text-xs/[18px] font-normal wrap-anywhere text-muted">
-                  {[medication.ingredient, medication.category]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  {describeMedication(medication)}
                 </p>
               </div>
               <div className="flex items-center gap-3 mobile:w-full mobile:justify-end">
                 <button
                   type="button"
                   className="min-h-10 rounded-full border border-solid border-border bg-white px-4 py-[0.55rem] text-sm/normal font-semibold whitespace-nowrap text-teal hover:border-teal hover:bg-mint"
-                  aria-label={`${medication.name} 상세보기`}
+                  aria-label={`${medication.productName} 상세보기`}
                   onClick={() => onDetails(medication)}
                 >
                   상세보기
@@ -64,8 +85,8 @@ function MedicationList({
                 <button
                   type="button"
                   className="min-h-10 shrink-0 rounded-full border-0 bg-danger-bg px-4 py-[0.55rem] text-sm/normal font-semibold whitespace-nowrap text-danger hover:bg-[color-mix(in_srgb,var(--color-danger-bg)_90%,var(--color-danger))]"
-                  aria-label={`${medication.name} 제거`}
-                  onClick={() => onRemove(medication.id)}
+                  aria-label={`${medication.productName} 제거`}
+                  onClick={() => onRemove(medication.medicationId)}
                 >
                   제거
                 </button>

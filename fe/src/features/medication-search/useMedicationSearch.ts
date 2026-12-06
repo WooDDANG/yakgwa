@@ -1,44 +1,43 @@
 import { useState } from "react";
-import { sampleMedications } from "./sampleData";
 import {
   addRecentSearch,
   loadRecentSearches,
   saveRecentSearches,
 } from "./recentSearchStorage";
-import type { CountryCode, SearchSnapshot } from "./types";
+import type { CountryCode, Medication, SearchSnapshot } from "./types";
 
 export function useMedicationSearch() {
   const [departure, setDeparture] = useState<CountryCode>("KR");
   const [destination, setDestination] = useState<CountryCode>("JP");
   const [query, setQuery] = useState("");
-  const [selectedIds, setSelectedIds] = useState(
-    sampleMedications.map(({ id }) => id)
+  const [selectedMedications, setSelectedMedications] = useState<Medication[]>(
+    []
   );
   const [recentSearches, setRecentSearches] = useState(loadRecentSearches);
   const [error, setError] = useState("");
 
-  const selectedMedications = selectedIds.flatMap((id) =>
-    sampleMedications.filter((medication) => medication.id === id)
-  );
-
-  function addMedication(id: string) {
-    setSelectedIds((previous) =>
-      previous.includes(id) ? previous : [...previous, id]
+  function addMedication(medication: Medication) {
+    setSelectedMedications((previous) =>
+      previous.some(
+        ({ medicationId }) => medicationId === medication.medicationId
+      )
+        ? previous
+        : [...previous, medication]
     );
     setQuery("");
     setError("");
   }
 
-  function removeMedication(id: string) {
-    setSelectedIds((previous) =>
-      previous.filter((selectedId) => selectedId !== id)
+  function removeMedication(medicationId: string) {
+    setSelectedMedications((previous) =>
+      previous.filter((medication) => medication.medicationId !== medicationId)
     );
   }
 
   function restoreSearch(search: SearchSnapshot) {
     setDeparture(search.departure);
     setDestination(search.destination);
-    setSelectedIds([...search.medicationIds]);
+    setSelectedMedications([...search.medications]);
     setQuery("");
     setError("");
   }
@@ -46,13 +45,13 @@ export function useMedicationSearch() {
   function reset() {
     setDeparture("KR");
     setDestination("JP");
-    setSelectedIds([]);
+    setSelectedMedications([]);
     setQuery("");
     setError("");
   }
 
   function prepareLookup() {
-    if (selectedIds.length === 0) {
+    if (selectedMedications.length === 0) {
       setError("조회할 약을 한 개 이상 추가해 주세요.");
       return false;
     }
@@ -63,7 +62,7 @@ export function useMedicationSearch() {
     const nextRecentSearches = addRecentSearch(recentSearches, {
       departure,
       destination,
-      medicationIds: selectedIds,
+      medications: selectedMedications,
     });
     saveRecentSearches(nextRecentSearches);
     setRecentSearches(nextRecentSearches);
