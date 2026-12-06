@@ -17,6 +17,7 @@ from pathlib import Path
 AI = Path(__file__).resolve().parents[1]
 REPO = AI.parent
 DEMO_TARGET = AI / "demo-target"
+LLM_STATE = REPO / "data" / "snapshots" / "_llm"  # 하루 요청 수, 응답 캐시, 키 풀·스케줄러 DB
 
 POLICY_DIR = "be/src/policies"
 CONDITIONS_DIR = f"{POLICY_DIR}/conditions"

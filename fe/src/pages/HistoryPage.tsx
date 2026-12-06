@@ -163,6 +163,9 @@ const snapshotFailureOverrides = {
 type HistorySnapshotProps = {
   historyId: string;
   countries: Countries;
+  /** 재조회 판정이 실패했을 때의 안내 문구 */
+  reassessError: string | null;
+  reassessing: boolean;
   onBack: () => void;
   onReassess: (request: AssessmentRequest) => void;
 };
@@ -171,6 +174,8 @@ type HistorySnapshotProps = {
 function HistorySnapshot({
   historyId,
   countries,
+  reassessError,
+  reassessing,
   onBack,
   onReassess,
 }: HistorySnapshotProps) {
@@ -212,15 +217,23 @@ function HistorySnapshot({
         </p>
       }
       actions={
-        <div className="flex flex-wrap gap-2">
-          {backButton}
-          <button
-            type="button"
-            className={buttonClassName}
-            onClick={() => onReassess(historyRequest(result))}
-          >
-            재조회
-          </button>
+        <div className="grid gap-3">
+          {reassessError && (
+            <p className="!m-0 !text-danger" role="alert">
+              {reassessError}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {backButton}
+            <button
+              type="button"
+              className={buttonClassName}
+              disabled={reassessing}
+              onClick={() => onReassess(historyRequest(result))}
+            >
+              {reassessing ? "조회 중" : "재조회"}
+            </button>
+          </div>
         </div>
       }
     />
@@ -315,6 +328,10 @@ function HistoryPage() {
       <HistorySnapshot
         historyId={openHistoryId}
         countries={countries}
+        reassessError={
+          assessment.state.status === "error" ? assessment.state.message : null
+        }
+        reassessing={reassessing}
         onBack={backToList}
         onReassess={reassess}
       />
@@ -367,7 +384,11 @@ function HistoryPage() {
                 history={item}
                 countries={countries}
                 reassessing={reassessing}
-                onDetails={() => setOpenHistoryId(item.historyId)}
+                onDetails={() => {
+                  // 목록에서 난 재조회 실패 안내를 스냅샷 화면으로 가져가지 않는다.
+                  assessment.dismiss();
+                  setOpenHistoryId(item.historyId);
+                }}
                 onReassess={() => void reassessHistory(item.historyId)}
                 onDelete={() => deleteHistory(item.historyId)}
               />

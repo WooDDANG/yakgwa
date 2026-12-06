@@ -18,19 +18,19 @@ import os
 import shutil
 import sys
 import tempfile
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
 
+from checker.env import env_value, read_env_file
 from checker.fetch import USER_AGENT
 from checker.llm import (
     LlmSettings,
     ResponseCache,
     add_llm_args,
     build_llm_client,
-    load_api_key,
-    read_env_file,
 )
 from patcher.api import create_app
 from patcher.delta import load_deltas
@@ -39,13 +39,12 @@ from patcher.harness import MAX_ATTEMPTS, Harness, now_utc
 from patcher.proposal import HAS_PROPOSAL, REPORTS, STATUS_KO, check_proposal, write_outputs
 from patcher.runner import DockerRunner, build_image
 from patcher.runs import DEFAULT_TIMEOUT, RunManager
-from patcher.target import DEMO_TARGET, REPO, Target
+from patcher.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from patcher.truth import load_truth, passed, truth_for
 
 SCENARIOS = Path(__file__).with_name("scenarios")
 RESULTS = Path(__file__).with_name("results")
 EXAMPLES = REPO / "contracts" / "examples"
-LLM_STATE = REPO / "data" / "snapshots" / "_llm"
 DEFAULT_PORT = 8000  # 저장소 루트 .env.example의 AI_PORT, BE의 AI_SERVICE_URL과 같다
 
 
@@ -92,17 +91,14 @@ def cmd_propose(args) -> int:
     target = Target(args.target)
     goal = f"{meta.get('id', source.stem)}: {meta.get('title', '')}".strip(": ")
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
-        client, why = build_llm_client(LlmSettings.from_args(args), REPO, LLM_STATE, http)
-        try:
+        client, why = build_llm_client(LlmSettings.from_args(args, REPO), LLM_STATE, http)
+        with client or nullcontext():
             if client is None:
                 print(f"LLM 없음: {why} (코드 패치는 사람에게 보낸다)")
             harness = Harness(target, DockerRunner(), client, max_attempts=args.max_attempts)
             run_id = f"{meta.get('id', source.stem)}-{_stamp()}"
             hypothetical = bool(meta.get("hypothetical"))
             state = harness.propose(deltas, goal, run_id, truth, hypothetical=hypothetical)
-        finally:
-            if client is not None:
-                client.close()
     if state.run_error:  # 실행 오류: 수정안을 쓰지 않는다(환경을 고친 뒤 다시 실행한다)
         print(f"실행 오류: {state.run_error}", file=sys.stderr)
         return 2
@@ -153,13 +149,12 @@ def cmd_evaluate(args) -> int:
             for run in range(1, args.repeat + 1):
                 # 반복마다 빈 캐시: 같은 프롬프트라도 모델을 다시 불러 흔들림을 잰다
                 client, why = build_llm_client(
-                    LlmSettings.from_args(args),
-                    REPO,
+                    LlmSettings.from_args(args, REPO),
                     LLM_STATE,
                     http,
                     cache=ResponseCache(Path(tmp) / f"{name}-{run}"),
                 )
-                try:
+                with client or nullcontext():
                     if client is not None:
                         model = client.models[0].id
                     print(f"== {name} 실행 {run}/{args.repeat}", flush=True)
@@ -177,9 +172,6 @@ def cmd_evaluate(args) -> int:
                         truth,
                         hypothetical=bool(meta.get("hypothetical")),
                     )
-                finally:
-                    if client is not None:
-                        client.close()
                 write_outputs(state, target, out)
                 row = judge(meta, state, run)
                 rows.append(row)
@@ -214,13 +206,12 @@ def cmd_examples(args) -> int:
         for name in names:
             meta, deltas = load_deltas(SCENARIOS / f"{name}.json")
             client, why = build_llm_client(
-                LlmSettings.from_args(args),
-                REPO,
+                LlmSettings.from_args(args, REPO),
                 LLM_STATE,
                 http,
                 cache=ResponseCache(Path(tmp) / f"cache-{name}"),
             )
-            try:
+            with client or nullcontext():
                 if client is None:
                     print(
                         f"{name}: LLM 없음({why}), 코드 수정이 필요한 변경은 사람 확인 필요로 넘김"
@@ -246,9 +237,6 @@ def cmd_examples(args) -> int:
                     truth_for(name),
                     hypothetical=bool(meta.get("hypothetical")),
                 )
-            finally:
-                if client is not None:
-                    client.close()
             if state.run_error:
                 print(f"{name}: 실행 오류 — {state.run_error}", file=sys.stderr)
                 unexpected.append(name)
@@ -304,7 +292,7 @@ def serve_token() -> str:
 
     없거나 .env.example의 예시 값 그대로면 ValueError.
     """
-    token = load_api_key(REPO, "AI_INTERNAL_TOKEN")
+    token = env_value(REPO, "AI_INTERNAL_TOKEN")
     if not token:
         raise ValueError(
             "내부 토큰이 없다: 저장소 루트 .env에 AI_INTERNAL_TOKEN=<길고 무작위인 문자열>을 적는다"
@@ -324,7 +312,7 @@ def serve_port(cli_port: int | None) -> int:
     """
     if cli_port is not None:
         return cli_port
-    value = load_api_key(REPO, "AI_PORT")
+    value = env_value(REPO, "AI_PORT")
     if not value:
         return DEFAULT_PORT
     if not value.isdigit() or not 0 < int(value) < 65536:
@@ -340,7 +328,7 @@ def cmd_serve(args) -> int:
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 2
-    origins = load_api_key(REPO, "AI_CORS_ORIGINS")
+    origins = env_value(REPO, "AI_CORS_ORIGINS")
     timeout = float(os.environ.get("AI_RUN_TIMEOUT") or DEFAULT_TIMEOUT)
     app = create_app(
         RunManager(timeout=timeout),
