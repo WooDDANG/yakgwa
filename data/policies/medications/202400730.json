@@ -1,0 +1,16 @@
+{
+  "catalogSha256": "a66592c2aa29b11c056bbdc338c8c4de2ec5d6a4aaee74fc62689a215fd05ef0",
+  "productName": "이브400원큐에스연질캡슐(이부프로펜)",
+  "manufacturer": "동아제약(주)",
+  "dosageForm": "연질캡슐",
+  "medicationClass": "OTC",
+  "ingredients": [
+    {
+      "whoInn": "ibuprofen",
+      "amount": "400",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "capsule"
+    }
+  ]
+}

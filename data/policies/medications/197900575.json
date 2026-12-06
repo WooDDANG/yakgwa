@@ -1,0 +1,16 @@
+{
+  "catalogSha256": "a66592c2aa29b11c056bbdc338c8c4de2ec5d6a4aaee74fc62689a215fd05ef0",
+  "productName": "슈다페드정(슈도에페드린염산염)",
+  "manufacturer": "삼일제약(주)",
+  "dosageForm": "정제",
+  "medicationClass": "PRESCRIPTION",
+  "ingredients": [
+    {
+      "whoInn": "pseudoephedrine",
+      "amount": null,
+      "amountUnit": null,
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+    }
+  ]
+}

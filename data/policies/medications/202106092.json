@@ -1,0 +1,16 @@
+{
+  "catalogSha256": "a66592c2aa29b11c056bbdc338c8c4de2ec5d6a4aaee74fc62689a215fd05ef0",
+  "productName": "타이레놀정500밀리그람(아세트아미노펜)",
+  "manufacturer": "켄뷰코리아판매유한회사",
+  "dosageForm": "정제",
+  "medicationClass": "OTC",
+  "ingredients": [
+    {
+      "whoInn": "paracetamol",
+      "amount": "500",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+    }
+  ]
+}
