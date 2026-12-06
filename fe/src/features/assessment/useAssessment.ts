@@ -1,12 +1,24 @@
 import { useRef, useState } from "react";
 import { ApiError, classifyApiFailure, postJson } from "../../api/client";
 import { apiFailureMessage } from "../../api/failureMessages";
-import type { AssessmentRequestItem, AssessmentResult } from "./types";
+import type {
+  AssessmentRequest,
+  AssessmentRequestItem,
+  AssessmentResult,
+  FollowUpAnswer,
+} from "./types";
 
 export type AssessmentState =
   | { status: "idle" }
   | { status: "pending" }
-  | { status: "success"; result: AssessmentResult }
+  | {
+      status: "success";
+      result: AssessmentResult;
+      /** 추가 질문의 답으로 결과를 갱신하는 중이면 true. 그동안 이전 결과를 그대로 보여 준다. */
+      answering: boolean;
+      /** 답변을 반영하지 못했을 때의 안내 */
+      answerError: string;
+    }
   | { status: "error"; message: string };
 
 const assessmentFailureOverrides = {
@@ -26,6 +38,17 @@ function assessmentErrorMessage(error: unknown) {
   );
 }
 
+function requestBody(
+  destination: string,
+  medications: AssessmentRequestItem[],
+  answers: FollowUpAnswer[]
+): AssessmentRequest {
+  // 답이 없으면 기존 요청 형태 그대로 보낸다.
+  return answers.length > 0
+    ? { destination, medications, answers }
+    : { destination, medications };
+}
+
 export function useAssessment() {
   const [state, setState] = useState<AssessmentState>({ status: "idle" });
   // 상태가 다시 그려지기 전에 버튼을 두 번 눌러도 요청은 한 번만 보낸다.
@@ -33,17 +56,23 @@ export function useAssessment() {
 
   async function assess(
     destination: string,
-    medications: AssessmentRequestItem[]
+    medications: AssessmentRequestItem[],
+    answers: FollowUpAnswer[] = []
   ) {
     if (pending.current) return null;
     pending.current = true;
     setState({ status: "pending" });
     try {
-      const result = await postJson<AssessmentResult>("/assessments", {
-        destination,
-        medications,
+      const result = await postJson<AssessmentResult>(
+        "/assessments",
+        requestBody(destination, medications, answers)
+      );
+      setState({
+        status: "success",
+        result,
+        answering: false,
+        answerError: "",
       });
-      setState({ status: "success", result });
       return result;
     } catch (error) {
       setState({ status: "error", message: assessmentErrorMessage(error) });
@@ -53,9 +82,46 @@ export function useAssessment() {
     }
   }
 
+  /**
+   * 결과 화면에서 추가 질문의 답과 현재 입력으로 다시 판정한다.
+   * 실패하면 이전 결과를 그대로 두고 안내만 띄운다.
+   */
+  async function answer(
+    destination: string,
+    medications: AssessmentRequestItem[],
+    answers: FollowUpAnswer[]
+  ) {
+    if (pending.current || state.status !== "success") return null;
+    pending.current = true;
+    setState({ ...state, answering: true, answerError: "" });
+    try {
+      const result = await postJson<AssessmentResult>(
+        "/assessments",
+        requestBody(destination, medications, answers)
+      );
+      setState({
+        status: "success",
+        result,
+        answering: false,
+        answerError: "",
+      });
+      return result;
+    } catch (error) {
+      setState({
+        ...state,
+        answering: false,
+        answerError: assessmentErrorMessage(error),
+      });
+      return null;
+    } finally {
+      pending.current = false;
+    }
+  }
+
   return {
     state,
     assess,
+    answer,
     /** 결과나 오류 안내를 닫고 입력 화면으로 돌아간다. */
     dismiss: () => setState({ status: "idle" }),
     /** 오류 안내만 지운다. 진행 중이거나 끝난 판정은 그대로 둔다. */

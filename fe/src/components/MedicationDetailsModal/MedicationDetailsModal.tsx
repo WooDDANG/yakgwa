@@ -97,9 +97,9 @@ function DetailSection({
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="mt-5">
-      <h3 id={titleId} className="m-0 mb-2 text-sm/normal font-bold text-ink">
+      <h4 id={titleId} className="m-0 mb-2 text-sm/normal font-bold text-ink">
         {title}
-      </h3>
+      </h4>
       {children}
     </section>
   );
@@ -147,7 +147,7 @@ function DetailSummaries({ detail }: { detail: MedicationDetail }) {
   );
   const groups = [
     {
-      title: "제한 미발견·조건부",
+      title: "확인 범위 내 제한 미발견·조건부",
       items: noRestrictionOrConditional.map(({ summary, ...item }) => ({
         ...item,
         description: summary,
