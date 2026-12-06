@@ -1,12 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { countries } from "../../features/medication-search/countries";
-import type { CountryCode } from "../../features/medication-search/types";
+import type { Country } from "../../features/countries/useCountries";
 
 export function useCountrySelect(
-  value: CountryCode,
-  excluded: CountryCode,
-  onChange: (value: CountryCode) => void
+  value: string,
+  options: Country[],
+  onChange: (value: string) => void
 ) {
   const listId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -19,22 +18,20 @@ export function useCountrySelect(
     width: 192,
     maxHeight: 240,
   });
-  const available = countries.filter((country) => country.code !== excluded);
 
   function show() {
     setActive(value);
     setOpen(true);
   }
 
-  function select(code: CountryCode) {
-    if (code === excluded) return;
+  function select(code: string) {
     onChange(code);
     setOpen(false);
     triggerRef.current?.focus({ preventScroll: true });
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    const index = available.findIndex((country) => country.code === active);
+    const index = options.findIndex((country) => country.code === active);
 
     switch (event.key) {
       case "ArrowDown":
@@ -46,8 +43,7 @@ export function useCountrySelect(
         }
         const direction = event.key === "ArrowDown" ? 1 : -1;
         setActive(
-          available[(index + direction + available.length) % available.length]
-            .code
+          options[(index + direction + options.length) % options.length].code
         );
         break;
       }
@@ -55,9 +51,7 @@ export function useCountrySelect(
       case "End":
         event.preventDefault();
         setOpen(true);
-        setActive(
-          available[event.key === "Home" ? 0 : available.length - 1].code
-        );
+        setActive(options[event.key === "Home" ? 0 : options.length - 1].code);
         break;
       case "Enter":
       case " ":
@@ -82,7 +76,7 @@ export function useCountrySelect(
           event.key.length !== 1
         )
           return;
-        const match = available.find(
+        const match = options.find(
           (country) =>
             country.name.startsWith(event.key) ||
             country.code3.toLowerCase().startsWith(event.key.toLowerCase())

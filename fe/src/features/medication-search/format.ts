@@ -28,3 +28,8 @@ export function describeMedication(medication: Medication) {
     .filter(Boolean)
     .join(" · ");
 }
+
+/** 수량을 셀 수 있는 단위(함량 기준 단위) 목록. 같은 단위는 한 번만 넣는다. */
+export function medicationUnits(medication: Medication) {
+  return [...new Set(medication.strengths.map(({ basisUnit }) => basisUnit))];
+}

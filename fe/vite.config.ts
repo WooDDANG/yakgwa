@@ -24,8 +24,7 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: "jsdom",
-      // Node 내장 Web Storage가 jsdom의 localStorage를 가리지 않도록 끈다.
-      execArgv: ["--no-experimental-webstorage"],
+      setupFiles: ["./src/test/setup.ts"],
     },
   };
 });

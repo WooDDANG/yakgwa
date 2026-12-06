@@ -1,4 +1,12 @@
+import { useId } from "react";
+import type { ReactNode } from "react";
+import { apiFailureMessage } from "../../api/failureMessages";
+import EvidenceLinks from "../EvidenceLinks/EvidenceLinks";
 import Modal from "../Modal/Modal";
+import ProductImage from "../ProductImage/ProductImage";
+import StatusBadge from "../StatusBadge/StatusBadge";
+import { useMedicationDetail } from "../../features/medication-detail/useMedicationDetail";
+import type { MedicationDetail } from "../../features/medication-detail/useMedicationDetail";
 import { formatStrengths } from "../../features/medication-search/format";
 import type { Medication } from "../../features/medication-search/types";
 
@@ -7,23 +15,52 @@ type MedicationDetailsModalProps = {
   onClose: () => void;
 };
 
+const notFoundMessage =
+  "이 의약품의 상세 정보를 찾을 수 없어요. 검색에서 다시 골라 주세요.";
+const detailFailureOverrides = {
+  "not-found": notFoundMessage,
+  "invalid-request": notFoundMessage,
+  unexpected: "상세 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+};
+
+const medicationClassLabels: Record<
+  MedicationDetail["medicationClass"],
+  string
+> = {
+  OTC: "일반의약품",
+  PRESCRIPTION: "전문의약품",
+};
+
 function MedicationDetailsModal({
   medication,
   onClose,
 }: MedicationDetailsModalProps) {
+  const state = useMedicationDetail(medication.medicationId);
+  const detail = state.status === "success" ? state.data : null;
+  const shown = detail ?? medication;
   const details = [
-    { label: "의약품", value: medication.productName },
-    { label: "성분·함량", value: formatStrengths(medication) },
-    { label: "제형", value: medication.dosageForm },
-    { label: "업체", value: medication.manufacturer },
-    { label: "분류", value: medication.category },
+    { label: "의약품", value: shown.productName },
+    { label: "성분·함량", value: formatStrengths(shown) },
+    { label: "제형", value: shown.dosageForm },
+    { label: "업체", value: shown.manufacturer },
+    { label: "분류", value: shown.category },
+    {
+      label: "구분",
+      value: detail && medicationClassLabels[detail.medicationClass],
+    },
+    { label: "허가 용법", value: detail?.approvedDosage },
   ].filter(
-    (detail): detail is { label: string; value: string } =>
-      typeof detail.value === "string" && detail.value.length > 0
+    (item): item is { label: string; value: string } =>
+      typeof item.value === "string" && item.value.length > 0
   );
 
   return (
     <Modal title="의약품 상세보기" onClose={onClose}>
+      <ProductImage
+        imageUrl={shown.imageUrl}
+        alt={`${shown.productName} 제품 사진`}
+        className="mb-4 h-32 w-full"
+      />
       <dl className="m-0">
         {details.map(({ label, value }) => (
           <div
@@ -35,7 +72,148 @@ function MedicationDetailsModal({
           </div>
         ))}
       </dl>
+      {state.status === "loading" && (
+        <p className="mt-4 mb-0 text-sm/[1.8] text-muted" role="status">
+          국가별 반입 요약을 불러오는 중이에요.
+        </p>
+      )}
+      {state.status === "error" && (
+        <p className="mt-4 mb-0 text-sm/[1.8] text-danger" role="alert">
+          {apiFailureMessage(state.failure, detailFailureOverrides)}
+        </p>
+      )}
+      {detail && <DetailSummaries detail={detail} />}
     </Modal>
+  );
+}
+
+function DetailSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId} className="mt-5">
+      <h3 id={titleId} className="m-0 mb-2 text-sm/normal font-bold text-ink">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+type SummaryItem = {
+  countryCode: string;
+  countryName: string;
+  status: MedicationDetail["countrySummaries"]["restricted"][number]["status"];
+  displayLabel: string;
+  description: string;
+  evidence: MedicationDetail["countrySummaries"]["restricted"][number]["evidence"];
+};
+
+function CountrySummaryList({ items }: { items: SummaryItem[] }) {
+  return (
+    <ul className="m-0 grid list-none gap-2 p-0">
+      {items.map((item) => (
+        <li
+          key={item.countryCode}
+          className="rounded-xl border border-solid border-soft px-3 py-2.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <strong className="text-sm/normal">{item.countryName}</strong>
+            <StatusBadge status={item.status} label={item.displayLabel} />
+          </div>
+          <p className="m-0 mt-1 text-sm/[1.6] text-secondary">
+            {item.description}
+          </p>
+          <EvidenceLinks evidence={item.evidence} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function DetailSummaries({ detail }: { detail: MedicationDetail }) {
+  const { noRestrictionOrConditional, restricted, undetermined } =
+    detail.countrySummaries;
+  // 최근 업데이트에는 국가 코드만 오므로 국가별 요약의 국가 이름으로 바꿔 보여 준다.
+  const countryNames = new Map(
+    [...noRestrictionOrConditional, ...restricted, ...undetermined].map(
+      ({ countryCode, countryName }) => [countryCode, countryName]
+    )
+  );
+  const groups = [
+    {
+      title: "제한 미발견·조건부",
+      items: noRestrictionOrConditional.map(({ summary, ...item }) => ({
+        ...item,
+        description: summary,
+      })),
+    },
+    {
+      title: "제한",
+      items: restricted.map(({ reason, ...item }) => ({
+        ...item,
+        description: reason,
+      })),
+    },
+    {
+      title: "판단 보류",
+      items: undetermined.map(({ summary, ...item }) => ({
+        ...item,
+        description: summary,
+      })),
+    },
+  ].filter(({ items }) => items.length > 0);
+
+  return (
+    <>
+      <h3 className="m-0 mt-6 text-base/normal font-bold">국가별 반입 요약</h3>
+      {groups.length === 0 && (
+        <p className="m-0 mt-2 text-sm/[1.8] text-muted">
+          확인된 국가별 요약이 아직 없어요.
+        </p>
+      )}
+      {groups.map(({ title, items }) => (
+        <DetailSection key={title} title={title}>
+          <CountrySummaryList items={items} />
+        </DetailSection>
+      ))}
+      {detail.recentUpdates.length > 0 && (
+        <DetailSection title="최근 업데이트">
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {detail.recentUpdates.map((update) => (
+              <li
+                key={`${update.updatedAt}-${update.countryCode}-${update.sourceUrl}`}
+                className="text-sm/[1.6] text-secondary"
+              >
+                <span className="font-semibold text-ink">
+                  {update.updatedAt}
+                </span>{" "}
+                · {countryNames.get(update.countryCode) ?? update.countryCode} ·{" "}
+                {update.summary}{" "}
+                <a
+                  className="font-semibold text-teal underline-offset-2 hover:underline"
+                  href={update.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {update.sourceAuthority ?? "공식 원문"}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </DetailSection>
+      )}
+      <p className="m-0 mt-5 text-xs/[1.7] text-muted">
+        정책 버전 {detail.policyVersion} · 검토일 {detail.reviewedOn}
+        <br />
+        {detail.disclaimer}
+      </p>
+    </>
   );
 }
 

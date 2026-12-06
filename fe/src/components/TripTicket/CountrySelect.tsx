@@ -1,25 +1,25 @@
 import Icon from "../Icon/Icon";
 import CountryOptions from "./CountryOptions";
 import { useCountrySelect } from "./useCountrySelect";
-import { getCountry } from "../../features/medication-search/countries";
-import type { CountryCode } from "../../features/medication-search/types";
+import type { Country } from "../../features/countries/useCountries";
 
 type CountrySelectProps = {
   label: string;
   caption: string;
-  value: CountryCode;
-  excluded: CountryCode;
-  onChange: (value: CountryCode) => void;
+  value: string;
+  options: Country[];
+  onChange: (value: string) => void;
 };
 
 function CountrySelect({
   label,
   caption,
   value,
-  excluded,
+  options,
   onChange,
 }: CountrySelectProps) {
-  const dropdown = useCountrySelect(value, excluded, onChange);
+  const dropdown = useCountrySelect(value, options, onChange);
+  const selected = options.find((country) => country.code === value);
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-[0.35rem]">
@@ -42,7 +42,7 @@ function CountrySelect({
         onKeyDown={dropdown.onKeyDown}
         onBlur={dropdown.close}
       >
-        <span className="truncate">{getCountry(value).name}</span>
+        <span className="truncate">{selected?.name ?? value}</span>
         <Icon
           name="chevron"
           size={18}
@@ -50,7 +50,7 @@ function CountrySelect({
         />
       </button>
       <span className="mt-[0.2rem] text-base/normal font-semibold text-secondary">
-        {getCountry(value).code3}
+        {selected?.code3}
       </span>
       {dropdown.open && (
         <CountryOptions
@@ -58,9 +58,9 @@ function CountrySelect({
           label={label}
           listRef={dropdown.listRef}
           position={dropdown.position}
+          options={options}
           value={value}
           active={dropdown.active}
-          excluded={excluded}
           onActive={dropdown.setActive}
           onSelect={dropdown.select}
         />
