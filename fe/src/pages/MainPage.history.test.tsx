@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { jsonResponse, onApi, requestsTo } from "../test/apiMock";
+import { japan, jsonResponse, korea, onApi, requestsTo } from "../test/apiMock";
 import {
   assessmentResult,
   ezn6,
@@ -252,4 +252,27 @@ test("최근 검색 기록의 약 정보를 서버 오류로 불러오지 못하
 
   expect((await screen.findByRole("alert")).textContent).toBe(restoreFailure);
   expect(addedMedicationNames()).toEqual([]);
+});
+
+test("최근 검색 기록을 불러오는 사이 도착 국가를 바꾸면 늦게 온 불러오기 결과는 무시한다", async () => {
+  onApi("GET /api/countries", () =>
+    jsonResponse({
+      origin: korea,
+      destinations: [japan, { code: "TH", code3: "THA", name: "태국" }],
+    })
+  );
+  const details = deferMedicationDetails();
+  const [restore] = await renderWithRecent(firstHistory);
+
+  fireEvent.click(restore);
+  fireEvent.click(screen.getByRole("combobox", { name: "도착 국가" }));
+  fireEvent.click(screen.getByRole("option", { name: /태국/ }));
+
+  details.respond(tylenol.medicationId, jsonResponse(tylenol));
+
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(addedMedicationNames()).toEqual([]);
+  expect(
+    screen.getByRole("combobox", { name: "도착 국가" }).textContent
+  ).toContain("태국");
 });

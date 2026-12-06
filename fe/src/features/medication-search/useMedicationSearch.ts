@@ -117,6 +117,7 @@ export function useMedicationSearch(
         ? `최근 검색 기록의 약 중 ${missing}개를 찾을 수 없어 나머지만 불러왔어요.`
         : ""
     );
+    // 불러오기 결과를 반영한 것이므로 차수를 올리는 inputChanged 대신 알리기만 한다.
     onInputChange();
   }
 
