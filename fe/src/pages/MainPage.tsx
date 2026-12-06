@@ -12,6 +12,7 @@ import { useCountries } from "../features/countries/useCountries";
 import { useHistoryList } from "../features/history/useHistoryList";
 import { useMedicationSearch } from "../features/medication-search/useMedicationSearch";
 import type { Medication } from "../features/medication-search/types";
+import { fetchHistoryRequest } from "../features/history/historyDetail";
 import { showComingSoon } from "../utils/showComingSoon";
 
 const actionButtonClassName =
@@ -81,12 +82,7 @@ function MainPage() {
             }
             onDestinationChange={search.setDestination}
             onRestore={(history) =>
-              void search.restoreSearch({
-                destination: history.destination,
-                medicationIds: history.items.map(
-                  ({ medicationId }) => medicationId
-                ),
-              })
+              void search.restoreSearch(fetchHistoryRequest(history.historyId))
             }
           />
           <MedicationSearch
