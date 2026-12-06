@@ -1,0 +1,9 @@
+{
+  "authority": "일본 e-Gov 법령검색",
+  "url": "https://laws.e-gov.go.jp/law/328M50000100014",
+  "snapshot": {
+    "sha256": "904b44b6f3191c97ef5019277a087d6476aba15e34db230c6f249d973c082973",
+    "capturedAt": "2026-12-06T10:05:00.000Z",
+    "location": "https://laws.e-gov.go.jp/api/2/law_file/xml/328M50000100014_20250601_507M60000100062"
+  }
+}

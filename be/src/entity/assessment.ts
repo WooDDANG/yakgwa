@@ -35,6 +35,8 @@ export type FollowUpAnswer =
   | { questionId: string; value: { amount: number } }
   | { questionId: string; dontKnow: true };
 
+import type { DecisionStatus } from "./decision-status.js";
+
 export interface AssessmentData {
   policyVersion: string;
   policyCommitSha: string;
@@ -68,6 +70,8 @@ export interface AssessmentData {
       authority?: string;
       checkedOn?: string;
     }[];
+    /** 기준이 판정 상태별로 정한 다음 행동. 없으면 상태별 고정 문구를 쓴다. */
+    nextActions?: Partial<Record<DecisionStatus, string>> | null;
   }[];
 }
 

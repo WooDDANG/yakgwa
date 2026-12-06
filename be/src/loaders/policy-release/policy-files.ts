@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { decisionLabels } from "../../entity/decision-status.js";
 import { ruleParameterSchemas } from "../../policies/assessment.js";
 
 /**
@@ -16,6 +17,12 @@ const calendarDate = z.iso.date();
 const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
 const nonEmptyText = z.string().trim().min(1);
 const medicationClass = z.enum(["OTC", "PRESCRIPTION"]);
+
+/** 판정 상태별 다음 행동 문구. 그 기준이 해당 상태로 판정될 때 보여 준다. */
+const nextActions = z.partialRecord(
+  z.enum(Object.keys(decisionLabels) as [keyof typeof decisionLabels]),
+  nonEmptyText
+);
 
 const releaseFile = z.strictObject({ reviewedOn: calendarDate });
 
@@ -80,6 +87,7 @@ const regulationFile = z.strictObject({
   evidence: z
     .array(z.strictObject({ sourceId: nonEmptyText, locator: nonEmptyText }))
     .min(1),
+  nextActions: nextActions.optional(),
 });
 
 export type PolicyMedication = z.infer<typeof medicationFile> & {

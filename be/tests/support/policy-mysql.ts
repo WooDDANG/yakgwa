@@ -1,0 +1,208 @@
+import { execFile } from "node:child_process";
+import { createHash, randomInt, randomUUID } from "node:crypto";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, relative } from "node:path";
+import { promisify } from "node:util";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import request from "supertest";
+import type { z } from "zod";
+import { readConfig } from "../../src/config/env.js";
+import {
+  assessmentRequest,
+  assessmentResult,
+} from "../../src/dto/assessment.dto.js";
+import { PrismaClient } from "../../src/generated/prisma/client.js";
+import { composeApp } from "../../src/loaders/compose-app.js";
+import { loadPolicyRelease } from "../../src/loaders/policy-release/load-policy-release.js";
+import { readPolicyFilesAtCommit } from "../../src/loaders/policy-release/policy-files.js";
+
+/**
+ * 정책 원본 MySQL 통합 테스트 도구(#206).
+ *
+ * 저장소 작업 트리의 `data/policies/`(규정·출처·성분군·검토일)에 테스트가 정한 검토 품목을 더해
+ * 임시 Git 저장소에 커밋하고, 그 커밋을 정책 버전으로 적재·활성화한 뒤 앱을 조립한다.
+ * 저장소의 검토 품목 파일은 실제 식약처 카탈로그 적재본을 가리키므로 넣지 않는다.
+ * 테스트 품목은 매번 새 가상 카탈로그 적재본과 품목기준코드로 만들어 다른 테스트와 겹치지 않는다.
+ *
+ * ```ts
+ * const policy = await loadRepositoryPolicy(databaseUrl, { medications: { meth: { … } } });
+ * const result = await policy.assess({ destination: "JP", medications: [{ medicationId: policy.medicationId("meth") }] });
+ * await policy.close();
+ * ```
+ */
+
+export const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+
+/** 검토 품목 파일(`medications/<품목기준코드>.json`) 내용. 카탈로그 해시와 상품명은 도구가 채운다. */
+export type TestMedication = Record<string, unknown> & {
+  medicationClass: "OTC" | "PRESCRIPTION";
+  ingredients: Record<string, unknown>[];
+  productName?: string;
+};
+
+export interface RepositoryPolicyOptions {
+  /** 테스트에서 부를 이름 → 검토 품목 */
+  medications: Record<string, TestMedication>;
+  /** `data/policies/` 기준 경로 → 내용. 저장소 파일을 덮어쓰거나 더한다(내용이 null이면 뺀다). */
+  files?: Record<string, string | null>;
+}
+
+const repositoryPolicyRoot = join(
+  import.meta.dirname,
+  "../../../data/policies"
+);
+const run = promisify(execFile);
+const json = (value: unknown) => JSON.stringify(value, null, 2);
+
+/** 저장소 작업 트리의 정책 원본 JSON 파일(`data/policies/` 기준 경로 → 내용). */
+export async function readRepositoryPolicyFiles() {
+  const files = new Map<string, string>();
+  const entries = await readdir(repositoryPolicyRoot, {
+    recursive: true,
+    withFileTypes: true,
+  });
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+    const path = join(entry.parentPath, entry.name);
+    files.set(
+      relative(repositoryPolicyRoot, path).split("\\").join("/"),
+      await readFile(path, "utf8")
+    );
+  }
+  return files;
+}
+
+/** 파일을 임시 Git 저장소의 `data/policies/`에 커밋하고, 그 커밋에서 다시 읽는다. */
+export async function commitPolicyFiles(files: ReadonlyMap<string, string>) {
+  const repo = await mkdtemp(join(await realpath(tmpdir()), "yakgwa-policy-"));
+  const git = (...args: string[]) =>
+    run(
+      "git",
+      [
+        "-c",
+        "user.name=yakgwa-test",
+        "-c",
+        "user.email=test@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        ...args,
+      ],
+      { cwd: repo }
+    );
+  try {
+    await git("init", "-q");
+    for (const [path, contents] of files) {
+      const target = join(repo, "data/policies", path);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, contents);
+    }
+    await git("add", ".");
+    await git("commit", "-q", "-m", "policy");
+    return await readPolicyFilesAtCommit(repo, "HEAD");
+  } finally {
+    await rm(repo, { recursive: true, force: true });
+  }
+}
+
+/** 저장소 정책 원본 + 테스트 품목을 적재·활성화하고, 그 정책 버전으로 판정 API를 부르는 앱을 조립한다. */
+export async function loadRepositoryPolicy(
+  databaseUrl: string,
+  { medications, files: overrides = {} }: RepositoryPolicyOptions
+) {
+  const prisma = new PrismaClient({ adapter: new PrismaMariaDb(databaseUrl) });
+  try {
+    const key = randomUUID();
+    const catalogSha256 = createHash("sha256").update(key).digest("hex");
+    const catalog = await prisma.catalogImport.create({
+      data: {
+        sourceLocation: key,
+        sourceSha256: catalogSha256,
+        importedAt: new Date("2026-12-04"),
+        provider: "통합 테스트",
+      },
+    });
+
+    const files = new Map(
+      [...(await readRepositoryPolicyFiles())].filter(
+        ([path]) => !path.startsWith("medications/")
+      )
+    );
+    const medicationIds = new Map<string, string>();
+    for (const [name, medication] of Object.entries(medications)) {
+      const itemCode = String(randomInt(100_000_000, 1_000_000_000));
+      const productName = medication.productName ?? `${name} ${key}`;
+      const { id } = await prisma.medication.create({ data: { itemCode } });
+      await prisma.catalogEntry.create({
+        data: {
+          catalogImportId: catalog.id,
+          medicationId: id,
+          itemCode,
+          productName,
+        },
+      });
+      medicationIds.set(name, id);
+      files.set(
+        `medications/${itemCode}.json`,
+        json({ catalogSha256, dosageForm: "정제", ...medication, productName })
+      );
+    }
+    for (const [path, contents] of Object.entries(overrides)) {
+      if (contents === null) files.delete(path);
+      else files.set(path, contents);
+    }
+
+    const { commitSha, files: committed } = await commitPolicyFiles(files);
+    const environment = key;
+    const release = await loadPolicyRelease(prisma, {
+      commitSha,
+      files: committed,
+      environment,
+    });
+    const { app, close } = composeApp(
+      readConfig({
+        DATABASE_URL: databaseUrl,
+        SERVICE_ENVIRONMENT: environment,
+        POLICY_COMMIT_SHA: commitSha,
+        AI_SERVICE_URL: "http://127.0.0.1:8000",
+        AI_INTERNAL_TOKEN: "test-token",
+        ASSESSMENT_SESSION_SECRET: "integration-session-secret".repeat(2),
+      })
+    );
+
+    return {
+      app,
+      release,
+      commitSha,
+      /** 테스트 품목 이름의 의약품 ID */
+      medicationId(name: string) {
+        const id = medicationIds.get(name);
+        if (!id) throw new Error(`테스트 품목 ${name}이 없음`);
+        return id;
+      },
+      /** `POST /api/assessments`를 부르고 응답을 판정 응답 DTO로 파싱한다. */
+      async assess(body: z.input<typeof assessmentRequest>) {
+        const response = await request(app)
+          .post("/api/assessments")
+          .send(body)
+          .expect(200);
+        return assessmentResult.parse(response.body);
+      },
+      async close() {
+        await close();
+        await prisma.$disconnect();
+      },
+    };
+  } catch (error) {
+    await prisma.$disconnect();
+    throw error;
+  }
+}

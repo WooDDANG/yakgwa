@@ -96,6 +96,33 @@ test("근거가 판단 보류를 가리키는 규정은 requires_review로 적�
   ]);
 });
 
+test("규정은 판정 상태별 다음 행동을 선택 필드로 둔다", () => {
+  const files = validFiles();
+  const path = "regulations/JP/stimulants.json";
+  const regulation = JSON.parse(files.get(path)!);
+  expect(parsePolicyFiles(files).regulations[0].nextActions).toBeUndefined();
+
+  files.set(
+    path,
+    json({ ...regulation, nextActions: { PROHIBITED: "가져가지 마세요." } })
+  );
+  expect(parsePolicyFiles(files).regulations).toMatchObject([
+    { id: "stimulants", nextActions: { PROHIBITED: "가져가지 마세요." } },
+  ]);
+
+  for (const nextActions of [
+    { BANNED: "가져가지 마세요." },
+    { PROHIBITED: " " },
+    { PROHIBITED: 1 },
+    "가져가지 마세요.",
+  ]) {
+    files.set(path, json({ ...regulation, nextActions }));
+    expect(() => parsePolicyFiles(files)).toThrow(
+      /regulations\/JP\/stimulants\.json: nextActions/
+    );
+  }
+});
+
 test("저장소의 정책 원본은 형식 검증을 통과한다", async () => {
   const root = join(import.meta.dirname, "../../data/policies");
   const entries = await readdir(root, { recursive: true, withFileTypes: true });

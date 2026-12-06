@@ -3,6 +3,7 @@ import { createAssessmentHistoryRepository } from "./assessment-history.js";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../generated/prisma/client.js";
 import type { AssessmentData } from "../entity/assessment.js";
+import type { DecisionStatus } from "../entity/decision-status.js";
 import type { MedicationSearchResult } from "../entity/medication-search.js";
 
 export function createMysqlRepository(databaseUrl: string) {
@@ -80,6 +81,9 @@ export function createMysqlRepository(databaseUrl: string) {
             authority: sourceSnapshot.sourceDocument.authority,
             checkedOn: policyRelease.reviewedOn.toISOString().slice(0, 10),
           })),
+          nextActions: rule.nextActions as Partial<
+            Record<DecisionStatus, string>
+          > | null,
         },
       }));
     const data: AssessmentData = {
