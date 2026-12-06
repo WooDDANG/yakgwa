@@ -8,6 +8,9 @@ export interface HistoryAssessment {
   medications: AssessmentMedication[];
 }
 
+/** 재조회에 쓰는 당시 요청 입력(목적지는 스냅샷에 있다). */
+export type HistoryInput = Omit<HistoryAssessment, "destination">;
+
 export type AssessmentSnapshot = AssessmentResult & {
   historyId: string;
   origin: string;
@@ -35,7 +38,7 @@ export interface AssessmentHistory {
   find(
     sessionId: string,
     historyId: string
-  ): Promise<AssessmentSnapshot | null>;
+  ): Promise<(AssessmentSnapshot & { input: HistoryInput }) | null>;
 }
 
 export function summarizeHistory(snapshot: AssessmentSnapshot) {

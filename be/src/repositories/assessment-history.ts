@@ -3,6 +3,7 @@ import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import type {
   AssessmentHistory,
   AssessmentSnapshot,
+  HistoryAssessment,
 } from "../services/assessment-history.js";
 
 function jsonObject(value: object): Prisma.InputJsonObject {
@@ -75,9 +76,17 @@ export function createAssessmentHistoryRepository(
     async find(sessionId, historyId) {
       const record = await prisma.assessmentHistory.findFirst({
         where: { id: historyId, sessionId, deletedAt: null },
-        select: { result: true },
+        select: { result: true, input: true },
       });
-      return record ? snapshot(record.result) : null;
+      if (!record) return null;
+      // 목적지는 스냅샷에 있으므로, 나머지 요청 입력(수량·단위 등)을 그대로 돌려준다.
+      const stored = record.input as unknown as HistoryAssessment;
+      const input: Partial<HistoryAssessment> = { ...stored };
+      delete input.destination;
+      return {
+        ...snapshot(record.result),
+        input: input as Omit<HistoryAssessment, "destination">,
+      };
     },
   };
 }

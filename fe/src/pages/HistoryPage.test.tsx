@@ -4,6 +4,7 @@ import { jsonResponse, onApi, requestsTo } from "../test/apiMock";
 import {
   assessmentResult,
   ezn6,
+  historyDetail,
   historySummary,
 } from "../test/assessmentFixtures";
 import { renderApp, tylenol } from "../test/render";
@@ -123,12 +124,20 @@ test("없는 기록의 상세보기는 찾을 수 없다고 안내한다", async
   ).toBeTruthy();
 });
 
-test("재조회는 같은 목적지와 약으로 다시 판정해 새 결과를 보여 준다", async () => {
+test("재조회는 당시 목적지·약·수량으로 다시 판정해 새 결과를 보여 준다", async () => {
   onApi("GET /api/assessments/history", () =>
     jsonResponse({
       histories: [historySummary(firstHistoryId)],
       nextCursor: null,
     })
+  );
+  onApi("GET /api/assessments/history/:historyId", ({ params }) =>
+    jsonResponse(
+      historyDetail(params.historyId, [
+        { medicationId: tylenol.medicationId, quantity: 20, unit: "tablet" },
+        { medicationId: ezn6.medicationId },
+      ])
+    )
   );
   onApi("POST /api/assessments", () =>
     jsonResponse(
@@ -152,10 +161,39 @@ test("재조회는 같은 목적지와 약으로 다시 판정해 새 결과를 
   expect(requestsTo("POST /api/assessments")[0].body).toEqual({
     destination: "JP",
     medications: [
-      { medicationId: tylenol.medicationId },
+      { medicationId: tylenol.medicationId, quantity: 20, unit: "tablet" },
       { medicationId: ezn6.medicationId },
     ],
   });
+  expect(
+    requestsTo("GET /api/assessments/history/:historyId")[0].params.historyId
+  ).toBe(firstHistoryId);
   expect(report.textContent).toContain("정책 버전 2026.12.06");
   expect(report.textContent).not.toContain("스냅샷");
+});
+
+test("재조회할 기록을 불러오지 못하면 판정을 요청하지 않고 안내한다", async () => {
+  onApi("GET /api/assessments/history", () =>
+    jsonResponse({
+      histories: [historySummary(firstHistoryId)],
+      nextCursor: null,
+    })
+  );
+  onApi("GET /api/assessments/history/:historyId", () =>
+    jsonResponse({ code: "HISTORY_NOT_FOUND" }, 404)
+  );
+  renderApp("/history");
+
+  fireEvent.click(
+    within(
+      await screen.findByRole("article", { name: /일본 조회 기록/ })
+    ).getByRole("button", { name: "재조회" })
+  );
+
+  expect(
+    await screen.findByText(
+      "이 조회 기록을 찾을 수 없어요. 이미 삭제되었을 수 있어요."
+    )
+  ).toBeTruthy();
+  expect(requestsTo("POST /api/assessments")).toHaveLength(0);
 });

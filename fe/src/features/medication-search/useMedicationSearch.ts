@@ -1,8 +1,11 @@
 import { useState } from "react";
-import type { AssessmentRequestItem } from "../assessment/types";
+import type {
+  AssessmentRequest,
+  AssessmentRequestItem,
+} from "../assessment/types";
 import { fetchMedication } from "./api";
 import { medicationUnits } from "./format";
-import type { Medication, RestoredSearch } from "./types";
+import type { Medication } from "./types";
 
 /** 약별 소지 수량 입력. quantity가 빈 문자열이면 수량 없이 판정한다. */
 export type QuantityInput = { quantity: string; unit: string };
@@ -59,12 +62,19 @@ export function useMedicationSearch(defaultDestination: string | null) {
     setError("");
   }
 
-  /** 조회 기록의 목적지와 약 목록을 다시 채운다. 품목 정보는 약 상세 API로 가져온다. */
-  async function restoreSearch(search: RestoredSearch) {
+  /**
+   * 조회 기록의 목적지·약 목록·수량을 다시 채운다.
+   * 기록에는 품목 ID만 있어 품목 정보는 약 상세 API로 다시 가져온다.
+   */
+  async function restoreSearch(pending: Promise<AssessmentRequest>) {
+    let search: AssessmentRequest;
     let medications: Medication[];
     try {
+      search = await pending;
       medications = await Promise.all(
-        search.medicationIds.map(fetchMedication)
+        search.medications.map(({ medicationId }) =>
+          fetchMedication(medicationId)
+        )
       );
     } catch {
       setError(
@@ -74,7 +84,15 @@ export function useMedicationSearch(defaultDestination: string | null) {
     }
     setDestination(search.destination);
     setSelectedMedications(medications);
-    setQuantities({});
+    setQuantities(
+      Object.fromEntries(
+        search.medications.flatMap(({ medicationId, quantity, unit }) =>
+          quantity !== undefined && unit
+            ? [[medicationId, { quantity: String(quantity), unit }]]
+            : []
+        )
+      )
+    );
     setQuery("");
     setError("");
   }

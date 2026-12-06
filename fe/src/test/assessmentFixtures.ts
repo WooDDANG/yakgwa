@@ -131,3 +131,15 @@ export function assessmentResult(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+/** 조회 기록 상세(`GET /api/assessments/history/{historyId}`): 판정 스냅샷과 당시 요청 입력 */
+export function historyDetail(
+  historyId: string,
+  medications: { medicationId: string; quantity?: number; unit?: string }[],
+  overrides: Record<string, unknown> = {}
+) {
+  return {
+    ...assessmentResult({ historyId, ...overrides }),
+    input: { medications },
+  };
+}
