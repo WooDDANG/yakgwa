@@ -171,13 +171,16 @@ def test_2024_update_is_sorted_into_rules_and_noise(tmp_path, sources, page):
     result = triage([outcome], None, None, sources, client, NOW)
     assert pages == [EN, EN]  # 바뀐 구간 13곳은 8곳·5곳으로 나눠 부른다
     assert result.changes == []  # 성분 하나에 대한 규칙이 아니라 바로 적용할 변경은 없다
-    assert len(result.dismissed) == 9  # 접수 일정, 메일 안내, 문구 수정 등
+    # 접수 일정, 메일 안내, 문구 수정 등. 2번(분류별 성분 예시 추가)은 모델이 '문구만'이라 해도
+    # 마약·에페드린 이름이 새로 나와서 사람에게 간다(#213).
+    assert len(result.dismissed) == 8
     assert reasons(result) == [
         "LLM_CHECK_FAILED",  # 원문에 없는 '6 months' 인용
         "LLM_RULE_CHANGE",  # 진단서 사유 기재 조건
         "LLM_RULE_CHANGE",  # 진단서 발행 3개월 이내(사례 E)
         "LLM_RULE_REMOVED",  # 금지 목록에서 대마 삭제(사례 D)
         "LLM_RULE_REMOVED",  # 대마 유래 의약품 반입 불가 FAQ 삭제
+        "RULE_TERMS_CHANGED",  # 2번: 분류별 성분 예시(마약·에페드린) 추가
     ]
     three_months = [e for e in result.needs_review if e["llm"]["new_value"] == "3"][0]
     assert three_months["checks"] == {
@@ -200,11 +203,16 @@ def test_recorded_answer_of_the_real_model(sources, page):
     answer = LlmAnswer(recorded["data"], recorded["model"], recorded["served_by"])
     result = apply_answer(sources[EN], sources[EN].url, build_items(outcome, None), answer)
     routed = {e["llm"]["quote"][:40]: e["reason"] for e in result.needs_review}
-    assert sorted(routed.values()) == ["LLM_RULE_CHANGE", "LLM_RULE_REMOVED", "LLM_RULE_REMOVED"]
+    assert sorted(routed.values()) == [
+        "LLM_RULE_CHANGE",
+        "LLM_RULE_REMOVED",
+        "LLM_RULE_REMOVED",
+        "RULE_TERMS_CHANGED",  # 2번: 분류별 성분 예시 추가(#213)
+    ]
     assert routed["The date of issue of medical certificate"] == "LLM_RULE_CHANGE"  # 사례 E
-    # 10곳은 넘긴다. 그중 4번('personal use'만으로는 안 됨)은 모델이 '문구만'이라 해서 놓친 것으로,
+    # 9곳은 넘긴다. 그중 4번('personal use'만으로는 안 됨)은 모델이 '문구만'이라 해서 놓친 것으로,
     # 정확도 평가에서 오답으로 센다. 7번('【NOTE】')은 줄 전체 인용이라 근거로 인정한다.
-    assert len(result.dismissed) == 10
+    assert len(result.dismissed) == 9
 
 
 def test_short_quote_counts_only_as_a_whole_line():
@@ -239,7 +247,7 @@ def test_failed_call_sends_only_its_part_back_to_people(tmp_path, sources, page)
     back = [e for e in result.needs_review if e["type"] == "TEXT_CHANGED"]
     assert len(calls) == 2 and len(back) == 5  # 9~13번
     assert all("401" in e["llm_status"] for e in back)
-    assert len(result.dismissed) == 6  # 1~8번 중 넘긴 것
+    assert len(result.dismissed) == 5  # 1~8번 중 넘긴 것(2번은 RULE_TERMS_CHANGED)
 
 
 def test_reworded_sentence_with_same_period_is_dismissed(tmp_path, sources, page):
@@ -265,6 +273,106 @@ def test_changed_period_is_never_dismissed(tmp_path, sources):
     client, _ = fake_model(tmp_path, {EN: [answer]})
     result = triage([outcome], None, None, sources, client, NOW)
     assert result.dismissed == [] and reasons(result) == ["NUMBERS_CHANGED"]
+
+
+def dismissed_by_model(tmp_path, sources, removed, added, ruleset=None, source_id=JP):
+    """모델이 '문구만 바뀜'이라고 답한 구간 하나를 점검기에 넣는다(#213)."""
+    hunk = {
+        "op": "replace",
+        "removed": removed,
+        "added": added,
+        "context_before": [],
+        "context_after": [],
+    }
+    outcome = Outcome(source_id, sources[source_id].url, "changed", lines=[], hunks=[hunk])
+    answer = item(1, "WORDING_ONLY", (added or removed)[0])
+    client, _ = fake_model(tmp_path, {source_id: [answer]})
+    return triage([outcome], None, ruleset, sources, client, NOW)
+
+
+def test_permit_extended_to_stimulant_raw_materials_is_never_dismissed(tmp_path, sources):
+    # 평가 사례 A-2(2019-12-23 → 2020-03-30): 허가 대상에 각성제 원료가 들어갔는데
+    # 2026-12-06 재실행에서 모델이 WORDING_ONLY라고 답했다.
+    result = dismissed_by_model(
+        tmp_path,
+        sources,
+        [
+            "必ず、申請者本人が麻薬を携帯しなければなりません。知人等に麻薬を託すことはできません。",
+        ],
+        [
+            "なお、必ず申請者本人が許可を受けた麻薬・覚醒剤原料を携帯して下さい。この許可を受けても、知人等に麻薬・覚醒剤原料を託したり、別途郵送したりすることはできません。",
+        ],
+    )
+    assert result.dismissed == [] and reasons(result) == ["RULE_TERMS_CHANGED"]
+
+
+def test_removed_stimulant_import_ban_is_never_dismissed(tmp_path, sources):
+    # 평가 사례 B-6(2020-04-09 → 2020-11-18): 각성제 원료(에페드린 등) 수입 금지 문장이
+    # 이름 변경(覚せい剤 → 覚醒剤)과 함께 빠졌는데 모델이 WORDING_ONLY라고 답했다.
+    result = dismissed_by_model(
+        tmp_path,
+        sources,
+        [
+            "覚せい剤及び覚せい剤原料",
+            "「覚せい剤取締法」の規定により、覚せい剤(メタンフェタミン、アンフェタミン)のほか、覚せい剤原料(一定濃度を超えるエフェドリン等)も、輸入が禁止されており、違反した場合には処罰されます。",
+        ],
+        [
+            "覚醒剤",
+            "「覚醒剤取締法」の規定により、覚せい剤(メタンフェタミン、アンフェタミン)の輸入は禁止されており、違反した場合には処罰されます。",
+        ],
+    )
+    assert result.dismissed == [] and reasons(result) == ["RULE_TERMS_CHANGED"]
+
+
+@pytest.mark.parametrize(
+    "removed, added",
+    [
+        ("麻薬を携帯して輸入することはできません。", "麻薬を携帯して輸入することができます。"),
+        ("Cannabis products are prohibited.", "Cannabis products need a permit."),
+        ("대마 제품은 반입이 금지된다.", "대마 제품은 사전 허가를 받으면 반입할 수 있다."),
+    ],
+)
+def test_ban_turned_into_permission_is_never_dismissed(tmp_path, sources, removed, added):
+    result = dismissed_by_model(tmp_path, sources, [removed], [added])
+    assert result.dismissed == [] and reasons(result) == ["RULE_TERMS_CHANGED"]
+
+
+@pytest.mark.parametrize(
+    "removed, added",
+    [
+        # 평가 사례 B-8: 서류 이름만 바뀜
+        ("医薬品等輸入報告書(薬監証明)発給状況", "医薬品等輸入報告書(輸入確認証)発給状況"),
+        # 같은 법률 용어의 옛 표기(覚せい剤 → 覚醒剤)
+        ("覚せい剤の輸入は禁止されています。", "覚醒剤の輸入は禁止されています。"),
+        # 신청 안내의 'cannot'·'permit'은 규정 효력의 말로 보지 않는다(평가 사례 DE-6, I3-1)
+        ("", 'Our email system cannot view "HEIC files".'),
+        ("We are unable to process application documents or issue permits.", ""),
+    ],
+)
+def test_wording_change_without_rule_terms_is_still_dismissed(tmp_path, sources, removed, added):
+    result = dismissed_by_model(
+        tmp_path, sources, [removed] if removed else [], [added] if added else [], source_id=EN
+    )
+    assert len(result.dismissed) == 1 and result.needs_review == []
+
+
+def test_removed_rule_ingredient_is_never_dismissed(tmp_path, sources):
+    # 규칙 데이터에 있는 성분명(별칭 포함)도 규제 대상 이름으로 본다.
+    rule = {
+        "rule_id": "JP-IMPORT-tapentadol-permit",
+        "country": "JP",
+        "direction": "IMPORT",
+        "ingredient_inn": "tapentadol",
+        "condition_type": "PERMIT_REQUIRED",
+        "verdict_if_triggered": "APPROVAL_REQUIRED",
+        "source_id": EN,
+    }
+    ruleset = RuleSet(rules=[rule], aliases={"tapentadol": ["Palexia"]})
+    removed = ["Palexia and tramadol tablets: see the list of controlled substances."]
+    added = ["Tramadol tablets: see the list of controlled substances."]
+    assert len(dismissed_by_model(tmp_path, sources, removed, added, source_id=EN).dismissed) == 1
+    result = dismissed_by_model(tmp_path / "rules", sources, removed, added, ruleset, EN)
+    assert result.dismissed == [] and reasons(result) == ["RULE_TERMS_CHANGED"]
 
 
 def test_2020_stimulant_permit_change(tmp_path, sources, page):
@@ -424,7 +532,7 @@ def test_long_prompt_is_split_before_it_is_sent(tmp_path, sources, page, monkeyp
     client, asked = verbose_model(tmp_path, {EN: EN_2024}, most=99)
     result = triage([outcome], None, None, sources, client, NOW)
     assert asked[:2] == [(PRIMARY.id, [1, 2, 3, 4]), (PRIMARY.id, [5, 6, 7, 8])]  # 8곳은 안 보냄
-    assert len(result.dismissed) == 9
+    assert len(result.dismissed) == 8  # 2번은 RULE_TERMS_CHANGED
     assert not [e for e in result.needs_review if e["type"] == "TEXT_CHANGED"]
 
 
@@ -443,13 +551,14 @@ def test_cut_off_batch_is_split_in_half_and_asked_again(tmp_path, sources, page)
         (PRIMARY.id, [12, 13]),
     ]
     # 한 번에 답을 받았을 때와 같은 결과(test_2024_update_is_sorted_into_rules_and_noise)
-    assert len(result.dismissed) == 9
+    assert len(result.dismissed) == 8  # 2번은 RULE_TERMS_CHANGED
     assert reasons(result) == [
         "LLM_CHECK_FAILED",
         "LLM_RULE_CHANGE",
         "LLM_RULE_CHANGE",
         "LLM_RULE_REMOVED",
         "LLM_RULE_REMOVED",
+        "RULE_TERMS_CHANGED",
     ]
     assert result.usage["requests"] == 8 and len(result.usage["failures"]) == 4
 
