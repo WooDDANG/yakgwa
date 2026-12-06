@@ -8,6 +8,7 @@ import json
 import httpx
 import pytest
 
+from checker.env import env_value
 from checker.llm import (
     BACKUP,
     ERNIE,
@@ -21,10 +22,9 @@ from checker.llm import (
     LlmClient,
     LlmCutOff,
     LlmError,
+    LlmSettings,
     ResponseCache,
     choose_models,
-    load_api_key,
-    load_api_keys,
     make_budget,
 )
 
@@ -157,13 +157,13 @@ def test_daily_limit_stops_requests(tmp_path):
 
 def test_api_key_from_environment_or_env_file(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-    assert load_api_key(tmp_path) is None
+    assert env_value(tmp_path, "OPENROUTER_API_KEY") is None
     (tmp_path / ".env").write_text("﻿OTHER=1\nexport OPENROUTER_API_KEY='sk-or-test'\n")
-    assert load_api_key(tmp_path) == "sk-or-test"
+    assert env_value(tmp_path, "OPENROUTER_API_KEY") == "sk-or-test"
     (tmp_path / ".env").write_text("OPENROUTER_API_KEY=\n")
-    assert load_api_key(tmp_path) is None
+    assert env_value(tmp_path, "OPENROUTER_API_KEY") is None
     monkeypatch.setenv("OPENROUTER_API_KEY", "from-env")
-    assert load_api_key(tmp_path) == "from-env"
+    assert env_value(tmp_path, "OPENROUTER_API_KEY") == "from-env"
 
 
 def cut_off(model=None):
@@ -339,10 +339,13 @@ def test_both_keys_are_read_by_name_and_usage_files_stay_apart(tmp_path, monkeyp
     for api in (NVIDIA, OPENROUTER):
         monkeypatch.delenv(api.key_name, raising=False)
     (tmp_path / ".env").write_text("OPENROUTER_API_KEY=sk-or-test\nNVIDIA_API_KEY=nvapi-test\n")
-    assert load_api_key(tmp_path, NVIDIA.key_name) == "nvapi-test"
-    assert load_api_keys(tmp_path) == {"nvidia": "nvapi-test", "openrouter": "sk-or-test"}
+    assert env_value(tmp_path, NVIDIA.key_name) == "nvapi-test"
+    assert LlmSettings.from_repo(tmp_path).keys == {
+        "nvidia": "nvapi-test",
+        "openrouter": "sk-or-test",
+    }
     (tmp_path / ".env").write_text("NVIDIA_API_KEY=\nOPENROUTER_API_KEY=sk-or-test\n")
-    assert load_api_keys(tmp_path) == {"openrouter": "sk-or-test"}
+    assert LlmSettings.from_repo(tmp_path).keys == {"openrouter": "sk-or-test"}
     assert make_budget(tmp_path, OPENROUTER).path == tmp_path / "usage.json"  # 이전 기록 그대로
     nvidia = make_budget(tmp_path, NVIDIA)
     assert (nvidia.path.name, nvidia.daily_limit) == ("usage-nvidia.json", 300)

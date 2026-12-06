@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>규정 변경 흐름 요약 · 약과 AI</title>
+    <link rel="stylesheet" href="../assets/learning.css" />
+  </head>
+  <body>
+    <main>
+      <h1>규정 변경 흐름 요약</h1>
+      <ol class="flow">
+        <li>
+          <strong>점검기</strong> · 공식 문서 이전 판과 새 판 → 변경 보고서
+        </li>
+        <li>
+          <strong>패치 에이전트</strong> · 변경 보고서 → 정책 데이터 또는 코드
+          수정안이나 보류 사유
+        </li>
+        <li>
+          <strong>격리 검증</strong> · 수정 전후 동작과 검사 → diff에 첨부할
+          검증 결과
+        </li>
+        <li>
+          <strong>BE 인계 설계</strong> · 작업 상태와 수정안 → 관리자 승인·반려
+          → 승인된 변경의 별도 반영 작업
+        </li>
+      </ol>
+      <p>
+        <a href="../lessons/0001-regulation-change-flow.html"
+          >수업과 복습 문제</a
+        >
+      </p>
+      <p>
+        <a href="../ai/README.md">점검기 원문</a> ·
+        <a href="../ai/patcher/README.md">패치 에이전트 원문</a> ·
+        <a href="../docs/adr/0005-web-policy-release-and-recovery.md"
+          >BE 인계 설계</a
+        >
+      </p>
+    </main>
+  </body>
+</html>

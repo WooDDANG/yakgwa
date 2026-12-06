@@ -31,6 +31,12 @@ test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 �
   expect(
     paths["/api/assessments/history/{historyId}"].delete.responses
   ).toHaveProperty("204");
+  // 조회 기록 상세는 재조회에 쓰는 당시 요청 입력을 함께 돌려준다.
+  expect(
+    paths["/api/assessments/history/{historyId}"].get.responses["200"].content[
+      "application/json"
+    ].schema.required
+  ).toContain("input");
   expect(paths["/api/medications"].get.parameters).toContainEqual(
     expect.objectContaining({
       name: "q",

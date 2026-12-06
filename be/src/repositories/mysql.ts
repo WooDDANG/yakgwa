@@ -252,3 +252,5 @@ export function createMysqlRepository(databaseUrl: string) {
     close: () => prisma.$disconnect(),
   };
 }
+
+export type MysqlRepository = ReturnType<typeof createMysqlRepository>;

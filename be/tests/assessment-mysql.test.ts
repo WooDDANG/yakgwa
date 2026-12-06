@@ -184,7 +184,14 @@ test.skipIf(!databaseUrl)(
           histories: [{ historyId, destination: "JP", medicationCount: 1 }],
           nextCursor: null,
         });
-        await owner.get(`${historyPath}/${historyId}`).expect(200, result.body);
+        // 상세는 당시 판정 스냅샷과 함께, 재조회에 쓸 당시 요청 입력을 돌려준다.
+        const savedDetail = {
+          ...result.body,
+          input: {
+            medications: [{ medicationId, quantity: 6, unit: "tablet" }],
+          },
+        };
+        await owner.get(`${historyPath}/${historyId}`).expect(200, savedDetail);
         await request(app)
           .get(`${historyPath}/${historyId}`)
           .expect(404, { code: "HISTORY_NOT_FOUND" });
@@ -344,7 +351,7 @@ test.skipIf(!databaseUrl)(
           await request(restarted.app)
             .get(`${historyPath}/${historyId}`)
             .set("Cookie", cookie)
-            .expect(200, result.body);
+            .expect(200, savedDetail);
         } finally {
           await restarted.close();
         }

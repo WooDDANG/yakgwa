@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { classifyApiFailure, deleteResource } from "../api/client";
 import { apiFailureMessage } from "../api/failureMessages";
 import { useApiGet } from "../api/useApiGet";
 import AssessmentReport from "../components/AssessmentReport/AssessmentReport";
 import ProductImage from "../components/ProductImage/ProductImage";
 import StatusBadge from "../components/StatusBadge/StatusBadge";
-import type { AssessmentResult } from "../features/assessment/types";
+import type { AssessmentRequest } from "../features/assessment/types";
 import { useAssessment } from "../features/assessment/useAssessment";
 import { countryName, useCountries } from "../features/countries/useCountries";
 import type { Countries } from "../features/countries/useCountries";
@@ -15,6 +15,11 @@ import {
   useHistoryList,
 } from "../features/history/useHistoryList";
 import type { HistorySummary } from "../features/history/useHistoryList";
+import {
+  fetchHistoryRequest,
+  historyRequest,
+  type HistoryDetail,
+} from "../features/history/historyDetail";
 
 const HISTORY_PAGE_SIZE = 10;
 
@@ -158,18 +163,23 @@ const snapshotFailureOverrides = {
 type HistorySnapshotProps = {
   historyId: string;
   countries: Countries;
+  /** 재조회 판정이 실패했을 때의 안내 문구 */
+  reassessError: string | null;
+  reassessing: boolean;
   onBack: () => void;
-  onReassess: (snapshot: AssessmentResult) => void;
+  onReassess: (request: AssessmentRequest) => void;
 };
 
 // 조회 당시 저장한 판정 결과(스냅샷)를 결과 화면과 같은 형태로 보여 준다.
 function HistorySnapshot({
   historyId,
   countries,
+  reassessError,
+  reassessing,
   onBack,
   onReassess,
 }: HistorySnapshotProps) {
-  const snapshot = useApiGet<AssessmentResult>(historyItemPath(historyId));
+  const snapshot = useApiGet<HistoryDetail>(historyItemPath(historyId));
   const backButton = (
     <button type="button" className={buttonClassName} onClick={onBack}>
       기록 목록으로
@@ -207,15 +217,23 @@ function HistorySnapshot({
         </p>
       }
       actions={
-        <div className="flex flex-wrap gap-2">
-          {backButton}
-          <button
-            type="button"
-            className={buttonClassName}
-            onClick={() => onReassess(result)}
-          >
-            재조회
-          </button>
+        <div className="grid gap-3">
+          {reassessError && (
+            <p className="!m-0 !text-danger" role="alert">
+              {reassessError}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {backButton}
+            <button
+              type="button"
+              className={buttonClassName}
+              disabled={reassessing}
+              onClick={() => onReassess(historyRequest(result))}
+            >
+              {reassessing ? "조회 중" : "재조회"}
+            </button>
+          </div>
         </div>
       }
     />
@@ -227,34 +245,48 @@ function HistoryPage() {
   const history = useHistoryList(HISTORY_PAGE_SIZE);
   const assessment = useAssessment();
   const [openHistoryId, setOpenHistoryId] = useState<string | null>(null);
-  const [deleteNotice, setDeleteNotice] = useState("");
-  const reassessing = assessment.state.status === "pending";
+  const [notice, setNotice] = useState("");
+  // 카드 재조회는 기록 상세를 먼저 불러오므로, 그동안에도 재조회를 막는다.
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const loadingHistoryRef = useRef(false);
+  const reassessing = assessment.state.status === "pending" || loadingHistory;
 
-  // 재조회는 같은 목적지와 약으로 최신 정책 버전 기준 판정을 다시 받는다.
-  // 기록에는 조회 당시 수량이 없어 수량 없이 판정한다.
-  function reassess(
-    destination: string,
-    medications: { medicationId: string }[]
-  ) {
-    void assessment
-      .assess(
-        destination,
-        medications.map(({ medicationId }) => ({ medicationId }))
-      )
-      .then((result) => {
-        if (result) setOpenHistoryId(null);
-      });
+  // 재조회는 당시 목적지·약·수량·단위로 최신 정책 버전 기준 판정을 다시 받는다.
+  function reassess({ destination, medications }: AssessmentRequest) {
+    void assessment.assess(destination, medications).then((result) => {
+      if (result) setOpenHistoryId(null);
+    });
+  }
+
+  // 목록 카드에는 요약만 있어, 상세에서 당시 요청 입력을 불러와 재조회한다.
+  async function reassessHistory(historyId: string) {
+    if (loadingHistoryRef.current) return;
+    loadingHistoryRef.current = true;
+    setLoadingHistory(true);
+    setNotice("");
+    try {
+      reassess(await fetchHistoryRequest(historyId));
+    } catch (error) {
+      // 사라진 기록이 남지 않도록 안내하고 서버의 최신 목록으로 맞춘다.
+      setNotice(
+        apiFailureMessage(classifyApiFailure(error), snapshotFailureOverrides)
+      );
+      await history.reload();
+    } finally {
+      loadingHistoryRef.current = false;
+      setLoadingHistory(false);
+    }
   }
 
   async function deleteHistory(historyId: string) {
-    setDeleteNotice("");
+    setNotice("");
     try {
       await deleteResource(historyItemPath(historyId));
       history.removeFromList(historyId);
     } catch (error) {
       // 이미 없는 기록이거나 결과를 알 수 없으면 서버의 최신 목록으로 맞춘다.
       const failure = classifyApiFailure(error);
-      setDeleteNotice(
+      setNotice(
         failure === "not-found"
           ? "이미 삭제된 기록이에요. 목록을 새로 불러왔어요."
           : `${apiFailureMessage(failure, {
@@ -296,10 +328,12 @@ function HistoryPage() {
       <HistorySnapshot
         historyId={openHistoryId}
         countries={countries}
-        onBack={backToList}
-        onReassess={(snapshot) =>
-          reassess(snapshot.destination ?? "", snapshot.medications)
+        reassessError={
+          assessment.state.status === "error" ? assessment.state.message : null
         }
+        reassessing={reassessing}
+        onBack={backToList}
+        onReassess={reassess}
       />
     );
   }
@@ -308,9 +342,9 @@ function HistoryPage() {
   return (
     <>
       <h1>기록</h1>
-      {deleteNotice && (
+      {notice && (
         <p className="!text-danger" role="alert">
-          {deleteNotice}
+          {notice}
         </p>
       )}
       {assessment.state.status === "error" && (
@@ -339,7 +373,8 @@ function HistoryPage() {
         </>
       )}
       {list.status === "success" &&
-        (list.histories.length === 0 ? (
+        // 불러온 기록을 모두 지워도 다음 커서가 있으면 남은 기록이 있으므로 더 보기를 둔다.
+        (list.histories.length === 0 && !list.nextCursor ? (
           <p>아직 조회 기록이 없어요.</p>
         ) : (
           <div className="grid gap-3">
@@ -349,8 +384,12 @@ function HistoryPage() {
                 history={item}
                 countries={countries}
                 reassessing={reassessing}
-                onDetails={() => setOpenHistoryId(item.historyId)}
-                onReassess={() => reassess(item.destination, item.items)}
+                onDetails={() => {
+                  // 목록에서 난 재조회 실패 안내를 스냅샷 화면으로 가져가지 않는다.
+                  assessment.dismiss();
+                  setOpenHistoryId(item.historyId);
+                }}
+                onReassess={() => void reassessHistory(item.historyId)}
                 onDelete={() => deleteHistory(item.historyId)}
               />
             ))}
