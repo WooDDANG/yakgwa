@@ -165,9 +165,12 @@ cp .env.example .env
 ### 2. 로컬 MySQL 실행 및 마이그레이션
 
 ```bash
-docker compose -f infra/docker-compose.yml --env-file .env up -d --wait mysql
+docker compose -f infra/docker-compose.yml --env-file .env up -d --wait mysql mysql-debug
 pnpm --filter @yakgwa/be db:migrate
+pnpm --filter @yakgwa/be db:migrate:debug
 ```
+
+`db:migrate:debug`는 판정 실행 단계를 남기는 별도 디버깅 DB(`DEBUG_DATABASE_URL`)에 마이그레이션을 적용합니다. 기존 `.env`를 사용 중이면 `.env.example`의 디버깅 DB 설정을 추가합니다.
 
 ### 3. 백엔드 실행 및 확인
 
@@ -189,6 +192,8 @@ pnpm --filter @yakgwa/be lint
 pnpm --filter @yakgwa/be test
 pnpm run format:check
 ```
+
+실제 MySQL 통합 테스트는 마이그레이션을 적용한 테스트용 DB 주소를 `TEST_DATABASE_URL`과 `TEST_DEBUG_DATABASE_URL`에 설정해 실행합니다. 설정하지 않으면 해당 테스트는 건너뜁니다.
 
 ## 법적 면책 고지
 

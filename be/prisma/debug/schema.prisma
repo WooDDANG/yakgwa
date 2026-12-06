@@ -1,0 +1,33 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../../src/generated/prisma-debug"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model DebugTrace {
+  traceId         String       @id @map("trace_id") @db.VarChar(64)
+  policyReleaseId String       @map("policy_release_id") @db.Char(36)
+  startedAt       DateTime     @map("started_at")
+  durationMs      Int          @map("duration_ms") @db.UnsignedInt
+  outcome         String
+  events          DebugEvent[]
+
+  @@map("debug_trace")
+}
+
+model DebugEvent {
+  id         String     @id @default(uuid()) @db.Char(36)
+  traceId    String     @map("trace_id") @db.VarChar(64)
+  stage      String
+  occurredAt DateTime   @map("occurred_at")
+  durationMs Int        @map("duration_ms") @db.UnsignedInt
+  errorCode  String?    @map("error_code")
+  trace      DebugTrace @relation(fields: [traceId], references: [traceId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([traceId, occurredAt])
+  @@map("debug_event")
+}
