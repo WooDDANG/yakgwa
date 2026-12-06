@@ -1,6 +1,6 @@
 import Icon from "../Icon/Icon";
 import CountrySelect from "./CountrySelect";
-import { getCountry } from "../../features/medication-search/sampleData";
+import { getCountry } from "../../features/medication-search/countries";
 import type {
   CountryCode,
   SearchSnapshot,
@@ -85,11 +85,11 @@ function TripTicket({
                   className="flex min-h-[34px] w-full items-center justify-between rounded-full border border-solid border-border bg-white px-3.5 py-[0.35rem] text-left text-xs/4 font-semibold tracking-[0.1px] text-secondary hover:border-teal hover:bg-mint tablet:gap-1 tablet:px-2 tablet:py-[0.4rem]"
                   type="button"
                   onClick={() => onRestore(search)}
-                  aria-label={`최근 검색 ${index + 1}: ${getCountry(search.departure).name}에서 ${getCountry(search.destination).name}, 약 ${search.medicationIds.length}개 불러오기`}
+                  aria-label={`최근 검색 ${index + 1}: ${getCountry(search.departure).name}에서 ${getCountry(search.destination).name}, 약 ${search.medications.length}개 불러오기`}
                 >
                   <span>
                     {getCountry(search.destination).name} · 약{" "}
-                    {search.medicationIds.length}개
+                    {search.medications.length}개
                   </span>
                   <Icon name="restore" size={15} className="text-teal" />
                 </button>

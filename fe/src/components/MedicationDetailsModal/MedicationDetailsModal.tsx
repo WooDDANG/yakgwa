@@ -1,4 +1,5 @@
 import Modal from "../Modal/Modal";
+import { formatStrengths } from "../../features/medication-search/format";
 import type { Medication } from "../../features/medication-search/types";
 
 type MedicationDetailsModalProps = {
@@ -11,12 +12,15 @@ function MedicationDetailsModal({
   onClose,
 }: MedicationDetailsModalProps) {
   const details = [
-    { label: "의약품", value: medication.name },
-    { label: "성분", value: medication.ingredient },
-    ...(medication.category
-      ? [{ label: "분류", value: medication.category }]
-      : []),
-  ];
+    { label: "의약품", value: medication.productName },
+    { label: "성분·함량", value: formatStrengths(medication) },
+    { label: "제형", value: medication.dosageForm },
+    { label: "업체", value: medication.manufacturer },
+    { label: "분류", value: medication.category },
+  ].filter(
+    (detail): detail is { label: string; value: string } =>
+      typeof detail.value === "string" && detail.value.length > 0
+  );
 
   return (
     <Modal title="의약품 상세보기" onClose={onClose}>
@@ -31,9 +35,6 @@ function MedicationDetailsModal({
           </div>
         ))}
       </dl>
-      <p className="mt-4 mb-0 text-sm/[1.8] text-muted">
-        화면 확인을 위한 예시 의약품 정보입니다.
-      </p>
     </Modal>
   );
 }
