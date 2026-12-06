@@ -31,10 +31,24 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 
 ### 공통 에러 응답 형식
 
-- `400 Bad Request`: 요청 형식 오류 또는 미지원 품목 (`INVALID_SEARCH_QUERY`, `INVALID_ASSESSMENT_REQUEST`, `UNSUPPORTED_MEDICATION`)
+모든 오류 응답은 JSON이고 본문은 `{ "code": "..." }` 형식이다. 스택이나 내부 메시지는 담지 않는다. 판정 요청 형식 오류만 `issues`를 함께 담을 수 있다.
+
+경로별 오류(각 엔드포인트의 **에러** 항목에 경로별 코드만 적는다):
+
+- `400 Bad Request`: 요청 형식 오류 또는 미지원 품목 (`INVALID_SEARCH_QUERY`, `INVALID_MEDICATION_ID`, `INVALID_ASSESSMENT_REQUEST`, `UNSUPPORTED_MEDICATION`, `INVALID_HISTORY_QUERY`)
 - `404 Not Found`: 존재하지 않는 리소스 (`MEDICATION_NOT_FOUND`, `HISTORY_NOT_FOUND`)
-- `413 Payload Too Large`: 요청 본문 크기 초과 (16 KB)
-- `503 Service Unavailable`: 활성 **정책 버전 (`PolicyRelease`)** 사용 불가 (`POLICY_RELEASE_UNAVAILABLE`)
+- `503 Service Unavailable`: 활성 **정책 버전 (`PolicyRelease`)** 사용 불가 (`POLICY_RELEASE_UNAVAILABLE`), 조회 기록 저장소 사용 불가 (`ASSESSMENT_HISTORY_UNAVAILABLE`)
+
+모든 경로에 공통인 오류(원본은 OpenAPI `CommonError`이고, 아래 표는 그 요약이다):
+
+| 상태  | `code`                   | 조건                                                                                     |
+| :---- | :----------------------- | :--------------------------------------------------------------------------------------- |
+| `4xx` | `INVALID_REQUEST`        | 경로별 코드가 없는 클라이언트 오류(요청 중단, 잘못된 압축 본문 등). 원래 상태를 유지한다 |
+| `401` | `UNAUTHORIZED`           | 내부 API 인증 실패. `Cache-Control: no-store`를 붙인다                                   |
+| `404` | `NOT_FOUND`              | 정의되지 않은 경로                                                                       |
+| `413` | `PAYLOAD_TOO_LARGE`      | 요청 본문 크기 초과 (16 KB)                                                              |
+| `415` | `UNSUPPORTED_MEDIA_TYPE` | 지원하지 않는 요청 본문 문자셋·인코딩                                                    |
+| `500` | `INTERNAL_ERROR`         | 처리되지 않은 서버 오류                                                                  |
 
 ---
 
@@ -180,7 +194,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 
 - **비고**:
   - `countrySummaries`와 `recentUpdates`는 별도 수동 텍스트 테이블이 아니라, 현재 활성 `PolicyRelease`의 `RegulationVersion`, `RegulationEvidence`, `SourceDocument`에서 수량 무관(성분·품목 기준)으로 동적 집계하여 반환한다.
-- **에러**: `404` (`MEDICATION_NOT_FOUND`), `503` (`POLICY_RELEASE_UNAVAILABLE`)
+- **에러**: `400` (`INVALID_MEDICATION_ID`), `404` (`MEDICATION_NOT_FOUND`), `503` (`POLICY_RELEASE_UNAVAILABLE`)
 
 ---
 
@@ -281,7 +295,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 }
 ```
 
-- **에러**: `400` (`INVALID_ASSESSMENT_REQUEST`, `UNSUPPORTED_MEDICATION`), `413` (16 KB 초과), `503` (`POLICY_RELEASE_UNAVAILABLE`)
+- **에러**: `400` (`INVALID_ASSESSMENT_REQUEST`, `UNSUPPORTED_MEDICATION`), `503` (`POLICY_RELEASE_UNAVAILABLE`, 조회 기록 저장 실패 시 `ASSESSMENT_HISTORY_UNAVAILABLE`). 본문 크기 초과·문자셋 오류 등은 공통 오류를 따른다.
 
 ---
 
@@ -333,6 +347,8 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 }
 ```
 
+- **에러**: `400` (`INVALID_HISTORY_QUERY`), `503` (`ASSESSMENT_HISTORY_UNAVAILABLE`). 조회 기록 API의 응답은 모두 `Cache-Control: no-store`를 붙인다.
+
 ---
 
 ### 3-6. 조회 기록 상세 조회 (스냅샷)
@@ -340,7 +356,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 - **Method & Path**: `GET /api/assessments/history/{historyId}`
 - **용도**: 기록 카드의 `상세보기` 클릭 시 당시 판정 결과(스냅샷) 표시
 - **Response (`200 OK`)**: `POST /api/assessments` 응답과 동일한 구조(조회 당시 `policyVersion` 및 판정 결과 스냅샷)
-- **에러**: `404` (`HISTORY_NOT_FOUND`)
+- **에러**: `404` (`HISTORY_NOT_FOUND`), `503` (`ASSESSMENT_HISTORY_UNAVAILABLE`)
 
 ---
 
@@ -349,7 +365,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 - **Method & Path**: `DELETE /api/assessments/history/{historyId}`
 - **용도**: 기록 카드의 `삭제` 버튼
 - **Response (`204 No Content`)**: 본문 없음
-- **에러**: `404` (`HISTORY_NOT_FOUND`)
+- **에러**: `404` (`HISTORY_NOT_FOUND`), `503` (`ASSESSMENT_HISTORY_UNAVAILABLE`)
 
 ---
 
