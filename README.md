@@ -195,6 +195,21 @@ pnpm run format:check
 
 실제 MySQL 통합 테스트는 마이그레이션을 적용한 테스트용 DB 주소를 `TEST_DATABASE_URL`과 `TEST_DEBUG_DATABASE_URL`에 설정해 실행합니다. 설정하지 않으면 해당 테스트는 건너뜁니다.
 
+### Git hook
+
+`pnpm install` 시 husky가 아래 훅을 설치합니다.
+
+- **`pre-commit`:** 시크릿 스캔 후 `lint-staged`(`lint-staged.config.mjs`)로 스테이징된 파일만 검사합니다. 위반이 있으면 커밋을 막습니다.
+  - 모든 파일: Prettier
+  - `ai/**/*.py`: Ruff
+  - `fe/**/*.{ts,tsx,js,jsx}`: FE 설정(`fe/.oxlintrc.json`)의 `oxlint`
+  - `be/**/*.{ts,js,mjs}`: BE flat config(`be/eslint.config.mjs`)의 ESLint
+  - `be/prisma/**/*.prisma`: 본 스키마와 디버깅 스키마의 `prisma validate`(DB 연결 불필요)
+  - 실패 재현: `pnpm run check:secrets`, `pnpm --filter @yakgwa/fe lint`, `pnpm --filter @yakgwa/be lint`, `pnpm --filter @yakgwa/be db:validate`
+- **`commit-msg`:** commitlint로 Conventional Commits 형식을 검사합니다.
+- **`pre-push`:** `pnpm run check:push`를 실행하고, 실패하면 push를 막습니다. Prisma 클라이언트를 생성한 뒤 FE·BE `typecheck`와 DB 없이 도는 BE 정책·판정 단위 테스트(`pnpm run test:policy`)를 돌립니다. MySQL 없이 몇 초 안에 끝나며, MySQL 통합 테스트와 AI 전체 테스트는 CI가 맡습니다.
+  - 실패 재현: `pnpm run check:push`, 또는 단계별로 `pnpm --filter @yakgwa/fe typecheck`, `pnpm --filter @yakgwa/be typecheck`, `pnpm run test:policy`
+
 ## 법적 면책 고지
 
 > **Disclaimer:** 본 서비스가 제공하는 판정 결과는 각국 공식 기관 자료를 기반으로 정리한 **사전 확인용 참고 정보**이며, 법적·의학적 자문이나 공식 통관 허가를 보장하지 않습니다. 세관 신고 대행 및 개인별 처방 판단은 지원하지 않으며, 최종 반출입 가능 여부는 출국 전 방문국 세관·보건당국·대사관에 직접 확인해야 합니다.
