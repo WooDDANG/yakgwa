@@ -4,11 +4,12 @@ import {
   loadRecentSearches,
   saveRecentSearches,
 } from "./recentSearchStorage";
-import type { CountryCode, Medication, SearchSnapshot } from "./types";
+import type { Medication, SearchSnapshot } from "./types";
 
-export function useMedicationSearch() {
-  const [departure, setDeparture] = useState<CountryCode>("KR");
-  const [destination, setDestination] = useState<CountryCode>("JP");
+/** defaultDestination: 지원 국가 목록의 첫 목적지. 불러오기 전에는 null이다. */
+export function useMedicationSearch(defaultDestination: string | null) {
+  const [selectedDestination, setDestination] = useState<string | null>(null);
+  const destination = selectedDestination ?? defaultDestination;
   const [query, setQuery] = useState("");
   const [selectedMedications, setSelectedMedications] = useState<Medication[]>(
     []
@@ -35,7 +36,6 @@ export function useMedicationSearch() {
   }
 
   function restoreSearch(search: SearchSnapshot) {
-    setDeparture(search.departure);
     setDestination(search.destination);
     setSelectedMedications([...search.medications]);
     setQuery("");
@@ -43,8 +43,7 @@ export function useMedicationSearch() {
   }
 
   function reset() {
-    setDeparture("KR");
-    setDestination("JP");
+    setDestination(null);
     setSelectedMedications([]);
     setQuery("");
     setError("");
@@ -55,12 +54,11 @@ export function useMedicationSearch() {
       setError("조회할 약을 한 개 이상 추가해 주세요.");
       return false;
     }
-    if (departure === destination) {
-      setError("출발 국가와 도착 국가를 다르게 선택해 주세요.");
+    if (!destination) {
+      setError("도착 국가를 선택해 주세요.");
       return false;
     }
     const nextRecentSearches = addRecentSearch(recentSearches, {
-      departure,
       destination,
       medications: selectedMedications,
     });
@@ -71,13 +69,11 @@ export function useMedicationSearch() {
   }
 
   return {
-    departure,
     destination,
     query,
     selectedMedications,
     recentSearches,
     error,
-    setDeparture,
     setDestination,
     setQuery,
     addMedication,

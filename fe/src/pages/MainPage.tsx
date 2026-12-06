@@ -5,15 +5,21 @@ import MedicationList from "../components/MedicationList/MedicationList";
 import MedicationSearch from "../components/MedicationSearch/MedicationSearch";
 import TravelTip from "../components/TravelTip/TravelTip";
 import TripTicket from "../components/TripTicket/TripTicket";
+import { useCountries } from "../features/countries/useCountries";
 import { useMedicationSearch } from "../features/medication-search/useMedicationSearch";
 import type { Medication } from "../features/medication-search/types";
 import { showComingSoon } from "../utils/showComingSoon";
 
 const actionButtonClassName =
-  "flex min-h-[50px] items-center justify-center gap-3 rounded-full border border-solid px-4 py-[0.6rem] text-base/5 font-semibold";
+  "flex min-h-[50px] items-center justify-center gap-3 rounded-full border border-solid px-4 py-[0.6rem] text-base/5 font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 
 function MainPage() {
-  const search = useMedicationSearch();
+  const countries = useCountries();
+  const search = useMedicationSearch(
+    countries.status === "success"
+      ? (countries.destinations[0]?.code ?? null)
+      : null
+  );
   const [details, setDetails] = useState<Medication | null>(null);
   const visibleRecentSearches = search.recentSearches.slice(0, 3);
 
@@ -26,16 +32,15 @@ function MainPage() {
           </h1>
         </div>
         <p className="mt-2.5 mr-0 mb-0 ml-[5px] text-sm/[21px] break-keep text-muted tablet:ml-0">
-          출발·도착 국가와 소지할 약을 선택하고, 여행에 필요한 의약품 정보를
+          도착 국가와 소지할 약을 선택하고, 여행에 필요한 의약품 정보를
           확인하세요.
         </p>
       </header>
       <div className="flex min-h-[890px] flex-col gap-[34px] rounded-[25px] border border-solid border-border bg-white p-8 shadow-card tablet:min-h-[780px] tablet:gap-7 tablet:p-5 compact:p-4">
         <TripTicket
-          departure={search.departure}
+          countries={countries}
           destination={search.destination}
           recentSearches={visibleRecentSearches}
-          onDepartureChange={search.setDeparture}
           onDestinationChange={search.setDestination}
           onRestore={search.restoreSearch}
         />
@@ -70,6 +75,7 @@ function MainPage() {
             </button>
             <button
               type="button"
+              disabled={countries.status !== "success"}
               className={`${actionButtonClassName} border-teal bg-teal text-white hover:bg-[color-mix(in_srgb,var(--color-teal)_90%,black)]`}
               onClick={() => {
                 if (search.prepareLookup()) showComingSoon();

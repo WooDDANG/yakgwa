@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { loadRecentSearches } from "../features/medication-search/recentSearchStorage";
-import { getCountry } from "../features/medication-search/countries";
+import { countryName, useCountries } from "../features/countries/useCountries";
 
 function RecordsPage() {
   const [searchHistory] = useState(loadRecentSearches);
+  const countries = useCountries();
 
   return (
     <>
@@ -13,8 +14,7 @@ function RecordsPage() {
           {searchHistory.map((search) => (
             <li key={search.id}>
               <p>
-                {getCountry(search.departure).name} →{" "}
-                {getCountry(search.destination).name} · 약{" "}
+                대한민국 → {countryName(countries, search.destination)} · 약{" "}
                 {search.medications.length}개
                 <br />
                 {search.medications

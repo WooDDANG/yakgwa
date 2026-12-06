@@ -1,10 +1,4 @@
-import { countries } from "./countries";
-import type {
-  CountryCode,
-  Medication,
-  MedicationStrength,
-  SearchSnapshot,
-} from "./types";
+import type { Medication, MedicationStrength, SearchSnapshot } from "./types";
 
 // 서버 조회 기록(#85)으로 옮기기 전까지 쓰는 브라우저 저장 기록이다.
 // v1은 예시 의약품 ID만 저장했으므로 v2부터 검색 응답의 품목을 그대로 저장한다.
@@ -12,8 +6,8 @@ const STORAGE_KEY = "yakgwa:recent-searches:v2";
 
 type SearchCriteria = Omit<SearchSnapshot, "id">;
 
-function isCountryCode(value: unknown): value is CountryCode {
-  return countries.some(({ code }) => code === value);
+function isCountryCode(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Z]{2}$/.test(value);
 }
 
 function isStringOrNull(value: unknown): value is string | null {
@@ -51,7 +45,6 @@ function isMedication(value: unknown): value is Medication {
 }
 
 function createSnapshot({
-  departure,
   destination,
   medications,
 }: SearchCriteria): SearchSnapshot {
@@ -64,11 +57,9 @@ function createSnapshot({
 
   return {
     id: JSON.stringify([
-      departure,
       destination,
       uniqueMedications.map(({ medicationId }) => medicationId).sort(),
     ]),
-    departure,
     destination,
     medications: uniqueMedications,
   };
@@ -76,24 +67,14 @@ function createSnapshot({
 
 function parseSnapshot(value: unknown): SearchSnapshot | null {
   if (typeof value !== "object" || value === null) return null;
-  if (
-    !("departure" in value) ||
-    !("destination" in value) ||
-    !("medications" in value)
-  )
-    return null;
+  if (!("destination" in value) || !("medications" in value)) return null;
 
-  const { departure, destination, medications } = value;
-  if (
-    !isCountryCode(departure) ||
-    !isCountryCode(destination) ||
-    departure === destination
-  )
-    return null;
+  const { destination, medications } = value;
+  if (!isCountryCode(destination)) return null;
   if (!Array.isArray(medications) || medications.length === 0) return null;
   if (!medications.every(isMedication)) return null;
 
-  return createSnapshot({ departure, destination, medications });
+  return createSnapshot({ destination, medications });
 }
 
 export function loadRecentSearches(): SearchSnapshot[] {

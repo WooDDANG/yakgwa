@@ -1,28 +1,75 @@
 import Icon from "../Icon/Icon";
 import CountrySelect from "./CountrySelect";
-import { getCountry } from "../../features/medication-search/countries";
-import type {
-  CountryCode,
-  SearchSnapshot,
-} from "../../features/medication-search/types";
+import { countryName } from "../../features/countries/useCountries";
+import type { Countries, Country } from "../../features/countries/useCountries";
+import type { SearchSnapshot } from "../../features/medication-search/types";
 
 const ticketBarClassName =
   "flex h-10 items-center gap-[0.6rem] px-5 text-white";
 
 type TripTicketProps = {
-  departure: CountryCode;
-  destination: CountryCode;
+  countries: Countries;
+  destination: string | null;
   recentSearches: SearchSnapshot[];
-  onDepartureChange: (value: CountryCode) => void;
-  onDestinationChange: (value: CountryCode) => void;
+  onDestinationChange: (value: string) => void;
   onRestore: (search: SearchSnapshot) => void;
 };
 
+// 출발 국가는 한국으로 고정되어 선택하지 않고 표시만 한다.
+function FixedCountry({
+  caption,
+  country,
+}: {
+  caption: string;
+  country: Country;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col items-center gap-[0.35rem]">
+      <span className="text-xs/[14px] font-medium tracking-[0.2px]">
+        {caption}
+      </span>
+      <span className="inline-flex max-w-full items-center px-1 py-[0.15rem] font-ticket text-[28px]/[28px] font-bold tracking-[1.4px] text-teal tablet:text-2xl/6 compact:px-0 compact:text-lg/[18px] compact:tracking-normal">
+        <span className="truncate">{country.name}</span>
+      </span>
+      <span className="mt-[0.2rem] text-base/normal font-semibold text-secondary">
+        {country.code3}
+      </span>
+    </div>
+  );
+}
+
+function CountryPlaceholder({
+  countries,
+}: {
+  countries: Exclude<Countries, { status: "success" }>;
+}) {
+  if (countries.status === "loading") {
+    return (
+      <p className="m-0 text-center text-sm/normal text-muted" role="status">
+        지원 국가를 불러오는 중이에요.
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col items-center gap-2 text-center" role="alert">
+      <p className="m-0 text-sm/normal text-danger">
+        지원 국가를 불러오지 못했어요.
+      </p>
+      <button
+        type="button"
+        className="rounded-full border border-solid border-border bg-white px-3 py-1.5 text-xs/4 font-semibold text-teal hover:bg-mint"
+        onClick={countries.retry}
+      >
+        다시 시도
+      </button>
+    </div>
+  );
+}
+
 function TripTicket({
-  departure,
+  countries,
   destination,
   recentSearches,
-  onDepartureChange,
   onDestinationChange,
   onRestore,
 }: TripTicketProps) {
@@ -39,13 +86,11 @@ function TripTicket({
           </span>
         </div>
         <div className="grid min-h-[163px] grid-cols-[minmax(0,1fr)_138px_minmax(0,1fr)] items-center px-5 py-6 tablet:min-h-[150px] tablet:grid-cols-[minmax(0,1fr)_80px_minmax(0,1fr)] tablet:px-3 compact:grid-cols-[minmax(0,1fr)_40px_minmax(0,1fr)] compact:px-2">
-          <CountrySelect
-            label="출발 국가"
-            caption="FROM :"
-            value={departure}
-            excluded={destination}
-            onChange={onDepartureChange}
-          />
+          {countries.status === "success" ? (
+            <FixedCountry caption="FROM :" country={countries.origin} />
+          ) : (
+            <CountryPlaceholder countries={countries} />
+          )}
           <div
             className="flex items-center gap-2 compact:gap-0"
             aria-hidden="true"
@@ -56,13 +101,17 @@ function TripTicket({
             </i>
             <span className="h-0.5 flex-1 bg-[#dedede] compact:hidden" />
           </div>
-          <CountrySelect
-            label="도착 국가"
-            caption="TO :"
-            value={destination}
-            excluded={departure}
-            onChange={onDestinationChange}
-          />
+          {countries.status === "success" && destination ? (
+            <CountrySelect
+              label="도착 국가"
+              caption="TO :"
+              value={destination}
+              options={countries.destinations}
+              onChange={onDestinationChange}
+            />
+          ) : (
+            <span aria-hidden="true" />
+          )}
         </div>
       </div>
       <aside
@@ -85,10 +134,10 @@ function TripTicket({
                   className="flex min-h-[34px] w-full items-center justify-between rounded-full border border-solid border-border bg-white px-3.5 py-[0.35rem] text-left text-xs/4 font-semibold tracking-[0.1px] text-secondary hover:border-teal hover:bg-mint tablet:gap-1 tablet:px-2 tablet:py-[0.4rem]"
                   type="button"
                   onClick={() => onRestore(search)}
-                  aria-label={`최근 검색 ${index + 1}: ${getCountry(search.departure).name}에서 ${getCountry(search.destination).name}, 약 ${search.medications.length}개 불러오기`}
+                  aria-label={`최근 검색 ${index + 1}: ${countryName(countries, search.destination)}, 약 ${search.medications.length}개 불러오기`}
                 >
                   <span>
-                    {getCountry(search.destination).name} · 약{" "}
+                    {countryName(countries, search.destination)} · 약{" "}
                     {search.medications.length}개
                   </span>
                   <Icon name="restore" size={15} className="text-teal" />

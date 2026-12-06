@@ -1,11 +1,3 @@
-export type CountryCode = "KR" | "JP" | "US" | "SG";
-
-export type Country = {
-  code: CountryCode;
-  name: string;
-  code3: string;
-};
-
 // BE 의약품 검색 응답(`GET /api/medications`)의 품목 형태를 따른다.
 export type MedicationStrength = {
   whoInn: string;
@@ -27,7 +19,7 @@ export type Medication = {
 
 export type SearchSnapshot = {
   id: string;
-  departure: CountryCode;
-  destination: CountryCode;
+  // 출발 국가는 한국으로 고정이므로 목적지 국가 코드(ISO 3166-1 alpha-2)만 저장한다.
+  destination: string;
   medications: Medication[];
 };

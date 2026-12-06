@@ -1,12 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { countries } from "../../features/medication-search/countries";
-import type { CountryCode } from "../../features/medication-search/types";
+import type { Country } from "../../features/countries/useCountries";
 
 export function useCountrySelect(
-  value: CountryCode,
-  excluded: CountryCode,
-  onChange: (value: CountryCode) => void
+  value: string,
+  options: Country[],
+  onChange: (value: string) => void
 ) {
   const listId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -19,15 +18,14 @@ export function useCountrySelect(
     width: 192,
     maxHeight: 240,
   });
-  const available = countries.filter((country) => country.code !== excluded);
+  const available = options;
 
   function show() {
     setActive(value);
     setOpen(true);
   }
 
-  function select(code: CountryCode) {
-    if (code === excluded) return;
+  function select(code: string) {
     onChange(code);
     setOpen(false);
     triggerRef.current?.focus({ preventScroll: true });
