@@ -246,3 +246,16 @@ test("목록에서 재조회가 실패한 뒤 상세보기를 열면 이전 실�
   await screen.findByRole("region", { name: "일본 입국 판정 결과" });
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+test("스냅샷에서 재조회할 때 정책 버전을 쓸 수 없으면 스냅샷 화면에서 공통 안내를 보여 준다", async () => {
+  onApi("POST /api/assessments", () =>
+    jsonResponse({ code: "POLICY_RELEASE_UNAVAILABLE" }, 503)
+  );
+  const report = await openSnapshot();
+
+  fireEvent.click(within(report).getByRole("button", { name: "재조회" }));
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "지금은 의약품 정보를 확인할 수 없어요. 잠시 후 다시 시도해 주세요."
+  );
+});
