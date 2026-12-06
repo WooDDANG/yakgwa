@@ -666,3 +666,123 @@ def test_openrouter_fifo_setting_decides_whether_openrouter_calls_wait_for_a_slo
         assert done.wait(timeout=2.0)
         worker.join(timeout=2.0)
         client.close()
+
+
+# --- #122: lease를 잃어도 답을 쓰지 않고, 키 실패는 남긴다 ---
+
+
+@pytest.mark.parametrize("status", [401, 429])
+def test_key_failure_is_recorded_even_after_the_lease_was_lost(tmp_path, status):
+    db = tmp_path / "scheduler.sqlite3"
+    clock = FakeClock()
+    creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+    mine = NvidiaKeyPool(db, creds, lease_ms=1_000, now_ms=clock, enable_heartbeat=False)
+    other = NvidiaKeyPool(db, creds, lease_ms=1_000, now_ms=clock, enable_heartbeat=False)
+    calls: list[str] = []
+
+    def work(_res):
+        calls.append("call")
+        clock.advance(1_001)  # 응답이 늦어 lease가 끝났고
+        other.reserve().release()  # 다른 프로세스가 그 키를 잠깐 가져갔다 돌려줬다
+        raise KeyRejected(status, "거절", retry_after="30")
+
+    with pytest.raises(KeyPoolGaveUp):
+        mine.run_with_key(work, max_wait_s=10.0, sleep=lambda s: clock.advance(int(s * 1000)))
+
+    # 다른 프로세스도 그 키의 상태를 본다: 401이면 꺼졌고, 429면 30초 쉬는 중이다
+    expected = NvidiaAllKeysAuthError if status == 401 else NvidiaPoolBusyError
+    with pytest.raises(expected):
+        other.reserve()
+
+
+class _LeaseLossRig:
+    """heartbeat가 도는 키 풀·스케줄러로 만든 LlmClient와, 키를 가로채는 다른 프로세스."""
+
+    def __init__(self, tmp_path, handler, *, slot_sleep=None):
+        self.clock = FakeClock()
+        self.db = tmp_path / "scheduler.sqlite3"
+        creds = [NvidiaCredential("NVIDIA_API_KEY_1", "nvapi-1")]
+        lease = {"lease_ms": 1_000, "heartbeat_ms": 5, "now_ms": self.clock}
+        self.pool = NvidiaKeyPool(self.db, creds, **lease)
+        self.other = NvidiaKeyPool(self.db, creds, enable_heartbeat=False, now_ms=self.clock)
+        self.other_holds = None
+        scheduler_args = {"sleep": slot_sleep} if slot_sleep else {}
+        self.scheduler = AiCallScheduler(self.db, limit=1, now_ms=self.clock, **scheduler_args)
+        day = "2026-12-06"
+        self.client = LlmClient(
+            {},
+            httpx.Client(transport=httpx.MockTransport(handler)),
+            {"nvidia": Budget(tmp_path / "usage-nvidia.json", 50, day, "NVIDIA")},
+            ResponseCache(tmp_path / "cache"),
+            models=(NEMOTRON_NVIDIA,),
+            sleep=self.sleep,
+            clock=lambda: self.clock() / 1000.0,
+            poll_interval=0.0,
+            nvidia_pool=self.pool,
+            scheduler=self.scheduler,
+        )
+
+    def sleep(self, seconds: float) -> None:
+        self.clock.advance(int(seconds * 1000))
+        if self.other_holds is not None:  # 다른 프로세스가 기다리는 동안 키를 돌려준다
+            self.other_holds.release()
+            self.other_holds = None
+
+    def steal_key(self) -> None:
+        """lease가 끝나도록 시계를 돌리고, 다른 프로세스가 키를 가져가게 한다."""
+        self.clock.advance(1_001)
+        self.other_holds = self.other.reserve()
+        time.sleep(0.05)  # heartbeat가 상실을 알아챌 시간
+
+
+def test_an_answer_received_after_the_key_lease_was_lost_is_not_used(tmp_path):
+    replies = [nvidia_ok('{"ok": true}'), nvidia_ok('{"ok": false}')]
+    rig = None
+
+    def handler(_request):
+        if len(replies) == 2:
+            rig.steal_key()  # 첫 요청이 오래 걸리는 동안 lease를 잃었다
+        return replies.pop(0)
+
+    rig = _LeaseLossRig(tmp_path, handler)
+    answer = rig.client.complete_json(MESSAGES, "check", SCHEMA)
+    assert answer.data == {"ok": False}  # 첫 답은 버리고 다시 받은 답을 쓴다
+    assert replies == []
+
+
+def test_lease_loss_during_202_polling_drops_the_pending_answer(tmp_path):
+    rig = None
+    sent: list[str] = []
+
+    def handler(request):
+        sent.append(request.method)
+        if len(sent) == 1:
+            rig.steal_key()
+            return httpx.Response(202, headers={"NVCF-REQID": "a" * 36})
+        return nvidia_ok('{"ok": false}')
+
+    rig = _LeaseLossRig(tmp_path, handler)
+    answer = rig.client.complete_json(MESSAGES, "check", SCHEMA)
+    assert answer.data == {"ok": False}
+    assert sent == ["POST", "POST"]  # 상태를 묻지 않고 새 요청을 보냈다
+
+
+def test_a_key_lost_while_waiting_for_a_slot_is_not_used_to_send(tmp_path):
+    rig = None
+    holder = None
+    sent_while_other_holds: list[bool] = []
+
+    def slot_sleep(_seconds: float) -> None:
+        # 슬롯을 기다리는 동안 키 lease를 잃는다. 그 뒤 슬롯이 풀린다
+        holder.release()
+        rig.steal_key()
+
+    def handler(_request):
+        sent_while_other_holds.append(rig.other_holds is not None)
+        return nvidia_ok()
+
+    rig = _LeaseLossRig(tmp_path, handler, slot_sleep=slot_sleep)
+    holder = AiCallScheduler(rig.db, limit=1, now_ms=rig.clock, enable_heartbeat=False).acquire()
+    rig.client.complete_json(MESSAGES, "check", SCHEMA)
+    # 잃은 키로는 보내지 않았다: 다른 프로세스가 키를 돌려준 뒤에야 한 번 보냈다
+    assert sent_while_other_holds == [False]

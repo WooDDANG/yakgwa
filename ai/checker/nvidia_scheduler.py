@@ -657,7 +657,10 @@ class NvidiaKeyPool:
         status: int,
         retry_after: str | None = None,
     ) -> None:
-        """거절된 키를 `_KEY_POLICIES`대로 기록한다(끄기, 권한 쿨다운, Retry-After 쿨다운)."""
+        """거절된 키를 `_KEY_POLICIES`대로 기록한다(끄기, 권한 쿨다운, Retry-After 쿨다운).
+
+        키의 상태라 lease를 잃은 뒤에도 기록한다(lease 해제만 소유자를 확인한다).
+        """
         policy = _KEY_POLICIES[status]
         now = self._now_ms()
         until = now
@@ -673,14 +676,13 @@ class NvidiaKeyPool:
                 SET disabled = MAX(disabled, ?),
                     cooldown_until = MAX(cooldown_until, ?),
                     forbidden_until = MAX(forbidden_until, ?)
-                WHERE id = ? AND lease_owner = ?
+                WHERE id = ?
                 """,
                 (
                     int(policy.disable),
                     until,
                     until if policy.forbid else 0,
                     credential_id(reservation.api_key),
-                    reservation.owner,
                 ),
             )
 

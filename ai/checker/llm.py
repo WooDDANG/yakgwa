@@ -41,10 +41,11 @@ from checker.nvidia_scheduler import (
     KEY_STATUSES,
     MAX_CONCURRENCY,
     MAX_REQUESTS_PER_MINUTE,
-    AiCallPermit,
     AiCallScheduler,
     KeyPoolGaveUp,
     KeyRejected,
+    Lease,
+    LeaseLostError,
     NvidiaCredential,
     NvidiaKeyPool,
     NvidiaReservation,
@@ -625,9 +626,14 @@ class LlmClient:
         slot = self.scheduler.acquire() if scheduled else nullcontext()
         try:
             with slot as permit:
+                leases = tuple(lease for lease in (reservation, permit) if lease is not None)
+                _raise_if_lost(leases)  # 보내기 전: 슬롯을 기다리는 동안 키를 잃었을 수 있다
                 # 무료 추론 모델은 답이 늦다(구간 13곳에 107초)
                 response = self.http.post(model.api.url, json=body, headers=headers, timeout=300)
-                response = self._wait_for_result(model.api, response, headers, reservation, permit)
+                response = self._wait_for_result(model.api, response, headers, leases)
+                _raise_if_lost(leases)  # 받은 뒤: 기다리는 동안 잃었으면 이 답을 쓰지 않는다
+        except LeaseLostError as exc:  # 다른 프로세스가 같은 키·슬롯을 썼을 수 있다
+            raise _Retryable(f"{exc}: 받은 답을 버리고 다시 보낸다") from exc
         except httpx.HTTPError as exc:
             raise _Retryable(redact(f"{type(exc).__name__}: {exc}")) from exc
         except SchedulerError as exc:
@@ -682,16 +688,12 @@ class LlmClient:
         api: Api,
         response: httpx.Response,
         headers: dict[str, str],
-        reservation: NvidiaReservation | None = None,
-        permit: AiCallPermit | None = None,
+        leases: tuple[Lease, ...] = (),
     ) -> httpx.Response:
         """NVIDIA는 답이 늦으면 202와 요청 id(NVCF-REQID)를 준다. 답이 나올 때까지 묻는다."""
         polls = 0
         while response.status_code == 202:
-            if reservation is not None and reservation.lease_lost.is_set():
-                raise _Retryable("NVIDIA 키 lease를 잃어 재시도한다")
-            if permit is not None and permit.lease_lost.is_set():
-                raise _Retryable("AI 호출 동시성 lease를 잃어 재시도한다")
+            _raise_if_lost(leases)
             request_id = response.headers.get("NVCF-REQID", "")
             if api.status_url is None or not REQUEST_ID.fullmatch(request_id):
                 raise LlmError("HTTP 202(처리 중)인데 답을 물을 요청 id가 없다")
@@ -702,6 +704,11 @@ class LlmClient:
             url = api.status_url.format(id=request_id)
             response = self.http.get(url, headers=headers, timeout=300)
         return response
+
+
+def _raise_if_lost(leases: tuple[Lease, ...]) -> None:
+    for lease in leases:
+        lease.raise_if_lost()
 
 
 class _Retryable(Exception):
