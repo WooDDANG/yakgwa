@@ -4,7 +4,8 @@
 export default {
   "*": "prettier --ignore-unknown --write",
   "ai/**/*.py": "sh scripts/ai-ruff.sh",
-  "fe/**/*.{ts,tsx,js,jsx}": "pnpm --dir fe exec oxlint",
+  // oxlint 기본 규칙(no-debugger 등)은 경고 수준이라 --deny-warnings가 있어야 위반이 커밋을 막는다.
+  "fe/**/*.{ts,tsx,js,jsx}": "pnpm --dir fe exec oxlint --deny-warnings",
   "be/**/*.{ts,js,mjs}": "pnpm --dir be exec eslint",
   // 스키마 검증은 파일 목록을 받지 않고 본 스키마와 디버깅 스키마를 모두 검증한다. DB 연결은 필요 없다.
   "be/prisma/**/*.prisma": () => "pnpm --dir be run db:validate",

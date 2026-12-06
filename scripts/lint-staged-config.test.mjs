@@ -24,10 +24,12 @@ async function commandsFor(stagedFiles) {
   return commands;
 }
 
-test("FE 스크립트 파일은 FE 패키지 디렉터리에서 oxlint로 검사한다", async () => {
+test("FE 스크립트 파일은 FE 패키지 디렉터리에서 oxlint로 검사하고 경고도 위반으로 본다", async () => {
   const commands = await commandsFor(["fe/src/App.tsx"]);
   assert.ok(
-    commands.includes("pnpm --dir fe exec oxlint /repo/fe/src/App.tsx")
+    commands.includes(
+      "pnpm --dir fe exec oxlint --deny-warnings /repo/fe/src/App.tsx"
+    )
   );
 });
 
