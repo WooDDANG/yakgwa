@@ -35,18 +35,20 @@ model Medication {
 }
 
 model CatalogEntry {
-  id               String              @id @default(uuid()) @db.Char(36)
-  catalogImportId  String              @map("catalog_import_id") @db.Char(36)
-  medicationId     String              @map("medication_id") @db.Char(36)
-  itemCode         String              @map("item_code") @db.VarChar(32)
-  productName      String              @map("product_name")
-  manufacturer     String?
-  dosageForm       String?             @map("dosage_form")
-  approvedDosage   String?             @map("approved_dosage") @db.Text
-  ingredientText   String?             @map("ingredient_text") @db.Text
-  catalogImport    CatalogImport       @relation(fields: [catalogImportId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  medication       Medication          @relation(fields: [medicationId, itemCode], references: [id, itemCode], onDelete: Restrict, onUpdate: Restrict)
-  reviewedVersions MedicationVersion[]
+  id                   String              @id @default(uuid()) @db.Char(36)
+  catalogImportId      String              @map("catalog_import_id") @db.Char(36)
+  medicationId         String              @map("medication_id") @db.Char(36)
+  itemCode             String              @map("item_code") @db.VarChar(32)
+  productName          String              @map("product_name") @db.Text
+  manufacturer         String?
+  permitStatus         String?             @map("permit_status")
+  prescriptionClassRaw String?             @map("prescription_class_raw")
+  dosageForm           String?             @map("dosage_form")
+  approvedDosage       String?             @map("approved_dosage") @db.Text
+  ingredientText       String?             @map("ingredient_text") @db.Text
+  catalogImport        CatalogImport       @relation(fields: [catalogImportId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  medication           Medication          @relation(fields: [medicationId, itemCode], references: [id, itemCode], onDelete: Restrict, onUpdate: Restrict)
+  reviewedVersions     MedicationVersion[]
 
   @@unique([catalogImportId, itemCode])
   @@unique([medicationId, id])
