@@ -373,7 +373,8 @@ function HistoryPage() {
         </>
       )}
       {list.status === "success" &&
-        (list.histories.length === 0 ? (
+        // 불러온 기록을 모두 지워도 다음 커서가 있으면 남은 기록이 있으므로 더 보기를 둔다.
+        (list.histories.length === 0 && !list.nextCursor ? (
           <p>아직 조회 기록이 없어요.</p>
         ) : (
           <div className="grid gap-3">
