@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { jsonResponse, onApi, requestsTo } from "../test/apiMock";
-import { assessmentResult, ezn6 } from "../test/assessmentFixtures";
+import { japan, jsonResponse, korea, onApi, requestsTo } from "../test/apiMock";
+import { assessmentResult, ezn6, tylenolEr } from "../test/assessmentFixtures";
 import { renderApp, searchFor, tylenol } from "../test/render";
 
 async function addMedications(...names: string[]) {
@@ -161,4 +161,76 @@ test("약을 담지 않으면 판정을 요청하지 않고 안내한다", async
     screen.getByText("조회할 약을 한 개 이상 추가해 주세요.")
   ).toBeTruthy();
   expect(requestsTo("POST /api/assessments")).toHaveLength(0);
+});
+
+const unsupportedMessage =
+  "판정을 지원하지 않는 의약품이 포함되어 있어요. 목록에서 빼고 다시 조회해 주세요.";
+
+async function failAssessment() {
+  onApi("POST /api/assessments", () =>
+    jsonResponse({ code: "UNSUPPORTED_MEDICATION" }, 400)
+  );
+  await addMedications("타이레놀정500밀리그램", "이지엔6이브연질캡슐");
+  lookup();
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    unsupportedMessage
+  );
+}
+
+test("판정이 실패한 뒤 약을 제거하면 이전 판정 오류 문구가 사라진다", async () => {
+  await failAssessment();
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "이지엔6이브연질캡슐 제거" })
+  );
+
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("판정이 실패한 뒤 약을 추가하면 이전 판정 오류 문구가 사라진다", async () => {
+  await failAssessment();
+  onApi("GET /api/medications", () =>
+    jsonResponse({ medications: [tylenolEr] })
+  );
+
+  searchFor("정");
+  fireEvent.click(
+    await screen.findByRole("button", { name: `${tylenolEr.productName} 추가` })
+  );
+
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("판정이 실패한 뒤 수량을 바꾸면 이전 판정 오류 문구가 사라진다", async () => {
+  await failAssessment();
+
+  fireEvent.change(
+    screen.getByRole("spinbutton", { name: "타이레놀정500밀리그램 수량" }),
+    { target: { value: "10" } }
+  );
+
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("판정이 실패한 뒤 도착 국가를 바꾸면 이전 판정 오류 문구가 사라진다", async () => {
+  onApi("GET /api/countries", () =>
+    jsonResponse({
+      origin: korea,
+      destinations: [japan, { code: "TH", code3: "THA", name: "태국" }],
+    })
+  );
+  await failAssessment();
+
+  fireEvent.click(screen.getByRole("combobox", { name: "도착 국가" }));
+  fireEvent.click(screen.getByRole("option", { name: /태국/ }));
+
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("판정이 실패한 뒤 초기화하면 이전 판정 오류 문구도 사라진다", async () => {
+  await failAssessment();
+
+  fireEvent.click(screen.getByRole("button", { name: "초기화" }));
+
+  expect(screen.queryByRole("alert")).toBeNull();
 });
