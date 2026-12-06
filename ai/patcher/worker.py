@@ -75,8 +75,8 @@ def default_harness(
     run_id: str, options: dict, on_stage: Callable[[str, str], None], resources: ExitStack
 ) -> Harness:
     http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
-    settings = LlmSettings(enabled=options.get("use_llm", True))
-    client, why = build_llm_client(settings, REPO, LLM_STATE, http)
+    settings = LlmSettings.from_repo(REPO, enabled=options.get("use_llm", True))
+    client, why = build_llm_client(settings, LLM_STATE, http)
     if client is None:
         print(f"LLM 없음: {why}. 정책 코드가 필요한 변경은 사람 확인 필요로 넘긴다", flush=True)
     else:

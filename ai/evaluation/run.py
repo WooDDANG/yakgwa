@@ -254,7 +254,8 @@ def run(args) -> dict:
     sources = {s.id: s for s in load_sources()}
     choice = MODELS[args.model]
     limit = choice.api.daily_limit if args.daily_limit is None else args.daily_limit
-    settings = LlmSettings(
+    settings = LlmSettings.from_repo(
+        AI.parent,
         enabled=not args.offline,
         api=choice.api.name,
         daily_limits={choice.api.name: limit},
@@ -262,7 +263,7 @@ def run(args) -> dict:
     )
     rows = []
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
-        client, reason = build_llm_client(settings, AI.parent, LLM_STATE, http)
+        client, reason = build_llm_client(settings, LLM_STATE, http)
         with client or nullcontext():
             answers = Answers(args.model, client, args.fallback)
             if client is None and not args.offline:

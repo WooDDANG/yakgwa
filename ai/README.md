@@ -35,6 +35,14 @@ uv run ruff check . && uv run ruff format --check .
 
 - 모델: 주 모델은 Nemotron 3.5 Super다. `NVIDIA_API_KEY`가 있으면 NVIDIA API 카탈로그(build.nvidia.com)의 `nvidia/nemotron-3.5-super-vl-120b-a12b`를, 없으면 OpenRouter 무료 모델 `nvidia/nemotron-3.5-super-vl:free`를 부른다. 주 모델이 답하지 못하면 OpenRouter의 `baidu/ernie-5.5-flash-preview:free`를 부른다. 요청마다 모델과 제공자를 고정한다(OpenRouter는 `allow_fallbacks: false`).
 - 키: 저장소 루트 `.env`에 `NVIDIA_API_KEY=...`(build.nvidia.com에서 무료로 발급)와 `OPENROUTER_API_KEY=...`를 넣는다. 하나만 있어도 된다(`.env`는 Git에 올라가지 않는다). 키는 출력하지 않는다. 한 API에서 키·계정 오류(401·402·403)가 나면 그 실행에서는 그 API를 다시 부르지 않고 다른 API의 모델만 쓴다.
+- 런타임 설정: 점검기·패치 하네스·평가 실행기는 설정 객체(`LlmSettings`) 하나로 LLM 클라이언트를 만든다. 다음 값을 저장소 루트 `.env`와 환경 변수에서 한 번만 읽는다. 같은 이름이 둘 다 있으면 환경 변수가 이긴다. 값이 범위를 벗어나면 조립 전에 거절한다.
+  - 키: `NVIDIA_API_KEY_1`, `_2`, … (없으면 `NVIDIA_API_KEY`)와 `OPENROUTER_API_KEY`
+  - NVIDIA 분당 요청 수: `NVIDIA_REQUESTS_PER_MINUTE`, 1..60000, 기본 40
+  - 동시성 슬롯 수: `AI_CALL_CONCURRENCY`, 1..16, 기본 1
+- 키 대기와 동시성 슬롯:
+  - 키를 기다리는 상한은 기본 120초다.
+  - 여러 프로세스가 동시에 돌아도 AI 호출은 프로세스 간 FIFO 동시성 슬롯을 받아야 나간다.
+  - OpenRouter만 부르는 요청도 기본으로 슬롯을 쓴다(`openrouter_fifo=True`). 끄면 OpenRouter 요청은 슬롯을 기다리지 않는다.
 - 한도:
   - OpenRouter 무료는 크레딧 없이 하루 50회, 분당 20회다. 점검기는 하루 40회(`--openrouter-daily-limit`)까지만 부른다.
   - NVIDIA 체험판은 하루 한도 없이 분당 약 40회다(모델과 혼잡도에 따라 다르고 NVIDIA가 공개하지 않는다). 코드가 잘못 돌아도 요청이 끝없이 늘지 않게 점검기는 하루 300회(`--nvidia-daily-limit`)까지만 부른다.

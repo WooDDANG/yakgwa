@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import hashlib
 import math
-import os
 import re
 import sqlite3
 import threading
@@ -81,34 +80,6 @@ def _default_now_ms() -> int:
     return int(time.time() * 1000)
 
 
-def read_env_file(path: Path | None) -> dict[str, str]:
-    """`.env` 형식 파일을 읽어 키→값 사전으로 돌려준다(없으면 빈 사전)."""
-    if path is None or not path.is_file():
-        return {}
-    values: dict[str, str] = {}
-    text = path.read_bytes().decode("utf-8-sig", errors="replace")
-    for line in text.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        key, sep, value = stripped.partition("=")
-        if not sep:
-            continue
-        name = key.removeprefix("export ").strip()
-        cleaned = value.strip().strip("'\"")
-        if name:
-            values[name] = cleaned
-    return values
-
-
-def _merged_env(repo_root: Path | None, env: Mapping[str, str] | None) -> dict[str, str]:
-    if env is not None:
-        return {k: v for k, v in env.items()}
-    merged = read_env_file(repo_root / ".env" if repo_root is not None else None)
-    merged.update(os.environ)
-    return merged
-
-
 @dataclass(frozen=True)
 class NvidiaCredential:
     name: str
@@ -124,87 +95,31 @@ def credential_id(credential: NvidiaCredential | str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def load_nvidia_credentials(
-    repo_root: Path | None = None,
-    env: Mapping[str, str] | None = None,
-) -> list[NvidiaCredential]:
-    """환경 변수(없으면 저장소 루트 .env)에서 NVIDIA API 키 목록을 읽는다.
+def load_nvidia_credentials(env: Mapping[str, str]) -> list[NvidiaCredential]:
+    """환경 값 사전에서 NVIDIA API 키 목록을 읽는다.
 
     `NVIDIA_API_KEY_1`, `NVIDIA_API_KEY_2`, ... 중 하나라도 값이 있으면 번호 붙은 키만
     번호 오름차순으로 쓰고, 없으면 `NVIDIA_API_KEY`를 쓴다. 값이 같은 중복 키는 제거한다.
     """
-    source = _merged_env(repo_root, env)
     numbered: list[tuple[int, str]] = []
-    for name in source:
+    for name in env:
         match = _NUMBERED_KEY_RE.match(name)
         if match:
             numbered.append((int(match.group(1)), name))
     numbered.sort(key=lambda item: item[0])
     numbered_names = [name for _, name in numbered]
-    has_numbered = any(source.get(name, "").strip() for name in numbered_names)
+    has_numbered = any(env.get(name, "").strip() for name in numbered_names)
     names = numbered_names if has_numbered else ["NVIDIA_API_KEY"]
 
     seen: set[str] = set()
     result: list[NvidiaCredential] = []
     for name in names:
-        api_key = source.get(name, "").strip()
+        api_key = env.get(name, "").strip()
         if not api_key or api_key in seen:
             continue
         seen.add(api_key)
         result.append(NvidiaCredential(name=name, api_key=api_key))
     return result
-
-
-def _int_env_setting(
-    key: str,
-    *,
-    repo_root: Path | None,
-    env: Mapping[str, str] | None,
-    default: int,
-    max_value: int,
-) -> int:
-    raw = _merged_env(repo_root, env).get(key, "").strip()
-    if not raw:
-        return default
-    try:
-        value = int(raw)
-    except ValueError as exc:
-        raise ValueError(f"{key}는 1..{max_value} 정수여야 한다: {raw!r}") from exc
-    if value < 1 or value > max_value:
-        raise ValueError(f"{key}는 1..{max_value} 정수여야 한다: {value}")
-    return value
-
-
-def nvidia_requests_per_minute(
-    repo_root: Path | None = None,
-    env: Mapping[str, str] | None = None,
-    default: int = DEFAULT_REQUESTS_PER_MINUTE,
-) -> int:
-    """`NVIDIA_REQUESTS_PER_MINUTE` 설정을 읽어 1..60000 정수로 검증한다."""
-    return _int_env_setting(
-        "NVIDIA_REQUESTS_PER_MINUTE",
-        repo_root=repo_root,
-        env=env,
-        default=default,
-        max_value=MAX_REQUESTS_PER_MINUTE,
-    )
-
-
-def concurrency_setting(
-    key: str = "AI_CALL_CONCURRENCY",
-    repo_root: Path | None = None,
-    env: Mapping[str, str] | None = None,
-    default: int = DEFAULT_CONCURRENCY,
-    max_concurrency: int = MAX_CONCURRENCY,
-) -> int:
-    """`AI_CALL_CONCURRENCY` 설정을 읽어 1..max_concurrency 정수로 검증한다."""
-    return _int_env_setting(
-        key,
-        repo_root=repo_root,
-        env=env,
-        default=default,
-        max_value=max_concurrency,
-    )
 
 
 def parse_retry_after_ms(

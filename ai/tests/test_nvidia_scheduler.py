@@ -20,8 +20,6 @@ from checker.llm import (
     LlmSettings,
     ResponseCache,
     build_llm_client,
-    load_api_keys,
-    read_env_file,
 )
 from checker.nvidia_scheduler import (
     AiCallScheduler,
@@ -34,9 +32,7 @@ from checker.nvidia_scheduler import (
     NvidiaKeyPool,
     NvidiaPoolBusyError,
     SchedulerCancelledError,
-    concurrency_setting,
     load_nvidia_credentials,
-    nvidia_requests_per_minute,
     parse_retry_after_ms,
 )
 
@@ -100,34 +96,51 @@ def test_load_nvidia_credentials_prefers_numbered_keys_and_deduplicates(tmp_path
     assert "nvapi-one" not in repr(creds[0])
 
 
-def test_load_nvidia_credentials_falls_back_to_single_key_and_env_file(tmp_path, monkeypatch):
-    for name in ("NVIDIA_API_KEY", "NVIDIA_API_KEY_1", "NVIDIA_API_KEY_2", "OPENROUTER_API_KEY"):
+def test_settings_read_keys_and_limits_from_the_repo_env_file(tmp_path, monkeypatch):
+    for name in (
+        "NVIDIA_API_KEY",
+        "NVIDIA_API_KEY_1",
+        "NVIDIA_API_KEY_2",
+        "OPENROUTER_API_KEY",
+        "NVIDIA_REQUESTS_PER_MINUTE",
+        "AI_CALL_CONCURRENCY",
+    ):
         monkeypatch.delenv(name, raising=False)
-    (tmp_path / ".env").write_text("NVIDIA_API_KEY=nvapi-from-file\n", encoding="utf-8")
-    creds = load_nvidia_credentials(tmp_path)
-    assert [(c.name, c.api_key) for c in creds] == [("NVIDIA_API_KEY", "nvapi-from-file")]
-    assert load_api_keys(tmp_path) == {"nvidia": "nvapi-from-file"}
-
     (tmp_path / ".env").write_text(
-        "NVIDIA_API_KEY_1=nvapi-1\nNVIDIA_API_KEY_2=nvapi-2\n", encoding="utf-8"
+        "NVIDIA_API_KEY=nvapi-from-file\nOPENROUTER_API_KEY=sk-or-file\n"
+        "NVIDIA_REQUESTS_PER_MINUTE=25\nAI_CALL_CONCURRENCY=3\n",
+        encoding="utf-8",
     )
-    assert load_api_keys(tmp_path) == {"nvidia": "nvapi-1"}
+    monkeypatch.setenv("AI_CALL_CONCURRENCY", "4")  # 환경 변수가 .env를 이긴다
+
+    settings = LlmSettings.from_repo(tmp_path)
+    assert [(c.name, c.api_key) for c in settings.nvidia_keys] == [
+        ("NVIDIA_API_KEY", "nvapi-from-file")
+    ]
+    assert settings.keys == {"nvidia": "nvapi-from-file", "openrouter": "sk-or-file"}
+    assert (settings.nvidia_requests_per_minute, settings.concurrency) == (25, 4)
+    # 설정을 출력해도 키가 드러나지 않는다
+    assert "nvapi-from-file" not in repr(settings) and "sk-or-file" not in repr(settings)
+
+    defaults = LlmSettings.from_env({})
+    assert (defaults.nvidia_requests_per_minute, defaults.concurrency) == (40, 1)
+    assert defaults.keys == {}
 
 
-def test_settings_validation():
-    assert nvidia_requests_per_minute(env={}) == 40
-    assert nvidia_requests_per_minute(env={"NVIDIA_REQUESTS_PER_MINUTE": "25"}) == 25
-    with pytest.raises(ValueError):
-        nvidia_requests_per_minute(env={"NVIDIA_REQUESTS_PER_MINUTE": "0"})
-    with pytest.raises(ValueError):
-        nvidia_requests_per_minute(env={"NVIDIA_REQUESTS_PER_MINUTE": "abc"})
-
-    assert concurrency_setting(env={}) == 1
-    assert concurrency_setting(env={"AI_CALL_CONCURRENCY": "4"}) == 4
-    with pytest.raises(ValueError):
-        concurrency_setting(env={"AI_CALL_CONCURRENCY": "0"})
-    with pytest.raises(ValueError):
-        concurrency_setting(env={"AI_CALL_CONCURRENCY": "99"})
+@pytest.mark.parametrize(
+    ("env", "fields", "words"),
+    [
+        ({"NVIDIA_REQUESTS_PER_MINUTE": "0"}, {}, "분당 요청 수"),
+        ({"NVIDIA_REQUESTS_PER_MINUTE": "abc"}, {}, "정수"),
+        ({"AI_CALL_CONCURRENCY": "0"}, {}, "동시성 슬롯 수"),
+        ({"AI_CALL_CONCURRENCY": "99"}, {}, "동시성 슬롯 수"),
+        ({}, {"key_wait_s": 0}, "키 대기 상한"),
+        ({}, {"daily_limits": {"nvidia": -1}}, "하루 한도"),
+    ],
+)
+def test_settings_reject_invalid_limits_before_assembly(env, fields, words):
+    with pytest.raises(ValueError, match=words):
+        LlmSettings.from_env(env, **fields)
 
 
 def test_parse_retry_after_ms():
@@ -527,39 +540,93 @@ def test_key_reservation_and_call_slot_report_a_lost_lease_the_same_way(tmp_path
 # --- #97: LLM 런타임 단일 조립 및 .env 파싱 ---
 
 
-def test_build_llm_client_unifies_runtime_setup_and_lifecycle(tmp_path, monkeypatch):
-    for name in (
-        "NVIDIA_API_KEY",
-        "NVIDIA_API_KEY_1",
-        "NVIDIA_API_KEY_2",
-        "OPENROUTER_API_KEY",
-        "NVIDIA_REQUESTS_PER_MINUTE",
-        "AI_CALL_CONCURRENCY",
-    ):
-        monkeypatch.delenv(name, raising=False)
-
-    repo_root = tmp_path / "repo"
-    repo_root.mkdir()
-    (repo_root / ".env").write_text(
-        "NVIDIA_API_KEY_1=nvapi-a\nNVIDIA_API_KEY_2=nvapi-b\nOPENROUTER_API_KEY=sk-or-x\n",
-        encoding="utf-8",
-    )
-    assert read_env_file(repo_root / ".env")["NVIDIA_API_KEY_1"] == "nvapi-a"
-
+def test_build_llm_client_assembles_only_from_settings(tmp_path):
     state_dir = tmp_path / "state"
-    with httpx.Client(transport=httpx.MockTransport(lambda _req: nvidia_ok())) as http:
-        disabled, why = build_llm_client(LlmSettings(enabled=False), repo_root, state_dir, http)
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return nvidia_ok()
+
+    keys = {"NVIDIA_API_KEY_1": "nvapi-a", "NVIDIA_API_KEY_2": "nvapi-b"}
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        disabled, why = build_llm_client(LlmSettings(enabled=False), state_dir, http)
         assert disabled is None and "건너뜀" in why
 
-        empty, empty_why = build_llm_client(LlmSettings(models=()), repo_root, state_dir, http)
+        empty, empty_why = build_llm_client(LlmSettings(models=()), state_dir, http)
         assert empty is None and "모델" in empty_why
 
-        client, reason = build_llm_client(LlmSettings(), repo_root, state_dir, http)
-        assert client is not None and reason == ""
-        assert client.nvidia_pool is not None and client.nvidia_pool.key_count == 2
-        assert client.scheduler is not None
+        no_key, no_key_why = build_llm_client(LlmSettings(api="nvidia"), state_dir, http)
+        assert no_key is None and "NVIDIA_API_KEY" in no_key_why
+
+        client, reason = build_llm_client(LlmSettings.from_env(keys), state_dir, http)
+        assert reason == ""
         with client:
-            answer = client.complete_json(MESSAGES, "check", SCHEMA)
-            assert answer.model == NEMOTRON_NVIDIA.id
-        # close()는 idempotent하게 다시 호출해도 안전하다
+            _ask(client, "공개 규정 글")
+    assert [r.headers["Authorization"] for r in seen] == ["Bearer nvapi-a"]
+
+
+# --- #117: 설정 객체 하나로 LLM 런타임 한도를 정한다 ---
+
+
+def _ask(client: LlmClient, text: str) -> None:
+    client.complete_json([{"role": "user", "content": text}], "check", SCHEMA)
+
+
+def test_requests_per_minute_from_settings_paces_nvidia_requests(tmp_path):
+    clock = FakeClock()
+    sleeps: list[float] = []
+
+    def fake_sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+        clock.advance(int(seconds * 1000))
+
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return nvidia_ok()
+
+    settings = LlmSettings.from_env(
+        {"NVIDIA_API_KEY": "nvapi-1", "NVIDIA_REQUESTS_PER_MINUTE": "1"}, api="nvidia"
+    )
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        client, why = build_llm_client(
+            settings, tmp_path / "state", http, now_ms=clock, sleep=fake_sleep
+        )
+        assert why == ""
+        with client:
+            _ask(client, "첫 번째 글")
+            _ask(client, "두 번째 글")
+
+    assert len(seen) == 2
+    # 분당 1회: 두 번째 요청은 첫 요청 뒤 60초를 기다렸다가 나간다
+    assert sum(sleeps) == pytest.approx(60.0, abs=0.5)
+
+
+@pytest.mark.parametrize(("fifo", "waits"), [(False, False), (True, True)])
+def test_openrouter_fifo_setting_decides_whether_openrouter_calls_wait_for_a_slot(
+    tmp_path, fifo, waits
+):
+    state_dir = tmp_path / "state"
+    settings = LlmSettings.from_env(
+        {"OPENROUTER_API_KEY": "sk-or-test"}, api="openrouter", openrouter_fifo=fifo
+    )
+    # 다른 프로세스가 하나뿐인 슬롯을 잡고 있다
+    other = AiCallScheduler(state_dir / "scheduler.sqlite3", limit=1, enable_heartbeat=False)
+    held = other.acquire()
+    done = threading.Event()
+    with httpx.Client(transport=httpx.MockTransport(lambda _req: ernie_ok())) as http:
+        client, _ = build_llm_client(settings, state_dir, http)
+
+        def call() -> None:
+            _ask(client, "공개 규정 글")
+            done.set()
+
+        worker = threading.Thread(target=call, daemon=True)
+        worker.start()
+        assert done.wait(timeout=2.0) is not waits
+        held.release()  # 기다리던 호출도 슬롯이 풀리면 끝난다
+        assert done.wait(timeout=2.0)
+        worker.join(timeout=2.0)
         client.close()

@@ -24,14 +24,13 @@ from pathlib import Path
 
 import httpx
 
+from checker.env import env_value, read_env_file
 from checker.fetch import USER_AGENT
 from checker.llm import (
     LlmSettings,
     ResponseCache,
     add_llm_args,
     build_llm_client,
-    load_api_key,
-    read_env_file,
 )
 from patcher.api import create_app
 from patcher.delta import load_deltas
@@ -92,7 +91,7 @@ def cmd_propose(args) -> int:
     target = Target(args.target)
     goal = f"{meta.get('id', source.stem)}: {meta.get('title', '')}".strip(": ")
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
-        client, why = build_llm_client(LlmSettings.from_args(args), REPO, LLM_STATE, http)
+        client, why = build_llm_client(LlmSettings.from_args(args, REPO), LLM_STATE, http)
         with client or nullcontext():
             if client is None:
                 print(f"LLM 없음: {why} (코드 패치는 사람에게 보낸다)")
@@ -150,8 +149,7 @@ def cmd_evaluate(args) -> int:
             for run in range(1, args.repeat + 1):
                 # 반복마다 빈 캐시: 같은 프롬프트라도 모델을 다시 불러 흔들림을 잰다
                 client, why = build_llm_client(
-                    LlmSettings.from_args(args),
-                    REPO,
+                    LlmSettings.from_args(args, REPO),
                     LLM_STATE,
                     http,
                     cache=ResponseCache(Path(tmp) / f"{name}-{run}"),
@@ -208,8 +206,7 @@ def cmd_examples(args) -> int:
         for name in names:
             meta, deltas = load_deltas(SCENARIOS / f"{name}.json")
             client, why = build_llm_client(
-                LlmSettings.from_args(args),
-                REPO,
+                LlmSettings.from_args(args, REPO),
                 LLM_STATE,
                 http,
                 cache=ResponseCache(Path(tmp) / f"cache-{name}"),
@@ -295,7 +292,7 @@ def serve_token() -> str:
 
     없거나 .env.example의 예시 값 그대로면 ValueError.
     """
-    token = load_api_key(REPO, "AI_INTERNAL_TOKEN")
+    token = env_value(REPO, "AI_INTERNAL_TOKEN")
     if not token:
         raise ValueError(
             "내부 토큰이 없다: 저장소 루트 .env에 AI_INTERNAL_TOKEN=<길고 무작위인 문자열>을 적는다"
@@ -315,7 +312,7 @@ def serve_port(cli_port: int | None) -> int:
     """
     if cli_port is not None:
         return cli_port
-    value = load_api_key(REPO, "AI_PORT")
+    value = env_value(REPO, "AI_PORT")
     if not value:
         return DEFAULT_PORT
     if not value.isdigit() or not 0 < int(value) < 65536:
@@ -331,7 +328,7 @@ def cmd_serve(args) -> int:
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 2
-    origins = load_api_key(REPO, "AI_CORS_ORIGINS")
+    origins = env_value(REPO, "AI_CORS_ORIGINS")
     timeout = float(os.environ.get("AI_RUN_TIMEOUT") or DEFAULT_TIMEOUT)
     app = create_app(
         RunManager(timeout=timeout),

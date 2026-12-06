@@ -56,7 +56,7 @@ def _load_rules(path: Path | None) -> RuleSet | None:
 
 
 def _llm_client(args, http: httpx.Client) -> tuple[LlmClient | None, str]:
-    return build_llm_client(LlmSettings.from_args(args), REPO_ROOT, args.state_dir / "_llm", http)
+    return build_llm_client(LlmSettings.from_args(args, REPO_ROOT), args.state_dir / "_llm", http)
 
 
 def _print_llm(llm, file=None) -> None:
