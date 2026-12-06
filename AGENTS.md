@@ -4,6 +4,10 @@
 
 사용자 응답, 진행 상황 설명, 문서, 코드 주석, 커밋 메시지의 설명 문장은 한국어로 작성한다. 전문 용어, 제품·라이브러리·도구 이름, 코드 식별자, 명령어, API 이름, 원문 인용과 표준 표기는 원어를 유지한다. 커밋 메시지는 Conventional Commits를 따르고 타입과 scope는 원어로, 설명은 한국어로 작성한다.
 
+## 접근 금지 경로
+
+`be/tests/evaluation/`(독립 정답 평가 테스트)과 실제 `.env` 파일(`.env.example` 제외)은 읽거나 고치지 않는다. 평가 기준 변경은 사람이 직접 한다. Claude Code에서는 `.claude/settings.json`의 deny 규칙과 `.claude/hooks/guard-protected-paths.mjs`가 이를 강제한다.
+
 ## Agent skills
 
 ### Issue tracker
