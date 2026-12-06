@@ -50,7 +50,7 @@ export function historySummary(
         medicationId: tylenol.medicationId,
         productName: tylenol.productName,
         status: "APPROVAL_REQUIRED",
-        displayLabel: "조건 확인",
+        displayLabel: "사전 승인·서류 필요",
       },
       {
         medicationId: ezn6.medicationId,
@@ -70,7 +70,7 @@ export const mhlwEvidence = {
   checkedOn: "2026-12-04",
 };
 
-/** BE 판정 응답(`POST /api/assessments`)의 예시. 타이레놀은 조건 확인, 이지엔6이브는 판단 보류다. */
+/** BE 판정 응답(`POST /api/assessments`)의 예시. 타이레놀은 사전 승인·서류 필요, 이지엔6이브는 판단 보류다. */
 export function assessmentResult(overrides: Record<string, unknown> = {}) {
   return {
     historyId: "11111111-1111-4111-8111-111111111111",
@@ -89,7 +89,7 @@ export function assessmentResult(overrides: Record<string, unknown> = {}) {
         medicationDataVersion: "2026.12.04",
         imageUrl: null,
         status: "APPROVAL_REQUIRED",
-        displayLabel: "조건 확인",
+        displayLabel: "사전 승인·서류 필요",
         reason: "2개월분을 넘으면 사전 확인 서류가 필요합니다.",
         rules: [
           {
@@ -101,8 +101,8 @@ export function assessmentResult(overrides: Record<string, unknown> = {}) {
             targetIngredientIds: [],
             evidence: [mhlwEvidence],
             status: "APPROVAL_REQUIRED",
-            displayLabel: "조건 확인",
-            reason: "2개월분 초과 시 확인 필요",
+            displayLabel: "사전 승인·서류 필요",
+            reason: "2개월분 초과 시 사전 승인·서류 필요",
           },
         ],
         nextAction: "출국 전에 수량을 확인하세요.",
