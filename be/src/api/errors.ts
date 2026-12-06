@@ -18,6 +18,15 @@ export const policyReleaseUnavailable = {
   code: "POLICY_RELEASE_UNAVAILABLE",
 } as const;
 
+// 어느 경로에서든 날 수 있는 공통 오류. 본문은 오류 코드 하나만 담는다.
+export const payloadTooLarge = { code: "PAYLOAD_TOO_LARGE" } as const;
+export const unsupportedMediaType = {
+  code: "UNSUPPORTED_MEDIA_TYPE",
+} as const;
+export const notFound = { code: "NOT_FOUND" } as const;
+export const internalError = { code: "INTERNAL_ERROR" } as const;
+export const unauthorized = { code: "UNAUTHORIZED" } as const;
+
 export const invalidSearchQueryError = z.strictObject({
   code: z.literal(invalidSearchQuery.code),
 });
@@ -38,3 +47,23 @@ export const assessmentError = z.union([
   }),
   z.strictObject({ code: z.literal(unsupportedMedication.code) }),
 ]);
+
+export const commonError = z
+  .strictObject({
+    code: z.enum([
+      payloadTooLarge.code,
+      unsupportedMediaType.code,
+      notFound.code,
+      internalError.code,
+      unauthorized.code,
+    ]),
+  })
+  .meta({
+    id: "CommonError",
+    description:
+      "모든 경로에 공통인 오류 응답입니다. 정의되지 않은 경로는 404 NOT_FOUND, 내부 API 인증 실패는 401 UNAUTHORIZED입니다.",
+  });
+
+export function errorCodeSchema(error: { code: string }) {
+  return z.strictObject({ code: z.literal(error.code) });
+}

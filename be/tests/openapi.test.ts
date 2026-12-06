@@ -104,6 +104,44 @@ test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 �
     });
 });
 
+test("OpenAPI 문서가 공통 JSON 오류 코드를 드러낸다", async () => {
+  const app = createApp({
+    internalToken: "test-token",
+    checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
+  });
+  const { body } = await request(app).get("/openapi.json").expect(200);
+  const codeOf = (response: {
+    content: { "application/json": { schema: unknown } };
+  }) => response.content["application/json"].schema;
+
+  expect(body.components.schemas.CommonError.properties.code.enum).toEqual([
+    "PAYLOAD_TOO_LARGE",
+    "UNSUPPORTED_MEDIA_TYPE",
+    "NOT_FOUND",
+    "INTERNAL_ERROR",
+    "UNAUTHORIZED",
+  ]);
+  const assessment = body.paths["/api/assessments"].post.responses;
+  expect(codeOf(assessment[413])).toMatchObject({
+    properties: { code: { enum: ["PAYLOAD_TOO_LARGE"] } },
+  });
+  expect(codeOf(assessment[415])).toMatchObject({
+    properties: { code: { enum: ["UNSUPPORTED_MEDIA_TYPE"] } },
+  });
+  for (const [path, methods] of Object.entries(body.paths)) {
+    for (const [method, operation] of Object.entries(
+      methods as Record<string, { responses: Record<string, never> }>
+    )) {
+      expect(
+        codeOf(operation.responses[500]),
+        `${method} ${path}`
+      ).toMatchObject({
+        properties: { code: { enum: ["INTERNAL_ERROR"] } },
+      });
+    }
+  }
+});
+
 test("판정 요청의 기존 오류 본문과 413 상태를 유지한다", async () => {
   const app = createApp({
     internalToken: "test-token",
