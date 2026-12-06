@@ -12,7 +12,7 @@ export function renderApp(path = "/") {
 
 export function searchFor(query: string) {
   fireEvent.change(
-    screen.getByRole("searchbox", { name: "약 이름 또는 성분 검색" }),
+    screen.getByRole("combobox", { name: "약 이름 또는 성분 검색" }),
     { target: { value: query } }
   );
 }

@@ -12,7 +12,7 @@ test("상품명으로 검색하면 BE 검색 결과를 함량·제형·업체명
   const results = await screen.findByRole("region", {
     name: "의약품 검색 결과",
   });
-  const option = await within(results).findByRole("button", {
+  const option = await within(results).findByRole("option", {
     name: /타이레놀정500밀리그램/,
   });
   expect(option.textContent).toContain("paracetamol 500mg");
@@ -102,16 +102,16 @@ test("이전 검색어의 늦은 응답이 최신 검색 결과를 덮어쓰지 
     expect(requestsTo("GET /api/medications")).toHaveLength(1)
   );
   searchFor("타이레놀");
-  await screen.findByRole("button", { name: "타이레놀정500밀리그램 추가" });
+  await screen.findByRole("option", { name: "타이레놀정500밀리그램 추가" });
 
   respondToFirstSearch(jsonResponse({ medications: [tacenol] }));
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   expect(
-    screen.getByRole("button", { name: "타이레놀정500밀리그램 추가" })
+    screen.getByRole("option", { name: "타이레놀정500밀리그램 추가" })
   ).toBeTruthy();
   expect(
-    screen.queryByRole("button", { name: "타세놀8시간이알서방정 추가" })
+    screen.queryByRole("option", { name: "타세놀8시간이알서방정 추가" })
   ).toBeNull();
 });
 
@@ -140,7 +140,7 @@ test("담은 약에 제품 사진이 있으면 보여 주고, 없으면 기본 �
   ]) {
     searchFor("정");
     fireEvent.click(
-      await screen.findByRole("button", { name: `${name} 추가` })
+      await screen.findByRole("option", { name: `${name} 추가` })
     );
   }
 
@@ -166,7 +166,7 @@ test("빈 목록으로 시작하고, 검색 결과를 고르면 담은 약 목�
 
   searchFor("타이레놀");
   fireEvent.click(
-    await screen.findByRole("button", { name: "타이레놀정500밀리그램 추가" })
+    await screen.findByRole("option", { name: "타이레놀정500밀리그램 추가" })
   );
 
   expect(within(list).getByText("1개")).toBeTruthy();
