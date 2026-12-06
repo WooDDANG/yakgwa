@@ -37,6 +37,28 @@ test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 �
       "application/json"
     ].schema.required
   ).toContain("input");
+  // 기준별 다음 행동은 판정 응답에는 늘 있지만, 그 필드가 생기기 전에 저장된 조회 기록에는 없을 수 있다.
+  const ruleOf = (schema: {
+    properties: {
+      medications: { items: { properties: { rules: { items: unknown } } } };
+    };
+  }) =>
+    schema.properties.medications.items.properties.rules.items as {
+      required: string[];
+      properties: Record<string, unknown>;
+    };
+  const assessedRule = ruleOf(
+    paths["/api/assessments"].post.responses["200"].content["application/json"]
+      .schema
+  );
+  const storedRule = ruleOf(
+    paths["/api/assessments/history/{historyId}"].get.responses["200"].content[
+      "application/json"
+    ].schema
+  );
+  expect(assessedRule.required).toContain("nextAction");
+  expect(storedRule.properties).toHaveProperty("nextAction");
+  expect(storedRule.required).not.toContain("nextAction");
   expect(paths["/api/medications"].get.parameters).toContainEqual(
     expect.objectContaining({
       name: "q",

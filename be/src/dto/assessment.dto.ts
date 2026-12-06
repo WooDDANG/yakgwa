@@ -77,47 +77,49 @@ const contribution = z.object({
   unit: z.string().nullable(),
 });
 
+/** 품목에 적용된 기준 하나의 판정 */
+export const assessedRule = z.object({
+  id: z.string(),
+  type: z.string(),
+  parameters: z.unknown().nonoptional(),
+  effectiveFrom: z.iso.date().optional(),
+  effectiveTo: z.iso.date().nullable().optional(),
+  targetType: z.enum(["ALL", "INGREDIENTS", "MEDICATION_CLASS"]),
+  targetMedicationClass: z.enum(["OTC", "PRESCRIPTION"]).nullable(),
+  targetIngredientIds: z.array(z.string()),
+  evidence: z.array(evidence),
+  status: decisionStatus,
+  displayLabel: z.string(),
+  reason: z.string(),
+  nextAction: z.string().nullable().meta({
+    description:
+      "이 기준이 판정 상태에 대해 정한 다음 행동. 정하지 않았으면 null입니다.",
+  }),
+});
+
+/** 품목 하나의 판정 */
+export const assessedMedication = z.object({
+  medicationId: z.uuid(),
+  productName: z.string(),
+  medicationDataVersion: z.string(),
+  imageUrl: z.string().nullable(),
+  status: decisionStatus,
+  displayLabel: z.string(),
+  reason: z.string(),
+  rules: z.array(assessedRule),
+  nextAction: z.string().meta({
+    description:
+      "품목의 대표 다음 행동. 대표 판정을 만든 기준의 다음 행동을 쓰고, 없으면 판정 상태별 기본 문구입니다.",
+  }),
+});
+
 export const assessmentResult = z.object({
   policyVersion: z.string(),
   policyCommitSha: z.string(),
   medicationDataVersion: z.string(),
   reviewedOn: z.iso.date(),
   referenceSources: z.array(evidence),
-  medications: z.array(
-    z.object({
-      medicationId: z.uuid(),
-      productName: z.string(),
-      medicationDataVersion: z.string(),
-      imageUrl: z.string().nullable(),
-      status: decisionStatus,
-      displayLabel: z.string(),
-      reason: z.string(),
-      rules: z.array(
-        z.object({
-          id: z.string(),
-          type: z.string(),
-          parameters: z.unknown().nonoptional(),
-          effectiveFrom: z.iso.date().optional(),
-          effectiveTo: z.iso.date().nullable().optional(),
-          targetType: z.enum(["ALL", "INGREDIENTS", "MEDICATION_CLASS"]),
-          targetMedicationClass: z.enum(["OTC", "PRESCRIPTION"]).nullable(),
-          targetIngredientIds: z.array(z.string()),
-          evidence: z.array(evidence),
-          status: decisionStatus,
-          displayLabel: z.string(),
-          reason: z.string(),
-          nextAction: z.string().nullable().meta({
-            description:
-              "이 기준이 판정 상태에 대해 정한 다음 행동. 정하지 않았으면 null입니다.",
-          }),
-        })
-      ),
-      nextAction: z.string().meta({
-        description:
-          "품목의 대표 다음 행동. 대표 판정을 만든 기준의 다음 행동을 쓰고, 없으면 판정 상태별 기본 문구입니다.",
-      }),
-    })
-  ),
+  medications: z.array(assessedMedication),
   counts: z.object({
     PROHIBITED: z.number().int(),
     UNKNOWN: z.number().int(),

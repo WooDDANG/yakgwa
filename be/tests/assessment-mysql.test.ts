@@ -6,6 +6,10 @@ import { expect, test } from "vitest";
 import { readConfig } from "../src/config/env.js";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { composeApp } from "../src/loaders/compose-app.js";
+import {
+  historyDetail,
+  historySnapshot,
+} from "../src/dto/assessment-history.dto.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
@@ -193,21 +197,33 @@ test.skipIf(!databaseUrl)(
         };
         await owner.get(`${historyPath}/${historyId}`).expect(200, savedDetail);
         // 표시 문구가 바뀌어도 이미 저장된 조회 기록은 저장 당시 문구를 그대로 돌려준다.
+        // 기준별 다음 행동(rules[].nextAction)이 생기기 전에 저장된 기록에는 그 필드가 없다.
         const legacyLabel = "이전 표시 문구";
         const legacyResult = {
           ...result.body,
-          medications: result.body.medications.map((medication: object) => ({
-            ...medication,
-            displayLabel: legacyLabel,
-          })),
+          medications: result.body.medications.map(
+            (medication: { rules: object[] }) => ({
+              ...medication,
+              displayLabel: legacyLabel,
+              rules: medication.rules.map((rule) => {
+                const legacy: Record<string, unknown> = { ...rule };
+                delete legacy.nextAction;
+                return legacy;
+              }),
+            })
+          ),
         };
         await prisma.assessmentHistory.update({
           where: { id: historyId },
           data: { result: legacyResult },
         });
-        await owner
+        const legacyDetail = await owner
           .get(`${historyPath}/${historyId}`)
           .expect(200, { ...savedDetail, ...legacyResult });
+        expect(historyDetail.safeParse(legacyDetail.body).success).toBe(true);
+        expect(historySnapshot.safeParse(legacyDetail.body).success).toBe(
+          false
+        );
         expect(
           (await owner.get(historyPath).expect(200)).body.histories[0].items
         ).toMatchObject([{ displayLabel: legacyLabel }]);
