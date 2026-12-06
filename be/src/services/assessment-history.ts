@@ -31,6 +31,7 @@ export interface AssessmentHistory {
     limit: number,
     after?: HistoryPosition
   ): Promise<AssessmentSnapshot[]>;
+  remove(sessionId: string, historyId: string): Promise<boolean>;
   find(
     sessionId: string,
     historyId: string

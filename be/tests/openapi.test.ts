@@ -28,6 +28,9 @@ test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 �
     "/api/medications/{medicationId}",
     "/health",
   ]);
+  expect(
+    paths["/api/assessments/history/{historyId}"].delete.responses
+  ).toHaveProperty("204");
   expect(paths["/api/medications"].get.parameters).toContainEqual(
     expect.objectContaining({
       name: "q",

@@ -224,6 +224,19 @@ test.skipIf(!databaseUrl)(
         } finally {
           await restarted.close();
         }
+        await request(app).delete(`${historyPath}/${historyId}`).expect(404, {
+          code: "HISTORY_NOT_FOUND",
+        });
+        await owner.get(`${historyPath}/${historyId}`).expect(200);
+        await owner.delete(`${historyPath}/${historyId}`).expect(204, "");
+        await owner.get(`${historyPath}/${historyId}`).expect(404);
+        await owner.delete(`${historyPath}/${historyId}`).expect(404);
+        const remaining = await owner.get(historyPath).expect(200);
+        expect(
+          remaining.body.histories.map(
+            ({ historyId }: { historyId: string }) => historyId
+          )
+        ).toEqual([withSecond.body.historyId]);
       } finally {
         await close();
       }

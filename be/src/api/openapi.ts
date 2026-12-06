@@ -189,6 +189,19 @@ registry.registerPath({
   },
 });
 
+registry.registerPath({
+  method: "delete",
+  path: "/api/assessments/history/{historyId}",
+  summary: "현재 세션의 조회 기록 삭제",
+  security: [{ [sessionCookie.name]: [] }],
+  request: { params: historyParams },
+  responses: {
+    204: { description: "조회 기록을 삭제했습니다." },
+    404: historyMissing,
+    503: historyStorageUnavailable,
+  },
+});
+
 export const openApiDocument = new OpenApiGeneratorV31(
   registry.definitions
 ).generateDocument({

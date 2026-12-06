@@ -84,6 +84,17 @@ export function createAssessmentHistoryRouter(history: AssessmentHistory) {
     }
     response.json(record);
   });
+  router.delete("/:historyId", async (request, response) => {
+    const params = historyParams.safeParse(request.params);
+    if (
+      !params.success ||
+      !(await history.remove(request.sessionID, params.data.historyId))
+    ) {
+      response.status(404).json(historyNotFound);
+      return;
+    }
+    response.status(204).end();
+  });
   router.use(historyError);
   return router;
 }

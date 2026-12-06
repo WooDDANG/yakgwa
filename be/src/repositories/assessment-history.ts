@@ -65,6 +65,13 @@ export function createAssessmentHistoryRepository(
       });
       return records.map(({ result }) => snapshot(result));
     },
+    async remove(sessionId, historyId) {
+      const { count } = await prisma.assessmentHistory.updateMany({
+        where: { id: historyId, sessionId, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      return count === 1;
+    },
     async find(sessionId, historyId) {
       const record = await prisma.assessmentHistory.findFirst({
         where: { id: historyId, sessionId, deletedAt: null },
