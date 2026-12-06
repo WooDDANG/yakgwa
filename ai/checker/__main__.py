@@ -21,14 +21,10 @@ from checker.compare import compare
 from checker.config import DEFAULT_SOURCES, load_sources
 from checker.fetch import USER_AGENT, make_client
 from checker.llm import (
-    APIS,
-    NVIDIA,
-    OPENROUTER,
     LlmClient,
-    ResponseCache,
-    choose_models,
-    load_api_keys,
-    make_budget,
+    LlmSettings,
+    add_llm_args,
+    build_llm_client,
 )
 from checker.pipeline import analyze, now_utc, run
 from checker.report import build_report, write_report
@@ -49,20 +45,7 @@ def _common(parser: argparse.ArgumentParser) -> None:
         type=Path,
         help="규칙 데이터 JSON 파일이나 폴더(기본: data/policies/에 JSON이 있으면 그것)",
     )
-    parser.add_argument("--no-llm", action="store_true", help="LLM 단계를 건너뛴다")
-    parser.add_argument(
-        "--llm-api",
-        choices=("auto", NVIDIA.name, OPENROUTER.name),
-        default="auto",
-        help="주 모델을 부를 곳(auto: NVIDIA 키가 있으면 NVIDIA). 예비 모델은 OpenRouter의 ERNIE",
-    )
-    for api in APIS:
-        parser.add_argument(
-            f"--{api.name}-daily-limit",
-            type=int,
-            default=api.daily_limit,
-            help=f"{api.label} 하루 요청 한도(기본 {api.daily_limit}, 실패한 요청도 센다)",
-        )
+    add_llm_args(parser)
 
 
 def _load_rules(path: Path | None) -> RuleSet | None:
@@ -72,23 +55,7 @@ def _load_rules(path: Path | None) -> RuleSet | None:
 
 
 def _llm_client(args, http: httpx.Client) -> tuple[LlmClient | None, str]:
-    if args.no_llm:
-        return None, "--no-llm으로 LLM 단계를 건너뜀"
-    keys = load_api_keys(REPO_ROOT)
-    for api in APIS:
-        if args.llm_api == api.name and api.name not in keys:
-            why = f"{api.label} 키가 없어 LLM 단계를 건너뜀(저장소 루트 .env의 {api.key_name})"
-            return None, why
-    models = choose_models(args.llm_api, keys)
-    if not models:
-        names = "나 ".join(api.key_name for api in APIS)
-        return None, f"LLM 키가 없어 LLM 단계를 건너뜀(저장소 루트 .env의 {names})"
-    folder = args.state_dir / "_llm"
-    budgets = {
-        m.api.name: make_budget(folder, m.api, getattr(args, f"{m.api.name}_daily_limit"))
-        for m in models
-    }
-    return LlmClient(keys, http, budgets, ResponseCache(folder / "cache"), models=models), ""
+    return build_llm_client(LlmSettings.from_args(args), REPO_ROOT, args.state_dir / "_llm", http)
 
 
 def _print_llm(llm, file=None) -> None:
@@ -116,7 +83,11 @@ def cmd_run(args) -> int:
     comparison = compare(outcomes, by_id, ruleset, checked_at) if ruleset else None
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
         client, reason = _llm_client(args, http)
-        llm = triage(outcomes, comparison, ruleset, by_id, client, checked_at, reason)
+        try:
+            llm = triage(outcomes, comparison, ruleset, by_id, client, checked_at, reason)
+        finally:
+            if client is not None:
+                client.close()
     report = build_report(
         checked_at, outcomes, comparison, ruleset.release if ruleset else None, llm
     )
@@ -159,7 +130,11 @@ def cmd_replay(args) -> int:
     comparison = compare([outcome], sources, ruleset, checked_at) if ruleset else None
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
         client, reason = _llm_client(args, http)
-        llm = triage([outcome], comparison, ruleset, sources, client, checked_at, reason)
+        try:
+            llm = triage([outcome], comparison, ruleset, sources, client, checked_at, reason)
+        finally:
+            if client is not None:
+                client.close()
     report = build_report(
         checked_at, [outcome], comparison, ruleset.release if ruleset else None, llm
     )
