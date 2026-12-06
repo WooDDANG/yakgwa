@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { decisionStatus } from "./assessment.dto.js";
+import { decisionStatus, evidence } from "./assessment.dto.js";
 import { medicationSummary } from "./medication-search.dto.js";
 
 export const medicationDetailParams = z.object({ medicationId: z.uuid() });
@@ -8,9 +8,21 @@ const countrySummary = z.object({
   countryName: z.string(),
   status: decisionStatus,
   displayLabel: z.string(),
+  conditions: z.array(
+    z.object({
+      maximum: z.string(),
+      unit: z.string(),
+      onExceed: z.enum(["PROHIBITED", "APPROVAL_REQUIRED"]),
+      ingredients: z.array(z.string()),
+    })
+  ),
+  evidence: z.array(evidence),
 });
 
 export const medicationDetailResult = medicationSummary.extend({
+  policyVersion: z.string(),
+  reviewedOn: z.iso.date(),
+  disclaimer: z.string(),
   medicationClass: z.enum(["OTC", "PRESCRIPTION"]),
   approvedDosage: z.string().nullable(),
   countrySummaries: z.object({

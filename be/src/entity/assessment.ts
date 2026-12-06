@@ -1,3 +1,6 @@
+export const assessmentDisclaimer =
+  "이 결과는 여행 준비를 위한 참고 정보이며 공식 반입 허가를 대신하지 않습니다.";
+
 export interface AssessmentMedication {
   medicationId: string;
   quantity?: number;

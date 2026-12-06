@@ -270,6 +270,9 @@ test("의약품 상세에는 같은 정책 버전의 반입 요약과 공식 출
       id === medicationId
         ? {
             medicationId,
+            policyVersion: "release-1",
+            reviewedOn: "2026-12-04",
+            disclaimer: "가상 기준 참고 정보",
             productName: "가상 정제",
             manufacturer: null,
             dosageForm: "정제",
@@ -287,6 +290,13 @@ test("의약품 상세에는 같은 정책 버전의 반입 요약과 공식 출
                   status: "PROHIBITED",
                   displayLabel: "반입 금지",
                   reason: "반입 금지 기준에 해당합니다.",
+                  conditions: [],
+                  evidence: [
+                    {
+                      url: "https://example.test/regulation",
+                      locator: "제1조",
+                    },
+                  ],
                 },
               ],
               undetermined: [],

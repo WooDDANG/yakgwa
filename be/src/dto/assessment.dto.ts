@@ -35,7 +35,7 @@ export const decisionStatus = z.enum([
   "APPROVAL_REQUIRED",
   "NO_RESTRICTION_FOUND",
 ]);
-const evidence = z.object({
+export const evidence = z.object({
   url: z.string(),
   locator: z.string(),
   authority: z.string().optional(),

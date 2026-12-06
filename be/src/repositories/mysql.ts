@@ -1,4 +1,4 @@
-import { describeMedication } from "../services/medication-detail.js";
+import { isRegulationEffective } from "../entity/regulation.js";
 import { createAssessmentHistoryRepository } from "./assessment-history.js";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../generated/prisma/client.js";
@@ -138,11 +138,7 @@ export function createMysqlRepository(databaseUrl: string) {
       if (!release) return null;
       const codes = release.regulations
         .map(({ regulationVersion }) => regulationVersion)
-        .filter(
-          ({ effectiveFrom, effectiveTo }) =>
-            effectiveFrom <= release.reviewedOn &&
-            (effectiveTo === null || effectiveTo >= release.reviewedOn)
-        )
+        .filter((rule) => isRegulationEffective(rule, release.reviewedOn))
         .map(({ countryCode }) => countryCode);
       return [...new Set(codes)].sort();
     },
@@ -162,19 +158,8 @@ export function createMysqlRepository(databaseUrl: string) {
       const entry = await loadReleaseMedication(releaseId, medicationId);
       if (!entry) return "medication_not_found" as const;
       const { data, medicationVersion, rules } = entry;
-      const countryRules = new Map<string, AssessmentData["rules"]>();
-      for (const { countryCode, rule } of rules) {
-        if (
-          rule.effectiveFrom > data.reviewedOn ||
-          (rule.effectiveTo && rule.effectiveTo < data.reviewedOn)
-        )
-          continue;
-        const group = countryRules.get(countryCode) ?? [];
-        group.push(rule);
-        countryRules.set(countryCode, group);
-      }
-      return describeMedication(
-        {
+      return {
+        medication: {
           medicationId,
           productName: data.productName,
           manufacturer: medicationVersion.manufacturer,
@@ -194,8 +179,8 @@ export function createMysqlRepository(databaseUrl: string) {
           ),
         },
         data,
-        countryRules
-      );
+        rules,
+      };
     },
     async searchMedications(
       releaseId: string,

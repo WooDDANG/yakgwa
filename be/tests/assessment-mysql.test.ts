@@ -162,12 +162,61 @@ test.skipIf(!databaseUrl)(
               medicationVersionId: version.id,
             },
           });
+          const source = await db.sourceSnapshot.findFirstOrThrow({
+            where: { sourceDocumentId: key },
+          });
+          const threshold = await db.regulationVersion.create({
+            data: {
+              regulationId: key,
+              contentSha256: hash,
+              countryCode: "SG",
+              direction: "IMPORT",
+              effectiveFrom: new Date("2026-12-01"),
+              targetType: "INGREDIENTS",
+              ruleType: "quantity_limit",
+              parameters: {
+                maximum: "80",
+                unit: "mg",
+                onExceed: "APPROVAL_REQUIRED",
+              },
+              targets: { create: { ingredientId: key } },
+              evidence: {
+                create: {
+                  sourceSnapshotId: source.id,
+                  locator: "가상 상한 기준",
+                },
+              },
+            },
+          });
+          await db.releaseRegulation.create({
+            data: {
+              policyReleaseId: release.id,
+              regulationVersionId: threshold.id,
+            },
+          });
           return medication.id;
         });
         const secondDetail = await request(app)
           .get(`/api/medications/${secondId}`)
           .expect(200);
-        expect(secondDetail.body.category).toBe("가상 분류");
+        expect(secondDetail.body).toMatchObject({
+          category: "가상 분류",
+          policyVersion: release.id,
+          reviewedOn: "2026-12-04",
+          countrySummaries: {
+            noRestrictionOrConditional: [
+              {
+                countryCode: "SG",
+                status: "APPROVAL_REQUIRED",
+                summary: "80 mg 초과 시 조건 확인",
+                conditions: [
+                  { maximum: "80", unit: "mg", onExceed: "APPROVAL_REQUIRED" },
+                ],
+                evidence: [{ url, checkedOn: "2026-12-04" }],
+              },
+            ],
+          },
+        });
         const withSecond = await owner
           .post("/api/assessments")
           .send({

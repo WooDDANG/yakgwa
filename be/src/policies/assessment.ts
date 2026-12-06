@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { assessmentDisclaimer } from "../entity/assessment.js";
+import { isRegulationEffective } from "../entity/regulation.js";
 import type {
   AssessmentData,
   AssessmentSelection,
@@ -45,11 +47,7 @@ const actions: Record<DecisionStatus, string> = {
 };
 
 function applies(rule: Rule, data: AssessmentData) {
-  if (
-    (rule.effectiveFrom && rule.effectiveFrom > data.reviewedOn) ||
-    (rule.effectiveTo && rule.effectiveTo < data.reviewedOn)
-  )
-    return false;
+  if (!isRegulationEffective(rule, data.reviewedOn)) return false;
   switch (rule.targetType) {
     case "ALL":
       return true;
@@ -140,6 +138,26 @@ export function assessMedicationRules(
     });
 }
 
+export function medicationStatus(
+  data: AssessmentData,
+  rules: (Pick<Rule, "targetType" | "targetIngredientIds"> & {
+    status: DecisionStatus;
+  })[]
+) {
+  const status = representativeStatus(rules.map((rule) => rule.status));
+  if (status !== "NO_RESTRICTION_FOUND") return status;
+  const covered =
+    data.ingredients.length > 0 &&
+    data.ingredients.every(({ ingredientId }) =>
+      rules.some(
+        (rule) =>
+          rule.targetType !== "INGREDIENTS" ||
+          rule.targetIngredientIds.includes(ingredientId)
+      )
+    );
+  return covered ? status : "UNKNOWN";
+}
+
 export function assessSelection(
   selection: [AssessmentSelection, ...AssessmentSelection[]]
 ) {
@@ -166,20 +184,7 @@ export function assessSelection(
         return rule;
       }
     );
-    let status = representativeStatus(rules.map((rule) => rule.status));
-    if (
-      status === "NO_RESTRICTION_FOUND" &&
-      (!data.ingredients.length ||
-        data.ingredients.some(
-          ({ ingredientId }) =>
-            !rules.some(
-              (rule) =>
-                rule.targetType !== "INGREDIENTS" ||
-                rule.targetIngredientIds.includes(ingredientId)
-            )
-        ))
-    )
-      status = "UNKNOWN";
+    const status = medicationStatus(data, rules);
     counts[status]++;
     return {
       medicationId: input.medicationId,
@@ -209,7 +214,6 @@ export function assessSelection(
     ingredientTotals,
     ingredientDecisions: [...ingredientDecisions.values()],
     questions: [],
-    disclaimer:
-      "이 결과는 여행 준비를 위한 참고 정보이며 공식 반입 허가를 대신하지 않습니다.",
+    disclaimer: assessmentDisclaimer,
   };
 }
