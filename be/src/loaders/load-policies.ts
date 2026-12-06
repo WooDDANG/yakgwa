@@ -1,5 +1,4 @@
-import { execFile } from "node:child_process";
-import { parseArgs, promisify } from "node:util";
+import { parseArgs } from "node:util";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { z } from "zod";
 import { PrismaClient } from "../generated/prisma/client.js";
@@ -23,11 +22,8 @@ if (!databaseUrl.success) {
   throw new Error("DATABASE_URL에 MySQL 연결 주소를 설정하세요.");
 }
 
-const repoRoot = (
-  await promisify(execFile)("git", ["rev-parse", "--show-toplevel"])
-).stdout.trim();
 const { commitSha, files } = await readPolicyFilesAtCommit(
-  repoRoot,
+  process.cwd(),
   values.commit
 );
 const prisma = new PrismaClient({

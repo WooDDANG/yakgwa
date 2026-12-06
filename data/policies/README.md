@@ -1,6 +1,6 @@
 # 정책 원본 (`data/policies/`)
 
-결정론적 판단 엔진이 쓰는 검토된 정책 데이터의 Git 정본입니다. 항목 하나를 JSON 파일 하나로 두고, 파일 이름(확장자 제외)을 안정 ID로 씁니다([ADR-0006](../../docs/adr/0006-git-policy-source-and-release-loading.md)). `pnpm --filter @yakgwa/be db:load:policies`가 지정한 커밋의 파일을 읽어 정책 버전(`PolicyRelease`)으로 적재합니다. 이 README와 `.gitkeep`은 적재하지 않습니다.
+결정론적 판단 엔진이 쓰는 검토된 정책 데이터의 Git 정본입니다. 항목 하나를 JSON 파일 하나로 두고, 파일 이름(확장자 제외)을 안정 ID로 씁니다([ADR-0006](../../docs/adr/0006-git-policy-source-and-release-loading.md)). `pnpm --filter @yakgwa/be db:load:policies`가 지정한 커밋의 파일을 읽어 정책 버전(`PolicyRelease`)으로 적재합니다. 이미 적재한 커밋을 다시 지정하면 새 행 없이 그 정책 버전을 다시 활성화합니다(롤백). 이 README와 `.gitkeep`은 적재하지 않습니다.
 
 ```text
 data/policies/
@@ -64,7 +64,7 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫
 }
 ```
 
-원문 스냅샷 파일(HTML·PDF)은 Git 밖에 둡니다. 적재는 해시와 위치만 기록하고 파일이 있는지는 확인하지 않습니다. 같은 출처 ID를 다른 기관·URL로 다시 쓰면 적재가 실패합니다.
+원문 스냅샷 파일(HTML·PDF)은 Git 밖에 둡니다. 적재는 해시와 위치만 기록하고 파일이 있는지는 확인하지 않습니다. 출처 문서는 ID마다 한 행이라, 기관·URL을 고치면 적재할 때 그 행이 새 값으로 갱신됩니다. 스냅샷은 해시·위치·확인 시각이 모두 같을 때만 기존 행을 다시 씁니다.
 
 ## `regulations/<나라 코드>/<규정 ID>.json`
 

@@ -26,39 +26,28 @@ function canonicalJson(value: unknown): string {
 const contentSha256 = (value: unknown) =>
   createHash("sha256").update(canonicalJson(value)).digest("hex");
 
+/**
+ * 원문 근거를 적재한다. 출처 문서는 ID 하나에 한 행이라 기관·URL을 Git의 값으로 갱신하고,
+ * 스냅샷은 해시·위치·확인 시각이 모두 같을 때만 기존 행을 다시 쓴다.
+ */
 async function loadSources(db: Transaction, sources: PolicySource[]) {
   const snapshots = new Map<string, string>();
-  for (const source of sources) {
-    const existing = await db.sourceDocument.findUnique({
-      where: { id: source.id },
+  for (const { id, authority, url, snapshot } of sources) {
+    await db.sourceDocument.upsert({
+      where: { id },
+      create: { id, authority, url },
+      update: { authority, url },
     });
-    if (
-      existing &&
-      (existing.authority !== source.authority || existing.url !== source.url)
-    ) {
-      throw new Error(
-        `sources/${source.id}.json: 같은 출처 ID에 다른 기관·URL이 이미 적재돼 있음`
-      );
-    }
-    if (!existing) {
-      await db.sourceDocument.create({
-        data: { id: source.id, authority: source.authority, url: source.url },
-      });
-    }
-    const where = {
-      sourceDocumentId: source.id,
-      sourceSha256: source.snapshot.sha256,
+    const data = {
+      sourceDocumentId: id,
+      sourceSha256: snapshot.sha256,
+      sourceLocation: snapshot.location,
+      capturedAt: new Date(snapshot.capturedAt),
     };
-    const snapshot =
-      (await db.sourceSnapshot.findFirst({ where })) ??
-      (await db.sourceSnapshot.create({
-        data: {
-          ...where,
-          capturedAt: new Date(source.snapshot.capturedAt),
-          sourceLocation: source.snapshot.location,
-        },
-      }));
-    snapshots.set(source.id, snapshot.id);
+    const row =
+      (await db.sourceSnapshot.findFirst({ where: data })) ??
+      (await db.sourceSnapshot.create({ data }));
+    snapshots.set(id, row.id);
   }
   return snapshots;
 }
@@ -76,10 +65,17 @@ async function loadIngredients(db: Transaction, whoInns: Iterable<string>) {
   return ids;
 }
 
+/** 한 번의 적재에서 만든 조회 표. 품목·규정 적재가 함께 쓴다. */
+type LoadContext = {
+  ingredientIds: Map<string, string>;
+  snapshotIds: Map<string, string>;
+  sourcesById: Map<string, PolicySource>;
+};
+
 async function loadMedication(
   db: Transaction,
   medication: PolicyMedication,
-  ingredientIds: Map<string, string>
+  { ingredientIds }: LoadContext
 ) {
   const { itemCode, catalogSha256, maxDaily, ingredients, ...product } =
     medication;
@@ -131,16 +127,14 @@ async function loadMedication(
 async function loadRegulation(
   db: Transaction,
   regulation: PolicyRegulation,
-  sources: PolicySource[],
-  snapshotIds: Map<string, string>,
-  ingredientIds: Map<string, string>
+  { ingredientIds, snapshotIds, sourcesById }: LoadContext
 ) {
   // 근거가 가리키는 원문 스냅샷이 바뀌어도 새 규정 버전이 되도록 출처 내용까지 해시한다.
   const hash = contentSha256({
     ...regulation,
     evidence: regulation.evidence.map((evidence) => ({
       ...evidence,
-      source: sources.find(({ id }) => id === evidence.sourceId),
+      source: sourcesById.get(evidence.sourceId),
     })),
   });
   await db.countryRegulation.upsert({
@@ -239,29 +233,28 @@ export async function loadPolicyRelease(
         await activate(db, environment, existing.id);
         return existing;
       }
-      const snapshotIds = await loadSources(db, policy.sources);
-      const ingredientIds = await loadIngredients(db, [
-        ...policy.medications.flatMap(({ ingredients }) =>
-          ingredients.map(({ whoInn }) => whoInn)
+      const context: LoadContext = {
+        snapshotIds: await loadSources(db, policy.sources),
+        ingredientIds: await loadIngredients(db, [
+          ...policy.medications.flatMap(({ ingredients }) =>
+            ingredients.map(({ whoInn }) => whoInn)
+          ),
+          ...policy.regulations.flatMap(
+            ({ targetIngredients }) => targetIngredients
+          ),
+        ]),
+        sourcesById: new Map(
+          policy.sources.map((source) => [source.id, source])
         ),
-        ...policy.regulations.flatMap(
-          ({ targetIngredients }) => targetIngredients
-        ),
-      ]);
+      };
       const medications = [];
       for (const medication of policy.medications) {
-        medications.push(await loadMedication(db, medication, ingredientIds));
+        medications.push(await loadMedication(db, medication, context));
       }
       const regulationVersionIds = [];
       for (const regulation of policy.regulations) {
         regulationVersionIds.push(
-          await loadRegulation(
-            db,
-            regulation,
-            policy.sources,
-            snapshotIds,
-            ingredientIds
-          )
+          await loadRegulation(db, regulation, context)
         );
       }
       const release = await db.policyRelease.create({

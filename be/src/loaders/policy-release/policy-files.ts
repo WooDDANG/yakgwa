@@ -14,27 +14,28 @@ const decimal = z
   .transform(String);
 const calendarDate = z.iso.date();
 const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
-const name = z.string().trim().min(1);
+const nonEmptyText = z.string().trim().min(1);
+const medicationClass = z.enum(["OTC", "PRESCRIPTION"]);
 
 const releaseFile = z.strictObject({ reviewedOn: calendarDate });
 
 const medicationFile = z.strictObject({
   catalogSha256: sha256,
-  productName: name,
-  manufacturer: name.nullish(),
-  dosageForm: name.nullish(),
-  category: name.nullish(),
+  productName: nonEmptyText,
+  manufacturer: nonEmptyText.nullish(),
+  dosageForm: nonEmptyText.nullish(),
+  category: nonEmptyText.nullish(),
   imageUrl: z.url().nullish(),
-  medicationClass: z.enum(["OTC", "PRESCRIPTION"]),
-  maxDaily: z.strictObject({ quantity: decimal, unit: name }).nullish(),
+  medicationClass,
+  maxDaily: z.strictObject({ quantity: decimal, unit: nonEmptyText }).nullish(),
   ingredients: z
     .array(
       z.strictObject({
-        whoInn: name,
+        whoInn: nonEmptyText,
         amount: decimal.nullable(),
-        amountUnit: name.nullable(),
+        amountUnit: nonEmptyText.nullable(),
         basisQuantity: decimal,
-        basisUnit: name,
+        basisUnit: nonEmptyText,
         percentage: decimal.nullish(),
       })
     )
@@ -42,17 +43,17 @@ const medicationFile = z.strictObject({
 });
 
 const sourceFile = z.strictObject({
-  authority: name,
+  authority: nonEmptyText,
   url: z.url(),
   snapshot: z.strictObject({
     sha256,
     capturedAt: z.iso.datetime(),
-    location: name,
+    location: nonEmptyText,
   }),
 });
 
 const ingredientGroupFile = z.strictObject({
-  ingredients: z.array(name).min(1),
+  ingredients: z.array(nonEmptyText).min(1),
 });
 
 const regulationFile = z.strictObject({
@@ -63,17 +64,22 @@ const regulationFile = z.strictObject({
     z.strictObject({ type: z.literal("ALL") }),
     z.strictObject({
       type: z.literal("MEDICATION_CLASS"),
-      medicationClass: z.enum(["OTC", "PRESCRIPTION"]),
+      medicationClass,
     }),
     z.strictObject({
       type: z.literal("INGREDIENTS"),
-      ingredients: z.array(name).min(1),
+      ingredients: z.array(nonEmptyText).min(1),
     }),
-    z.strictObject({ type: z.literal("INGREDIENTS"), ingredientGroup: name }),
+    z.strictObject({
+      type: z.literal("INGREDIENTS"),
+      ingredientGroup: nonEmptyText,
+    }),
   ]),
-  ruleType: name,
+  ruleType: nonEmptyText,
   parameters: z.record(z.string(), z.unknown()),
-  evidence: z.array(z.strictObject({ sourceId: name, locator: name })).min(1),
+  evidence: z
+    .array(z.strictObject({ sourceId: nonEmptyText, locator: nonEmptyText }))
+    .min(1),
 });
 
 export type PolicyMedication = z.infer<typeof medicationFile> & {
@@ -86,8 +92,8 @@ export type PolicyRegulation = Omit<
 > & {
   id: string;
   countryCode: string;
-  targetType: "ALL" | "MEDICATION_CLASS" | "INGREDIENTS";
-  targetMedicationClass: "OTC" | "PRESCRIPTION" | null;
+  targetType: z.infer<typeof regulationFile>["target"]["type"];
+  targetMedicationClass: z.infer<typeof medicationClass> | null;
   targetIngredients: string[];
   ingredientGroupName: string | null;
 };
@@ -105,6 +111,7 @@ const paths = {
   group: /^ingredient-groups\/([a-z0-9][a-z0-9-]*)\.json$/,
   regulation: /^regulations\/([A-Z]{2})\/([a-z0-9][a-z0-9-]*)\.json$/,
 };
+/** 정책 원본이 아닌 설명 파일. 커밋에서 읽을 때 건너뛴다. */
 const ignored = /(^|\/)(\.gitkeep|[^/]*\.md)$/;
 
 class PolicyFileErrors {
@@ -141,7 +148,7 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
   const medications: PolicyMedication[] = [];
   const sources = new Map<string, PolicySource>();
   const groups = new Map<string, string[]>();
-  const rules: (z.infer<typeof regulationFile> & {
+  const parsedRegulations: (z.infer<typeof regulationFile> & {
     id: string;
     countryCode: string;
     path: string;
@@ -150,7 +157,6 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
   for (const [path, contents] of [...files].sort(([a], [b]) =>
     a.localeCompare(b)
   )) {
-    if (ignored.test(path)) continue;
     let match: RegExpMatchArray | null;
     if (paths.release.test(path)) {
       reviewedOn =
@@ -165,19 +171,25 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
       const group = errors.parse(path, ingredientGroupFile, contents);
       if (group) groups.set(match[1], group.ingredients);
     } else if ((match = path.match(paths.regulation))) {
-      const rule = errors.parse(path, regulationFile, contents);
-      if (rule)
-        rules.push({ ...rule, countryCode: match[1], id: match[2], path });
+      const regulation = errors.parse(path, regulationFile, contents);
+      if (regulation) {
+        parsedRegulations.push({
+          ...regulation,
+          countryCode: match[1],
+          id: match[2],
+          path,
+        });
+      }
     } else {
       errors.add(path, "정책 원본 파일 구조(ADR-0006)에 없는 경로");
     }
   }
   if (!reviewedOn) errors.add("release.json", "검토일(reviewedOn)이 필요함");
 
-  const ruleIds = new Set<string>();
-  const regulations = rules.map(({ path, target, ...rule }) => {
-    if (ruleIds.has(rule.id)) errors.add(path, `규정 ID ${rule.id} 중복`);
-    ruleIds.add(rule.id);
+  const regulationIds = new Set<string>();
+  const regulations = parsedRegulations.map(({ path, target, ...rule }) => {
+    if (regulationIds.has(rule.id)) errors.add(path, `규정 ID ${rule.id} 중복`);
+    regulationIds.add(rule.id);
     const schema = ruleParameterSchemas.get(rule.ruleType);
     if (!schema) errors.add(path, `ruleType ${rule.ruleType}를 모름`);
     else if (!schema.safeParse(rule.parameters).success) {
@@ -217,18 +229,24 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
 
 const run = promisify(execFile);
 
-/** 작업 트리가 아니라 지정한 커밋에서 `data/policies/` 파일을 읽는다. */
+/**
+ * 작업 트리가 아니라 지정한 커밋에서 `data/policies/` 파일을 읽는다.
+ * `directory`는 저장소 안의 아무 경로나 된다.
+ */
 export async function readPolicyFilesAtCommit(
-  repoRoot: string,
+  directory: string,
   revision: string
 ) {
-  const git = async (...args: string[]) =>
-    (await run("git", args, { cwd: repoRoot, maxBuffer: 64 * 1024 * 1024 }))
-      .stdout;
+  const git = async (cwd: string, ...args: string[]) =>
+    (await run("git", args, { cwd, maxBuffer: 64 * 1024 * 1024 })).stdout;
+  const repoRoot = (
+    await git(directory, "rev-parse", "--show-toplevel")
+  ).trim();
   const commitSha = (
-    await git("rev-parse", "--verify", `${revision}^{commit}`)
+    await git(repoRoot, "rev-parse", "--verify", `${revision}^{commit}`)
   ).trim();
   const listed = await git(
+    repoRoot,
     "ls-tree",
     "-r",
     "-z",
@@ -241,7 +259,7 @@ export async function readPolicyFilesAtCommit(
   for (const path of listed.split("\0").filter(Boolean)) {
     const relative = path.slice(POLICY_ROOT.length + 1);
     if (ignored.test(relative)) continue;
-    files.set(relative, await git("show", `${commitSha}:${path}`));
+    files.set(relative, await git(repoRoot, "show", `${commitSha}:${path}`));
   }
   return { commitSha, files };
 }

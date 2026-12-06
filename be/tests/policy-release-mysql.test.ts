@@ -306,7 +306,7 @@ test.skipIf(!databaseUrl)(
 );
 
 test.skipIf(!databaseUrl)(
-  "원본 대조나 형식 검증에 실패하면 아무것도 남기지 않고 기존 활성 버전을 유지한다",
+  "원본 대조·참조·형식 검증에 실패하면 먼저 쓴 행까지 되돌리고 기존 활성 버전을 유지한다",
   async () => {
     const prisma = client();
     try {
@@ -341,10 +341,16 @@ test.skipIf(!databaseUrl)(
       );
       const invalid = new Map(files);
       invalid.set("release.json", json({ reviewedOn: "어제" }));
+      const unknownSource = new Map(files);
+      unknownSource.set(
+        path,
+        json({ ...rule, evidence: [{ sourceId: "missing", locator: "제1조" }] })
+      );
 
       for (const [changed, message] of [
         [mismatched, new RegExp(itemCodes[1])],
         [invalid, /release\.json/],
+        [unknownSource, /출처 missing/],
       ] as const) {
         await expect(
           loadPolicyRelease(prisma, {
@@ -365,6 +371,58 @@ test.skipIf(!databaseUrl)(
           activeReleaseId: active.id,
           activationGeneration: 1,
         });
+      }
+    } finally {
+      await prisma.$disconnect();
+    }
+  }
+);
+
+test.skipIf(!databaseUrl)(
+  "출처 URL과 스냅샷 위치를 고친 커밋은 적재되고 근거가 새 위치를 가리킨다",
+  async () => {
+    const prisma = client();
+    try {
+      const { key, files } = await catalogAndFiles(prisma);
+      const environment = randomUUID();
+      await loadPolicyRelease(prisma, {
+        commitSha: commit(),
+        files,
+        environment,
+      });
+      const path = `sources/${key}.json`;
+      const source = JSON.parse(files.get(path)!);
+      const changed = new Map(files);
+      changed.set(
+        path,
+        json({
+          ...source,
+          url: `https://example.test/${key}/fixed`,
+          snapshot: {
+            ...source.snapshot,
+            location: `snapshots/${key}-v2.html`,
+          },
+        })
+      );
+      const release = await loadPolicyRelease(prisma, {
+        commitSha: commit(),
+        files: changed,
+        environment,
+      });
+      const evidence = await prisma.regulationEvidence.findMany({
+        where: {
+          regulationVersion: {
+            releases: { some: { policyReleaseId: release.id } },
+          },
+        },
+        include: { sourceSnapshot: { include: { sourceDocument: true } } },
+      });
+      expect(evidence).toHaveLength(2);
+      for (const { sourceSnapshot } of evidence) {
+        expect(sourceSnapshot.sourceLocation).toBe(`snapshots/${key}-v2.html`);
+        expect(sourceSnapshot.sourceDocument.url).toBe(
+          `https://example.test/${key}/fixed`
+        );
       }
     } finally {
       await prisma.$disconnect();
