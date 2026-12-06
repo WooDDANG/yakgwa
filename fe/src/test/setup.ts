@@ -12,6 +12,11 @@ if (!HTMLDialogElement.prototype.showModal) {
   };
 }
 
+// jsdom은 scrollIntoView를 구현하지 않으므로 아무 일도 하지 않는 대체 구현을 둔다.
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = function scrollIntoView() {};
+}
+
 beforeEach(() => {
   resetApiMock();
   vi.stubGlobal("fetch", fetchMock);
@@ -20,4 +25,5 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });

@@ -142,3 +142,25 @@ test("상세 정보를 찾을 수 없으면(404) 모달에서 안내한다", asy
     within(dialog).getByRole("img", { name: "제품 사진 없음" })
   ).toBeTruthy();
 });
+
+test("상세보기의 국가별 그룹 제목은 '국가별 반입 요약'보다 한 단계 낮은 제목이다", async () => {
+  onApi("GET /api/medications/:medicationId", () =>
+    jsonResponse(tylenolDetail)
+  );
+  const dialog = await openDetails();
+
+  const summary = await within(dialog).findByRole("heading", {
+    name: "국가별 반입 요약",
+  });
+  const summaryLevel = Number(summary.tagName.slice(1));
+  for (const name of [
+    "확인 범위 내 제한 미발견·조건부",
+    "제한",
+    "판단 보류",
+    "최근 업데이트",
+  ]) {
+    expect(
+      within(dialog).getByRole("heading", { name, level: summaryLevel + 1 })
+    ).toBeTruthy();
+  }
+});

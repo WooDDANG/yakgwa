@@ -76,11 +76,14 @@ export function useCountrySelect(
           event.key.length !== 1
         )
           return;
-        const match = options.find(
-          (country) =>
-            country.name.startsWith(event.key) ||
-            country.code3.toLowerCase().startsWith(event.key.toLowerCase())
-        );
+        // 현재 가리키는 국가 다음부터 순환하며 찾아, 같은 글자를 반복하면 다음 일치 국가로 넘어간다.
+        const match = options
+          .map((_, offset) => options[(index + 1 + offset) % options.length])
+          .find(
+            (country) =>
+              country.name.startsWith(event.key) ||
+              country.code3.toLowerCase().startsWith(event.key.toLowerCase())
+          );
         if (match) {
           event.preventDefault();
           setOpen(true);
@@ -116,6 +119,13 @@ export function useCountrySelect(
         : rect.bottom + 12,
     });
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    document
+      .getElementById(`${listId}-${active}`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [open, active, listId]);
 
   useEffect(() => {
     if (!open) return;
