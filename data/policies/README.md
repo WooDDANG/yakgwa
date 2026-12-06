@@ -91,6 +91,10 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫
 - `ruleType`과 `parameters`는 판단 엔진이 아는 규칙 유형이어야 합니다.
   - `prohibited`, `approval_required`, `no_restriction_found`: 파라미터는 `{}`입니다.
   - `quantity_limit`: `{ "maximum": "4000", "unit": "mg", "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED" }`
+  - `days_supply_limit`: `{ "maxDays": 30, "doseSource": "APPROVED_MAX" | "TRAVELER", "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED" }`
+    - 며칠분(반입 수량 ÷ 1일 복용량)이 `maxDays`를 넘으면 `onExceed`로 판정합니다.
+    - `APPROVED_MAX`는 품목의 `maxDaily`(허가 1일 최대 복용량)를 쓰고, `TRAVELER`는 본인 1일 복용량을 추가 질문으로 받습니다(ADR-0008).
+    - 일반의약품·전문의약품 구분은 `target`의 `MEDICATION_CLASS`로 정합니다.
 - `evidence`는 하나 이상이어야 하고, 없는 출처를 가리키면 적재가 실패합니다.
 - 규정 ID는 나라가 달라도 겹치면 안 됩니다.
 

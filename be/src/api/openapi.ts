@@ -90,27 +90,75 @@ registry.registerPath({
   },
 });
 
+const exampleMedicationId = "00000000-0000-4000-8000-000000000000";
+
 registry.registerPath({
   method: "post",
   path: "/api/assessments",
   summary: "목적지 의약품 반입 판정",
-  description:
-    "검색 응답의 medicationId를 넣어 가상 정제 6정을 판정할 수 있습니다.",
+  description: [
+    "검색 응답의 medicationId와 반입 수량·단위를 넣어 판정합니다.",
+    "판정에 여행자 정보가 더 필요하면 응답 questions에 추가 질문이 답변 대기(AWAITING_ANSWER)로 나옵니다.",
+    "같은 약 목록에 answers를 붙여 다시 보내면 판정이 갱신됩니다. 데모의 가상 전문 정제로 이 흐름을 재현할 수 있습니다.",
+  ].join("\n\n"),
   request: {
     body: {
       required: true,
       content: {
         "application/json": {
           schema: assessmentRequest,
-          example: {
-            destination: "JP",
-            medications: [
-              {
-                medicationId: "00000000-0000-4000-8000-000000000000",
-                quantity: 6,
-                unit: "tablet",
+          examples: {
+            initial: {
+              summary: "최초 요청",
+              value: {
+                destination: "JP",
+                medications: [
+                  {
+                    medicationId: exampleMedicationId,
+                    quantity: 60,
+                    unit: "tablet",
+                  },
+                ],
               },
-            ],
+            },
+            answered: {
+              summary: "본인 1일 복용량 답변 재제출",
+              value: {
+                destination: "JP",
+                medications: [
+                  {
+                    medicationId: exampleMedicationId,
+                    quantity: 60,
+                    unit: "tablet",
+                  },
+                ],
+                answers: [
+                  {
+                    questionId: `TRAVELER_DAILY_DOSE:${exampleMedicationId}`,
+                    value: { amount: 2 },
+                  },
+                ],
+              },
+            },
+            dontKnow: {
+              summary: "모름으로 답변",
+              value: {
+                destination: "JP",
+                medications: [
+                  {
+                    medicationId: exampleMedicationId,
+                    quantity: 60,
+                    unit: "tablet",
+                  },
+                ],
+                answers: [
+                  {
+                    questionId: `TRAVELER_DAILY_DOSE:${exampleMedicationId}`,
+                    dontKnow: true,
+                  },
+                ],
+              },
+            },
           },
         },
       },

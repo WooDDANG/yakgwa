@@ -90,6 +90,13 @@ export function createMysqlRepository(databaseUrl: string) {
       productName: medicationVersion.productName,
       imageUrl: medicationVersion.imageUrl,
       medicationClass: medicationVersion.medicationClass,
+      maxDaily:
+        medicationVersion.maxDailyQuantity && medicationVersion.maxDailyUnit
+          ? {
+              quantity: medicationVersion.maxDailyQuantity.toString(),
+              unit: medicationVersion.maxDailyUnit,
+            }
+          : null,
       ingredients: medicationVersion.ingredients.map((item) => ({
         ingredientId: item.ingredientId,
         whoInn: item.ingredient.whoInn,
