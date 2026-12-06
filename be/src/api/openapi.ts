@@ -3,10 +3,16 @@ import {
   OpenApiGeneratorV31,
 } from "@asteasolutions/zod-to-openapi";
 import { z } from "zod";
+import {
+  medicationDetailParams,
+  medicationDetailResult,
+} from "../dto/medication-detail.dto.js";
 import { assessmentRequest, assessmentResult } from "../dto/assessment.dto.js";
 import { searchQuery, searchResult } from "../dto/medication-search.dto.js";
 import {
   assessmentError,
+  invalidMedicationId,
+  medicationNotFound,
   invalidSearchQueryError,
   policyReleaseUnavailableError,
 } from "./errors.js";
@@ -62,6 +68,25 @@ registry.registerPath({
   responses: {
     200: json("검색 결과", searchResult),
     400: json("검색어 형식이 잘못되었습니다.", invalidSearchQueryError),
+    503: releaseUnavailable,
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/medications/{medicationId}",
+  summary: "의약품 상세와 국가별 반입 요약",
+  request: { params: medicationDetailParams },
+  responses: {
+    200: json("의약품 상세", medicationDetailResult),
+    400: json(
+      "품목 ID 형식 오류",
+      z.object({ code: z.literal(invalidMedicationId.code) })
+    ),
+    404: json(
+      "품목을 찾을 수 없습니다.",
+      z.object({ code: z.literal(medicationNotFound.code) })
+    ),
     503: releaseUnavailable,
   },
 });

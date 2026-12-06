@@ -15,17 +15,17 @@ const strength = z.object({
   basisUnit: z.string(),
 });
 
+export const medicationSummary = z.object({
+  medicationId: z.uuid(),
+  productName: z.string(),
+  manufacturer: z.string().nullable(),
+  dosageForm: z.string().nullable(),
+  imageUrl: z.string().nullable(),
+  strengths: z.array(strength),
+});
+
 export const searchResult = z.object({
-  medications: z.array(
-    z.object({
-      medicationId: z.uuid(),
-      productName: z.string(),
-      manufacturer: z.string().nullable(),
-      dosageForm: z.string().nullable(),
-      imageUrl: z.string().nullable(),
-      strengths: z.array(strength),
-    })
-  ),
+  medications: z.array(medicationSummary),
 });
 
 export type MedicationSearchResponse = z.infer<typeof searchResult>;

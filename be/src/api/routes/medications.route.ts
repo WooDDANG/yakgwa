@@ -1,3 +1,6 @@
+import { medicationDetailParams } from "../../dto/medication-detail.dto.js";
+import type { LoadMedicationDetail } from "../../services/medication-detail.js";
+import { invalidMedicationId, medicationNotFound } from "../errors.js";
 import { Router } from "express";
 import {
   searchQuery,
@@ -6,7 +9,10 @@ import {
 import { invalidSearchQuery, policyReleaseUnavailable } from "../errors.js";
 import type { SearchMedications } from "../../services/medication-search.js";
 
-export function createMedicationsRouter(searchMedications: SearchMedications) {
+export function createMedicationsRouter(
+  searchMedications: SearchMedications,
+  loadMedicationDetail: LoadMedicationDetail
+) {
   const router = Router();
   router.get("/api/medications", async (request, response) => {
     response.set("Cache-Control", "no-store");
@@ -23,6 +29,26 @@ export function createMedicationsRouter(searchMedications: SearchMedications) {
     }
 
     response.json({ medications } satisfies MedicationSearchResponse);
+  });
+  router.get("/api/medications/:medicationId", async (request, response) => {
+    response.set("Cache-Control", "no-store");
+    const params = medicationDetailParams.safeParse(request.params);
+    if (!params.success) {
+      response.status(400).json(invalidMedicationId);
+      return;
+    }
+    const detail = await loadMedicationDetail(params.data.medicationId).catch(
+      () => null
+    );
+    if (detail === null) {
+      response.status(503).json(policyReleaseUnavailable);
+      return;
+    }
+    if (detail === "medication_not_found") {
+      response.status(404).json(medicationNotFound);
+      return;
+    }
+    response.json(detail);
   });
   return router;
 }

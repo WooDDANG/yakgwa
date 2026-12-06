@@ -230,3 +230,61 @@ test("같은 성분의 확인된 소계가 상한을 넘으면 수량이 누락�
   });
 });
 
+test("의약품 상세에는 같은 정책 버전의 반입 요약과 공식 출처가 표시된다", async () => {
+  const medicationId = "11111111-1111-4111-8111-111111111111";
+  const app = createApp({
+    ...dependencies,
+    loadMedicationDetail: async (id) =>
+      id === medicationId
+        ? {
+            medicationId,
+            productName: "가상 정제",
+            manufacturer: null,
+            dosageForm: "정제",
+            imageUrl: null,
+            medicationClass: "OTC",
+            approvedDosage: null,
+            strengths: [],
+            countrySummaries: {
+              noRestrictionOrConditional: [],
+              restricted: [
+                {
+                  countryCode: "JP",
+                  countryName: "일본",
+                  status: "PROHIBITED",
+                  displayLabel: "반입 금지",
+                  reason: "반입 금지 기준에 해당합니다.",
+                },
+              ],
+              undetermined: [],
+            },
+            recentUpdates: [
+              {
+                updatedAt: "2026-12-04",
+                countryCode: "JP",
+                summary: "반입 금지 기준에 해당합니다.",
+                sourceAuthority: "가상 출처",
+                sourceUrl: "https://example.test/regulation",
+              },
+            ],
+          }
+        : "medication_not_found",
+  });
+  const { body } = await request(app)
+    .get(`/api/medications/${medicationId}`)
+    .expect(200);
+  expect(body).toMatchObject({
+    medicationId,
+    countrySummaries: {
+      restricted: [{ countryCode: "JP", status: "PROHIBITED" }],
+    },
+    recentUpdates: [{ sourceUrl: "https://example.test/regulation" }],
+  });
+  await request(app).get("/api/medications/not-a-uuid").expect(400);
+  await request(app)
+    .get("/api/medications/22222222-2222-4222-8222-222222222222")
+    .expect(404);
+  await request(createApp(dependencies))
+    .get(`/api/medications/${medicationId}`)
+    .expect(503);
+});

@@ -44,7 +44,17 @@ export function composeApp(config: ServerConfig) {
     loadAssessment: async (medicationId, destination) => {
       const pinnedRelease = await release;
       return pinnedRelease.status === "ready"
-        ? mysql.loadAssessment(pinnedRelease.releaseId, medicationId, destination)
+        ? mysql.loadAssessment(
+            pinnedRelease.releaseId,
+            medicationId,
+            destination
+          )
+        : null;
+    },
+    loadMedicationDetail: async (medicationId) => {
+      const pinnedRelease = await release;
+      return pinnedRelease.status === "ready"
+        ? mysql.loadMedicationDetail(pinnedRelease.releaseId, medicationId)
         : null;
     },
     searchMedications: async (query) => {

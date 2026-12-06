@@ -23,6 +23,7 @@ test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 �
     "/api/assessments",
     "/api/countries",
     "/api/medications",
+    "/api/medications/{medicationId}",
     "/health",
   ]);
   expect(paths["/api/medications"].get.parameters).toContainEqual(

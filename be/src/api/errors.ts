@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const invalidMedicationId = { code: "INVALID_MEDICATION_ID" } as const;
+export const medicationNotFound = { code: "MEDICATION_NOT_FOUND" } as const;
 export const invalidSearchQuery = { code: "INVALID_SEARCH_QUERY" } as const;
 export const invalidAssessmentRequest = {
   code: "INVALID_ASSESSMENT_REQUEST",

@@ -1,3 +1,4 @@
+import { describeMedication } from "../services/medication-detail.js";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../generated/prisma/client.js";
 import type { AssessmentData } from "../entity/assessment.js";
@@ -6,6 +7,101 @@ import type { MedicationSearchResult } from "../entity/medication-search.js";
 export function createMysqlRepository(databaseUrl: string) {
   const adapter = new PrismaMariaDb(databaseUrl);
   const prisma = new PrismaClient({ adapter });
+
+  async function loadReleaseMedication(
+    releaseId: string,
+    medicationId: string,
+    destination?: string
+  ) {
+    const entry = await prisma.releaseMedication.findUnique({
+      where: {
+        policyReleaseId_medicationId: {
+          policyReleaseId: releaseId,
+          medicationId,
+        },
+      },
+      select: {
+        medicationVersion: {
+          include: {
+            catalogEntry: { select: { approvedDosage: true } },
+            ingredients: { include: { ingredient: true } },
+          },
+        },
+        policyRelease: {
+          select: {
+            policyCommitSha: true,
+            reviewedOn: true,
+            regulations: {
+              where: {
+                regulationVersion: {
+                  countryCode: destination,
+                  direction: "IMPORT",
+                },
+              },
+              orderBy: { regulationVersionId: "asc" },
+              select: {
+                regulationVersion: {
+                  include: {
+                    targets: true,
+                    evidence: {
+                      include: {
+                        sourceSnapshot: { include: { sourceDocument: true } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!entry) return null;
+    const { medicationVersion, policyRelease } = entry;
+    const rules = policyRelease.regulations
+      .map(({ regulationVersion }) => regulationVersion)
+      .map((rule) => ({
+        countryCode: rule.countryCode,
+        rule: {
+          id: rule.id,
+          type: rule.ruleType,
+          parameters: rule.parameters,
+          effectiveFrom: rule.effectiveFrom.toISOString().slice(0, 10),
+          effectiveTo: rule.effectiveTo?.toISOString().slice(0, 10) ?? null,
+          targetType: rule.targetType,
+          targetMedicationClass: rule.targetMedicationClass,
+          targetIngredientIds: rule.targets.map(
+            ({ ingredientId }) => ingredientId
+          ),
+          evidence: rule.evidence.map(({ locator, sourceSnapshot }) => ({
+            locator,
+            url: sourceSnapshot.sourceDocument.url,
+            authority: sourceSnapshot.sourceDocument.authority,
+            checkedOn: policyRelease.reviewedOn.toISOString().slice(0, 10),
+          })),
+        },
+      }));
+    const data: AssessmentData = {
+      policyVersion: releaseId,
+      policyCommitSha: policyRelease.policyCommitSha,
+      medicationDataVersion: medicationVersion.id,
+      reviewedOn: policyRelease.reviewedOn.toISOString().slice(0, 10),
+      productName: medicationVersion.productName,
+      imageUrl: medicationVersion.imageUrl,
+      medicationClass: medicationVersion.medicationClass,
+      ingredients: medicationVersion.ingredients.map((item) => ({
+        ingredientId: item.ingredientId,
+        whoInn: item.ingredient.whoInn,
+        amount: item.amount?.toString() ?? null,
+        amountUnit: item.amountUnit,
+        basisQuantity: item.basisQuantity.toString(),
+        basisUnit: item.basisUnit,
+      })),
+      rules: rules.map(({ rule }) => rule),
+    };
+
+    return { data, medicationVersion, rules };
+  }
 
   return {
     async findActiveRelease(environment: string, expectedCommit: string) {
@@ -52,84 +148,51 @@ export function createMysqlRepository(databaseUrl: string) {
       releaseId: string,
       medicationId: string,
       destination: string
-    ): Promise<AssessmentData | "unsupported_medication"> {
-      const entry = await prisma.releaseMedication.findUnique({
-        where: {
-          policyReleaseId_medicationId: {
-            policyReleaseId: releaseId,
-            medicationId,
-          },
-        },
-        select: {
-          medicationVersion: {
-            include: { ingredients: { include: { ingredient: true } } },
-          },
-          policyRelease: {
-            select: {
-              policyCommitSha: true,
-              reviewedOn: true,
-              regulations: {
-                where: {
-                  regulationVersion: { countryCode: destination, direction: "IMPORT" },
-                },
-                orderBy: { regulationVersionId: "asc" },
-                select: {
-                  regulationVersion: {
-                    include: {
-                      targets: true,
-                      evidence: {
-                        include: {
-                          sourceSnapshot: { include: { sourceDocument: true } },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      });
-      if (!entry) return "unsupported_medication";
-      const { medicationVersion, policyRelease } = entry;
-      const rules = policyRelease.regulations
-        .map(({ regulationVersion }) => regulationVersion)
-        .map((rule) => ({
-          id: rule.id,
-          type: rule.ruleType,
-          parameters: rule.parameters,
-          effectiveFrom: rule.effectiveFrom.toISOString().slice(0, 10),
-          effectiveTo: rule.effectiveTo?.toISOString().slice(0, 10) ?? null,
-          targetType: rule.targetType,
-          targetMedicationClass: rule.targetMedicationClass,
-          targetIngredientIds: rule.targets.map(
-            ({ ingredientId }) => ingredientId
+    ) {
+      const entry = await loadReleaseMedication(
+        releaseId,
+        medicationId,
+        destination
+      );
+      return entry?.data ?? ("unsupported_medication" as const);
+    },
+    async loadMedicationDetail(releaseId: string, medicationId: string) {
+      const entry = await loadReleaseMedication(releaseId, medicationId);
+      if (!entry) return "medication_not_found" as const;
+      const { data, medicationVersion, rules } = entry;
+      const countryRules = new Map<string, AssessmentData["rules"]>();
+      for (const { countryCode, rule } of rules) {
+        if (
+          rule.effectiveFrom > data.reviewedOn ||
+          (rule.effectiveTo && rule.effectiveTo < data.reviewedOn)
+        )
+          continue;
+        const group = countryRules.get(countryCode) ?? [];
+        group.push(rule);
+        countryRules.set(countryCode, group);
+      }
+      return describeMedication(
+        {
+          medicationId,
+          productName: data.productName,
+          manufacturer: medicationVersion.manufacturer,
+          dosageForm: medicationVersion.dosageForm,
+          medicationClass: medicationVersion.medicationClass,
+          approvedDosage: medicationVersion.catalogEntry.approvedDosage,
+          imageUrl: medicationVersion.imageUrl,
+          strengths: data.ingredients.map(
+            ({ whoInn, amount, amountUnit, basisQuantity, basisUnit }) => ({
+              whoInn,
+              amount,
+              amountUnit,
+              basisQuantity,
+              basisUnit,
+            })
           ),
-          evidence: rule.evidence.map(({ locator, sourceSnapshot }) => ({
-            locator,
-            url: sourceSnapshot.sourceDocument.url,
-            authority: sourceSnapshot.sourceDocument.authority,
-            checkedOn: policyRelease.reviewedOn.toISOString().slice(0, 10),
-          })),
-        }));
-      return {
-        policyVersion: releaseId,
-        policyCommitSha: policyRelease.policyCommitSha,
-        medicationDataVersion: medicationVersion.id,
-        reviewedOn: policyRelease.reviewedOn.toISOString().slice(0, 10),
-        productName: medicationVersion.productName,
-        imageUrl: medicationVersion.imageUrl,
-        medicationClass: medicationVersion.medicationClass,
-        ingredients: medicationVersion.ingredients.map((item) => ({
-          ingredientId: item.ingredientId,
-          whoInn: item.ingredient.whoInn,
-          amount: item.amount?.toString() ?? null,
-          amountUnit: item.amountUnit,
-          basisQuantity: item.basisQuantity.toString(),
-          basisUnit: item.basisUnit,
-        })),
-        rules,
-      };
+        },
+        data,
+        countryRules
+      );
     },
     async searchMedications(
       releaseId: string,
