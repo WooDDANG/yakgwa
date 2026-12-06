@@ -4,12 +4,61 @@ from pathlib import Path
 import pytest
 
 from checker.config import load_sources
+from checker.llm import LlmClient
 from checker.rules import load_rules
 from checker.tables import controlled_substances_from_cells, parse_table
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PAGES = FIXTURES / "pages"
 SAMPLE_RULES = Path(__file__).parents[1] / "examples" / "rules-jp-sample.json"
+
+# 테스트에서 쓰는 API 키는 모두 이 접두사로 시작한다(예: "testkey-nvapi-1").
+# 아래 key_leak_guard가 테스트마다 이 문자열이 남지 않았는지 확인한다.
+TEST_KEY_PREFIX = "testkey-"
+# 키가 원래 있어야 하는 파일(환경 파일)만 확인에서 뺀다
+KEY_HOME_FILES = {".env"}
+
+
+def _leaks_in_folder(folder: Path) -> list[str]:
+    needle = TEST_KEY_PREFIX.encode()
+    return [
+        str(path.relative_to(folder))
+        for path in sorted(folder.rglob("*"))
+        if path.is_file() and path.name not in KEY_HOME_FILES and needle in path.read_bytes()
+    ]
+
+
+def _leaks_in_client(client: LlmClient) -> list[str]:
+    records = {
+        "실패·사용량 기록(usage)": json.dumps(client.usage.as_dict(), ensure_ascii=False),
+        "막힌 API 사유(blocked)": json.dumps(client.blocked, ensure_ascii=False),
+    }
+    return [name for name, text in records.items() if TEST_KEY_PREFIX in text]
+
+
+@pytest.fixture(autouse=True)
+def key_leak_guard(request, monkeypatch):
+    """모든 테스트가 끝난 뒤 키 원문이 임시 폴더(캐시, SQLite, 사용량 파일)와
+    LlmClient의 실패 기록(오류 문장)·사용량 기록에 남지 않았는지 확인한다(#165).
+
+    테스트를 새로 쓰는 사람이 따로 단언하지 않아도 키 누출 회귀가 잡힌다.
+    """
+    clients: list[LlmClient] = []  # 테스트가 끝난 뒤에도 기록을 보려고 붙잡아 둔다
+    original_init = LlmClient.__init__
+
+    def tracking_init(self, *args, **kwargs):
+        original_init(self, *args, **kwargs)
+        clients.append(self)
+
+    monkeypatch.setattr(LlmClient, "__init__", tracking_init)
+    # 임시 폴더는 이 확인이 끝난 뒤에 치워지도록 미리 받아 둔다
+    folder = request.getfixturevalue("tmp_path") if "tmp_path" in request.fixturenames else None
+    yield
+    leaks = [f"LlmClient {where}" for client in clients for where in _leaks_in_client(client)]
+    if folder is not None:
+        leaks += [f"임시 폴더 {name}" for name in _leaks_in_folder(folder)]
+    if leaks:
+        pytest.fail(f"API 키 원문({TEST_KEY_PREFIX}…)이 남았다: {', '.join(leaks)}")
 
 
 @pytest.fixture(scope="session")
