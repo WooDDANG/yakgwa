@@ -229,3 +229,108 @@ test("기록을 불러오는 동안 재조회를 다시 눌러도 판정은 한 
   expect(requestsTo("GET /api/assessments/history/:historyId")).toHaveLength(1);
   expect(requestsTo("POST /api/assessments")).toHaveLength(1);
 });
+
+const snapshotInput = [
+  { medicationId: tylenol.medicationId, quantity: 20, unit: "tablet" },
+  { medicationId: ezn6.medicationId },
+];
+
+function serveHistoryWithDetail() {
+  onApi("GET /api/assessments/history", () =>
+    jsonResponse({
+      histories: [historySummary(firstHistoryId)],
+      nextCursor: null,
+    })
+  );
+  onApi("GET /api/assessments/history/:historyId", ({ params }) =>
+    jsonResponse(historyDetail(params.historyId, snapshotInput))
+  );
+}
+
+async function openSnapshot() {
+  serveHistoryWithDetail();
+  renderApp("/history");
+  fireEvent.click(
+    within(
+      await screen.findByRole("article", { name: /일본 조회 기록/ })
+    ).getByRole("button", { name: "상세보기" })
+  );
+  return screen.findByRole("region", { name: "일본 입국 판정 결과" });
+}
+
+test("스냅샷에서 재조회가 실패하면 스냅샷 화면에서 실패 이유를 안내한다", async () => {
+  onApi("POST /api/assessments", () =>
+    jsonResponse({ code: "UNSUPPORTED_MEDICATION" }, 400)
+  );
+  const report = await openSnapshot();
+
+  fireEvent.click(within(report).getByRole("button", { name: "재조회" }));
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "판정을 지원하지 않는 의약품이 포함되어 있어요. 목록에서 빼고 다시 조회해 주세요."
+  );
+  expect(
+    screen.getByRole("region", { name: "일본 입국 판정 결과" }).textContent
+  ).toContain("조회 당시의 판정 스냅샷이에요.");
+});
+
+test("스냅샷에서 재조회할 때 정책 버전을 쓸 수 없으면 스냅샷 화면에서 공통 안내를 보여 준다", async () => {
+  onApi("POST /api/assessments", () =>
+    jsonResponse({ code: "POLICY_RELEASE_UNAVAILABLE" }, 503)
+  );
+  const report = await openSnapshot();
+
+  fireEvent.click(within(report).getByRole("button", { name: "재조회" }));
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "지금은 의약품 정보를 확인할 수 없어요. 잠시 후 다시 시도해 주세요."
+  );
+});
+
+test("스냅샷에서 재조회하는 동안 재조회 버튼을 비활성화하고 조회 중임을 보여 준다", async () => {
+  let respond: (response: Response) => void = () => {};
+  onApi(
+    "POST /api/assessments",
+    () => new Promise<Response>((resolve) => (respond = resolve))
+  );
+  const report = await openSnapshot();
+
+  fireEvent.click(within(report).getByRole("button", { name: "재조회" }));
+
+  const pending = await within(report).findByRole("button", {
+    name: "조회 중",
+  });
+  expect((pending as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(pending);
+  expect(requestsTo("POST /api/assessments")).toHaveLength(1);
+  expect(requestsTo("POST /api/assessments")[0].body).toEqual({
+    destination: "JP",
+    medications: snapshotInput,
+  });
+
+  respond(jsonResponse({ code: "POLICY_RELEASE_UNAVAILABLE" }, 503));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(
+    (
+      within(report).getByRole("button", {
+        name: "재조회",
+      }) as HTMLButtonElement
+    ).disabled
+  ).toBe(false);
+});
+
+test("목록에서 재조회가 실패한 뒤 상세보기를 열면 이전 실패 안내를 보여 주지 않는다", async () => {
+  onApi("POST /api/assessments", () =>
+    jsonResponse({ code: "UNSUPPORTED_MEDICATION" }, 400)
+  );
+  serveHistoryWithDetail();
+  renderApp("/history");
+  const card = await screen.findByRole("article", { name: /일본 조회 기록/ });
+  fireEvent.click(within(card).getByRole("button", { name: "재조회" }));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+
+  fireEvent.click(within(card).getByRole("button", { name: "상세보기" }));
+
+  await screen.findByRole("region", { name: "일본 입국 판정 결과" });
+  expect(screen.queryByRole("alert")).toBeNull();
+});
