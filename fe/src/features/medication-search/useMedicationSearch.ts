@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { classifyApiFailure } from "../../api/client";
 import type { AssessmentRequestItem } from "../assessment/types";
 import { fetchMedication } from "./api";
 import { medicationUnits } from "./format";
@@ -27,10 +28,20 @@ export function useMedicationSearch(
     {}
   );
   const [error, setError] = useState("");
+  const [restoring, setRestoring] = useState(false);
+  // 늦게 끝난 이전 불러오기가 최신 불러오기 결과를 덮어쓰지 않도록 차수를 센다.
+  const restoreGeneration = useRef(0);
+
+  /** 여행자가 입력을 직접 바꿨다. 진행 중인 불러오기 결과는 더 이상 반영하지 않는다. */
+  function inputChanged() {
+    restoreGeneration.current += 1;
+    setRestoring(false);
+    onInputChange();
+  }
 
   function changeDestination(code: string) {
     setSelectedDestination(code);
-    onInputChange();
+    inputChanged();
   }
 
   function addMedication(medication: Medication) {
@@ -43,11 +54,11 @@ export function useMedicationSearch(
     );
     setQuery("");
     setError("");
-    onInputChange();
+    inputChanged();
   }
 
   function removeMedication(medicationId: string) {
-    onInputChange();
+    inputChanged();
     setSelectedMedications((previous) =>
       previous.filter((medication) => medication.medicationId !== medicationId)
     );
@@ -72,28 +83,47 @@ export function useMedicationSearch(
       [medication.medicationId]: { ...quantityOf(medication), ...change },
     }));
     setError("");
-    onInputChange();
+    inputChanged();
   }
 
-  /** 조회 기록의 목적지와 약 목록을 다시 채운다. 품목 정보는 약 상세 API로 가져온다. */
+  /**
+   * 조회 기록의 목적지와 약 목록을 다시 채운다. 품목 정보는 약 상세 API로 가져온다.
+   * 찾을 수 없는(404) 품목은 빼고 채우며, 그 밖의 실패가 있거나 하나도 못 가져오면 입력을 그대로 둔다.
+   */
   async function restoreSearch(search: RestoredSearch) {
-    let medications: Medication[];
-    try {
-      medications = await Promise.all(
-        search.medicationIds.map(fetchMedication)
-      );
-    } catch {
-      setError(
-        "최근 검색 기록의 약 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
-      );
-      return;
+    const current = ++restoreGeneration.current;
+    setRestoring(true);
+    const results = await Promise.allSettled(
+      search.medicationIds.map(fetchMedication)
+    );
+    if (current !== restoreGeneration.current) return;
+    setRestoring(false);
+
+    const medications: Medication[] = [];
+    let missing = 0;
+    for (const result of results) {
+      if (result.status === "fulfilled") medications.push(result.value);
+      else if (classifyApiFailure(result.reason) === "not-found") missing += 1;
+      else return restoreFailed();
     }
+    if (medications.length === 0) return restoreFailed();
+
     setSelectedDestination(search.destination);
     setSelectedMedications(medications);
     setQuantities({});
     setQuery("");
-    setError("");
+    setError(
+      missing > 0
+        ? `최근 검색 기록의 약 중 ${missing}개를 찾을 수 없어 나머지만 불러왔어요.`
+        : ""
+    );
     onInputChange();
+  }
+
+  function restoreFailed() {
+    setError(
+      "최근 검색 기록의 약 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+    );
   }
 
   function reset() {
@@ -102,7 +132,7 @@ export function useMedicationSearch(
     setQuantities({});
     setQuery("");
     setError("");
-    onInputChange();
+    inputChanged();
   }
 
   /** 조회 조건을 확인해 판정 요청 품목을 만든다. 조건이 맞지 않으면 안내하고 null을 돌려준다. */
@@ -139,6 +169,7 @@ export function useMedicationSearch(
     selectedMedications,
     quantityOf,
     error,
+    restoring,
     setDestination: changeDestination,
     setQuery,
     addMedication,

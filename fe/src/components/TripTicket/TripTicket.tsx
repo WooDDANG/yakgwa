@@ -11,6 +11,8 @@ type TripTicketProps = {
   countries: Countries;
   destination: string | null;
   recentSearches: HistorySummary[];
+  /** 최근 검색 기록의 약 정보를 불러오는 중인지 */
+  restoring: boolean;
   onDestinationChange: (value: string) => void;
   onRestore: (history: HistorySummary) => void;
 };
@@ -70,6 +72,7 @@ function TripTicket({
   countries,
   destination,
   recentSearches,
+  restoring,
   onDestinationChange,
   onRestore,
 }: TripTicketProps) {
@@ -126,6 +129,14 @@ function TripTicket({
           </span>
           <Icon name="history" size={15} />
         </div>
+        {restoring && (
+          <p
+            className="m-0 px-5 pt-3 text-center text-xs/normal text-muted tablet:px-3"
+            role="status"
+          >
+            최근 검색 기록을 불러오는 중이에요.
+          </p>
+        )}
         {recentSearches.length > 0 ? (
           <ul className="m-0 grid list-none gap-2 p-5 tablet:grid-cols-3 tablet:gap-1.5 tablet:p-3 compact:grid-cols-1">
             {recentSearches.map((search, index) => (

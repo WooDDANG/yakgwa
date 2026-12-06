@@ -81,6 +81,7 @@ function MainPage() {
             recentSearches={
               recent.list.status === "success" ? recent.list.histories : []
             }
+            restoring={search.restoring}
             onDestinationChange={search.setDestination}
             onRestore={(history) =>
               void search.restoreSearch({

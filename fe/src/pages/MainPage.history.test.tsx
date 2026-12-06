@@ -85,3 +85,171 @@ test("판정이 끝나면 새 기록을 메인 최근 기록에 반영한다", a
     ).toBeTruthy()
   );
 });
+
+const firstHistory = historySummary(firstHistoryId, {
+  medicationCount: 1,
+  items: [historySummary(firstHistoryId).items[0]],
+});
+const secondHistory = historySummary(secondHistoryId, {
+  medicationCount: 1,
+  items: [historySummary(secondHistoryId).items[1]],
+});
+
+/** 약 상세 응답을 테스트가 원하는 순서로 돌려주도록 미뤄 둔다. */
+function deferMedicationDetails() {
+  const pending = new Map<string, (response: Response) => void>();
+  onApi(
+    "GET /api/medications/:medicationId",
+    ({ params }) =>
+      new Promise<Response>((resolve) =>
+        pending.set(params.medicationId, resolve)
+      )
+  );
+  return {
+    respond(medicationId: string, response: Response) {
+      const resolve = pending.get(medicationId);
+      if (!resolve)
+        throw new Error(`대기 중인 요청이 없습니다: ${medicationId}`);
+      pending.delete(medicationId);
+      resolve(response);
+    },
+  };
+}
+
+async function renderWithRecent(
+  ...histories: ReturnType<typeof historySummary>[]
+) {
+  onApi("GET /api/assessments/history", () =>
+    jsonResponse({ histories, nextCursor: null })
+  );
+  renderApp();
+  await screen.findByRole("combobox", { name: "도착 국가" });
+  return within(recentHistory()).findAllByRole("button", {
+    name: /최근 검색/,
+  });
+}
+
+function addedMedicationNames() {
+  const list = screen.getByRole("region", { name: /추가한 약 목록/ });
+  return within(list)
+    .queryAllByRole("heading", { level: 3 })
+    .map((heading) => heading.textContent);
+}
+
+test("최근 검색 기록을 불러오는 동안 진행 중임을 보여 준다", async () => {
+  const details = deferMedicationDetails();
+  const [restore] = await renderWithRecent(firstHistory);
+
+  fireEvent.click(restore);
+
+  expect(within(recentHistory()).getByRole("status").textContent).toBe(
+    "최근 검색 기록을 불러오는 중이에요."
+  );
+
+  details.respond(tylenol.medicationId, jsonResponse(tylenol));
+
+  await waitFor(() =>
+    expect(addedMedicationNames()).toEqual([tylenol.productName])
+  );
+  expect(within(recentHistory()).queryByRole("status")).toBeNull();
+});
+
+test("최근 검색 기록을 연달아 누르면 먼저 누른 기록의 응답이 늦어도 마지막 기록이 남는다", async () => {
+  const details = deferMedicationDetails();
+  const [first, second] = await renderWithRecent(firstHistory, secondHistory);
+
+  fireEvent.click(first);
+  fireEvent.click(second);
+  details.respond(ezn6.medicationId, jsonResponse(ezn6));
+  await waitFor(() =>
+    expect(addedMedicationNames()).toEqual([ezn6.productName])
+  );
+
+  details.respond(tylenol.medicationId, jsonResponse(tylenol));
+
+  await waitFor(() =>
+    expect(within(recentHistory()).queryByRole("status")).toBeNull()
+  );
+  expect(addedMedicationNames()).toEqual([ezn6.productName]);
+});
+
+test("최근 검색 기록을 불러오는 사이 약 목록을 바꾸면 늦게 온 불러오기 결과는 무시한다", async () => {
+  const details = deferMedicationDetails();
+  onApi("GET /api/medications", () => jsonResponse({ medications: [ezn6] }));
+  const [restore] = await renderWithRecent(firstHistory);
+
+  fireEvent.click(restore);
+  searchFor("이지엔");
+  fireEvent.click(
+    await screen.findByRole("button", { name: `${ezn6.productName} 추가` })
+  );
+  expect(within(recentHistory()).queryByRole("status")).toBeNull();
+
+  details.respond(tylenol.medicationId, jsonResponse(tylenol));
+
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(addedMedicationNames()).toEqual([ezn6.productName]);
+});
+
+test("최근 검색 기록을 불러오는 사이 초기화하면 늦게 온 불러오기 결과는 무시한다", async () => {
+  const details = deferMedicationDetails();
+  const [restore] = await renderWithRecent(firstHistory);
+
+  fireEvent.click(restore);
+  fireEvent.click(screen.getByRole("button", { name: "초기화" }));
+
+  details.respond(tylenol.medicationId, jsonResponse(tylenol));
+
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(addedMedicationNames()).toEqual([]);
+});
+
+const restoreFailure =
+  "최근 검색 기록의 약 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+
+test("최근 검색 기록의 약 일부를 찾을 수 없으면 나머지를 불러오고 빠진 개수를 안내한다", async () => {
+  onApi("GET /api/medications/:medicationId", ({ params }) =>
+    params.medicationId === tylenol.medicationId
+      ? jsonResponse(tylenol)
+      : jsonResponse({ code: "MEDICATION_NOT_FOUND" }, 404)
+  );
+  const [restore] = await renderWithRecent(historySummary(firstHistoryId));
+
+  fireEvent.click(restore);
+
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "최근 검색 기록의 약 중 1개를 찾을 수 없어 나머지만 불러왔어요."
+  );
+  expect(addedMedicationNames()).toEqual([tylenol.productName]);
+});
+
+test("최근 검색 기록의 약을 하나도 찾을 수 없으면 실패를 안내하고 입력을 그대로 둔다", async () => {
+  onApi("GET /api/medications/:medicationId", () =>
+    jsonResponse({ code: "MEDICATION_NOT_FOUND" }, 404)
+  );
+  onApi("GET /api/medications", () => jsonResponse({ medications: [ezn6] }));
+  const [restore] = await renderWithRecent(historySummary(firstHistoryId));
+  searchFor("이지엔");
+  fireEvent.click(
+    await screen.findByRole("button", { name: `${ezn6.productName} 추가` })
+  );
+
+  fireEvent.click(restore);
+
+  expect((await screen.findByRole("alert")).textContent).toBe(restoreFailure);
+  expect(addedMedicationNames()).toEqual([ezn6.productName]);
+});
+
+test("최근 검색 기록의 약 정보를 서버 오류로 불러오지 못하면 일부만 채우지 않는다", async () => {
+  onApi("GET /api/medications/:medicationId", ({ params }) =>
+    params.medicationId === tylenol.medicationId
+      ? jsonResponse(tylenol)
+      : jsonResponse({ code: "POLICY_RELEASE_UNAVAILABLE" }, 503)
+  );
+  const [restore] = await renderWithRecent(historySummary(firstHistoryId));
+
+  fireEvent.click(restore);
+
+  expect((await screen.findByRole("alert")).textContent).toBe(restoreFailure);
+  expect(addedMedicationNames()).toEqual([]);
+});
