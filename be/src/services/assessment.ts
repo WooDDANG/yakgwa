@@ -2,6 +2,7 @@ import type {
   AssessmentData,
   AssessmentMedication,
   AssessmentSelection,
+  FollowUpAnswer,
 } from "../entity/assessment.js";
 import { assessSelection } from "../policies/assessment.js";
 
@@ -13,7 +14,8 @@ export type LoadAssessment = (
 export async function assess(
   load: LoadAssessment,
   destination: string,
-  medications: AssessmentMedication[]
+  medications: AssessmentMedication[],
+  answers: readonly FollowUpAnswer[] = []
 ) {
   const loaded = new Map<string, ReturnType<LoadAssessment>>();
   const selection = await Promise.all(
@@ -39,5 +41,5 @@ export async function assess(
     )
   )
     return null;
-  return assessSelection([first, ...rest]);
+  return assessSelection([first, ...rest], answers);
 }

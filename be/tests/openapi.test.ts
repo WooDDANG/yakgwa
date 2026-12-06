@@ -62,6 +62,17 @@ test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 �
       },
     },
   });
+  // 판정 요청은 추가 질문의 답을, 응답은 질문의 상태를 계약으로 드러낸다.
+  expect(requestBody.schema.properties).toHaveProperty("answers");
+  expect(Object.keys(requestBody.examples)).toEqual([
+    "initial",
+    "answered",
+    "dontKnow",
+  ]);
+  expect(
+    paths["/api/assessments"].post.responses[200].content["application/json"]
+      .schema.properties.questions.items.properties.state.enum
+  ).toEqual(["AWAITING_ANSWER", "ANSWERED", "DONT_KNOW"]);
   const medicationSchema = requestBody.schema.properties.medications.items;
   expect(medicationSchema.properties.unit).not.toHaveProperty("minLength");
   expect(medicationSchema.properties.unit).not.toHaveProperty("maxLength");
@@ -72,20 +83,20 @@ test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 �
     responseSchema.properties.medications.items.properties.rules.items.required
   ).toContain("parameters");
 
-  const [medication] = requestBody.example.medications;
+  const [medication] = requestBody.examples.initial.value.medications;
   for (const invalid of [
     { ...medication, unit: " " },
     { ...medication, quantity: Number.MAX_SAFE_INTEGER + 1 },
   ]) {
     await request(app)
       .post("/api/assessments")
-      .send({ ...requestBody.example, medications: [invalid] })
+      .send({ ...requestBody.examples.initial.value, medications: [invalid] })
       .expect(400);
   }
   await request(app)
     .post("/api/assessments")
     .send({
-      ...requestBody.example,
+      ...requestBody.examples.initial.value,
       medications: [{ ...medication, unit: `${" ".repeat(32)}tablet ` }],
     })
     .expect(503, {

@@ -1,4 +1,7 @@
-import type { AssessmentMedication } from "../entity/assessment.js";
+import type {
+  AssessmentMedication,
+  FollowUpAnswer,
+} from "../entity/assessment.js";
 import type { assessSelection } from "../policies/assessment.js";
 
 type AssessmentResult = ReturnType<typeof assessSelection>;
@@ -6,6 +9,8 @@ type AssessmentResult = ReturnType<typeof assessSelection>;
 export interface HistoryAssessment {
   destination: string;
   medications: AssessmentMedication[];
+  /** 추가 질문의 답. 재조회가 같은 판정을 재현하도록 요청 입력과 함께 보존한다. */
+  answers?: FollowUpAnswer[];
 }
 
 /** 재조회에 쓰는 당시 요청 입력(목적지는 스냅샷에 있다). */

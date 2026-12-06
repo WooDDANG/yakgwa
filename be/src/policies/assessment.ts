@@ -4,6 +4,8 @@ import { isRegulationEffective } from "../entity/regulation.js";
 import type {
   AssessmentData,
   AssessmentSelection,
+  FollowUpAnswer,
+  FollowUpQuestion,
 } from "../entity/assessment.js";
 import {
   decisionLabels,
@@ -15,6 +17,13 @@ import {
   totalIngredients,
   type IngredientTotal,
 } from "./ingredient-totals.js";
+import {
+  daysSupplyParameters,
+  evaluateDaysSupply,
+  medicationQuantities,
+  type DaysSupplyDecision,
+  type MedicationQuantity,
+} from "./days-supply.js";
 
 type Rule = AssessmentData["rules"][number];
 
@@ -41,6 +50,7 @@ export const ruleParameterSchemas: ReadonlyMap<string, z.ZodType> = new Map<
   z.ZodType
 >([
   ["quantity_limit", limitParameters],
+  ["days_supply_limit", daysSupplyParameters],
   ...[...unconditionalStatuses.keys()].map(
     (type) => [type, noParameters] as const
   ),
@@ -127,23 +137,46 @@ function unconditionalStatus(rule: Rule): DecisionStatus {
   return unconditionalStatuses.get(rule.type) ?? "UNKNOWN";
 }
 
+/** 판정 요청의 품목 반입 수량과 추가 질문의 답. 의약품 상세처럼 입력이 없으면 생략한다. */
+export interface RuleInput {
+  medicationId: string;
+  quantity: MedicationQuantity;
+  answers: ReadonlyMap<string, FollowUpAnswer>;
+}
+
 export function assessMedicationRules(
   data: AssessmentData,
-  totals: IngredientTotal[]
+  totals: IngredientTotal[],
+  input?: RuleInput
 ) {
   return data.rules
     .filter((rule) => applies(rule, data))
     .map((rule) => {
       const ingredientDecisions = evaluateLimit(rule, data, totals);
-      const status = ingredientDecisions.length
-        ? representativeStatus(ingredientDecisions.map(({ status }) => status))
-        : unconditionalStatus(rule);
+      let decision: DaysSupplyDecision | undefined;
+      if (rule.type === "days_supply_limit" && input) {
+        decision = evaluateDaysSupply(
+          rule,
+          data,
+          input.medicationId,
+          input.quantity,
+          input.answers
+        );
+      }
+      const status =
+        decision?.status ??
+        (ingredientDecisions.length
+          ? representativeStatus(
+              ingredientDecisions.map(({ status }) => status)
+            )
+          : unconditionalStatus(rule));
       return {
         ...rule,
         ingredientDecisions,
         status,
         displayLabel: decisionLabels[status],
-        reason: reasons[status],
+        reason: decision?.reason ?? reasons[status],
+        question: decision?.question,
       };
     });
 }
@@ -169,8 +202,15 @@ export function medicationStatus(
 }
 
 export function assessSelection(
-  selection: [AssessmentSelection, ...AssessmentSelection[]]
+  selection: [AssessmentSelection, ...AssessmentSelection[]],
+  answers: readonly FollowUpAnswer[] = []
 ) {
+  const answerById = new Map(
+    answers.map((answer) => [answer.questionId, answer])
+  );
+  const quantities = medicationQuantities(selection);
+  // 같은 입력을 요구하는 규칙은 질문 하나로 묶는다(ADR-0008).
+  const questions = new Map<string, FollowUpQuestion>();
   const { data } = selection[0];
   const ingredientTotals = totalIngredients(selection);
   const counts = {
@@ -184,16 +224,29 @@ export function assessSelection(
     ReturnType<typeof evaluateLimit>[number]
   >();
   const medications = selection.map(({ input, data }) => {
-    const rules = assessMedicationRules(data, ingredientTotals).map(
-      ({ ingredientDecisions: related, ...rule }) => {
-        for (const entry of related)
-          ingredientDecisions.set(
-            JSON.stringify([entry.ruleId, entry.whoInn]),
-            entry
-          );
-        return rule;
+    const rules = assessMedicationRules(data, ingredientTotals, {
+      medicationId: input.medicationId,
+      quantity: quantities.get(input.medicationId)!,
+      answers: answerById,
+    }).map(({ ingredientDecisions: related, question, ...rule }) => {
+      for (const entry of related)
+        ingredientDecisions.set(
+          JSON.stringify([entry.ruleId, entry.whoInn]),
+          entry
+        );
+      if (question) {
+        const existing = questions.get(question.questionId);
+        if (!existing)
+          questions.set(question.questionId, {
+            ...question,
+            ruleIds: [rule.id],
+          });
+        // 같은 품목을 여러 줄로 담아도 기준 ID는 한 번만 묶는다.
+        else if (!existing.ruleIds.includes(rule.id))
+          existing.ruleIds.push(rule.id);
       }
-    );
+      return rule;
+    });
     const status = medicationStatus(data, rules);
     counts[status]++;
     return {
@@ -223,7 +276,8 @@ export function assessSelection(
     counts,
     ingredientTotals,
     ingredientDecisions: [...ingredientDecisions.values()],
-    questions: [],
+    questions: [...questions.values()],
+
     disclaimer: assessmentDisclaimer,
   };
 }
