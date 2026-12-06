@@ -16,7 +16,11 @@ function paracetamolResult(
   const [first, second] = assessmentResult().medications;
   return assessmentResult({
     medications: [
-      { ...first, status: "NO_RESTRICTION_FOUND", displayLabel: "제한 미발견" },
+      {
+        ...first,
+        status: "NO_RESTRICTION_FOUND",
+        displayLabel: "확인 범위 내 제한 미발견",
+      },
       {
         ...second,
         medicationId: tylenolEr.medicationId,
@@ -37,7 +41,7 @@ function paracetamolResult(
         ruleId: "jp-paracetamol-limit",
         whoInn: "paracetamol",
         status: total === null ? "UNKNOWN" : "APPROVAL_REQUIRED",
-        displayLabel: total === null ? "판단 보류" : "조건 확인",
+        displayLabel: total === null ? "판단 보류" : "사전 승인·서류 필요",
         maximum: "15000",
         unit: "mg",
         knownSubtotal,
@@ -127,7 +131,7 @@ test("같은 성분의 두 약에 수량을 넣어 다시 조회하면 바뀐 �
   expect(paracetamol.textContent).toContain(
     `${tylenolEr.productName} 13000 mg`
   );
-  expect(within(paracetamol).getByText("조건 확인")).toBeTruthy();
+  expect(within(paracetamol).getByText("사전 승인·서류 필요")).toBeTruthy();
 });
 
 test("수량이 양의 정수가 아니면 판정을 요청하지 않고 안내한다", async () => {

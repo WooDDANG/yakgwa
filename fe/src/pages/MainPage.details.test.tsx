@@ -23,7 +23,7 @@ const tylenolDetail = {
         countryCode: "JP",
         countryName: "일본",
         status: "APPROVAL_REQUIRED",
-        displayLabel: "조건 확인",
+        displayLabel: "사전 승인·서류 필요",
         summary: "2개월분을 넘으면 사전 확인 서류가 필요합니다.",
         conditions: [],
         evidence: [jpEvidence],
@@ -91,10 +91,10 @@ test("상세보기는 약 상세 API로 기본 정보, 국가별 반입 요약, 
   expect(within(dialog).getByText("paracetamol 500mg/tablet")).toBeTruthy();
 
   const allowed = within(dialog).getByRole("region", {
-    name: "제한 미발견·조건부",
+    name: "확인 범위 내 제한 미발견·조건부",
   });
   expect(allowed.textContent).toContain("일본");
-  expect(allowed.textContent).toContain("조건 확인");
+  expect(allowed.textContent).toContain("사전 승인·서류 필요");
   expect(allowed.textContent).toContain(
     "2개월분을 넘으면 사전 확인 서류가 필요합니다."
   );
