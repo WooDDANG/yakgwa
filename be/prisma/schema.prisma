@@ -35,18 +35,20 @@ model Medication {
 }
 
 model CatalogEntry {
-  id               String              @id @default(uuid()) @db.Char(36)
-  catalogImportId  String              @map("catalog_import_id") @db.Char(36)
-  medicationId     String              @map("medication_id") @db.Char(36)
-  itemCode         String              @map("item_code") @db.VarChar(32)
-  productName      String              @map("product_name")
-  manufacturer     String?
-  dosageForm       String?             @map("dosage_form")
-  approvedDosage   String?             @map("approved_dosage") @db.Text
-  ingredientText   String?             @map("ingredient_text") @db.Text
-  catalogImport    CatalogImport       @relation(fields: [catalogImportId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  medication       Medication          @relation(fields: [medicationId, itemCode], references: [id, itemCode], onDelete: Restrict, onUpdate: Restrict)
-  reviewedVersions MedicationVersion[]
+  id                   String              @id @default(uuid()) @db.Char(36)
+  catalogImportId      String              @map("catalog_import_id") @db.Char(36)
+  medicationId         String              @map("medication_id") @db.Char(36)
+  itemCode             String              @map("item_code") @db.VarChar(32)
+  productName          String              @map("product_name") @db.Text
+  manufacturer         String?
+  permitStatus         String?             @map("permit_status")
+  prescriptionClassRaw String?             @map("prescription_class_raw")
+  dosageForm           String?             @map("dosage_form")
+  approvedDosage       String?             @map("approved_dosage") @db.Text
+  ingredientText       String?             @map("ingredient_text") @db.Text
+  catalogImport        CatalogImport       @relation(fields: [catalogImportId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  medication           Medication          @relation(fields: [medicationId, itemCode], references: [id, itemCode], onDelete: Restrict, onUpdate: Restrict)
+  reviewedVersions     MedicationVersion[]
 
   @@unique([catalogImportId, itemCode])
   @@unique([medicationId, id])
@@ -61,6 +63,8 @@ model MedicationVersion {
   productName      String                 @map("product_name")
   manufacturer     String?
   dosageForm       String?                @map("dosage_form")
+  category         String?
+  imageUrl         String?                @map("image_url") @db.Text
   medicationClass  MedicationClass        @map("medication_class")
   maxDailyQuantity Decimal?               @map("max_daily_quantity") @db.Decimal(20, 8)
   maxDailyUnit     String?                @map("max_daily_unit")
@@ -186,13 +190,14 @@ model RegulationEvidence {
 }
 
 model PolicyRelease {
-  id              String               @id @default(uuid()) @db.Char(36)
-  policyCommitSha String               @unique @map("policy_commit_sha") @db.VarChar(64)
-  reviewedOn      DateTime             @map("reviewed_on") @db.Date
-  creationPath    ReleaseCreationPath  @map("creation_path")
-  medications     ReleaseMedication[]
-  regulations     ReleaseRegulation[]
-  environments    ServiceEnvironment[]
+  id                  String               @id @default(uuid()) @db.Char(36)
+  policyCommitSha     String               @unique @map("policy_commit_sha") @db.VarChar(64)
+  reviewedOn          DateTime             @map("reviewed_on") @db.Date
+  creationPath        ReleaseCreationPath  @map("creation_path")
+  medications         ReleaseMedication[]
+  regulations         ReleaseRegulation[]
+  environments        ServiceEnvironment[]
+  assessmentHistories AssessmentHistory[]
 
   @@map("policy_release")
 }
@@ -225,4 +230,33 @@ model ServiceEnvironment {
   activeRelease        PolicyRelease? @relation(fields: [activeReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("service_environment")
+}
+
+model AssessmentHistory {
+  id              String        @id @default(uuid()) @db.Char(36)
+  sessionId       String        @map("session_id") @db.VarChar(128)
+  userId          String?       @map("user_id") @db.Char(36)
+  policyReleaseId String        @map("policy_release_id") @db.Char(36)
+  traceId         String        @unique @map("trace_id") @db.VarChar(64)
+  origin          String        @db.Char(2)
+  destination     String        @db.Char(2)
+  input           Json
+  result          Json
+  evidence        Json
+  assessedAt      DateTime      @default(now()) @map("assessed_at")
+  deletedAt       DateTime?     @map("deleted_at")
+  policyRelease   PolicyRelease @relation(fields: [policyReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([sessionId, deletedAt, assessedAt, id])
+  @@index([policyReleaseId])
+  @@map("assessment_history")
+}
+
+model AssessmentSession {
+  id      String  @id @map("session_id") @db.VarChar(128)
+  expires Int     @db.UnsignedInt
+  data    String? @db.MediumText
+
+  @@index([expires])
+  @@map("assessment_session")
 }

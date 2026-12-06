@@ -1,0 +1,43 @@
+@theme static {
+  /* 원본에 등록된 색상 13개 */
+  --color-teal: #00677d; /* Primary - dark */
+  --color-cyan: #0ea5c6; /* Primary - light */
+  --color-mint: #d4f5f4; /* Back - mint */
+  --color-soft: #eff4f7; /* Back - light gray */
+  --color-surface: #fafdff; /* Back - dark white */
+  --color-white: #ffffff; /* Back - white */
+  --color-ink: #171c1e; /* Black - dark black */
+  --color-secondary: #3d494d; /* Black - light black */
+  --color-muted: #6d797e; /* Black - dark gray */
+  --color-border: #bcc8cd; /* Black - light gray */
+  --color-danger: #a93445; /* Accent - red */
+  --color-danger-bg: #ffe4e8; /* Accent - light pink */
+  --color-pink: #f36c7b; /* Accent - pink */
+  --color-caution: #7a4f00; /* Accent - 조건 확인 글자 */
+  --color-caution-bg: #fff1d1; /* Accent - 조건 확인 배경 */
+
+  --background-image-ticket: linear-gradient(
+    105deg,
+    var(--color-pink),
+    var(--color-teal)
+  );
+  --background-image-history: linear-gradient(
+    105deg,
+    var(--color-teal),
+    var(--color-cyan)
+  );
+
+  /* 검색 입력과 사진 버튼은 같은 그림자를 사용합니다. */
+  --shadow-control: 0 2px 3px rgb(22 62 73 / 16%);
+  --shadow-card: 0 5px 12px rgb(0 120 143 / 4%);
+  --shadow-header: 0 6px 15px rgb(26 63 73 / 11%);
+  --shadow-navigation: 0 -3px 12px rgb(24 67 79 / 4%);
+  --shadow-popover: 0 12px 32px rgb(0 55 66 / 13%);
+  --shadow-modal: 0 24px 80px rgb(0 45 56 / 20%);
+
+  --container-page: 856px;
+
+  --font-body: "Noto Sans KR Variable", "Noto Sans KR", sans-serif;
+  --font-ticket:
+    "Source Code Pro Variable", "Source Code Pro", var(--font-body);
+}

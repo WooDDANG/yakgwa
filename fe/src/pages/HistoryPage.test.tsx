@@ -1,0 +1,161 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { jsonResponse, onApi, requestsTo } from "../test/apiMock";
+import {
+  assessmentResult,
+  ezn6,
+  historySummary,
+} from "../test/assessmentFixtures";
+import { renderApp, tylenol } from "../test/render";
+
+const firstHistoryId = "11111111-1111-4111-8111-111111111111";
+const secondHistoryId = "22222222-2222-4222-8222-222222222222";
+
+test("기록 화면은 기록 카드를 최신순으로 보여 주고, 더 보기로 다음 기록을 이어 불러온다", async () => {
+  onApi("GET /api/assessments/history", ({ url }) =>
+    url.searchParams.get("cursor") === "page-2"
+      ? jsonResponse({
+          histories: [
+            historySummary(secondHistoryId, {
+              assessedAt: "2026-12-05T03:00:00.000Z",
+              policyVersion: "2026.11.30",
+              medicationCount: 1,
+              items: [historySummary(secondHistoryId).items[0]],
+            }),
+          ],
+          nextCursor: null,
+        })
+      : jsonResponse({
+          histories: [historySummary(firstHistoryId)],
+          nextCursor: "page-2",
+        })
+  );
+  renderApp("/history");
+
+  const first = await screen.findByRole("article", { name: /일본 조회 기록/ });
+  expect(first.textContent).toContain("정책 버전 2026.12.04");
+  expect(first.querySelector("time")?.getAttribute("datetime")).toBe(
+    "2026-12-06T03:00:00.000Z"
+  );
+  expect(first.textContent).toContain(tylenol.productName);
+  expect(within(first).getByText("조건 확인")).toBeTruthy();
+  expect(within(first).getByText("판단 보류")).toBeTruthy();
+  expect(
+    within(first).getByRole("img", { name: "제품 사진 없음" })
+  ).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
+
+  await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
+  const [, second] = screen.getAllByRole("article");
+  expect(second.textContent).toContain("정책 버전 2026.11.30");
+  expect(
+    requestsTo("GET /api/assessments/history")
+      .map(({ url }) => url.searchParams.get("cursor"))
+      .filter(Boolean)
+  ).toEqual(["page-2"]);
+  expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
+});
+
+test("조회 기록이 없으면 빈 목록을 안내한다", async () => {
+  renderApp("/history");
+
+  expect(await screen.findByText("아직 조회 기록이 없어요.")).toBeTruthy();
+});
+
+test("기록 상세보기는 당시 판정 스냅샷을 결과 화면과 같은 형태로 보여 준다", async () => {
+  onApi("GET /api/assessments/history", () =>
+    jsonResponse({
+      histories: [historySummary(firstHistoryId)],
+      nextCursor: null,
+    })
+  );
+  onApi("GET /api/assessments/history/:historyId", ({ params }) =>
+    jsonResponse(assessmentResult({ historyId: params.historyId }))
+  );
+  renderApp("/history");
+
+  fireEvent.click(
+    within(
+      await screen.findByRole("article", { name: /일본 조회 기록/ })
+    ).getByRole("button", { name: "상세보기" })
+  );
+
+  const report = await screen.findByRole("region", {
+    name: "일본 입국 판정 결과",
+  });
+  expect(
+    requestsTo("GET /api/assessments/history/:historyId")[0].params.historyId
+  ).toBe(firstHistoryId);
+  expect(report.textContent).toContain(
+    "조회 당시의 판정 스냅샷이에요. 정책 버전 2026.12.04 기준이에요."
+  );
+  expect(
+    within(report).getByRole("heading", { name: tylenol.productName })
+  ).toBeTruthy();
+  expect(
+    within(report).getByRole("heading", { name: ezn6.productName })
+  ).toBeTruthy();
+});
+
+test("없는 기록의 상세보기는 찾을 수 없다고 안내한다", async () => {
+  onApi("GET /api/assessments/history", () =>
+    jsonResponse({
+      histories: [historySummary(firstHistoryId)],
+      nextCursor: null,
+    })
+  );
+  onApi("GET /api/assessments/history/:historyId", () =>
+    jsonResponse({ code: "HISTORY_NOT_FOUND" }, 404)
+  );
+  renderApp("/history");
+
+  fireEvent.click(
+    within(
+      await screen.findByRole("article", { name: /일본 조회 기록/ })
+    ).getByRole("button", { name: "상세보기" })
+  );
+
+  expect(
+    await screen.findByText(
+      "이 조회 기록을 찾을 수 없어요. 이미 삭제되었을 수 있어요."
+    )
+  ).toBeTruthy();
+});
+
+test("재조회는 같은 목적지와 약으로 다시 판정해 새 결과를 보여 준다", async () => {
+  onApi("GET /api/assessments/history", () =>
+    jsonResponse({
+      histories: [historySummary(firstHistoryId)],
+      nextCursor: null,
+    })
+  );
+  onApi("POST /api/assessments", () =>
+    jsonResponse(
+      assessmentResult({
+        historyId: secondHistoryId,
+        policyVersion: "2026.12.06",
+      })
+    )
+  );
+  renderApp("/history");
+
+  fireEvent.click(
+    within(
+      await screen.findByRole("article", { name: /일본 조회 기록/ })
+    ).getByRole("button", { name: "재조회" })
+  );
+
+  const report = await screen.findByRole("region", {
+    name: "일본 입국 판정 결과",
+  });
+  expect(requestsTo("POST /api/assessments")[0].body).toEqual({
+    destination: "JP",
+    medications: [
+      { medicationId: tylenol.medicationId },
+      { medicationId: ezn6.medicationId },
+    ],
+  });
+  expect(report.textContent).toContain("정책 버전 2026.12.06");
+  expect(report.textContent).not.toContain("스냅샷");
+});

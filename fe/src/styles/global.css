@@ -1,0 +1,41 @@
+@layer base {
+  :root {
+    @apply bg-surface font-body leading-normal text-ink antialiased;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+  }
+
+  *,
+  *::before,
+  *::after {
+    @apply box-border;
+  }
+  body {
+    @apply m-0 min-w-0;
+  }
+  html {
+    @apply scroll-pb-[132px];
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  button,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    @apply cursor-pointer;
+  }
+  a,
+  button,
+  select {
+    @apply touch-manipulation;
+  }
+  :focus-visible {
+    @apply outline-3 outline-solid outline-cyan outline-offset-3;
+  }
+}

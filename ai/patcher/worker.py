@@ -16,9 +16,9 @@ from typing import NamedTuple
 import httpx
 
 from checker.fetch import USER_AGENT
+from checker.llm import LlmSettings, build_llm_client
 from patcher.delta import deltas_from_check_result, deltas_from_list, load_deltas
 from patcher.harness import MAX_ATTEMPTS, Harness
-from patcher.llm_setup import llm_client, llm_options
 from patcher.proposal import write_outputs
 from patcher.runner import DockerRunner
 from patcher.runs import EventLog, container_prefix, read_json, write_result
@@ -26,6 +26,7 @@ from patcher.target import DEMO_TARGET, REPO, Target
 from patcher.truth import truth_for
 
 SCENARIOS = Path(__file__).with_name("scenarios")
+LLM_STATE = REPO / "data" / "snapshots" / "_llm"
 UNSUPPORTED = {"official_sources": "공식 출처 점검 입력은 3단계에서 지원한다"}
 
 HarnessFactory = Callable[[str, dict, Callable[[str, str], None]], Harness]
@@ -70,7 +71,8 @@ def resolve_input(spec: dict) -> RunInput:
 
 def default_harness(run_id: str, options: dict, on_stage: Callable[[str, str], None]) -> Harness:
     http = httpx.Client(headers={"User-Agent": USER_AGENT})  # 실행 프로세스가 끝나면 닫힌다
-    client, why = llm_client(llm_options(options.get("use_llm", True)), http)
+    settings = LlmSettings(enabled=options.get("use_llm", True))
+    client, why = build_llm_client(settings, REPO, LLM_STATE, http)
     if client is None:
         print(f"LLM 없음: {why}. 정책 코드가 필요한 변경은 사람 확인 필요로 넘긴다", flush=True)
     runner = DockerRunner(name_prefix=container_prefix(run_id))
@@ -95,6 +97,7 @@ def run(folder: Path, make_harness: HarnessFactory = default_harness) -> None:
     run_id = folder.name
     request = read_json(folder / "request.json")
     events = EventLog(folder / "events.jsonl")
+    harness: Harness | None = None
     try:
         spec = resolve_input(request["input"])
         harness = make_harness(run_id, request.get("options") or {}, events.emit)
@@ -113,6 +116,10 @@ def run(folder: Path, make_harness: HarnessFactory = default_harness) -> None:
         finish(folder, "DONE", result=state.status, approvable=state.approvable)
     except Exception as exc:  # noqa: BLE001 - 실행은 어떤 오류든 ERROR로 끝낸다
         finish(folder, "ERROR", error=clean(f"예기치 않은 오류({type(exc).__name__}): {exc}"))
+    finally:
+        client = getattr(harness, "llm", None) if harness is not None else None
+        if client is not None and hasattr(client, "close"):
+            client.close()
 
 
 def main(argv: list[str] | None = None) -> int:

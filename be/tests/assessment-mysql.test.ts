@@ -1,0 +1,378 @@
+import { demoFixture, seedDemoFixture } from "../src/loaders/demo-fixture.js";
+import { randomUUID } from "node:crypto";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import request from "supertest";
+import { expect, test } from "vitest";
+import { readConfig } from "../src/config/env.js";
+import { PrismaClient } from "../src/generated/prisma/client.js";
+import { composeApp } from "../src/loaders/compose-app.js";
+
+const databaseUrl = process.env.TEST_DATABASE_URL;
+
+test.skipIf(!databaseUrl)(
+  "MySQL에 가상 정책 버전을 재적재하고 같은 버전으로 검색과 판정을 제공한다",
+  async () => {
+    const prisma = new PrismaClient({
+      adapter: new PrismaMariaDb(databaseUrl!),
+    });
+    const key = randomUUID();
+    const { hash, policyCommitSha, itemCode, productName, url } =
+      demoFixture(key);
+    const config = readConfig({
+      DATABASE_URL: databaseUrl,
+      SERVICE_ENVIRONMENT: key,
+      POLICY_COMMIT_SHA: policyCommitSha,
+      AI_SERVICE_URL: "http://127.0.0.1:8000",
+      AI_INTERNAL_TOKEN: "test-token",
+      ASSESSMENT_SESSION_SECRET: "integration-session-secret".repeat(2),
+    });
+    try {
+      const release = await seedDemoFixture(prisma, key);
+      expect((await seedDemoFixture(prisma, key)).id).toBe(release.id);
+      const { app, close } = composeApp(config);
+      try {
+        await request(app)
+          .get("/api/countries")
+          .expect(200, {
+            origin: { code: "KR", code3: "KOR", name: "대한민국" },
+            destinations: [{ code: "JP", code3: "JPN", name: "일본" }],
+          });
+        const search = await request(app)
+          .get("/api/medications")
+          .query({ q: productName })
+          .expect(200);
+        expect(search.body.medications).toHaveLength(1);
+        expect(search.body.medications[0]).toMatchObject({
+          productName,
+          manufacturer: null,
+          dosageForm: "정제",
+          imageUrl: null,
+          category: null,
+          strengths: [
+            {
+              whoInn: key,
+              amount: "30",
+              amountUnit: "mg",
+              basisQuantity: "1",
+              basisUnit: "tablet",
+            },
+          ],
+        });
+        const [{ medicationId }] = search.body.medications;
+        const detail = await request(app)
+          .get(`/api/medications/${medicationId}`)
+          .expect(200);
+        expect(detail.body).toMatchObject({
+          medicationId,
+          countrySummaries: {
+            restricted: [{ countryCode: "JP", status: "PROHIBITED" }],
+          },
+          recentUpdates: [{ sourceUrl: url }],
+        });
+        const expectedVersion =
+          await prisma.releaseMedication.findUniqueOrThrow({
+            where: {
+              policyReleaseId_medicationId: {
+                policyReleaseId: release.id,
+                medicationId,
+              },
+            },
+            select: { medicationVersionId: true },
+          });
+        const owner = request.agent(app);
+        const result = await owner
+          .post("/api/assessments")
+          .send({
+            destination: "JP",
+            medications: [{ medicationId, quantity: 6, unit: "tablet" }],
+          })
+          .expect(200);
+        expect(result.body).toMatchObject({
+          policyVersion: release.id,
+          policyCommitSha,
+          reviewedOn: "2026-12-04",
+          medications: [
+            {
+              medicationId,
+              status: "PROHIBITED",
+              rules: [{ evidence: [{ url, locator: "제1조" }] }],
+            },
+          ],
+          ingredientTotals: [{ whoInn: key, amount: "180", unit: "mg" }],
+        });
+        expect(result.body.disclaimer).toBeTruthy();
+        expect(result.body.medicationDataVersion).toBe(
+          expectedVersion.medicationVersionId
+        );
+        const historyPath = "/api/assessments/history";
+        const historyId = result.body.historyId;
+        expect(historyId).toMatch(/^[a-f0-9-]{36}$/);
+        const list = await owner
+          .get(historyPath)
+          .query({ limit: 2 })
+          .expect(200);
+        expect(list.body).toMatchObject({
+          histories: [{ historyId, destination: "JP", medicationCount: 1 }],
+          nextCursor: null,
+        });
+        await owner.get(`${historyPath}/${historyId}`).expect(200, result.body);
+        await request(app)
+          .get(`${historyPath}/${historyId}`)
+          .expect(404, { code: "HISTORY_NOT_FOUND" });
+
+        const secondId = await prisma.$transaction(async (db) => {
+          const catalog = await db.catalogImport.findUniqueOrThrow({
+            where: { sourceSha256: hash },
+          });
+          const medication = await db.medication.create({
+            data: { itemCode: `${itemCode}-second` },
+          });
+          const entry = await db.catalogEntry.create({
+            data: {
+              catalogImportId: catalog.id,
+              medicationId: medication.id,
+              itemCode: medication.itemCode,
+              productName: `${productName} 추가 품목`,
+            },
+          });
+          const version = await db.medicationVersion.create({
+            data: {
+              medicationId: medication.id,
+              catalogEntryId: entry.id,
+              contentSha256: hash,
+              productName: entry.productName,
+              medicationClass: "OTC",
+              imageUrl: "https://example.test/pill.png",
+              category: "가상 분류",
+              ingredients: {
+                create: {
+                  ingredientId: key,
+                  amount: 0.015,
+                  amountUnit: "g",
+                  basisQuantity: 1,
+                  basisUnit: "tablet",
+                },
+              },
+            },
+          });
+          await db.releaseMedication.create({
+            data: {
+              policyReleaseId: release.id,
+              medicationId: medication.id,
+              medicationVersionId: version.id,
+            },
+          });
+          const source = await db.sourceSnapshot.findFirstOrThrow({
+            where: { sourceDocumentId: key },
+          });
+          const threshold = await db.regulationVersion.create({
+            data: {
+              regulationId: key,
+              contentSha256: hash,
+              countryCode: "SG",
+              direction: "IMPORT",
+              effectiveFrom: new Date("2026-12-01"),
+              targetType: "INGREDIENTS",
+              ruleType: "quantity_limit",
+              parameters: {
+                maximum: "80",
+                unit: "mg",
+                onExceed: "APPROVAL_REQUIRED",
+              },
+              targets: { create: { ingredientId: key } },
+              evidence: {
+                create: {
+                  sourceSnapshotId: source.id,
+                  locator: "가상 상한 기준",
+                },
+              },
+            },
+          });
+          await db.releaseRegulation.create({
+            data: {
+              policyReleaseId: release.id,
+              regulationVersionId: threshold.id,
+            },
+          });
+          return medication.id;
+        });
+        const secondDetail = await request(app)
+          .get(`/api/medications/${secondId}`)
+          .expect(200);
+        expect(secondDetail.body).toMatchObject({
+          category: "가상 분류",
+          policyVersion: release.id,
+          reviewedOn: "2026-12-04",
+          countrySummaries: {
+            noRestrictionOrConditional: [
+              {
+                countryCode: "SG",
+                status: "APPROVAL_REQUIRED",
+                summary: "80 mg 초과 시 조건 확인",
+                conditions: [
+                  { maximum: "80", unit: "mg", onExceed: "APPROVAL_REQUIRED" },
+                ],
+                evidence: [{ url, checkedOn: "2026-12-04" }],
+              },
+            ],
+          },
+        });
+        const withSecond = await owner
+          .post("/api/assessments")
+          .send({
+            destination: "JP",
+            medications: [
+              { medicationId, quantity: 3, unit: "tablet" },
+              { medicationId: secondId, quantity: 2, unit: "tablet" },
+            ],
+          })
+          .expect(200);
+        expect(withSecond.body).toMatchObject({
+          policyVersion: release.id,
+          medications: [
+            { medicationId, imageUrl: null },
+            {
+              medicationId: secondId,
+              imageUrl: "https://example.test/pill.png",
+            },
+          ],
+          ingredientTotals: [
+            {
+              whoInn: key,
+              amount: "120",
+              unit: "mg",
+              knownSubtotal: "120",
+            },
+          ],
+        });
+        const firstPage = await owner
+          .get(historyPath)
+          .query({ limit: 1 })
+          .expect(200);
+        expect(
+          firstPage.body.histories.map(
+            ({ historyId }: { historyId: string }) => historyId
+          )
+        ).toEqual([withSecond.body.historyId]);
+        const nextPage = await owner
+          .get(historyPath)
+          .query({
+            limit: 1,
+            cursor: firstPage.body.nextCursor,
+          })
+          .expect(200);
+        expect(
+          nextPage.body.histories.map(
+            ({ historyId }: { historyId: string }) => historyId
+          )
+        ).toEqual([historyId]);
+        expect(nextPage.body.nextCursor).toBeNull();
+        await owner.get(historyPath).query({ cursor: "invalid" }).expect(400);
+
+        const restarted = composeApp(config);
+        try {
+          const cookie = (result.get("Set-Cookie") ?? [])[0].split(";")[0];
+          await request(restarted.app)
+            .get(`${historyPath}/${historyId}`)
+            .set("Cookie", cookie)
+            .expect(200, result.body);
+        } finally {
+          await restarted.close();
+        }
+        await request(app).delete(`${historyPath}/${historyId}`).expect(404, {
+          code: "HISTORY_NOT_FOUND",
+        });
+        await owner.get(`${historyPath}/${historyId}`).expect(200);
+        await owner.delete(`${historyPath}/${historyId}`).expect(204, "");
+        await owner.get(`${historyPath}/${historyId}`).expect(404);
+        await owner.delete(`${historyPath}/${historyId}`).expect(404);
+        const partial = await request(app)
+          .post("/api/assessments")
+          .send({
+            destination: "JP",
+            medications: [
+              { medicationId, quantity: 3, unit: "tablet" },
+              { medicationId: secondId },
+            ],
+          })
+          .expect(200);
+        expect(partial.body.ingredientTotals).toMatchObject([
+          {
+            whoInn: key,
+            amount: null,
+            knownSubtotal: "90",
+            unit: "mg",
+            contributions: [
+              { medicationId, amount: "90", unit: "mg" },
+              { medicationId: secondId, amount: null },
+            ],
+          },
+        ]);
+        const remaining = await owner.get(historyPath).expect(200);
+        expect(
+          remaining.body.histories.map(
+            ({ historyId }: { historyId: string }) => historyId
+          )
+        ).toEqual([withSecond.body.historyId]);
+      } finally {
+        await close();
+      }
+      const mismatch = composeApp({
+        ...config,
+        POLICY_COMMIT_SHA: "0".repeat(40),
+      });
+      try {
+        await request(mismatch.app)
+          .get("/api/medications")
+          .query({ q: productName })
+          .expect(503);
+        await request(mismatch.app)
+          .post("/api/assessments")
+          .send({
+            destination: "JP",
+            medications: [
+              { medicationId: randomUUID(), quantity: 6, unit: "tablet" },
+            ],
+          })
+          .expect(503);
+      } finally {
+        await mismatch.close();
+      }
+    } finally {
+      try {
+        await prisma.$transaction(async (db) => {
+          await db.serviceEnvironment.deleteMany({ where: { id: key } });
+          const release = { policyRelease: { policyCommitSha } };
+          await db.assessmentHistory.deleteMany({ where: release });
+          await db.releaseRegulation.deleteMany({ where: release });
+          await db.releaseMedication.deleteMany({ where: release });
+          await db.policyRelease.deleteMany({ where: { policyCommitSha } });
+          const rule = { regulationVersion: { regulationId: key } };
+          await db.regulationEvidence.deleteMany({ where: rule });
+          await db.regulationTargetIngredient.deleteMany({ where: rule });
+          await db.regulationVersion.deleteMany({
+            where: { regulationId: key },
+          });
+          await db.countryRegulation.deleteMany({ where: { id: key } });
+          await db.sourceSnapshot.deleteMany({
+            where: { sourceDocumentId: key },
+          });
+          await db.sourceDocument.deleteMany({ where: { id: key } });
+          const itemCodes = { in: [itemCode, `${itemCode}-second`] };
+          const medication = { medication: { itemCode: itemCodes } };
+          await db.medicationIngredient.deleteMany({
+            where: { medicationVersion: medication },
+          });
+          await db.medicationVersion.deleteMany({ where: medication });
+          await db.catalogEntry.deleteMany({ where: medication });
+          await db.medication.deleteMany({ where: { itemCode: itemCodes } });
+          await db.catalogImport.deleteMany({ where: { sourceSha256: hash } });
+          await db.ingredient.deleteMany({ where: { id: key } });
+        });
+      } finally {
+        await prisma.$disconnect();
+      }
+    }
+  },
+  20000
+);

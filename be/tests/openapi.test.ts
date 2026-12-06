@@ -1,0 +1,132 @@
+import request from "supertest";
+import { expect, test } from "vitest";
+import { createApp } from "../src/app.js";
+
+test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 수 있다", async () => {
+  const app = createApp({
+    internalToken: "test-token",
+    checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
+  });
+
+  await request(app)
+    .get("/api-docs")
+    .redirects(1)
+    .expect(200)
+    .expect(/Swagger UI/);
+  await request(app)
+    .get("/api-docs/swagger-ui-init.js")
+    .expect(200)
+    .expect(/openapi\.json/);
+  const { body } = await request(app).get("/openapi.json").expect(200);
+  const { paths } = body;
+  expect(Object.keys(paths).sort()).toEqual([
+    "/api/assessments",
+    "/api/assessments/history",
+    "/api/assessments/history/{historyId}",
+    "/api/countries",
+    "/api/medications",
+    "/api/medications/{medicationId}",
+    "/health",
+  ]);
+  expect(
+    paths["/api/assessments/history/{historyId}"].delete.responses
+  ).toHaveProperty("204");
+  expect(paths["/api/medications"].get.parameters).toContainEqual(
+    expect.objectContaining({
+      name: "q",
+      in: "query",
+      required: true,
+      schema: {
+        type: "string",
+        description: "앞뒤 공백을 제거한 뒤 길이가 1~100이어야 합니다.",
+      },
+    })
+  );
+  const requestBody =
+    paths["/api/assessments"].post.requestBody.content["application/json"];
+  expect(requestBody.schema.properties.medications).toMatchObject({
+    minItems: 1,
+    items: {
+      properties: {
+        quantity: { maximum: Number.MAX_SAFE_INTEGER },
+        unit: {
+          type: "string",
+          description: "앞뒤 공백을 제거한 뒤 길이가 1~32여야 합니다.",
+        },
+      },
+    },
+  });
+  const medicationSchema = requestBody.schema.properties.medications.items;
+  expect(medicationSchema.properties.unit).not.toHaveProperty("minLength");
+  expect(medicationSchema.properties.unit).not.toHaveProperty("maxLength");
+  const responseSchema =
+    paths["/api/assessments"].post.responses[200].content["application/json"]
+      .schema;
+  expect(
+    responseSchema.properties.medications.items.properties.rules.items.required
+  ).toContain("parameters");
+
+  const [medication] = requestBody.example.medications;
+  for (const invalid of [
+    { ...medication, unit: " " },
+    { ...medication, quantity: Number.MAX_SAFE_INTEGER + 1 },
+  ]) {
+    await request(app)
+      .post("/api/assessments")
+      .send({ ...requestBody.example, medications: [invalid] })
+      .expect(400);
+  }
+  await request(app)
+    .post("/api/assessments")
+    .send({
+      ...requestBody.example,
+      medications: [{ ...medication, unit: `${" ".repeat(32)}tablet ` }],
+    })
+    .expect(503, {
+      code: "POLICY_RELEASE_UNAVAILABLE",
+    });
+});
+
+test("판정 요청의 기존 오류 본문과 413 상태를 유지한다", async () => {
+  const app = createApp({
+    internalToken: "test-token",
+    checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
+  });
+  await request(app)
+    .post("/api/assessments")
+    .send({ destination: "JP", medications: null })
+    .expect(400, {
+      code: "INVALID_ASSESSMENT_REQUEST",
+      issues: [
+        {
+          path: ["medications"],
+          message: "Invalid input: expected array, received null",
+        },
+      ],
+    });
+  await request(app)
+    .post("/api/assessments")
+    .send({
+      destination: "JP",
+      medications: [
+        {
+          medicationId: "11111111-1111-4111-8111-111111111111",
+          quantity: Number.MAX_SAFE_INTEGER + 1,
+          unit: "tablet",
+        },
+      ],
+    })
+    .expect(400, {
+      code: "INVALID_ASSESSMENT_REQUEST",
+      issues: [
+        {
+          path: ["medications", 0, "quantity"],
+          message: "Too big: expected int to be <=9007199254740991",
+        },
+      ],
+    });
+  await request(app)
+    .post("/api/assessments")
+    .send({ destination: "JP", medications: " ".repeat(16 * 1024) })
+    .expect(413);
+});
