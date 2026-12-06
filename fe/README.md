@@ -1,12 +1,15 @@
-# yakgwa-front
+# @yakgwa/fe
 
 React + TypeScript + Tailwind CSS를 사용하는 Vite 프로젝트입니다.
+루트 pnpm 워크스페이스의 패키지이며 의존성은 저장소 루트의 `pnpm-lock.yaml` 하나로 관리합니다.
 
 ## 실행
 
+저장소 루트에서 실행합니다.
+
 ```sh
-npm install
-npm run dev
+pnpm install
+pnpm --filter @yakgwa/fe dev
 ```
 
 개발 서버가 출력한 주소로 접속하면 됩니다.
@@ -124,10 +127,14 @@ src/
 ## 검증 및 빌드
 
 ```sh
-npm run lint
-npm run build
-npm run preview
+pnpm --filter @yakgwa/fe typecheck
+pnpm --filter @yakgwa/fe lint
+pnpm --filter @yakgwa/fe test
+pnpm --filter @yakgwa/fe build
+pnpm --filter @yakgwa/fe preview
 ```
 
+`main` 대상 PR과 `main` 푸시마다 GitHub Actions의 Frontend CI가 `preview`를 제외한 타입체크, 린트(oxlint), 테스트, 빌드를 위 순서로 실행합니다.
+`test`는 Vitest와 React Testing Library로 jsdom 환경에서 화면을 렌더링해 검증합니다. 테스트 파일은 대상 옆에 `*.test.tsx`로 둡니다.
 `build`는 TypeScript 검사 후 `dist/`에 배포 파일을 생성합니다.
 배포 서버에서는 `/records`, `/guide`, `/about` 등의 경로에 직접 접속하거나 새로고침할 때도 `index.html`을 제공하도록 SPA fallback을 설정합니다.
