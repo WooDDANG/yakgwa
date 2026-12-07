@@ -4,7 +4,7 @@
 
 ```text
 data/policies/
-├── release.json                            # 정책 버전의 검토일
+├── release.json                            # 정책 버전의 검토일과 coverage
 ├── medications/<품목기준코드 9자리>.json     # 검토 품목 데이터
 ├── regulations/<나라 코드>/<규정 ID>.json    # 규정
 ├── sources/<출처 ID>.json                  # 원문 근거
@@ -16,10 +16,26 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫
 ## `release.json`
 
 ```json
-{ "reviewedOn": "2026-12-04" }
+{
+  "reviewedOn": "2026-12-04",
+  "coverage": {
+    "JP": {
+      "CUSTOMS": "PARTIAL",
+      "PHARMACEUTICAL": "PARTIAL",
+      "CONTROLLED_SUBSTANCE": "PARTIAL"
+    }
+  }
+}
 ```
 
-`reviewedOn`은 이 정책 버전의 검토일이고, 규정의 시행일·종료일을 이 날짜 기준으로 적용합니다.
+- `reviewedOn`은 이 정책 버전의 검토일이고, 규정의 시행일·종료일을 이 날짜 기준으로 적용합니다.
+- `coverage`(선택)는 나라 코드별 규제 영역의 **coverage**입니다. 나라마다 세 영역(`CUSTOMS` 세관, `PHARMACEUTICAL` 의약품, `CONTROLLED_SUBSTANCE` 통제 성분)을 모두 적고, 값은 다음 중 하나입니다.
+  - `REVIEWED`: 그 영역을 검토했습니다.
+  - `PARTIAL`: 일부만 검토했습니다.
+  - `UNSUPPORTED`: 검토하지 않았습니다. 적지 않은 나라도 모든 영역이 이 상태입니다.
+  - `STALE`: 검토했지만 최신이 아닐 수 있습니다.
+- 적재하면 정책 버전마다 `release_coverage` 행으로 남아, 그 정책 버전으로 판정할 때 같은 값이 재현됩니다. 판정 결과의 `coverage`에는 목적지의 영역별 상태와, `REVIEWED`가 아닌 영역의 **판정 한계** 문구가 담깁니다.
+- 일본 값은 사람 검토 전의 보수적인 잠정값(`PARTIAL`)입니다. 법령 검토(#273)에서 확정하기 전에는 `REVIEWED`로 올리지 않습니다.
 
 ## `medications/<품목기준코드>.json`
 

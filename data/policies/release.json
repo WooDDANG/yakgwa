@@ -1,3 +1,10 @@
 {
-  "reviewedOn": "2026-12-06"
+  "reviewedOn": "2026-12-06",
+  "coverage": {
+    "JP": {
+      "CUSTOMS": "PARTIAL",
+      "PHARMACEUTICAL": "PARTIAL",
+      "CONTROLLED_SUBSTANCE": "PARTIAL"
+    }
+  }
 }

@@ -683,7 +683,8 @@ AI 프로세스에는 운영 DB 수정, Git main 직접 push, 실제 사용자 �
 
 - [ ] T01 공통 계약의 버전 경로, 생성기/검증기, fieldId 및 단위 표기 규약 확정
 - [ ] 실제 일본 규칙 목록의 법령·예외·분류·원문 시간 단위 및 효력 검토 (정책 담당자)
-- [ ] 적용 범위 및 coverage 상태 정의, 평가 날짜 전환 여부 ADR 작성
+- [x] 적용 범위 및 coverage 상태 정의 (#285, [ADR-0006 보충](../adr/0006-git-policy-source-and-release-loading.md))
+- [ ] 평가 날짜 전환 여부 ADR 작성
 - [ ] 실제 BE Target이 요구하는 빌드/DB/적재 fixture와 독립 테스트 확정
 - [ ] v1 호환 및 rollback 시험 설계, 계약 변경 승인 담당자 확정
 - [ ] source registry의 기존 source ID 매핑 및 실제 공식 스냅샷 확보

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
+import { regulatoryAreas } from "../entity/coverage.js";
 import type {
   PolicyMedication,
   PolicyRegulation,
@@ -303,6 +304,16 @@ export function createPolicyReleaseStore(
               create: regulationVersionIds.map((regulationVersionId) => ({
                 regulationVersionId,
               })),
+            },
+            coverage: {
+              create: Object.entries(policy.coverage).flatMap(
+                ([countryCode, areas]) =>
+                  regulatoryAreas.map((area) => ({
+                    countryCode,
+                    area,
+                    status: areas[area],
+                  }))
+              ),
             },
           },
           select: activeRelease,

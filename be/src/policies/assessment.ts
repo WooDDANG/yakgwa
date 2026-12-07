@@ -22,6 +22,7 @@ import {
 } from "../entity/decision-status.js";
 import { decimal } from "../entity/decimal.js";
 import { subtotalForUnit, totalIngredients } from "./ingredient-totals.js";
+import { assessCoverage } from "./coverage.js";
 import {
   daysSupplyParameters,
   evaluateDaysSupply,
@@ -306,7 +307,7 @@ export function assessSelection(
     ingredientTotals,
     ingredientDecisions: [...ingredientDecisions.values()],
     questions: [...questions.values()],
-
+    coverage: assessCoverage(data.coverage),
     disclaimer: assessmentDisclaimer,
   };
 }

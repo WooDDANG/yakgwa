@@ -61,6 +61,7 @@ class PolicyFileErrors {
 export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
   const errors = new PolicyFileErrors();
   let reviewedOn: string | null = null;
+  let coverage: PolicySourceSet["coverage"] = {};
   const medications: PolicyMedication[] = [];
   const sources = new Map<string, PolicySource>();
   const groups = new Map<string, string[]>();
@@ -75,8 +76,9 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
   )) {
     let match: RegExpMatchArray | null;
     if (paths.release.test(path)) {
-      reviewedOn =
-        errors.parse(path, releaseFile, contents)?.reviewedOn ?? null;
+      const release = errors.parse(path, releaseFile, contents);
+      reviewedOn = release?.reviewedOn ?? null;
+      coverage = release?.coverage ?? {};
     } else if ((match = path.match(paths.medication))) {
       const item = errors.parse(path, medicationFile, contents);
       if (item) medications.push({ ...item, itemCode: match[1] });
@@ -139,6 +141,7 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
 
   return {
     reviewedOn: reviewedOn!,
+    coverage,
     medications,
     sources: [...sources.values()],
     regulations,
