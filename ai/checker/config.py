@@ -6,13 +6,9 @@
 고르고 수집 방식(본문 선택자, 비교에서 뺄 줄, 표 파서, category_rules, 새 판 찾기)만 더한다.
 주소·관할·형식은 sources.toml에 적지 않는다. BE 출처 목록에 없는 ID를 쓰면 읽기가 실패한다.
 
-예전 점검기 출처 ID(#324 전)는 sources.toml의 `[former_ids]` 한 곳에서 지금 ID로 옮긴다. 원문 스냅샷
-저장소의 폴더, 점검 결과, Delta v2 근거, 유지보수 요청의 `source_ids`처럼 점검기 출처 ID를 담은 예전
-기록은 `current_source_id`로 읽는다.
-
-예전 ID가 지금 다른 문서의 점검 출처 ID로 다시 쓰이면(`[reused_ids]`, 예: 일문 안내였던
-`mhlw-personal-import`가 지금은 영문 안내) 기록은 지금 ID 그대로 읽고, 원문 스냅샷 폴더만 저장소가
-주소로 가린다(`checker.store`).
+예전 점검기 출처 ID(#324 전)는 sources.toml의 `[former_ids]`, 지금 다른 문서의 ID로 다시 쓰인 예전
+ID는 `[reused_ids]`에 둔다. 여기서는 두 표가 지금 출처와 맞는지만 검사한다. 출처 ID를 담은 기록을
+읽거나 출처 지식(레코드, 수집 설정, 규제 영역)을 찾을 때는 `checker.source_directory`를 거친다.
 """
 
 from __future__ import annotations
@@ -21,7 +17,6 @@ import json
 import re
 import tomllib
 from dataclasses import dataclass, field
-from functools import cache
 from pathlib import Path
 
 DEFAULT_SOURCES = Path(__file__).with_name("sources.toml")
@@ -149,32 +144,11 @@ def _check_former_ids(former: dict[str, str], reused: dict[str, str], current: s
             raise ValueError(f"reused_ids.{old}: 같은 ID나 former_ids의 ID는 둘 수 없다")
 
 
-@cache
-def _id_tables(path: Path) -> tuple[dict[str, str], dict[str, str]]:
-    data = tomllib.loads(path.read_text(encoding="utf-8"))
-    return dict(data.get("former_ids", {})), dict(data.get("reused_ids", {}))
+def current_source_id(source_id: str) -> str:
+    """예전 점검기 출처 ID → 지금 ID. `patcher.delta_v2`만 쓴다(#340에서 출처 directory로 옮긴다).
 
-
-def former_source_ids(path: Path = DEFAULT_SOURCES) -> dict[str, str]:
-    """예전 점검기 출처 ID → 지금 BE 출처 ID(sources.toml의 `[former_ids]`)."""
-    return dict(_id_tables(path)[0])
-
-
-def reused_source_ids(path: Path = DEFAULT_SOURCES) -> dict[str, str]:
-    """다시 쓰인 ID → 예전 점검기에서 그 ID가 가리킨 문서의 지금 BE 출처 ID(`[reused_ids]`)."""
-    return dict(_id_tables(path)[1])
-
-
-def current_source_id(source_id: str, path: Path = DEFAULT_SOURCES) -> str:
-    """점검기 출처 ID를 담은 기록의 ID → 지금 ID. 예전 ID가 아니면 그대로 둔다.
-
-    다시 쓰인 ID(`[reused_ids]`)는 지금 출처의 ID이므로 그대로 둔다.
+    다른 곳은 `checker.source_directory.SourceDirectory`를 거친다.
     """
-    return _id_tables(path)[0].get(source_id, source_id)
+    from checker.source_directory import default_directory
 
-
-@cache
-def catalog_url(source_id: str) -> str | None:
-    """BE 출처 목록의 주소(원문 스냅샷 폴더가 어느 문서인지 가릴 때 쓴다)."""
-    record = load_catalog().get(source_id)
-    return record.url if record else None
+    return default_directory().current_id(source_id)

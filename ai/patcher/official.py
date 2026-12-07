@@ -12,7 +12,8 @@ DATA 수정안·변경 보고서)를 탄다. 점검기(`checker`)의 수집·대
 - 일부 출처의 수집 실패는 점검 결과의 출처 알림(`source_alerts`)이 되고, 실제 BE 대상 실행이
   사람 확인 필요 항목으로 넘긴다. 요청한 출처를 하나도 수집하지 못하면 실행 오류다.
 - 출처 ID는 BE 출처 ID다(ADR-0011). 점검기는 BE 출처 목록에 있는 출처만 점검하고, 요청의
-  `source_ids`에 예전 점검기 출처 ID가 있으면 `checker.config.current_source_id`로 지금 ID로 옮긴다.
+  `source_ids`에 예전 점검기 출처 ID가 있으면 출처 directory(`checker.source_directory`)로 지금 ID로
+  옮긴다.
 """
 
 from __future__ import annotations
@@ -24,10 +25,11 @@ from typing import NamedTuple
 import httpx
 
 from checker.compare import compare
-from checker.config import Source, current_source_id
+from checker.config import Source
 from checker.pipeline import Outcome, run
 from checker.report import build_report
 from checker.rules import load_rules
+from checker.source_directory import SourceDirectory
 from checker.store import SnapshotStore
 from checker.triage import triage
 from llm.client import LlmClient
@@ -53,12 +55,13 @@ class Collected(NamedTuple):
     failed: list[str]  # 수집하지 못한 출처 ID
 
 
-def select_sources(sources: list[Source], source_ids: list[str] | None) -> list[Source]:
+def select_sources(directory: SourceDirectory, source_ids: list[str] | None) -> list[Source]:
     """요청의 source_ids → 점검할 출처(없으면 전부). 모르는 ID가 있으면 ValueError."""
+    sources = directory.collected()
     if not source_ids:
-        return list(sources)
+        return sources
     known = {source.id: source for source in sources}
-    current = [current_source_id(source_id) for source_id in source_ids]
+    current = [directory.current_id(source_id) for source_id in source_ids]
     unknown = [source_id for source_id in current if source_id not in known]
     if unknown:
         raise ValueError(f"점검기 공식 출처 목록(sources.toml)에 없는 출처: {', '.join(unknown)}")

@@ -11,8 +11,9 @@ history/의 `<시각>.state.json`은 그 버전이 지금 판이던 때의 확�
 수집 시각)다. #325 전에 옮긴 버전에는 없고, 그런 버전의 수집 시점은 파일 이름의 시각으로 안다.
 
 #324 전에 예전 점검기 출처 ID로 만든 폴더(예: ncd-controlled-substances-list/)는 옮기지 않고 그대로
-읽고 쓴다. 출처 ID는 `checker.config.current_source_id`로 지금 ID로 바꾼 뒤, 지금 ID의 폴더가 없고
-그 ID로 옮겨진 예전 ID의 폴더가 있으면 그 폴더를 쓴다. 예전 ID로 찾아도 같은 폴더가 나온다.
+읽고 쓴다. 출처 ID는 출처 directory(`checker.source_directory`)로 지금 ID로 바꾼 뒤, 지금 ID의
+폴더가 없고 그 ID로 옮겨진 예전 ID의 폴더가 있으면 그 폴더를 쓴다. 예전 ID로 찾아도 같은 폴더가
+나온다. 이 폴더 처리는 저장소 안에만 둔다. 호출자는 출처 ID만 넘긴다.
 
 다시 쓰인 ID(sources.toml의 `[reused_ids]`, 예: mhlw-personal-import)의 폴더는 예전 점검기가 다른
 문서(일문 안내)를 저장했을 수 있다. 그래서 그 폴더가 어느 문서인지 state.json의 `url`로 가린다.
@@ -33,7 +34,7 @@ import shutil
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from checker.config import catalog_url, current_source_id, former_source_ids, reused_source_ids
+from checker.source_directory import SourceDirectory, SourceEntry, default_directory
 
 
 @dataclass
@@ -66,33 +67,42 @@ _META_FILES = (".txt", ".rows.json", ".state.json")
 
 
 class SnapshotStore:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, sources: SourceDirectory | None = None) -> None:
         self.root = root
+        self._sources = sources
+
+    @property
+    def sources(self) -> SourceDirectory:
+        return self._sources if self._sources is not None else default_directory()
+
+    def _entry(self, source_id: str) -> SourceEntry | None:
+        return self.sources.resolve(source_id)
 
     def _holds_former_document(self, reused_id: str) -> bool:
         """다시 쓰인 ID의 폴더에 예전 점검기가 저장한 다른 문서가 있는가(state.json의 주소로)."""
-        former = reused_source_ids().get(reused_id)
+        entry = self._entry(reused_id)
+        former = self._entry(entry.formerly) if entry and entry.formerly else None
         state_file = self.root / reused_id / "state.json"
         if former is None or not state_file.is_file():
             return False
         url = json.loads(state_file.read_text(encoding="utf-8")).get("url")
-        return url is not None and url == catalog_url(former)
+        return url is not None and url == former.record.url
 
     def _dir(self, source_id: str) -> Path | None:
         """출처의 폴더.
 
         None은 그 이름의 폴더를 예전 문서가 쓰고 있어 이 출처의 판이 아직 없다는 뜻이다.
         """
-        current = current_source_id(source_id)
+        current = self.sources.current_id(source_id)
+        entry = self._entry(current)
         folder = self.root / current
         if folder.is_dir():
             return None if self._holds_former_document(current) else folder
-        for old, new in former_source_ids().items():
-            if new == current and (self.root / old).is_dir():
+        for old in entry.former_ids if entry else ():
+            if (self.root / old).is_dir():
                 return self.root / old
-        for reused, former in reused_source_ids().items():
-            if former == current and self._holds_former_document(reused):
-                return self.root / reused
+        if entry and entry.reused_id and self._holds_former_document(entry.reused_id):
+            return self.root / entry.reused_id
         return folder
 
     def _write_dir(self, source_id: str) -> Path:
@@ -100,8 +110,10 @@ class SnapshotStore:
         folder = self._dir(source_id)
         if folder is not None:
             return folder
-        current = current_source_id(source_id)
-        former = self.root / reused_source_ids()[current]
+        current = self.sources.current_id(source_id)
+        entry = self._entry(current)
+        assert entry is not None and entry.formerly is not None
+        former = self.root / entry.formerly
         if former.exists():
             raise RuntimeError(
                 f"원문 스냅샷 폴더 {current}/에 예전 문서가 있고 {former.name}/도 있어"
@@ -150,9 +162,9 @@ class SnapshotStore:
         지금 판이나 history/에서 찾는다. 다시 쓰인 ID는 예전 문서의 스냅샷에서도 찾는다.
         """
         found = self._find_version(source_id, raw_sha256)
-        former = reused_source_ids().get(current_source_id(source_id))
-        if found is None and former is not None:
-            return self._find_version(former, raw_sha256)
+        entry = self._entry(source_id)
+        if found is None and entry is not None and entry.formerly is not None:
+            return self._find_version(entry.formerly, raw_sha256)
         return found
 
     def _find_version(self, source_id: str, raw_sha256: str) -> SnapshotVersion | None:

@@ -200,7 +200,7 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 | `language`     | `ja`·`en`·`ko`                                                                                        |
 | `snapshot`     | 원문 스냅샷(해시, 확인 시각, 위치). 있으면 규정의 근거가 될 수 있는 승인된 출처, `null`이면 참조 출처 |
 
-- **소비자:** 변경 점검기(`ai/checker/config.py`)가 `sources.toml`의 BE 출처 ID에 주소·관할·형식을 채운다. `sources.toml`에는 수집 설정만 있고, 출처 목록에 없는 ID나 BE가 정하는 필드를 적으면 읽기가 실패한다. 연구 에이전트의 공식 host allowlist는 관할이 있는 출처의 주소 host다. 규제 지식 레지스트리(`reference/regulation/`)는 이 ID로 문서의 성격·관계만 적는다.
+- **소비자:** 변경 점검기(`ai/checker/config.py`)가 `sources.toml`의 BE 출처 ID에 주소·관할·형식을 채운다. AI는 출처 directory(`ai/checker/source_directory.py`)로 출처 레코드·수집 설정·레지스트리의 규제 영역을 출처 ID 하나로 찾는다. `sources.toml`에는 수집 설정만 있고, 출처 목록에 없는 ID나 BE가 정하는 필드를 적으면 읽기가 실패한다. 연구 에이전트의 공식 host allowlist는 관할이 있는 출처의 주소 host다. 규제 지식 레지스트리(`reference/regulation/`)는 이 ID로 문서의 성격·관계만 적는다.
 - **검사:** `pnpm run contracts:check`가 출처 레코드에서 다시 만든 결과와 비교한다. BE 시험(`be/tests/contracts.test.ts`)은 출처 목록의 항목과 fixture를 Zod와 JSON Schema로 검증하고, AI 시험(`ai/tests/test_source_catalog.py`, `ai/tests/test_regulation_reference.py`)은 AI가 쓰는 출처 ID가 모두 출처 목록에 있는지 본다.
 - **예전 점검기 출처 ID:** `ai/checker/sources.toml`의 `[former_ids]` 한 곳에서 지금 BE 출처 ID로 옮긴다. 원문 스냅샷 폴더(`data/snapshots/<예전 ID>/`), 점검 결과, Delta v2 근거, 유지보수 요청의 `source_ids`, `examples/`의 예전 결과는 예전 ID 그대로 읽힌다.
 

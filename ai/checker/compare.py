@@ -18,7 +18,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from checker.capabilities import VALUE_TYPES
-from checker.config import Source, current_source_id
+from checker.config import Source
 from checker.rules import SOURCE_ONLY_CONDITIONS, VERDICTS, RuleSet, stricter
 from checker.tables import split_names
 
@@ -97,8 +97,8 @@ def cites(rule: dict, source: Source, url: str) -> bool:
     if "source_ids" in rule:
         # 실제 정책 원본: evidence의 sourceId(BE 출처 ID)
         return source.id in rule["source_ids"]
-    # 데모 형식 규칙(ai/demo-target, ai/examples)은 예전 점검기 출처 ID를 쓰므로 지금 ID로 옮긴다
-    return current_source_id(rule.get("source_id") or "") == source.id
+    # 데모 형식 규칙: 예전 점검기 출처 ID는 읽을 때(checker.rules) 지금 ID로 옮겼다
+    return rule.get("source_id") == source.id
 
 
 def public(row: dict) -> dict:
