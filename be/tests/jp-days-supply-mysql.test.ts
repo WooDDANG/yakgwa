@@ -118,9 +118,11 @@ test.skipIf(!testDatabaseUrl)(
     expect(awaiting.rule.status).toBe("UNKNOWN");
     expect(awaiting.result.questions).toEqual([
       expect.objectContaining({
-        kind: "TRAVELER_DAILY_DOSE",
+        fieldId: "medication.dailyDose",
+        kind: "quantity",
         state: "AWAITING_ANSWER",
         unit: "tablet",
+        constraints: { unit: "tablet", exclusiveMinimum: 0 },
       }),
     ]);
     const { questionId } = awaiting.result.questions[0];

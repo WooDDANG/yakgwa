@@ -20,6 +20,7 @@ import {
 } from "../entity/decision-status.js";
 import { totalIngredients } from "./ingredient-totals.js";
 import { assessCoverage } from "./coverage.js";
+import { currentQuestionId } from "./input-registry.js";
 import { medicationQuantities } from "./days-supply.js";
 import { statusReasons, type RuleDecision } from "./rule-decision.js";
 import { evaluateWithHandler, type RuleInput } from "./rule-handler.js";
@@ -124,9 +125,15 @@ export function assessSelection(
   selection: [AssessmentSelection, ...AssessmentSelection[]],
   answers: readonly FollowUpAnswer[] = []
 ): AssessmentResult {
-  const answerById = new Map(
-    answers.map((answer) => [answer.questionId, answer])
-  );
+  // 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)의 답도 받는다. 같은 질문에 지금의 ID와
+  // 예전 ID로 모두 답했으면 지금의 ID로 준 답을 쓴다.
+  const answerById = new Map<string, FollowUpAnswer>();
+  for (const answer of answers) {
+    const questionId = currentQuestionId(answer.questionId);
+    if (questionId !== answer.questionId && answerById.has(questionId))
+      continue;
+    answerById.set(questionId, answer);
+  }
   const quantities = medicationQuantities(selection);
   // 같은 입력을 요구하는 규칙은 질문 하나로 묶는다(ADR-0008).
   const questions = new Map<string, FollowUpQuestion>();

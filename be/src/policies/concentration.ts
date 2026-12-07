@@ -67,8 +67,6 @@ export const concentrationHandler = defineRuleHandler({
   ruleType: "concentration_limit",
   parameterSchema: concentrationParameters,
   acceptedTargets: ruleTargetTypes,
-  requiredInputs: () => [
-    { source: "MEDICATION_DATA", field: "ingredientPercentage" },
-  ],
+  requiredInputs: () => ["ingredient.percentage"],
   evaluate: (limit, { rule, data }) => evaluateConcentration(limit, rule, data),
 });

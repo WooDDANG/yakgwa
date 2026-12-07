@@ -126,7 +126,8 @@ function ruleOf(result: Result, medicationId: string, ruleId: string) {
     .rules.find(({ id }) => id === ruleId)!;
 }
 
-const rxQuestionId = `TRAVELER_DAILY_DOSE:${rx}`;
+const rxQuestionId = `medication.dailyDose:${rx}`;
+const legacyRxQuestionId = `TRAVELER_DAILY_DOSE:${rx}`;
 const rxWithQuantity = { medicationId: rx, quantity: 60, unit: "tablet" };
 
 describe("전문의약품의 본인 1일 복용량 추가 질문", () => {
@@ -136,12 +137,14 @@ describe("전문의약품의 본인 1일 복용량 추가 질문", () => {
     expect(result.questions).toEqual([
       {
         questionId: rxQuestionId,
-        kind: "TRAVELER_DAILY_DOSE",
+        fieldId: "medication.dailyDose",
+        kind: "quantity",
         medicationId: rx,
         ruleIds: ["jp-rx-days"],
         unit: "tablet",
+        constraints: { unit: "tablet", exclusiveMinimum: 0 },
         state: "AWAITING_ANSWER",
-        prompt: expect.stringContaining("tablet"),
+        prompt: "가상 rx-ingredient정을(를) 하루에 몇 tablet씩 복용하나요?",
       },
     ]);
     expect(ruleOf(result, rx, "jp-rx-days")).toMatchObject({
@@ -301,6 +304,73 @@ describe("일반의약품의 허가 1일 최대 복용량 기준", () => {
   });
 });
 
+describe("예전 질문 ID와 답의 단위", () => {
+  test.each([[{ value: { amount: 1.5 } }], [{ dontKnow: true }]])(
+    "예전 질문 ID(TRAVELER_DAILY_DOSE)로 보낸 답 %j도 지금의 질문 ID 답과 같은 판정을 낸다",
+    async (answer) => {
+      const current = await assess({
+        medications: [rxWithQuantity],
+        answers: [{ questionId: rxQuestionId, ...answer }],
+      });
+      const legacy = await assess({
+        medications: [rxWithQuantity],
+        answers: [{ questionId: legacyRxQuestionId, ...answer }],
+      });
+
+      expect(legacy.medications).toEqual(current.medications);
+      expect(legacy.questions).toEqual(current.questions);
+      expect(legacy.questions).toMatchObject([{ questionId: rxQuestionId }]);
+    }
+  );
+
+  test("지금의 질문 ID와 예전 질문 ID로 모두 답하면 지금의 질문 ID 답을 쓴다", async () => {
+    const result = await assess({
+      medications: [rxWithQuantity],
+      answers: [
+        { questionId: rxQuestionId, value: { amount: 2 } },
+        { questionId: legacyRxQuestionId, value: { amount: 1 } },
+      ],
+    });
+
+    // 60 ÷ 2 = 30일분. 예전 ID의 답(60일분)을 쓰면 기준을 넘는다.
+    expect(ruleOf(result, rx, "jp-rx-days").status).toBe(
+      "NO_RESTRICTION_FOUND"
+    );
+  });
+
+  test("답의 단위가 질문 단위와 같으면 그대로 쓴다", async () => {
+    const result = await assess({
+      medications: [rxWithQuantity],
+      answers: [
+        { questionId: rxQuestionId, value: { amount: 2, unit: "tablet" } },
+      ],
+    });
+
+    expect(result.questions).toMatchObject([{ state: "ANSWERED" }]);
+    expect(ruleOf(result, rx, "jp-rx-days").status).toBe(
+      "NO_RESTRICTION_FOUND"
+    );
+  });
+
+  test("답의 단위가 질문의 constraints.unit과 다르면 환산하지 않고 그 기준만 판단 보류로 두고 다시 묻는다", async () => {
+    const result = await assess({
+      medications: [rxWithQuantity, { medicationId: rxBanned }],
+      answers: [{ questionId: rxQuestionId, value: { amount: 2, unit: "mg" } }],
+    });
+
+    expect(result.questions).toMatchObject([
+      { questionId: rxQuestionId, state: "AWAITING_ANSWER" },
+    ]);
+    expect(ruleOf(result, rx, "jp-rx-days")).toMatchObject({
+      status: "UNKNOWN",
+      reason:
+        "답한 본인 1일 복용량의 단위가 질문의 단위와 달라 며칠분을 계산할 수 없습니다. 질문의 단위로 다시 답해 주세요.",
+    });
+    // 다른 품목의 기준 판정은 유지한다.
+    expect(ruleOf(result, rxBanned, "jp-banned").status).toBe("PROHIBITED");
+  });
+});
+
 describe("답변 요청 형식", () => {
   test("지금 필요하지 않은 질문의 답은 오류 없이 무시한다", async () => {
     const result = await assess({
@@ -316,6 +386,7 @@ describe("답변 요청 형식", () => {
     [{ questionId: rxQuestionId, value: { amount: 1 }, dontKnow: true }],
     [{ questionId: rxQuestionId, dontKnow: false }],
     [{ value: { amount: 1 } }],
+    [{ questionId: rxQuestionId, value: { amount: 1, unit: "" } }],
   ])("형식이 틀린 답 %j는 400으로 거절한다", async (answer) => {
     await request(app)
       .post("/api/assessments")

@@ -303,6 +303,8 @@ JSON Schema Draft 2020-12를 원본으로 채택한다. TypeScript 타입을 생
 }
 ```
 
+> **구현(#280):** 공통 레지스트리는 `be/src/policies/input-registry.ts`에 BE가 소유한 데이터로 두고 시작할 때 Zod로 검증한다. `valueSchema` 대신 kind별 `constraints`를 두며, quantity 필드는 단위(`FIXED`·`WITH_VALUE`·`SAME_AS`)가 있어야 한다. 국가별 레지스트리(§5.3)는 아직 없다.
+
 `$ref`의 각 URN은 해당 스키마를 구현 단계에서 정의해야 한다. `CATALOG`/`DERIVED` 정보는 사용자 질문으로 자동 변환하지 않는다. 검토된 자료가 없으면 UNKNOWN 또는 운영자 검토 대상으로 처리한다.
 
 ### 5.3 `contracts/input-registry/countries/JP.json` (설계 예시)
@@ -356,6 +358,8 @@ interface RuleHandler<P> {
 위 capability는 설명용 축약이다. 실제 acceptedTargets 및 파라미터별 요구 입력은 `be/src/policies/rule-handlers.ts`의 descriptor와 테스트로 검증한다. `getRequiredInputs()`가 파라미터로부터 실제 필요 입력을 도출하도록 하고, 정책에 중복된 `requiredInputs`를 수동 저장하지 않는 것이 기본이다. 새 규칙 유형이 필요하면 schema, handler, input mapping, 독립 테스트를 함께 변경한다.
 
 구현(#275)은 `be/src/policies/rule-handler.ts`의 `RuleHandler`(`ruleType`, `parameterSchema`, `acceptedTargets`, `requiredInputs(params)`, `evaluate(params, context)`)와 `rule-handlers.ts`의 descriptor 목록이다. 필요 입력은 파라미터만으로 도출하며 `RequiredInput`은 출처별로 `BASIC`(기본 입력), `MEDICATION_DATA`(검토 품목 데이터), `FOLLOW_UP`(추가 질문 종류)로 나눈다. 판정 엔진과 정책 원본 적재는 `ruleType`으로 handler를 찾아 그 스키마로 파라미터를 검증한다. #276에서 모든 규칙 유형(`prohibited`, `approval_required`, `no_restriction_found`, `requires_review`, `quantity_limit`, `concentration_limit`, `days_supply_limit`)을 descriptor로 옮겨 판정 엔진에 규칙 유형별 분기가 남지 않고, `ruleParameterSchemas`도 descriptor 목록만으로 만든다. 기존 판정과 같도록 `quantity_limit`은 성분 대상(`INGREDIENTS`)만, 나머지는 적용 대상 유형을 모두 받는다. 정책 원본 적재는 descriptor 목록에 없는 `ruleType`과 handler가 받지 않는 적용 대상 유형을 거부한다. `MEDICATION_DATA` 입력은 `maxDaily`, `ingredientAmount`(성분 함량), `ingredientPercentage`(함유 비율)로 나눈다. capability 목록 생성은 #268에서 이 descriptor 목록으로 만든다.
+
+> **구현 갱신(#280):** `RequiredInput`은 출처별 분류(`BASIC`·`MEDICATION_DATA`·`FOLLOW_UP`) 대신 Input Registry(`be/src/policies/input-registry.ts`)의 필드 ID다. 출처는 필드의 `source`가 정한다. 공통 레지스트리 필드는 `medication.quantity`(`USER`, 기본 입력), `medication.dailyDose`(`USER`, 추가 질문), `medication.maxDaily`·`ingredient.amount`·`ingredient.percentage`(`CATALOG`), `ingredient.totalAmount`(`DERIVED`)다. 레지스트리는 §5.2의 JSON 파일 대신 BE가 소유한 데이터로 두고 시작할 때 Zod로 검증하며, `contracts/input-registry/`는 아직 만들지 않았다.
 
 ## 6. 국가별 규칙 및 정책 모델
 
