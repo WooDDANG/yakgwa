@@ -12,7 +12,6 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { promisify } from "node:util";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import request from "supertest";
 import type { z } from "zod";
 import { readConfig } from "../../src/config/env.js";
@@ -20,10 +19,10 @@ import {
   assessmentRequest,
   assessmentResult,
 } from "../../src/dto/assessment.dto.js";
-import { PrismaClient } from "../../src/generated/prisma/client.js";
 import { composeApp } from "../../src/loaders/compose-app.js";
 import { loadPolicyRelease } from "../../src/loaders/policy-release/load-policy-release.js";
 import { createPolicyReleaseStore } from "../../src/repositories/policy-release.js";
+import { createPrisma } from "../../src/repositories/prisma.js";
 import { readPolicyFilesAtCommit } from "../../src/loaders/policy-release/policy-files.js";
 
 /**
@@ -119,7 +118,7 @@ export async function loadRepositoryPolicy(
   databaseUrl: string,
   { medications, files: overrides = {} }: RepositoryPolicyOptions
 ) {
-  const prisma = new PrismaClient({ adapter: new PrismaMariaDb(databaseUrl) });
+  const prisma = createPrisma(databaseUrl);
   try {
     const key = randomUUID();
     const catalogSha256 = createHash("sha256").update(key).digest("hex");
