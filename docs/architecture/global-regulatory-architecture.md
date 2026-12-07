@@ -246,7 +246,7 @@ JSON Schema Draft 2020-12를 원본으로 채택한다. TypeScript 타입을 생
 > - **승인:** 계약을 바꾸는 PR은 저장소 소유자가 승인한다.
 > - 위 디렉터리 트리는 원안으로 보존한다. 실제 파일 배치는 계약 생성 작업([#277](https://github.com/WooDDANG/yakgwa/issues/277))에서 정한다.
 
-**기존 코드 주의:** `ai/patcher/api.py`의 `contract_validator()`가 현재 루트의 `*.schema.json`만 읽는다. 하위 디렉터리 도입 시 `rglob` 또는 명시적 manifest와 `$id` 기반 registry를 적용하고, 외부 네트워크 `$ref` 해석은 금지한다. 기존 계약의 소비자와 테스트가 통과하기 전까지 v1 파일을 제거하지 않는다.
+**기존 코드 주의:** AI의 계약 검증기(`ai/patcher/contracts.py`의 `contract_validator()`)는 `contracts/` 아래의 `*.schema.json`을 하위 디렉터리까지 읽어 `$id`로 등록하고, 같은 스키마 안이나 등록한 `$id`가 아닌 `$ref`(외부 URL 등)는 풀지 않고 실패한다([#279](https://github.com/WooDDANG/yakgwa/issues/279)). 기존 계약의 소비자와 테스트가 통과하기 전까지 v1 파일을 제거하지 않는다.
 
 ## 5. Input Registry와 국가별 JSON 확장
 
@@ -726,7 +726,7 @@ AI 프로세스에는 운영 DB 수정, Git main 직접 push, 실제 사용자 �
   - **결과:** 사람 작업으로 남긴다. coverage 확정도 함께 한다.
   - **티켓:** [#273](https://github.com/WooDDANG/yakgwa/issues/273) (사람)
 - [ ] 적용 범위 및 coverage 상태 정의, 평가 날짜 전환 여부 ADR 작성
-  - **결과:** coverage 상태를 MVP에 넣는다(결정 7). 평가 기준일 전환은 [#255](https://github.com/WooDDANG/yakgwa/issues/255)에서 따로 결정한다.
+  - **결과:** coverage 상태를 MVP에 넣는다(결정 7). coverage 정의는 [ADR-0006 보충](../adr/0006-git-policy-source-and-release-loading.md)에 적었다(#285). 평가 기준일 전환은 [#255](https://github.com/WooDDANG/yakgwa/issues/255)에서 따로 결정한다.
   - **티켓:** [#285](https://github.com/WooDDANG/yakgwa/issues/285) → [#286](https://github.com/WooDDANG/yakgwa/issues/286) ([#256](https://github.com/WooDDANG/yakgwa/issues/256)과 함께), [#255](https://github.com/WooDDANG/yakgwa/issues/255)
 - [ ] 실제 BE Target이 요구하는 빌드/DB/적재 fixture와 독립 테스트 확정
   - **결과:** 실제 BE 대상 MVP 경로는 DATA와 ESCALATE이고, 실제 BE 대상 CODE는 사람 확인 필요로 넘긴다(결정 4). 독립 정답과 AI 평가 gold set은 사람 작업이다.

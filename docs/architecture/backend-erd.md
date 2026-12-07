@@ -32,19 +32,21 @@ erDiagram
     MEDICATION_VERSION ||--o{ RELEASE_MEDICATION : selected
     POLICY_RELEASE ||--o{ RELEASE_REGULATION : pins
     REGULATION_VERSION ||--o{ RELEASE_REGULATION : selected
+    POLICY_RELEASE ||--o{ RELEASE_COVERAGE : declares
     POLICY_RELEASE o|--o{ SERVICE_ENVIRONMENT : active_for
 ```
 
-| 개체                                                        | 식별자와 주요 데이터                                                                                                                                |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CatalogImport` · `CatalogEntry`                            | 수집 ID, 원본 위치·해시, 수집일, 제공 기관. 수집 행마다 품목기준코드, 원본 상품명·업체명·제형, 허가 용법·용량과 성분명 원문                         |
-| `Medication` · `MedicationVersion`                          | 품목기준코드 고유, 검토 품목 버전 ID, 내용 해시, 대조한 `CatalogEntry`, 상품명·업체명·제형, 전문/일반 구분(필수), 1일 최대 복용량 수량·단위(선택)   |
-| `Ingredient` · `MedicationIngredient`                       | 표준 성분 ID와 WHO INN, 품목 버전과 성분 연결, 함량 값·단위와 기준 수량·단위, 함유 비율 %(선택)                                                     |
-| `CountryRegulation` · `RegulationVersion`                   | 규정 ID, 개정 버전 ID, 내용 해시, 국가·반입/반출 방향, 시행 시작일·종료일, 적용 대상 유형, 대상 전문/일반 구분, 성분군 표시명, 규칙 종류와 파라미터 |
-| `RegulationTargetIngredient`                                | 규정 버전과 대상 성분 연결. 적용 대상 유형이 `INGREDIENTS`인 규정 버전만 가진다.                                                                    |
-| `SourceDocument` · `SourceSnapshot` · `RegulationEvidence`  | 공식 문서 ID·기관·URL, 수집 시각·원문 위치·해시, 규정 버전별 조항·표·페이지 위치                                                                    |
-| `PolicyRelease` · `ReleaseMedication` · `ReleaseRegulation` | 릴리스 ID, 머지 커밋 SHA(고유), 검토 기준일, 생성 경로, 원본 수정안 버전(고유, 선택), 선택된 품목·규정 버전                                         |
-| `ServiceEnvironment`                                        | 환경 ID, 활성 릴리스 ID, 전환 세대 번호. 최초 활성화 전에는 활성 ID가 비어 있고 세대 번호는 0이다.                                                  |
+| 개체                                                        | 식별자와 주요 데이터                                                                                                                                            |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CatalogImport` · `CatalogEntry`                            | 수집 ID, 원본 위치·해시, 수집일, 제공 기관. 수집 행마다 품목기준코드, 원본 상품명·업체명·제형, 허가 용법·용량과 성분명 원문                                     |
+| `Medication` · `MedicationVersion`                          | 품목기준코드 고유, 검토 품목 버전 ID, 내용 해시, 대조한 `CatalogEntry`, 상품명·업체명·제형, 전문/일반 구분(필수), 1일 최대 복용량 수량·단위(선택)               |
+| `Ingredient` · `MedicationIngredient`                       | 표준 성분 ID와 WHO INN, 품목 버전과 성분 연결, 함량 값·단위와 기준 수량·단위, 함유 비율 %(선택)                                                                 |
+| `CountryRegulation` · `RegulationVersion`                   | 규정 ID, 개정 버전 ID, 내용 해시, 국가·반입/반출 방향, 시행 시작일·종료일, 적용 대상 유형, 대상 전문/일반 구분, 성분군 표시명, 규칙 종류와 파라미터             |
+| `RegulationTargetIngredient`                                | 규정 버전과 대상 성분 연결. 적용 대상 유형이 `INGREDIENTS`인 규정 버전만 가진다.                                                                                |
+| `SourceDocument` · `SourceSnapshot` · `RegulationEvidence`  | 공식 문서 ID·기관·URL, 수집 시각·원문 위치·해시, 규정 버전별 조항·표·페이지 위치                                                                                |
+| `PolicyRelease` · `ReleaseMedication` · `ReleaseRegulation` | 릴리스 ID, 머지 커밋 SHA(고유), 검토 기준일, 생성 경로, 원본 수정안 버전(고유, 선택), 선택된 품목·규정 버전                                                     |
+| `ReleaseCoverage`                                           | 릴리스 ID, 나라 코드, 규제 영역(세관·의약품·통제 성분)별 coverage 상태(`REVIEWED`·`PARTIAL`·`UNSUPPORTED`·`STALE`). 적지 않은 나라·영역은 `UNSUPPORTED`로 본다. |
+| `ServiceEnvironment`                                        | 환경 ID, 활성 릴리스 ID, 전환 세대 번호. 최초 활성화 전에는 활성 ID가 비어 있고 세대 번호는 0이다.                                                              |
 
 ### 무결성 및 릴리스 제약
 

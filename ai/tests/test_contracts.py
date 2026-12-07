@@ -6,10 +6,10 @@ import shutil
 
 import pytest
 from jsonschema import Draft202012Validator
-from referencing import Registry, Resource
 from test_patcher import S3_RIGHT, SCENARIOS, FakeClient, FakeRunner, answer, scenario
 
 from checker.llm import LlmError
+from patcher.contracts import ID_PREFIX, ContractError, contract_validator, load_schemas
 from patcher.harness import Harness
 from patcher.proposal import write_outputs
 from patcher.target import DEMO_TARGET, REPO, Target
@@ -18,17 +18,14 @@ from patcher.truth import truth_for
 CONTRACTS = REPO / "contracts"
 EXAMPLES = CONTRACTS / "examples"
 SCHEMAS = {
-    path.name.removesuffix(".schema.json"): json.loads(path.read_text(encoding="utf-8"))
-    for path in sorted(CONTRACTS.glob("*.schema.json"))
+    schema_id.removeprefix(ID_PREFIX): schema for schema_id, schema in load_schemas().items()
 }
-REGISTRY = Registry().with_resources(
-    (schema["$id"], Resource.from_contents(schema)) for schema in SCHEMAS.values()
-)
+FIXTURES = CONTRACTS / "assessment" / "fixtures"
 EXAMPLE_FOLDERS = sorted(p for p in EXAMPLES.iterdir() if p.is_dir() and p.name != "requests")
 
 
 def errors(name: str, data) -> list[str]:
-    validator = Draft202012Validator(SCHEMAS[name], registry=REGISTRY)
+    validator = contract_validator(name)
     return [
         f"{'/'.join(map(str, e.absolute_path))}: {e.message}" for e in validator.iter_errors(data)
     ]
@@ -43,6 +40,11 @@ def target(tmp_path):
 
 def test_the_schemas_are_valid_json_schema():
     assert sorted(SCHEMAS) == [
+        # 하위 폴더의 생성된 판정 계약(#277)도 $id로 함께 등록한다
+        "assessment:answer",
+        "assessment:question",
+        "assessment:request",
+        "assessment:result",
         "change-proposal",
         "check-result",
         "maintenance-run",
@@ -52,6 +54,69 @@ def test_the_schemas_are_valid_json_schema():
     ]
     for schema in SCHEMAS.values():
         Draft202012Validator.check_schema(schema)
+
+
+def fixtures(kind: str) -> list:
+    return sorted(FIXTURES.glob(f"*/{kind}/*.json"))
+
+
+def fixture_id(path) -> str:
+    return f"{path.parent.parent.name}/{path.stem}"
+
+
+def test_every_assessment_contract_has_valid_and_invalid_fixtures():
+    contracts = sorted(name.removeprefix("assessment:") for name in SCHEMAS if ":" in name)
+    for kind in ("valid", "invalid"):
+        assert sorted({p.parent.parent.name for p in fixtures(kind)}) == contracts
+
+
+# BE 시험(be/tests/contracts.test.ts)과 같은 공통 fixture가 Python에서도 같은 결과를 낸다(CT01)
+@pytest.mark.parametrize("path", fixtures("valid"), ids=fixture_id)
+def test_valid_assessment_fixtures_pass(path):
+    name = f"assessment:{path.parent.parent.name}"
+    assert errors(name, json.loads(path.read_text(encoding="utf-8"))) == []
+
+
+@pytest.mark.parametrize("path", fixtures("invalid"), ids=fixture_id)
+def test_invalid_assessment_fixtures_fail(path):
+    name = f"assessment:{path.parent.parent.name}"
+    assert errors(name, json.loads(path.read_text(encoding="utf-8")))
+
+
+def write_schema(folder, name: str, schema: dict) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.schema.json").write_text(json.dumps(schema), encoding="utf-8")
+
+
+def test_schemas_in_subfolders_are_registered_by_id(tmp_path):
+    write_schema(tmp_path, "root", {"$id": "urn:t:root", "$ref": "urn:t:nested:leaf"})
+    write_schema(tmp_path / "nested" / "deeper", "leaf", {"$id": "urn:t:nested:leaf"})
+    assert sorted(load_schemas(tmp_path)) == ["urn:t:nested:leaf", "urn:t:root"]
+
+
+@pytest.mark.parametrize(
+    "ref",
+    [
+        "https://example.com/schema.json",
+        "https://json-schema.org/draft/2020-12/schema#/$defs/x",
+        "other.schema.json",
+        "urn:t:missing",
+    ],
+)
+def test_refs_that_are_not_local_contracts_are_rejected(tmp_path, ref):
+    write_schema(tmp_path, "a", {"$id": "urn:t:a", "properties": {"x": {"$ref": ref}}})
+    with pytest.raises(ContractError, match="로컬에서 풀 수 없는"):
+        load_schemas(tmp_path)
+
+
+def test_schemas_without_or_with_duplicate_ids_are_rejected(tmp_path):
+    write_schema(tmp_path, "a", {"type": "object"})
+    with pytest.raises(ContractError, match="\\$id가 없다"):
+        load_schemas(tmp_path)
+    write_schema(tmp_path, "a", {"$id": "urn:t:a"})
+    write_schema(tmp_path / "sub", "b", {"$id": "urn:t:a"})
+    with pytest.raises(ContractError, match="겹친다"):
+        load_schemas(tmp_path)
 
 
 @pytest.mark.parametrize(

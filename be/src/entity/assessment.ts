@@ -1,3 +1,4 @@
+import type { CountryCoverage } from "./coverage.js";
 import type {
   DestinationClassesByCountry,
   DestinationClassTarget,
@@ -104,6 +105,8 @@ export interface AssessmentData {
   destinationClass: DestinationClassTarget;
   ingredients: MedicationIngredient[];
   rules: AssessmentRule[];
+  /** 정책 버전에 적은 판정 목적지의 영역별 coverage. 적지 않은 영역은 UNSUPPORTED로 본다. */
+  coverage?: Partial<CountryCoverage>;
 }
 
 export interface AssessmentSelection {
@@ -113,7 +116,7 @@ export interface AssessmentSelection {
 
 export type AssessmentPolicy = Pick<
   AssessmentData,
-  "policyVersion" | "policyCommitSha" | "reviewedOn" | "rules"
+  "policyVersion" | "policyCommitSha" | "reviewedOn" | "rules" | "coverage"
 >;
 
 export type AssessmentMedicationData = Omit<
