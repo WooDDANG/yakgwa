@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { simulatePolicyFiles } from "../src/loaders/policy-release/policy-simulation.js";
-import { readRepositoryPolicyFiles } from "./support/policy-mysql.js";
+import { join } from "node:path";
+import { readPolicyFilesFromDirectory } from "../src/loaders/policy-release/policy-files.js";
 
 /**
  * 격리 판정 실행(#323)의 입력 처리. 판정이 MySQL 적재 판정과 같음은
@@ -28,9 +29,11 @@ const medication = (percentage: string) =>
 
 async function policyFiles(percentage = "12") {
   const files = new Map(
-    [...(await readRepositoryPolicyFiles())].filter(
-      ([path]) => !path.startsWith("medications/")
-    )
+    [
+      ...(await readPolicyFilesFromDirectory(
+        join(import.meta.dirname, "../../data/policies")
+      )),
+    ].filter(([path]) => !path.startsWith("medications/"))
   );
   files.set(`medications/${itemCode}.json`, medication(percentage));
   return files;
