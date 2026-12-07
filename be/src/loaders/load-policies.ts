@@ -3,6 +3,7 @@ import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { z } from "zod";
 import { PrismaClient } from "../generated/prisma/client.js";
 import { loadPolicyRelease } from "./policy-release/load-policy-release.js";
+import { createPolicyReleaseStore } from "../repositories/policy-release.js";
 import { readPolicyFilesAtCommit } from "./policy-release/policy-files.js";
 
 // 사용: pnpm --filter @yakgwa/be db:load:policies --environment <이름> [--commit <커밋>]
@@ -30,7 +31,7 @@ const prisma = new PrismaClient({
   adapter: new PrismaMariaDb(databaseUrl.data),
 });
 try {
-  const release = await loadPolicyRelease(prisma, {
+  const release = await loadPolicyRelease(createPolicyReleaseStore(prisma), {
     commitSha,
     files,
     environment: values.environment,

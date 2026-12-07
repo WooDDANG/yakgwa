@@ -6,12 +6,16 @@ import { expect, test } from "vitest";
 import { readConfig } from "../src/config/env.js";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { composeApp } from "../src/loaders/compose-app.js";
+import { createAssessmentHistoryRepository } from "../src/repositories/assessment-history.js";
+import { createDebugRepository } from "../src/repositories/debug.js";
+import { createAssessmentHistory } from "../src/services/assessment-history.js";
 import {
   historyDetail,
   historySnapshot,
 } from "../src/dto/assessment-history.dto.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
+const debugUrl = process.env.TEST_DEBUG_DATABASE_URL;
 
 test.skipIf(!databaseUrl)(
   "MySQL에 가상 정책 버전을 재적재하고 같은 버전으로 검색과 판정을 제공한다",
@@ -24,6 +28,7 @@ test.skipIf(!databaseUrl)(
       demoFixture(key);
     const config = readConfig({
       DATABASE_URL: databaseUrl,
+      DEBUG_DATABASE_URL: debugUrl,
       SERVICE_ENVIRONMENT: key,
       POLICY_COMMIT_SHA: policyCommitSha,
       AI_SERVICE_URL: "http://127.0.0.1:8000",
@@ -63,6 +68,19 @@ test.skipIf(!databaseUrl)(
           ],
         });
         const [{ medicationId }] = search.body.medications;
+        const uppercaseId = medicationId.toUpperCase();
+        const uppercaseAssessment = await request(app)
+          .post("/api/assessments")
+          .send({
+            destination: "JP",
+            medications: [
+              { medicationId: uppercaseId, quantity: 1, unit: "tablet" },
+            ],
+          })
+          .expect(200);
+        expect(uppercaseAssessment.body.medications[0].medicationId).toBe(
+          uppercaseId
+        );
         const detail = await request(app)
           .get(`/api/medications/${medicationId}`)
           .expect(200);
@@ -98,6 +116,25 @@ test.skipIf(!databaseUrl)(
             medications: [{ medicationId, quantity: 6, unit: "tablet" }],
           })
           .expect(200);
+        if (debugUrl) {
+          const debug = createDebugRepository(debugUrl);
+          try {
+            const { traceId } =
+              await prisma.assessmentHistory.findUniqueOrThrow({
+                where: { id: result.body.historyId },
+                select: { traceId: true },
+              });
+            await expect
+              .poll(() => debug.find(traceId))
+              .toMatchObject({
+                traceId,
+                policyReleaseId: release.id,
+                events: [{ stage: "decision" }],
+              });
+          } finally {
+            await debug.close();
+          }
+        }
         expect(result.body).toMatchObject({
           policyVersion: release.id,
           policyCommitSha,
@@ -383,6 +420,29 @@ test.skipIf(!databaseUrl)(
         ).toEqual([historyId]);
         expect(nextPage.body.nextCursor).toBeNull();
         await owner.get(historyPath).query({ cursor: "invalid" }).expect(400);
+
+        const { sessionId } = await prisma.assessmentHistory.findUniqueOrThrow({
+          where: { id: historyId },
+          select: { sessionId: true },
+        });
+        const history = createAssessmentHistory(
+          createAssessmentHistoryRepository(prisma)
+        );
+        await expect(
+          history.list(sessionId, 1, { historyId, assessedAt: "어제" })
+        ).resolves.toBe("invalid_cursor");
+        const first = await history.list(sessionId, 1);
+        if (first === "invalid_cursor" || first.nextPosition === null)
+          throw new Error("다음 조회 기록 위치가 없습니다.");
+        await expect(
+          history.list(sessionId, 1, first.nextPosition)
+        ).resolves.toMatchObject({
+          histories: [{ historyId }],
+          nextPosition: null,
+        });
+        await expect(history.remove(randomUUID(), historyId)).resolves.toBe(
+          false
+        );
 
         const restarted = composeApp(config);
         try {

@@ -2,7 +2,12 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { z } from "zod";
-import { Prisma, PrismaClient } from "../generated/prisma/client.js";
+import { PrismaClient } from "../generated/prisma/client.js";
+import {
+  importCatalog,
+  type CatalogEntry,
+  type CatalogImportData,
+} from "../repositories/catalog.js";
 
 const rawValue = z.string().nullable();
 const catalogRow = z.strictObject({
@@ -25,17 +30,14 @@ const catalogRow = z.strictObject({
   ),
 });
 
-async function readCatalog(inputPath: string) {
+async function readCatalog(inputPath: string): Promise<CatalogImportData> {
   const contents = await readFile(inputPath);
   const sourceSha256 = createHash("sha256").update(contents).digest("hex");
   const lines = contents
     .toString("utf8")
     .replace(/\r?\n$/, "")
     .split(/\r?\n/);
-  const entries = new Map<
-    string,
-    Omit<Prisma.CatalogEntryCreateManyInput, "catalogImportId" | "medicationId">
-  >();
+  const entries = new Map<string, CatalogEntry>();
   for (const [index, line] of lines.entries()) {
     try {
       const row = catalogRow.parse(JSON.parse(line));
@@ -62,68 +64,6 @@ async function readCatalog(inputPath: string) {
     }
   }
   return { sourceSha256, entries };
-}
-
-async function importCatalog(
-  prisma: PrismaClient,
-  sourceLocation: string,
-  { sourceSha256, entries }: Awaited<ReturnType<typeof readCatalog>>
-) {
-  const where = { sourceSha256 };
-  const itemCodes = [...entries.keys()].sort();
-  const batchSize = 500;
-
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      return await prisma.$transaction(
-        async (db) => {
-          const existing = await db.catalogImport.findUnique({ where });
-          if (existing) return { id: existing.id, reused: true };
-
-          const catalog = await db.catalogImport.create({
-            data: {
-              sourceLocation,
-              sourceSha256,
-              importedAt: new Date(),
-              provider: "식품의약품안전처",
-            },
-          });
-          for (let offset = 0; offset < itemCodes.length; offset += batchSize) {
-            const batch = itemCodes.slice(offset, offset + batchSize);
-            await db.medication.createMany({
-              data: batch.map((itemCode) => ({ itemCode })),
-              skipDuplicates: true,
-            });
-            const medications = await db.medication.findMany({
-              where: { itemCode: { in: batch } },
-              select: { id: true, itemCode: true },
-            });
-            if (medications.length !== batch.length) {
-              throw new Error(
-                "품목기준코드에 대응하는 의약품 행이 누락됐습니다."
-              );
-            }
-            await db.catalogEntry.createMany({
-              data: medications.map(({ id, itemCode }) => ({
-                ...entries.get(itemCode)!,
-                medicationId: id,
-                catalogImportId: catalog.id,
-              })),
-            });
-          }
-          return { id: catalog.id, reused: false };
-        },
-        { isolationLevel: "ReadCommitted", timeout: 300_000 }
-      );
-    } catch (error) {
-      if (!(error instanceof Prisma.PrismaClientKnownRequestError)) throw error;
-      if (error.code === "P2002") {
-        const existing = await prisma.catalogImport.findUnique({ where });
-        if (existing) return { id: existing.id, reused: true };
-      }
-      if (error.code !== "P2034" || attempt >= 3) throw error;
-    }
-  }
 }
 
 const [inputPath, sourceLocation = inputPath] = process.argv.slice(2);

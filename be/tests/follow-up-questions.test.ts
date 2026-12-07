@@ -1,3 +1,4 @@
+import { assessmentBatch } from "./support/assessment-batch.js";
 import request from "supertest";
 import { describe, expect, test } from "vitest";
 import { assessmentResult } from "../src/dto/assessment.dto.js";
@@ -96,8 +97,7 @@ const app = createApp({
   internalToken: "test-token",
   checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
   searchMedications: async () => [],
-  loadAssessment: async (medicationId) =>
-    catalog.get(medicationId) ?? "unsupported_medication",
+  loadAssessments: async () => assessmentBatch(catalog),
 });
 
 type Rule = { id: string; status: string; reason: string };

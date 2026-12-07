@@ -1,3 +1,5 @@
+import type { AssessmentData } from "./assessment.js";
+
 export interface MedicationSearchResult {
   medicationId: string;
   productName: string;
@@ -12,4 +14,11 @@ export interface MedicationSearchResult {
     basisQuantity: string;
     basisUnit: string;
   }[];
+}
+
+export interface MedicationDetailData {
+  medication: MedicationSearchResult &
+    Pick<AssessmentData, "medicationClass"> & { approvedDosage: string | null };
+  data: Omit<AssessmentData, "rules">;
+  rules: { countryCode: string; rule: AssessmentData["rules"][number] }[];
 }

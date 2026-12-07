@@ -41,6 +41,12 @@ export type FollowUpAnswer =
   | { questionId: string; value: { amount: number } }
   | { questionId: string; dontKnow: true };
 
+export interface AssessmentInput {
+  destination: string;
+  medications: AssessmentMedication[];
+  answers?: FollowUpAnswer[];
+}
+
 export interface AssessmentData {
   policyVersion: string;
   policyCommitSha: string;
@@ -91,4 +97,20 @@ export interface AssessmentData {
 export interface AssessmentSelection {
   input: AssessmentMedication;
   data: AssessmentData;
+}
+
+export type AssessmentPolicy = Pick<
+  AssessmentData,
+  "policyVersion" | "policyCommitSha" | "reviewedOn" | "rules"
+>;
+
+export type AssessmentMedicationData = Omit<
+  AssessmentData,
+  keyof AssessmentPolicy
+>;
+
+export interface AssessmentBatch {
+  policy: AssessmentPolicy;
+  /** UUID 조회 키는 소문자로 통일한다. 요청의 품목 ID는 보존한다. */
+  medications: ReadonlyMap<string, AssessmentMedicationData>;
 }

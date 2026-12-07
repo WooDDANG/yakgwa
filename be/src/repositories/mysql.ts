@@ -2,8 +2,12 @@ import { isRegulationEffective } from "../entity/regulation.js";
 import { z } from "zod";
 import { createAssessmentHistoryRepository } from "./assessment-history.js";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
-import { PrismaClient } from "../generated/prisma/client.js";
-import type { AssessmentData } from "../entity/assessment.js";
+import { PrismaClient, type Prisma } from "../generated/prisma/client.js";
+import type {
+  AssessmentBatch,
+  AssessmentData,
+  AssessmentMedicationData,
+} from "../entity/assessment.js";
 import type { NextActions } from "../entity/regulation.js";
 import { decisionStatuses } from "../entity/decision-status.js";
 import {
@@ -12,7 +16,10 @@ import {
   destinationClassFor,
   type DestinationClassesByCountry,
 } from "../entity/destination-class.js";
-import type { MedicationSearchResult } from "../entity/medication-search.js";
+import type {
+  MedicationDetailData,
+  MedicationSearchResult,
+} from "../entity/medication-search.js";
 
 // regulation_version.next_actions JSON. 적재기가 검증해 넣지만, 읽을 때도 형식을 확인한 뒤 좁힌다.
 const storedNextActions = z
@@ -23,119 +30,97 @@ const storedDestinationClasses = z
   .record(z.string().regex(countryCodePattern), z.enum(destinationClasses))
   .nullable() satisfies z.ZodType<DestinationClassesByCountry | null>;
 
-export function createMysqlRepository(databaseUrl: string) {
-  const adapter = new PrismaMariaDb(databaseUrl);
-  const prisma = new PrismaClient({ adapter });
+const assessmentIngredients = {
+  include: { ingredient: true },
+} satisfies Prisma.MedicationVersion$ingredientsArgs;
 
-  async function loadReleaseMedication(
-    releaseId: string,
-    medicationId: string,
-    destination?: string
-  ) {
-    const entry = await prisma.releaseMedication.findUnique({
-      where: {
-        policyReleaseId_medicationId: {
-          policyReleaseId: releaseId,
-          medicationId,
-        },
-      },
-      select: {
-        medicationVersion: {
-          include: {
-            catalogEntry: { select: { approvedDosage: true } },
-            ingredients: { include: { ingredient: true } },
-          },
-        },
-        policyRelease: {
-          select: {
-            policyCommitSha: true,
-            reviewedOn: true,
-            regulations: {
-              where: {
-                regulationVersion: {
-                  countryCode: destination,
-                  direction: "IMPORT",
-                },
-              },
-              orderBy: { regulationVersionId: "asc" },
-              select: {
-                regulationVersion: {
-                  include: {
-                    targets: true,
-                    evidence: {
-                      include: {
-                        sourceSnapshot: { include: { sourceDocument: true } },
-                      },
-                    },
-                  },
-                },
-              },
+function releaseRegulations(destination?: string) {
+  return {
+    where: {
+      regulationVersion: { countryCode: destination, direction: "IMPORT" },
+    },
+    orderBy: { regulationVersionId: "asc" },
+    select: {
+      regulationVersion: {
+        include: {
+          targets: true,
+          evidence: {
+            include: {
+              sourceSnapshot: { include: { sourceDocument: true } },
             },
           },
         },
       },
-    });
-    if (!entry) return null;
-    const { medicationVersion, policyRelease } = entry;
-    const rules = policyRelease.regulations
-      .map(({ regulationVersion }) => regulationVersion)
-      .map((rule) => ({
-        countryCode: rule.countryCode,
-        rule: {
-          id: rule.id,
-          type: rule.ruleType,
-          parameters: rule.parameters,
-          effectiveFrom: rule.effectiveFrom.toISOString().slice(0, 10),
-          effectiveTo: rule.effectiveTo?.toISOString().slice(0, 10) ?? null,
-          targetType: rule.targetType,
-          targetMedicationClass: rule.targetMedicationClass,
-          targetDestinationClass: rule.targetDestinationClass,
-          targetIngredientIds: rule.targets.map(
-            ({ ingredientId }) => ingredientId
-          ),
-          evidence: rule.evidence.map(({ locator, sourceSnapshot }) => ({
-            locator,
-            url: sourceSnapshot.sourceDocument.url,
-            authority: sourceSnapshot.sourceDocument.authority,
-            checkedOn: policyRelease.reviewedOn.toISOString().slice(0, 10),
-          })),
-          nextActions: storedNextActions.parse(rule.nextActions),
-        },
-      }));
-    const destinationClasses = storedDestinationClasses.parse(
-      medicationVersion.destinationClasses
-    );
-    const data: AssessmentData = {
-      policyVersion: releaseId,
-      policyCommitSha: policyRelease.policyCommitSha,
-      medicationDataVersion: medicationVersion.id,
-      reviewedOn: policyRelease.reviewedOn.toISOString().slice(0, 10),
-      productName: medicationVersion.productName,
-      imageUrl: medicationVersion.imageUrl,
-      medicationClass: medicationVersion.medicationClass,
-      maxDaily:
-        medicationVersion.maxDailyQuantity && medicationVersion.maxDailyUnit
-          ? {
-              quantity: medicationVersion.maxDailyQuantity.toString(),
-              unit: medicationVersion.maxDailyUnit,
-            }
-          : null,
-      destinationClasses,
-      destinationClass: destinationClassFor(destinationClasses, destination),
-      ingredients: medicationVersion.ingredients.map((item) => ({
-        ingredientId: item.ingredientId,
-        whoInn: item.ingredient.whoInn,
-        amount: item.amount?.toString() ?? null,
-        amountUnit: item.amountUnit,
-        basisQuantity: item.basisQuantity.toString(),
-        basisUnit: item.basisUnit,
-        percentage: item.percentage?.toString() ?? null,
-      })),
-      rules: rules.map(({ rule }) => rule),
-    };
+    },
+  } as const satisfies Prisma.PolicyRelease$regulationsArgs;
+}
 
-    return { data, medicationVersion, rules };
-  }
+type RegulationVersion = Prisma.ReleaseRegulationGetPayload<
+  Pick<ReturnType<typeof releaseRegulations>, "select">
+>["regulationVersion"];
+
+function toAssessmentRule(
+  rule: RegulationVersion,
+  reviewedOn: string
+): AssessmentData["rules"][number] {
+  return {
+    id: rule.id,
+    type: rule.ruleType,
+    parameters: rule.parameters,
+    effectiveFrom: rule.effectiveFrom.toISOString().slice(0, 10),
+    effectiveTo: rule.effectiveTo?.toISOString().slice(0, 10) ?? null,
+    targetType: rule.targetType,
+    targetMedicationClass: rule.targetMedicationClass,
+    targetDestinationClass: rule.targetDestinationClass,
+    targetIngredientIds: rule.targets.map(({ ingredientId }) => ingredientId),
+    evidence: rule.evidence.map(({ locator, sourceSnapshot }) => ({
+      locator,
+      url: sourceSnapshot.sourceDocument.url,
+      authority: sourceSnapshot.sourceDocument.authority,
+      checkedOn: reviewedOn,
+    })),
+    nextActions: storedNextActions.parse(rule.nextActions),
+  };
+}
+
+function toAssessmentMedication(
+  medication: Prisma.MedicationVersionGetPayload<{
+    include: { ingredients: typeof assessmentIngredients };
+  }>,
+  destination?: string
+): AssessmentMedicationData {
+  const destinationClasses = storedDestinationClasses.parse(
+    medication.destinationClasses
+  );
+  return {
+    medicationDataVersion: medication.id,
+    productName: medication.productName,
+    imageUrl: medication.imageUrl,
+    medicationClass: medication.medicationClass,
+    maxDaily:
+      medication.maxDailyQuantity && medication.maxDailyUnit
+        ? {
+            quantity: medication.maxDailyQuantity.toString(),
+            unit: medication.maxDailyUnit,
+          }
+        : null,
+    destinationClasses,
+    destinationClass: destinationClassFor(destinationClasses, destination),
+    ingredients: medication.ingredients.map((item) => ({
+      ingredientId: item.ingredientId,
+      whoInn: item.ingredient.whoInn,
+      amount: item.amount?.toString() ?? null,
+      amountUnit: item.amountUnit,
+      basisQuantity: item.basisQuantity.toString(),
+      basisUnit: item.basisUnit,
+      percentage: item.percentage?.toString() ?? null,
+    })),
+  };
+}
+
+export function createMysqlRepository(databaseUrl: string) {
+  const adapter = new PrismaMariaDb(databaseUrl);
+  const prisma = new PrismaClient({ adapter });
 
   return {
     history: createAssessmentHistoryRepository(prisma),
@@ -175,22 +160,89 @@ export function createMysqlRepository(databaseUrl: string) {
         .map(({ countryCode }) => countryCode);
       return [...new Set(codes)].sort();
     },
-    async loadAssessment(
+    async loadAssessments(
       releaseId: string,
-      medicationId: string,
+      medicationIds: readonly string[],
       destination: string
-    ) {
-      const entry = await loadReleaseMedication(
-        releaseId,
-        medicationId,
-        destination
-      );
-      return entry?.data ?? ("unsupported_medication" as const);
+    ): Promise<AssessmentBatch | null> {
+      const release = await prisma.policyRelease.findUnique({
+        where: { id: releaseId },
+        select: {
+          policyCommitSha: true,
+          reviewedOn: true,
+          regulations: releaseRegulations(destination),
+          medications: {
+            where: { medicationId: { in: [...medicationIds] } },
+            select: {
+              medicationId: true,
+              medicationVersion: {
+                include: { ingredients: assessmentIngredients },
+              },
+            },
+          },
+        },
+      });
+      if (!release) return null;
+      const reviewedOn = release.reviewedOn.toISOString().slice(0, 10);
+      return {
+        policy: {
+          policyVersion: releaseId,
+          policyCommitSha: release.policyCommitSha,
+          reviewedOn,
+          rules: release.medications.length
+            ? release.regulations.map(({ regulationVersion }) =>
+                toAssessmentRule(regulationVersion, reviewedOn)
+              )
+            : [],
+        },
+        medications: new Map(
+          release.medications.map(({ medicationId, medicationVersion }) => [
+            medicationId.toLowerCase(),
+            toAssessmentMedication(medicationVersion, destination),
+          ])
+        ),
+      };
     },
-    async loadMedicationDetail(releaseId: string, medicationId: string) {
-      const entry = await loadReleaseMedication(releaseId, medicationId);
+    async loadMedicationDetail(
+      releaseId: string,
+      medicationId: string
+    ): Promise<MedicationDetailData | "medication_not_found"> {
+      const entry = await prisma.releaseMedication.findUnique({
+        where: {
+          policyReleaseId_medicationId: {
+            policyReleaseId: releaseId,
+            medicationId,
+          },
+        },
+        select: {
+          medicationVersion: {
+            include: {
+              catalogEntry: { select: { approvedDosage: true } },
+              ingredients: assessmentIngredients,
+            },
+          },
+          policyRelease: {
+            select: {
+              policyCommitSha: true,
+              reviewedOn: true,
+              regulations: releaseRegulations(),
+            },
+          },
+        },
+      });
       if (!entry) return "medication_not_found" as const;
-      const { data, medicationVersion, rules } = entry;
+      const { medicationVersion, policyRelease } = entry;
+      const reviewedOn = policyRelease.reviewedOn.toISOString().slice(0, 10);
+      const data = {
+        policyVersion: releaseId,
+        policyCommitSha: policyRelease.policyCommitSha,
+        reviewedOn,
+        ...toAssessmentMedication(medicationVersion),
+      };
+      const rules = policyRelease.regulations.map(({ regulationVersion }) => ({
+        countryCode: regulationVersion.countryCode,
+        rule: toAssessmentRule(regulationVersion, reviewedOn),
+      }));
       return {
         medication: {
           medicationId,

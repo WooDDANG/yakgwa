@@ -1,27 +1,31 @@
-import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
-
-export type AssessmentSnapshot = Pick<
-  Prisma.AssessmentHistoryUncheckedCreateInput,
-  | "sessionId"
-  | "userId"
-  | "origin"
-  | "destination"
-  | "policyReleaseId"
-  | "traceId"
-  | "input"
-  | "result"
-  | "evidence"
->;
+import type {
+  AssessmentRecord,
+  AssessmentRecordInput,
+} from "../entity/assessment-history.js";
+import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
 
 export function createAssessmentRepository(db: PrismaClient) {
   return {
-    record: (data: AssessmentSnapshot) => db.assessmentHistory.create({ data }),
-    listOwned: (userId: string) =>
+    record: ({
+      input,
+      result,
+      evidence,
+      ...record
+    }: AssessmentRecordInput): Promise<AssessmentRecord> =>
+      db.assessmentHistory.create({
+        data: {
+          ...record,
+          input: input ?? Prisma.JsonNull,
+          result: result ?? Prisma.JsonNull,
+          evidence: evidence ?? Prisma.JsonNull,
+        },
+      }),
+    listOwned: (userId: string): Promise<AssessmentRecord[]> =>
       db.assessmentHistory.findMany({
         where: { userId, deletedAt: null },
         orderBy: [{ assessedAt: "desc" }, { id: "desc" }],
       }),
-    findOwned: (userId: string, id: string) =>
+    findOwned: (userId: string, id: string): Promise<AssessmentRecord | null> =>
       db.assessmentHistory.findUnique({
         where: { id, userId, deletedAt: null },
       }),
@@ -32,7 +36,10 @@ export function createAssessmentRepository(db: PrismaClient) {
       });
       return count === 1;
     },
-    listForReview: (reviewerId: string, filterUserId?: string) =>
+    listForReview: (
+      reviewerId: string,
+      filterUserId?: string
+    ): Promise<AssessmentRecord[] | null> =>
       db.$transaction(async (tx) => {
         const grant = await tx.accessGrant.findUnique({
           where: { userId: reviewerId, revokedAt: null },
@@ -51,7 +58,7 @@ export function createAssessmentRepository(db: PrismaClient) {
     findForReview: (
       reviewerId: string,
       where: { id: string } | { traceId: string }
-    ) =>
+    ): Promise<AssessmentRecord | null> =>
       db.$transaction(async (tx) => {
         const grant = await tx.accessGrant.findUnique({
           where: { userId: reviewerId, revokedAt: null },

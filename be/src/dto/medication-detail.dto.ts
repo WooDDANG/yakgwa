@@ -42,3 +42,5 @@ export const medicationDetailResult = medicationSummary.extend({
     })
   ),
 });
+
+export type MedicationDetailResponse = z.infer<typeof medicationDetailResult>;

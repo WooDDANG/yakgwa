@@ -1,25 +1,22 @@
 import { Router, type ErrorRequestHandler } from "express";
 import {
   historyParams,
-  historyPosition,
   historyQuery,
+  type HistoryDetailResponse,
+  type HistoryListResponse,
 } from "../../dto/assessment-history.dto.js";
-import {
-  summarizeHistory,
-  type AssessmentHistory,
-} from "../../services/assessment-history.js";
+import type { AssessmentHistory } from "../../services/assessment-history.js";
 import {
   historyNotFound,
   historyUnavailable,
   invalidHistoryQuery,
 } from "../errors.js";
 
-function decodeCursor(cursor: string) {
+function decodeCursor(cursor: string): unknown {
   try {
-    const parsed = historyPosition.safeParse(
-      JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as unknown
-    );
-    return parsed.success ? parsed.data : null;
+    return JSON.parse(
+      Buffer.from(cursor, "base64url").toString("utf8")
+    ) as unknown;
   } catch {
     return null;
   }
@@ -55,23 +52,18 @@ export function createAssessmentHistoryRouter(history: AssessmentHistory) {
     }
     const { limit = 10, cursor } = query.data;
     const after = cursor === undefined ? undefined : decodeCursor(cursor);
-    if (after === null) {
+    const page = await history.list(request.sessionID, limit, after);
+    if (page === "invalid_cursor") {
       response.status(400).json(invalidHistoryQuery);
       return;
     }
-    const rows = await history.list(request.sessionID, limit + 1, after);
-    const histories = rows.slice(0, limit).map(summarizeHistory);
-    const last = histories.at(-1);
-    const nextCursor =
-      rows.length > limit && last
-        ? Buffer.from(
-            JSON.stringify({
-              assessedAt: last.assessedAt,
-              historyId: last.historyId,
-            })
-          ).toString("base64url")
-        : null;
-    response.json({ histories, nextCursor });
+    const { histories, nextPosition } = page;
+    response.json({
+      histories,
+      nextCursor: nextPosition
+        ? Buffer.from(JSON.stringify(nextPosition)).toString("base64url")
+        : null,
+    } satisfies HistoryListResponse);
   });
   router.get("/:historyId", async (request, response) => {
     const params = historyParams.safeParse(request.params);
@@ -82,7 +74,7 @@ export function createAssessmentHistoryRouter(history: AssessmentHistory) {
       response.status(404).json(historyNotFound);
       return;
     }
-    response.json(record);
+    response.json(record satisfies HistoryDetailResponse);
   });
   router.delete("/:historyId", async (request, response) => {
     const params = historyParams.safeParse(request.params);
