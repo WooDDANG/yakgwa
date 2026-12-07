@@ -1,11 +1,15 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { assessmentResult } from "../src/dto/assessment.dto.js";
+import { loadPolicyRelease } from "../src/loaders/policy-release/load-policy-release.js";
 import {
   simulatePolicyFiles,
   type SimulationFixture,
 } from "../src/loaders/policy-release/policy-simulation.js";
+import { createPolicyReleaseStore } from "../src/repositories/policy-release.js";
 import { withTestPrisma } from "./support/mysql.js";
 import {
+  composePolicyApp,
   loadRepositoryPolicy,
   testDatabaseUrl,
   type TestMedication,
@@ -16,10 +20,37 @@ import {
  * 같은 정책 원본 커밋을 MySQL에 적재해 판정 API로 판정하고, 같은 파일을 DB 없이 판정한 결과와 비교한다.
  *
  * 두 경로의 차이는 식별자뿐이다. 격리 실행은 품목을 품목기준코드, 기준을 규정 ID, 정책 버전을 커밋으로
- * 가리키므로 적재본의 ID로 바꿔 비교한다. 적재본은 기준을 규정 버전 ID(UUID) 순으로 주므로 배열 순서는
- * 비교하지 않는다. 그래서 대표 다음 행동이 기준 순서에 따라 달라지는 입력(같은 상태의 기준 둘이 서로
- * 다른 다음 행동을 정함)은 쓰지 않는다.
+ * 가리키므로 적재본의 ID로 바꿔 비교한다. 두 경로는 기준을 같은 순서(규정 ID 순, #333)로 읽으므로
+ * 배열 순서까지 비교한다. 대표 다음 행동이 기준 순서에 따라 달라지는 입력(판정 상태가 같은 기준
+ * 여럿이 서로 다른 다음 행동을 정함)도 쓴다.
  */
+
+/**
+ * 판정 상태가 같은 시험용 기준 넷. 모두 시험용 가상 성분을 금지하고 다음 행동만 다르다.
+ * 규정 ID에 실행마다 다른 값을 넣어 규정 버전 ID(UUID)가 실행마다 새로 정해지게 한다.
+ * 정책 원본에는 규정 ID 순서와 다른 순서로 넣는다.
+ */
+const tieKey = randomUUID().slice(0, 8);
+const tiedIngredient = `testtieium${tieKey}`;
+const tiedRegulationIds = ["d", "b", "a", "c"].map(
+  (suffix) => `jp-test-tie-${tieKey}-${suffix}`
+);
+const tiedNextAction = (id: string) => `${id} 기준의 다음 행동`;
+const tiedRegulationFiles = Object.fromEntries(
+  tiedRegulationIds.map((id) => [
+    `regulations/JP/${id}.json`,
+    JSON.stringify({
+      direction: "IMPORT",
+      effectiveFrom: "2026-12-06",
+      effectiveTo: null,
+      target: { type: "INGREDIENTS", ingredients: [tiedIngredient] },
+      ruleType: "prohibited",
+      parameters: {},
+      evidence: [{ sourceId: "ncd-controlled-list", locator: `시험용 ${id}` }],
+      nextActions: { PROHIBITED: tiedNextAction(id) },
+    }),
+  ])
+);
 
 const tablet = (
   whoInn: string,
@@ -69,6 +100,8 @@ const medications: Record<string, TestMedication> = {
     medicationClass: "PRESCRIPTION",
     maxDaily: { quantity: "2", unit: "tablet" },
   }),
+  // 판정 상태가 같은 시험용 기준 넷이 모두 적용된다
+  tied: tablet(tiedIngredient, "1"),
 };
 
 type Fixture = Omit<SimulationFixture, "medications"> & {
@@ -114,6 +147,11 @@ const fixtures: Fixture[] = [
     medications: [{ name: "banned" }],
   },
   {
+    id: "tied-prohibited-rules",
+    destination: "JP",
+    medications: [{ name: "tied", quantity: 10, unit: "tablet" }],
+  },
+  {
     id: "destination-without-regulations",
     destination: "US",
     medications: [{ name: "cold", quantity: 10, unit: "tablet" }],
@@ -154,31 +192,26 @@ function replaceIds(value: unknown, ids: ReadonlyMap<string, string>): unknown {
   return value;
 }
 
-/** 배열 순서와 키 순서를 무시하는 비교용 값 */
-function canonical(value: unknown): unknown {
-  if (Array.isArray(value))
-    return value
-      .map(canonical)
-      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
-  if (value && typeof value === "object")
-    return Object.fromEntries(
-      Object.entries(value)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, item]) => [key, canonical(item)])
-    );
-  return value;
-}
-
 let policy: Awaited<ReturnType<typeof loadRepositoryPolicy>>;
 
 beforeAll(async () => {
   if (!testDatabaseUrl) return;
-  policy = await loadRepositoryPolicy(testDatabaseUrl, { medications });
+  policy = await loadRepositoryPolicy(testDatabaseUrl, {
+    medications,
+    files: tiedRegulationFiles,
+  });
 }, 120_000);
 
 afterAll(async () => {
   await policy?.close();
 });
+
+/** 판정 API로 대표 입력을 판정한다. 판정 세션 ID는 판정마다 다르므로 뺀다. */
+async function assessLoaded(assess: typeof policy.assess, fixture: Fixture) {
+  const result = await assess(request(fixture, policy.medicationId));
+  delete result.sessionId;
+  return result;
+}
 
 test.skipIf(!testDatabaseUrl)(
   "격리 판정 실행은 MySQL에 적재한 정책 버전의 판정 API와 같은 판정을 낸다",
@@ -229,9 +262,7 @@ test.skipIf(!testDatabaseUrl)(
     for (const [index, fixture] of fixtures.entries()) {
       const outcome = simulated.results[index]!;
       if (outcome.verdict === null) throw new Error(outcome.error);
-      // 판정 세션 ID는 판정 API에만 있다
-      const loaded = await policy.assess(request(fixture, policy.medicationId));
-      delete loaded.sessionId;
+      const loaded = await assessLoaded(policy.assess, fixture);
       // 격리 실행은 정책 버전을 커밋으로, 품목 데이터 버전을 품목기준코드로 적는다
       const isolated = {
         ...outcome.result,
@@ -242,11 +273,32 @@ test.skipIf(!testDatabaseUrl)(
           medicationDataVersion: `version:${medication.medicationDataVersion}`,
         })),
       };
+      // 기준·근거·질문의 배열 순서까지 같아야 한다
       expect(
-        canonical(assessmentResult.parse(replaceIds(isolated, ids))),
+        assessmentResult.parse(replaceIds(isolated, ids)),
         fixture.id
-      ).toEqual(canonical(loaded));
+      ).toEqual(loaded);
     }
+
+    // 판정 상태가 같은 기준 넷은 규정 ID 순으로 읽고, 대표 다음 행동은 첫 기준의 것이다
+    // (판정 API의 결과는 위에서 이 결과와 같음을 확인했다)
+    const tied = simulated.results.find(
+      ({ fixtureId }) => fixtureId === "tied-prohibited-rules"
+    );
+    const tiedMedication = tied?.verdict ? tied.result.medications[0] : null;
+    const sortedIds = tiedRegulationIds.toSorted();
+    expect(
+      tiedMedication?.rules
+        .filter(({ id }) => tiedRegulationIds.includes(id))
+        .map(({ id, status, nextAction }) => ({ id, status, nextAction }))
+    ).toEqual(
+      sortedIds.map((id) => ({
+        id,
+        status: "PROHIBITED",
+        nextAction: tiedNextAction(id),
+      }))
+    );
+    expect(tiedMedication?.nextAction).toBe(tiedNextAction(sortedIds[0]!));
 
     // 대표 입력이 판정 상태를 고루 거치는지(비교가 빈 판정만 보지 않도록)
     expect(
@@ -263,8 +315,43 @@ test.skipIf(!testDatabaseUrl)(
       "prescribed-answered": "APPROVAL_REQUIRED",
       "prescribed-dont-know": "UNKNOWN",
       "prohibited-without-quantity": "PROHIBITED",
+      "tied-prohibited-rules": "PROHIBITED",
       "destination-without-regulations": "UNKNOWN",
     });
+  },
+  120_000
+);
+
+test.skipIf(!testDatabaseUrl)(
+  "같은 정책 커밋을 다시 적재해도 다음 행동까지 같은 판정을 낸다",
+  async () => {
+    const first = [];
+    for (const fixture of fixtures)
+      first.push(await assessLoaded(policy.assess, fixture));
+
+    // 같은 커밋을 다른 서비스 환경에 다시 적재하고, 새 실행본으로 판정한다
+    const environment = randomUUID();
+    const reloaded = await withTestPrisma((prisma) =>
+      loadPolicyRelease(createPolicyReleaseStore(prisma), {
+        commitSha: policy.commitSha,
+        files: policy.files,
+        environment,
+      })
+    );
+    expect(reloaded.id).toBe(policy.release.id);
+    const app = composePolicyApp(
+      testDatabaseUrl!,
+      environment,
+      policy.commitSha
+    );
+    try {
+      for (const [index, fixture] of fixtures.entries())
+        expect(await assessLoaded(app.assess, fixture), fixture.id).toEqual(
+          first[index]
+        );
+    } finally {
+      await app.close();
+    }
   },
   120_000
 );
