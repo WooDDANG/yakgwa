@@ -1,19 +1,23 @@
 import { Decimal } from "decimal.js";
 import { z } from "zod";
 import {
-  type AssessmentRule,
   travelerDailyDoseKind,
   type AssessmentData,
   type AssessmentSelection,
-  type FollowUpAnswer,
   type FollowUpQuestion,
 } from "../entity/assessment.js";
 import { exceedStatuses } from "../entity/decision-status.js";
 import {
   insufficientRuleReason,
-  readRuleParameters,
   type RuleDecision,
+  type RuleParameterSource,
 } from "./rule-decision.js";
+import {
+  defineRuleHandler,
+  readHandlerParameters,
+  ruleTargetTypes,
+  type RuleInput,
+} from "./rule-handler.js";
 
 /**
  * 며칠분 기준(`days_supply_limit`): 반입 수량 ÷ 1일 복용량이 `maxDays`를 넘으면 `onExceed`로 판정한다.
@@ -85,8 +89,8 @@ export function medicationQuantities(selection: AssessmentSelection[]) {
 export type DaysSupplyDecision = RuleDecision;
 
 /** 판정할 수 있는 며칠분 기준이면 파라미터를, 아니면(근거 없음·형식 오류) null을 돌려준다. */
-export function daysSupplyLimit(rule: AssessmentRule) {
-  return readRuleParameters(rule, "days_supply_limit", daysSupplyParameters);
+export function daysSupplyLimit(rule: RuleParameterSource) {
+  return readHandlerParameters(daysSupplyHandler, rule);
 }
 
 const undetermined = (
@@ -100,15 +104,11 @@ const unavailableQuantityReasons = {
   MIXED_UNITS: daysSupplyReasons.unitMismatch,
 };
 
-export function evaluateDaysSupply(
-  rule: AssessmentRule,
+function evaluateDaysSupply(
+  limit: z.output<typeof daysSupplyParameters>,
   data: AssessmentData,
-  medicationId: string,
-  quantity: MedicationQuantity,
-  answers: ReadonlyMap<string, FollowUpAnswer>
+  { medicationId, quantity, answers }: RuleInput
 ): DaysSupplyDecision {
-  const limit = daysSupplyLimit(rule);
-  if (!limit) return undetermined(daysSupplyReasons.insufficient);
   // 수량은 기본 입력이라 추가 질문으로 묻지 않는다.
   if (quantity.status !== "KNOWN") {
     return undetermined(unavailableQuantityReasons[quantity.status]);
@@ -170,3 +170,22 @@ export function evaluateDaysSupply(
         question,
       };
 }
+
+/**
+ * 며칠분 기준 handler. 적용 대상은 어느 유형이든 받는다(일본은 목적지 분류로 나눈다, #175).
+ * 필요 입력은 반입 수량과, `doseSource`에 따라 허가 1일 최대 복용량 또는 본인 1일 복용량이다.
+ */
+export const daysSupplyHandler = defineRuleHandler({
+  ruleType: "days_supply_limit",
+  parameterSchema: daysSupplyParameters,
+  acceptedTargets: ruleTargetTypes,
+  requiredInputs: ({ doseSource }) => [
+    { source: "BASIC", field: "quantity" },
+    doseSource === "APPROVED_MAX"
+      ? { source: "MEDICATION_DATA", field: "maxDaily" }
+      : { source: "FOLLOW_UP", kind: travelerDailyDoseKind },
+  ],
+  // 반입 수량이 없는 의약품 상세에서는 평가하지 않는다.
+  evaluate: (limit, { data, request }) =>
+    request && evaluateDaysSupply(limit, data, request),
+});
