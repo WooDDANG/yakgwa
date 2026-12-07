@@ -11,7 +11,7 @@ export type RuleDecision = {
 };
 
 /** 파라미터를 읽는 데 필요한 기준의 필드. 판정을 마친 기준(AssessedRule)도 넘길 수 있다. */
-type RuleParameterSource = Pick<
+export type RuleParameterSource = Pick<
   AssessmentRule,
   "type" | "targetType" | "evidence" | "parameters"
 >;
