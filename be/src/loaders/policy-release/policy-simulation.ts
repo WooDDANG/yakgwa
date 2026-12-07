@@ -1,9 +1,6 @@
-import { Decimal } from "decimal.js";
 import { z } from "zod";
 import type {
   AssessmentBatch,
-  AssessmentMedicationData,
-  AssessmentRule,
   AssessmentSelection,
 } from "../../entity/assessment.js";
 import type { AssessmentResult } from "../../entity/assessment-result.js";
@@ -11,15 +8,17 @@ import {
   representativeStatus,
   type DecisionStatus,
 } from "../../entity/decision-status.js";
-import { destinationClassFor } from "../../entity/destination-class.js";
+import { inRegulationOrder } from "../../entity/regulation.js";
 import {
-  inEvidenceOrder,
-  inIngredientOrder,
-  inRegulationOrder,
-} from "../../entity/regulation.js";
+  toAssessmentMedication,
+  toAssessmentRule,
+  type MedicationView,
+  type RuleView,
+} from "../../entity/assessment-input.js";
 import type {
   PolicyMedication,
   PolicyRegulation,
+  PolicySource,
   PolicySourceSet,
 } from "../../entity/policy-source.js";
 import { assessmentRequest } from "../../dto/assessment.dto.js";
@@ -80,17 +79,14 @@ export type SimulationOutcome =
     }
   | { fixtureId: string; verdict: null; error: string };
 
-/** 적재본 조회처럼 DB에 저장한 정밀도와 같은 문자열로 맞춘다(`Decimal.toString`). */
-const decimalText = (value: string) => new Decimal(value).toString();
-
-function toAssessmentRule(
+/** 정책 원본의 규정에서 판정 입력 매핑(`entity/assessment-input.ts`)이 받는 기준 view를 만든다. */
+function toRuleView(
   regulation: PolicyRegulation,
-  policy: PolicySourceSet
-): AssessmentRule {
-  const sources = new Map(policy.sources.map((source) => [source.id, source]));
+  sources: ReadonlyMap<string, PolicySource>
+): RuleView {
   return {
     id: regulation.id,
-    type: regulation.ruleType,
+    ruleType: regulation.ruleType,
     parameters: regulation.parameters,
     effectiveFrom: regulation.effectiveFrom,
     effectiveTo: regulation.effectiveTo ?? null,
@@ -98,53 +94,39 @@ function toAssessmentRule(
     targetMedicationClass: regulation.targetMedicationClass,
     targetDestinationClass: regulation.targetDestinationClass,
     // 적재기는 성분을 WHO INN을 ID로 저장한다
-    targetIngredientIds: inIngredientOrder(regulation.targetIngredients),
-    evidence: inEvidenceOrder(regulation.evidence, (item) => item).map(
-      ({ sourceId, locator }) => {
-        // parsePolicyFiles가 출처 참조를 검증했다
-        const source = sources.get(sourceId)!;
-        return {
-          locator,
-          url: source.url,
-          authority: source.authority,
-          checkedOn: policy.reviewedOn,
-        };
-      }
-    ),
+    targetIngredientIds: regulation.targetIngredients,
+    evidence: regulation.evidence.map(({ sourceId, locator }) => {
+      // parsePolicyFiles가 출처 참조를 검증했다
+      const source = sources.get(sourceId)!;
+      return {
+        sourceId,
+        locator,
+        url: source.url,
+        authority: source.authority,
+      };
+    }),
     nextActions: regulation.nextActions ?? null,
   };
 }
 
-function toAssessmentMedication(
-  medication: PolicyMedication,
-  destination: string
-): AssessmentMedicationData {
-  const destinationClasses = medication.destinationClasses ?? null;
+/** 정책 원본의 품목에서 판정 입력 매핑이 받는 품목 view를 만든다. */
+function toMedicationView(medication: PolicyMedication): MedicationView {
   return {
     medicationDataVersion: medication.itemCode,
     productName: medication.productName,
     imageUrl: medication.imageUrl ?? null,
     medicationClass: medication.medicationClass,
-    maxDaily: medication.maxDaily
-      ? {
-          quantity: decimalText(medication.maxDaily.quantity),
-          unit: medication.maxDaily.unit,
-        }
-      : null,
-    destinationClasses,
-    destinationClass: destinationClassFor(destinationClasses, destination),
+    maxDaily: medication.maxDaily ?? null,
+    destinationClasses: medication.destinationClasses ?? null,
+    // 적재기는 성분을 WHO INN을 ID로 저장한다
     ingredients: medication.ingredients.map((ingredient) => ({
       ingredientId: ingredient.whoInn,
       whoInn: ingredient.whoInn,
-      amount:
-        ingredient.amount === null ? null : decimalText(ingredient.amount),
+      amount: ingredient.amount,
       amountUnit: ingredient.amountUnit,
-      basisQuantity: decimalText(ingredient.basisQuantity),
+      basisQuantity: ingredient.basisQuantity,
       basisUnit: ingredient.basisUnit,
-      percentage:
-        ingredient.percentage == null
-          ? null
-          : decimalText(ingredient.percentage),
+      percentage: ingredient.percentage ?? null,
     })),
   };
 }
@@ -155,6 +137,7 @@ export function policyAssessmentBatch(
   destination: string,
   policyCommitSha: string
 ): AssessmentBatch {
+  const sources = new Map(policy.sources.map((source) => [source.id, source]));
   return {
     policy: {
       policyVersion: policyCommitSha,
@@ -168,12 +151,14 @@ export function policyAssessmentBatch(
             countryCode === destination && direction === "IMPORT"
         ),
         ({ id }) => ({ regulationId: id, versionId: id })
-      ).map((regulation) => toAssessmentRule(regulation, policy)),
+      ).map((regulation) =>
+        toAssessmentRule(toRuleView(regulation, sources), policy.reviewedOn)
+      ),
     },
     medications: new Map(
       policy.medications.map((medication) => [
         medication.itemCode,
-        toAssessmentMedication(medication, destination),
+        toAssessmentMedication(toMedicationView(medication), destination),
       ])
     ),
   };
