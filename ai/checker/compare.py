@@ -5,8 +5,9 @@
 - needs_review: 사람이 판단해야 하는 경우. type은 제안서대로 UNCLEAR이고, reason에 까닭을 적는다.
   코드 검사(checks)를 하나라도 통과하지 못한 변경도 여기로 보낸다.
 
-규칙은 source_id(또는 source_url)로 출처를 가리킨다. 규칙의 성분(ingredient_inn)과
-ingredient_aliases의 이름을 표 행의 별명과 맞춘다.
+규칙은 source_id(또는 source_url)로 출처를 가리킨다. 실제 정책 원본에서 옮긴 규칙은
+evidence[].sourceId와 그 출처 파일의 URL을 source_ids·source_urls로 가진다.
+규칙의 성분(ingredient_inn)과 ingredient_aliases의 이름을 표 행의 별명과 맞춘다.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from checker.config import Source
-from checker.rules import VERDICTS, RuleSet, stricter
+from checker.rules import SOURCE_ONLY_CONDITIONS, VERDICTS, RuleSet, stricter
 from checker.tables import split_names
 
 # 조건 유형별 판정(제안서 3.2절의 예를 따름). 팀 확인이 필요한 매핑이다.
@@ -85,6 +86,11 @@ def expectations(source: Source, row: dict) -> list[Expectation] | None:
 
 
 def cites(rule: dict, source: Source, url: str) -> bool:
+    if "source_ids" in rule or "source_urls" in rule:
+        # 실제 정책 원본: 점검 출처 id가 evidence의 sourceId와 같거나, 같은 문서(URL)를 가리킨다
+        return source.id in rule.get("source_ids", []) or any(
+            u in rule.get("source_urls", []) for u in (source.url, url)
+        )
     if rule.get("source_id"):
         return rule["source_id"] == source.id
     return rule.get("source_url") in (source.url, url)
@@ -238,6 +244,9 @@ class _TableComparison:
         row = matches[0]
         self.covered.add(row["key"])
         self.note_changed(rule, row)
+        if rule["condition_type"] in SOURCE_ONLY_CONDITIONS:
+            # 판단 보류·제한 미발견 규정은 표 행으로 조건을 바꾸자고 하지 않는다(사람이 정한 값)
+            return
         expected = expectations(self.source, row)
         if expected is None:
             self.review(

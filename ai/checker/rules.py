@@ -8,7 +8,11 @@
       "rules": [{"rule_id": "...", "country": "JP", ...}]
     }
 
-폴더(예: data/policies/)를 주면 그 아래 *.json을 모두 합친다. 점검기는 규칙을 읽기만 한다.
+폴더를 주면 그 아래 *.json을 모두 합친다. 이 데모 형식은 시연용 대상(ai/demo-target)이 쓴다.
+실제 정책 원본 폴더(data/policies/, regulations/가 있는 폴더)를 주면 checker.policy_source의
+어댑터가 규정·출처·성분군을 같은 규칙 행으로 옮긴다. 점검기는 규칙을 읽기만 한다.
+
+어느 형식이든 읽은 규칙이 0개이거나 형식을 알 수 없는 파일이 있으면 이유와 함께 실패한다.
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from checker.policy_source import is_policy_source, load_policy_source
 from checker.tables import term_key
 
 CONDITION_TYPES = (
@@ -28,6 +33,9 @@ CONDITION_TYPES = (
     "PRODUCT_FORM_LIMIT",
     "DOCUMENT_REQUIRED",
 )
+# 실제 정책 원본에만 있는 조건(requires_review·no_restriction_found).
+# 표 대조가 값을 고치자고 하지 않는다.
+SOURCE_ONLY_CONDITIONS = ("REVIEW_REQUIRED", "NO_RESTRICTION")
 # 엄격한 순서(제안서 3.1절, AI 계획서 5.3절).
 VERDICTS = ("PROHIBITED", "UNKNOWN", "APPROVAL_REQUIRED", "NO_RESTRICTION_FOUND")
 REQUIRED_FIELDS = (
@@ -46,6 +54,16 @@ class RuleSet:
     release: str | None = None
     rules: list[dict] = field(default_factory=list)
     aliases: dict[str, list[str]] = field(default_factory=dict)  # 기준 성분 → 다른 이름들
+    format: str = "demo"  # "demo" 또는 "policy-source"(실제 정책 원본)
+    regulation_count: int | None = None  # 실제 원본에서 읽은 규정 수(규칙 행은 성분마다 펼친 수)
+
+    def loaded(self) -> dict:
+        """점검 결과에 남기는 읽은 규칙 수."""
+        return {
+            "format": self.format,
+            "regulations": self.regulation_count,
+            "rules": len(self.rules),
+        }
 
     def terms(self, inn: str) -> list[str]:
         """기준 성분과 그 별칭의 대조용 키."""
@@ -61,9 +79,15 @@ def stricter(old_verdict: str, new_verdict: str) -> bool:
 def validate_rule(rule: dict) -> list[str]:
     rule_id = rule.get("rule_id", "?")
     errors = [f"{rule_id}: {name} 없음" for name in REQUIRED_FIELDS if not rule.get(name)]
-    if not (rule.get("source_id") or rule.get("source_url")):
+    if not (
+        rule.get("source_id")
+        or rule.get("source_url")
+        or rule.get("source_ids")
+        or rule.get("source_urls")
+    ):
         errors.append(f"{rule_id}: source_id나 source_url이 필요하다")
-    if rule.get("condition_type") and rule["condition_type"] not in CONDITION_TYPES:
+    known = CONDITION_TYPES + (SOURCE_ONLY_CONDITIONS if rule.get("regulation_id") else ())
+    if rule.get("condition_type") and rule["condition_type"] not in known:
         errors.append(f"{rule_id}: 알 수 없는 condition_type {rule['condition_type']!r}")
     verdict = rule.get("verdict_if_triggered")
     if verdict and verdict not in VERDICTS:
@@ -76,16 +100,39 @@ def validate_rule(rule: dict) -> list[str]:
 
 
 def load_rules(path: Path) -> RuleSet:
+    if is_policy_source(path):
+        source = load_policy_source(path)
+        ruleset = RuleSet(
+            rules=source.rules, format="policy-source", regulation_count=source.regulation_count
+        )
+        _check(ruleset)
+        return ruleset
     files = sorted(path.rglob("*.json")) if path.is_dir() else [path]
     ruleset = RuleSet()
     releases: list[str] = []
+    unknown: list[str] = []
     for file in files:
         data = json.loads(file.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not isinstance(data.get("rules"), list):
+            unknown.append(
+                f"{file}: 알 수 없는 형식(데모 형식의 rules 목록도, 정책 원본 폴더도 아니다)"
+            )
+            continue
         if data.get("release"):
             releases.append(str(data["release"]))
         ruleset.rules.extend(data.get("rules", []))
         for inn, names in data.get("ingredient_aliases", {}).items():
             ruleset.aliases.setdefault(inn, []).extend(names)
+    if unknown:
+        raise ValueError("규칙 데이터 오류:\n" + "\n".join(unknown))
+    if not files:
+        raise ValueError(f"규칙 데이터 오류: {path}에 JSON 파일이 없다")
+    _check(ruleset)
+    ruleset.release = ", ".join(dict.fromkeys(releases)) or None
+    return ruleset
+
+
+def _check(ruleset: RuleSet) -> None:
     errors = [error for rule in ruleset.rules for error in validate_rule(rule)]
     ids = [rule.get("rule_id") for rule in ruleset.rules]
     errors += [
@@ -93,5 +140,3 @@ def load_rules(path: Path) -> RuleSet:
     ]
     if errors:
         raise ValueError("규칙 데이터 오류:\n" + "\n".join(errors))
-    ruleset.release = ", ".join(dict.fromkeys(releases)) or None
-    return ruleset

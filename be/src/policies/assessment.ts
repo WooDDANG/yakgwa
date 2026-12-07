@@ -23,12 +23,7 @@ import {
 import { decimal } from "../entity/decimal.js";
 import { subtotalForUnit, totalIngredients } from "./ingredient-totals.js";
 import { assessCoverage } from "./coverage.js";
-import {
-  daysSupplyParameters,
-  evaluateDaysSupply,
-  medicationQuantities,
-  type MedicationQuantity,
-} from "./days-supply.js";
+import { medicationQuantities } from "./days-supply.js";
 import {
   concentrationParameters,
   evaluateConcentration,
@@ -38,6 +33,10 @@ import {
   validRuleParameters,
   type RuleDecision,
 } from "./rule-decision.js";
+import { evaluateWithHandler, type RuleInput } from "./rule-handler.js";
+import { ruleHandlers, ruleHandlerFor } from "./rule-handlers.js";
+
+export type { RuleInput } from "./rule-handler.js";
 
 const limitParameters = z.strictObject({
   maximum: decimal,
@@ -55,13 +54,18 @@ const unconditionalStatuses: ReadonlyMap<string, DecisionStatus> = new Map([
 
 const noParameters = z.strictObject({});
 
-/** 규칙 유형별 파라미터 스키마. 정책 원본 적재와 판정이 같은 정의를 쓴다. */
+/**
+ * 규칙 유형별 파라미터 스키마. 정책 원본 적재와 판정이 같은 정의를 쓴다.
+ * handler descriptor로 옮긴 규칙 유형은 handler의 스키마를 쓴다.
+ */
 export const ruleParameterSchemas: ReadonlyMap<string, z.ZodType> = new Map<
   string,
   z.ZodType
 >([
+  ...ruleHandlers.map(
+    ({ ruleType, parameterSchema }) => [ruleType, parameterSchema] as const
+  ),
   ["quantity_limit", limitParameters],
-  ["days_supply_limit", daysSupplyParameters],
   ["concentration_limit", concentrationParameters],
   ...[...unconditionalStatuses.keys()].map(
     (type) => [type, noParameters] as const
@@ -150,13 +154,6 @@ function unconditionalStatus(rule: AssessmentRule): DecisionStatus {
     : "UNKNOWN";
 }
 
-/** 판정 요청의 품목 반입 수량과 추가 질문의 답. 의약품 상세처럼 입력이 없으면 생략한다. */
-export interface RuleInput {
-  medicationId: string;
-  quantity: MedicationQuantity;
-  answers: ReadonlyMap<string, FollowUpAnswer>;
-}
-
 /** 기준 판정과 함께, 판정 엔진이 질문·성분 판정으로 묶을 중간 결과 */
 export interface RuleEvaluation extends AssessedRule {
   ingredientDecisions: IngredientDecision[];
@@ -172,17 +169,16 @@ export function assessMedicationRules(
     .filter((rule) => applies(rule, data))
     .map(({ nextActions, ...rule }) => {
       const ingredientDecisions = evaluateLimit(rule, data, totals);
+      const handler = ruleHandlerFor(rule.type);
       let decision: RuleDecision | undefined;
-      if (rule.type === "concentration_limit") {
-        decision = evaluateConcentration(rule, data);
-      } else if (rule.type === "days_supply_limit" && input) {
-        decision = evaluateDaysSupply(
+      if (handler) {
+        decision = evaluateWithHandler(handler, {
           rule,
           data,
-          input.medicationId,
-          input.quantity,
-          input.answers
-        );
+          request: input,
+        });
+      } else if (rule.type === "concentration_limit") {
+        decision = evaluateConcentration(rule, data);
       }
       const status =
         decision?.status ??

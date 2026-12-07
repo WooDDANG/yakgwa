@@ -1,0 +1,269 @@
+"""실제 정책 원본(data/policies/) 읽기와 대조(#267).
+
+저장소의 정책 원본을 임시 폴더에 복사해 읽고, 고친 사본으로 실패 경우를 본다.
+"""
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+from test_compare import LIMITS_ID, LIST_ID, outcome
+from test_contracts import errors
+
+import checker.__main__ as cli
+from checker.compare import cites, compare
+from checker.config import Source
+from checker.rules import load_rules
+from checker.tables import parse_psychotropic_limits
+
+POLICIES = Path(__file__).parents[2] / "data" / "policies"
+DEMO_POLICIES = Path(__file__).parents[1] / "demo-target" / "data" / "policies"
+PAGES = Path(__file__).parent / "fixtures" / "pages"
+
+
+@pytest.fixture
+def policies(tmp_path) -> Path:
+    root = tmp_path / "policies"
+    shutil.copytree(POLICIES, root)
+    return root
+
+
+def write(path: Path, data) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
+def rules_of(ruleset, regulation_id: str) -> list[dict]:
+    return [rule for rule in ruleset.rules if rule["regulation_id"] == regulation_id]
+
+
+def test_reads_the_19_japanese_regulations(policies):
+    ruleset = load_rules(policies)
+    loaded = ruleset.loaded()
+    assert loaded["format"] == "policy-source"
+    assert loaded["regulations"] == 19
+    assert {rule["regulation_id"] for rule in ruleset.rules} == {
+        file.stem for file in (policies / "regulations" / "JP").glob("*.json")
+    }
+    (zolpidem,) = rules_of(ruleset, "jp-psychotropic-zolpidem")
+    assert zolpidem["rule_id"] == "jp-psychotropic-zolpidem:zolpidem"
+    assert zolpidem["country"] == "JP"
+    assert zolpidem["condition_type"] == "TOTAL_AMOUNT_MAX"
+    assert (zolpidem["value"], zolpidem["unit"]) == (300, "mg")
+    assert zolpidem["verdict_if_triggered"] == "APPROVAL_REQUIRED"
+    (review,) = rules_of(ruleset, "jp-methadone-review")
+    assert (review["condition_type"], review["verdict_if_triggered"]) == (
+        "REVIEW_REQUIRED",
+        "UNKNOWN",
+    )
+
+
+def test_ingredient_group_target_is_expanded_from_the_group_file(policies):
+    ruleset = load_rules(policies)
+    group = json.loads((policies / "ingredient-groups" / "jp-prohibited.json").read_text())
+    prohibited = rules_of(ruleset, "jp-prohibited")
+    assert [rule["ingredient_inn"] for rule in prohibited] == group["ingredients"]
+    assert {rule["condition_type"] for rule in prohibited} == {"PROHIBITED"}
+
+
+def test_destination_class_target_applies_to_every_ingredient(policies):
+    ruleset = load_rules(policies)
+    (rule,) = rules_of(ruleset, "jp-days-supply-prescription")
+    assert rule["ingredient_inn"] == "*"
+    assert rule["applies_to"] == {
+        "type": "DESTINATION_CLASS",
+        "destinationClass": "PRESCRIPTION_CATEGORY",
+    }
+    assert (rule["condition_type"], rule["value"], rule["unit"]) == ("SUPPLY_DAYS_MAX", 30, "days")
+
+
+def test_cites_follows_evidence_source_ids(policies):
+    ruleset = load_rules(policies)
+    (codeine, _) = rules_of(ruleset, "jp-codeine")
+    sources = {
+        path.stem: json.loads(path.read_text()) for path in (policies / "sources").glob("*.json")
+    }
+
+    def source(source_id: str, url: str) -> Source:
+        return Source(id=source_id, country="JP", url=url, kind="html")
+
+    # 같은 출처 ID
+    narcotics_act = source("jp-narcotics-act", "https://example.invalid/other")
+    assert cites(codeine, narcotics_act, narcotics_act.url)
+    # 점검 출처 ID가 달라도 evidence 출처 파일과 같은 문서(URL)면 가리킨다
+    application = source("ncd-application-en", sources["ncd-application"]["url"])
+    assert cites(codeine, application, application.url)
+    # evidence에 없는 출처
+    limits = source("ncd-psychotropic-limits", sources["ncd-psychotropics-list"]["url"])
+    assert not cites(codeine, limits, limits.url)
+    (zolpidem,) = rules_of(ruleset, "jp-psychotropic-zolpidem")
+    assert cites(zolpidem, limits, limits.url)
+
+
+def test_real_rules_are_compared_with_the_controlled_substances_table(
+    policies, sources, edition, pdf
+):
+    ruleset = load_rules(policies)
+    limits = parse_psychotropic_limits(pdf("ncd_psychotropic_limits"))
+    result = compare(
+        [outcome(sources, LIST_ID, edition("2024-12")), outcome(sources, LIMITS_ID, limits)],
+        sources,
+        ruleset,
+        "2026-12-02T00:00:00Z",
+    )
+    coverage = {item["source_id"]: item["rows_with_rules"] for item in result.coverage}
+    assert coverage[LIST_ID] > 0 and coverage[LIMITS_ID] > 0
+    # 지금 정책 원본은 2024-12판 표와 조건이 맞아 바꿀 값이 없다
+    assert result.changes == []
+    reviewed = {item["rule_id"] for item in result.needs_review}
+    # 성분군에서 펼친 성분도 표의 행과 찾아 맞춘다(찾지 못하면 NOT_IN_SOURCE로 남는다)
+    assert not [rule_id for rule_id in reviewed if rule_id.startswith("jp-narcotics:")]
+    assert "jp-prohibited:methaqualone" not in reviewed
+
+
+def test_value_change_in_the_table_is_proposed_for_the_real_rule(policies, sources, edition, pdf):
+    path = policies / "regulations" / "JP" / "jp-psychotropic-zolpidem.json"
+    data = json.loads(path.read_text())
+    data["parameters"]["maximum"] = 999
+    write(path, data)
+    limits = parse_psychotropic_limits(pdf("ncd_psychotropic_limits"))
+    result = compare(
+        [outcome(sources, LIMITS_ID, limits)], sources, load_rules(policies), "2026-12-02T00:00:00Z"
+    )
+    (change,) = [c for c in result.changes if c["rule_id"] == "jp-psychotropic-zolpidem:zolpidem"]
+    assert (change["field"], change["old"], change["new"]) == ("value", 999, 300)
+
+
+def test_review_required_rule_is_not_rewritten_from_the_table(policies, sources, edition, pdf):
+    result = compare(
+        [outcome(sources, LIST_ID, edition("2024-12"))],
+        sources,
+        load_rules(policies),
+        "2026-12-02T00:00:00Z",
+    )
+    assert not [c for c in result.changes if c.get("rule_id", "").startswith("jp-methadone")]
+
+
+@pytest.mark.parametrize(
+    ("edit", "reason"),
+    [
+        (lambda root: shutil.rmtree(root / "regulations" / "JP"), "규정 파일"),
+        (lambda root: write(root / "stray.json", {"rules": []}), "알 수 없는 형식"),
+        (lambda root: write(root / "regulations" / "JP" / "x" / "y.json", {}), "알 수 없는 형식"),
+        (
+            lambda root: write(
+                root / "regulations" / "JP" / "jp-new.json",
+                {
+                    "direction": "IMPORT",
+                    "target": {"type": "INGREDIENTS", "ingredients": ["a"]},
+                    "ruleType": "banned_forever",
+                    "parameters": {},
+                    "evidence": [{"sourceId": "ncd-application", "locator": "-"}],
+                },
+            ),
+            "알 수 없는 ruleType",
+        ),
+        (
+            lambda root: write(
+                root / "regulations" / "JP" / "jp-new.json",
+                {
+                    "direction": "IMPORT",
+                    "target": {"type": "INGREDIENTS", "ingredientGroup": "no-such-group"},
+                    "ruleType": "prohibited",
+                    "parameters": {},
+                    "evidence": [{"sourceId": "ncd-application", "locator": "-"}],
+                },
+            ),
+            "성분군 'no-such-group'",
+        ),
+        (
+            lambda root: write(
+                root / "regulations" / "JP" / "jp-new.json",
+                {
+                    "direction": "IMPORT",
+                    "target": {"type": "INGREDIENTS", "ingredients": ["a"]},
+                    "ruleType": "prohibited",
+                    "parameters": {},
+                    "evidence": [{"sourceId": "no-such-source", "locator": "-"}],
+                },
+            ),
+            "출처 'no-such-source'",
+        ),
+        (
+            lambda root: write(root / "regulations" / "JP" / "jp-new.json", {"rules": []}),
+            "알 수 없는 형식",
+        ),
+    ],
+    ids=[
+        "no-regulations",
+        "stray-file",
+        "nested-file",
+        "unknown-rule-type",
+        "missing-group",
+        "missing-source",
+        "demo-shape-in-regulations",
+    ],
+)
+def test_broken_policy_source_fails_with_a_reason(policies, edit, reason):
+    edit(policies)
+    with pytest.raises(ValueError, match=reason):
+        load_rules(policies)
+
+
+def test_folder_without_known_format_fails_instead_of_reading_zero_rules(tmp_path):
+    write(tmp_path / "medications" / "1.json", {"productName": "x"})
+    with pytest.raises(ValueError, match="알 수 없는 형식"):
+        load_rules(tmp_path)
+
+
+def test_demo_format_still_loads():
+    ruleset = load_rules(DEMO_POLICIES)
+    assert ruleset.loaded() == {"format": "demo", "regulations": None, "rules": 20}
+    assert ruleset.release == "demo-2026-12-03"
+
+
+def test_report_keeps_how_many_rules_were_read(policies, tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
+    monkeypatch.setattr(cli, "REPO_ROOT", tmp_path)  # .env가 없는 곳
+    out = tmp_path / "report.json"
+    code = cli.main(
+        [
+            "replay",
+            "--source",
+            "ncd-application-en",
+            str(PAGES / "ncd_en_2025-03-13.html"),
+            str(PAGES / "ncd_en_2025-05-11.html"),
+            "--state-dir",
+            str(tmp_path / "state"),
+            "--rules",
+            str(policies),
+            "--out",
+            str(out),
+        ]
+    )
+    assert code == 0
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["rules_loaded"]["format"] == "policy-source"
+    assert report["rules_loaded"]["regulations"] == 19
+    assert errors("check-result", report) == []
+    assert "규정 19개" in capsys.readouterr().err
+
+
+def test_cli_fails_loudly_on_an_empty_policy_source(policies, tmp_path, monkeypatch, capsys):
+    shutil.rmtree(policies / "regulations" / "JP")
+    monkeypatch.setattr(cli, "REPO_ROOT", tmp_path)
+    code = cli.main(
+        [
+            "replay",
+            "--source",
+            "ncd-application-en",
+            str(PAGES / "ncd_en_2025-03-13.html"),
+            str(PAGES / "ncd_en_2025-05-11.html"),
+            "--rules",
+            str(policies),
+        ]
+    )
+    assert code == 2
+    assert "규정 파일" in capsys.readouterr().err

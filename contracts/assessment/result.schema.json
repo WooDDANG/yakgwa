@@ -1,0 +1,490 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:contract:assessment:result",
+  "$comment": "생성물: BE Zod 정의(be/src/dto/)에서 `pnpm run contracts:generate`로 만든다. 직접 고치지 말고 Zod 정의를 고친 뒤 다시 생성한다.",
+  "type": "object",
+  "properties": {
+    "policyVersion": {
+      "type": "string"
+    },
+    "policyCommitSha": {
+      "type": "string"
+    },
+    "medicationDataVersion": {
+      "type": "string"
+    },
+    "reviewedOn": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    },
+    "referenceSources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "locator": {
+            "type": "string"
+          },
+          "authority": {
+            "type": "string"
+          },
+          "checkedOn": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "url",
+          "locator"
+        ]
+      }
+    },
+    "medications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "medicationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "medicationDataVersion": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PROHIBITED",
+              "UNKNOWN",
+              "APPROVAL_REQUIRED",
+              "NO_RESTRICTION_FOUND"
+            ]
+          },
+          "displayLabel": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "parameters": {},
+                "effectiveFrom": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "effectiveTo": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "targetType": {
+                  "type": "string",
+                  "enum": [
+                    "ALL",
+                    "INGREDIENTS",
+                    "MEDICATION_CLASS",
+                    "DESTINATION_CLASS"
+                  ]
+                },
+                "targetMedicationClass": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "OTC",
+                        "PRESCRIPTION"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "targetDestinationClass": {
+                  "description": "대상 유형이 DESTINATION_CLASS일 때 고르는 목적지 분류. 이 필드가 생기기 전에 저장된 조회 기록에는 없습니다.",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "PRESCRIPTION_CATEGORY",
+                        "OTHER",
+                        "UNREVIEWED"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "targetIngredientIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string"
+                      },
+                      "locator": {
+                        "type": "string"
+                      },
+                      "authority": {
+                        "type": "string"
+                      },
+                      "checkedOn": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "locator"
+                    ]
+                  }
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "PROHIBITED",
+                    "UNKNOWN",
+                    "APPROVAL_REQUIRED",
+                    "NO_RESTRICTION_FOUND"
+                  ]
+                },
+                "displayLabel": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "nextAction": {
+                  "description": "이 기준이 판정 상태에 대해 정한 다음 행동. 정하지 않았으면 null입니다.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "parameters",
+                "targetType",
+                "targetMedicationClass",
+                "targetIngredientIds",
+                "evidence",
+                "status",
+                "displayLabel",
+                "reason",
+                "nextAction"
+              ]
+            }
+          },
+          "nextAction": {
+            "type": "string",
+            "description": "품목의 대표 다음 행동. 대표 판정을 만든 기준의 다음 행동을 쓰고, 없으면 판정 상태별 기본 문구입니다."
+          }
+        },
+        "required": [
+          "medicationId",
+          "productName",
+          "medicationDataVersion",
+          "imageUrl",
+          "status",
+          "displayLabel",
+          "reason",
+          "rules",
+          "nextAction"
+        ]
+      }
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "PROHIBITED": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "UNKNOWN": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "APPROVAL_REQUIRED": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "NO_RESTRICTION_FOUND": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "PROHIBITED",
+        "UNKNOWN",
+        "APPROVAL_REQUIRED",
+        "NO_RESTRICTION_FOUND"
+      ]
+    },
+    "ingredientTotals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "whoInn": {
+            "type": "string"
+          },
+          "amount": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "knownSubtotal": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contributions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "medicationId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "amount": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "unit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "medicationId",
+                "amount",
+                "unit"
+              ]
+            }
+          }
+        },
+        "required": [
+          "whoInn",
+          "amount",
+          "unit",
+          "knownSubtotal",
+          "contributions"
+        ]
+      }
+    },
+    "ingredientDecisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string"
+          },
+          "whoInn": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PROHIBITED",
+              "UNKNOWN",
+              "APPROVAL_REQUIRED",
+              "NO_RESTRICTION_FOUND"
+            ]
+          },
+          "displayLabel": {
+            "type": "string"
+          },
+          "maximum": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "knownSubtotal": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contributions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "medicationId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "amount": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "unit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "medicationId",
+                "amount",
+                "unit"
+              ]
+            }
+          }
+        },
+        "required": [
+          "ruleId",
+          "whoInn",
+          "status",
+          "displayLabel",
+          "maximum",
+          "unit",
+          "knownSubtotal",
+          "contributions"
+        ]
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:yakgwa:contract:assessment:question"
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "complete": {
+          "type": "boolean",
+          "description": "모든 영역이 REVIEWED일 때만 true입니다. false이면 제한 미발견도 전체 허용을 뜻하지 않습니다."
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "area": {
+                "type": "string",
+                "enum": [
+                  "CUSTOMS",
+                  "PHARMACEUTICAL",
+                  "CONTROLLED_SUBSTANCE"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "REVIEWED",
+                  "PARTIAL",
+                  "UNSUPPORTED",
+                  "STALE"
+                ]
+              },
+              "limitation": {
+                "description": "판정 한계 문구. REVIEWED이면 null입니다.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "area",
+              "status",
+              "limitation"
+            ]
+          }
+        }
+      },
+      "required": [
+        "complete",
+        "areas"
+      ],
+      "description": "정책 버전이 판정 목적지의 규제 영역(세관·의약품·통제 성분)을 어디까지 검토했는지와 판정 한계"
+    },
+    "disclaimer": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "policyVersion",
+    "policyCommitSha",
+    "medicationDataVersion",
+    "reviewedOn",
+    "referenceSources",
+    "medications",
+    "counts",
+    "ingredientTotals",
+    "ingredientDecisions",
+    "questions",
+    "coverage",
+    "disclaimer"
+  ]
+}
