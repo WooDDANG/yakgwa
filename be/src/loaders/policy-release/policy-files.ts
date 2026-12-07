@@ -3,8 +3,10 @@ import { promisify } from "node:util";
 import { z } from "zod";
 import { decisionStatuses } from "../../entity/decision-status.js";
 import {
+  countryCodePattern,
   destinationClasses,
   destinationClassTargets,
+  type DestinationClassTarget,
 } from "../../entity/destination-class.js";
 import type { NextActions } from "../../entity/regulation.js";
 import { ruleParameterSchemas } from "../../policies/assessment.js";
@@ -54,7 +56,7 @@ const medicationFile = z.strictObject({
     .min(1),
   /** 나라 코드 → 목적지 분류. 검토하지 않은 나라는 적지 않는다. */
   destinationClasses: z
-    .record(z.string().regex(/^[A-Z]{2}$/), z.enum(destinationClasses))
+    .record(z.string().regex(countryCodePattern), z.enum(destinationClasses))
     .optional(),
 });
 
@@ -115,7 +117,7 @@ export type PolicyRegulation = Omit<
   countryCode: string;
   targetType: z.infer<typeof regulationFile>["target"]["type"];
   targetMedicationClass: z.infer<typeof medicationClass> | null;
-  targetDestinationClass: (typeof destinationClassTargets)[number] | null;
+  targetDestinationClass: DestinationClassTarget | null;
   targetIngredients: string[];
   ingredientGroupName: string | null;
 };

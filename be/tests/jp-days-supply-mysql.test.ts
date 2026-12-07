@@ -1,4 +1,6 @@
+import request from "supertest";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { medicationDetailResult } from "../src/dto/medication-detail.dto.js";
 import {
   loadRepositoryPolicy,
   testDatabaseUrl,
@@ -132,6 +134,14 @@ test.skipIf(!testDatabaseUrl)(
     });
     expect(within.result.questions[0].state).toBe("ANSWERED");
 
+    const boundary = await assessOne("prescription", 31, [
+      { questionId, value: { amount: 1 } },
+    ]);
+    expect(boundary.rule).toMatchObject({
+      status: "APPROVAL_REQUIRED",
+      reason: expect.stringContaining("31일분"),
+    });
+
     // 허가 1일 최대 복용량(8정)이 아니라 본인 1일 복용량(0.5정)으로 계산한다.
     const exceeded = await assessOne("prescription", 30, [
       { questionId, value: { amount: 0.5 } },
@@ -172,6 +182,34 @@ test.skipIf(!testDatabaseUrl)(
     expect(rule).toMatchObject({
       status: "UNKNOWN",
       reason: "반입 수량이 없어 며칠분을 계산할 수 없습니다.",
+    });
+  }
+);
+
+test.skipIf(!testDatabaseUrl)(
+  "품목 상세의 나라별 요약도 그 나라의 목적지 분류로 기간 한도 기준을 고른다",
+  async () => {
+    const detail = async (name: string) => {
+      const response = await request(policy.app)
+        .get(`/api/medications/${policy.medicationId(name)}`)
+        .expect(200);
+      const { countrySummaries } = medicationDetailResult.parse(response.body);
+      return Object.values(countrySummaries)
+        .flat()
+        .find(({ countryCode }) => countryCode === "JP");
+    };
+    expect(await detail("other")).toMatchObject({
+      status: "APPROVAL_REQUIRED",
+      summary: "60일분 초과 시 사전 승인·서류 필요",
+    });
+    const prescription = await detail("prescription");
+    expect(prescription?.evidence).not.toContainEqual(
+      expect.objectContaining({
+        locator: expect.stringContaining("검토하지 않은"),
+      })
+    );
+    expect(prescription).toMatchObject({
+      summary: "30일분 초과 시 사전 승인·서류 필요",
     });
   }
 );

@@ -7,6 +7,7 @@ import type { AssessmentData } from "../entity/assessment.js";
 import type { NextActions } from "../entity/regulation.js";
 import { decisionStatuses } from "../entity/decision-status.js";
 import {
+  countryCodePattern,
   destinationClasses,
   destinationClassFor,
   type DestinationClassesByCountry,
@@ -19,7 +20,7 @@ const storedNextActions = z
   .nullable() satisfies z.ZodType<NextActions>;
 // medication_version.destination_classes JSON. 나라 코드 → 목적지 분류.
 const storedDestinationClasses = z
-  .record(z.string(), z.enum(destinationClasses))
+  .record(z.string().regex(countryCodePattern), z.enum(destinationClasses))
   .nullable() satisfies z.ZodType<DestinationClassesByCountry | null>;
 
 export function createMysqlRepository(databaseUrl: string) {
@@ -101,6 +102,9 @@ export function createMysqlRepository(databaseUrl: string) {
           nextActions: storedNextActions.parse(rule.nextActions),
         },
       }));
+    const destinationClasses = storedDestinationClasses.parse(
+      medicationVersion.destinationClasses
+    );
     const data: AssessmentData = {
       policyVersion: releaseId,
       policyCommitSha: policyRelease.policyCommitSha,
@@ -116,10 +120,8 @@ export function createMysqlRepository(databaseUrl: string) {
               unit: medicationVersion.maxDailyUnit,
             }
           : null,
-      destinationClass: destinationClassFor(
-        storedDestinationClasses.parse(medicationVersion.destinationClasses),
-        destination
-      ),
+      destinationClasses,
+      destinationClass: destinationClassFor(destinationClasses, destination),
       ingredients: medicationVersion.ingredients.map((item) => ({
         ingredientId: item.ingredientId,
         whoInn: item.ingredient.whoInn,

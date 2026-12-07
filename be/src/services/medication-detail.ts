@@ -5,6 +5,7 @@ import {
 import { countryName } from "../entity/country.js";
 import { decisionLabels } from "../entity/decision-status.js";
 import type { MedicationSearchResult } from "../entity/medication-search.js";
+import { destinationClassFor } from "../entity/destination-class.js";
 import { isRegulationEffective } from "../entity/regulation.js";
 import {
   assessMedicationRules,
@@ -33,42 +34,49 @@ export function describeMedication(
   const summaries = [...countryRules]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([countryCode, rules]) => {
-      const applicable = assessMedicationRules({ ...data, rules }, []).map(
-        (rule) => {
-          // 상세에는 반입 수량이 없으므로 수량 상한처럼 넘을 때의 판정을 조건으로 보여 준다.
-          const daysLimit = daysSupplyLimit(rule);
-          if (daysLimit) {
-            return {
-              ...rule,
-              status:
-                daysLimit.onExceed === "APPROVAL_REQUIRED"
-                  ? daysLimit.onExceed
-                  : "UNKNOWN",
-              reason: `${daysLimit.maxDays}일분 초과 시 ${decisionLabels[daysLimit.onExceed]}`,
-              condition: null,
-            } as const;
-          }
-          const limit = quantityLimit(rule);
-          if (!limit) return { ...rule, condition: null };
-          const status =
-            limit.onExceed === "APPROVAL_REQUIRED" ? limit.onExceed : "UNKNOWN";
+      // 상세는 목적지 없이 읽으므로 나라마다 그 나라의 목적지 분류로 기준을 고른다.
+      const countryData: AssessmentData = {
+        ...data,
+        destinationClass: destinationClassFor(
+          data.destinationClasses,
+          countryCode
+        ),
+        rules,
+      };
+      const applicable = assessMedicationRules(countryData, []).map((rule) => {
+        // 상세에는 반입 수량이 없으므로 수량 상한처럼 넘을 때의 판정을 조건으로 보여 준다.
+        const daysLimit = daysSupplyLimit(rule);
+        if (daysLimit) {
           return {
             ...rule,
-            status,
-            reason: `${limit.maximum} ${limit.unit} 초과 시 ${decisionLabels[limit.onExceed]}`,
-            condition: {
-              maximum: String(limit.maximum),
-              unit: limit.unit,
-              onExceed: limit.onExceed,
-              ingredients: data.ingredients
-                .filter(({ ingredientId }) =>
-                  rule.targetIngredientIds.includes(ingredientId)
-                )
-                .map(({ whoInn }) => whoInn),
-            },
+            status:
+              daysLimit.onExceed === "APPROVAL_REQUIRED"
+                ? daysLimit.onExceed
+                : "UNKNOWN",
+            reason: `${daysLimit.maxDays}일분 초과 시 ${decisionLabels[daysLimit.onExceed]}`,
+            condition: null,
           } as const;
         }
-      );
+        const limit = quantityLimit(rule);
+        if (!limit) return { ...rule, condition: null };
+        const status =
+          limit.onExceed === "APPROVAL_REQUIRED" ? limit.onExceed : "UNKNOWN";
+        return {
+          ...rule,
+          status,
+          reason: `${limit.maximum} ${limit.unit} 초과 시 ${decisionLabels[limit.onExceed]}`,
+          condition: {
+            maximum: String(limit.maximum),
+            unit: limit.unit,
+            onExceed: limit.onExceed,
+            ingredients: data.ingredients
+              .filter(({ ingredientId }) =>
+                rule.targetIngredientIds.includes(ingredientId)
+              )
+              .map(({ whoInn }) => whoInn),
+          },
+        } as const;
+      });
       const status = medicationStatus(data, applicable);
       const summary =
         applicable.find((rule) => rule.status === status)?.reason ??

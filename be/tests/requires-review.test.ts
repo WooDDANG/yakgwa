@@ -17,6 +17,7 @@ const data: AssessmentData = {
   reviewedOn: "2026-12-06",
   productName: "가상 해열제정",
   medicationClass: "OTC",
+  destinationClass: "UNREVIEWED",
   maxDaily: null,
   ingredients: [
     {

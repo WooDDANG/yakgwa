@@ -5,6 +5,9 @@
 export const destinationClasses = ["PRESCRIPTION_CATEGORY", "OTHER"] as const;
 export type DestinationClass = (typeof destinationClasses)[number];
 
+/** 나라 코드(ISO 3166-1 alpha-2) 형식 */
+export const countryCodePattern = /^[A-Z]{2}$/;
+
 /** 나라 코드 → 목적지 분류. 적지 않은 나라는 검토하지 않은 것이다. */
 export type DestinationClassesByCountry = Partial<
   Record<string, DestinationClass>

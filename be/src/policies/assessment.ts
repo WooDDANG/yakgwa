@@ -83,9 +83,7 @@ function applies(rule: Rule, data: AssessmentData) {
         rule.targetIngredientIds.includes(ingredientId)
       );
     case "DESTINATION_CLASS":
-      return (
-        rule.targetDestinationClass === (data.destinationClass ?? "UNREVIEWED")
-      );
+      return rule.targetDestinationClass === data.destinationClass;
   }
 }
 
