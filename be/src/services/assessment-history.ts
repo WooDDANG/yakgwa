@@ -25,18 +25,22 @@ export interface AssessmentHistoryRepository {
     snapshot: AssessmentSnapshot,
     traceId: string
   ): Promise<void>;
+  /** 형식이 깨진 기록은 snapshot이 null이다. 위치는 다음 페이지를 이어 읽는 데 쓴다. */
   list(
     sessionId: string,
     limit: number,
     after?: HistoryPosition
-  ): Promise<StoredAssessmentSnapshot[]>;
+  ): Promise<
+    { position: HistoryPosition; snapshot: StoredAssessmentSnapshot | null }[]
+  >;
   remove(sessionId: string, historyId: string): Promise<boolean>;
+  /** 형식이 깨진 판정 스냅샷이나 요청 입력은 null이다. */
   find(
     sessionId: string,
     historyId: string
   ): Promise<{
-    snapshot: StoredAssessmentSnapshot;
-    input: AssessmentInput;
+    snapshot: StoredAssessmentSnapshot | null;
+    input: AssessmentInput | null;
   } | null>;
 }
 
@@ -141,17 +145,21 @@ export function createAssessmentHistory(
         logger.info("조회 기록 목록의 커서가 올바르지 않습니다");
         return "invalid_cursor" as const;
       }
-      const snapshots = await repository.list(
-        sessionId,
-        limit + 1,
-        after?.data
+      const records = await repository.list(sessionId, limit + 1, after?.data);
+      const page = records.slice(0, limit);
+      // 형식이 깨진 기록은 목록에서 건너뛴다. 다음 위치는 건너뛴 기록까지 포함해 정한다.
+      const broken = page.filter(({ snapshot }) => snapshot === null);
+      if (broken.length) {
+        logger.warn(
+          { historyIds: broken.map(({ position }) => position.historyId) },
+          "형식이 깨진 조회 기록을 목록에서 건너뜁니다"
+        );
+      }
+      const histories = page.flatMap(({ snapshot }) =>
+        snapshot ? [summarizeHistory(snapshot)] : []
       );
-      const histories = snapshots.slice(0, limit).map(summarizeHistory);
-      const last = histories.at(-1);
       const nextPosition: HistoryPosition | null =
-        snapshots.length > limit && last
-          ? { assessedAt: last.assessedAt, historyId: last.historyId }
-          : null;
+        records.length > limit ? (page.at(-1)?.position ?? null) : null;
       logger.debug(
         { count: histories.length, hasNext: nextPosition !== null },
         "조회 기록 목록 조회 완료"
@@ -168,6 +176,18 @@ export function createAssessmentHistory(
         "조회 기록 조회 완료"
       );
       if (!record) return null;
+      // 형식이 깨진 기록은 재조회 입력으로 쓰이지 않도록 없는 기록으로 다룬다.
+      if (!record.snapshot || !record.input) {
+        logger.warn(
+          {
+            historyId,
+            brokenSnapshot: !record.snapshot,
+            brokenInput: !record.input,
+          },
+          "형식이 깨진 조회 기록은 보여 주지 않습니다"
+        );
+        return null;
+      }
       // 목적지는 스냅샷에 있으므로 당시 요청 입력에서는 뺀다. 답이 없던 요청은 answers 없이 돌려준다.
       const { medications, answers } = record.input;
       const input: HistoryInput =

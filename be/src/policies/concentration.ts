@@ -1,7 +1,12 @@
 import { Decimal } from "decimal.js";
 import { z } from "zod";
 import type { AssessmentRule, AssessmentData } from "../entity/assessment.js";
-import { insufficientRuleReason, type RuleDecision } from "./rule-decision.js";
+import { exceedStatuses } from "../entity/decision-status.js";
+import {
+  insufficientRuleReason,
+  readRuleParameters,
+  type RuleDecision,
+} from "./rule-decision.js";
 
 /**
  * 함유 비율 기준(`concentration_limit`): 대상 성분의 함유 비율(%) 합계가 `maximum`을 넘으면 `onExceed`,
@@ -11,14 +16,16 @@ import { insufficientRuleReason, type RuleDecision } from "./rule-decision.js";
  */
 export const concentrationParameters = z.strictObject({
   maximum: z.number().positive().max(100),
-  onExceed: z.enum(["PROHIBITED", "APPROVAL_REQUIRED"]),
+  onExceed: z.enum(exceedStatuses),
 });
 
 /** 판정할 수 있는 함유 비율 기준이면 파라미터를, 아니면(근거 없음·형식 오류) null을 돌려준다. */
 export function concentrationLimit(rule: AssessmentRule) {
-  if (rule.type !== "concentration_limit" || !rule.evidence.length) return null;
-  const parsed = concentrationParameters.safeParse(rule.parameters);
-  return parsed.success ? parsed.data : null;
+  return readRuleParameters(
+    rule,
+    "concentration_limit",
+    concentrationParameters
+  );
 }
 
 export function evaluateConcentration(

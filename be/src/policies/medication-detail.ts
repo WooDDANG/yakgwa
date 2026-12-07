@@ -65,7 +65,7 @@ export function describeMedication(
           status,
           reason: `${limit.maximum} ${limit.unit} 초과 시 ${decisionLabels[limit.onExceed]}`,
           condition: {
-            maximum: String(limit.maximum),
+            maximum: limit.maximum,
             unit: limit.unit,
             onExceed: limit.onExceed,
             ingredients: data.ingredients

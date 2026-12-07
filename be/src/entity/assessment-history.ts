@@ -1,10 +1,17 @@
 import { z } from "zod";
-import type { AssessmentInput } from "./assessment.js";
+import {
+  followUpQuestionStates,
+  travelerDailyDoseKind,
+  type AssessmentInput,
+} from "./assessment.js";
 import type {
   AssessedMedication,
   AssessedRule,
   AssessmentResult,
+  IngredientDecision,
 } from "./assessment-result.js";
+import { decisionStatuses } from "./decision-status.js";
+import { destinationClassTargets } from "./destination-class.js";
 
 export const historyPosition = z.object({
   historyId: z.uuid(),
@@ -24,20 +31,157 @@ export interface AssessmentSnapshot extends AssessmentResult {
   assessedAt: string;
 }
 
-type StoredRule = Omit<AssessedRule, "nextAction"> & {
-  nextAction?: string | null;
-};
+/** 저장 당시의 표시 문구. 표시 문구가 바뀌어도 저장된 기록은 당시 문구를 그대로 쓴다. */
+type StoredLabel = { displayLabel: string };
+
+type StoredRule = Omit<AssessedRule, "nextAction" | "displayLabel"> &
+  StoredLabel & {
+    nextAction?: string | null;
+  };
+
+type StoredMedication = Omit<AssessedMedication, "rules" | "displayLabel"> &
+  StoredLabel & { rules: StoredRule[] };
 
 /**
  * 저장된 조회 기록의 판정 스냅샷. 저장 당시 응답을 그대로 돌려주므로,
- * 기준별 다음 행동이 생기기 전에 저장된 기록에는 rules[].nextAction이 없을 수 있다.
+ * 기준별 다음 행동이 생기기 전에 저장된 기록에는 rules[].nextAction이 없을 수 있고
+ * 표시 문구는 저장 당시 문구다.
  */
 export interface StoredAssessmentSnapshot extends Omit<
   AssessmentSnapshot,
-  "medications"
+  "medications" | "ingredientDecisions"
 > {
-  medications: (Omit<AssessedMedication, "rules"> & { rules: StoredRule[] })[];
+  medications: StoredMedication[];
+  ingredientDecisions: (Omit<IngredientDecision, "displayLabel"> &
+    StoredLabel)[];
 }
+
+// 조회 기록 JSON 열을 읽을 때 쓰는 스키마. 저장 당시 응답을 그대로 돌려주도록
+// 알지 못하는 필드도 지우지 않는다(looseObject).
+const decisionStatus = z.enum(decisionStatuses);
+const contribution = z.looseObject({
+  medicationId: z.string(),
+  amount: z.string().nullable(),
+  unit: z.string().nullable(),
+});
+const ruleEvidence = z.looseObject({
+  url: z.string(),
+  locator: z.string(),
+  authority: z.string().optional(),
+  checkedOn: z.string().optional(),
+});
+const storedRule = z.looseObject({
+  id: z.string(),
+  type: z.string(),
+  parameters: z.unknown(),
+  effectiveFrom: z.string().optional(),
+  effectiveTo: z.string().nullable().optional(),
+  targetType: z.enum([
+    "ALL",
+    "INGREDIENTS",
+    "MEDICATION_CLASS",
+    "DESTINATION_CLASS",
+  ]),
+  targetMedicationClass: z.enum(["OTC", "PRESCRIPTION"]).nullable(),
+  targetDestinationClass: z.enum(destinationClassTargets).nullable().optional(),
+  targetIngredientIds: z.array(z.string()),
+  evidence: z.array(ruleEvidence),
+  status: decisionStatus,
+  displayLabel: z.string(),
+  reason: z.string(),
+  nextAction: z.string().nullable().optional(),
+});
+
+/** 저장된 판정 스냅샷(조회 기록 result 열)의 형식 */
+export const storedAssessmentSnapshot = z.looseObject({
+  historyId: z.uuid(),
+  origin: z.literal("KR"),
+  destination: z.string(),
+  assessedAt: z.string(),
+  policyVersion: z.string(),
+  policyCommitSha: z.string(),
+  medicationDataVersion: z.string(),
+  reviewedOn: z.string(),
+  referenceSources: z.array(ruleEvidence),
+  medications: z.array(
+    z.looseObject({
+      medicationId: z.string(),
+      medicationDataVersion: z.string(),
+      productName: z.string(),
+      imageUrl: z.string().nullable(),
+      status: decisionStatus,
+      displayLabel: z.string(),
+      reason: z.string(),
+      rules: z.array(storedRule),
+      nextAction: z.string(),
+    })
+  ),
+  counts: z.record(decisionStatus, z.number()),
+  ingredientTotals: z.array(
+    z.looseObject({
+      whoInn: z.string(),
+      amount: z.string().nullable(),
+      unit: z.string().nullable(),
+      knownSubtotal: z.string().nullable(),
+      contributions: z.array(contribution),
+    })
+  ),
+  ingredientDecisions: z.array(
+    z.looseObject({
+      ruleId: z.string(),
+      whoInn: z.string(),
+      status: decisionStatus,
+      displayLabel: z.string(),
+      maximum: z.string(),
+      unit: z.string(),
+      knownSubtotal: z.string().nullable(),
+      contributions: z.array(contribution),
+    })
+  ),
+  questions: z.array(
+    z.looseObject({
+      questionId: z.string(),
+      kind: z.literal(travelerDailyDoseKind),
+      medicationId: z.string(),
+      ruleIds: z.array(z.string()),
+      unit: z.string(),
+      state: z.enum(followUpQuestionStates),
+      prompt: z.string(),
+    })
+  ),
+  disclaimer: z.string(),
+}) satisfies z.ZodType<StoredAssessmentSnapshot>;
+
+const questionId = z.string().min(1).max(128);
+
+/**
+ * 저장된 당시 요청 입력(조회 기록 input 열)의 형식. 재조회할 때 판정 입력으로 다시 쓰므로
+ * 판정 요청 DTO(assessmentRequest)와 같은 제약으로 검증한다.
+ */
+export const storedAssessmentInput = z.object({
+  destination: z.string().regex(/^[A-Z]{2}$/),
+  medications: z
+    .array(
+      z.object({
+        medicationId: z.uuid(),
+        quantity: z.number().int().positive().optional(),
+        unit: z.string().trim().min(1).max(32).optional(),
+      })
+    )
+    .min(1),
+  answers: z
+    .array(
+      z.union([
+        z.object({
+          questionId,
+          value: z.object({ amount: z.number().positive() }),
+        }),
+        z.object({ questionId, dontKnow: z.literal(true) }),
+      ])
+    )
+    .max(100)
+    .optional(),
+}) satisfies z.ZodType<AssessmentInput>;
 
 /** 조회 기록 상세: 당시 판정 스냅샷과 재조회에 쓰는 당시 요청 입력 */
 export type HistoryDetail = StoredAssessmentSnapshot & { input: HistoryInput };
@@ -50,7 +194,7 @@ export interface HistorySummary extends Pick<
   thumbnailUrl: string | null;
   medicationCount: number;
   items: Pick<
-    AssessedMedication,
+    StoredMedication,
     "medicationId" | "productName" | "status" | "displayLabel"
   >[];
 }
