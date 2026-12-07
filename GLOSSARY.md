@@ -43,7 +43,7 @@ Yakgwa 저장소 전반(이슈, 설계 문서, 코드, 테스트)에서 공통�
 - **결정론적 판단 엔진 (Deterministic Policy Engine):** `be/src/policies/`에 위치한 순수 함수 기반 판단 모듈. 사용자 요청 시 LLM을 호출하지 않고 승인된 정책 데이터와 코드만으로 일관된 결과를 산출한다.
 - **Agentic 유지보수 하네스 (Maintenance Harness):** `ai/`의 Python/FastAPI 서비스. 공식 문서 수집·변경 감지, 법령 의미 및 영향 분석, 데이터(JSON) 또는 정책 코드(TS) **수정안** 생성, Evaluator-Optimizer 검증 루프를 담당한다. 보안 경계상 운영 MySQL 쓰기 및 무승인 배포 권한을 갖지 않는다.
 - **AI 수정 허용 경로 (Allowed Patch Boundary):** 에이전트가 격리 환경에서 **수정안**을 제안할 수 있는 화이트리스트 경로(`be/src/policies/`, `be/tests/policies/`, `data/policies/`).
-- **격리 검증 샌드박스 (Isolated Sandbox):** **수정안**을 반영한 판단 엔진 사본을 검사하는 일회용 격리 환경으로, 네트워크와 비밀값이 없다. 서식·타입 검사, **대표 입력** 판정, 정책 테스트를 실행해 구조화된 피드백을 돌려준다(ADR-0007).
+- **격리 검증 샌드박스 (Isolated Sandbox):** **수정안**을 반영한 판단 엔진 사본을 검사하는 일회용 격리 환경으로, 네트워크와 비밀값이 없다. 서식·타입 검사, **대표 입력** 판정, 정책 테스트를 실행해 구조화된 피드백을 돌려준다(ADR-0007). 실제 저장소 사본을 검사할 때는 저장소 lockfile로 설치한 BE 의존성으로 정책 적재 검증과 BE 정책 테스트를 실행한다.
 - **독립 정답 평가 테스트 (Independent Evaluation Suite):** 사람이 미리 적은 기대 판정으로 판단 엔진을 검사하는 평가 묶음으로, 에이전트에게 보여 주지 않는다. Baseline(규칙 기반·단일 LLM) 대비 Agentic AI의 수정 성공률과 회귀·**과소판정** 비율을 재고, 기대 판정이 있는 **수정안**에는 승인 전 마지막 관문으로도 쓴다(ADR-0007).
 - **HITL 승인 게이트 (Human-in-the-Loop Review Gate):** `be/src/review/`에서 관리자가 **유지보수 실행**의 **변경 보고서**(원문 출처, 근거 문장, diff, 격리 테스트 결과)를 검토하고 **수정안**을 승인 또는 반려하는 절차.
 - **정책 원본 동기화 (Git-to-MySQL Sync):** Git으로 버전 관리되는 `data/policies/` JSON을 단일 진실 원천(SSOT)으로 두고, 반영 작업이 머지 커밋의 JSON을 Prisma 트랜잭션으로 MySQL에 적재해 `PolicyRelease`를 만드는 과정. 내용 해시가 같은 항목은 기존 버전 행을 다시 쓰고, 롤백은 이전 `PolicyRelease`를 다시 활성화한다.
