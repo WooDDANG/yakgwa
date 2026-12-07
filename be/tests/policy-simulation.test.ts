@@ -128,3 +128,78 @@ test("정책 원본에 없는 품목이나 형식이 틀린 대표 입력은 그
     error: "정책 원본에 없는 품목이다: 987654321",
   });
 });
+
+test("판정 상태가 같은 기준은 규정 ID 순으로 읽어, 파일 순서와 상관없이 첫 기준의 다음 행동을 쓴다", async () => {
+  // 시험용 가상 성분을 금지하는 기준 셋. 다음 행동만 다르다.
+  const ids = ["jp-test-tie-c", "jp-test-tie-a", "jp-test-tie-b"];
+  const files = await policyFiles();
+  for (const id of ids)
+    files.set(
+      `regulations/JP/${id}.json`,
+      JSON.stringify({
+        direction: "IMPORT",
+        effectiveFrom: "2026-12-06",
+        effectiveTo: null,
+        target: { type: "INGREDIENTS", ingredients: ["testtieium"] },
+        ruleType: "prohibited",
+        parameters: {},
+        evidence: [
+          { sourceId: "ncd-controlled-list", locator: `시험용 ${id} 2` },
+          { sourceId: "ncd-application", locator: `시험용 ${id}` },
+          { sourceId: "ncd-controlled-list", locator: `시험용 ${id} 1` },
+        ],
+        nextActions: { PROHIBITED: `${id} 기준의 다음 행동` },
+      })
+    );
+  files.set(
+    `medications/${itemCode}.json`,
+    JSON.stringify({
+      catalogSha256: "0".repeat(64),
+      productName: "가상 금지약",
+      medicationClass: "OTC",
+      ingredients: [
+        {
+          whoInn: "testtieium",
+          amount: "1",
+          amountUnit: "mg",
+          basisQuantity: "1",
+          basisUnit: "tablet",
+        },
+      ],
+    })
+  );
+  const assess = (policy: Map<string, string>) => {
+    const report = simulatePolicyFiles(policy, [fixture], "base");
+    if (!report.ok) throw new Error(report.errors.join("\n"));
+    return report.results[0]!;
+  };
+
+  const forward = assess(files);
+  // 같은 정책 원본을 반대 순서로 읽어도 판정이 같다
+  expect(assess(new Map([...files].reverse()))).toEqual(forward);
+
+  const medication = forward.verdict && forward.result.medications[0]!;
+  expect(medication).toMatchObject({
+    status: "PROHIBITED",
+    nextAction: "jp-test-tie-a 기준의 다음 행동",
+  });
+  expect(
+    medication!.rules
+      .filter(({ id }) => id.startsWith("jp-test-tie-"))
+      .map(({ id, status }) => [id, status])
+  ).toEqual([
+    ["jp-test-tie-a", "PROHIBITED"],
+    ["jp-test-tie-b", "PROHIBITED"],
+    ["jp-test-tie-c", "PROHIBITED"],
+  ]);
+  // 근거는 출처 ID 순, 같으면 위치 순이다
+  expect(
+    medication!.rules
+      .find(({ id }) => id === "jp-test-tie-a")!
+      .evidence.map(({ locator }) => locator)
+  ).toEqual([
+    "시험용 jp-test-tie-a",
+    "시험용 jp-test-tie-a 1",
+    "시험용 jp-test-tie-a 2",
+  ]);
+});
