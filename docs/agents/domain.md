@@ -12,7 +12,7 @@
 ## 문서 위치 구조 (Single-context)
 
 - `GLOSSARY.md`: 저장소 전체 공통 도메인 용어집
-- `docs/adr/`: 아키텍처 결정 기록(ADR)
+- `docs/adr/`: 아키텍처 결정 기록(ADR). 파일 이름은 `NNNN-slug.md`, 첫 줄은 `# ADR-NNNN: 제목`이며 번호는 겹치지 않는다(`pnpm run check:adr`가 CI와 pre-commit에서 검사한다)
 
 ## 용어집 어휘 준수
 
