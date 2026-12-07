@@ -1,0 +1,45 @@
+{
+  "contractVersion": "2.0.0",
+  "jurisdiction": "JP",
+  "regulatoryArea": "PHARMACEUTICAL",
+  "basePolicyCommit": "0000000000000000000000000000000000000000",
+  "evidence": [
+    {
+      "sourceId": "fixture-source",
+      "snapshotSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "locator": "line:3",
+      "excerpt": "가상 원문 발췌: 30일분까지"
+    }
+  ],
+  "effectiveDateStatus": "CONFIRMED",
+  "effectiveDate": "2027-01-01",
+  "unresolvedQuestions": [],
+  "hypothetical": true,
+  "id": "D2",
+  "op": "ADD",
+  "targetRuleId": "fixture-jp-new-rule",
+  "beforeRuleRef": null,
+  "proposedChanges": [
+    {
+      "path": "",
+      "before": null,
+      "after": {
+        "direction": "IMPORT",
+        "effectiveFrom": "2027-01-01",
+        "effectiveTo": null,
+        "target": {
+          "type": "INGREDIENTS",
+          "ingredients": ["fixture-ingredient"]
+        },
+        "ruleType": "approval_required",
+        "parameters": {},
+        "evidence": [
+          {
+            "sourceId": "fixture-policy-source",
+            "locator": "line:3"
+          }
+        ]
+      }
+    }
+  ]
+}

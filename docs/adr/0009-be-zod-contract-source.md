@@ -11,11 +11,11 @@ FE는 판정 요청·결과 타입을 따로 손으로 정의하고, BE는 같�
 
 ## 결정
 
-- **원본은 BE Zod다.** 판정 요청(`assessmentRequest`), 판정 결과(`assessmentResult`), 추가 질문(`followUpQuestion`), 추가 질문의 답(`followUpAnswer`)은 `be/src/dto/assessment.dto.ts`의 Zod 정의가 원본이다. 앞으로 판정·규정 계약(Delta v2 등)도 같은 방식으로 더한다(#271 결정 1, 5).
-- **JSON Schema는 생성해 커밋한다.** `pnpm run contracts:generate`가 Zod 4의 `z.toJSONSchema`로 `contracts/assessment/{request,result,question,answer}.schema.json`(Draft 2020-12)을 만든다. `$id`는 `urn:yakgwa:contract:assessment:<이름>`이고 계약끼리 `$id`로 참조한다. 파일마다 `$comment`로 생성물이며 직접 고치지 않는다고 적는다.
+- **원본은 BE Zod다.** 판정 요청(`assessmentRequest`), 판정 결과(`assessmentResult`), 추가 질문(`followUpQuestion`), 추가 질문의 답(`followUpAnswer`)은 `be/src/dto/assessment.dto.ts`의 Zod 정의가 원본이다. 규정 계약인 Canonical Regulation Delta v2(`regulationDelta`)는 `be/src/dto/regulation-delta.dto.ts`가 원본이고, 후보·이전 규정은 정책 원본 적재기의 `regulationFile`을 그대로 쓴다(#271 결정 1, 5, #287).
+- **JSON Schema는 생성해 커밋한다.** `pnpm run contracts:generate`가 Zod 4의 `z.toJSONSchema`로 `contracts/assessment/{request,result,question,answer}.schema.json`(Draft 2020-12)을 만들고, Delta v2는 `contracts/regulation/delta.schema.json`으로 만든다. `$id`는 `urn:yakgwa:contract:<묶음>:<이름>`(예: `assessment:request`, `regulation:delta`)이고 계약끼리 `$id`로 참조한다. 파일마다 `$comment`로 생성물이며 직접 고치지 않는다고 적는다.
 - **Zod가 받아들이는 입력을 표현한다.** 생성은 `io: "input"`으로 한다. `z.strictObject`는 다른 필드를 막고 `z.object`는 허용하므로, 판정 결과에 조회 기록 필드를 더한 판정 응답도 판정 결과 계약을 통과한다.
 - **CI가 생성물을 검사한다.** Backend CI가 `pnpm run contracts:check`로 Zod 정의에서 다시 만든 결과와 커밋한 파일을 비교하고, 다르거나 더는 생성하지 않는 스키마 파일이 남아 있으면 실패한다. `pnpm run check:push`도 같은 검사를 한다.
-- **공통 fixture로 의미를 맞춘다.** `contracts/assessment/fixtures/<계약>/{valid,invalid}/`의 fixture를 BE 시험이 Zod와, 커밋한 JSON Schema(Ajv 2020)로 함께 검증해 두 결과가 같아야 한다. FE(#278)와 AI(#279)는 같은 fixture를 쓴다.
+- **공통 fixture로 의미를 맞춘다.** `contracts/<묶음>/fixtures/<계약>/{valid,invalid}/`의 fixture를 BE 시험이 Zod와, 커밋한 JSON Schema(Ajv 2020)로 함께 검증해 두 결과가 같아야 한다. FE(#278)와 AI(#279)는 같은 fixture를 쓴다.
 - 기존 snake_case 유지보수 계약(`contracts/*.schema.json`)은 소비자가 옮겨갈 때까지 지금처럼 손으로 관리한다.
 
 ## 검토한 대안

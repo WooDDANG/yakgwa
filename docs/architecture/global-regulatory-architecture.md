@@ -563,6 +563,8 @@ AI의 변경안은 실제 BE의 정책 단위와 일치해야 한다. 기존 `Re
 }
 ```
 
+> **결정 반영(#271) — #287 구현:** Delta v2는 `be/src/dto/regulation-delta.dto.ts`(Zod)에서 `contracts/regulation/delta.schema.json`(`urn:yakgwa:contract:regulation:delta`)으로 생성한다. 위 예시와 달라진 점: `effectiveDateStatus`는 `CONFIRMED`·`UNVERIFIED`·`UNKNOWN`이고 `effectiveDate`(불명이면 `null`)를 더했다. ADD와 REMOVE는 문서 전체(`path: ""`)를 바꾸는 변경 하나로 후보 규정·이전 규정 전체를 담고, REMOVE는 `removal`(폐지 `REPEALED` 또는 대체 `REPLACED`와 `replacedBy`)을 요구한다. `basePolicyCommit`은 40자리 커밋 SHA다. 근거 발췌 확인과 승인 가능 판단은 AI의 `ai/patcher/delta_v2.py`가 한다. 자세한 규칙은 [`contracts/README.md`](../../contracts/README.md)의 "규정 변경 계약"을 본다.
+
 이 예시는 가상 변경으로 승인 불가다. ADD는 완전한 후보 규칙, REMOVE는 폐지/대체 근거 및 이전 규칙 참조를 요구한다. 단순 웹페이지 삭제는 규칙 폐지로 해석하지 않는다. 실제 후보 전체를 canonical rule schema로 검증하고 `before`를 지정 commit과 비교하며, 허용된 변경 경로만 수정한다. 원문 증거는 캡처 해시와 locator에서 정확히 찾을 수 있어야 한다. 시행일 불명, 번역 불확실, 예외 미해결, 근거 충돌은 운영 승인 가능 상태로 가지 않는다.
 
 ### 8.5 Patcher routing

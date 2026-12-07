@@ -1,0 +1,8 @@
+{
+  "id": "D1",
+  "op": "UPDATE",
+  "country": "JP",
+  "rule_id": "JP-IMPORT-x",
+  "field": "value",
+  "new": 30
+}
