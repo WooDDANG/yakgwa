@@ -124,7 +124,8 @@ export function medicationStatus(
 export function assessSelection(
   selection: [AssessmentSelection, ...AssessmentSelection[]],
   answers: readonly FollowUpAnswer[] = []
-): AssessmentResult {
+): Omit<AssessmentResult, "scope"> {
+  // 적용 범위는 판정 목적지로 정하므로 목적지를 아는 판정 서비스가 더한다.
   // 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)의 답도 받는다. 같은 질문에 지금의 ID와
   // 예전 ID로 모두 답했으면 지금의 ID로 준 답을 쓴다.
   const answerById = new Map<string, FollowUpAnswer>();

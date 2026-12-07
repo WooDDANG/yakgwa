@@ -60,6 +60,14 @@ describe("판정 계약 공통 fixture", () => {
         expect(screen.getByLabelText(question.prompt)).toBeTruthy();
       }
       expect(screen.getByRole("note").textContent).toBe(result.disclaimer);
+      const banner = screen.getByRole("region", {
+        name: "적용 범위와 판정 한계",
+      });
+      expect(banner.textContent).toContain(result.scope.included.join(" · "));
+      expect(banner.textContent).toContain(result.scope.excluded);
+      expect(within(banner).getAllByRole("listitem").length).toBe(
+        result.coverage.areas.length
+      );
     }
   );
 

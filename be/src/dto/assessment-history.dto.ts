@@ -6,6 +6,7 @@ import {
   assessmentCoverage,
   assessmentRequest,
   assessmentResult,
+  assessmentScope,
   decisionStatus,
   storedFollowUpQuestion,
 } from "./assessment.dto.js";
@@ -47,6 +48,10 @@ const storedSnapshot = historySnapshot.extend({
   coverage: assessmentCoverage.optional().meta({
     description:
       "판정 목적지의 영역별 coverage와 판정 한계. 이 필드가 생기기 전에 저장된 조회 기록에는 없습니다.",
+  }),
+  scope: assessmentScope.optional().meta({
+    description:
+      "판정 목적지의 적용 범위. 이 필드가 생기기 전에 저장된 조회 기록에는 없습니다.",
   }),
 });
 /** 재조회에 쓰는 당시 요청 입력. 판정 요청에서 목적지를 뺀 나머지와 같다. */

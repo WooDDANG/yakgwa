@@ -1,13 +1,13 @@
 import { useId } from "react";
 import StatusBadge from "../StatusBadge/StatusBadge";
-import type { AssessmentResult } from "../../features/assessment/types";
+import type { DisplayedAssessment } from "../../features/assessment/types";
 
 function formatAmount(amount: string, unit: string | null) {
   return unit ? `${amount} ${unit}` : amount;
 }
 
 // 같은 WHO INN 성분의 합계와 품목별 기여량, 그 성분에 걸린 기준 판정.
-function IngredientTotals({ result }: { result: AssessmentResult }) {
+function IngredientTotals({ result }: { result: DisplayedAssessment }) {
   const titleId = useId();
   if (result.ingredientTotals.length === 0) return null;
 
