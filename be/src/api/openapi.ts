@@ -17,20 +17,18 @@ import {
   historySnapshot,
 } from "../dto/assessment-history.dto.js";
 import { searchQuery, searchResult } from "../dto/medication-search.dto.js";
-import {
-  historyNotFound,
-  historyUnavailable,
-  invalidHistoryQuery,
-  invalidMedicationId,
-  medicationNotFound,
-  invalidSearchQueryError,
-  policyReleaseUnavailableError,
-  commonError,
-  errorCodeSchema,
-  internalError,
-} from "./errors.js";
-import { failureResponses } from "./failures.js";
+import { healthResult } from "../dto/health.dto.js";
+import { failureResponses, failures, type FailureName } from "./failures.js";
 import { assessmentFailures } from "./routes/assessments.route.js";
+import {
+  historyListFailures,
+  historyRecordFailures,
+} from "./routes/assessment-history.route.js";
+import { countriesFailures } from "./routes/countries.route.js";
+import {
+  medicationDetailFailures,
+  medicationSearchFailures,
+} from "./routes/medications.route.js";
 
 const registry = new OpenAPIRegistry();
 
@@ -38,29 +36,51 @@ function json(description: string, schema: z.ZodType) {
   return { description, content: { "application/json": { schema } } };
 }
 
-const internalServerError = json(
-  "처리되지 않은 서버 오류입니다. 스택과 내부 메시지는 싣지 않습니다.",
-  errorCodeSchema(internalError)
-);
-
-function registerPath(route: Parameters<typeof registry.registerPath>[0]) {
+/**
+ * 경로를 등록한다. 오류 응답은 경로의 실패 목록으로 실패 결과 표에서 만들고,
+ * 어느 경로에서든 날 수 있는 500 INTERNAL_ERROR를 함께 싣는다.
+ */
+function registerPath({
+  failures: routeFailures = [],
+  ...route
+}: Parameters<typeof registry.registerPath>[0] & {
+  failures?: readonly FailureName[];
+}) {
   registry.registerPath({
     ...route,
-    responses: { ...route.responses, 500: internalServerError },
+    responses: {
+      ...route.responses,
+      ...failureResponses([...routeFailures, "internal_error"]),
+    },
   });
 }
 
-const releaseUnavailable = json(
-  "활성 정책 버전을 사용할 수 없습니다.",
-  policyReleaseUnavailableError
+// 경로와 무관하게 날 수 있는 공통 실패. 정의되지 않은 경로, 내부 API 인증 실패를 포함한다.
+const commonFailures = [
+  "invalid_request",
+  "payload_too_large",
+  "unsupported_media_type",
+  "not_found",
+  "internal_error",
+  "unauthorized",
+] as const satisfies readonly FailureName[];
+const [firstCommonCode, ...restCommonCodes] = commonFailures.map(
+  (name) => failures[name].code
 );
+const commonError = z
+  .strictObject({ code: z.enum([firstCommonCode!, ...restCommonCodes]) })
+  .meta({
+    id: "CommonError",
+    description:
+      "모든 경로에 공통인 오류 응답입니다. 정의되지 않은 경로는 404 NOT_FOUND, 내부 API 인증 실패는 401 UNAUTHORIZED, 경로별 코드가 없는 4xx 클라이언트 오류(요청 중단, 잘못된 압축 본문 등)는 원래 상태의 INVALID_REQUEST입니다.",
+  });
 
 registerPath({
   method: "get",
   path: "/health",
   summary: "서버 기동 확인",
   responses: {
-    200: json("서버가 요청을 받습니다.", z.object({ status: z.literal("ok") })),
+    200: json("서버가 요청을 받습니다.", healthResult),
   },
 });
 
@@ -70,8 +90,8 @@ registerPath({
   summary: "활성 정책 버전의 지원 목적지 국가",
   responses: {
     200: json("출발 국가와 지원 목적지", countriesResult),
-    503: releaseUnavailable,
   },
+  failures: countriesFailures,
 });
 
 registerPath({
@@ -83,9 +103,8 @@ registerPath({
   request: { query: searchQuery },
   responses: {
     200: json("검색 결과", searchResult),
-    400: json("검색어 형식이 잘못되었습니다.", invalidSearchQueryError),
-    503: releaseUnavailable,
   },
+  failures: medicationSearchFailures,
 });
 
 registerPath({
@@ -95,16 +114,8 @@ registerPath({
   request: { params: medicationDetailParams },
   responses: {
     200: json("의약품 상세", medicationDetailResult),
-    400: json(
-      "품목 ID 형식 오류",
-      z.object({ code: z.literal(invalidMedicationId.code) })
-    ),
-    404: json(
-      "품목을 찾을 수 없습니다.",
-      z.object({ code: z.literal(medicationNotFound.code) })
-    ),
-    503: releaseUnavailable,
   },
+  failures: medicationDetailFailures,
 });
 
 const exampleMedicationId = "00000000-0000-4000-8000-000000000000";
@@ -183,18 +194,10 @@ registerPath({
   },
   responses: {
     200: json("판정 결과와 조회 기록 ID", historySnapshot),
-    ...failureResponses(assessmentFailures),
   },
+  failures: assessmentFailures,
 });
 
-const historyStorageUnavailable = json(
-  "조회 기록 저장소를 사용할 수 없습니다.",
-  z.object({ code: z.literal(historyUnavailable.code) })
-);
-const historyMissing = json(
-  "조회 기록을 찾을 수 없습니다.",
-  z.object({ code: z.literal(historyNotFound.code) })
-);
 const sessionCookie = registry.registerComponent(
   "securitySchemes",
   "assessmentSession",
@@ -213,12 +216,8 @@ registerPath({
   request: { query: historyQuery },
   responses: {
     200: json("조회 기록 목록", historyList),
-    400: json(
-      "페이지 요청 형식 오류",
-      z.object({ code: z.literal(invalidHistoryQuery.code) })
-    ),
-    503: historyStorageUnavailable,
   },
+  failures: historyListFailures,
 });
 
 registerPath({
@@ -229,9 +228,8 @@ registerPath({
   request: { params: historyParams },
   responses: {
     200: json("판정 스냅샷과 당시 요청 입력", historyDetail),
-    404: historyMissing,
-    503: historyStorageUnavailable,
   },
+  failures: historyRecordFailures,
 });
 
 registerPath({
@@ -242,9 +240,8 @@ registerPath({
   request: { params: historyParams },
   responses: {
     204: { description: "조회 기록을 삭제했습니다." },
-    404: historyMissing,
-    503: historyStorageUnavailable,
   },
+  failures: historyRecordFailures,
 });
 
 export const openApiDocument = new OpenApiGeneratorV31([

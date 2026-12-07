@@ -5,7 +5,7 @@ import {
 import express, { type RequestHandler } from "express";
 import {
   createAssessmentHistoryRouter,
-  historyError,
+  sessionStoreUnavailable,
 } from "./api/routes/assessment-history.route.js";
 import type { AssessmentHistory } from "./services/assessment-history.js";
 import helmet from "helmet";
@@ -77,14 +77,18 @@ export function createApp({
       swaggerOptions: { url: "/openapi.json", validatorUrl: null },
     })
   );
-  app.use("/api", noStore);
+  app.use(["/api", "/internal"], noStore);
   app.use(
     createHealthRouter(internalToken, checkConnections, checkPolicyRelease)
   );
   app.use(createCountriesRouter(listDestinations));
   app.use(createMedicationsRouter(searchMedications, loadMedicationDetail));
   if (assessmentHistory) {
-    app.use("/api/assessments", assessmentHistory.session, historyError);
+    app.use(
+      "/api/assessments",
+      assessmentHistory.session,
+      sessionStoreUnavailable
+    );
     app.use(
       "/api/assessments/history",
       createAssessmentHistoryRouter(assessmentHistory.useCase)

@@ -1,7 +1,15 @@
 import { Router } from "express";
+import type {
+  ConnectionHealthResponse,
+  HealthResponse,
+  PolicyReleaseHealthResponse,
+} from "../../dto/health.dto.js";
 import { requireInternalToken } from "../../middlewares/internal-token.js";
+import {
+  isReady,
+  type ConnectionHealth,
+} from "../../services/connection-health.js";
 import type { CheckPolicyRelease } from "../../services/policy-release.js";
-import type { ConnectionHealth } from "../../services/connection-health.js";
 
 export function createHealthRouter(
   internalToken: string,
@@ -10,28 +18,27 @@ export function createHealthRouter(
 ) {
   const router = Router();
   router.get("/health", (_request, response) => {
-    response.json({ status: "ok" });
+    response.json({ status: "ok" } satisfies HealthResponse);
   });
+  // /internal 아래 응답의 Cache-Control: no-store는 앱에서 한 번에 붙인다.
   router.get(
     "/internal/health/policy-release",
     requireInternalToken(internalToken),
     async (_request, response) => {
       const release = await checkPolicyRelease();
-      response.set("Cache-Control", "no-store");
-      response.status(release.status === "ready" ? 200 : 503).json(release);
+      response
+        .status(release.status === "ready" ? 200 : 503)
+        .json(release satisfies PolicyReleaseHealthResponse);
     }
   );
   router.get(
     "/internal/health",
-    (_request, response, next) => {
-      response.set("Cache-Control", "no-store");
-      next();
-    },
     requireInternalToken(internalToken),
     async (_request, response) => {
       const status = await checkConnections();
-      const ready = status.mysql === "ok" && status.harness === "ok";
-      response.status(ready ? 200 : 503).json(status);
+      response
+        .status(isReady(status) ? 200 : 503)
+        .json(status satisfies ConnectionHealthResponse);
     }
   );
   return router;

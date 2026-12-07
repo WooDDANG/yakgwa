@@ -204,6 +204,65 @@ test("판정 경로의 OpenAPI 오류 응답이 실제로 내는 상태와 오�
   expect(codes("500")).toEqual(["INTERNAL_ERROR"]);
 });
 
+test("조회 경로의 OpenAPI 오류 응답이 실제로 내는 상태와 오류 코드를 드러낸다", async () => {
+  const app = createApp({
+    internalToken: "test-token",
+    checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
+  });
+  const { body } = await request(app).get("/openapi.json").expect(200);
+  const errorCodes = (responses: Record<string, { content?: unknown }>) =>
+    Object.fromEntries(
+      Object.entries(responses)
+        .filter(([status]) => Number(status) >= 400)
+        .map(([status, { content }]) => [
+          status,
+          [...JSON.stringify(content).matchAll(/"([A-Z_]+)"/g)].map(
+            ([, code]) => code
+          ),
+        ])
+    );
+  const internal = { 500: ["INTERNAL_ERROR"] };
+  const policyRelease = { 503: ["POLICY_RELEASE_UNAVAILABLE"] };
+  const historyStorage = { 503: ["ASSESSMENT_HISTORY_UNAVAILABLE"] };
+
+  expect(errorCodes(body.paths["/health"].get.responses)).toEqual(internal);
+  expect(errorCodes(body.paths["/api/countries"].get.responses)).toEqual({
+    ...policyRelease,
+    ...internal,
+  });
+  expect(errorCodes(body.paths["/api/medications"].get.responses)).toEqual({
+    400: ["INVALID_SEARCH_QUERY"],
+    ...policyRelease,
+    ...internal,
+  });
+  expect(
+    errorCodes(body.paths["/api/medications/{medicationId}"].get.responses)
+  ).toEqual({
+    400: ["INVALID_MEDICATION_ID"],
+    404: ["MEDICATION_NOT_FOUND"],
+    ...policyRelease,
+    ...internal,
+  });
+  expect(
+    errorCodes(body.paths["/api/assessments/history"].get.responses)
+  ).toEqual({
+    400: ["INVALID_HISTORY_QUERY"],
+    ...historyStorage,
+    ...internal,
+  });
+  for (const method of ["get", "delete"]) {
+    expect(
+      errorCodes(
+        body.paths["/api/assessments/history/{historyId}"][method].responses
+      )
+    ).toEqual({
+      404: ["HISTORY_NOT_FOUND"],
+      ...historyStorage,
+      ...internal,
+    });
+  }
+});
+
 test("판정 요청의 기존 오류 본문과 413 상태를 유지한다", async () => {
   const app = createApp({
     internalToken: "test-token",
