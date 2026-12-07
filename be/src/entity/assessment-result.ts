@@ -57,6 +57,17 @@ export interface AssessedMedication {
   nextAction: string;
 }
 
+/**
+ * 적용 범위: 판정이 다루는 반입 방식(본인 사용, 직접 휴대, 입국 시점)과 다루지 않는 방식(#256).
+ * 목적지마다 다를 수 있어 BE가 판정 결과에 담는다.
+ */
+export interface AssessmentScope {
+  /** 판정이 다루는 범위. 화면은 순서대로 나열한다. */
+  included: string[];
+  /** 판정을 적용할 수 없는 반입 방식과 그런 여행자가 할 일 */
+  excluded: string;
+}
+
 /** 다품목 반입 판정 결과. 한 정책 버전으로 계산한다. */
 export interface AssessmentResult {
   policyVersion: string;
@@ -71,5 +82,7 @@ export interface AssessmentResult {
   questions: FollowUpQuestion[];
   /** 판정 목적지의 영역별 coverage와 판정 한계 */
   coverage: AssessmentCoverage;
+  /** 판정 목적지의 적용 범위 */
+  scope: AssessmentScope;
   disclaimer: string;
 }

@@ -123,7 +123,8 @@ export function medicationStatus(
 export function assessSelection(
   selection: [AssessmentSelection, ...AssessmentSelection[]],
   answers: readonly FollowUpAnswer[] = []
-): AssessmentResult {
+): Omit<AssessmentResult, "scope"> {
+  // 적용 범위는 판정 목적지로 정하므로 목적지를 아는 판정 서비스가 더한다.
   const answerById = new Map(
     answers.map((answer) => [answer.questionId, answer])
   );

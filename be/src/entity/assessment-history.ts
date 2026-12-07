@@ -8,6 +8,7 @@ import type {
   AssessedMedication,
   AssessedRule,
   AssessmentResult,
+  AssessmentScope,
   IngredientDecision,
 } from "./assessment-result.js";
 import {
@@ -49,14 +50,15 @@ type StoredMedication = Omit<AssessedMedication, "rules" | "displayLabel"> &
 
 /**
  * 저장된 조회 기록의 판정 스냅샷. 저장 당시 응답을 그대로 돌려주므로,
- * 기준별 다음 행동이나 coverage가 생기기 전에 저장된 기록에는 rules[].nextAction이나
- * coverage가 없을 수 있고, 표시 문구는 저장 당시 문구다.
+ * 기준별 다음 행동이나 coverage·적용 범위가 생기기 전에 저장된 기록에는 rules[].nextAction이나
+ * coverage·scope가 없을 수 있고, 표시 문구는 저장 당시 문구다.
  */
 export interface StoredAssessmentSnapshot extends Omit<
   AssessmentSnapshot,
-  "medications" | "ingredientDecisions" | "coverage"
+  "medications" | "ingredientDecisions" | "coverage" | "scope"
 > {
   coverage?: AssessmentCoverage;
+  scope?: AssessmentScope;
   medications: StoredMedication[];
   ingredientDecisions: (Omit<IngredientDecision, "displayLabel"> &
     StoredLabel)[];
@@ -166,6 +168,9 @@ export const storedAssessmentSnapshot = z.looseObject({
         })
       ),
     })
+    .optional(),
+  scope: z
+    .looseObject({ included: z.array(z.string()), excluded: z.string() })
     .optional(),
   disclaimer: z.string(),
 }) satisfies z.ZodType<StoredAssessmentSnapshot>;

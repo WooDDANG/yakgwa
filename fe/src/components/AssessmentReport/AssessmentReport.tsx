@@ -5,9 +5,10 @@ import ProductImage from "../ProductImage/ProductImage";
 import StatusBadge from "../StatusBadge/StatusBadge";
 import FollowUpQuestion from "./FollowUpQuestion";
 import IngredientTotals from "./IngredientTotals";
+import ScopeBanner from "./ScopeBanner";
 import type {
-  AssessmentResult,
   DecisionStatus,
+  DisplayedAssessment,
   FollowUpAnswer,
 } from "../../features/assessment/types";
 
@@ -22,7 +23,7 @@ export type FollowUpAnswering = {
 };
 
 type AssessmentReportProps = {
-  result: AssessmentResult;
+  result: DisplayedAssessment;
   title: string;
   /** 제목 아래에 덧붙이는 설명(예: 조회 기록 스냅샷 안내) */
   description?: ReactNode;
@@ -40,7 +41,7 @@ const statusOrder: DecisionStatus[] = [
 
 // 상태별 개수는 품목 판정을 센 값이므로, 개수가 있는 상태마다 그 상태의 품목이 있고
 // 라벨은 그 품목의 BE displayLabel을 쓴다. FE가 판정 문구를 만들지 않는다.
-function statusCounts(result: AssessmentResult) {
+function statusCounts(result: DisplayedAssessment) {
   return statusOrder.flatMap((status) => {
     const label = result.medications.find(
       (medication) => medication.status === status
@@ -83,6 +84,8 @@ function AssessmentReport({
           데이터 {result.medicationDataVersion}
         </p>
       </header>
+
+      <ScopeBanner scope={result.scope} coverage={result.coverage} />
 
       <ul
         aria-label="판정 상태별 개수"

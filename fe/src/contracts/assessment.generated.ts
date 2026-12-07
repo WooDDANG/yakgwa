@@ -130,6 +130,19 @@ export interface AssessmentResult {
       limitation: string | null;
     }[];
   };
+  /**
+   * 판정 목적지의 적용 범위
+   */
+  scope: {
+    /**
+     * 판정이 다루는 범위(예: 본인이 쓸 약, 본인이 직접 휴대, 일본 입국 시점). 순서대로 나열합니다.
+     */
+    included: string[];
+    /**
+     * 판정을 적용할 수 없는 반입 방식(국제우편, 대리 운반 등)과 그런 여행자가 할 일
+     */
+    excluded: string;
+  };
   disclaimer: string;
 }
 
