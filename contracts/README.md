@@ -101,6 +101,26 @@ uv run python -m patcher examples
 
 `examples/`는 생성한 그대로 두어야 로그 해시가 맞으므로 Prettier 대상에서 뺐다.
 
+## 판정 계약 (`assessment/`, #277)
+
+판정 요청·결과와 추가 질문·답의 계약이다. 원본은 BE Zod(`be/src/dto/assessment.dto.ts`)이고, 이 폴더의 JSON Schema는 생성물이다([ADR-0009](../docs/adr/0009-be-zod-contract-source.md)). 필드 이름은 camelCase다.
+
+| 파일                                  | `$id`                                     | Zod 원본            |
+| :------------------------------------ | :---------------------------------------- | :------------------ |
+| `assessment/request.schema.json`      | `urn:yakgwa:contract:assessment:request`  | `assessmentRequest` |
+| `assessment/result.schema.json`       | `urn:yakgwa:contract:assessment:result`   | `assessmentResult`  |
+| `assessment/question.schema.json`     | `urn:yakgwa:contract:assessment:question` | `followUpQuestion`  |
+| `assessment/answer.schema.json`       | `urn:yakgwa:contract:assessment:answer`   | `followUpAnswer`    |
+| `assessment/fixtures/<계약>/valid/`   | 계약을 지키는 공통 fixture                |                     |
+| `assessment/fixtures/<계약>/invalid/` | 계약을 어기는 공통 fixture                |                     |
+
+- **생성:** 저장소 루트에서 `pnpm run contracts:generate`. 생성물은 직접 고치지 않는다(파일마다 `$comment`로 표시). Zod 정의를 고친 뒤 다시 생성해 함께 커밋한다.
+- **검사:** `pnpm run contracts:check`가 Zod 정의에서 다시 만든 결과와 커밋한 파일을 비교한다. Backend CI와 `pnpm run check:push`가 이 검사를 하므로, 생성물을 갱신하지 않으면 실패한다.
+- **참조:** 판정 요청은 답 계약을, 판정 결과는 추가 질문 계약을 `$id`로 참조한다. 검증기에 네 스키마를 함께 등록하고, 외부 네트워크로 `$ref`를 풀지 않는다.
+- **다른 필드:** 판정 요청과 답은 정의하지 않은 필드를 막는다. 판정 결과와 추가 질문은 다른 필드를 허용하므로(Zod가 버리고 통과시킨다), 조회 기록 ID 등이 더해진 `POST /api/assessments` 응답도 판정 결과 계약으로 검증할 수 있다.
+- **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 fixture마다 Zod와 생성한 JSON Schema(Ajv 2020)의 결과가 기대와 같은지 확인한다. FE(#278)와 AI(#279)도 같은 fixture로 검증한다. JSON Schema로 표현하지 못하는 Zod 검사(`unit`의 앞뒤 공백 제거 뒤 길이)는 생성물에 없으므로, 그런 사례는 fixture에 두지 않는다.
+- `questionId`는 지금 판정 엔진이 내는 `<종류>:<medicationId>`(ADR-0008) 그대로다. `<fieldId>:<medicationId>`로 바꾸는 일은 #280에서 한다.
+
 ## 아직 없는 것
 
 - 공식 출처 점검 입력, AI가 `BE_INTERNAL_URL`로 진행 상황과 결과를 보내기, BE가 보낸 기준 커밋 쓰기, 재검증, 원문 스냅샷 조회: 3단계(#26). 그때 `snapshots`도 채운다. 지금 예시는 빈 배열이다.
