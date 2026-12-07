@@ -128,6 +128,29 @@ export function assessmentResult(overrides: Record<string, unknown> = {}) {
     ingredientTotals: [],
     ingredientDecisions: [],
     questions: [],
+    coverage: {
+      complete: false,
+      areas: [
+        { area: "CUSTOMS", status: "REVIEWED", limitation: null },
+        {
+          area: "PHARMACEUTICAL",
+          status: "PARTIAL",
+          limitation:
+            "의약품 규정은 일부만 검토했습니다. 이 영역에서 제한을 찾지 못했어도 반입이 허용된다는 뜻은 아닙니다.",
+        },
+        {
+          area: "CONTROLLED_SUBSTANCE",
+          status: "UNSUPPORTED",
+          limitation:
+            "통제 성분 규정은 검토하지 않았습니다. 이 영역의 제한은 판정에 반영되지 않았습니다.",
+        },
+      ],
+    },
+    scope: {
+      included: ["본인이 쓸 약", "본인이 직접 휴대", "일본 입국 시점"],
+      excluded:
+        "국제우편 발송, 다른 사람의 약 대리 운반, 판매·양도, 주사제에는 이 판정을 적용할 수 없습니다. 이런 방식이라면 이 결과 대신 일본 당국의 공식 안내를 확인하세요.",
+    },
     disclaimer: "본 결과는 참고용이며 공식 통관 허가를 보장하지 않습니다.",
     ...overrides,
   };

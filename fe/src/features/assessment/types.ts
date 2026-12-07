@@ -22,6 +22,22 @@ export type Evidence = AssessmentResult["referenceSources"][number];
 /** 판정 요청의 품목. 수량을 모르면 quantity·unit을 보내지 않는다. */
 export type AssessmentRequestItem = AssessmentRequest["medications"][number];
 
+/** 판정 목적지의 영역별 coverage와 판정 한계 */
+export type AssessmentCoverage = AssessmentResult["coverage"];
+
+/** coverage의 규제 영역 하나 */
+export type CoverageArea = AssessmentCoverage["areas"][number];
+
+/** 판정 목적지의 적용 범위(본인 사용, 직접 휴대, 입국 시점) */
+export type AssessmentScope = AssessmentResult["scope"];
+
+/**
+ * 결과 화면에 보여 줄 판정 결과. 판정 응답에는 coverage·scope가 늘 있지만,
+ * 그 필드가 생기기 전에 저장된 조회 기록 스냅샷에는 없을 수 있다.
+ */
+export type DisplayedAssessment = Omit<AssessmentResult, "coverage" | "scope"> &
+  Partial<Pick<AssessmentResult, "coverage" | "scope">>;
+
 /** 추가 질문의 상태. 답변 대기는 질문의 상태이고 판정 상태가 아니다. */
 export type FollowUpQuestionState = FollowUpQuestion["state"];
 

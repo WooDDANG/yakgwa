@@ -156,6 +156,20 @@ export const assessmentCoverage = z
       "정책 버전이 판정 목적지의 규제 영역(세관·의약품·통제 성분)을 어디까지 검토했는지와 판정 한계",
   });
 
+/** 판정이 다루는 반입 방식과 다루지 않는 방식(적용 범위, #256) */
+export const assessmentScope = z
+  .object({
+    included: z.array(z.string()).meta({
+      description:
+        "판정이 다루는 범위(예: 본인이 쓸 약, 본인이 직접 휴대, 일본 입국 시점). 순서대로 나열합니다.",
+    }),
+    excluded: z.string().meta({
+      description:
+        "판정을 적용할 수 없는 반입 방식(국제우편, 대리 운반 등)과 그런 여행자가 할 일",
+    }),
+  })
+  .meta({ description: "판정 목적지의 적용 범위" });
+
 /** 추가 질문의 답이 지켜야 하는 제약. Input Registry 필드의 제약을 품목에 맞게 채운 값이다. */
 export const followUpQuestionConstraints = z.object({
   unit: z.string().optional().meta({ description: "quantity 답의 단위" }),
@@ -233,5 +247,6 @@ export const assessmentResult = z.object({
   ),
   questions: z.array(followUpQuestion),
   coverage: assessmentCoverage,
+  scope: assessmentScope,
   disclaimer: z.string(),
 });

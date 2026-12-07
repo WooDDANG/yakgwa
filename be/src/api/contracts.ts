@@ -5,6 +5,7 @@ import {
   followUpAnswer,
   followUpQuestion,
 } from "../dto/assessment.dto.js";
+import { regulationDelta } from "../dto/regulation-delta.dto.js";
 
 /**
  * `contracts/`에 생성하는 계약 묶음. 원본은 BE Zod이고(ADR-0009),
@@ -17,6 +18,9 @@ const contractGroups = {
     result: assessmentResult,
     question: followUpQuestion,
     answer: followUpAnswer,
+  },
+  regulation: {
+    delta: regulationDelta,
   },
 } satisfies Record<string, Record<string, z.ZodType>>;
 

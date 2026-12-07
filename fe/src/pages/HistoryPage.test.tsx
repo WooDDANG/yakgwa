@@ -99,6 +99,67 @@ test("기록 상세보기는 당시 판정 스냅샷을 결과 화면과 같은 
   ).toBeTruthy();
 });
 
+async function openSnapshotBanner(snapshot: Record<string, unknown>) {
+  onApi("GET /api/assessments/history", () =>
+    jsonResponse({
+      histories: [historySummary(firstHistoryId)],
+      nextCursor: null,
+    })
+  );
+  onApi("GET /api/assessments/history/:historyId", () =>
+    jsonResponse(snapshot)
+  );
+  renderApp("/history");
+  fireEvent.click(
+    within(
+      await screen.findByRole("article", { name: /일본 조회 기록/ })
+    ).getByRole("button", { name: "상세보기" })
+  );
+  const report = await screen.findByRole("region", {
+    name: "일본 입국 판정 결과",
+  });
+  return within(report).getByRole("region", { name: "적용 범위와 판정 한계" });
+}
+
+test("기록 상세보기는 저장된 적용 범위와 판정 한계를 배너로 보여 준다", async () => {
+  const banner = await openSnapshotBanner(historyDetail(firstHistoryId, []));
+
+  expect(banner.textContent).toContain(
+    "이 판정이 다루는 범위: 본인이 쓸 약 · 본인이 직접 휴대 · 일본 입국 시점"
+  );
+  fireEvent.click(
+    within(banner).getByRole("button", { name: /의약품: 일부 검토/ })
+  );
+  expect(banner.textContent).toContain("의약품 규정은 일부만 검토했습니다.");
+  expect(banner.textContent).not.toContain("함께 저장하지 않았어요");
+});
+
+test("적용 범위·coverage가 생기기 전에 저장된 기록은 배너에서 없다고 안내한다", async () => {
+  const banner = await openSnapshotBanner(
+    historyDetail(firstHistoryId, [], { coverage: undefined, scope: undefined })
+  );
+
+  expect(banner.textContent).not.toContain("이 판정이 다루는 범위");
+  expect(
+    within(banner).queryByRole("list", { name: "영역별 판정 한계" })
+  ).toBeNull();
+  expect(banner.textContent).toContain(
+    "이 기록을 저장할 때는 적용 범위나 판정 한계를 함께 저장하지 않았어요."
+  );
+});
+
+test("coverage만 저장된 기록은 판정 한계 칩만 보여 준다", async () => {
+  const banner = await openSnapshotBanner(
+    historyDetail(firstHistoryId, [], { scope: undefined })
+  );
+
+  expect(banner.textContent).not.toContain("이 판정이 다루는 범위");
+  expect(
+    within(banner).getByRole("list", { name: "영역별 판정 한계" })
+  ).toBeTruthy();
+  expect(banner.textContent).toContain("함께 저장하지 않았어요");
+});
+
 test("없는 기록의 상세보기는 찾을 수 없다고 안내한다", async () => {
   onApi("GET /api/assessments/history", () =>
     jsonResponse({

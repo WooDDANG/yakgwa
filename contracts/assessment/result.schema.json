@@ -469,6 +469,27 @@
       ],
       "description": "정책 버전이 판정 목적지의 규제 영역(세관·의약품·통제 성분)을 어디까지 검토했는지와 판정 한계"
     },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "included": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "판정이 다루는 범위(예: 본인이 쓸 약, 본인이 직접 휴대, 일본 입국 시점). 순서대로 나열합니다."
+        },
+        "excluded": {
+          "type": "string",
+          "description": "판정을 적용할 수 없는 반입 방식(국제우편, 대리 운반 등)과 그런 여행자가 할 일"
+        }
+      },
+      "required": [
+        "included",
+        "excluded"
+      ],
+      "description": "판정 목적지의 적용 범위"
+    },
     "disclaimer": {
       "type": "string"
     }
@@ -485,6 +506,7 @@
     "ingredientDecisions",
     "questions",
     "coverage",
+    "scope",
     "disclaimer"
   ]
 }
