@@ -11,7 +11,8 @@
 - `search_policy_rules`: 성분·규칙 유형 등 → 현행 규정(기준 커밋의 `data/policies/`)
 - `resolve_substance`: 원문 성분명 → 확정 INN 또는 후보(기준 커밋의 정책 원본, 공식 표 행 별명)
 - `check_rule_support`: 규칙 유형·적용 대상·파라미터 → 지원 여부와 이유(기준 커밋의 capability 목록)
-- `simulate_assessment`: 합성 입력, 후보 규정 → 기준·후보 판정 비교(주입한 격리 판정 실행기)
+- `simulate_assessment`: 합성 입력, 후보 규정 → 기준·후보 판정 비교(주입한 격리 판정 실행기,
+  보통 `patcher.simulation.RepoSimulator`: 실제 BE 판단 엔진을 MySQL 없이 샌드박스에서 돌린다, #323)
 - `fetch_official_document`: URL → 공식 문서 본문(공식 host allowlist 안의 웹, 저장하지 않음)
 
 모든 도구는 읽기만 한다. 파일·DB·Git에 쓰지 않고, 웹 조회는 `researcher.web`의 제약(HTTPS, host
@@ -45,7 +46,7 @@ from checker.rowdiff import diff_rows
 from checker.store import SnapshotStore, SnapshotVersion
 from checker.tables import term_key
 from patcher.delta_v2 import locate, text_at
-from patcher.runner import repo_snapshot
+from patcher.runner import SimulationError, repo_snapshot
 from patcher.target import REPO
 from researcher.web import WebAccessError, WebPolicy, fetch_document, make_client
 
@@ -89,7 +90,8 @@ class AssessmentSimulator(Protocol):
     """합성 입력을 실제 판정 엔진으로 판정한다(격리된 실행, 개인정보 없음).
 
     files는 기준 커밋의 정책 원본 사본({저장소 기준 경로: 내용}), fixtures는 검사를 통과한 합성 입력이다.
-    입력마다 {"fixtureId", "verdict", ...} 하나를 같은 순서로 돌려준다.
+    입력마다 {"fixtureId", "verdict", ...} 하나를 같은 순서로 돌려준다. 실행 자체를 하지 못하면
+    `patcher.runner.SimulationError`를 던진다(도구는 UNAVAILABLE로 돌려준다).
     """
 
     def simulate(self, files: dict[str, bytes], fixtures: list[dict]) -> list[dict]: ...
@@ -668,8 +670,15 @@ def simulate_assessment(ctx: ResearchContext, args: dict) -> dict:
         candidate[item["path"]] = (
             json.dumps(item["content"], ensure_ascii=False, indent=2) + "\n"
         ).encode()
-    before = ctx.simulator.simulate(dict(base), fixtures)
-    after = ctx.simulator.simulate(candidate, fixtures)
+    try:
+        before = ctx.simulator.simulate(dict(base), fixtures)
+        after = ctx.simulator.simulate(candidate, fixtures)
+    except SimulationError as exc:
+        return {
+            "status": "UNAVAILABLE",
+            "reason": f"격리 판정 실행 실패: {exc}. 판정 영향은 사람이 확인한다",
+            "results": [],
+        }
     results = []
     for fixture, old, new in zip(fixtures, before, after, strict=True):
         results.append(
@@ -992,7 +1001,11 @@ TOOLS: dict[str, Tool] = {
         Tool(
             "simulate_assessment",
             "합성 입력(정책 원본의 검토 품목만)을 기준 규정과 후보 규정으로 각각 판정해 비교한다. 후보"
-            " 규정 파일은 메모리에서만 덮어쓴다. 판정 실행기가 없으면 UNAVAILABLE이다.",
+            " 규정 파일은 메모리에서만 덮어쓴다. 판정은 실제 BE 판단 엔진을 격리 실행한 것이다. verdict는"
+            " 대표 판정 상태(status), 품목별 판정과 적용 규정 ID별 상태, 추가 질문 ID다. medicationId는"
+            " 품목기준코드, quantity는 양의 정수다. 답의 questionId는 `<fieldId>:<medicationId>`"
+            "(예: medication.dailyDose:197900575)이고 value가 수면 quantity 답, null이면 모름이다."
+            " 판정 실행기가 없거나 실행하지 못하면 UNAVAILABLE이다.",
             _object(
                 {
                     "fixtures": {
