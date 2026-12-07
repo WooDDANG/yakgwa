@@ -214,6 +214,11 @@ async function activate(
   }
 }
 
+const activeRelease = {
+  id: true,
+  policyCommitSha: true,
+} as const satisfies Prisma.PolicyReleaseSelect;
+
 /**
  * 한 커밋의 정책 원본을 `INITIAL_SEED` 정책 버전으로 적재하고 서비스 환경에서 활성화한다.
  * 모든 쓰기와 활성 전환은 한 트랜잭션이라, 실패하면 기존 활성 버전이 그대로 남는다.
@@ -227,6 +232,7 @@ export function createPolicyReleaseStore(
       async (db) => {
         const existing = await db.policyRelease.findUnique({
           where: { policyCommitSha: commitSha },
+          select: activeRelease,
         });
         if (existing) {
           await activate(db, environment, existing.id);
@@ -268,6 +274,7 @@ export function createPolicyReleaseStore(
               })),
             },
           },
+          select: activeRelease,
         });
         await activate(db, environment, release.id);
         return release;
