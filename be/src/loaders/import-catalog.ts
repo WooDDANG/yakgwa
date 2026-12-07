@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
-import type { CatalogItem } from "../entity/catalog.js";
+import type { CatalogImportInput, CatalogItem } from "../entity/catalog.js";
 import { importCatalog } from "../repositories/catalog.js";
 import { mysqlUrl, withPrisma } from "../repositories/prisma.js";
 
@@ -26,7 +26,9 @@ const catalogRow = z.strictObject({
   ),
 });
 
-async function readCatalog(inputPath: string) {
+async function readCatalog(
+  inputPath: string
+): Promise<Pick<CatalogImportInput, "sourceSha256" | "items">> {
   const contents = await readFile(inputPath);
   const sourceSha256 = createHash("sha256").update(contents).digest("hex");
   const lines = contents

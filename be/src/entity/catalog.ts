@@ -1,4 +1,4 @@
-/** 식약처 원본 카탈로그의 품목 한 행. 카탈로그 적재본의 품목 행(CatalogEntry)으로 저장한다. */
+/** 카탈로그 원본의 품목 한 행(원본 품목 행). 카탈로그 적재본의 품목 행(CatalogEntry)으로 저장한다. */
 export interface CatalogItem {
   itemCode: string;
   productName: string;
