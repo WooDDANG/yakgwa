@@ -1,6 +1,7 @@
 import { describeMedication } from "../policies/medication-detail.js";
 import type { AssessmentBatch } from "../entity/assessment.js";
 import type {
+  MedicationDetail,
   MedicationDetailData,
   MedicationSearchResult,
 } from "../entity/medication-search.js";
@@ -99,9 +100,7 @@ export function createPolicyReleaseQueries(
 
 export type LoadMedicationDetail = (
   medicationId: string
-) => Promise<
-  ReturnType<typeof describeMedication> | "medication_not_found" | null
->;
+) => Promise<MedicationDetail | "medication_not_found" | null>;
 
 export type SearchMedications = (
   query: string

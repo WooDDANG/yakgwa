@@ -4,8 +4,8 @@ import { createAssessmentHistoryRepository } from "./assessment-history.js";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient, type Prisma } from "../generated/prisma/client.js";
 import type {
+  AssessmentRule,
   AssessmentBatch,
-  AssessmentData,
   AssessmentMedicationData,
 } from "../entity/assessment.js";
 import type { NextActions } from "../entity/regulation.js";
@@ -62,7 +62,7 @@ type RegulationVersion = Prisma.ReleaseRegulationGetPayload<
 function toAssessmentRule(
   rule: RegulationVersion,
   reviewedOn: string
-): AssessmentData["rules"][number] {
+): AssessmentRule {
   return {
     id: rule.id,
     type: rule.ruleType,

@@ -1,6 +1,9 @@
 import { expect, test } from "vitest";
 import { describeMedication } from "../src/policies/medication-detail.js";
-import type { AssessmentData } from "../src/entity/assessment.js";
+import type {
+  AssessmentRule,
+  AssessmentData,
+} from "../src/entity/assessment.js";
 
 test("상세 요약은 목적지 분류에 맞는 며칠분 조건과 공식 근거를 보여 준다", () => {
   const data: AssessmentData = {
@@ -16,7 +19,7 @@ test("상세 요약은 목적지 분류에 맞는 며칠분 조건과 공식 근
     rules: [],
   };
   const evidence = [{ url: "https://example.test/jp", locator: "제1조" }];
-  const rule: AssessmentData["rules"][number] = {
+  const rule: AssessmentRule = {
     id: "jp-other",
     type: "days_supply_limit",
     parameters: {

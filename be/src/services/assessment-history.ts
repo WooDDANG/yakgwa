@@ -2,46 +2,21 @@ import { randomUUID } from "node:crypto";
 import type { AssessmentInput } from "../entity/assessment.js";
 import {
   historyPosition,
+  type AssessmentSnapshot,
   type DebugTrace,
+  type HistoryDetail,
+  type HistoryInput,
   type HistoryPosition,
+  type HistorySummary,
+  type StoredAssessmentSnapshot,
 } from "../entity/assessment-history.js";
-import type { assessSelection } from "../policies/assessment.js";
+import type { AssessmentResult } from "../entity/assessment-result.js";
 import {
   recordDebugTrace,
   type DebugTraceWriter,
 } from "./assessment-persistence.js";
 
-type AssessmentResult = ReturnType<typeof assessSelection>;
-
-/** 재조회에 쓰는 당시 요청 입력(목적지는 스냅샷에 있다). */
-export type HistoryInput = Omit<AssessmentInput, "destination">;
-
-export type AssessmentSnapshot = AssessmentResult & {
-  historyId: string;
-  origin: "KR";
-  destination: string;
-  assessedAt: string;
-};
-
-type AssessedMedication = AssessmentResult["medications"][number];
-type StoredRule = Omit<AssessedMedication["rules"][number], "nextAction"> & {
-  nextAction?: string | null;
-};
-
-/**
- * 저장된 조회 기록의 판정 스냅샷. 저장 당시 응답을 그대로 돌려주므로,
- * 기준별 다음 행동이 생기기 전에 저장된 기록에는 rules[].nextAction이 없을 수 있다.
- */
-export type StoredAssessmentSnapshot = Omit<
-  AssessmentSnapshot,
-  "medications"
-> & {
-  medications: (Omit<AssessedMedication, "rules"> & { rules: StoredRule[] })[];
-};
-
-/** 조회 기록 상세: 당시 판정 스냅샷과 재조회에 쓰는 당시 요청 입력 */
-export type HistoryDetail = StoredAssessmentSnapshot & { input: HistoryInput };
-
+/** 조회 기록 Service가 저장소에 요구하는 저장 계약 */
 export interface AssessmentHistoryRepository {
   save(
     sessionId: string,
@@ -64,7 +39,7 @@ export interface AssessmentHistoryRepository {
   } | null>;
 }
 
-function summarizeHistory(snapshot: StoredAssessmentSnapshot) {
+function summarizeHistory(snapshot: StoredAssessmentSnapshot): HistorySummary {
   const {
     historyId,
     origin,
@@ -93,10 +68,34 @@ function summarizeHistory(snapshot: StoredAssessmentSnapshot) {
   };
 }
 
+/** 조회 기록 Service의 계약 */
+export interface AssessmentHistory {
+  /** 판정 결과를 조회 기록으로 저장하고, 디버깅 DB가 있으면 실행 추적을 비동기로 남긴다. */
+  record(
+    sessionId: string,
+    input: AssessmentInput,
+    result: AssessmentResult,
+    trace?: DebugTrace
+  ): Promise<AssessmentSnapshot>;
+  /** 커서가 형식에 맞지 않으면 invalid_cursor를 돌려준다. */
+  list(
+    sessionId: string,
+    limit: number,
+    cursor?: unknown
+  ): Promise<
+    | "invalid_cursor"
+    | { histories: HistorySummary[]; nextPosition: HistoryPosition | null }
+  >;
+  find(sessionId: string, historyId: string): Promise<HistoryDetail | null>;
+  remove(sessionId: string, historyId: string): Promise<boolean>;
+  /** 진행 중인 실행 추적 저장이 끝날 때까지 기다린다. 종료할 때 쓴다. */
+  drainDebugWrites(): Promise<void>;
+}
+
 export function createAssessmentHistory(
   repository: AssessmentHistoryRepository,
   debug?: DebugTraceWriter
-) {
+): AssessmentHistory {
   const pendingDebugWrites = new Set<Promise<void>>();
   return {
     async record(
@@ -151,9 +150,11 @@ export function createAssessmentHistory(
     ): Promise<HistoryDetail | null> {
       const record = await repository.find(sessionId, historyId);
       if (!record) return null;
-      const input: Partial<AssessmentInput> = { ...record.input };
-      delete input.destination;
-      return { ...record.snapshot, input: input as HistoryInput };
+      // 목적지는 스냅샷에 있으므로 당시 요청 입력에서는 뺀다. 답이 없던 요청은 answers 없이 돌려준다.
+      const { medications, answers } = record.input;
+      const input: HistoryInput =
+        answers === undefined ? { medications } : { medications, answers };
+      return { ...record.snapshot, input };
     },
     remove(sessionId: string, historyId: string) {
       return repository.remove(sessionId, historyId);
@@ -163,5 +164,3 @@ export function createAssessmentHistory(
     },
   };
 }
-
-export type AssessmentHistory = ReturnType<typeof createAssessmentHistory>;

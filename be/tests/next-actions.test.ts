@@ -3,7 +3,10 @@ import request from "supertest";
 import { expect, test } from "vitest";
 import { createApp } from "../src/app.js";
 import { assessmentResult } from "../src/dto/assessment.dto.js";
-import type { AssessmentData } from "../src/entity/assessment.js";
+import type {
+  AssessmentRule,
+  AssessmentData,
+} from "../src/entity/assessment.js";
 
 /** 규정의 판정 상태별 다음 행동(#206). 기준별 항목과 품목의 대표 다음 행동에 나온다. */
 const medicationId = "11111111-1111-4111-8111-111111111111";
@@ -11,7 +14,7 @@ const evidence = [{ url: "https://example.test/jp", locator: "§1" }];
 const doNotBring = "일본에 반입할 수 없으니 가져가지 마세요.";
 const askBureau = "마약취체부에 문의하세요.";
 
-type Rule = AssessmentData["rules"][number];
+type Rule = AssessmentRule;
 const rule = (
   id: string,
   type: string,
