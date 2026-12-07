@@ -83,6 +83,64 @@ test("조회하면 담은 약 전체를 판정하고 약별 판정·이유·다�
   ).toBeTruthy();
 });
 
+test("결과 제목 아래 배너에 적용 범위와 영역별 판정 한계를 보여 준다", async () => {
+  onApi("POST /api/assessments", () => jsonResponse(assessmentResult()));
+  await addMedications("타이레놀정500밀리그램");
+
+  lookup();
+
+  const report = await screen.findByRole("region", {
+    name: "일본 입국 판정 결과",
+  });
+  const banner = within(report).getByRole("region", {
+    name: "적용 범위와 판정 한계",
+  });
+  // 배너는 결과 제목 바로 아래, 품목 판정보다 먼저 읽힌다.
+  expect(
+    banner.compareDocumentPosition(
+      within(report).getByRole("list", { name: "판정 상태별 개수" })
+    ) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  expect(banner.textContent).toContain(
+    "이 판정이 다루는 범위: 본인이 쓸 약 · 본인이 직접 휴대 · 일본 입국 시점"
+  );
+  expect(banner.textContent).toContain(
+    "국제우편 발송, 다른 사람의 약 대리 운반, 판매·양도, 주사제에는 이 판정을 적용할 수 없습니다."
+  );
+
+  // 칩은 색만이 아니라 영역과 상태를 글자로 보여 준다.
+  const chips = within(banner).getByRole("list", { name: "영역별 판정 한계" });
+  expect(
+    within(chips)
+      .getAllByRole("listitem")
+      .map(({ textContent }) => textContent?.replace(/[▴▾]/g, ""))
+  ).toEqual(["세관: 검토함", "의약품: 일부 검토", "통제 성분: 검토 안 함"]);
+
+  // 판정 한계가 있는 칩을 누르면 BE가 준 판정 한계 문구를 펼치고, 다시 누르면 접는다.
+  const partial = within(chips).getByRole("button", {
+    name: /의약품: 일부 검토/,
+  });
+  expect(partial.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(partial);
+  expect(partial.getAttribute("aria-expanded")).toBe("true");
+  const limitation = document.getElementById(
+    partial.getAttribute("aria-controls")!
+  )!;
+  expect(limitation.textContent).toBe(
+    "의약품 규정은 일부만 검토했습니다. 이 영역에서 제한을 찾지 못했어도 반입이 허용된다는 뜻은 아닙니다."
+  );
+  fireEvent.click(
+    within(chips).getByRole("button", { name: /통제 성분: 검토 안 함/ })
+  );
+  expect(partial.getAttribute("aria-expanded")).toBe("false");
+  expect(limitation.textContent).toBe(
+    "통제 성분 규정은 검토하지 않았습니다. 이 영역의 제한은 판정에 반영되지 않았습니다."
+  );
+
+  // 검토를 마친 영역은 판정 한계가 없어 펼칠 문구가 없다.
+  expect(within(chips).queryByRole("button", { name: /세관/ })).toBeNull();
+});
+
 test("결과 화면에서 돌아가면 담은 약과 목적지가 그대로 남아 있다", async () => {
   onApi("POST /api/assessments", () => jsonResponse(assessmentResult()));
   await addMedications("타이레놀정500밀리그램");
