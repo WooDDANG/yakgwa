@@ -1,5 +1,6 @@
 /**
- * BE Zod 정의에서 `contracts/`의 계약 JSON Schema와 판정 엔진 capability 목록을 만든다(ADR-0009, #268).
+ * BE Zod 정의에서 `contracts/`의 계약 JSON Schema, 판정 엔진 capability 목록, 출처 목록을 만든다
+ * (ADR-0009, #268, ADR-0011).
  *
  * - `tsx src/loaders/generate-contracts.ts`: 생성물을 다시 쓴다.
  * - `tsx src/loaders/generate-contracts.ts --check`: 생성물이 Zod 정의와 다르거나, 생성하지 않은
@@ -19,7 +20,9 @@ import {
   contractGroupNames,
   ruleCapabilitiesPath,
   serializeContract,
+  sourceCatalogPath,
 } from "../api/contracts.js";
+import { readSourceRecords } from "./source-records.js";
 
 // src/loaders와 dist/loaders 모두 저장소 루트에서 세 단계 아래다.
 const contractsDir = resolve(
@@ -37,10 +40,9 @@ function readIfExists(path: string): string | null {
 
 const check = process.argv.includes("--check");
 const expected = new Map(
-  Object.entries(buildGeneratedFiles()).map(([path, schema]) => [
-    path,
-    serializeContract(schema),
-  ])
+  Object.entries(buildGeneratedFiles(readSourceRecords())).map(
+    ([path, schema]) => [path, serializeContract(schema)]
+  )
 );
 
 const stale: string[] = [];
@@ -56,13 +58,14 @@ for (const [path, content] of expected) {
   }
 }
 
-// 묶음 폴더에 남은, 더는 생성하지 않는 스키마 파일과 capability 폴더에 남은 JSON 파일
+// 묶음 폴더에 남은, 더는 생성하지 않는 스키마 파일과 capability·출처 목록 폴더에 남은 JSON 파일
 const generatedFolders: [folder: string, suffix: string][] = [
   ...contractGroupNames.map((group): [string, string] => [
     group,
     ".schema.json",
   ]),
   [dirname(ruleCapabilitiesPath), ".json"],
+  [dirname(sourceCatalogPath), ".json"],
 ];
 for (const [group, suffix] of generatedFolders) {
   let names: string[] = [];

@@ -65,14 +65,50 @@ export const medicationFile = z.strictObject({
     .optional(),
 });
 
-export const sourceFile = z.strictObject({
+/** 출처 ID. 파일 이름(확장자 제외)이고 영문 소문자, 숫자, `-`만 쓴다. */
+export const sourceIdPattern = /^[a-z0-9][a-z0-9-]*$/;
+/** 출처 문서의 형식. 변경 점검기가 이 값으로 HTML 본문이나 PDF를 읽는다. */
+export const sourceKinds = ["HTML", "PDF"] as const;
+/** 출처 문서의 언어(ISO 639-1). */
+export const sourceLanguages = ["ja", "en", "ko"] as const;
+
+const sourceSnapshot = z.strictObject({
+  sha256,
+  capturedAt: z.iso.datetime(),
+  location: nonEmptyText,
+});
+
+/**
+ * 출처 레코드(`sources/<출처 ID>.json`)의 필드. 모든 출처 레코드의 원본은 여기 하나다(ADR-0011).
+ * 원문 스냅샷(`snapshot`)이 있으면 규정이 근거로 쓸 수 있는 승인된 출처이고, 없으면 참조 출처다.
+ */
+const sourceRecordFields = {
   authority: nonEmptyText,
+  url: z.url().regex(/^https:\/\//),
+  /** 관할 나라 코드. 특정 나라의 법령·기관 자료가 아닌 국제 참조 자료는 `null`이다. */
+  jurisdiction: z.string().regex(countryCodePattern).nullable(),
+  kind: z.enum(sourceKinds),
+  language: z.enum(sourceLanguages),
+  snapshot: sourceSnapshot.nullable(),
+};
+
+/**
+ * 지금 출처 레코드의 형식. 계약 생성(`contracts:generate`)이 작업 트리의 출처 레코드를 모두 이 형식으로
+ * 검증해 `contracts/source/catalog.json`을 만든다.
+ */
+export const sourceRecordFile = z.strictObject(sourceRecordFields);
+
+/**
+ * 정책 버전 적재가 읽는 출처 파일의 형식. 이미 적재한 예전 커밋도 다시 읽을 수 있어야 하므로(롤백, ADR-0005)
+ * #324 전에 없던 관할·형식·언어는 비워 둘 수 있다. 원문 스냅샷이 없는 참조 출처는 규정의 근거가 될 수 없다.
+ */
+export const sourceFile = z.strictObject({
+  ...sourceRecordFields,
   url: z.url(),
-  snapshot: z.strictObject({
-    sha256,
-    capturedAt: z.iso.datetime(),
-    location: nonEmptyText,
-  }),
+  jurisdiction: sourceRecordFields.jurisdiction.optional(),
+  kind: sourceRecordFields.kind.optional(),
+  language: sourceRecordFields.language.optional(),
+  snapshot: sourceSnapshot.nullish(),
 });
 
 export const ingredientGroupFile = z.strictObject({

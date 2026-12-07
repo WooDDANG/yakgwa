@@ -7,6 +7,7 @@
 import tomllib
 from collections import Counter
 
+from checker.config import current_source_id
 from checker.pipeline import analyze
 from checker.triage import build_items
 from evaluation.run import HERE, label_parts, read_page
@@ -16,7 +17,7 @@ def test_every_answer_key_entry_points_at_exactly_one_changed_part(sources):
     cases = tomllib.loads((HERE / "cases.toml").read_text(encoding="utf-8"))["case"]
     labels = Counter()
     for case in cases:
-        source = sources[case["source"]]
+        source = sources[current_source_id(case["source"])]
         old = analyze(source, read_page(case["old"]), None)
         outcome = analyze(source, read_page(case["new"]), old.lines, "", old.rows)
         parts = label_parts(case, build_items(outcome, None))  # 맞지 않으면 SystemExit

@@ -142,8 +142,8 @@ def store(tmp_path) -> SnapshotStore:
 
     old = ["1. Drugs", "Up to 2 months supply.", "Other text."]
     new = ["1. Drugs", "Up to 1 month supply.", "Other text."]
-    store.old_sha = save("mhlw-personal-import", b"<old>", old, "2026-01-01T00:00:00Z")
-    store.new_sha = save("mhlw-personal-import", b"<new>", new, "2026-02-01T00:00:00Z")
+    store.old_sha = save("mhlw-personal-import-ja", b"<old>", old, "2026-01-01T00:00:00Z")
+    store.new_sha = save("mhlw-personal-import-ja", b"<new>", new, "2026-02-01T00:00:00Z")
 
     def row(key, aliases, prohibited):
         return {
@@ -156,14 +156,14 @@ def store(tmp_path) -> SnapshotStore:
         }
 
     store.table_old = save(
-        "ncd-controlled-substances-list",
+        "ncd-controlled-list",
         b"%old-table",
         ["Controlled list"],
         "2026-01-01T00:00:00Z",
         [row("amfetamine", ["amfetamine", "amphetamine"], True)],
     )
     store.table_new = save(
-        "ncd-controlled-substances-list",
+        "ncd-controlled-list",
         b"%new-table",
         ["Controlled list"],
         "2026-02-01T00:00:00Z",
@@ -312,7 +312,7 @@ def test_related_sources_reject_unknown_ids(ctx):
 
 
 def test_document_returns_latest_lines_with_hash_and_locator(ctx, store):
-    out = _ok(call_tool(ctx, "get_document", {"sourceId": "mhlw-personal-import"}))
+    out = _ok(call_tool(ctx, "get_document", {"sourceId": "mhlw-personal-import-ja"}))
     assert out["rawSha256"] == store.new_sha and out["latest"] is True
     assert out["lines"][1] == {"n": 2, "text": "Up to 1 month supply."}
     assert out["external"] is True
@@ -321,7 +321,11 @@ def test_document_returns_latest_lines_with_hash_and_locator(ctx, store):
         call_tool(
             ctx,
             "get_document",
-            {"sourceId": "mhlw-personal-import", "rawSha256": store.old_sha, "locator": "line:2"},
+            {
+                "sourceId": "mhlw-personal-import-ja",
+                "rawSha256": store.old_sha,
+                "locator": "line:2",
+            },
         )
     )
     assert old["latest"] is False
@@ -330,33 +334,44 @@ def test_document_returns_latest_lines_with_hash_and_locator(ctx, store):
 
 def test_document_finds_the_narrowest_locator_for_an_excerpt(ctx):
     out = _ok(
-        call_tool(ctx, "get_document", {"sourceId": "mhlw-personal-import", "excerpt": "1 month"})
+        call_tool(
+            ctx, "get_document", {"sourceId": "mhlw-personal-import-ja", "excerpt": "1 month"}
+        )
     )
     assert out["locator"] == "line:2"
     rows = _ok(
         call_tool(
             ctx,
             "get_document",
-            {"sourceId": "ncd-controlled-substances-list", "locator": "row:speed"},
+            {"sourceId": "ncd-controlled-list", "locator": "row:speed"},
         )
     )
     assert rows["rows"][0]["key"] == "speed"
 
 
-def test_document_resolves_registry_ids_through_collection_refs(ctx):
+def test_document_uses_the_be_source_id_as_is(ctx):
     out = _ok(call_tool(ctx, "get_document", {"sourceId": "ncd-controlled-list"}))
-    assert out["checkerSourceId"] == "ncd-controlled-substances-list"
+    assert out["sourceId"] == "ncd-controlled-list"
+    # 영문 안내(BE의 mhlw-personal-import)는 점검기가 모으지 않는다. 예전 점검기가 일문 안내를
+    # 같은 ID로 모았지만, BE 출처 ID로 받은 요청을 일문 안내의 원문 스냅샷으로 잇지 않는다.
+    assert _error(call_tool(ctx, "get_document", {"sourceId": "mhlw-personal-import"})) == (
+        "UNKNOWN_SOURCE"
+    )
 
 
 def test_document_errors_are_explicit(ctx, store):
     assert _error(
-        call_tool(ctx, "get_document", {"sourceId": "mhlw-personal-import", "rawSha256": "0" * 64})
+        call_tool(
+            ctx, "get_document", {"sourceId": "mhlw-personal-import-ja", "rawSha256": "0" * 64}
+        )
     ) == ("SNAPSHOT_NOT_FOUND")
     assert _error(
-        call_tool(ctx, "get_document", {"sourceId": "mhlw-personal-import", "locator": "line:99"})
+        call_tool(
+            ctx, "get_document", {"sourceId": "mhlw-personal-import-ja", "locator": "line:99"}
+        )
     ) == ("LOCATOR_NOT_FOUND")
     assert _error(
-        call_tool(ctx, "get_document", {"sourceId": "mhlw-personal-import", "excerpt": "없음"})
+        call_tool(ctx, "get_document", {"sourceId": "mhlw-personal-import-ja", "excerpt": "없음"})
     ) == ("EXCERPT_NOT_FOUND")
     # 레지스트리에만 있고 점검 출처가 없는 출처
     assert _error(call_tool(ctx, "get_document", {"sourceId": "jp-customs-act"})) == (
@@ -368,20 +383,18 @@ def test_document_output_is_bounded(ctx, store):
     raw = b"<long>"
     lines = [f"line {i}" for i in range(MAX_LINES * 3)]
     state = SourceState(url="u", raw_sha256=hashlib.sha256(raw).hexdigest(), checked_at="t")
-    store.save_version("ncd-application-en", state, lines, raw, "html")
-    out = _ok(call_tool(ctx, "get_document", {"sourceId": "ncd-application-en"}))
+    store.save_version("ncd-application", state, lines, raw, "html")
+    out = _ok(call_tool(ctx, "get_document", {"sourceId": "ncd-application"}))
     assert len(out["lines"]) == MAX_LINES and out["truncated"] is True
     page = _ok(
-        call_tool(
-            ctx, "get_document", {"sourceId": "ncd-application-en", "startLine": MAX_LINES * 3}
-        )
+        call_tool(ctx, "get_document", {"sourceId": "ncd-application", "startLine": MAX_LINES * 3})
     )
     assert page["lines"] == [{"n": MAX_LINES * 3, "text": f"line {MAX_LINES * 3 - 1}"}]
     assert page["truncated"] is False
 
 
 def test_compare_snapshots_is_deterministic(ctx, store):
-    args = {"sourceId": "mhlw-personal-import", "previousSha256": store.old_sha}
+    args = {"sourceId": "mhlw-personal-import-ja", "previousSha256": store.old_sha}
     first = _ok(call_tool(ctx, "compare_snapshots", args))
     assert first == _ok(call_tool(ctx, "compare_snapshots", args))
     assert first["currentSha256"] == store.new_sha and first["identical"] is False
@@ -403,7 +416,7 @@ def test_compare_snapshots_reports_table_row_changes(ctx, store):
         call_tool(
             ctx,
             "compare_snapshots",
-            {"sourceId": "ncd-controlled-substances-list", "previousSha256": store.table_old},
+            {"sourceId": "ncd-controlled-list", "previousSha256": store.table_old},
         )
     )
     assert out["rowChanges"]["counts"]["added"] == 1
@@ -721,11 +734,11 @@ def test_tools_never_write_to_the_repository_or_snapshot_store(repo, store):
     head = _git(repo["root"], "rev-parse", "HEAD")
     calls = [
         ("get_regulatory_context", {"jurisdiction": "JP"}),
-        ("get_document", {"sourceId": "mhlw-personal-import"}),
+        ("get_document", {"sourceId": "mhlw-personal-import-ja"}),
         ("find_related_sources", {"area": "PHARMACEUTICAL"}),
         (
             "compare_snapshots",
-            {"sourceId": "mhlw-personal-import", "previousSha256": store.old_sha},
+            {"sourceId": "mhlw-personal-import-ja", "previousSha256": store.old_sha},
         ),
         ("search_policy_rules", {}),
         ("resolve_substance", {"name": "speed"}),

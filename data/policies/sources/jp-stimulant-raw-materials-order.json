@@ -1,6 +1,9 @@
 {
   "authority": "일본 e-Gov 법령검색",
   "url": "https://laws.e-gov.go.jp/law/408CO0000000023",
+  "jurisdiction": "JP",
+  "kind": "HTML",
+  "language": "ja",
   "snapshot": {
     "sha256": "0aa81ad60a02528c3eed75db87d126e0001b836221e836f1c39cdc869236dbf3",
     "capturedAt": "2026-12-07T00:00:00.000Z",

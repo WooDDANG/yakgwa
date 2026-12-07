@@ -105,7 +105,7 @@ def days_delta(base: str, sha: str, **fields) -> dict:
         "beforeRuleRef": DAYS_REF,
         "evidence": [
             {
-                "sourceId": "mhlw-personal-import",
+                "sourceId": "mhlw-personal-import-ja",
                 "snapshotSha256": sha,
                 "locator": "line:2",
                 "excerpt": EXCERPT,
@@ -127,12 +127,12 @@ def days_item(**fields) -> ResearchItem:
         "field": "value",
         "old": 60,
         "new": 30,
-        "source_id": "mhlw-personal-import",
+        "source_id": "mhlw-personal-import-ja",
         "source_quote": "Up to one month",
     }
     return ResearchItem(
         "check_result/changes/0",
-        ["인용을 원문 스냅샷(mhlw-personal-import)에서 찾지 못했다"],
+        ["인용을 원문 스냅샷(mhlw-personal-import-ja)에서 찾지 못했다"],
         {**change, **fields},
         "jp-days",
     )
@@ -154,7 +154,7 @@ def web_ctx(repo, store, pages: dict[str, str]) -> ResearchContext:
     )
 
 
-GET_DAYS_DOC = ("get_document", {"sourceId": "mhlw-personal-import", "excerpt": EXCERPT})
+GET_DAYS_DOC = ("get_document", {"sourceId": "mhlw-personal-import-ja", "excerpt": EXCERPT})
 
 
 # ---- 근거를 확보한 경우 -----------------------------------------------------
@@ -233,8 +233,8 @@ def test_conflicting_evidence_escalates_with_missing_info_and_source_text(ctx, s
             ["공식 근거가 서로 다르다(1개월 vs 2개월)"],
             ["어느 문서가 우선하는지", "시행일"],
             [
-                ("mhlw-personal-import", None, EXCERPT),
-                ("mhlw-personal-import", None, "Up to 2 months supply under the new law"),
+                ("mhlw-personal-import-ja", None, EXCERPT),
+                ("mhlw-personal-import-ja", None, "Up to 2 months supply under the new law"),
             ],
         ),
     )
@@ -273,7 +273,7 @@ def test_iteration_budget_escalates_with_partial_evidence(ctx):
     assert outcome.status == "ESCALATED"
     assert "반복 예산(4회)" in outcome.reasons[0]
     assert outcome.usage["iterations"] == 4 and outcome.usage["modelCalls"] == 5
-    assert outcome.documents and outcome.documents[0]["sourceId"] == "mhlw-personal-import"
+    assert outcome.documents and outcome.documents[0]["sourceId"] == "mhlw-personal-import-ja"
 
 
 def test_malformed_answers_use_up_iterations(ctx):
@@ -289,8 +289,8 @@ def test_new_document_budget_stops_before_the_extra_document(ctx):
         step(
             calls=[
                 GET_DAYS_DOC,  # 항목에 있던 출처: 세지 않는다
-                ("compare_snapshots", {"sourceId": "ncd-controlled-substances-list"}),
-                ("get_document", {"sourceId": "ncd-application-en"}),
+                ("compare_snapshots", {"sourceId": "ncd-controlled-list"}),
+                ("get_document", {"sourceId": "ncd-application"}),
             ]
         )
     )
@@ -444,13 +444,13 @@ def zolpidem_change(quote: str) -> dict:
         "field": "value",
         "old": 300,
         "new": 150,
-        "source_id": "ncd-psychotropic-limits",
+        "source_id": "ncd-psychotropics-list",
         "source_quote": quote,
     }
 
 
 def zolpidem_delta(base: str, store) -> dict:
-    state, _ = store.load("ncd-psychotropic-limits")
+    state, _ = store.load("ncd-psychotropics-list")
     return {
         "contractVersion": "2.0.0",
         "id": "UPDATE-jp-psychotropic-zolpidem",
@@ -462,7 +462,7 @@ def zolpidem_delta(base: str, store) -> dict:
         "beforeRuleRef": ZOLPIDEM_REF,
         "evidence": [
             {
-                "sourceId": "ncd-psychotropic-limits",
+                "sourceId": "ncd-psychotropics-list",
                 "snapshotSha256": state.raw_sha256,
                 "locator": "row:zolpidem",
                 "excerpt": "Zolpidem 150mg",
@@ -492,7 +492,7 @@ def be_repo(tmp_path):
 @pytest.fixture
 def be_store(tmp_path) -> SnapshotStore:
     store = SnapshotStore(tmp_path / "be-state")
-    save(store, "ncd-psychotropic-limits", LIMITS_URL, ["표 밖의 글"], ROWS)
+    save(store, "ncd-psychotropics-list", LIMITS_URL, ["표 밖의 글"], ROWS)
     return store
 
 

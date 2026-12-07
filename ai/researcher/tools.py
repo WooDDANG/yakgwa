@@ -38,7 +38,7 @@ import httpx
 from bs4 import BeautifulSoup
 from jsonschema import Draft202012Validator
 
-from checker.config import DEFAULT_SOURCES, Source, load_sources
+from checker.config import DEFAULT_SOURCES, Source, SourceRecord, load_catalog, load_sources
 from checker.diff import line_diff
 from checker.extract import pdf_blocks
 from checker.normalize import normalize_line
@@ -97,13 +97,13 @@ class AssessmentSimulator(Protocol):
     def simulate(self, files: dict[str, bytes], fixtures: list[dict]) -> list[dict]: ...
 
 
-def official_hosts(
-    reference_root: Path = REFERENCE_ROOT, sources: list[Source] | None = None
-) -> frozenset[str]:
-    """기존 공식 출처 host: 점검기 출처 목록과 나라별 출처 레지스트리의 주소 host(#271 결정 6)."""
-    urls = [s.url for s in (sources if sources is not None else load_sources(DEFAULT_SOURCES))]
-    for file in sorted((reference_root / "jurisdictions").glob("*/sources.json")):
-        urls += [s["url"] for s in json.loads(file.read_text(encoding="utf-8"))["sources"]]
+def official_hosts(catalog: dict[str, SourceRecord] | None = None) -> frozenset[str]:
+    """기존 공식 출처 host: BE 출처 목록에서 관할이 있는(나라별) 출처의 주소 host(#271 결정 6, ADR-0011).
+
+    관할이 없는 국제 참조 자료(INCB, WCO 등)는 나라의 공식 출처가 아니므로 넣지 않는다.
+    """
+    records = (catalog if catalog is not None else load_catalog()).values()
+    urls = [r.url for r in records if r.jurisdiction is not None]
     return frozenset((urlsplit(url).hostname or "").lower() for url in urls) - {""}
 
 
@@ -116,6 +116,7 @@ class ResearchContext:
     reference_root: Path = REFERENCE_ROOT
     store: SnapshotStore = field(default_factory=lambda: SnapshotStore(SNAPSHOT_ROOT))
     checker_sources: list[Source] = field(default_factory=lambda: load_sources(DEFAULT_SOURCES))
+    catalog: dict[str, SourceRecord] = field(default_factory=load_catalog)  # BE 출처 목록
     web: WebPolicy | None = None  # 없으면 official_hosts()로 만든다
     http_client: httpx.Client | None = None
     simulator: AssessmentSimulator | None = None
@@ -124,7 +125,7 @@ class ResearchContext:
         if not COMMIT.match(self.base_commit):
             raise ValueError(f"기준 커밋은 40자리 커밋 SHA여야 한다: {self.base_commit!r}")
         if self.web is None:
-            self.web = WebPolicy.of(official_hosts(self.reference_root, self.checker_sources))
+            self.web = WebPolicy.of(official_hosts(self.catalog))
 
     # ---- 기준 커밋(현행 규정) ----
 
@@ -162,30 +163,34 @@ class ResearchContext:
         return json.loads(file.read_text(encoding="utf-8"))
 
     def registry(self) -> dict[str, dict]:
-        """나라별 출처 레지스트리의 출처 전체(ID → 항목)."""
+        """나라별 출처 레지스트리의 출처 전체(ID → 항목).
+
+        레지스트리는 BE 출처 ID로 문서의 성격·영역·관계만 적는다. 관할·주소·언어·기관과 근거 등급은
+        BE 출처 레코드에서 더한다(ADR-0011). 근거 등급은 원문 스냅샷이 있으면 승인된 근거다.
+        """
         found = {}
         for jurisdiction in self.jurisdictions():
             for item in self.knowledge(jurisdiction, "sources")["sources"]:
-                found[item["id"]] = item
+                record = self.catalog.get(item["id"])
+                if record is None:
+                    raise ToolError("UNKNOWN_SOURCE", f"BE 출처 목록에 없는 출처다: {item['id']}")
+                found[item["id"]] = {
+                    **item,
+                    "jurisdiction": record.jurisdiction,
+                    "url": record.url,
+                    "language": record.language,
+                    "publisher": record.authority,
+                    "basis": "APPROVED_POLICY_SOURCE" if record.approved else "REFERENCE_ONLY",
+                }
         return found
 
     # ---- 원문 스냅샷 ----
 
     def checker_source(self, source_id: str) -> Source:
-        """출처 ID → 원문 스냅샷이 있는 점검기 출처. 레지스트리 출처는 collectionRefs로 잇는다."""
+        """BE 출처 ID → 원문 스냅샷을 모으는 점검기 출처. 점검기도 BE 출처 ID를 쓴다."""
         known = {s.id: s for s in self.checker_sources}
         if source_id in known:
             return known[source_id]
-        entry = self.registry().get(source_id)
-        refs = [ref for ref in (entry or {}).get("collectionRefs", []) if ref in known]
-        if len(refs) == 1:
-            return known[refs[0]]
-        if len(refs) > 1:
-            raise ToolError(
-                "AMBIGUOUS_SOURCE",
-                f"{source_id}에 이어진 점검 출처가 여럿이다. 하나를 고른다",
-                {"collectionRefs": refs},
-            )
         raise ToolError(
             "UNKNOWN_SOURCE",
             f"원문 스냅샷을 모으는 공식 출처가 아니다: {source_id}",
@@ -323,8 +328,7 @@ def get_document(ctx: ResearchContext, args: dict) -> dict:
         if locator is None:
             raise ToolError("EXCERPT_NOT_FOUND", "발췌를 이 원문 스냅샷에서 찾지 못했다")
     out = {
-        "sourceId": args["sourceId"],
-        "checkerSourceId": source.id,
+        "sourceId": source.id,
         "url": source.url,
         "rawSha256": info["rawSha256"],
         "capturedAt": info["capturedAt"],
@@ -411,8 +415,6 @@ def find_related_sources(ctx: ResearchContext, args: dict) -> dict:
                 "documentType": entry["documentType"],
                 "areas": entry["areas"],
                 "basis": entry["basis"],
-                "policySourceId": entry.get("policySourceId"),
-                "collectionRefs": entry.get("collectionRefs", []),
                 "relations": hit["relations"],
                 **_review(entry),
             }
@@ -432,8 +434,7 @@ def compare_snapshots(ctx: ResearchContext, args: dict) -> dict:
     new, new_info = ctx.version(source.id, args.get("currentSha256"))
     hunks = line_diff(old.lines, new.lines)
     out = {
-        "sourceId": args["sourceId"],
-        "checkerSourceId": source.id,
+        "sourceId": source.id,
         "previousSha256": old_info["rawSha256"],
         "currentSha256": new_info["rawSha256"],
         "identical": False,
@@ -820,7 +821,6 @@ TOOLS: dict[str, Tool] = {
             _object(
                 {
                     "sourceId": {"type": "string"},
-                    "checkerSourceId": {"type": "string"},
                     "url": {"type": "string"},
                     "rawSha256": {"type": "string"},
                     "capturedAt": {"type": "string"},
@@ -835,7 +835,6 @@ TOOLS: dict[str, Tool] = {
                 },
                 (
                     "sourceId",
-                    "checkerSourceId",
                     "url",
                     "rawSha256",
                     "latest",
@@ -885,7 +884,6 @@ TOOLS: dict[str, Tool] = {
             _object(
                 {
                     "sourceId": {"type": "string"},
-                    "checkerSourceId": {"type": "string"},
                     "previousSha256": {"type": "string"},
                     "currentSha256": {"type": "string"},
                     "identical": {"type": "boolean"},

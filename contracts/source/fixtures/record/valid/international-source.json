@@ -1,0 +1,9 @@
+{
+  "id": "example-international-guideline",
+  "authority": "가상 기관",
+  "url": "https://example.test/intl.pdf",
+  "jurisdiction": null,
+  "kind": "PDF",
+  "language": "en",
+  "snapshot": null
+}

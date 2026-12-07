@@ -1,4 +1,7 @@
-# 점검 대상 공식 출처(허용 목록).
+# 점검 대상 공식 출처와 수집 설정.
+# - id: BE 출처 ID(data/policies/sources/<출처 ID>.json, 생성물 contracts/source/catalog.json).
+#   주소·관할·형식(HTML/PDF)은 BE 출처 레코드가 정하므로 여기 적지 않는다(ADR-0011).
+#   BE 출처 목록에 없는 ID를 쓰면 점검기가 시작하지 않는다.
 # - selectors: 본문 영역 CSS 선택자. 앞에서부터 시도하고, 하나도 없으면 LAYOUT_CHANGED로 알린다.
 #   예전 화면 구조(보관본)도 읽을 수 있도록 이전 선택자를 뒤에 둔다.
 # - ignore: 이 정규식과 맞는 본문 줄은 비교에서 뺀다(의미 없는 변경). 규칙은 좁게 유지한다.
@@ -6,22 +9,26 @@
 # - category_rules: 표의 분류 기호 → 규칙 조건 유형(판정 엔진의 ruleType. 금지 표시 ✔가 있으면 prohibited가 우선).
 #   함량 제외 기준(예: 10% 이하 제외)이 있는 행은 concentration_limit이 된다. 팀 확인이 필요한 매핑이다.
 # - discover: 파일명에 판 날짜가 들어 있어 새 판이 나오면 주소가 바뀌는 PDF는, 앞의 출처 페이지에서
-#   링크를 찾아 현재 주소를 쓴다(설정 주소와 다르면 SOURCE_MOVED로 알린다).
+#   링크를 찾아 현재 주소를 쓴다(BE 출처 레코드의 주소와 다르면 SOURCE_MOVED로 알린다).
+
+# 예전 점검기 출처 ID → 지금 BE 출처 ID(#324). 원문 스냅샷 폴더(data/snapshots/<예전 ID>/), 점검 결과,
+# Delta v2 근거, 유지보수 요청처럼 예전 ID를 담은 기록을 읽을 때만 쓴다. 예전 ID를 다시 점검 출처 ID로
+# 쓰지 않는다(mhlw-personal-import는 BE에서 영문 안내의 ID이고, 예전 점검기에서는 일문 안내의 ID였다).
+[former_ids]
+"mhlw-personal-import" = "mhlw-personal-import-ja"
+"ncd-application-en" = "ncd-application"
+"ncd-application-jp" = "ncd-application-ja"
+"ncd-controlled-substances-list" = "ncd-controlled-list"
+"ncd-psychotropic-limits" = "ncd-psychotropics-list"
 
 [[source]]
-id = "mhlw-personal-import"
-country = "JP"
-url = "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html"
-kind = "html"
+id = "mhlw-personal-import-ja"
 selectors = ["main#content"]
 # 연도별 개인 수입 통계 링크(예: "令和3年度分")는 규정과 무관하다.
 ignore = ["^令和\\d+年度分$"]
 
 [[source]]
-id = "ncd-application-en"
-country = "JP"
-url = "https://www.ncd.mhlw.go.jp/en/application2.html"
-kind = "html"
+id = "ncd-application"
 selectors = ["section.Contents", "div#main", "div.main"]
 # "new!" 표시와 휴일·업무 안내는 규정과 무관하다(보관본 2024~2026에서 확인).
 strip = ["(?i)\\s*new!"]
@@ -37,10 +44,7 @@ ignore = [
 ]
 
 [[source]]
-id = "ncd-application-jp"
-country = "JP"
-url = "https://www.ncd.mhlw.go.jp/shinsei6.html"
-kind = "html"
+id = "ncd-application-ja"
 selectors = ["section.Contents", "div#shinsei_content", "div.shinsei_content", "div#main", "div.main"]
 # "new!" 표시와 휴일·업무 안내는 규정과 무관하다(보관본 2024~2026에서 확인).
 strip = ["(?i)\\s*new!"]
@@ -56,10 +60,7 @@ ignore = [
 ]
 
 [[source]]
-id = "ncd-controlled-substances-list"
-country = "JP"
-url = "https://www.ncd.mhlw.go.jp/dl_data/keitai/cotrolled_substances_list20241212%20.pdf"
-kind = "pdf"
+id = "ncd-controlled-list"
 table = "ncd_controlled_substances"
 # 판 날짜(예: "12 December. 2024", "7. Aug. 2020")는 비교에서 빼고, 보고서에 판 날짜로만 적는다.
 strip = ["\\s*\\b\\d{1,2}\\.?\\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?,?\\s+\\d{4}\\b"]
@@ -67,12 +68,9 @@ strip = ["\\s*\\b\\d{1,2}\\.?\\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|De
 category_rules = { N = "approval_required", SRM = "approval_required", P = "quantity_limit" }
 
 [source.discover]
-page = "ncd-application-en"
+page = "ncd-application"
 link_text = "(?i)controlled\\s+substances\\s+list"
 
 [[source]]
-id = "ncd-psychotropic-limits"
-country = "JP"
-url = "https://www.ncd.mhlw.go.jp/dl_data/keitai/total.pdf"
-kind = "pdf"
+id = "ncd-psychotropics-list"
 table = "ncd_psychotropic_limits"

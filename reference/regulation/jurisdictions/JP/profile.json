@@ -94,7 +94,7 @@
       "repoRef": "docs/architecture/global-regulatory-architecture.md#8.2 Global Regulatory Knowledge / Source Registry"
     },
     {
-      "statement": "점검 목록(ai/checker/sources.toml)의 수집 설정은 법적 근거가 아니다. 판정 근거는 정책 원본(data/policies/sources/)에 승인된 출처만이다.",
+      "statement": "점검 목록(ai/checker/sources.toml)의 수집 설정은 법적 근거가 아니다. 판정 근거는 원문 스냅샷이 있는 BE 출처 레코드(data/policies/sources/)뿐이다.",
       "repoRef": "docs/architecture/global-regulatory-architecture.md#8.2 Global Regulatory Knowledge / Source Registry"
     }
   ]

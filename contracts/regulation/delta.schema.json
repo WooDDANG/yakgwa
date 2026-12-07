@@ -45,7 +45,7 @@
               "sourceId": {
                 "type": "string",
                 "pattern": "^[a-z0-9][a-z0-9-]*$",
-                "description": "공식 출처 ID(변경 점검기 `ai/checker/sources.toml`의 id)"
+                "description": "공식 출처 ID(BE 출처 ID, `data/policies/sources/<출처 ID>.json`). 변경 점검기가 원문 스냅샷을 모으는 출처다"
               },
               "snapshotSha256": {
                 "type": "string",
@@ -386,7 +386,7 @@
               "sourceId": {
                 "type": "string",
                 "pattern": "^[a-z0-9][a-z0-9-]*$",
-                "description": "공식 출처 ID(변경 점검기 `ai/checker/sources.toml`의 id)"
+                "description": "공식 출처 ID(BE 출처 ID, `data/policies/sources/<출처 ID>.json`). 변경 점검기가 원문 스냅샷을 모으는 출처다"
               },
               "snapshotSha256": {
                 "type": "string",
@@ -588,7 +588,7 @@
               "sourceId": {
                 "type": "string",
                 "pattern": "^[a-z0-9][a-z0-9-]*$",
-                "description": "공식 출처 ID(변경 점검기 `ai/checker/sources.toml`의 id)"
+                "description": "공식 출처 ID(BE 출처 ID, `data/policies/sources/<출처 ID>.json`). 변경 점검기가 원문 스냅샷을 모으는 출처다"
               },
               "snapshotSha256": {
                 "type": "string",

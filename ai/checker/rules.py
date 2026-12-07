@@ -73,13 +73,8 @@ def stricter(old_verdict: str, new_verdict: str) -> bool:
 def validate_rule(rule: dict) -> list[str]:
     rule_id = rule.get("rule_id", "?")
     errors = [f"{rule_id}: {name} 없음" for name in REQUIRED_FIELDS if not rule.get(name)]
-    if not (
-        rule.get("source_id")
-        or rule.get("source_url")
-        or rule.get("source_ids")
-        or rule.get("source_urls")
-    ):
-        errors.append(f"{rule_id}: source_id나 source_url이 필요하다")
+    if not (rule.get("source_id") or rule.get("source_ids")):
+        errors.append(f"{rule_id}: source_id(BE 출처 ID)가 필요하다")
     if rule.get("condition_type") and rule["condition_type"] not in CONDITION_TYPES:
         errors.append(
             f"{rule_id}: 판정 엔진에 없는 condition_type {rule['condition_type']!r}"

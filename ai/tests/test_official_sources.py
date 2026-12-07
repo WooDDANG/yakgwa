@@ -25,8 +25,8 @@ from patcher.api import create_app
 from patcher.backend import BackendHarness
 from patcher.runs import RunManager
 
-MHLW = "mhlw-personal-import"
-EN = "ncd-application-en"
+MHLW = "mhlw-personal-import-ja"
+EN = "ncd-application"
 SOURCES = {s.id: s for s in load_sources()}
 
 

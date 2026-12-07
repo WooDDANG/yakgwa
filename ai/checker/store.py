@@ -1,11 +1,15 @@
 """출처별 스냅샷 저장소.
 
-state_dir/<출처 id>/
+state_dir/<출처 id>/   출처 id는 BE 출처 ID다(ADR-0011)
   state.json        마지막 확인 정보(ETag, Last-Modified, 해시, 시각, 판 날짜)
   latest.txt        정규화한 본문 줄(표 출처는 표 밖의 글)
   latest.rows.json  표 출처의 행
   latest.<ext>      내려받은 원문
   history/          바뀌기 전 버전(<시각>.txt, <시각>.rows.json, <시각>.<ext>)
+
+#324 전에 예전 점검기 출처 ID로 만든 폴더(예: ncd-controlled-substances-list/)는 옮기지 않고 그대로
+읽고 쓴다. 출처 ID는 `checker.config.current_source_id`로 지금 ID로 바꾼 뒤, 지금 ID의 폴더가 없고
+그 ID로 옮겨진 예전 ID의 폴더가 있으면 그 폴더를 쓴다. 예전 ID로 찾아도 같은 폴더가 나온다.
 """
 
 from __future__ import annotations
@@ -15,6 +19,8 @@ import json
 import shutil
 from dataclasses import asdict, dataclass
 from pathlib import Path
+
+from checker.config import current_source_id, former_source_ids
 
 
 @dataclass
@@ -43,7 +49,14 @@ class SnapshotStore:
         self.root = root
 
     def _dir(self, source_id: str) -> Path:
-        return self.root / source_id
+        current = current_source_id(source_id)
+        folder = self.root / current
+        if folder.is_dir():
+            return folder
+        for old, new in former_source_ids().items():
+            if new == current and (self.root / old).is_dir():
+                return self.root / old
+        return folder
 
     def load(self, source_id: str) -> tuple[SourceState | None, list[str] | None]:
         folder = self._dir(source_id)

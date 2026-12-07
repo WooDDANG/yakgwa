@@ -1,0 +1,10 @@
+{
+  "id": "example-reference-list",
+  "authority": "가상 기관",
+  "url": "https://example.test/list.pdf",
+  "jurisdiction": "JP",
+  "kind": "PDF",
+  "language": "ja",
+  "snapshot": null,
+  "table": "ncd_controlled_substances"
+}

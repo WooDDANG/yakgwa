@@ -32,7 +32,7 @@ from pathlib import Path
 
 import httpx
 
-from checker.config import load_sources
+from checker.config import current_source_id, load_sources
 from checker.fetch import USER_AGENT
 from checker.pipeline import analyze
 from checker.triage import (
@@ -269,7 +269,8 @@ def run(args) -> dict:
             if client is None and not args.offline:
                 answers.no_call = reason
             for case in cases:
-                source = sources[case["source"]]
+                # cases.toml은 예전 점검기 출처 ID로 적은 기록이라 지금 BE 출처 ID로 옮긴다
+                source = sources[current_source_id(case["source"])]
                 old = analyze(source, read_page(case["old"]), None)
                 outcome = analyze(source, read_page(case["new"]), old.lines, "", old.rows)
                 items = build_items(outcome, None)

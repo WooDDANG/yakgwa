@@ -67,7 +67,7 @@ def verbose_nemotron(tmp_path, most=4):
 
 def case_b(sources):
     """사례 B(후생노동성 개인 수입, 일본어 8곳): 2026-12-02에 Nemotron의 답이 잘린 묶음."""
-    source = sources["mhlw-personal-import"]
+    source = sources["mhlw-personal-import-ja"]
     old = analyze(source, read_page("mhlw_tp_2020-04-09"), None)
     outcome = analyze(source, read_page("mhlw_tp_2020-11-18"), old.lines, "", old.rows)
     return source, build_items(outcome, None)

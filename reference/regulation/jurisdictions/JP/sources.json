@@ -5,17 +5,10 @@
     {
       "id": "jp-narcotics-act",
       "title": "麻薬及び向精神薬取締法",
-      "jurisdiction": "JP",
-      "publisher": "일본 e-Gov 법령검색",
       "authorityIds": ["JP_MHLW"],
       "documentType": "LAW",
       "areas": ["CONTROLLED_SUBSTANCE"],
       "scope": ["TRAVELLER_PERSONAL_MEDICATION", "SUBSTANCE_CLASSIFICATION"],
-      "language": "ja",
-      "url": "https://laws.e-gov.go.jp/law/328AC0000000014",
-      "basis": "APPROVED_POLICY_SOURCE",
-      "policySourceId": "jp-narcotics-act",
-      "collectionRefs": [],
       "relations": [],
       "evidence": [
         {
@@ -37,17 +30,10 @@
     {
       "id": "jp-narcotics-act-rules",
       "title": "麻薬及び向精神薬取締法施行規則",
-      "jurisdiction": "JP",
-      "publisher": "일본 e-Gov 법령검색",
       "authorityIds": ["JP_MHLW"],
       "documentType": "MINISTERIAL_ORDINANCE",
       "areas": ["CONTROLLED_SUBSTANCE"],
       "scope": ["TRAVELLER_PERSONAL_MEDICATION"],
-      "language": "ja",
-      "url": "https://laws.e-gov.go.jp/law/328M50000100014",
-      "basis": "APPROVED_POLICY_SOURCE",
-      "policySourceId": "jp-narcotics-act-rules",
-      "collectionRefs": [],
       "relations": [
         {
           "type": "IMPLEMENTS",
@@ -88,17 +74,10 @@
     {
       "id": "jp-narcotics-designation-order",
       "title": "麻薬、麻薬原料植物、向精神薬、麻薬向精神薬原料等を指定する政令",
-      "jurisdiction": "JP",
-      "publisher": "일본 e-Gov 법령검색",
       "authorityIds": [],
       "documentType": "CABINET_ORDER",
       "areas": ["CONTROLLED_SUBSTANCE"],
       "scope": ["SUBSTANCE_CLASSIFICATION"],
-      "language": "ja",
-      "url": "https://laws.e-gov.go.jp/law/402CO0000000238",
-      "basis": "APPROVED_POLICY_SOURCE",
-      "policySourceId": "jp-narcotics-designation-order",
-      "collectionRefs": [],
       "relations": [
         {
           "type": "IMPLEMENTS",
@@ -131,17 +110,10 @@
     {
       "id": "jp-stimulants-act",
       "title": "覚醒剤取締法",
-      "jurisdiction": "JP",
-      "publisher": "일본 e-Gov 법령검색",
       "authorityIds": ["JP_MHLW"],
       "documentType": "LAW",
       "areas": ["CONTROLLED_SUBSTANCE"],
       "scope": ["TRAVELLER_PERSONAL_MEDICATION", "SUBSTANCE_CLASSIFICATION"],
-      "language": "ja",
-      "url": "https://laws.e-gov.go.jp/law/326AC0100000252",
-      "basis": "APPROVED_POLICY_SOURCE",
-      "policySourceId": "jp-stimulants-act",
-      "collectionRefs": [],
       "relations": [],
       "evidence": [
         {
@@ -164,17 +136,10 @@
     {
       "id": "jp-stimulant-raw-materials-order",
       "title": "覚醒剤原料を指定する政令",
-      "jurisdiction": "JP",
-      "publisher": "일본 e-Gov 법령검색",
       "authorityIds": [],
       "documentType": "CABINET_ORDER",
       "areas": ["CONTROLLED_SUBSTANCE"],
       "scope": ["SUBSTANCE_CLASSIFICATION"],
-      "language": "ja",
-      "url": "https://laws.e-gov.go.jp/law/408CO0000000023",
-      "basis": "APPROVED_POLICY_SOURCE",
-      "policySourceId": "jp-stimulant-raw-materials-order",
-      "collectionRefs": [],
       "relations": [
         {
           "type": "IMPLEMENTS",
@@ -210,17 +175,10 @@
     {
       "id": "jp-pmd-act",
       "title": "医薬品医療機器等法",
-      "jurisdiction": "JP",
-      "publisher": "일본 e-Gov 법령검색",
       "authorityIds": ["JP_MHLW"],
       "documentType": "LAW",
       "areas": ["PHARMACEUTICAL"],
       "scope": ["PERSONAL_IMPORT"],
-      "language": "ja",
-      "url": "https://laws.e-gov.go.jp/law/335AC0000000145",
-      "basis": "REFERENCE_ONLY",
-      "policySourceId": null,
-      "collectionRefs": [],
       "relations": [],
       "evidence": [
         {
@@ -233,7 +191,7 @@
       "review": {
         "needsHumanReview": true,
         "notes": [
-          "정책 원본 출처에 없다. 판정 근거로 쓰려면 정책 원본에 출처와 스냅샷을 더한다.",
+          "원문 스냅샷이 없는 참조 출처다. 판정 근거로 쓰려면 BE 출처 레코드(data/policies/sources/)에 원문 스냅샷을 더한다.",
           "제목은 저장소 조사(171-period-limit.md)의 약칭이다. e-Gov 원문 제목으로 확인한다."
         ]
       }
@@ -241,17 +199,10 @@
     {
       "id": "jp-pmd-act-rules",
       "title": "医薬品医療機器等法施行規則",
-      "jurisdiction": "JP",
-      "publisher": "일본 e-Gov 법령검색",
       "authorityIds": ["JP_MHLW"],
       "documentType": "MINISTERIAL_ORDINANCE",
       "areas": ["PHARMACEUTICAL"],
       "scope": ["PERSONAL_IMPORT", "TRAVELLER_PERSONAL_MEDICATION"],
-      "language": "ja",
-      "url": "https://laws.e-gov.go.jp/law/336M50000100001",
-      "basis": "APPROVED_POLICY_SOURCE",
-      "policySourceId": "jp-pmd-act-rules",
-      "collectionRefs": [],
       "relations": [
         {
           "type": "IMPLEMENTS",
@@ -289,17 +240,10 @@
     {
       "id": "mhlw-personal-import",
       "title": "Information for those who are bringing medicines for personal use into Japan",
-      "jurisdiction": "JP",
-      "publisher": "일본 후생노동성",
       "authorityIds": ["JP_MHLW"],
       "documentType": "OFFICIAL_GUIDANCE",
       "areas": ["PHARMACEUTICAL", "CONTROLLED_SUBSTANCE"],
       "scope": ["TRAVELLER_PERSONAL_MEDICATION", "PERSONAL_IMPORT"],
-      "language": "en",
-      "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
-      "basis": "APPROVED_POLICY_SOURCE",
-      "policySourceId": "mhlw-personal-import",
-      "collectionRefs": [],
       "relations": [
         {
           "type": "RELATED",
@@ -332,26 +276,17 @@
         }
       ],
       "review": {
-        "needsHumanReview": true,
-        "notes": [
-          "점검 목록(ai/checker/sources.toml)에도 같은 id mhlw-personal-import가 있지만 그쪽 주소는 일문 안내(tp010401-1.html)다. 같은 ID가 서로 다른 문서를 가리키므로 점검 목록의 id를 바꿀지 사람이 정한다. 여기서는 점검 목록 항목을 mhlw-personal-import-ja에 잇는다."
-        ]
+        "needsHumanReview": false,
+        "notes": []
       }
     },
     {
       "id": "mhlw-personal-import-ja",
       "title": "医薬品等の個人輸入について",
-      "jurisdiction": "JP",
-      "publisher": "일본 후생노동성",
       "authorityIds": ["JP_MHLW"],
       "documentType": "OFFICIAL_GUIDANCE",
       "areas": ["PHARMACEUTICAL", "CONTROLLED_SUBSTANCE"],
       "scope": ["PERSONAL_IMPORT", "TRAVELLER_PERSONAL_MEDICATION"],
-      "language": "ja",
-      "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
-      "basis": "REFERENCE_ONLY",
-      "policySourceId": null,
-      "collectionRefs": ["mhlw-personal-import"],
       "relations": [],
       "evidence": [
         {
@@ -368,24 +303,17 @@
       "review": {
         "needsHumanReview": true,
         "notes": [
-          "점검 목록의 id(mhlw-personal-import)가 정책 원본의 다른 문서(영문 안내) ID와 같다. 점검 목록에 올라 있다는 이유로 승인된 근거가 되지 않으며, 근거로 쓰려면 정책 원본에 출처를 따로 더한다."
+          "#324 전 점검 목록은 이 문서를 mhlw-personal-import라는 ID로 점검했다. 그 ID는 BE에서 영문 안내의 ID라 점검기는 이 ID(mhlw-personal-import-ja)로 옮겼다. 원문 스냅샷이 없는 참조 출처라 규정의 근거가 되지 않으며, 근거로 쓰려면 BE 출처 레코드에 원문 스냅샷을 더한다."
         ]
       }
     },
     {
       "id": "mhlw-import-qa",
       "title": "Q&A for those who are importing medicines into Japan",
-      "jurisdiction": "JP",
-      "publisher": "일본 후생노동성",
       "authorityIds": ["JP_MHLW"],
       "documentType": "FAQ",
       "areas": ["PHARMACEUTICAL"],
       "scope": ["PERSONAL_IMPORT", "TRAVELLER_PERSONAL_MEDICATION"],
-      "language": "en",
-      "url": "https://www.mhlw.go.jp/content/001686827.pdf",
-      "basis": "REFERENCE_ONLY",
-      "policySourceId": null,
-      "collectionRefs": [],
       "relations": [
         {
           "type": "RELATED",
@@ -414,17 +342,10 @@
     {
       "id": "mhlw-personal-import-faq",
       "title": "개인수입 FAQ (일본어)",
-      "jurisdiction": "JP",
-      "publisher": "일본 후생노동성",
       "authorityIds": ["JP_MHLW"],
       "documentType": "FAQ",
       "areas": ["PHARMACEUTICAL"],
       "scope": ["PERSONAL_IMPORT"],
-      "language": "ja",
-      "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryou/topics/bukyoku/iyaku/kojinyunyu/faq.html",
-      "basis": "REFERENCE_ONLY",
-      "policySourceId": null,
-      "collectionRefs": [],
       "relations": [],
       "evidence": [
         {
@@ -443,17 +364,10 @@
     {
       "id": "jp-impconf-about",
       "title": "医薬品等輸入確認情報システム 안내 페이지",
-      "jurisdiction": "JP",
-      "publisher": "일본 후생노동성",
       "authorityIds": ["JP_MHLW"],
       "documentType": "APPLICATION_SYSTEM",
       "areas": ["PHARMACEUTICAL"],
       "scope": ["PERSONAL_IMPORT"],
-      "language": "en",
-      "url": "https://impconf.mhlw.go.jp/about_en.htm",
-      "basis": "REFERENCE_ONLY",
-      "policySourceId": null,
-      "collectionRefs": [],
       "relations": [],
       "evidence": [
         {
@@ -473,17 +387,10 @@
     {
       "id": "kantoshinetsu-psychotropics-total",
       "title": "医療用向精神薬を携帯して出入国する際の総量一覧表",
-      "jurisdiction": "JP",
-      "publisher": "일본 관동신에쓰 후생국",
       "authorityIds": ["JP_KANTOSHINETSU_RB"],
       "documentType": "OFFICIAL_LIST",
       "areas": ["CONTROLLED_SUBSTANCE"],
       "scope": ["TRAVELLER_PERSONAL_MEDICATION"],
-      "language": "ja",
-      "url": "https://kouseikyoku.mhlw.go.jp/kantoshinetsu/shinsei/matori/keitai2.html",
-      "basis": "APPROVED_POLICY_SOURCE",
-      "policySourceId": "kantoshinetsu-psychotropics-total",
-      "collectionRefs": [],
       "relations": [
         {
           "type": "RELATED",
@@ -530,17 +437,10 @@
     {
       "id": "ncd-application",
       "title": "Application Guidance",
-      "jurisdiction": "JP",
-      "publisher": "일본 후생노동성 마약단속부",
       "authorityIds": ["JP_NCD"],
       "documentType": "OFFICIAL_GUIDANCE",
       "areas": ["CONTROLLED_SUBSTANCE"],
       "scope": ["TRAVELLER_PERSONAL_MEDICATION"],
-      "language": "en",
-      "url": "https://www.ncd.mhlw.go.jp/en/application2.html",
-      "basis": "APPROVED_POLICY_SOURCE",
-      "policySourceId": "ncd-application",
-      "collectionRefs": ["ncd-application-en"],
       "relations": [
         {
           "type": "CITES",
@@ -606,17 +506,10 @@
     {
       "id": "ncd-application-ja",
       "title": "麻薬等の携帯輸出入許可申請を行う方へ",
-      "jurisdiction": "JP",
-      "publisher": "일본 후생노동성 마약단속부",
       "authorityIds": ["JP_NCD"],
       "documentType": "OFFICIAL_GUIDANCE",
       "areas": ["CONTROLLED_SUBSTANCE"],
       "scope": ["TRAVELLER_PERSONAL_MEDICATION"],
-      "language": "ja",
-      "url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
-      "basis": "REFERENCE_ONLY",
-      "policySourceId": null,
-      "collectionRefs": ["ncd-application-jp"],
       "relations": [],
       "evidence": [
         {
@@ -638,17 +531,10 @@
     {
       "id": "ncd-controlled-list",
       "title": "Controlled Substances List",
-      "jurisdiction": "JP",
-      "publisher": "일본 후생노동성 마약단속부",
       "authorityIds": ["JP_NCD"],
       "documentType": "OFFICIAL_LIST",
       "areas": ["CONTROLLED_SUBSTANCE"],
       "scope": ["SUBSTANCE_CLASSIFICATION", "TRAVELLER_PERSONAL_MEDICATION"],
-      "language": "en",
-      "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/cotrolled_substances_list20241212%20.pdf",
-      "basis": "APPROVED_POLICY_SOURCE",
-      "policySourceId": "ncd-controlled-list",
-      "collectionRefs": ["ncd-controlled-substances-list"],
       "relations": [],
       "evidence": [
         {
@@ -667,17 +553,10 @@
     {
       "id": "ncd-psychotropics-list",
       "title": "Table (List of Psychotropics)",
-      "jurisdiction": "JP",
-      "publisher": "일본 후생노동성 마약단속부",
       "authorityIds": ["JP_NCD"],
       "documentType": "OFFICIAL_LIST",
       "areas": ["CONTROLLED_SUBSTANCE"],
       "scope": ["TRAVELLER_PERSONAL_MEDICATION"],
-      "language": "en",
-      "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/total.pdf",
-      "basis": "APPROVED_POLICY_SOURCE",
-      "policySourceId": "ncd-psychotropics-list",
-      "collectionRefs": ["ncd-psychotropic-limits"],
       "relations": [],
       "evidence": [
         {
@@ -694,17 +573,10 @@
     {
       "id": "jp-customs-act",
       "title": "関税法",
-      "jurisdiction": "JP",
-      "publisher": "일본 e-Gov 법령검색",
       "authorityIds": ["JP_CUSTOMS"],
       "documentType": "LAW",
       "areas": ["CUSTOMS"],
       "scope": ["BORDER_CLEARANCE"],
-      "language": "ja",
-      "url": "https://laws.e-gov.go.jp/law/329AC0000000061",
-      "basis": "REFERENCE_ONLY",
-      "policySourceId": null,
-      "collectionRefs": [],
       "relations": [],
       "evidence": [
         {
@@ -717,24 +589,17 @@
       "review": {
         "needsHumanReview": true,
         "notes": [
-          "정책 원본 출처에 없다. 판정 근거로 쓰려면 정책 원본에 출처와 스냅샷을 더한다."
+          "원문 스냅샷이 없는 참조 출처다. 판정 근거로 쓰려면 BE 출처 레코드(data/policies/sources/)에 원문 스냅샷을 더한다."
         ]
       }
     },
     {
       "id": "jp-customs-prohibited-items",
       "title": "輸出入禁止・規制品目",
-      "jurisdiction": "JP",
-      "publisher": "일본 세관",
       "authorityIds": ["JP_CUSTOMS"],
       "documentType": "OFFICIAL_GUIDANCE",
       "areas": ["CUSTOMS"],
       "scope": ["BORDER_CLEARANCE"],
-      "language": "ja",
-      "url": "https://www.customs.go.jp/mizugiwa/kinshi.htm",
-      "basis": "REFERENCE_ONLY",
-      "policySourceId": null,
-      "collectionRefs": [],
       "relations": [
         {
           "type": "CITES",
@@ -765,17 +630,10 @@
     {
       "id": "jp-customs-answer-9005-ja",
       "title": "カスタムスアンサー 9005 海外旅行者向け（医薬品・化粧品等）",
-      "jurisdiction": "JP",
-      "publisher": "일본 세관",
       "authorityIds": ["JP_CUSTOMS"],
       "documentType": "FAQ",
       "areas": ["CUSTOMS", "PHARMACEUTICAL", "CONTROLLED_SUBSTANCE"],
       "scope": ["TRAVELLER_PERSONAL_MEDICATION", "BORDER_CLEARANCE"],
-      "language": "ja",
-      "url": "https://www.customs.go.jp/tetsuzuki/c-answer/sonota/9005_jr.htm",
-      "basis": "REFERENCE_ONLY",
-      "policySourceId": null,
-      "collectionRefs": [],
       "relations": [
         {
           "type": "RELATED",
@@ -808,17 +666,10 @@
     {
       "id": "jp-customs-answer-9005-en",
       "title": "Customs Answer 9005",
-      "jurisdiction": "JP",
-      "publisher": "일본 세관",
       "authorityIds": ["JP_CUSTOMS"],
       "documentType": "FAQ",
       "areas": ["CUSTOMS", "PHARMACEUTICAL", "CONTROLLED_SUBSTANCE"],
       "scope": ["TRAVELLER_PERSONAL_MEDICATION", "BORDER_CLEARANCE"],
-      "language": "en",
-      "url": "https://www.customs.go.jp/english/c-answer_e/sonota/9005_e.htm",
-      "basis": "REFERENCE_ONLY",
-      "policySourceId": null,
-      "collectionRefs": [],
       "relations": [
         {
           "type": "RELATED",
@@ -849,17 +700,10 @@
     {
       "id": "jp-customs-faq-1805",
       "title": "Japan Customs FAQ 1805",
-      "jurisdiction": "JP",
-      "publisher": "일본 세관",
       "authorityIds": ["JP_CUSTOMS"],
       "documentType": "FAQ",
       "areas": ["CUSTOMS"],
       "scope": ["BORDER_CLEARANCE", "PERSONAL_IMPORT"],
-      "language": "en",
-      "url": "https://www.customs.go.jp/english/c-answer_e/imtsukan/1805_e.htm",
-      "basis": "REFERENCE_ONLY",
-      "policySourceId": null,
-      "collectionRefs": [],
       "relations": [],
       "evidence": [
         {
@@ -878,17 +722,10 @@
     {
       "id": "jp-customs-faq-1806",
       "title": "Japan Customs FAQ 1806",
-      "jurisdiction": "JP",
-      "publisher": "일본 세관",
       "authorityIds": ["JP_CUSTOMS"],
       "documentType": "FAQ",
       "areas": ["CUSTOMS"],
       "scope": ["BORDER_CLEARANCE", "PERSONAL_IMPORT"],
-      "language": "en",
-      "url": "https://www.customs.go.jp/english/c-answer_e/imtsukan/1806_e.htm",
-      "basis": "REFERENCE_ONLY",
-      "policySourceId": null,
-      "collectionRefs": [],
       "relations": [
         {
           "type": "RELATED",
@@ -920,17 +757,10 @@
     {
       "id": "jp-customs-passenger-clearance",
       "title": "Passenger Clearance",
-      "jurisdiction": "JP",
-      "publisher": "일본 세관",
       "authorityIds": ["JP_CUSTOMS"],
       "documentType": "OFFICIAL_GUIDANCE",
       "areas": ["CUSTOMS"],
       "scope": ["BORDER_CLEARANCE"],
-      "language": "en",
-      "url": "https://www.customs.go.jp/english/summary/passenger.htm",
-      "basis": "REFERENCE_ONLY",
-      "policySourceId": null,
-      "collectionRefs": [],
       "relations": [],
       "evidence": [
         {

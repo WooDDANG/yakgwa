@@ -8,7 +8,7 @@
 cd ai
 uv sync
 uv run python -m checker run --rules examples/rules-jp-sample.json
-uv run python -m checker replay --source ncd-application-en tests/fixtures/pages/ncd_en_2024-07-12.html tests/fixtures/pages/ncd_en_2024-12-14.html
+uv run python -m checker replay --source ncd-application tests/fixtures/pages/ncd_en_2024-07-12.html tests/fixtures/pages/ncd_en_2024-12-14.html
 uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```
