@@ -3,10 +3,10 @@ import type {
   AssessmentData,
   AssessmentRule,
   FollowUpAnswer,
-  travelerDailyDoseKind,
 } from "../entity/assessment.js";
 import type { IngredientTotal } from "../entity/assessment-result.js";
 import type { MedicationQuantity } from "./days-supply.js";
+import type { InputFieldId } from "./input-registry.js";
 import {
   insufficientRuleReason,
   validRuleParameters,
@@ -25,20 +25,15 @@ export const ruleTargetTypes = [
 ] as const satisfies readonly RuleTargetType[];
 
 /**
- * 기준을 판정하는 데 필요한 입력 한 가지. 어디서 오는지로 나눈다.
- * - `BASIC`: 모든 판정에 받는 **기본 입력**
- * - `MEDICATION_DATA`: **검토 품목 데이터**의 값
- * - `FOLLOW_UP`: 기준이 요구할 때만 묻는 **추가 질문**의 답(ADR-0008)
+ * 기준을 판정하는 데 필요한 입력 한 가지. **Input Registry**의 필드 ID다.
+ * 어디서 얻는지(`USER`·`CATALOG`·`DERIVED`)와 추가 질문으로 묻는지는 레지스트리 필드가 정한다(ADR-0008).
  */
-export type RequiredInput =
-  | { source: "BASIC"; field: "quantity" }
-  | {
-      source: "MEDICATION_DATA";
-      field: "maxDaily" | "ingredientAmount" | "ingredientPercentage";
-    }
-  | { source: "FOLLOW_UP"; kind: typeof travelerDailyDoseKind };
+export type RequiredInput = InputFieldId;
 
-/** 판정 요청의 품목 반입 수량과 추가 질문의 답. 의약품 상세처럼 입력이 없으면 생략한다. */
+/**
+ * 판정 요청의 품목 반입 수량과 추가 질문의 답. 의약품 상세처럼 입력이 없으면 생략한다.
+ * 답의 질문 ID는 지금의 질문 ID(`<fieldId>:<medicationId>`)로 옮겨 둔다.
+ */
 export interface RuleInput {
   medicationId: string;
   quantity: MedicationQuantity;

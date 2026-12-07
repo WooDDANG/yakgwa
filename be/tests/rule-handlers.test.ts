@@ -53,16 +53,13 @@ describe("규칙 handler descriptor", () => {
         unit: "mg",
         onExceed: "APPROVAL_REQUIRED",
       })
-    ).toEqual([
-      { source: "BASIC", field: "quantity" },
-      { source: "MEDICATION_DATA", field: "ingredientAmount" },
-    ]);
+    ).toEqual(["medication.quantity", "ingredient.amount"]);
     expect(
       inputs("concentration_limit", {
         maximum: 10,
         onExceed: "APPROVAL_REQUIRED",
       })
-    ).toEqual([{ source: "MEDICATION_DATA", field: "ingredientPercentage" }]);
+    ).toEqual(["ingredient.percentage"]);
   });
 
   test("규칙 유형마다 설명이 있고, 필요 입력은 언제나 capability의 가능한 입력 안에 있다", () => {
@@ -127,8 +124,8 @@ describe("규칙 handler descriptor", () => {
         onExceed: "APPROVAL_REQUIRED",
       }).data;
       expect(handler.requiredInputs(params)).toEqual([
-        { source: "BASIC", field: "quantity" },
-        { source: "MEDICATION_DATA", field: "maxDaily" },
+        "medication.quantity",
+        "medication.maxDaily",
       ]);
     });
 
@@ -139,8 +136,8 @@ describe("규칙 handler descriptor", () => {
         onExceed: "APPROVAL_REQUIRED",
       }).data;
       expect(handler.requiredInputs(params)).toEqual([
-        { source: "BASIC", field: "quantity" },
-        { source: "FOLLOW_UP", kind: "TRAVELER_DAILY_DOSE" },
+        "medication.quantity",
+        "medication.dailyDose",
       ]);
     });
 

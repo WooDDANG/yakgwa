@@ -111,14 +111,8 @@
         "additionalProperties": false
       },
       "possibleInputs": [
-        {
-          "source": "BASIC",
-          "field": "quantity"
-        },
-        {
-          "source": "MEDICATION_DATA",
-          "field": "ingredientAmount"
-        }
+        "medication.quantity",
+        "ingredient.amount"
       ]
     },
     {
@@ -154,10 +148,7 @@
         "additionalProperties": false
       },
       "possibleInputs": [
-        {
-          "source": "MEDICATION_DATA",
-          "field": "ingredientPercentage"
-        }
+        "ingredient.percentage"
       ]
     },
     {
@@ -201,18 +192,9 @@
         "additionalProperties": false
       },
       "possibleInputs": [
-        {
-          "source": "BASIC",
-          "field": "quantity"
-        },
-        {
-          "source": "MEDICATION_DATA",
-          "field": "maxDaily"
-        },
-        {
-          "source": "FOLLOW_UP",
-          "kind": "TRAVELER_DAILY_DOSE"
-        }
+        "medication.quantity",
+        "medication.maxDaily",
+        "medication.dailyDose"
       ]
     }
   ]

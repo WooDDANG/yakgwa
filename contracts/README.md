@@ -133,19 +133,20 @@ uv run python -m patcher examples
 - **참조:** 판정 요청은 답 계약을, 판정 결과는 추가 질문 계약을 `$id`로 참조한다. 검증기에 네 스키마를 함께 등록하고, 외부 네트워크로 `$ref`를 풀지 않는다. AI의 검증기(`ai/patcher/contracts.py`)는 이 폴더 아래의 `*.schema.json`을 하위 폴더까지 모두 `$id`로 등록하며(`contract_validator("assessment:request")` 등), 같은 스키마 안이나 등록한 `$id`가 아닌 `$ref`가 있으면 읽을 때 실패한다.
 - **다른 필드:** 판정 요청과 답은 정의하지 않은 필드를 막는다. 판정 결과와 추가 질문은 다른 필드를 허용하므로(Zod가 버리고 통과시킨다), 조회 기록 ID 등이 더해진 `POST /api/assessments` 응답도 판정 결과 계약으로 검증할 수 있다.
 - **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 fixture마다 Zod와 생성한 JSON Schema(Ajv 2020)의 결과가 기대와 같은지 확인한다. FE 시험(`fe/src/contracts/assessment.fixtures.test.tsx`)은 판정 결과 valid fixture를 생성된 타입으로 받아 결과 화면에 보여 주고, 추가 질문에 답한 값이 답 valid fixture와 같은 모양인지 확인한다. AI 시험(`ai/tests/test_contracts.py`)도 같은 fixture를 생성한 JSON Schema로 검증해 같은 유효·무효 결과를 확인한다(#279). JSON Schema로 표현하지 못하는 Zod 검사(`unit`의 앞뒤 공백 제거 뒤 길이)는 생성물에 없으므로, 그런 사례는 fixture에 두지 않는다.
-- `questionId`는 지금 판정 엔진이 내는 `<종류>:<medicationId>`(ADR-0008) 그대로다. `<fieldId>:<medicationId>`로 바꾸는 일은 #280에서 한다.
+- **추가 질문(#280):** 질문은 Input Registry 필드에서 만들고 `questionId`(`<fieldId>:<medicationId>`), `fieldId`, `kind`(`quantity`·`boolean`·`enum`·`date`), `constraints`(quantity면 `unit`, `exclusiveMinimum`)를 담는다. 기존 FE를 위해 quantity 질문은 `unit`도 함께 준다(ADR-0008).
+- **답(#280):** 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)의 답도 받는다(fixture `answer/valid/legacy-question-id.json`). quantity 답은 `value.unit`을 줄 수 있고, 질문의 `constraints.unit`과 다르면 그 기준만 판단 보류가 된다. 예전 질문 종류(`kind: TRAVELER_DAILY_DOSE`)는 지금의 추가 질문 계약에 맞지 않지만, 조회 기록 상세(`GET /api/assessments/history/{historyId}`)는 저장된 예전 질문을 그대로 돌려준다.
 
 ## 판정 엔진 capability 목록 (`capabilities/`, #268)
 
 판정 엔진이 지원하는 규칙 유형(`ruleType`)의 목록이다. 원본은 BE 규칙 handler 목록(`be/src/policies/rule-handlers.ts`)이고, `capabilities/rule-types.json`은 판정 계약과 같은 명령(`pnpm run contracts:generate`)으로 만드는 생성물이다. JSON Schema가 아니라 데이터 파일이라 `$id`가 없다.
 
-| 필드              | 내용                                                                                                         |
-| :---------------- | :----------------------------------------------------------------------------------------------------------- |
-| `ruleType`        | 규칙 유형 이름(정책 원본의 `ruleType`과 같다)                                                                |
-| `description`     | 무엇을 판정하는지 한두 문장(한국어). handler descriptor의 `description`                                      |
-| `acceptedTargets` | 받는 규정 적용 대상 유형(`ALL`, `INGREDIENTS`, `MEDICATION_CLASS`, `DESTINATION_CLASS`)                      |
-| `parameters`      | 파라미터 JSON Schema(Draft 2020-12). handler의 Zod 파라미터 스키마에서 만든다                                |
-| `possibleInputs`  | 파라미터에 따라 요구할 수 있는 입력 전체(`BASIC`·`MEDICATION_DATA`·`FOLLOW_UP`). 실제 필요 입력은 이 중 일부 |
+| 필드              | 내용                                                                                                                       |
+| :---------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| `ruleType`        | 규칙 유형 이름(정책 원본의 `ruleType`과 같다)                                                                              |
+| `description`     | 무엇을 판정하는지 한두 문장(한국어). handler descriptor의 `description`                                                    |
+| `acceptedTargets` | 받는 규정 적용 대상 유형(`ALL`, `INGREDIENTS`, `MEDICATION_CLASS`, `DESTINATION_CLASS`)                                    |
+| `parameters`      | 파라미터 JSON Schema(Draft 2020-12). handler의 Zod 파라미터 스키마에서 만든다                                              |
+| `possibleInputs`  | 파라미터에 따라 요구할 수 있는 입력 전체(Input Registry의 필드 ID, 예: `medication.quantity`). 실제 필요 입력은 이 중 일부 |
 
 - **검사:** `pnpm run contracts:check`가 handler 목록에서 다시 만든 결과와 비교한다. BE 시험(`be/tests/contracts.test.ts`)은 파라미터 JSON Schema가 Zod 스키마와 같은 값을 받는지, `be/tests/rule-handlers.test.ts`는 필요 입력이 `possibleInputs` 안에 있는지 본다.
 - **소비자:** AI 변경 점검기(`ai/checker/capabilities.py`)가 분류 프롬프트의 조건 유형과 설명, 규칙 행 검사의 조건 유형 목록을 이 파일에서 만든다. 점검기의 조건 유형은 `ruleType` 그대로이고, 어느 `ruleType`으로도 나타낼 수 없는 조건(서류·제형 조건 등)은 엔진에 없는 유형(`NOT_IN_ENGINE`)으로 분류해 사람 확인 필요로 보낸다. 규칙 유형이 더해지거나 빠지면 점검기 시험(`ai/tests/test_capabilities.py`)이 실패하므로 점검기도 함께 고친다.

@@ -69,11 +69,7 @@ export const concentrationHandler = defineRuleHandler({
     "대상 성분의 함유 비율(%) 합계가 상한(maximum)을 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다.",
   parameterSchema: concentrationParameters,
   acceptedTargets: ruleTargetTypes,
-  requiredInputs: () => [
-    { source: "MEDICATION_DATA", field: "ingredientPercentage" },
-  ],
-  possibleInputs: [
-    { source: "MEDICATION_DATA", field: "ingredientPercentage" },
-  ],
+  requiredInputs: () => ["ingredient.percentage"],
+  possibleInputs: ["ingredient.percentage"],
   evaluate: (limit, { rule, data }) => evaluateConcentration(limit, rule, data),
 });
