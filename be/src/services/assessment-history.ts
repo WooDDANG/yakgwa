@@ -179,7 +179,11 @@ export function createAssessmentHistory(
       // 형식이 깨진 기록은 재조회 입력으로 쓰이지 않도록 없는 기록으로 다룬다.
       if (!record.snapshot || !record.input) {
         logger.warn(
-          { historyId },
+          {
+            historyId,
+            brokenSnapshot: !record.snapshot,
+            brokenInput: !record.input,
+          },
           "형식이 깨진 조회 기록은 보여 주지 않습니다"
         );
         return null;

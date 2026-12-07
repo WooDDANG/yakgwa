@@ -290,6 +290,19 @@ test.skipIf(!databaseUrl)(
           await owner
             .get(`${historyPath}/${historyId}`)
             .expect(404, { code: "HISTORY_NOT_FOUND" });
+          // 구조는 맞아도 판정 요청 제약(수량은 양의 정수)을 어기면 재조회 입력으로 쓰지 않는다.
+          await prisma.assessmentHistory.update({
+            where: { id: historyId },
+            data: {
+              input: {
+                destination: "JP",
+                medications: [{ medicationId, quantity: 0, unit: "tablet" }],
+              },
+            },
+          });
+          await owner
+            .get(`${historyPath}/${historyId}`)
+            .expect(404, { code: "HISTORY_NOT_FOUND" });
           await prisma.assessmentHistory.update({
             where: { id: historyId },
             data: {
@@ -468,6 +481,30 @@ test.skipIf(!databaseUrl)(
             )
           ).toEqual([historyId]);
           expect(nextPage.body.nextCursor).toBeNull();
+          // 페이지의 마지막 기록이 깨졌으면 그 페이지는 비어도 다음 커서는 그 기록 뒤를 가리킨다.
+          await prisma.assessmentHistory.update({
+            where: { id: withSecond.body.historyId },
+            data: { result: { ...withSecond.body, medications: "깨진 형식" } },
+          });
+          const brokenPage = await owner
+            .get(historyPath)
+            .query({ limit: 1 })
+            .expect(200);
+          expect(brokenPage.body.histories).toEqual([]);
+          expect(brokenPage.body.nextCursor).toEqual(expect.any(String));
+          const afterBroken = await owner
+            .get(historyPath)
+            .query({ limit: 1, cursor: brokenPage.body.nextCursor })
+            .expect(200);
+          expect(
+            afterBroken.body.histories.map(
+              ({ historyId }: { historyId: string }) => historyId
+            )
+          ).toEqual([historyId]);
+          await prisma.assessmentHistory.update({
+            where: { id: withSecond.body.historyId },
+            data: { result: withSecond.body },
+          });
           await owner.get(historyPath).query({ cursor: "invalid" }).expect(400);
 
           const { sessionId } =

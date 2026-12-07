@@ -94,7 +94,7 @@ const storedRule = z.looseObject({
 
 /** 저장된 판정 스냅샷(조회 기록 result 열)의 형식 */
 export const storedAssessmentSnapshot = z.looseObject({
-  historyId: z.string(),
+  historyId: z.uuid(),
   origin: z.literal("KR"),
   destination: z.string(),
   assessedAt: z.string(),
@@ -152,26 +152,34 @@ export const storedAssessmentSnapshot = z.looseObject({
   disclaimer: z.string(),
 }) satisfies z.ZodType<StoredAssessmentSnapshot>;
 
-/** 저장된 당시 요청 입력(조회 기록 input 열)의 형식. 재조회할 때 판정 입력으로 다시 쓴다. */
+const questionId = z.string().min(1).max(128);
+
+/**
+ * 저장된 당시 요청 입력(조회 기록 input 열)의 형식. 재조회할 때 판정 입력으로 다시 쓰므로
+ * 판정 요청 DTO(assessmentRequest)와 같은 제약으로 검증한다.
+ */
 export const storedAssessmentInput = z.object({
-  destination: z.string(),
-  medications: z.array(
-    z.object({
-      medicationId: z.string(),
-      quantity: z.number().optional(),
-      unit: z.string().optional(),
-    })
-  ),
+  destination: z.string().regex(/^[A-Z]{2}$/),
+  medications: z
+    .array(
+      z.object({
+        medicationId: z.uuid(),
+        quantity: z.number().int().positive().optional(),
+        unit: z.string().trim().min(1).max(32).optional(),
+      })
+    )
+    .min(1),
   answers: z
     .array(
       z.union([
         z.object({
-          questionId: z.string(),
-          value: z.object({ amount: z.number() }),
+          questionId,
+          value: z.object({ amount: z.number().positive() }),
         }),
-        z.object({ questionId: z.string(), dontKnow: z.literal(true) }),
+        z.object({ questionId, dontKnow: z.literal(true) }),
       ])
     )
+    .max(100)
     .optional(),
 }) satisfies z.ZodType<AssessmentInput>;
 

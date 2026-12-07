@@ -12,12 +12,12 @@ function jsonValue(value: object): Prisma.InputJsonValue {
 
 // 저장 당시 응답을 유지하기 위해 현재 판정 DTO로 다시 변환하지 않고, 형식만 확인한다.
 // 형식이 깨진 기록은 null로 돌려주고, 어떻게 다룰지는 Service가 정한다.
-function snapshot(result: Prisma.JsonValue) {
+function parseStoredSnapshot(result: Prisma.JsonValue) {
   const parsed = storedAssessmentSnapshot.safeParse(result);
   return parsed.success ? parsed.data : null;
 }
 
-function input(value: Prisma.JsonValue) {
+function parseStoredInput(value: Prisma.JsonValue) {
   const parsed = storedAssessmentInput.safeParse(value);
   return parsed.success ? parsed.data : null;
 }
@@ -62,7 +62,7 @@ export function createAssessmentHistoryRepository(
       });
       return records.map(({ id, assessedAt, result }) => ({
         position: { historyId: id, assessedAt: assessedAt.toISOString() },
-        snapshot: snapshot(result),
+        snapshot: parseStoredSnapshot(result),
       }));
     },
     async remove(sessionId, historyId) {
@@ -78,7 +78,10 @@ export function createAssessmentHistoryRepository(
         select: { result: true, input: true },
       });
       if (!record) return null;
-      return { snapshot: snapshot(record.result), input: input(record.input) };
+      return {
+        snapshot: parseStoredSnapshot(record.result),
+        input: parseStoredInput(record.input),
+      };
     },
   };
 }
