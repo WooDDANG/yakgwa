@@ -1,0 +1,8 @@
+{
+  "destination": "JP",
+  "medications": [
+    {
+      "medicationId": "not-a-uuid"
+    }
+  ]
+}

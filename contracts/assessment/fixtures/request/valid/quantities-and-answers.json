@@ -1,0 +1,27 @@
+{
+  "destination": "JP",
+  "medications": [
+    {
+      "medicationId": "00000000-0000-4000-8000-000000000001",
+      "quantity": 60,
+      "unit": "tablet"
+    },
+    {
+      "medicationId": "00000000-0000-4000-8000-000000000002",
+      "quantity": 1,
+      "unit": "bottle"
+    }
+  ],
+  "answers": [
+    {
+      "questionId": "TRAVELER_DAILY_DOSE:00000000-0000-4000-8000-000000000001",
+      "value": {
+        "amount": 1.5
+      }
+    },
+    {
+      "questionId": "TRAVELER_DAILY_DOSE:00000000-0000-4000-8000-000000000002",
+      "dontKnow": true
+    }
+  ]
+}

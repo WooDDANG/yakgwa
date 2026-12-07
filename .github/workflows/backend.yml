@@ -28,6 +28,7 @@ jobs:
           script: |
             const prefixes = [
               "be/",
+              "contracts/",
               "data/",
               "data-pipeline/",
               ".python-version",
@@ -100,6 +101,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @yakgwa/be db:validate
       - run: pnpm --filter @yakgwa/be typecheck
+      # 계약 JSON Schema가 BE Zod 정의에서 다시 만든 것과 같은지 검사한다(ADR-0009).
+      - run: pnpm --filter @yakgwa/be contracts:check
       - run: pnpm --filter @yakgwa/be lint
       - name: Prisma 마이그레이션 및 통합 테스트
         run: |

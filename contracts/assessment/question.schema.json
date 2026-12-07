@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:contract:assessment:question",
+  "$comment": "생성물: BE Zod 정의(be/src/dto/)에서 `pnpm run contracts:generate`로 만든다. 직접 고치지 말고 Zod 정의를 고친 뒤 다시 생성한다.",
+  "type": "object",
+  "properties": {
+    "questionId": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "const": "TRAVELER_DAILY_DOSE"
+    },
+    "medicationId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "ruleIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unit": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "AWAITING_ANSWER",
+        "ANSWERED",
+        "DONT_KNOW"
+      ]
+    },
+    "prompt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "questionId",
+    "kind",
+    "medicationId",
+    "ruleIds",
+    "unit",
+    "state",
+    "prompt"
+  ]
+}

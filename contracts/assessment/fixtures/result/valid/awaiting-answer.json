@@ -1,0 +1,89 @@
+{
+  "policyVersion": "example-policy-version",
+  "policyCommitSha": "0000000000000000000000000000000000000000",
+  "medicationDataVersion": "example-medication-data",
+  "reviewedOn": "2026-12-01",
+  "referenceSources": [
+    {
+      "url": "https://example.test/policy",
+      "locator": "예시 조항",
+      "authority": "예시 기관",
+      "checkedOn": "2026-12-01"
+    }
+  ],
+  "medications": [
+    {
+      "medicationId": "00000000-0000-4000-8000-000000000001",
+      "productName": "예시 전문 정제",
+      "medicationDataVersion": "example-medication-data",
+      "imageUrl": null,
+      "status": "UNKNOWN",
+      "displayLabel": "판단 보류",
+      "reason": "본인 1일 복용량 답변을 기다리고 있어 며칠분을 계산하지 못했습니다.",
+      "rules": [
+        {
+          "id": "example-days-supply",
+          "type": "days_supply_limit",
+          "parameters": {
+            "maxDays": 30,
+            "doseSource": "TRAVELER",
+            "onExceed": "APPROVAL_REQUIRED"
+          },
+          "effectiveFrom": "2026-01-01",
+          "effectiveTo": null,
+          "targetType": "MEDICATION_CLASS",
+          "targetMedicationClass": "PRESCRIPTION",
+          "targetDestinationClass": null,
+          "targetIngredientIds": [],
+          "evidence": [
+            {
+              "url": "https://example.test/policy",
+              "locator": "예시 조항",
+              "authority": "예시 기관",
+              "checkedOn": "2026-12-01"
+            }
+          ],
+          "status": "UNKNOWN",
+          "displayLabel": "판단 보류",
+          "reason": "본인 1일 복용량 답변을 기다리고 있어 며칠분을 계산하지 못했습니다.",
+          "nextAction": null
+        }
+      ],
+      "nextAction": "추가 질문에 답하면 다시 판정합니다."
+    }
+  ],
+  "counts": {
+    "PROHIBITED": 0,
+    "UNKNOWN": 1,
+    "APPROVAL_REQUIRED": 0,
+    "NO_RESTRICTION_FOUND": 0
+  },
+  "ingredientTotals": [
+    {
+      "whoInn": "exampline",
+      "amount": "300",
+      "unit": "mg",
+      "knownSubtotal": null,
+      "contributions": [
+        {
+          "medicationId": "00000000-0000-4000-8000-000000000001",
+          "amount": "300",
+          "unit": "mg"
+        }
+      ]
+    }
+  ],
+  "ingredientDecisions": [],
+  "questions": [
+    {
+      "questionId": "TRAVELER_DAILY_DOSE:00000000-0000-4000-8000-000000000001",
+      "kind": "TRAVELER_DAILY_DOSE",
+      "medicationId": "00000000-0000-4000-8000-000000000001",
+      "ruleIds": ["example-days-supply"],
+      "unit": "tablet",
+      "state": "AWAITING_ANSWER",
+      "prompt": "이 약을 하루에 몇 tablet 복용하나요?"
+    }
+  ],
+  "disclaimer": "이 결과는 여행 준비를 위한 참고 정보이며 공식 반입 허가를 대신하지 않습니다."
+}
