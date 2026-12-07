@@ -8,11 +8,11 @@
 - 공식 출처 점검 입력(#291)은 먼저 `collect`(`patcher.official`)로 기준 커밋의 정책 원본 사본에 대고
   공식 출처를 수집·점검해 점검 결과를 만들고, 그다음은 점검 결과 입력과 같다.
 - 점검 결과는 `delta_v2.deltas_from_check_result`로 Delta v2로 바꾸고, Delta v2 입력은 그대로 쓴다.
-  시행일이 확인되지 않았거나(UNVERIFIED) 불명(UNKNOWN)인 delta는 근거 출처 문서의 업데이트 일자로
-  시행일을 정한다(#325, `delta_v2.resolve_effective_date`). 시행일과 그 근거는 항목별 처리 결과
-  (`delta_results`의 `effective_date`)와 변경 보고서에 남고, 승인을 막지 않는다.
-  delta마다 `delta_apply.apply_delta`로 적용·검증한다(승인 가능이 아닌 delta는 적용하지 않고 사람
-  확인 필요로 넘긴다).
+  delta마다 승인 판정(`patcher.admission.admit`, #340)을 한 번 받는다. 승인 판정이 시행일을 정하고
+  (#325), 계약·의미 검사, 기준 커밋, 판정 엔진 capability를 본다. 시행일과 그 근거는 항목별 처리
+  결과(`delta_results`의 `effective_date`)와 변경 보고서에 남고, 승인을 막지 않는다. 판정을 받은
+  delta는 `delta_apply.apply_delta`로 검증한다(승인 가능이 아닌 delta는 적용하지 않고 사람 확인
+  필요로 넘긴다).
 - 검증 통과한 delta들을 하나의 DATA 수정안(diff 하나)으로 합친다. 둘 이상이면 합친 사본을 한 번 더
   검증한다. 검증 실패·사람 확인 필요 항목은 까닭과 함께 변경 보고서와 `delta_results`에 남긴다.
 - 실제 BE 대상의 MVP 경로는 DATA와 ESCALATE다(#271 결정). 엔진에 없는 유형이 필요한 변경(CODE
@@ -43,8 +43,9 @@ from pathlib import Path
 
 from checker.capabilities import Capabilities
 from checker.store import SnapshotStore
+from patcher.admission import CODE, CODE_REASON, STALE, Admission, admit
 from patcher.delta_apply import DataProposal, Validator, apply_delta, unified_diff
-from patcher.delta_v2 import check_delta, deltas_from_check_result, resolve_effective_date
+from patcher.delta_v2 import deltas_from_check_result
 from patcher.harness import AgentState, now_utc
 from patcher.runner import SimulationError, ValidationResult, repo_snapshot
 from patcher.simulation import (
@@ -57,10 +58,6 @@ from patcher.target import DATA_DIR, REPO
 from researcher.agent import Researcher, ResearchItem, ResearchOutcome
 
 TARGET_DISPLAY = "."  # 결과에 적는 실제 BE 대상의 위치(저장소 루트)
-CODE_REASON = (
-    "실제 BE 대상에서는 CODE 경로(판정 엔진에 없는 규칙 유형)를 자동으로 만들지 않는다. "
-    "사람 확인 필요"
-)
 
 
 def fingerprint(files: dict[str, bytes]) -> str:
@@ -108,11 +105,6 @@ def resolve_commit(root: Path, revision: str) -> str:
         ).stdout.strip()
     except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
         raise RunError(f"기준 커밋 {revision}을 찾지 못했다") from exc
-
-
-def engine_rule_types(base: dict[str, bytes]) -> set[str]:
-    """기준 커밋의 판정 엔진이 아는 규칙 유형(capability 목록, 없으면 작업 트리의 목록)."""
-    return set(Capabilities.from_files(base).rule_types)
 
 
 class _Counting:
@@ -305,13 +297,13 @@ class BackendHarness:
         commit: str,
         state: AgentState,
         researcher: _Research | None = None,
-    ) -> list[dict]:
-        """점검 결과 → Delta v2. 바꾸지 못한 변경은 사람 확인 필요 항목으로 state에 더한다."""
-        with policy_copy(base) as policy_root:
-            conversion = deltas_from_check_result(
-                report, policy_root=policy_root, store=self.store, base_commit=commit
-            )
-        known = engine_rule_types(base)
+    ) -> list[Admission]:
+        """점검 결과 → 승인 판정을 받은 Delta v2. 바꾸지 못한 변경은 사람 확인 필요 항목이 된다."""
+        conversion = deltas_from_check_result(
+            report, base=base, store=self.store, base_commit=commit
+        )
+        # 점검 결과의 조건 유형이 엔진에 없으면 CODE 경로다(delta의 판단은 승인 판정이 한다)
+        known = set(Capabilities.from_files(base).rule_types)
         changes = report.get("changes") or []
         for escalation in conversion.escalations:
             change = changes[escalation.change]
@@ -377,7 +369,12 @@ class BackendHarness:
                     ["모델이 규정 의미 변화가 없다고 본 변경"],
                 )
             )
-        return conversion.deltas
+        # 연구가 낸 delta(conversion.deltas에 더해짐)는 아직 승인 판정을 받지 않았다
+        judged = {id(a.delta): a for a in conversion.admissions.values()}
+        return [judged.get(id(d)) or self._admit(d, base, commit) for d in conversion.deltas]
+
+    def _admit(self, delta, base: dict[str, bytes], commit: str) -> Admission:
+        return admit(delta, self.store, base, commit=commit)
 
     def _run(
         self,
@@ -393,55 +390,35 @@ class BackendHarness:
             "ROUTING", f"실제 BE 대상(기준 커밋 {commit[:12]})의 변경을 Delta v2로 정리한다"
         )
         if check_result is not None:
-            deltas = self._items_from_check_result(check_result, base, commit, state, researcher)
-        deltas = list(deltas or [])
-        for delta in deltas:
-            resolve_effective_date(delta, self.store)
+            admissions = self._items_from_check_result(
+                check_result, base, commit, state, researcher
+            )
+        else:
+            admissions = [self._admit(delta, base, commit) for delta in deltas or []]
         if researcher is not None:
-            deltas = self._research_invalid(deltas, state, researcher)
-        state.regulation_deltas = deltas
-        known = engine_rule_types(base)
+            admissions = self._research_invalid(admissions, base, commit, state, researcher)
+        state.regulation_deltas = [admission.delta for admission in admissions]
         applicable = []
-        for delta in deltas:
-            delta_id = str(delta.get("id"))
-            rule_id = delta.get("targetRuleId")
-            if delta.get("basePolicyCommit") != commit:
-                reason = (
-                    f"delta의 기준 커밋({delta.get('basePolicyCommit')})이 실행의 기준 커밋"
-                    f"({commit})과 다르다"
-                )
+        for admission in admissions:
+            # 기준 커밋이 다르거나 엔진에 없는 유형이 필요한 delta는 적용하지 않는다
+            if admission.verdict in (STALE, CODE):
+                delta = admission.delta
                 state.delta_results.append(
                     _item(
-                        delta_id,
+                        admission.delta_id,
                         "ESCALATED",
-                        "ESCALATE",
-                        [reason],
-                        target_rule_id=rule_id,
+                        "CODE" if admission.verdict == CODE else "ESCALATE",
+                        admission.reasons,
+                        target_rule_id=delta.get("targetRuleId"),
                         delta=delta,
                     )
                 )
                 continue
-            if delta.get("op") == "ADD":
-                after = ((delta.get("proposedChanges") or [{}])[0] or {}).get("after") or {}
-                rule_type = after.get("ruleType") if isinstance(after, dict) else None
-                if rule_type not in known:
-                    reasons = [CODE_REASON, f"판정 엔진에 없는 ruleType {rule_type}"]
-                    state.delta_results.append(
-                        _item(
-                            delta_id,
-                            "ESCALATED",
-                            "CODE",
-                            reasons,
-                            target_rule_id=rule_id,
-                            delta=delta,
-                        )
-                    )
-                    continue
-            applicable.append(delta)
+            applicable.append(admission)
 
         # 샌드박스가 없으면 실행 오류다. 적용하지 않을(승인 가능이 아닌) delta만 있으면 보지 않는다
         problem = getattr(self.validator, "problem", None)
-        sandboxed = any(check_delta(d, self.store).approvable for d in applicable)
+        sandboxed = any(admission.approvable for admission in applicable)
         if sandboxed and problem is not None and problem():
             state.run_error = f"검증할 수 없음: {problem()}"
             state.notes.append(state.run_error)
@@ -452,9 +429,10 @@ class BackendHarness:
             self.on_stage(
                 "DATA_PATCH", f"정책 원본에 Delta v2를 적용하고 검증한다({len(applicable)}건)"
             )
-        for delta in applicable:
+        for admission in applicable:
+            delta = admission.delta
             calls = len(validator.calls)
-            proposal = apply_delta(delta, store=self.store, root=self.root, validator=validator)
+            proposal = apply_delta(admission, validator=validator)
             self.log(f"{proposal.delta_id}: {proposal.status} {'; '.join(proposal.reasons)}")
             for started_at, finished_at, result in validator.calls[calls:]:
                 state.add_validation_attempt(
@@ -520,24 +498,30 @@ class BackendHarness:
         return unified_diff(base, files) if files else ""
 
     def _research_invalid(
-        self, deltas: list[dict], state: AgentState, researcher: _Research
-    ) -> list[dict]:
-        """의미 검사를 통과하지 못한 Delta v2를 연구해 연구가 낸 delta로 바꾸거나 사람 확인 필요."""
+        self,
+        admissions: list[Admission],
+        base: dict[str, bytes],
+        commit: str,
+        state: AgentState,
+        researcher: _Research,
+    ) -> list[Admission]:
+        """계약·의미 검사 오류가 있는 Delta v2를 연구해 연구가 낸 delta로 바꾸거나 사람 확인."""
         kept = []
-        for delta in deltas:
-            check = check_delta(delta, self.store)
-            if check.valid:
-                kept.append(delta)
+        taken = {admission.delta_id for admission in admissions}
+        for admission in admissions:
+            if not admission.errors:
+                kept.append(admission)
                 continue
-            delta_id = str(delta.get("id"))
+            delta = admission.delta
+            delta_id = admission.delta_id
             target = delta.get("targetRuleId") if delta.get("op") != "ADD" else None
-            reasons = [f"Delta v2 검사 실패: {error}" for error in check.errors]
+            reasons = [f"Delta v2 검사 실패: {error}" for error in admission.errors]
             item = ResearchItem(
                 delta_id, reasons, delta, target if isinstance(target, str) else None
             )
             outcome = researcher.research(item)
             if outcome.status == "PROPOSED":
-                kept.append(researcher.adopt(outcome, {str(d.get("id")) for d in deltas}))
+                kept.append(self._admit(researcher.adopt(outcome, taken), base, commit))
                 continue
             state.delta_results.append(
                 _item(

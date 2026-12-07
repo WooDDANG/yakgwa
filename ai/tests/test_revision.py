@@ -6,13 +6,12 @@
 """
 
 import pytest
-from test_delta_v2 import COLLECTED_AT, PAGE_URL, save, with_evidence
+from test_delta_v2 import COLLECTED_AT, PAGE_URL, admitted, save, with_evidence
 from test_delta_v2 import store as store  # noqa: F401 - pytest fixture
 
 from checker.pipeline import analyze
 from checker.revision import revision_dates, source_date
 from checker.store import SnapshotStore, SnapshotVersion
-from patcher.delta_v2 import check_delta, resolve_effective_date
 
 
 # 원문 일자 -----------------------------------------------------------------------
@@ -161,7 +160,8 @@ def test_the_latest_date_among_evidence_is_the_effective_date(store):
             "excerpt": "最終更新日",
         }
     )
-    notes = resolve_effective_date(delta, store)
+    admission = admitted(delta, store)
+    notes, delta = admission.notes, admission.delta
     assert (delta["effectiveDateStatus"], delta["effectiveDate"]) == (
         "SOURCE_TEXT_DATE",
         "2027-01-15",
@@ -175,16 +175,15 @@ def test_the_latest_date_among_evidence_is_the_effective_date(store):
         "후보 규정의 effectiveFrom 2027-01-01을 시행일 2027-01-15로 맞췄다",
     ]
     assert delta["proposedChanges"][0]["after"]["effectiveFrom"] == "2027-01-15"
-    check = check_delta(delta, store)
-    assert check.errors == [] and check.approvable
+    assert admission.errors == [] and admission.approvable
 
 
-def test_confirmed_dates_are_kept_unless_forced(store):
+def test_confirmed_dates_are_kept_unless_model_authored(store):
     delta = with_evidence(store, "line:1", "시험용 원문 첫 줄")
     delta.update(effectiveDateStatus="CONFIRMED", effectiveDate="2030-01-01")
-    assert resolve_effective_date(delta, store) == []
-    assert delta["effectiveDate"] == "2030-01-01"
-    resolve_effective_date(delta, store, force=True)
+    kept = admitted(delta, store)
+    assert kept.notes == [] and kept.delta["effectiveDate"] == "2030-01-01"
+    delta = admitted(delta, store, model_authored=True).delta
     assert (delta["effectiveDateStatus"], delta["effectiveDate"]) == (
         "SNAPSHOT_COLLECTED_DATE",
         COLLECTED_AT[:10],
@@ -202,11 +201,11 @@ def test_confirmed_dates_are_kept_unless_forced(store):
 def test_a_source_date_must_match_the_source(store, change, error):
     delta = with_evidence(store, "line:1", "시험용 원문 첫 줄")
     delta.update(effectiveDateStatus="UNKNOWN", effectiveDate=None)
-    resolve_effective_date(delta, store)
+    delta = admitted(delta, store).delta
     if change:
         delta.update(change)
     else:
         del delta["effectiveDateReason"]
-    check = check_delta(delta, store)
-    assert any(e.startswith(error) for e in check.errors), check.errors
-    assert not check.approvable
+    admission = admitted(delta, store)
+    assert any(e.startswith(error) for e in admission.errors), admission.errors
+    assert not admission.approvable

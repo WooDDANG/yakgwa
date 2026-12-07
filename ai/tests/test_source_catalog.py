@@ -17,8 +17,8 @@ import pytest
 from checker.config import DEFAULT_CATALOG, DEFAULT_SOURCES, load_catalog, load_sources
 from checker.source_directory import default_directory
 from checker.store import SnapshotStore, SourceState
+from patcher.admission import admit
 from patcher.contracts import contract_validator
-from patcher.delta_v2 import REGULATORY_AREA_OF, check_delta
 from researcher.tools import official_hosts
 
 AI = Path(__file__).resolve().parents[1]
@@ -97,7 +97,8 @@ def test_international_references_are_not_collected(tmp_path):
 def test_every_id_ai_names_is_a_be_source_id(catalog):
     checker_ids = {source.id for source in load_sources()}
     assert checker_ids <= set(catalog)
-    assert set(REGULATORY_AREA_OF) <= checker_ids
+    # 점검 출처는 모두 규제 지식 레지스트리에 규제 영역이 있다(Delta v2의 regulatoryArea)
+    assert all(default_directory().resolve(i).areas for i in checker_ids)
     registry = json.loads(REGISTRY_SOURCES.read_text(encoding="utf-8"))["sources"]
     assert {item["id"] for item in registry} <= set(catalog)
     # 데모 형식 규칙은 예전 점검기 출처 ID로 적혀 있어 옮긴 ID가 점검 출처여야 한다
@@ -275,7 +276,7 @@ def test_delta_v2_evidence_with_a_former_id_still_finds_its_snapshot(tmp_path):
             "excerpt": line,
         }
     ]
-    assert check_delta(delta, store).errors == []
+    assert admit(delta, store, {}, commit=delta["basePolicyCommit"]).errors == []
 
 
 def test_default_paths_point_at_the_repository():

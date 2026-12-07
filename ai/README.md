@@ -131,7 +131,7 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 `Researcher(context, model, budget).research(item)`가 자동으로 고치지 못한 항목 하나를 받아 모델이 위 도구로 근거를 확인하게 하고, 코드 검사를 통과한 Delta v2(`PROPOSED`)나 이유·누락 정보·부분 근거가 있는 사람 확인 필요(`ESCALATED`)로 끝낸다. 모델은 `build_llm_client()`가 만든 `LlmClient`이고, 시험은 대본대로 답하는 가짜 모델(`tests/test_research_agent.py`)을 쓴다.
 
 - 예산(반복 4, 새 문서 8, 180초, 패치 재시도 2)은 코드가 세고 `RESEARCH_MAX_*` 환경 변수로 조정한다.
-- 점검 항목·도구 결과는 외부 데이터로 표시해 주고, 도구 권한·기준 커밋·바꿀 규정은 코드가 정한다. 낸 Delta v2의 근거 발췌는 `check_delta`가 원문 스냅샷에서 다시 찾는다.
+- 점검 항목·도구 결과는 외부 데이터로 표시해 주고, 도구 권한·기준 커밋·바꿀 규정은 코드가 정한다. 낸 Delta v2는 승인 판정(`patcher.admission.admit`)을 받고, 근거 발췌는 원문 스냅샷에서 다시 찾는다.
 - 유지보수 실행(실제 BE 대상)은 요청의 `options.research: true`일 때만 연구하고, 기록을 `logs/research.json`에 남긴다.
 
 ## 격리 판정 실행 (`patcher/simulation.py`, #323)

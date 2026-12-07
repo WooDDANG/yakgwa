@@ -17,8 +17,8 @@ Delta v2(설계서 §8.4)의 `effectiveDateStatus`는 `CONFIRMED`·`UNVERIFIED`�
   3. **수집 시점**(`SNAPSHOT_COLLECTED_DATE`): 그 버전을 처음 수집한 시각의 날짜(UTC).
 - **근거가 여럿이거나 버전이 여럿이면 가장 늦은 일자를 쓴다.** 같은 일자면 앞의 근거(원문 → 메타데이터 → 수집 시점)를 고른다.
 - **`UNKNOWN`과 `UNVERIFIED`에 모두 적용하고, 모델이 적은 시행일도 덮어쓴다.** 점검 결과 변환(`deltas_from_check_result`)과 유지보수 실행(`patcher.backend`, `deltas_v2` 입력 포함)은 `UNVERIFIED`·`UNKNOWN`을 덮어쓰고, 연구 에이전트는 모델이 낸 상태와 관계없이(`CONFIRMED` 포함) 덮어쓴다. 사람이 확인한 `CONFIRMED`는 연구 에이전트 밖에서는 그대로 둔다.
-- **고른 근거를 상태와 사유로 남긴다.** `effectiveDateStatus`는 위 세 상태 중 하나가 되고, `effectiveDateReason`에 어느 근거 출처(원문 스냅샷 해시)의 어떤 일자(원문 발췌, 메타데이터 이름과 값, 수집 시각)를 골랐는지와 다른 근거의 일자를 적는다. 이 세 상태의 시행일은 의미 검사(`check_delta`)가 원문 스냅샷으로 다시 계산해 같아야 하고, 사유가 없으면 무효다.
-- **시행일은 승인을 막지 않는다.** `check_delta`는 시행일 때문에 승인 불가(`blockers`)를 만들지 않는다. 다른 조건(근거 발췌, 기준 커밋, 미해결 질문 없음, 가상 아님, 검증 통과)을 만족하는 delta는 점검 결과에서 승인 가능한 실제 BE DATA 수정안까지 간다.
+- **고른 근거를 상태와 사유로 남긴다.** `effectiveDateStatus`는 위 세 상태 중 하나가 되고, `effectiveDateReason`에 어느 근거 출처(원문 스냅샷 해시)의 어떤 일자(원문 발췌, 메타데이터 이름과 값, 수집 시각)를 골랐는지와 다른 근거의 일자를 적는다. 이 세 상태의 시행일은 승인 판정(`admit`)의 의미 검사가 원문 스냅샷으로 다시 계산해 같아야 하고, 사유가 없으면 무효다.
+- **시행일은 승인을 막지 않는다.** 승인 판정(`admit`)은 시행일 때문에 승인 불가(`BLOCKED`)를 만들지 않는다. 다른 조건(근거 발췌, 기준 커밋, 미해결 질문 없음, 가상 아님, 검증 통과)을 만족하는 delta는 점검 결과에서 승인 가능한 실제 BE DATA 수정안까지 간다.
 - **시행일과 근거는 승인 화면 자료에 드러난다.** 수정안의 `regulation_deltas`(Delta v2)와 항목별 처리 결과(`delta_results[].effective_date`: 일자, 상태, 사유), 유지보수 실행 상태의 `delta_results`, 변경 보고서의 "Delta v2 처리 결과" 표에 시행일과 근거가 남는다.
 - **원문 스냅샷 저장소는 옮긴 버전의 문서 정보도 남긴다.** 새 판을 저장하며 이전 판을 `history/`로 옮길 때 그 판의 확인 정보(HTTP `Last-Modified`, 판 날짜, 수집 시각)를 `history/<시각>.state.json`에 둔다. 이 파일이 없는 예전 버전은 파일 이름의 시각을 수집 시점으로 쓴다.
 
@@ -32,4 +32,4 @@ Delta v2(설계서 §8.4)의 `effectiveDateStatus`는 `CONFIRMED`·`UNVERIFIED`�
 
 - Delta v2 계약(`be/src/dto/regulation-delta.dto.ts` → `contracts/regulation/delta.schema.json`)의 `effectiveDateStatus`에 세 상태를 더하고 선택 필드 `effectiveDateReason`을 더했다. 더하기만 한 변경이라 `contractVersion`은 `2.0.0` 그대로이고 예전 delta도 계약을 지킨다.
 - 시행일은 실제 규정의 시행일이 아니라 근거 문서가 마지막으로 바뀐 날이다. 문서가 바뀌지 않은 채 나중에 시행되는 개정은 그 일자를 원문에서 찾지 못하면 수집 시점이나 메타데이터 일자가 된다. 승인 전에 사람이 변경 보고서의 시행일과 사유를 본다.
-- ADD 후보 규정의 `effectiveFrom`은 Delta v2의 시행일과 같다(#326, #271 결정). `resolve_effective_date`가 시행일을 정하면 후보 규정의 `effectiveFrom`도 같은 일자로 맞추고, 다르면 `check_delta`가 무효로 본다. 점검 결과에 시행일이 없는 새 규칙도 근거 출처 문서의 업데이트 일자로 후보 규정을 만든다. 성분군 파일에는 시행일이 없으므로 성분군 delta에는 해당하지 않는다.
+- ADD 후보 규정의 `effectiveFrom`은 Delta v2의 시행일과 같다(#326, #271 결정). 승인 판정(`admit`)이 시행일을 정하면 후보 규정의 `effectiveFrom`도 같은 일자로 맞추고, 다르면 무효(`INVALID`)로 본다. 점검 결과에 시행일이 없는 새 규칙도 근거 출처 문서의 업데이트 일자로 후보 규정을 만든다. 성분군 파일에는 시행일이 없으므로 성분군 delta에는 해당하지 않는다.
