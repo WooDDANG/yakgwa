@@ -54,6 +54,7 @@ WORKER_FILE = "worker.json"
 STAGES = (
     "CHECKING_SOURCES",
     "ROUTING",
+    "RESEARCHING",
     "BASELINE",
     "DATA_PATCH",
     "CODE_PATCH",
