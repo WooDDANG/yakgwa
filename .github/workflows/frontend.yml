@@ -32,6 +32,7 @@ jobs:
           script: |
             const prefixes = [
               "fe/",
+              "contracts/",
               "package.json",
               "pnpm-lock.yaml",
               "pnpm-workspace.yaml",
@@ -67,6 +68,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # FE 계약 타입이 contracts/의 JSON Schema에서 다시 만든 것과 같은지 검사한다(ADR-0009).
+      - run: pnpm --filter @yakgwa/fe contracts:check
       - run: pnpm --filter @yakgwa/fe typecheck
       - run: pnpm --filter @yakgwa/fe lint
       - run: pnpm --filter @yakgwa/fe test
