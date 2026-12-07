@@ -508,11 +508,15 @@ def research_factory(root, store, model, records):
 def test_backend_run_researches_unconverted_changes_only_when_asked(be_repo, be_store):
     root, base = be_repo
     report = {"changes": [zolpidem_change("Zolpidem 150 mg per day")]}  # 원문에 없는 인용
-    harness = BackendHarness(Recorder(), be_store, root, log=lambda _: None)
+    stages: list[str] = []
+    on_stage = lambda stage, _: stages.append(stage)  # noqa: E731
+    harness = BackendHarness(Recorder(), be_store, root, on_stage=on_stage, log=lambda _: None)
 
     plain, _ = harness.propose("점검 결과", run_id="r0", purpose="operation", check_result=report)
     assert [i["id"] for i in plain.delta_results] == ["check_result/changes/0"]
     assert RESEARCH_LOG not in plain.logs
+    assert stages == ["ROUTING"]  # 연구를 켜지 않은 실행의 단계 흐름은 그대로다
+    stages.clear()
 
     model = ScriptedModel(submit(zolpidem_delta(base, be_store)))
     contexts = []
@@ -529,6 +533,8 @@ def test_backend_run_researches_unconverted_changes_only_when_asked(be_repo, be_
     # 연구가 낸 delta도 같은 경로를 탄다: 시행일을 사람이 확인하기 전이라 적용하지 않는다
     assert item["id"] == "UPDATE-jp-psychotropic-zolpidem" and item["status"] == "ESCALATED"
     assert any("시행일" in r for r in item["reasons"])
+    # 연구 진행은 RESEARCHING 단계로 남는다
+    assert stages == ["ROUTING", "RESEARCHING", "DATA_PATCH"]
     records = json.loads(state.logs[RESEARCH_LOG])
     assert records[0]["status"] == "PROPOSED"
     assert records[0]["item_id"] == "check_result/changes/0"

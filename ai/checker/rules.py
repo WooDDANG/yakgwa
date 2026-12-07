@@ -126,7 +126,7 @@ def load_rules(path: Path) -> RuleSet:
 def _with_engine_condition(rule) -> dict:
     """데모 형식 규칙의 예전 조건 유형 이름(예: PERMIT_REQUIRED)을 판정 엔진의 ruleType으로 옮긴다.
 
-    엔진에 없는 조건(예: DOCUMENT_REQUIRED)은 옮기지 않고 그대로 두어 검사에서 실패하게 한다.
+    엔진에 없는 유형(예: DOCUMENT_REQUIRED)은 옮기지 않고 그대로 두어 검사에서 실패하게 한다.
     """
     if not isinstance(rule, dict):
         return rule
