@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { assessmentDisclaimer } from "../entity/assessment.js";
 import { isRegulationEffective } from "../entity/regulation.js";
 import type {
@@ -16,67 +15,20 @@ import type {
 } from "../entity/assessment-result.js";
 import {
   decisionLabels,
-  exceedStatuses,
   representativeStatus,
   type DecisionStatus,
 } from "../entity/decision-status.js";
-import { decimal } from "../entity/decimal.js";
-import { subtotalForUnit, totalIngredients } from "./ingredient-totals.js";
+import { totalIngredients } from "./ingredient-totals.js";
 import { medicationQuantities } from "./days-supply.js";
-import {
-  concentrationParameters,
-  evaluateConcentration,
-} from "./concentration.js";
-import {
-  readRuleParameters,
-  validRuleParameters,
-  type RuleDecision,
-} from "./rule-decision.js";
+import { statusReasons, type RuleDecision } from "./rule-decision.js";
 import { evaluateWithHandler, type RuleInput } from "./rule-handler.js";
-import { ruleHandlers, ruleHandlerFor } from "./rule-handlers.js";
+import { ruleHandlerFor } from "./rule-handlers.js";
 
 export type { RuleInput } from "./rule-handler.js";
+export { ruleParameterSchemas } from "./rule-handlers.js";
+export { quantityLimit } from "./quantity-limit.js";
 
-const limitParameters = z.strictObject({
-  maximum: decimal,
-  unit: z.string().min(1),
-  onExceed: z.enum(exceedStatuses),
-});
-
-const unconditionalStatuses: ReadonlyMap<string, DecisionStatus> = new Map([
-  ["prohibited", "PROHIBITED"],
-  ["approval_required", "APPROVAL_REQUIRED"],
-  ["no_restriction_found", "NO_RESTRICTION_FOUND"],
-  // 공식 근거는 있지만 현재 입력으로 자동 확정할 수 없는 기준
-  ["requires_review", "UNKNOWN"],
-]);
-
-const noParameters = z.strictObject({});
-
-/**
- * 규칙 유형별 파라미터 스키마. 정책 원본 적재와 판정이 같은 정의를 쓴다.
- * handler descriptor로 옮긴 규칙 유형은 handler의 스키마를 쓴다.
- */
-export const ruleParameterSchemas: ReadonlyMap<string, z.ZodType> = new Map<
-  string,
-  z.ZodType
->([
-  ...ruleHandlers.map(
-    ({ ruleType, parameterSchema }) => [ruleType, parameterSchema] as const
-  ),
-  ["quantity_limit", limitParameters],
-  ["concentration_limit", concentrationParameters],
-  ...[...unconditionalStatuses.keys()].map(
-    (type) => [type, noParameters] as const
-  ),
-]);
-
-const reasons: Record<DecisionStatus, string> = {
-  PROHIBITED: "적용 기준에 따라 반입이 금지됩니다.",
-  UNKNOWN: "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
-  APPROVAL_REQUIRED: "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
-  NO_RESTRICTION_FOUND: "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
-};
+const reasons = statusReasons;
 const actions: Record<DecisionStatus, string> = {
   PROHIBITED: "해당 의약품의 반입을 피하고 공식 안내를 확인하세요.",
   UNKNOWN: "출국 전에 관할 기관의 공식 안내를 확인하세요.",
@@ -100,59 +52,6 @@ function applies(rule: AssessmentRule, data: AssessmentData) {
   }
 }
 
-export function quantityLimit(rule: AssessmentRule) {
-  return readRuleParameters(
-    rule,
-    "quantity_limit",
-    limitParameters,
-    ({ targetType }) => targetType === "INGREDIENTS"
-  );
-}
-
-function evaluateLimit(
-  rule: AssessmentRule,
-  data: AssessmentData,
-  totals: IngredientTotal[]
-): IngredientDecision[] {
-  const limit = quantityLimit(rule);
-  if (!limit) return [];
-  const targeted = new Set(
-    data.ingredients
-      .filter(({ ingredientId }) =>
-        rule.targetIngredientIds.includes(ingredientId)
-      )
-      .map(({ whoInn }) => whoInn)
-  );
-  return totals
-    .filter(({ whoInn }) => targeted.has(whoInn))
-    .map((total) => {
-      const { amount, complete } = subtotalForUnit(
-        total.contributions,
-        limit.unit
-      );
-      let status: DecisionStatus = "UNKNOWN";
-      if (amount?.gt(limit.maximum)) status = limit.onExceed;
-      else if (amount !== null && complete) status = "NO_RESTRICTION_FOUND";
-      return {
-        ruleId: rule.id,
-        whoInn: total.whoInn,
-        status,
-        displayLabel: decisionLabels[status],
-        maximum: limit.maximum,
-        unit: limit.unit,
-        knownSubtotal: amount?.toString() ?? null,
-        contributions: total.contributions,
-      };
-    });
-}
-
-function unconditionalStatus(rule: AssessmentRule): DecisionStatus {
-  const status = unconditionalStatuses.get(rule.type);
-  return status && validRuleParameters(rule, noParameters) !== null
-    ? status
-    : "UNKNOWN";
-}
-
 /** 기준 판정과 함께, 판정 엔진이 질문·성분 판정으로 묶을 중간 결과 */
 export interface RuleEvaluation extends AssessedRule {
   ingredientDecisions: IngredientDecision[];
@@ -167,33 +66,24 @@ export function assessMedicationRules(
   return data.rules
     .filter((rule) => applies(rule, data))
     .map(({ nextActions, ...rule }) => {
-      const ingredientDecisions = evaluateLimit(rule, data, totals);
       const handler = ruleHandlerFor(rule.type);
-      let decision: RuleDecision | undefined;
-      if (handler) {
-        decision = evaluateWithHandler(handler, {
+      // 지원하지 않는 규칙 유형이거나 handler가 평가하지 못하면 판단 보류한다.
+      const decision: RuleDecision = (handler &&
+        evaluateWithHandler(handler, {
           rule,
           data,
+          ingredientTotals: totals,
           request: input,
-        });
-      } else if (rule.type === "concentration_limit") {
-        decision = evaluateConcentration(rule, data);
-      }
-      const status =
-        decision?.status ??
-        (ingredientDecisions.length
-          ? representativeStatus(
-              ingredientDecisions.map(({ status }) => status)
-            )
-          : unconditionalStatus(rule));
+        })) ?? { status: "UNKNOWN", reason: reasons.UNKNOWN };
+      const { status } = decision;
       return {
         ...rule,
-        ingredientDecisions,
+        ingredientDecisions: decision.ingredientDecisions ?? [],
         status,
         displayLabel: decisionLabels[status],
-        reason: decision?.reason ?? reasons[status],
+        reason: decision.reason,
         nextAction: nextActions?.[status] ?? null,
-        question: decision?.question,
+        question: decision.question,
       };
     });
 }
