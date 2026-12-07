@@ -17,7 +17,20 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 | `examples/requests/`            | 요청 예시 3개(시험 시나리오, 변경 목록, 공식 출처 점검). 실행 ID는 예시 값이다. 점검 결과 입력은 공식 출처를 하나 이상 확인한 것이어야 하고, 변경 ID는 겹치면 안 된다                                                           |
 | `examples/<시나리오>/`          | 시나리오마다 실제로 한 번 실행한 결과: `run.json`(유지보수 실행 상태와 단계 이벤트), `report.md`(변경 보고서), `logs/`(검증 시도의 로그). 수정안이 있는 실행 결과(S1, S2, S3)에만 `proposal.json`(수정안)과 `patch.diff`가 있다 |
 
-스키마는 JSON Schema 2020-12이고, 서로 `$id`(`urn:yakgwa:contract:…`)로 참조하므로 검증기에 여섯 스키마를 함께 등록해야 한다. 필드 이름은 snake_case다.
+스키마는 JSON Schema 2020-12이고, 서로 `$id`(`urn:yakgwa:contract:…`)로 참조하므로 검증기에 여섯 스키마를 함께 등록해야 한다. 위 유지보수 계약의 필드 이름은 snake_case다.
+
+## 계약 원본 규칙 (#271)
+
+[#271의 남은 결정 정리](https://github.com/WooDDANG/yakgwa/issues/271)(2026-12-07)에 따라 앞으로 이 폴더의 계약은 두 갈래로 관리한다.
+
+| 갈래                                         | 원본                  | 표기       | 규칙                                                                                                                                                                                                                                                                                                                 |
+| :------------------------------------------- | :-------------------- | :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 판정·규정 계약 (판정 요청·결과, Delta v2 등) | BE Zod                | camelCase  | JSON Schema와 FE 타입을 BE Zod에서 생성한다. 생성물은 직접 고치지 않고, CI가 다시 생성한 결과와 diff가 없는지 검사한다([#277](https://github.com/WooDDANG/yakgwa/issues/277)). FE와 AI는 생성물을 쓴다([#278](https://github.com/WooDDANG/yakgwa/issues/278), [#279](https://github.com/WooDDANG/yakgwa/issues/279)) |
+| 기존 유지보수 계약 (위 표의 여섯 스키마)     | 이 폴더의 JSON Schema | snake_case | 소비자(AI 하네스, 테스트용 FE·BE)가 새 계약으로 옮겨갈 때까지 지금처럼 손으로 관리한다. 옮겨가기 전에는 지우거나 이름을 바꾸지 않는다. `RegulationDelta`는 Delta v2([#287](https://github.com/WooDDANG/yakgwa/issues/287))로 옮겨간다                                                                                |
+
+- 계약을 바꾸는 PR은 저장소 소유자가 승인한다.
+- 판정·규정 계약의 생성 명령과 생성물 위치는 [#277](https://github.com/WooDDANG/yakgwa/issues/277)에서 정하고 이 문서에 적는다.
+- 설계 배경과 원안(JSON Schema를 원본으로 두는 안)은 [글로벌 규제 설계서](../docs/architecture/global-regulatory-architecture.md) §4.3에 있다.
 
 ## 유지보수 실행 API (2단계)
 
@@ -100,6 +113,26 @@ uv run python -m patcher examples
 ```
 
 `examples/`는 생성한 그대로 두어야 로그 해시가 맞으므로 Prettier 대상에서 뺐다.
+
+## 판정 계약 (`assessment/`, #277)
+
+판정 요청·결과와 추가 질문·답의 계약이다. 원본은 BE Zod(`be/src/dto/assessment.dto.ts`)이고, 이 폴더의 JSON Schema는 생성물이다([ADR-0009](../docs/adr/0009-be-zod-contract-source.md)). 필드 이름은 camelCase다.
+
+| 파일                                  | `$id`                                     | Zod 원본            |
+| :------------------------------------ | :---------------------------------------- | :------------------ |
+| `assessment/request.schema.json`      | `urn:yakgwa:contract:assessment:request`  | `assessmentRequest` |
+| `assessment/result.schema.json`       | `urn:yakgwa:contract:assessment:result`   | `assessmentResult`  |
+| `assessment/question.schema.json`     | `urn:yakgwa:contract:assessment:question` | `followUpQuestion`  |
+| `assessment/answer.schema.json`       | `urn:yakgwa:contract:assessment:answer`   | `followUpAnswer`    |
+| `assessment/fixtures/<계약>/valid/`   | 계약을 지키는 공통 fixture                |                     |
+| `assessment/fixtures/<계약>/invalid/` | 계약을 어기는 공통 fixture                |                     |
+
+- **생성:** 저장소 루트에서 `pnpm run contracts:generate`. 생성물은 직접 고치지 않는다(파일마다 `$comment`로 표시). Zod 정의를 고친 뒤 다시 생성해 함께 커밋한다.
+- **검사:** `pnpm run contracts:check`가 Zod 정의에서 다시 만든 결과와 커밋한 파일을 비교한다. Backend CI와 `pnpm run check:push`가 이 검사를 하므로, 생성물을 갱신하지 않으면 실패한다.
+- **참조:** 판정 요청은 답 계약을, 판정 결과는 추가 질문 계약을 `$id`로 참조한다. 검증기에 네 스키마를 함께 등록하고, 외부 네트워크로 `$ref`를 풀지 않는다.
+- **다른 필드:** 판정 요청과 답은 정의하지 않은 필드를 막는다. 판정 결과와 추가 질문은 다른 필드를 허용하므로(Zod가 버리고 통과시킨다), 조회 기록 ID 등이 더해진 `POST /api/assessments` 응답도 판정 결과 계약으로 검증할 수 있다.
+- **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 fixture마다 Zod와 생성한 JSON Schema(Ajv 2020)의 결과가 기대와 같은지 확인한다. FE(#278)와 AI(#279)도 같은 fixture로 검증한다. JSON Schema로 표현하지 못하는 Zod 검사(`unit`의 앞뒤 공백 제거 뒤 길이)는 생성물에 없으므로, 그런 사례는 fixture에 두지 않는다.
+- `questionId`는 지금 판정 엔진이 내는 `<종류>:<medicationId>`(ADR-0008) 그대로다. `<fieldId>:<medicationId>`로 바꾸는 일은 #280에서 한다.
 
 ## 아직 없는 것
 
