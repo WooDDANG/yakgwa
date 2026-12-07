@@ -18,7 +18,14 @@ export const policyReleaseHealthResult = z.discriminatedUnion("status", [
     releaseId: z.string(),
     policyCommitSha: z.string(),
   }),
-  z.object({ status: z.enum(["not_configured", "mismatch", "unavailable"]) }),
+  z.object({
+    status: z.enum([
+      "not_configured",
+      "no_active_release",
+      "mismatch",
+      "unavailable",
+    ]),
+  }),
 ]);
 
 export type HealthResponse = z.infer<typeof healthResult>;

@@ -2,6 +2,7 @@ import { createAssessmentSession } from "./assessment-session.js";
 import { createApp } from "../app.js";
 import { createHarnessCheck } from "../clients/maintenance-harness.js";
 import type { ServerConfig } from "../config/env.js";
+import { silentLogger, type Logger } from "../config/logger.js";
 import { createDebugRepository } from "../repositories/debug.js";
 import {
   createMysqlRepository,
@@ -13,18 +14,22 @@ import { createPolicyReleaseQueries } from "../services/policy-release.js";
 
 interface ComposeOptions {
   repository?: MysqlRepository;
+  /** 운영 로거. 주지 않으면(테스트) 로그를 남기지 않는다. */
+  logger?: Logger;
 }
 
 export function composeApp(
   config: ServerConfig,
   {
-    repository: mysql = createMysqlRepository(config.DATABASE_URL),
+    logger = silentLogger,
+    repository: mysql = createMysqlRepository(config.DATABASE_URL, logger),
   }: ComposeOptions = {}
 ) {
   const queries = createPolicyReleaseQueries(
     mysql,
     config.SERVICE_ENVIRONMENT,
-    config.POLICY_COMMIT_SHA
+    config.POLICY_COMMIT_SHA,
+    logger
   );
   void queries.checkPolicyRelease();
   const checkHarness = createHarnessCheck(
@@ -35,13 +40,14 @@ export function composeApp(
   const debug = config.DEBUG_DATABASE_URL
     ? createDebugRepository(config.DEBUG_DATABASE_URL)
     : undefined;
-  const history = createAssessmentHistory(mysql.history, debug);
+  const history = createAssessmentHistory(mysql.history, debug, logger);
   const app = createApp({
     assessmentHistory: {
       useCase: history,
       session: session.middleware,
     },
     trustProxyHops: config.TRUST_PROXY_HOPS,
+    logger,
     internalToken: config.AI_INTERNAL_TOKEN,
     checkConnections: () => checkConnections(mysql.check, checkHarness),
     ...queries,

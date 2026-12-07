@@ -54,6 +54,10 @@ export const errorResponse: ErrorRequestHandler = (
     response.status(status).json(failureResponse("invalid_request").body);
     return;
   }
-  // 스택과 내부 오류 메시지는 응답에 싣지 않는다.
+  // 스택과 내부 오류 메시지는 응답에 싣지 않고, 요청 로그에만 오류 객체로 남긴다.
+  response.err =
+    error instanceof Error
+      ? error
+      : new Error("처리되지 않은 오류", { cause: error });
   sendResult(response, fail("internal_error"));
 };

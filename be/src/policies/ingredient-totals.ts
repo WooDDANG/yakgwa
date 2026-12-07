@@ -1,8 +1,12 @@
 import { Decimal } from "decimal.js";
 import type {
-  AssessmentData,
+  MedicationIngredient,
   AssessmentSelection,
 } from "../entity/assessment.js";
+import type {
+  IngredientContribution,
+  IngredientTotal,
+} from "../entity/assessment-result.js";
 
 const Amount = Decimal.clone({ precision: 60 });
 const massInMg = new Map([
@@ -24,7 +28,7 @@ function convertAmount(amount: Decimal, from: string, to: string) {
 
 function calculateAmount(
   input: AssessmentSelection["input"],
-  ingredient: AssessmentData["ingredients"][number]
+  ingredient: MedicationIngredient
 ) {
   const { amount, basisQuantity, basisUnit } = ingredient;
   if (
@@ -53,13 +57,10 @@ function calculateAmount(
   return quantity?.times(strength).div(basis) ?? null;
 }
 
-interface Contribution {
-  medicationId: string;
-  amount: string | null;
-  unit: string | null;
-}
-
-export function subtotalForUnit(contributions: Contribution[], unit: string) {
+export function subtotalForUnit(
+  contributions: IngredientContribution[],
+  unit: string
+) {
   const known = contributions.flatMap(({ amount, unit: source }) => {
     if (amount === null || source === null) return [];
     const value = convertAmount(new Amount(amount), source, unit);
@@ -73,8 +74,10 @@ export function subtotalForUnit(contributions: Contribution[], unit: string) {
   };
 }
 
-export function totalIngredients(selection: AssessmentSelection[]) {
-  const groups = new Map<string, Contribution[]>();
+export function totalIngredients(
+  selection: AssessmentSelection[]
+): IngredientTotal[] {
+  const groups = new Map<string, IngredientContribution[]>();
   for (const { input, data } of selection) {
     for (const ingredient of data.ingredients) {
       const entries = groups.get(ingredient.whoInn) ?? [];
@@ -125,5 +128,3 @@ export function totalIngredients(selection: AssessmentSelection[]) {
     };
   });
 }
-
-export type IngredientTotal = ReturnType<typeof totalIngredients>[number];

@@ -41,7 +41,7 @@ function decodeCursor(cursor: string): unknown {
  */
 export const sessionStoreUnavailable: ErrorRequestHandler = (
   error,
-  _request,
+  request,
   response,
   next
 ) => {
@@ -49,6 +49,7 @@ export const sessionStoreUnavailable: ErrorRequestHandler = (
     next(error);
     return;
   }
+  request.log.error({ err: error }, "조회 기록 저장소를 쓸 수 없습니다");
   sendResult(response, fail("assessment_history_unavailable"));
 };
 

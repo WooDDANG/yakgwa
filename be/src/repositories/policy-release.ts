@@ -64,6 +64,17 @@ async function loadIngredients(db: Transaction, whoInns: Iterable<string>) {
   return ids;
 }
 
+/**
+ * 같은 적재에서 만든 조회 표에서 ID를 찾는다. 정책 원본의 참조는 파싱할 때 검증하므로,
+ * 찾지 못하면 적재 코드의 불변식이 깨진 것이다.
+ */
+function lookupId(ids: Map<string, string>, key: string): string {
+  const id = ids.get(key);
+  if (id === undefined)
+    throw new Error(`적재 중 조회 표에서 ${key}를 찾지 못함`);
+  return id;
+}
+
 /** 한 번의 적재에서 만든 조회 표. 품목·규정 적재가 함께 쓴다. */
 type LoadContext = {
   ingredientIds: Map<string, string>;
@@ -71,19 +82,57 @@ type LoadContext = {
   sourcesById: Map<string, PolicySource>;
 };
 
+/**
+ * 정책 원본 품목을 품목 버전 쓰기 값으로 바꾼다. 원본에서 생략한 선택 값은 DB의 `null`로 저장한다.
+ * 파싱 단계에서 `null`로 바꾸면 내용 해시(`contentSha256`)가 달라져 기존 품목 버전을 다시 쓰지 못하므로,
+ * 원본 값은 그대로 두고 저장할 때만 바꾼다.
+ */
+function toMedicationVersionData(
+  {
+    productName,
+    manufacturer,
+    dosageForm,
+    category,
+    imageUrl,
+    medicationClass,
+    maxDaily,
+    destinationClasses,
+    ingredients,
+  }: PolicyMedication,
+  ingredientIds: LoadContext["ingredientIds"]
+) {
+  return {
+    productName,
+    manufacturer: manufacturer ?? null,
+    dosageForm: dosageForm ?? null,
+    category: category ?? null,
+    imageUrl: imageUrl ?? null,
+    medicationClass,
+    maxDailyQuantity: maxDaily?.quantity ?? null,
+    maxDailyUnit: maxDaily?.unit ?? null,
+    destinationClasses: destinationClasses ?? Prisma.DbNull,
+    ingredients: {
+      create: ingredients.map((ingredient) => ({
+        ingredientId: lookupId(ingredientIds, ingredient.whoInn),
+        amount: ingredient.amount,
+        amountUnit: ingredient.amountUnit,
+        basisQuantity: ingredient.basisQuantity,
+        basisUnit: ingredient.basisUnit,
+        percentage: ingredient.percentage ?? null,
+      })),
+    },
+  } satisfies Omit<
+    Prisma.MedicationVersionUncheckedCreateInput,
+    "medicationId" | "catalogEntryId" | "contentSha256"
+  >;
+}
+
 async function loadMedication(
   db: Transaction,
   medication: PolicyMedication,
   { ingredientIds }: LoadContext
 ) {
-  const {
-    itemCode,
-    catalogSha256,
-    maxDaily,
-    destinationClasses,
-    ingredients,
-    ...product
-  } = medication;
+  const { itemCode, catalogSha256 } = medication;
   const entry = await db.catalogEntry.findFirst({
     where: { itemCode, catalogImport: { sourceSha256: catalogSha256 } },
     select: { id: true, medicationId: true },
@@ -105,25 +154,7 @@ async function loadMedication(
         medicationId: entry.medicationId,
         catalogEntryId: entry.id,
         contentSha256: hash,
-        productName: product.productName,
-        manufacturer: product.manufacturer ?? null,
-        dosageForm: product.dosageForm ?? null,
-        category: product.category ?? null,
-        imageUrl: product.imageUrl ?? null,
-        medicationClass: product.medicationClass,
-        maxDailyQuantity: maxDaily?.quantity ?? null,
-        maxDailyUnit: maxDaily?.unit ?? null,
-        destinationClasses: destinationClasses ?? Prisma.DbNull,
-        ingredients: {
-          create: ingredients.map((ingredient) => ({
-            ingredientId: ingredientIds.get(ingredient.whoInn)!,
-            amount: ingredient.amount,
-            amountUnit: ingredient.amountUnit,
-            basisQuantity: ingredient.basisQuantity,
-            basisUnit: ingredient.basisUnit,
-            percentage: ingredient.percentage ?? null,
-          })),
-        },
+        ...toMedicationVersionData(medication, ingredientIds),
       },
       select: { id: true },
     }));
@@ -172,12 +203,12 @@ async function loadRegulation(
       nextActions: regulation.nextActions ?? Prisma.DbNull,
       targets: {
         create: regulation.targetIngredients.map((whoInn) => ({
-          ingredientId: ingredientIds.get(whoInn)!,
+          ingredientId: lookupId(ingredientIds, whoInn),
         })),
       },
       evidence: {
         create: regulation.evidence.map(({ sourceId, locator }) => ({
-          sourceSnapshotId: snapshotIds.get(sourceId)!,
+          sourceSnapshotId: lookupId(snapshotIds, sourceId),
           locator,
         })),
       },
@@ -214,6 +245,11 @@ async function activate(
   }
 }
 
+const activeRelease = {
+  id: true,
+  policyCommitSha: true,
+} as const satisfies Prisma.PolicyReleaseSelect;
+
 /**
  * 한 커밋의 정책 원본을 `INITIAL_SEED` 정책 버전으로 적재하고 서비스 환경에서 활성화한다.
  * 모든 쓰기와 활성 전환은 한 트랜잭션이라, 실패하면 기존 활성 버전이 그대로 남는다.
@@ -227,6 +263,7 @@ export function createPolicyReleaseStore(
       async (db) => {
         const existing = await db.policyRelease.findUnique({
           where: { policyCommitSha: commitSha },
+          select: activeRelease,
         });
         if (existing) {
           await activate(db, environment, existing.id);
@@ -268,6 +305,7 @@ export function createPolicyReleaseStore(
               })),
             },
           },
+          select: activeRelease,
         });
         await activate(db, environment, release.id);
         return release;

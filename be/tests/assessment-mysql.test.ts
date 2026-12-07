@@ -355,6 +355,16 @@ test.skipIf(!databaseUrl)(
           category: "가상 분류",
           policyVersion: release.id,
           reviewedOn: "2026-12-04",
+          // DB의 Decimal(20, 8) 함량은 검색과 같은 규칙으로 정밀도를 유지한 문자열이 된다.
+          strengths: [
+            {
+              whoInn: key,
+              amount: "0.015",
+              amountUnit: "g",
+              basisQuantity: "1",
+              basisUnit: "tablet",
+            },
+          ],
           countrySummaries: {
             noRestrictionOrConditional: [
               {

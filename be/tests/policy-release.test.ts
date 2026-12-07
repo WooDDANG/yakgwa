@@ -20,7 +20,12 @@ function fakeRepository(
   return {
     findActiveRelease,
     searchMedications: async () => [],
-    listDestinations: async () => ["JP"],
+    loadDestinationRegulations: async () => ({
+      reviewedOn: "2026-12-04",
+      regulations: [
+        { countryCode: "JP", effectiveFrom: "2026-01-01", effectiveTo: null },
+      ],
+    }),
     close: async () => {},
   } as unknown as MysqlRepository;
 }
@@ -57,7 +62,7 @@ test("기동 시 정책 버전을 조회할 수 없어도 DB가 회복되면 재
 });
 
 test("정책 버전 불일치는 한 번 확인되면 유지된다", async () => {
-  let release: typeof ready | null = null;
+  let release = { id: "release-0", policyCommitSha: "b".repeat(40) };
   const app = compose(fakeRepository(async () => release));
 
   await request(app).get("/api/countries").expect(503);
@@ -104,4 +109,43 @@ test("동시에 들어온 요청은 진행 중인 정책 버전 확인 하나를
     )
   );
   expect(calls - before).toBe(1);
+});
+
+test("활성 정책 버전이 없으면 커밋 불일치와 구분해 드러낸다", async () => {
+  const app = compose(fakeRepository(async () => null));
+
+  await request(app).get("/api/countries").expect(503);
+  await request(app)
+    .get("/internal/health/policy-release")
+    .set("x-internal-token", "test-token")
+    .expect(503, { status: "no_active_release" });
+});
+
+test("목적지 목록은 정책 버전 검토일에 시행 중인 규정의 나라만 정렬해 보여 준다", async () => {
+  const app = compose({
+    ...fakeRepository(async () => ready),
+    loadDestinationRegulations: async () => ({
+      reviewedOn: "2026-12-04",
+      regulations: [
+        { countryCode: "US", effectiveFrom: "2026-01-01", effectiveTo: null },
+        {
+          countryCode: "JP",
+          effectiveFrom: "2020-01-01",
+          effectiveTo: "2026-12-04",
+        },
+        { countryCode: "JP", effectiveFrom: "2027-01-01", effectiveTo: null },
+        { countryCode: "SG", effectiveFrom: "2027-01-01", effectiveTo: null },
+        {
+          countryCode: "TH",
+          effectiveFrom: "2020-01-01",
+          effectiveTo: "2026-12-03",
+        },
+      ],
+    }),
+  } as MysqlRepository);
+
+  const response = await request(app).get("/api/countries").expect(200);
+  expect(
+    response.body.destinations.map(({ code }: { code: string }) => code)
+  ).toEqual(["JP", "US"]);
 });
