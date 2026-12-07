@@ -64,5 +64,6 @@ export const historyList = z.object({
   nextCursor: z.string().nullable(),
 });
 
+export type HistorySnapshotResponse = z.infer<typeof historySnapshot>;
 export type HistoryListResponse = z.infer<typeof historyList>;
 export type HistoryDetailResponse = z.infer<typeof historyDetail>;

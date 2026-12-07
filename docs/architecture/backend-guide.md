@@ -14,7 +14,7 @@
 | `repositories/`       | Prisma 쿼리, 저장과 트랜잭션, 저장된 행과 내부 데이터의 변환                 | Prisma Client, `entity/`, 구현하는 저장 계약    |
 | `loaders/`, 시작 지점 | 의존성 생성과 주입, CLI 인자·파일 읽기, 프로세스 생명주기                    | 연결할 애플리케이션 모듈과 adapter              |
 
-라우트 핸들러가 Controller 역할을 맡는다. 파일을 나누는 기준은 재사용하거나 독립적으로 설명할 책임이다. 요청마다 필요한 정책 버전 선택이나 조회 흐름은 `services/`가 조율하고, 앱 조립 코드에는 의존성 연결과 시작·종료 처리를 둔다. 활성 정책 버전의 커밋 비교와 목적지 목록의 시행일 필터 같은 업무 규칙도 Service가 맡고, 저장소는 조회한 행을 내부 타입으로 돌려준다. 정책 적재 CLI는 커밋 파일을 읽고 적재를 요청하며, Prisma adapter가 DB 기록과 트랜잭션을 맡는다.
+라우트 핸들러가 Controller 역할을 맡는다. 파일을 나누는 기준은 재사용하거나 독립적으로 설명할 책임이다. 요청마다 필요한 정책 버전 선택이나 조회 흐름은 `services/`가 조율하고, 앱 조립 코드(`loaders/compose-app.ts`)에는 의존성 연결과 시작·종료 처리를 둔다. 앱 생성 함수(`createApp`)는 정책 카탈로그·판정 Service·조회 기록을 모두 필수 인자로 받고 스스로 Service를 조립하지 않는다. HTTP 테스트는 같은 Service를 in-memory 저장소로 조립한다(`tests/support/test-app.ts`). 활성 정책 버전의 커밋 비교와 목적지 목록의 시행일 필터 같은 업무 규칙도 Service가 맡고, 저장소는 조회한 행을 내부 타입으로 돌려준다. 정책 적재 CLI는 커밋 파일을 읽고 적재를 요청하며, Prisma adapter가 DB 기록과 트랜잭션을 맡는다.
 
 ## 데이터가 바뀌는 지점
 
@@ -38,9 +38,9 @@
 
 ### 반입 판정 예시
 
-`req.body → AssessmentRequest → AssessmentInput → Service → AssessmentResponse → res.json`이 HTTP 흐름이다. Repository는 Prisma 행을 하나의 `AssessmentBatch`로 변환한다. Service는 배치에서 공통 정책과 품목 데이터를 꺼내 `AssessmentData`를 구성한다.
+`req.body → AssessmentRequest → AssessmentInput → Service → HistorySnapshotResponse → res.json`이 HTTP 흐름이다. Repository는 Prisma 행을 하나의 `AssessmentBatch`로 변환한다. Service는 배치에서 공통 정책과 품목 데이터를 꺼내 `AssessmentData`를 구성한다.
 
-**DTO와 Controller**. `parseOr`가 요청 DTO를 검증하고, 실패하면 필드별 상세와 함께 실패 이름을 돌려준다. `AssessmentResponse`는 OpenAPI와 공유하는 응답 스키마에서 추론한다. 예시의 `prepareSession`은 필요할 때 Express 세션을 저장하고 세션 ID를 돌려주는 함수다. [요청·응답 스키마](../../be/src/dto/assessment.dto.ts) · [판정 라우트](../../be/src/api/routes/assessments.route.ts)
+**DTO와 Controller**. `parseOr`가 요청 DTO를 검증하고, 실패하면 필드별 상세와 함께 실패 이름을 돌려준다. `HistorySnapshotResponse`(판정 결과와 조회 기록 정보)는 OpenAPI와 공유하는 응답 스키마에서 추론한다. 예시의 `prepareSession`은 필요할 때 Express 세션을 저장하고 세션 ID를 돌려주는 함수다. [요청·응답 스키마](../../be/src/dto/assessment.dto.ts) · [판정 라우트](../../be/src/api/routes/assessments.route.ts)
 
 ```ts
 const parsed = parseOr(
@@ -54,28 +54,35 @@ if (!parsed.ok) {
 }
 
 const input: AssessmentInput = parsed.value;
-send<AssessmentResponse>(res, await assess(input, () => prepareSession(req)));
+send<HistorySnapshotResponse>(
+  res,
+  await assess(input, () => prepareSession(req))
+);
 ```
 
-**실패 결과 표**. Service는 예상한 실패의 이름을 타입(`AssessmentFailure`)으로 선언하고, `unsupported_medication`처럼 이름으로 반환한다. HTTP 상태는 모른다. 실패 이름마다 HTTP 상태, 오류 본문, OpenAPI 응답 설명은 [실패 결과 표](../../be/src/api/failures.ts) 한곳에서 정한다. 정의되지 않은 경로(`not_found`), 내부 API 인증 실패(`unauthorized`), 서버 오류(`internal_error`) 같은 공통 오류도 이 표에 있다. 라우트는 경로가 낼 수 있는 실패 목록(`assessmentFailures`)을 두고, `resultSender(assessmentFailures)`로 만든 `send`로 응답한다. OpenAPI는 경로를 등록할 때 같은 목록을 `failures`로 넘겨 표에서 오류 응답을 만든다. 실패를 추가하면 표에 한 줄을 넣고 Service의 실패 타입에서 그 이름을 반환한다. 라우트의 실패 목록에 빠뜨리면 `send`의 타입 검사가 실패한다. Service가 아직 `null`이나 `"medication_not_found"` 같은 값을 돌려주는 조회 경로는 라우트에서 그 값을 실패 이름으로 바꿔 `send`에 넘긴다.
+**실패 결과 표**. Service는 예상한 실패의 이름을 타입(`AssessmentFailure`)으로 선언하고, `unsupported_medication`처럼 이름으로 반환한다. HTTP 상태는 모른다. 실패 이름마다 HTTP 상태, 오류 본문, OpenAPI 응답 설명은 [실패 결과 표](../../be/src/api/failures.ts) 한곳에서 정한다. 정의되지 않은 경로(`not_found`), 내부 API 인증 실패(`unauthorized`), 서버 오류(`internal_error`) 같은 공통 오류도 이 표에 있다. 라우트는 경로가 낼 수 있는 실패 목록(`assessmentFailures`)을 두고, `resultSender(assessmentFailures)`로 만든 `send`로 응답한다. OpenAPI는 경로를 등록할 때 같은 목록을 `failures`로 넘겨 표에서 오류 응답을 만든다. 실패를 추가하면 표에 한 줄을 넣고 Service의 실패 타입에서 그 이름을 반환한다. 라우트의 실패 목록에 빠뜨리면 `send`의 타입 검사가 실패한다. 정책 카탈로그처럼 `Result`를 돌려주는 조회는 라우트가 성공 값만 응답 모양으로 바꾸고 실패는 그대로 `send`에 넘긴다.
 
 예상하지 못한 오류(DB 장애, 판정 엔진 예외)는 실패 이름으로 감싸지 않고 던진다. 공통 오류 처리기가 `500 INTERNAL_ERROR`로 응답한다. 조회 기록 경로의 `503 ASSESSMENT_HISTORY_UNAVAILABLE`은 세션 미들웨어 바로 뒤의 `sessionStoreUnavailable`이 세션 저장소 장애에만 보내고, 핸들러에서 난 오류는 500으로 간다. `/api`와 `/internal` 아래 응답은 앱에서 한 번에 `Cache-Control: no-store`를 붙인다.
 
-**Service**. 조회 계약인 `LoadAssessments`로 요청에 담긴 품목을 한 번에 조회한다. Repository는 고정된 정책 버전의 목적지 규정을 모든 품목에 공유한다. Service는 반환된 데이터를 원래 요청 순서대로 기본 입력과 짝지어 결정론적 판단 엔진에 넘긴다. 같은 품목이 여러 줄에 있으면 조회는 한 번만 하고 각 줄의 수량과 단위는 판정 입력에 보존한다. [판정 Service](../../be/src/services/assessment.ts)
+**Service**. [정책 카탈로그](../../be/src/services/policy-catalog.ts)(`PolicyCatalog`)의 `loadAssessments`로 요청에 담긴 품목을 한 번에 조회한다. 정책 카탈로그는 활성 정책 버전 확인·고정과 정책 버전 ID 기반 조회를 한 모듈로 묶고, 정책 버전을 쓸 수 없으면 모든 조회가 `policy_release_unavailable`로 실패한다. Repository는 고정된 정책 버전의 목적지 규정을 모든 품목에 공유한다. Service는 반환된 데이터를 원래 요청 순서대로 기본 입력과 짝지어 결정론적 판단 엔진에 넘긴다. 같은 품목이 여러 줄에 있으면 조회는 한 번만 하고 각 줄의 수량과 단위는 판정 입력에 보존한다. [판정 Service](../../be/src/services/assessment.ts)
 
 ```ts
-type LoadAssessments = (
-  medicationIds: readonly string[],
-  destination: string
-) => Promise<AssessmentBatch | null>;
+interface PolicyCatalog {
+  loadAssessments(
+    medicationIds: readonly string[],
+    destination: string
+  ): Promise<Result<AssessmentBatch, "policy_release_unavailable">>;
+  // 정책 버전 상태, 목적지 목록, 의약품 검색·상세도 같은 방식으로 제공한다.
+}
 
 const ids = [
   ...new Set(
     input.medications.map(({ medicationId }) => medicationId.toLowerCase())
   ),
 ];
-const batch = await load(ids, input.destination);
-if (!batch) return fail("policy_release_unavailable");
+const loaded = await catalog.loadAssessments(ids, input.destination);
+if (!loaded.ok) return fail(loaded.failure);
+const batch = loaded.value;
 
 const confirmed: AssessmentSelection[] = [];
 for (const medicationInput of input.medications) {

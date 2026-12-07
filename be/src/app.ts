@@ -1,7 +1,4 @@
-import {
-  createCountriesRouter,
-  type ListDestinations,
-} from "./api/routes/countries.route.js";
+import { createCountriesRouter } from "./api/routes/countries.route.js";
 import express, { type RequestHandler } from "express";
 import {
   createAssessmentHistoryRouter,
@@ -12,16 +9,9 @@ import helmet from "helmet";
 import swaggerUi from "swagger-ui-express";
 import { openApiDocument } from "./api/openapi.js";
 import { createAssessmentsRouter } from "./api/routes/assessments.route.js";
-import {
-  createAssessment,
-  type LoadAssessments,
-} from "./services/assessment.js";
+import type { Assess } from "./services/assessment.js";
 import { createHealthRouter } from "./api/routes/health.route.js";
-import type {
-  CheckPolicyRelease,
-  LoadMedicationDetail,
-  SearchMedications,
-} from "./services/policy-release.js";
+import type { PolicyCatalog } from "./services/policy-catalog.js";
 import { createMedicationsRouter } from "./api/routes/medications.route.js";
 import type { ConnectionHealth } from "./services/connection-health.js";
 import { noStore } from "./middlewares/no-store.js";
@@ -36,29 +26,26 @@ interface AppDependencies {
   internalToken: string;
   /** 요청·오류 로그를 남길 로거. 주지 않으면 아무것도 남기지 않는다. */
   logger?: Logger;
-  assessmentHistory?: {
+  /** 조회 기록 Service와, 조회 기록을 묶을 세션을 붙이는 미들웨어 */
+  assessmentHistory: {
     useCase: AssessmentHistory;
     session: RequestHandler;
   };
+  /** 활성 정책 버전에 묶인 조회 */
+  catalog: PolicyCatalog;
+  /** 반입 판정 Service. 조립은 앱 조립 코드가 한다. */
+  assess: Assess;
   trustProxyHops?: number;
   checkConnections: () => Promise<ConnectionHealth>;
-  listDestinations?: ListDestinations;
-  loadMedicationDetail?: LoadMedicationDetail;
-  searchMedications?: SearchMedications;
-  loadAssessments?: LoadAssessments;
-  checkPolicyRelease?: CheckPolicyRelease;
 }
 
 export function createApp({
   internalToken,
   checkConnections,
   assessmentHistory,
+  catalog,
+  assess,
   trustProxyHops = 0,
-  listDestinations = async () => null,
-  loadMedicationDetail = async () => null,
-  searchMedications = async () => null,
-  loadAssessments = async () => null,
-  checkPolicyRelease = async () => ({ status: "not_configured" }),
   logger = silentLogger,
 }: AppDependencies) {
   const app = express();
@@ -84,28 +71,20 @@ export function createApp({
     })
   );
   app.use(["/api", "/internal"], noStore);
+  app.use(createHealthRouter(internalToken, checkConnections, catalog));
+  app.use(createCountriesRouter(catalog));
+  app.use(createMedicationsRouter(catalog));
   app.use(
-    createHealthRouter(internalToken, checkConnections, checkPolicyRelease)
+    "/api/assessments",
+    assessmentHistory.session,
+    resumeRequestContext,
+    sessionStoreUnavailable
   );
-  app.use(createCountriesRouter(listDestinations));
-  app.use(createMedicationsRouter(searchMedications, loadMedicationDetail));
-  if (assessmentHistory) {
-    app.use(
-      "/api/assessments",
-      assessmentHistory.session,
-      resumeRequestContext,
-      sessionStoreUnavailable
-    );
-    app.use(
-      "/api/assessments/history",
-      createAssessmentHistoryRouter(assessmentHistory.useCase)
-    );
-  }
   app.use(
-    createAssessmentsRouter(
-      createAssessment(loadAssessments, assessmentHistory?.useCase, logger)
-    )
+    "/api/assessments/history",
+    createAssessmentHistoryRouter(assessmentHistory.useCase)
   );
+  app.use(createAssessmentsRouter(assess));
   app.use(notFoundResponse);
   app.use(errorResponse);
   return app;

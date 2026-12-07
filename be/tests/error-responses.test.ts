@@ -1,18 +1,9 @@
 import express from "express";
 import request from "supertest";
 import { expect, test } from "vitest";
-import { createApp } from "../src/app.js";
 import { errorResponse } from "../src/middlewares/error-response.js";
-
-function createTestApp(
-  overrides: Partial<Parameters<typeof createApp>[0]> = {}
-) {
-  return createApp({
-    internalToken: "test-token",
-    checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
-    ...overrides,
-  });
-}
+import { inMemoryPolicyCatalog } from "./support/policy-catalog.js";
+import { createTestApp } from "./support/test-app.js";
 
 test("정의되지 않은 경로는 404 NOT_FOUND JSON으로 답한다", async () => {
   await request(createTestApp())
@@ -103,13 +94,19 @@ test.each([
 test("처리되지 않은 오류는 스택과 메시지 없이 500 INTERNAL_ERROR로 답한다", async () => {
   const response = await request(
     createTestApp({
-      checkPolicyRelease: async () => {
-        throw new Error("내부 비밀 메시지");
-      },
+      catalog: inMemoryPolicyCatalog(
+        {},
+        {
+          repository: {
+            loadDestinationRegulations: async () => {
+              throw new Error("내부 비밀 메시지");
+            },
+          },
+        }
+      ),
     })
   )
-    .get("/internal/health/policy-release")
-    .set("x-internal-token", "test-token")
+    .get("/api/countries")
     .expect("Content-Type", /json/)
     .expect(500, { code: "INTERNAL_ERROR" });
 

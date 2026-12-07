@@ -5,10 +5,8 @@ import express, {
   type Request,
   type RequestHandler,
 } from "express";
-import {
-  assessmentRequest,
-  type AssessmentResponse,
-} from "../../dto/assessment.dto.js";
+import { assessmentRequest } from "../../dto/assessment.dto.js";
+import type { HistorySnapshotResponse } from "../../dto/assessment-history.dto.js";
 import type { Assess } from "../../services/assessment.js";
 import { fail } from "../../services/result.js";
 import type { FailureName } from "../failures.js";
@@ -70,7 +68,7 @@ export function createAssessmentsRouter(assess: Assess) {
       return;
     }
     const input: AssessmentInput = parsed.value;
-    send<AssessmentResponse>(
+    send<HistorySnapshotResponse>(
       response,
       await assess(input, () => prepareSession(request))
     );

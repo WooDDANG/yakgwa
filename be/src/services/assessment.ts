@@ -1,20 +1,16 @@
 import type {
-  AssessmentBatch,
   AssessmentInput,
   AssessmentSelection,
 } from "../entity/assessment.js";
 import { assessSelection } from "../policies/assessment.js";
 import { representativeStatus } from "../entity/decision-status.js";
 import type { AssessmentSnapshot } from "../entity/assessment-history.js";
-import type { AssessmentResult } from "../entity/assessment-result.js";
 import type { AssessmentHistory } from "./assessment-history.js";
 import { silentLogger, type Logger } from "../config/logger.js";
+import type { PolicyCatalog } from "./policy-catalog.js";
 import { fail, ok, type Result } from "./result.js";
 
-export type LoadAssessments = (
-  medicationIds: readonly string[],
-  destination: string
-) => Promise<AssessmentBatch | null>;
+type LoadAssessments = PolicyCatalog["loadAssessments"];
 
 /** 판정이 예상하는 실패. HTTP 응답은 실패 결과 표가 정한다. */
 export type AssessmentFailure =
@@ -33,8 +29,9 @@ async function assess(
       medications.map(({ medicationId }) => medicationId.toLowerCase())
     ),
   ];
-  const batch = await load(medicationIds, destination);
-  if (!batch) return failAssessment("policy_release_unavailable");
+  const loaded = await load(medicationIds, destination);
+  if (!loaded.ok) return failAssessment(loaded.failure);
+  const batch = loaded.value;
 
   const selection: AssessmentSelection[] = [];
   for (const input of medications) {
@@ -49,23 +46,23 @@ async function assess(
 }
 
 /**
- * 반입 판정. 조회 기록을 쓰면 저장한 판정 스냅샷을, 쓰지 않으면 판정 결과를 돌려준다.
+ * 반입 판정. 판정 결과를 조회 기록으로 저장하고 저장한 판정 스냅샷을 돌려준다.
  * prepareSession은 조회 기록을 저장할 세션을 확정하고 세션 ID를 돌려준다.
  */
 export type Assess = (
   input: AssessmentInput,
   prepareSession: () => Promise<string>
-) => Promise<Result<AssessmentSnapshot | AssessmentResult, AssessmentFailure>>;
+) => Promise<Result<AssessmentSnapshot, AssessmentFailure>>;
 
 export function createAssessment(
-  load: LoadAssessments,
-  history?: Pick<AssessmentHistory, "record">,
+  catalog: Pick<PolicyCatalog, "loadAssessments">,
+  history: Pick<AssessmentHistory, "record">,
   logger: Logger = silentLogger
 ): Assess {
   return async (input, prepareSession) => {
     const startedAt = new Date();
     const start = performance.now();
-    const result = await assess(load, input);
+    const result = await assess(catalog.loadAssessments, input);
     const durationMs = Math.round(performance.now() - start);
     // 품목·수량·답변은 건강 관련 입력이라 남기지 않고, 개수와 결과만 남긴다.
     const outcome = result.ok
@@ -82,7 +79,7 @@ export function createAssessment(
       },
       "판정 완료"
     );
-    if (!result.ok || !history) return result;
+    if (!result.ok) return result;
 
     const trace = {
       startedAt,

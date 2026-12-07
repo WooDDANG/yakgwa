@@ -170,5 +170,3 @@ export const assessmentResult = z.object({
   ),
   disclaimer: z.string(),
 });
-
-export type AssessmentResponse = z.infer<typeof assessmentResult>;

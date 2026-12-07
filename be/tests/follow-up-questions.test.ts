@@ -1,9 +1,12 @@
-import { assessmentBatch } from "./support/assessment-batch.js";
 import request from "supertest";
 import { describe, expect, test } from "vitest";
-import { assessmentResult } from "../src/dto/assessment.dto.js";
-import type { AssessmentData } from "../src/entity/assessment.js";
-import { createApp } from "../src/app.js";
+import { historySnapshot } from "../src/dto/assessment-history.dto.js";
+import type {
+  AssessmentData,
+  AssessmentRule,
+} from "../src/entity/assessment.js";
+import type { FixtureMedication } from "./support/policy-catalog.js";
+import { createTestApp } from "./support/test-app.js";
 
 /**
  * 일본 며칠분 기준과 추가 질문(본인 1일 복용량)의 판정 계약(#66, ADR-0008).
@@ -16,7 +19,7 @@ const rxBanned = "44444444-4444-4444-8444-444444444444";
 const otcCapsuleMax = "55555555-5555-4555-8555-555555555555";
 
 const evidence = [{ url: "https://example.test/jp", locator: "제2조" }];
-const rules: AssessmentData["rules"] = [
+const rules: AssessmentRule[] = [
   {
     id: "jp-rx-days",
     type: "days_supply_limit",
@@ -55,49 +58,49 @@ const rules: AssessmentData["rules"] = [
 ];
 
 function medication(
+  medicationId: string,
   medicationClass: AssessmentData["medicationClass"],
   ingredientId: string,
   maxDaily: AssessmentData["maxDaily"]
-): AssessmentData {
+): FixtureMedication {
   return {
-    policyVersion: "release-1",
-    policyCommitSha: "a".repeat(40),
-    medicationDataVersion: `version-${ingredientId}`,
-    reviewedOn: "2026-12-04",
-    productName: `가상 ${ingredientId}정`,
-    medicationClass,
-    destinationClass: "UNREVIEWED",
-    maxDaily,
-    ingredients: [
-      {
-        ingredientId,
-        whoInn: ingredientId,
-        amount: "10",
-        amountUnit: "mg",
-        basisQuantity: "1",
-        basisUnit: "tablet",
-      },
-    ],
-    rules,
+    medicationId,
+    data: {
+      medicationDataVersion: `version-${ingredientId}`,
+      productName: `가상 ${ingredientId}정`,
+      medicationClass,
+      maxDaily,
+      ingredients: [
+        {
+          ingredientId,
+          whoInn: ingredientId,
+          amount: "10",
+          amountUnit: "mg",
+          basisQuantity: "1",
+          basisUnit: "tablet",
+        },
+      ],
+    },
   };
 }
 
-const catalog = new Map<string, AssessmentData>([
-  [rx, medication("PRESCRIPTION", "rx-ingredient", null)],
-  [otc, medication("OTC", "otc-ingredient", { quantity: "8", unit: "tablet" })],
-  [otcWithoutMax, medication("OTC", "otc-unknown-max", null)],
-  [rxBanned, medication("PRESCRIPTION", "banned", null)],
-  [
-    otcCapsuleMax,
-    medication("OTC", "otc-capsule-max", { quantity: "4", unit: "capsule" }),
-  ],
-]);
-
-const app = createApp({
-  internalToken: "test-token",
-  checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
-  searchMedications: async () => [],
-  loadAssessments: async () => assessmentBatch(catalog),
+const app = createTestApp({
+  fixture: {
+    medications: [
+      medication(rx, "PRESCRIPTION", "rx-ingredient", null),
+      medication(otc, "OTC", "otc-ingredient", {
+        quantity: "8",
+        unit: "tablet",
+      }),
+      medication(otcWithoutMax, "OTC", "otc-unknown-max", null),
+      medication(rxBanned, "PRESCRIPTION", "banned", null),
+      medication(otcCapsuleMax, "OTC", "otc-capsule-max", {
+        quantity: "4",
+        unit: "capsule",
+      }),
+    ],
+    regulations: rules.map((rule) => ({ countryCode: "JP", rule })),
+  },
 });
 
 type Rule = { id: string; status: string; reason: string };
@@ -113,7 +116,7 @@ async function assess(body: object) {
     .send({ destination: "JP", ...body })
     .expect(200);
   // 응답이 OpenAPI 계약(판정 응답 DTO)을 그대로 지키는지 함께 확인한다.
-  expect(assessmentResult.parse(response.body)).toEqual(response.body);
+  expect(historySnapshot.parse(response.body)).toEqual(response.body);
   return response.body as Result;
 }
 
