@@ -7,6 +7,7 @@
 - [약과 전체 백엔드 ERD](./architecture/backend-erd.md) — 카탈로그, 정책 릴리스, 사용자 판정 이력, 디버깅, 유지보수·배포
 - [약과 데모 백엔드 구현 계획서](./architecture/backend-demo-implementation-plan.md) — 일본 입국 판정 데모의 구현 순서, API 계약, 검증 기준
 - [의약품 반출·반입 서비스의 Agentic AI 기반 유지보수 계획서](./architecture/의약품%20반출·반입%20서비스의%20Agentic%20AI%20기반%20유지보수%20계획서.md) — 최신 4주 MVP 범위, 결정론적 판단 엔진 + Agentic 유지보수 하네스, Sandbox Runner, 실험 설계
+- [약과 글로벌 여행객 의약품 규제 시스템 구현 설계서](./architecture/global-regulatory-architecture.md) — 국제 자료 기반 공통 도메인·입력 계약, 나라별 JSON 확장, 실제 BE 대상 AI 규정 유지보수(명세 #271)
 - **ADR (`adr/`)**
   - [0001 — 결정론적 판단 엔진과 Agentic AI 유지보수 분리](./adr/0001-deterministic-engine-and-agentic-maintenance.md)
   - [0002 — Git 정책 SSOT 및 MySQL 동기화](./adr/0002-git-policy-ssot-and-mysql-sync.md)
