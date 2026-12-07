@@ -1,0 +1,950 @@
+{
+  "$schema": "../../schemas/sources.schema.json",
+  "jurisdiction": "JP",
+  "sources": [
+    {
+      "id": "jp-narcotics-act",
+      "title": "麻薬及び向精神薬取締法",
+      "jurisdiction": "JP",
+      "publisher": "일본 e-Gov 법령검색",
+      "authorityIds": ["JP_MHLW"],
+      "documentType": "LAW",
+      "areas": ["CONTROLLED_SUBSTANCE"],
+      "scope": ["TRAVELLER_PERSONAL_MEDICATION", "SUBSTANCE_CLASSIFICATION"],
+      "language": "ja",
+      "url": "https://laws.e-gov.go.jp/law/328AC0000000014",
+      "basis": "APPROVED_POLICY_SOURCE",
+      "policySourceId": "jp-narcotics-act",
+      "collectionRefs": [],
+      "relations": [],
+      "evidence": [
+        {
+          "sourceId": "jp-narcotics-act",
+          "locator": "제13조 제1항 단서(자기 질병 치료 목적 휴대 수입의 후생노동대신 허가), 별표 제1(마약)",
+          "repoRef": "data/policies/regulations/JP/jp-narcotics.json"
+        },
+        {
+          "sourceId": "jp-narcotics-act",
+          "locator": "별표 제1 제78호 イ(코데인·디히드로코데인 1% 이하 제외), 제13조 제1항 단서",
+          "repoRef": "docs/research/japan-rules/174-prohibited.md"
+        }
+      ],
+      "review": {
+        "needsHumanReview": false,
+        "notes": []
+      }
+    },
+    {
+      "id": "jp-narcotics-act-rules",
+      "title": "麻薬及び向精神薬取締法施行規則",
+      "jurisdiction": "JP",
+      "publisher": "일본 e-Gov 법령검색",
+      "authorityIds": ["JP_MHLW"],
+      "documentType": "MINISTERIAL_ORDINANCE",
+      "areas": ["CONTROLLED_SUBSTANCE"],
+      "scope": ["TRAVELLER_PERSONAL_MEDICATION"],
+      "language": "ja",
+      "url": "https://laws.e-gov.go.jp/law/328M50000100014",
+      "basis": "APPROVED_POLICY_SOURCE",
+      "policySourceId": "jp-narcotics-act-rules",
+      "collectionRefs": [],
+      "relations": [
+        {
+          "type": "IMPLEMENTS",
+          "target": "jp-narcotics-act",
+          "note": "법 제50조의8 제2호가 향정신약을 휴대 수입할 수 있는 사람을 厚生労働省令에 맡기고, 시행규칙 제27조가 그 범위(별표 제1의 분량 이하, 주사제 제외)를 정한다.",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "제50조의8",
+              "repoRef": "docs/research/japan-rules/172-psychotropics.md",
+              "quote": "本邦に入国する者のうち、自己の疾病の治療の目的で向精神薬を携帯して輸入する者であつて厚生労働省令で定めるもの"
+            },
+            {
+              "sourceId": "jp-narcotics-act-rules",
+              "locator": "제27조(携帯輸入) 제1호·제2호",
+              "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "제27조 제1호·제2호, 별표 제1(第一種·第三種向精神薬 분량)",
+          "repoRef": "data/policies/regulations/JP/jp-psychotropic-zolpidem.json"
+        },
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "제6조의2(마약 휴대 수입 허가 신청서와 의사 진단서)",
+          "repoRef": "data/policies/regulations/JP/jp-narcotics.json"
+        }
+      ],
+      "review": {
+        "needsHumanReview": false,
+        "notes": []
+      }
+    },
+    {
+      "id": "jp-narcotics-designation-order",
+      "title": "麻薬、麻薬原料植物、向精神薬、麻薬向精神薬原料等を指定する政令",
+      "jurisdiction": "JP",
+      "publisher": "일본 e-Gov 법령검색",
+      "authorityIds": [],
+      "documentType": "CABINET_ORDER",
+      "areas": ["CONTROLLED_SUBSTANCE"],
+      "scope": ["SUBSTANCE_CLASSIFICATION"],
+      "language": "ja",
+      "url": "https://laws.e-gov.go.jp/law/402CO0000000238",
+      "basis": "APPROVED_POLICY_SOURCE",
+      "policySourceId": "jp-narcotics-designation-order",
+      "collectionRefs": [],
+      "relations": [
+        {
+          "type": "IMPLEMENTS",
+          "target": "jp-narcotics-act",
+          "note": "법 별표 제1 제78호 ロ가 맡긴 Δ9-THC 잔류 한도를 지정 정령 제2조가 정한다.",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-designation-order",
+              "locator": "제2조(2026-09-06 시행판)",
+              "repoRef": "docs/research/japan-rules/174-prohibited.md",
+              "quote": "法別表第一第七十八号ロの政令で定める量は"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제1조 제34호(케타민)·제61호(타펜타돌)·제96호(펜타닐), 제4조 제50호(부프레노르핀, 향정신약)",
+          "repoRef": "data/policies/regulations/JP/jp-narcotics.json"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "제목은 저장소 조사(195-narcotics.md)의 표기를 옮겼다. e-Gov 원문 제목으로 확인한다."
+        ]
+      }
+    },
+    {
+      "id": "jp-stimulants-act",
+      "title": "覚醒剤取締法",
+      "jurisdiction": "JP",
+      "publisher": "일본 e-Gov 법령검색",
+      "authorityIds": ["JP_MHLW"],
+      "documentType": "LAW",
+      "areas": ["CONTROLLED_SUBSTANCE"],
+      "scope": ["TRAVELLER_PERSONAL_MEDICATION", "SUBSTANCE_CLASSIFICATION"],
+      "language": "ja",
+      "url": "https://laws.e-gov.go.jp/law/326AC0100000252",
+      "basis": "APPROVED_POLICY_SOURCE",
+      "policySourceId": "jp-stimulants-act",
+      "collectionRefs": [],
+      "relations": [],
+      "evidence": [
+        {
+          "sourceId": "jp-stimulants-act",
+          "locator": "제30조의6 제1항 단서(厚生労働大臣の許可를 받은 휴대 수입)",
+          "repoRef": "docs/research/japan-rules/194-otc-precursor-permit.md",
+          "quote": "本邦に入国する者が、厚生労働大臣の許可を受けて、自己の疾病の治療の目的で携帯して医薬品である覚醒剤原料を輸入する場合は、この限りでない。"
+        },
+        {
+          "sourceId": "jp-stimulants-act",
+          "locator": "제2조 제1항 제1호(覚醒剤), 제13조(覚醒剤의 수출입 금지)",
+          "repoRef": "data/policies/regulations/JP/jp-prohibited.json"
+        }
+      ],
+      "review": {
+        "needsHumanReview": false,
+        "notes": []
+      }
+    },
+    {
+      "id": "jp-stimulant-raw-materials-order",
+      "title": "覚醒剤原料を指定する政令",
+      "jurisdiction": "JP",
+      "publisher": "일본 e-Gov 법령검색",
+      "authorityIds": [],
+      "documentType": "CABINET_ORDER",
+      "areas": ["CONTROLLED_SUBSTANCE"],
+      "scope": ["SUBSTANCE_CLASSIFICATION"],
+      "language": "ja",
+      "url": "https://laws.e-gov.go.jp/law/408CO0000000023",
+      "basis": "APPROVED_POLICY_SOURCE",
+      "policySourceId": "jp-stimulant-raw-materials-order",
+      "collectionRefs": [],
+      "relations": [
+        {
+          "type": "IMPLEMENTS",
+          "target": "jp-stimulants-act",
+          "note": "법 별표 제9호가 각성제 원료의 추가 지정을 정령에 맡기고, 이 정령이 노르에페드린·리스덱스암페타민·셀레길린 등을 지정한다.",
+          "evidence": [
+            {
+              "sourceId": "jp-stimulants-act",
+              "locator": "별표 제9호",
+              "repoRef": "docs/research/japan-rules/173-stimulant-precursors.md",
+              "quote": "覚醒剤の原料となる物であつて政令で定めるもの"
+            },
+            {
+              "sourceId": "jp-stimulant-raw-materials-order",
+              "locator": "제2호(노르에페드린, 50% 이하 제외), 제4호(리스덱스암페타민), 제6호(셀레길린)",
+              "repoRef": "docs/research/japan-rules/173-stimulant-precursors.md"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "sourceId": "jp-stimulant-raw-materials-order",
+          "locator": "제2호, 제4호, 제6호",
+          "repoRef": "data/policies/regulations/JP/jp-selegiline-lisdexamfetamine.json"
+        }
+      ],
+      "review": {
+        "needsHumanReview": false,
+        "notes": []
+      }
+    },
+    {
+      "id": "jp-pmd-act",
+      "title": "医薬品医療機器等法",
+      "jurisdiction": "JP",
+      "publisher": "일본 e-Gov 법령검색",
+      "authorityIds": ["JP_MHLW"],
+      "documentType": "LAW",
+      "areas": ["PHARMACEUTICAL"],
+      "scope": ["PERSONAL_IMPORT"],
+      "language": "ja",
+      "url": "https://laws.e-gov.go.jp/law/335AC0000000145",
+      "basis": "REFERENCE_ONLY",
+      "policySourceId": null,
+      "collectionRefs": [],
+      "relations": [],
+      "evidence": [
+        {
+          "sourceId": "jp-pmd-act",
+          "locator": "제56조의2 제3항 제2호(개정 ID 335AC0000000145_20260521_505AC0000000063)",
+          "repoRef": "docs/research/japan-rules/171-period-limit.md",
+          "quote": "厚生労働省令で定める数量以下のものを自ら使用する目的で輸入する場合"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "정책 원본 출처에 없다. 판정 근거로 쓰려면 정책 원본에 출처와 스냅샷을 더한다.",
+          "제목은 저장소 조사(171-period-limit.md)의 약칭이다. e-Gov 원문 제목으로 확인한다."
+        ]
+      }
+    },
+    {
+      "id": "jp-pmd-act-rules",
+      "title": "医薬品医療機器等法施行規則",
+      "jurisdiction": "JP",
+      "publisher": "일본 e-Gov 법령검색",
+      "authorityIds": ["JP_MHLW"],
+      "documentType": "MINISTERIAL_ORDINANCE",
+      "areas": ["PHARMACEUTICAL"],
+      "scope": ["PERSONAL_IMPORT", "TRAVELLER_PERSONAL_MEDICATION"],
+      "language": "ja",
+      "url": "https://laws.e-gov.go.jp/law/336M50000100001",
+      "basis": "APPROVED_POLICY_SOURCE",
+      "policySourceId": "jp-pmd-act-rules",
+      "collectionRefs": [],
+      "relations": [
+        {
+          "type": "IMPLEMENTS",
+          "target": "jp-pmd-act",
+          "note": "법 제56조의2 제3항 제2호가 수입 확인이 필요 없는 수량을 厚生労働省令에 맡기고, 시행규칙 제218조의2의4가 그 수량 표를 정한다.",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act",
+              "locator": "제56조의2 제3항 제2호",
+              "repoRef": "docs/research/japan-rules/171-period-limit.md",
+              "quote": "厚生労働省令で定める数量以下のものを自ら使用する目的で輸入する場合"
+            },
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "제218조의2의4 제1·2항",
+              "repoRef": "docs/research/japan-rules/171-period-limit.md"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "sourceId": "jp-pmd-act-rules",
+          "locator": "제218조의2의4 제1항 표(毒薬、劇薬及び処方箋医薬品: 一月間 / 그 외: 二月間)",
+          "repoRef": "data/policies/regulations/JP/jp-days-supply-prescription.json"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "제목은 저장소 조사(171-period-limit.md)의 약칭(医薬品医療機器等法, 施行規則)을 이은 것이다. e-Gov 원문 제목으로 확인한다."
+        ]
+      }
+    },
+    {
+      "id": "mhlw-personal-import",
+      "title": "Information for those who are bringing medicines for personal use into Japan",
+      "jurisdiction": "JP",
+      "publisher": "일본 후생노동성",
+      "authorityIds": ["JP_MHLW"],
+      "documentType": "OFFICIAL_GUIDANCE",
+      "areas": ["PHARMACEUTICAL", "CONTROLLED_SUBSTANCE"],
+      "scope": ["TRAVELLER_PERSONAL_MEDICATION", "PERSONAL_IMPORT"],
+      "language": "en",
+      "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+      "basis": "APPROVED_POLICY_SOURCE",
+      "policySourceId": "mhlw-personal-import",
+      "collectionRefs": [],
+      "relations": [
+        {
+          "type": "RELATED",
+          "target": "mhlw-personal-import-ja",
+          "note": "같은 기관의 일문 개인수입 안내. 같은 수량 기준을 다루지만 번역 관계라고 적은 원문은 확인하지 않았다.",
+          "evidence": [
+            {
+              "sourceId": "mhlw-personal-import",
+              "locator": "§1 Drugs, Quasi drugs, §4 Narcotics …, Stimulants' Raw Materials …",
+              "repoRef": "docs/research/japan-demo-policy-evidence.md#확인한 공식 원문"
+            },
+            {
+              "sourceId": "mhlw-personal-import-ja",
+              "locator": "§1 医薬品等輸入確認証の交付を要せず個人輸入可能な医薬品等の数量について, §2 麻薬及び向精神薬、医薬品覚醒剤原料",
+              "repoRef": "docs/research/japan-demo-policy-evidence.md#확인한 공식 원문"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "sourceId": "mhlw-personal-import",
+          "locator": "1. Drugs, Quasi drugs · Poison, Deadly poison, Prescription drug: Up to 1 month supply · Other Drugs, Quasi drugs: Up to 2 month supply",
+          "repoRef": "data/policies/regulations/JP/jp-days-supply-other.json"
+        },
+        {
+          "sourceId": "mhlw-personal-import",
+          "locator": "§4 (금지·통제 마약, 각성제 원료는 반입할 수 없다는 안내)",
+          "repoRef": "docs/research/japan-rules/174-prohibited.md"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "점검 목록(ai/checker/sources.toml)에도 같은 id mhlw-personal-import가 있지만 그쪽 주소는 일문 안내(tp010401-1.html)다. 같은 ID가 서로 다른 문서를 가리키므로 점검 목록의 id를 바꿀지 사람이 정한다. 여기서는 점검 목록 항목을 mhlw-personal-import-ja에 잇는다."
+        ]
+      }
+    },
+    {
+      "id": "mhlw-personal-import-ja",
+      "title": "医薬品等の個人輸入について",
+      "jurisdiction": "JP",
+      "publisher": "일본 후생노동성",
+      "authorityIds": ["JP_MHLW"],
+      "documentType": "OFFICIAL_GUIDANCE",
+      "areas": ["PHARMACEUTICAL", "CONTROLLED_SUBSTANCE"],
+      "scope": ["PERSONAL_IMPORT", "TRAVELLER_PERSONAL_MEDICATION"],
+      "language": "ja",
+      "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+      "basis": "REFERENCE_ONLY",
+      "policySourceId": null,
+      "collectionRefs": ["mhlw-personal-import"],
+      "relations": [],
+      "evidence": [
+        {
+          "sourceId": "mhlw-personal-import-ja",
+          "locator": "§1(毒薬、劇薬又は処方箋薬: 用法用量からみて1ヶ月分以内, 그 외 2ヶ月分以内)",
+          "repoRef": "docs/research/japan-rules/192-demo-item-data.md"
+        },
+        {
+          "sourceId": "mhlw-personal-import-ja",
+          "locator": "본문(SHA-256 0b6e2d8b…ddea1, 2026-12-06 취득)",
+          "repoRef": "docs/research/japan-demo-policy-evidence.md#확인한 공식 원문"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "점검 목록의 id(mhlw-personal-import)가 정책 원본의 다른 문서(영문 안내) ID와 같다. 점검 목록에 올라 있다는 이유로 승인된 근거가 되지 않으며, 근거로 쓰려면 정책 원본에 출처를 따로 더한다."
+        ]
+      }
+    },
+    {
+      "id": "mhlw-import-qa",
+      "title": "Q&A for those who are importing medicines into Japan",
+      "jurisdiction": "JP",
+      "publisher": "일본 후생노동성",
+      "authorityIds": ["JP_MHLW"],
+      "documentType": "FAQ",
+      "areas": ["PHARMACEUTICAL"],
+      "scope": ["PERSONAL_IMPORT", "TRAVELLER_PERSONAL_MEDICATION"],
+      "language": "en",
+      "url": "https://www.mhlw.go.jp/content/001686827.pdf",
+      "basis": "REFERENCE_ONLY",
+      "policySourceId": null,
+      "collectionRefs": [],
+      "relations": [
+        {
+          "type": "RELATED",
+          "target": "mhlw-personal-import",
+          "evidence": [
+            {
+              "sourceId": "mhlw-import-qa",
+              "locator": "2쪽 Q1–Q2(일반 처방약의 범위, 금지·특별관리 의약품은 별도 기준)",
+              "repoRef": "docs/research/japan-demo-policy-evidence.md#일본 정책과 자동 판정 범위"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "sourceId": "mhlw-import-qa",
+          "locator": "10쪽 PDF(서버 수정일 2026-04-08): 1개월분 이하 반입 조건, 초과 시 수입확인 신청",
+          "repoRef": "docs/research/약과 서비스 공식 데이터 출처 및 내용 리스트업.md#3) 일본 후생노동성 (MHLW) — 영문 포털 주소가 접속되지 않음"
+        }
+      ],
+      "review": {
+        "needsHumanReview": false,
+        "notes": []
+      }
+    },
+    {
+      "id": "mhlw-personal-import-faq",
+      "title": "개인수입 FAQ (일본어)",
+      "jurisdiction": "JP",
+      "publisher": "일본 후생노동성",
+      "authorityIds": ["JP_MHLW"],
+      "documentType": "FAQ",
+      "areas": ["PHARMACEUTICAL"],
+      "scope": ["PERSONAL_IMPORT"],
+      "language": "ja",
+      "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryou/topics/bukyoku/iyaku/kojinyunyu/faq.html",
+      "basis": "REFERENCE_ONLY",
+      "policySourceId": null,
+      "collectionRefs": [],
+      "relations": [],
+      "evidence": [
+        {
+          "sourceId": "mhlw-personal-import-faq",
+          "locator": "S04b 개인수입 FAQ(일본어)",
+          "repoRef": "docs/architecture/global-regulatory-architecture.md#12. 공식 자료 및 저장소 참조"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "설계서 §12에 링크만 있고 저장소 조사에서 내용을 확인하지 않았다. 제목은 설계서 표기이며 원문 제목을 확인한다."
+        ]
+      }
+    },
+    {
+      "id": "jp-impconf-about",
+      "title": "医薬品等輸入確認情報システム 안내 페이지",
+      "jurisdiction": "JP",
+      "publisher": "일본 후생노동성",
+      "authorityIds": ["JP_MHLW"],
+      "documentType": "APPLICATION_SYSTEM",
+      "areas": ["PHARMACEUTICAL"],
+      "scope": ["PERSONAL_IMPORT"],
+      "language": "en",
+      "url": "https://impconf.mhlw.go.jp/about_en.htm",
+      "basis": "REFERENCE_ONLY",
+      "policySourceId": null,
+      "collectionRefs": [],
+      "relations": [],
+      "evidence": [
+        {
+          "sourceId": "jp-impconf-about",
+          "locator": "안내 페이지(서버 수정일 2025-10-29). 2023-02-01부터 운영, 개인 사용·의사 등의 치료용·시험·연구 3가지 범주",
+          "repoRef": "docs/research/약과 서비스 공식 데이터 출처 및 내용 리스트업.md#5) 일본 수입확인증 포털 — 규정 원문이 아닌 신청 시스템"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "규정 원문이 아닌 신청 시스템 안내다. robots.txt가 403이라 자동 수집 허용 범위를 확인하지 못했다.",
+          "제목은 저장소 조사의 시스템 이름에 페이지 성격을 붙인 것이다. 원문 제목을 확인한다."
+        ]
+      }
+    },
+    {
+      "id": "kantoshinetsu-psychotropics-total",
+      "title": "医療用向精神薬を携帯して出入国する際の総量一覧表",
+      "jurisdiction": "JP",
+      "publisher": "일본 관동신에쓰 후생국",
+      "authorityIds": ["JP_KANTOSHINETSU_RB"],
+      "documentType": "OFFICIAL_LIST",
+      "areas": ["CONTROLLED_SUBSTANCE"],
+      "scope": ["TRAVELLER_PERSONAL_MEDICATION"],
+      "language": "ja",
+      "url": "https://kouseikyoku.mhlw.go.jp/kantoshinetsu/shinsei/matori/keitai2.html",
+      "basis": "APPROVED_POLICY_SOURCE",
+      "policySourceId": "kantoshinetsu-psychotropics-total",
+      "collectionRefs": [],
+      "relations": [
+        {
+          "type": "RELATED",
+          "target": "ncd-psychotropics-list",
+          "note": "확인한 성분의 한도가 같다(NCD 영문 표에는 Phendimetrazine 행이 없다). 이 표의 갱신일(2025-02-28)이 NCD 영문 표(2018-03-22)보다 늦지만, 대체한다고 적은 원문이 없어 SUPERSEDES를 쓰지 않는다.",
+          "evidence": [
+            {
+              "sourceId": "kantoshinetsu-psychotropics-total",
+              "locator": "更新日 2025年2月28日, 第1種·第3種向精神薬 한도",
+              "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+            },
+            {
+              "sourceId": "ncd-psychotropics-list",
+              "locator": "PDF 1쪽 Schedule I·III(수정일 2018-03-22)",
+              "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+            }
+          ]
+        },
+        {
+          "type": "RELATED",
+          "target": "jp-narcotics-act-rules",
+          "note": "표의 한도가 시행규칙 별표 제1의 분량과 같다.",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act-rules",
+              "locator": "별표 제1 第一種·第三種向精神薬",
+              "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "sourceId": "kantoshinetsu-psychotropics-total",
+          "locator": "医療用向精神薬を携帯して出入国する際の総量一覧表(更新日 2025年2月28日)",
+          "repoRef": "data/policies/regulations/JP/jp-psychotropic-modafinil.json"
+        }
+      ],
+      "review": {
+        "needsHumanReview": false,
+        "notes": []
+      }
+    },
+    {
+      "id": "ncd-application",
+      "title": "Application Guidance",
+      "jurisdiction": "JP",
+      "publisher": "일본 후생노동성 마약단속부",
+      "authorityIds": ["JP_NCD"],
+      "documentType": "OFFICIAL_GUIDANCE",
+      "areas": ["CONTROLLED_SUBSTANCE"],
+      "scope": ["TRAVELLER_PERSONAL_MEDICATION"],
+      "language": "en",
+      "url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+      "basis": "APPROVED_POLICY_SOURCE",
+      "policySourceId": "ncd-application",
+      "collectionRefs": ["ncd-application-en"],
+      "relations": [
+        {
+          "type": "CITES",
+          "target": "ncd-psychotropics-list",
+          "note": "향정신약 항목이 허용량 표(PDF)를 가리키고, 표의 수량 이하이며 주사제가 아니면 증명서와 허가가 필요 없다고 안내한다.",
+          "evidence": [
+            {
+              "sourceId": "ncd-application",
+              "locator": "#psychotropics 1–2항",
+              "repoRef": "docs/research/약과 서비스 공식 데이터 출처 및 내용 리스트업.md#4) 일본 마약단속부 (NCD) — 통제 성분 판단의 1차 출처 (신규 추가)"
+            }
+          ]
+        },
+        {
+          "type": "RELATED",
+          "target": "ncd-controlled-list",
+          "note": "같은 기관의 통제 성분 목록. 안내 페이지가 목록을 인용한다고 적은 저장소 조사는 없어 RELATED로 둔다.",
+          "evidence": [
+            {
+              "sourceId": "ncd-controlled-list",
+              "locator": "2024-12-12판, 분류(N·SRM·P·O·C)와 금지 표시(✔)",
+              "repoRef": "docs/research/약과 서비스 공식 데이터 출처 및 내용 리스트업.md#4) 일본 마약단속부 (NCD) — 통제 성분 판단의 1차 출처 (신규 추가)"
+            }
+          ]
+        },
+        {
+          "type": "RELATED",
+          "target": "ncd-application-ja",
+          "note": "같은 기관의 일문 신청 안내. 번역 관계라고 적은 원문은 확인하지 않았다.",
+          "evidence": [
+            {
+              "sourceId": "ncd-application-ja",
+              "locator": "「麻薬等の携帯輸出入許可申請を行う方へ」",
+              "repoRef": "docs/research/japan-rules/174-prohibited.md"
+            }
+          ]
+        },
+        {
+          "type": "RELATED",
+          "target": "incb-jpn-2014",
+          "note": "각성제 원료(에페드린·슈도에페드린) 기술이 충돌한다. INCB 2014년 문서는 금지로, 현행 NCD 안내는 사전 허가와 10% 이하 제외로 적는다. 대체 관계를 적은 원문이 없어 최신성만으로 정하지 않고 사람이 검토한다.",
+          "evidence": [
+            {
+              "sourceId": "incb-jpn-2014",
+              "locator": "금지 물질 목록(각성제 원료 제제 포함)",
+              "repoRef": "docs/research/약과 서비스 공식 데이터 출처 및 내용 리스트업.md#7) 검증 중 발견한 불일치"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "sourceId": "ncd-application",
+          "locator": "#narcotics(사전 허가, 의사 진단서 발행 3개월 이내, 입국 14일 전 신청), #psychotropics, #prohibited",
+          "repoRef": "docs/research/japan-demo-policy-evidence.md#확인한 공식 원문"
+        }
+      ],
+      "review": {
+        "needsHumanReview": false,
+        "notes": []
+      }
+    },
+    {
+      "id": "ncd-application-ja",
+      "title": "麻薬等の携帯輸出入許可申請を行う方へ",
+      "jurisdiction": "JP",
+      "publisher": "일본 후생노동성 마약단속부",
+      "authorityIds": ["JP_NCD"],
+      "documentType": "OFFICIAL_GUIDANCE",
+      "areas": ["CONTROLLED_SUBSTANCE"],
+      "scope": ["TRAVELLER_PERSONAL_MEDICATION"],
+      "language": "ja",
+      "url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+      "basis": "REFERENCE_ONLY",
+      "policySourceId": null,
+      "collectionRefs": ["ncd-application-jp"],
+      "relations": [],
+      "evidence": [
+        {
+          "sourceId": "ncd-application-ja",
+          "locator": "その他の薬物について(헤로인·아편 말·각성제는 누구도 휴대 수출입할 수 없음), 수속 안내 1–2",
+          "repoRef": "docs/research/japan-rules/174-prohibited.md"
+        },
+        {
+          "sourceId": "ncd-application-ja",
+          "locator": "携帯輸入許可申請書·医師の診断書 등 제출 서류, 제출처(입국 예정 공항 관할 마약취체부)",
+          "repoRef": "docs/research/japan-rules/195-narcotics.md"
+        }
+      ],
+      "review": {
+        "needsHumanReview": false,
+        "notes": []
+      }
+    },
+    {
+      "id": "ncd-controlled-list",
+      "title": "Controlled Substances List",
+      "jurisdiction": "JP",
+      "publisher": "일본 후생노동성 마약단속부",
+      "authorityIds": ["JP_NCD"],
+      "documentType": "OFFICIAL_LIST",
+      "areas": ["CONTROLLED_SUBSTANCE"],
+      "scope": ["SUBSTANCE_CLASSIFICATION", "TRAVELLER_PERSONAL_MEDICATION"],
+      "language": "en",
+      "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/cotrolled_substances_list20241212%20.pdf",
+      "basis": "APPROVED_POLICY_SOURCE",
+      "policySourceId": "ncd-controlled-list",
+      "collectionRefs": ["ncd-controlled-substances-list"],
+      "relations": [],
+      "evidence": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "2024-12-12판 10쪽. 물질명, 분류(N 마약 / SRM 각성제 원료 / P 향정신약 / O 아편 / C 대마), 반입·반출 금지 여부(✔). 제품명은 싣지 않는다",
+          "repoRef": "docs/research/약과 서비스 공식 데이터 출처 및 내용 리스트업.md#4) 일본 마약단속부 (NCD) — 통제 성분 판단의 1차 출처 (신규 추가)"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "2024-12-12판보다 새 판은 찾지 못했고, 지정 정령의 2026-09-06 시행 개정을 이 목록이 반영하는지 대조하지 않았다(174-prohibited.md 미확인 1)."
+        ]
+      }
+    },
+    {
+      "id": "ncd-psychotropics-list",
+      "title": "Table (List of Psychotropics)",
+      "jurisdiction": "JP",
+      "publisher": "일본 후생노동성 마약단속부",
+      "authorityIds": ["JP_NCD"],
+      "documentType": "OFFICIAL_LIST",
+      "areas": ["CONTROLLED_SUBSTANCE"],
+      "scope": ["TRAVELLER_PERSONAL_MEDICATION"],
+      "language": "en",
+      "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/total.pdf",
+      "basis": "APPROVED_POLICY_SOURCE",
+      "policySourceId": "ncd-psychotropics-list",
+      "collectionRefs": ["ncd-psychotropic-limits"],
+      "relations": [],
+      "evidence": [
+        {
+          "sourceId": "ncd-psychotropics-list",
+          "locator": "PDF 1쪽 Schedule I·III(수정일 2018-03-22). Phendimetrazine 행이 없다",
+          "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+        }
+      ],
+      "review": {
+        "needsHumanReview": false,
+        "notes": []
+      }
+    },
+    {
+      "id": "jp-customs-act",
+      "title": "関税法",
+      "jurisdiction": "JP",
+      "publisher": "일본 e-Gov 법령검색",
+      "authorityIds": ["JP_CUSTOMS"],
+      "documentType": "LAW",
+      "areas": ["CUSTOMS"],
+      "scope": ["BORDER_CLEARANCE"],
+      "language": "ja",
+      "url": "https://laws.e-gov.go.jp/law/329AC0000000061",
+      "basis": "REFERENCE_ONLY",
+      "policySourceId": null,
+      "collectionRefs": [],
+      "relations": [],
+      "evidence": [
+        {
+          "sourceId": "jp-customs-act",
+          "locator": "제69조의11 제1항 제1호(수입 금지 화물), 제2항(税関長의 몰수·폐기·반송 명령), 2026-06-01 시행판",
+          "repoRef": "docs/research/japan-rules/194-otc-precursor-permit.md",
+          "quote": "税関長は、前項第一号から第六号まで…に掲げる貨物で輸入されようとするものを没収して廃棄し、又は当該貨物を輸入しようとする者にその積戻しを命ずることができる。"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "정책 원본 출처에 없다. 판정 근거로 쓰려면 정책 원본에 출처와 스냅샷을 더한다."
+        ]
+      }
+    },
+    {
+      "id": "jp-customs-prohibited-items",
+      "title": "輸出入禁止・規制品目",
+      "jurisdiction": "JP",
+      "publisher": "일본 세관",
+      "authorityIds": ["JP_CUSTOMS"],
+      "documentType": "OFFICIAL_GUIDANCE",
+      "areas": ["CUSTOMS"],
+      "scope": ["BORDER_CLEARANCE"],
+      "language": "ja",
+      "url": "https://www.customs.go.jp/mizugiwa/kinshi.htm",
+      "basis": "REFERENCE_ONLY",
+      "policySourceId": null,
+      "collectionRefs": [],
+      "relations": [
+        {
+          "type": "CITES",
+          "target": "jp-customs-act",
+          "note": "관세법 제69조의11의 수입 금지 품목으로 마약·향정신약·각성제(각성제 원료 포함)를 든다.",
+          "evidence": [
+            {
+              "sourceId": "jp-customs-prohibited-items",
+              "locator": "3항",
+              "repoRef": "docs/research/japan-rules/194-otc-precursor-permit.md",
+              "quote": "禁止されているものを輸入した場合には、関税法等で処罰される"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "sourceId": "jp-customs-prohibited-items",
+          "locator": "3항",
+          "repoRef": "docs/research/japan-rules/194-otc-precursor-permit.md"
+        }
+      ],
+      "review": {
+        "needsHumanReview": false,
+        "notes": []
+      }
+    },
+    {
+      "id": "jp-customs-answer-9005-ja",
+      "title": "カスタムスアンサー 9005 海外旅行者向け（医薬品・化粧品等）",
+      "jurisdiction": "JP",
+      "publisher": "일본 세관",
+      "authorityIds": ["JP_CUSTOMS"],
+      "documentType": "FAQ",
+      "areas": ["CUSTOMS", "PHARMACEUTICAL", "CONTROLLED_SUBSTANCE"],
+      "scope": ["TRAVELLER_PERSONAL_MEDICATION", "BORDER_CLEARANCE"],
+      "language": "ja",
+      "url": "https://www.customs.go.jp/tetsuzuki/c-answer/sonota/9005_jr.htm",
+      "basis": "REFERENCE_ONLY",
+      "policySourceId": null,
+      "collectionRefs": [],
+      "relations": [
+        {
+          "type": "RELATED",
+          "target": "mhlw-personal-import-ja",
+          "note": "세관 안내도 같은 수량(処方せん薬 1개월, 기타 2개월, 외용제 24개)과 処方せん薬 정의를 쓴다. 외용제 제외 제형 목록은 원문마다 조금 다르며 법령 원문은 시행규칙이다.",
+          "evidence": [
+            {
+              "sourceId": "jp-customs-answer-9005-ja",
+              "locator": "9005 본문",
+              "repoRef": "docs/research/japan-rules/171-period-limit.md"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "sourceId": "jp-customs-answer-9005-ja",
+          "locator": "「麻薬・覚醒剤原料」항(SHA-256 24bc4b5efb50252f…)",
+          "repoRef": "docs/research/japan-rules/194-otc-precursor-permit.md",
+          "quote": "医療用の麻薬・覚醒剤原料を、医師から処方された本人が携帯して輸入する場合を除いて、一般の個人が輸入することは禁止されています。"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "저장소 조사의 출처 등급에서 세관 자료는 2순위(171-period-limit.md)이거나 1순위(194-otc-precursor-permit.md)로 서로 다르게 매겨져 있다."
+        ]
+      }
+    },
+    {
+      "id": "jp-customs-answer-9005-en",
+      "title": "Customs Answer 9005",
+      "jurisdiction": "JP",
+      "publisher": "일본 세관",
+      "authorityIds": ["JP_CUSTOMS"],
+      "documentType": "FAQ",
+      "areas": ["CUSTOMS", "PHARMACEUTICAL", "CONTROLLED_SUBSTANCE"],
+      "scope": ["TRAVELLER_PERSONAL_MEDICATION", "BORDER_CLEARANCE"],
+      "language": "en",
+      "url": "https://www.customs.go.jp/english/c-answer_e/sonota/9005_e.htm",
+      "basis": "REFERENCE_ONLY",
+      "policySourceId": null,
+      "collectionRefs": [],
+      "relations": [
+        {
+          "type": "RELATED",
+          "target": "jp-customs-answer-9005-ja",
+          "note": "저장소 조사는 이 문서를 9005의 영문판으로 적는다.",
+          "evidence": [
+            {
+              "sourceId": "jp-customs-answer-9005-en",
+              "locator": "영문판",
+              "repoRef": "docs/research/japan-rules/194-otc-precursor-permit.md",
+              "quote": "excluding cases of import for medical use by the person, bringing in such a drug under prescription from a medical practitioner."
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "sourceId": "jp-customs-answer-9005-en",
+          "locator": "영문판",
+          "repoRef": "docs/research/japan-rules/194-otc-precursor-permit.md"
+        }
+      ],
+      "review": {
+        "needsHumanReview": false,
+        "notes": []
+      }
+    },
+    {
+      "id": "jp-customs-faq-1805",
+      "title": "Japan Customs FAQ 1805",
+      "jurisdiction": "JP",
+      "publisher": "일본 세관",
+      "authorityIds": ["JP_CUSTOMS"],
+      "documentType": "FAQ",
+      "areas": ["CUSTOMS"],
+      "scope": ["BORDER_CLEARANCE", "PERSONAL_IMPORT"],
+      "language": "en",
+      "url": "https://www.customs.go.jp/english/c-answer_e/imtsukan/1805_e.htm",
+      "basis": "REFERENCE_ONLY",
+      "policySourceId": null,
+      "collectionRefs": [],
+      "relations": [],
+      "evidence": [
+        {
+          "sourceId": "jp-customs-faq-1805",
+          "locator": "S03a",
+          "repoRef": "docs/architecture/global-regulatory-architecture.md#1.1 국제 → 국가: Top-down 설계, Bottom-up 검증"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "설계서 §1.1의 요약(세관이 타 법령의 규제와 필요 승인 여부를 확인하는 구조, 일반 개인수입 포함)만 있고 저장소 조사에서 원문을 확인하지 않았다. 제목도 원문으로 확인한다."
+        ]
+      }
+    },
+    {
+      "id": "jp-customs-faq-1806",
+      "title": "Japan Customs FAQ 1806",
+      "jurisdiction": "JP",
+      "publisher": "일본 세관",
+      "authorityIds": ["JP_CUSTOMS"],
+      "documentType": "FAQ",
+      "areas": ["CUSTOMS"],
+      "scope": ["BORDER_CLEARANCE", "PERSONAL_IMPORT"],
+      "language": "en",
+      "url": "https://www.customs.go.jp/english/c-answer_e/imtsukan/1806_e.htm",
+      "basis": "REFERENCE_ONLY",
+      "policySourceId": null,
+      "collectionRefs": [],
+      "relations": [
+        {
+          "type": "RELATED",
+          "target": "jp-customs-faq-1805",
+          "note": "설계서가 같은 출처 묶음(S03)으로 든다.",
+          "evidence": [
+            {
+              "sourceId": "jp-customs-faq-1806",
+              "locator": "S03b",
+              "repoRef": "docs/architecture/global-regulatory-architecture.md#12. 공식 자료 및 저장소 참조"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "sourceId": "jp-customs-faq-1806",
+          "locator": "S03b",
+          "repoRef": "docs/architecture/global-regulatory-architecture.md#12. 공식 자료 및 저장소 참조"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "설계서 §12에 링크만 있고 저장소 조사에서 원문을 확인하지 않았다. 제목도 원문으로 확인한다."
+        ]
+      }
+    },
+    {
+      "id": "jp-customs-passenger-clearance",
+      "title": "Passenger Clearance",
+      "jurisdiction": "JP",
+      "publisher": "일본 세관",
+      "authorityIds": ["JP_CUSTOMS"],
+      "documentType": "OFFICIAL_GUIDANCE",
+      "areas": ["CUSTOMS"],
+      "scope": ["BORDER_CLEARANCE"],
+      "language": "en",
+      "url": "https://www.customs.go.jp/english/summary/passenger.htm",
+      "basis": "REFERENCE_ONLY",
+      "policySourceId": null,
+      "collectionRefs": [],
+      "relations": [],
+      "evidence": [
+        {
+          "sourceId": "jp-customs-passenger-clearance",
+          "locator": "S03c",
+          "repoRef": "docs/architecture/global-regulatory-architecture.md#12. 공식 자료 및 저장소 참조"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "설계서 §12에 링크만 있고 저장소 조사에서 원문을 확인하지 않았다."
+        ]
+      }
+    }
+  ]
+}

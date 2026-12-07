@@ -1,0 +1,101 @@
+{
+  "$schema": "../../schemas/profile.schema.json",
+  "jurisdiction": "JP",
+  "names": { "ja": "日本", "en": "Japan", "ko": "일본" },
+  "scope": {
+    "direction": "IMPORT",
+    "travellerUse": "TRAVELLER_PERSONAL_MEDICATION",
+    "notCovered": [
+      "국제우편, 대리 운반, 판매·양도",
+      "일본 출국",
+      "상업용 수입과 해외 직구"
+    ]
+  },
+  "regulatoryAreas": [
+    {
+      "area": "CUSTOMS",
+      "description": "입국 시 휴대품 통관. 세관이 다른 법령의 규제와 필요한 승인이 있는지 확인하며, 관세법은 마약·향정신약·각성제(각성제 원료 포함)를 수입 금지 화물로 정한다.",
+      "authorityIds": ["JP_CUSTOMS"],
+      "primarySourceIds": ["jp-customs-act", "jp-customs-answer-9005-ja"],
+      "evidence": [
+        {
+          "sourceId": "jp-customs-act",
+          "locator": "제69조의11 제1항 제1호",
+          "repoRef": "docs/research/japan-rules/194-otc-precursor-permit.md"
+        },
+        {
+          "sourceId": "jp-customs-faq-1805",
+          "locator": "S03",
+          "repoRef": "docs/architecture/global-regulatory-architecture.md#1.1 국제 → 국가: Top-down 설계, Bottom-up 검증"
+        }
+      ]
+    },
+    {
+      "area": "PHARMACEUTICAL",
+      "description": "일반 의약품의 개인 휴대 반입. 자기 사용 목적이면 毒薬·劇薬·処方箋医薬品은 1개월분, 그 외 의약품은 2개월분까지 수입확인증 없이 반입하고, 넘으면 입국 전에 수입확인증을 받는다.",
+      "authorityIds": ["JP_MHLW"],
+      "primarySourceIds": ["jp-pmd-act-rules", "mhlw-personal-import"],
+      "evidence": [
+        {
+          "sourceId": "jp-pmd-act-rules",
+          "locator": "제218조의2의4 제1항 표",
+          "repoRef": "data/policies/regulations/JP/jp-days-supply-prescription.json"
+        },
+        {
+          "sourceId": "mhlw-personal-import",
+          "locator": "1. Drugs, Quasi drugs",
+          "repoRef": "data/policies/regulations/JP/jp-days-supply-other.json"
+        }
+      ]
+    },
+    {
+      "area": "CONTROLLED_SUBSTANCE",
+      "description": "특별 통제 성분. 마약과 각성제 원료는 사전 허가, 향정신약은 휴대 허용량 표 이하(주사제 제외)면 서류가 필요 없고 넘으면 의사 증명 서류를 지닌다. 헤로인·아편 말·메스암페타민·암페타민·메타콸론은 본국 처방약이어도 반입할 수 없다.",
+      "authorityIds": ["JP_MHLW", "JP_NCD"],
+      "primarySourceIds": [
+        "jp-narcotics-act",
+        "jp-narcotics-act-rules",
+        "jp-stimulants-act",
+        "ncd-application",
+        "ncd-controlled-list"
+      ],
+      "evidence": [
+        {
+          "sourceId": "ncd-application",
+          "locator": "#narcotics, #psychotropics, #prohibited",
+          "repoRef": "docs/research/약과 서비스 공식 데이터 출처 및 내용 리스트업.md#4) 일본 마약단속부 (NCD) — 통제 성분 판단의 1차 출처 (신규 추가)"
+        },
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "제27조 제1호·제2호",
+          "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+        }
+      ]
+    }
+  ],
+  "internationalReferenceIds": [
+    "un-travellers-guidelines-2003",
+    "wco-rkc-annex-j",
+    "incb-travellers",
+    "incb-jpn-2014",
+    "incb-yellow-list-65"
+  ],
+  "principles": [
+    {
+      "statement": "국제 자료는 공통 용어와 정보 구조를 찾는 참조이며, 그 값을 일본의 반입 조건으로 상속하지 않는다.",
+      "repoRef": "docs/architecture/global-regulatory-architecture.md#1.1 국제 → 국가: Top-down 설계, Bottom-up 검증"
+    },
+    {
+      "statement": "규제 영역은 약과의 분류이고 기관은 실제 관리 주체다. 한 기관이 여러 영역을 맡을 수 있다.",
+      "repoRef": "docs/architecture/global-regulatory-architecture.md#1.2 정책 영역과 기관은 별도로 모델링"
+    },
+    {
+      "statement": "SUPERSEDES는 원문에서 대체가 확인될 때만 붙인다. 일본어 법령·통지와 영어 여행자 안내가 충돌하면 최신성만으로 정하지 않고 적용 범위와 권한을 검토한다.",
+      "repoRef": "docs/architecture/global-regulatory-architecture.md#8.2 Global Regulatory Knowledge / Source Registry"
+    },
+    {
+      "statement": "점검 목록(ai/checker/sources.toml)의 수집 설정은 법적 근거가 아니다. 판정 근거는 정책 원본(data/policies/sources/)에 승인된 출처만이다.",
+      "repoRef": "docs/architecture/global-regulatory-architecture.md#8.2 Global Regulatory Knowledge / Source Registry"
+    }
+  ]
+}
