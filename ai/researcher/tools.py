@@ -38,6 +38,7 @@ import httpx
 from bs4 import BeautifulSoup
 from jsonschema import Draft202012Validator
 
+from checker.capabilities import CAPABILITIES_REF, Capabilities
 from checker.config import DEFAULT_SOURCES, Source, SourceRecord, load_catalog, load_sources
 from checker.diff import line_diff
 from checker.extract import pdf_blocks
@@ -53,7 +54,6 @@ from researcher.web import WebAccessError, WebPolicy, fetch_document, make_clien
 REFERENCE_ROOT = REPO / "reference" / "regulation"
 SNAPSHOT_ROOT = REPO / "data" / "snapshots"
 POLICY_DIR = "data/policies"
-CAPABILITIES_REF = "contracts/capabilities/rule-types.json"
 
 # 출력 크기 한도
 MAX_LINES = 200  # get_document·fetch_official_document가 한 번에 돌려주는 줄
@@ -600,49 +600,29 @@ def resolve_substance(ctx: ResearchContext, args: dict) -> dict:
 
 
 def check_rule_support(ctx: ResearchContext, args: dict) -> dict:
-    document = ctx.base_json(CAPABILITIES_REF)
-    if document is None:
-        raise ToolError(
-            "CAPABILITIES_NOT_FOUND",
-            f"기준 커밋에 판정 엔진 capability 목록({CAPABILITIES_REF})이 없다",
-        )
-    capabilities = {item["ruleType"]: item for item in document["ruleTypes"]}
+    capabilities = Capabilities.from_files(ctx.base_files)
     rule_type = args["ruleType"]
     capability = capabilities.get(rule_type)
-    out = {
+    reasons = capabilities.support(
+        rule_type,
+        target_type=args.get("targetType"),
+        parameters=args["parameters"] if "parameters" in args else None,
+        inputs=args.get("requiredInputs", []),
+    )
+    return {
         "ruleType": rule_type,
-        "supported": False,
-        "reasons": [],
-        "capability": None,
-        "knownRuleTypes": sorted(capabilities),
+        "supported": not reasons,
+        "reasons": reasons,
+        "capability": None
+        if capability is None
+        else {
+            "description": capability.description,
+            "acceptedTargets": list(capability.accepted_targets),
+            "parameters": capability.parameters,
+            "possibleInputs": list(capability.possible_inputs),
+        },
+        "knownRuleTypes": sorted(capabilities.rule_types),
     }
-    if capability is None:
-        out["reasons"].append(f"판정 엔진에 없는 규칙 유형이다: {rule_type}")
-        return out
-    out["capability"] = {
-        "description": capability["description"],
-        "acceptedTargets": capability["acceptedTargets"],
-        "parameters": capability["parameters"],
-        "possibleInputs": capability["possibleInputs"],
-    }
-    target = args.get("targetType")
-    if target is not None and target not in capability["acceptedTargets"]:
-        out["reasons"].append(f"target.type {target}은 {rule_type}의 적용 대상 유형이 아니다")
-    if "parameters" in args:
-        for error in Draft202012Validator(capability["parameters"]).iter_errors(args["parameters"]):
-            where = "/".join(map(str, error.absolute_path))
-            out["reasons"].append(
-                f"parameters{'/' + where if where else ''}가 {rule_type} 형식과 맞지 않는다"
-                f"({error.message})"
-            )
-    missing = [i for i in args.get("requiredInputs", []) if i not in capability["possibleInputs"]]
-    if missing:
-        out["reasons"].append(
-            f"{rule_type}이 요구할 수 없는 입력이다: {', '.join(missing)}"
-            " (새 입력은 판정 엔진이 이해한다고 가정하지 않는다)"
-        )
-    out["supported"] = not out["reasons"]
-    return out
 
 
 def simulate_assessment(ctx: ResearchContext, args: dict) -> dict:

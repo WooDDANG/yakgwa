@@ -373,7 +373,8 @@ def test_proposal_that_fails_the_sandbox_is_a_failed_proposal(repo, store):
             ],
         },
     )
-    delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, "많이"))
+    # capability 목록은 통과하고 샌드박스(대역)가 실패시키는 변경
+    delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
     proposal = apply_delta(delta, store=store, root=root, validator=Recorder(failed))
     assert proposal.status == "FAILED"
     assert any("parameters가 quantity_limit 형식과 맞지 않음" in r for r in proposal.reasons)
@@ -397,17 +398,17 @@ def repo_with_capabilities(repo):
         (
             ZOLPIDEM,
             ("/parameters/onExceed", "APPROVAL_REQUIRED", "MAYBE"),
-            "parameters/onExceed가 quantity_limit 형식과 맞지 않음",
+            "parameters/onExceed가 quantity_limit 형식과 맞지 않는다",
         ),
         (
             PRESCRIPTION_DAYS,
             ("/parameters/maxDays", 30, 14.5),
-            "parameters/maxDays가 days_supply_limit 형식과 맞지 않음",
+            "parameters/maxDays가 days_supply_limit 형식과 맞지 않는다",
         ),
         (
             ZOLPIDEM,
             ("/parameters/note", None, "x"),
-            "parameters가 quantity_limit 형식과 맞지 않음",
+            "parameters가 quantity_limit 형식과 맞지 않는다",
         ),
     ],
     ids=["onExceed", "maxDays", "extra-key"],

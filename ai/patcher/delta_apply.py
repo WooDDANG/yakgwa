@@ -40,8 +40,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
-from jsonschema import Draft202012Validator
-
+from checker.capabilities import Capabilities
 from checker.store import SnapshotStore
 from patcher.delta_v2 import (
     INGREDIENT_GROUPS_REF,
@@ -65,8 +64,6 @@ DATA_POINTERS = (
     "/nextActions",
 )
 _INDEX = re.compile(r"^(0|[1-9][0-9]*)$")
-# 판정 엔진의 capability 목록(#268). 기준 커밋의 것을 읽는다.
-CAPABILITIES_REF = "contracts/capabilities/rule-types.json"
 
 
 class Validator(Protocol):
@@ -263,38 +260,22 @@ def changed_files(delta: dict, base: dict[str, bytes]) -> dict[str, bytes | None
 def capability_errors(base: dict[str, bytes], files: dict[str, bytes | None]) -> list[str]:
     """바뀐 규정 파일이 기준 커밋의 capability 목록에 맞는지(규칙 유형, 적용 대상 유형, parameters).
 
-    정책 적재 검증과 같은 조건을 샌드박스 없이 먼저 본다. capability 목록이 없는 기준 커밋이면 보지
-    않고 정책 적재 검증에 맡긴다.
+    정책 적재 검증과 같은 조건을 샌드박스 없이 먼저 본다. 기준 커밋에 목록이 없으면 작업 트리의
+    목록을 쓴다(`Capabilities.from_files`).
     """
-    if CAPABILITIES_REF not in base:
-        return []
-    capabilities = {
-        item["ruleType"]: item for item in json.loads(base[CAPABILITIES_REF])["ruleTypes"]
-    }
+    capabilities = Capabilities.from_files(base)
     errors = []
     for path, content in sorted(files.items()):
         # 성분군 파일은 규칙 유형이 없다. 그 성분군을 쓰는 규정은 정책 적재 검증이 본다
         if content is None or not path.startswith(f"{REGULATIONS_REF}/"):
             continue
         document = json.loads(content)
-        rule_type = document.get("ruleType")
-        capability = capabilities.get(rule_type)
-        if capability is None:
-            errors.append(f"{path}: 판정 엔진에 없는 ruleType {rule_type}")
-            continue
-        target_type = (document.get("target") or {}).get("type")
-        if target_type not in capability["acceptedTargets"]:
-            errors.append(
-                f"{path}: target.type {target_type}은 {rule_type}의 적용 대상 유형이 아님"
-            )
-        for error in Draft202012Validator(capability["parameters"]).iter_errors(
-            document.get("parameters")
-        ):
-            where = "/".join(map(str, error.absolute_path))
-            errors.append(
-                f"{path}: parameters{'/' + where if where else ''}가 {rule_type} 형식과 맞지 않음"
-                f"({error.message})"
-            )
+        reasons = capabilities.support(
+            str(document.get("ruleType")),
+            target_type=str((document.get("target") or {}).get("type")),
+            parameters=document.get("parameters"),
+        )
+        errors += [f"{path}: {reason}" for reason in reasons]
     return errors
 
 

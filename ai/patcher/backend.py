@@ -41,14 +41,10 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
+from checker.capabilities import Capabilities
 from checker.store import SnapshotStore
-from patcher.delta_apply import CAPABILITIES_REF, DataProposal, Validator, apply_delta, unified_diff
-from patcher.delta_v2 import (
-    RULE_TYPE_OF,
-    check_delta,
-    deltas_from_check_result,
-    resolve_effective_date,
-)
+from patcher.delta_apply import DataProposal, Validator, apply_delta, unified_diff
+from patcher.delta_v2 import check_delta, deltas_from_check_result, resolve_effective_date
 from patcher.harness import AgentState, now_utc
 from patcher.runner import SimulationError, ValidationResult, repo_snapshot
 from patcher.simulation import (
@@ -115,10 +111,8 @@ def resolve_commit(root: Path, revision: str) -> str:
 
 
 def engine_rule_types(base: dict[str, bytes]) -> set[str]:
-    """기준 커밋의 판정 엔진이 아는 규칙 유형(capability 목록, 없으면 정책 원본 적재기의 목록)."""
-    if CAPABILITIES_REF in base:
-        return {item["ruleType"] for item in json.loads(base[CAPABILITIES_REF])["ruleTypes"]}
-    return set(RULE_TYPE_OF.values())
+    """기준 커밋의 판정 엔진이 아는 규칙 유형(capability 목록, 없으면 작업 트리의 목록)."""
+    return set(Capabilities.from_files(base).rule_types)
 
 
 class _Counting:
