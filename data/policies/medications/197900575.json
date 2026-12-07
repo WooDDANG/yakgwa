@@ -12,5 +12,9 @@
       "basisQuantity": "1",
       "basisUnit": "tablet"
     }
-  ]
+  ],
+  "maxDaily": {
+    "quantity": "4",
+    "unit": "tablet"
+  }
 }

@@ -4,6 +4,7 @@ import {
   travelerDailyDoseKind,
 } from "../entity/assessment.js";
 import { decisionStatuses } from "../entity/decision-status.js";
+import { destinationClassTargets } from "../entity/destination-class.js";
 
 const questionId = z.string().min(1).max(128);
 
@@ -80,8 +81,21 @@ export const assessedRule = z.object({
   parameters: z.unknown().nonoptional(),
   effectiveFrom: z.iso.date().optional(),
   effectiveTo: z.iso.date().nullable().optional(),
-  targetType: z.enum(["ALL", "INGREDIENTS", "MEDICATION_CLASS"]),
+  targetType: z.enum([
+    "ALL",
+    "INGREDIENTS",
+    "MEDICATION_CLASS",
+    "DESTINATION_CLASS",
+  ]),
   targetMedicationClass: z.enum(["OTC", "PRESCRIPTION"]).nullable(),
+  targetDestinationClass: z
+    .enum(destinationClassTargets)
+    .nullable()
+    .optional()
+    .meta({
+      description:
+        "대상 유형이 DESTINATION_CLASS일 때 고르는 목적지 분류. 이 필드가 생기기 전에 저장된 조회 기록에는 없습니다.",
+    }),
   targetIngredientIds: z.array(z.string()),
   evidence: z.array(evidence),
   status: decisionStatus,

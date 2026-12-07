@@ -82,6 +82,8 @@ function applies(rule: Rule, data: AssessmentData) {
       return data.ingredients.some(({ ingredientId }) =>
         rule.targetIngredientIds.includes(ingredientId)
       );
+    case "DESTINATION_CLASS":
+      return rule.targetDestinationClass === data.destinationClass;
   }
 }
 

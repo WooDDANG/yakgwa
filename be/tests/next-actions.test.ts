@@ -34,6 +34,7 @@ async function assess(rules: Rule[]) {
     reviewedOn: "2026-12-06",
     productName: "가상 각성제정",
     medicationClass: "PRESCRIPTION",
+    destinationClass: "UNREVIEWED",
     maxDaily: null,
     ingredients: [
       {

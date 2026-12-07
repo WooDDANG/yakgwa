@@ -65,6 +65,7 @@ function medication(
     reviewedOn: "2026-12-04",
     productName: `가상 ${ingredientId}정`,
     medicationClass,
+    destinationClass: "UNREVIEWED",
     maxDaily,
     ingredients: [
       {

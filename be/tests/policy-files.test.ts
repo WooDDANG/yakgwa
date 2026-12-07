@@ -123,6 +123,78 @@ test("규정은 판정 상태별 다음 행동을 선택 필드로 둔다", () =
   }
 });
 
+test("검토 품목은 나라별 목적지 분류를 선택 필드로 두고, 정의되지 않은 값이면 적재가 실패한다", () => {
+  const files = validFiles();
+  const path = "medications/202106092.json";
+  const medication = JSON.parse(files.get(path)!);
+  // 적지 않은 품목은 내용 해시가 바뀌지 않도록 필드 자체가 없다.
+  expect(
+    parsePolicyFiles(files).medications[0].destinationClasses
+  ).toBeUndefined();
+
+  files.set(
+    path,
+    json({
+      ...medication,
+      destinationClasses: { JP: "PRESCRIPTION_CATEGORY" },
+    })
+  );
+  expect(parsePolicyFiles(files).medications[0].destinationClasses).toEqual({
+    JP: "PRESCRIPTION_CATEGORY",
+  });
+
+  for (const destinationClasses of [
+    { JP: "PRESCRIPTION" },
+    // 검토하지 않은 품목은 값을 적지 않는다.
+    { JP: "UNREVIEWED" },
+    { jp: "OTHER" },
+  ]) {
+    files.set(path, json({ ...medication, destinationClasses }));
+    expect(() => parsePolicyFiles(files)).toThrow(
+      /medications\/202106092\.json: destinationClasses/
+    );
+  }
+});
+
+test("규정 대상으로 목적지 분류(처방약 범주 / 그 외 / 검토 안 됨)를 지정한다", () => {
+  const files = validFiles();
+  const path = "regulations/JP/stimulants.json";
+  const regulation = JSON.parse(files.get(path)!);
+  for (const destinationClass of [
+    "PRESCRIPTION_CATEGORY",
+    "OTHER",
+    "UNREVIEWED",
+  ]) {
+    files.set(
+      path,
+      json({
+        ...regulation,
+        target: { type: "DESTINATION_CLASS", destinationClass },
+      })
+    );
+    expect(parsePolicyFiles(files).regulations).toMatchObject([
+      {
+        id: "stimulants",
+        targetType: "DESTINATION_CLASS",
+        targetDestinationClass: destinationClass,
+        targetMedicationClass: null,
+        targetIngredients: [],
+      },
+    ]);
+  }
+
+  files.set(
+    path,
+    json({
+      ...regulation,
+      target: { type: "DESTINATION_CLASS", destinationClass: "OTC" },
+    })
+  );
+  expect(() => parsePolicyFiles(files)).toThrow(
+    /regulations\/JP\/stimulants\.json: target/
+  );
+});
+
 test("저장소의 정책 원본은 형식 검증을 통과한다", async () => {
   const root = join(import.meta.dirname, "../../data/policies");
   const entries = await readdir(root, { recursive: true, withFileTypes: true });

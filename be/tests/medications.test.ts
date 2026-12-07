@@ -47,6 +47,7 @@ test("검색에서 선택한 품목을 고정된 정책 버전의 근거와 함�
       reviewedOn: "2026-12-04",
       productName: "가상 정제",
       medicationClass: "OTC",
+      destinationClass: "UNREVIEWED",
       ingredients: [
         {
           ingredientId: "sample",
@@ -174,6 +175,7 @@ test("같은 성분의 확인된 소계가 상한을 넘으면 수량 누락과 
       reviewedOn: "2026-12-04",
       productName: "가상 정제",
       medicationClass: "OTC",
+      destinationClass: "UNREVIEWED",
       ingredients: [
         {
           ingredientId: "sample",
@@ -279,6 +281,7 @@ test("의약품 상세에는 같은 정책 버전의 반입 요약과 공식 출
             category: null,
             imageUrl: null,
             medicationClass: "OTC",
+            destinationClass: "UNREVIEWED",
             approvedDosage: null,
             strengths: [],
             countrySummaries: {

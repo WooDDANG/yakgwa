@@ -56,21 +56,23 @@ model CatalogEntry {
 }
 
 model MedicationVersion {
-  id               String                 @id @default(uuid()) @db.Char(36)
-  medicationId     String                 @map("medication_id") @db.Char(36)
-  catalogEntryId   String                 @map("catalog_entry_id") @db.Char(36)
-  contentSha256    String                 @map("content_sha256") @db.Char(64)
-  productName      String                 @map("product_name")
-  manufacturer     String?
-  dosageForm       String?                @map("dosage_form")
-  category         String?
-  imageUrl         String?                @map("image_url") @db.Text
-  medicationClass  MedicationClass        @map("medication_class")
-  maxDailyQuantity Decimal?               @map("max_daily_quantity") @db.Decimal(20, 8)
-  maxDailyUnit     String?                @map("max_daily_unit")
-  medication       Medication             @relation(fields: [medicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  catalogEntry     CatalogEntry           @relation(fields: [medicationId, catalogEntryId], references: [medicationId, id], onDelete: Restrict, onUpdate: Restrict)
-  ingredients      MedicationIngredient[]
+  id                 String                 @id @default(uuid()) @db.Char(36)
+  medicationId       String                 @map("medication_id") @db.Char(36)
+  catalogEntryId     String                 @map("catalog_entry_id") @db.Char(36)
+  contentSha256      String                 @map("content_sha256") @db.Char(64)
+  productName        String                 @map("product_name")
+  manufacturer       String?
+  dosageForm         String?                @map("dosage_form")
+  category           String?
+  imageUrl           String?                @map("image_url") @db.Text
+  medicationClass    MedicationClass        @map("medication_class")
+  maxDailyQuantity   Decimal?               @map("max_daily_quantity") @db.Decimal(20, 8)
+  maxDailyUnit       String?                @map("max_daily_unit")
+  /// 나라 코드 → 목적지 분류(PRESCRIPTION_CATEGORY | OTHER). 검토하지 않은 나라는 없다.
+  destinationClasses Json?                  @map("destination_classes")
+  medication         Medication             @relation(fields: [medicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  catalogEntry       CatalogEntry           @relation(fields: [medicationId, catalogEntryId], references: [medicationId, id], onDelete: Restrict, onUpdate: Restrict)
+  ingredients        MedicationIngredient[]
 
   releases ReleaseMedication[]
 
@@ -112,6 +114,14 @@ enum RegulationTargetType {
   ALL
   MEDICATION_CLASS
   INGREDIENTS
+  DESTINATION_CLASS
+}
+
+/// 규정이 대상으로 고르는 목적지 분류. 검토하지 않은 품목은 UNREVIEWED로 고른다.
+enum DestinationClassTarget {
+  PRESCRIPTION_CATEGORY
+  OTHER
+  UNREVIEWED
 }
 
 enum ReleaseCreationPath {
@@ -127,23 +137,24 @@ model CountryRegulation {
 }
 
 model RegulationVersion {
-  id                    String                       @id @default(uuid()) @db.Char(36)
-  regulationId          String                       @map("regulation_id")
-  contentSha256         String                       @map("content_sha256") @db.Char(64)
-  countryCode           String                       @map("country_code") @db.Char(2)
-  direction             RegulationDirection
-  effectiveFrom         DateTime                     @map("effective_from") @db.Date
-  effectiveTo           DateTime?                    @map("effective_to") @db.Date
-  targetType            RegulationTargetType         @map("target_type")
-  targetMedicationClass MedicationClass?             @map("target_medication_class")
-  ingredientGroupName   String?                      @map("ingredient_group_name")
-  ruleType              String                       @map("rule_type")
-  parameters            Json
-  nextActions           Json?                        @map("next_actions")
-  regulation            CountryRegulation            @relation(fields: [regulationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  targets               RegulationTargetIngredient[]
-  evidence              RegulationEvidence[]
-  releases              ReleaseRegulation[]
+  id                     String                       @id @default(uuid()) @db.Char(36)
+  regulationId           String                       @map("regulation_id")
+  contentSha256          String                       @map("content_sha256") @db.Char(64)
+  countryCode            String                       @map("country_code") @db.Char(2)
+  direction              RegulationDirection
+  effectiveFrom          DateTime                     @map("effective_from") @db.Date
+  effectiveTo            DateTime?                    @map("effective_to") @db.Date
+  targetType             RegulationTargetType         @map("target_type")
+  targetMedicationClass  MedicationClass?             @map("target_medication_class")
+  targetDestinationClass DestinationClassTarget?      @map("target_destination_class")
+  ingredientGroupName    String?                      @map("ingredient_group_name")
+  ruleType               String                       @map("rule_type")
+  parameters             Json
+  nextActions            Json?                        @map("next_actions")
+  regulation             CountryRegulation            @relation(fields: [regulationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  targets                RegulationTargetIngredient[]
+  evidence               RegulationEvidence[]
+  releases               ReleaseRegulation[]
 
   @@map("regulation_version")
 }

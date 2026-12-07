@@ -1,0 +1,29 @@
+{
+  "direction": "IMPORT",
+  "effectiveFrom": "2026-12-06",
+  "effectiveTo": null,
+  "target": {
+    "type": "DESTINATION_CLASS",
+    "destinationClass": "PRESCRIPTION_CATEGORY"
+  },
+  "ruleType": "days_supply_limit",
+  "parameters": {
+    "maxDays": 30,
+    "doseSource": "TRAVELER",
+    "onExceed": "APPROVAL_REQUIRED"
+  },
+  "evidence": [
+    {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "제218조의2의4 제1항 표(毒薬、劇薬及び処方箋医薬品: 用法及び用量からみて一月間の使用数量)"
+    },
+    {
+      "sourceId": "mhlw-personal-import",
+      "locator": "1. Drugs, Quasi drugs · Poison, Deadly poison, Prescription drug: Up to 1 month supply · Application for Import Confirmation"
+    }
+  ],
+  "nextActions": {
+    "APPROVAL_REQUIRED": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요.",
+    "NO_RESTRICTION_FOUND": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
+  }
+}
