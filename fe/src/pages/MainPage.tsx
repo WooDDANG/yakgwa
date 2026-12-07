@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
+import FollowUpPrototype from "../components/AssessmentReport/prototype/FollowUpPrototype";
 import AssessmentReport from "../components/AssessmentReport/AssessmentReport";
 import Icon from "../components/Icon/Icon";
 import MedicationDetailsModal from "../components/MedicationDetailsModal/MedicationDetailsModal";
@@ -34,6 +36,8 @@ function MainPage() {
   // 추가 질문마다 마지막으로 보낸 답. 다시 조회할 때도 함께 보내고, BE는 지금 필요 없는 답을 무시한다.
   const [answers, setAnswers] = useState<FollowUpAnswer[]>([]);
   const pending = assessment.state.status === "pending";
+  const [searchParams] = useSearchParams();
+  const prototype = searchParams.get("prototype");
 
   function lookup() {
     if (pending) return;
@@ -67,6 +71,11 @@ function MainPage() {
   function reset() {
     setAnswers([]);
     search.reset();
+  }
+
+  // PROTOTYPE: `/?prototype=follow-up` 에서만 추가 질문 렌더러 변형을 보여 준다(개발 빌드 전용).
+  if (import.meta.env.DEV && prototype === "follow-up") {
+    return <FollowUpPrototype />;
   }
 
   return (
