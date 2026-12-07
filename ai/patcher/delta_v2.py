@@ -39,10 +39,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from checker.config import current_source_id
+from checker.normalize import squash
 from checker.policy_source import CONDITION_OF
 from checker.revision import BASIS_KO, RANK, SourceDate, source_date
 from checker.store import SnapshotStore, SnapshotVersion
-from checker.triage import squash
 from patcher.contracts import contract_validator
 
 CONTRACT_VERSION = "2.0.0"

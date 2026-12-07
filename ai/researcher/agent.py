@@ -45,7 +45,7 @@ from typing import Any, Protocol
 
 from jsonschema import Draft202012Validator
 
-from checker.triage import squash
+from checker.normalize import squash
 from llm.client import LlmError
 from patcher.delta_v2 import REGULATIONS_REF, check_delta, locate, resolve_effective_date
 from researcher.tools import TOOLS, ResearchContext, ToolError, call_tool, tool_specs

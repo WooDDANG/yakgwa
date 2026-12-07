@@ -34,6 +34,7 @@ import httpx
 
 from checker.config import current_source_id, load_sources
 from checker.fetch import USER_AGENT
+from checker.normalize import squash
 from checker.pipeline import analyze
 from checker.triage import (
     MAX_CHANGES_PER_CALL,
@@ -44,7 +45,6 @@ from checker.triage import (
     build_items,
     build_messages,
     prompt_too_long,
-    squash,
 )
 from llm.client import (
     ERNIE,
