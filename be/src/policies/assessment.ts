@@ -20,7 +20,7 @@ import {
   representativeStatus,
   type DecisionStatus,
 } from "../entity/decision-status.js";
-import { decimal } from "../entity/policy-source.js";
+import { decimal } from "../entity/decimal.js";
 import { subtotalForUnit, totalIngredients } from "./ingredient-totals.js";
 import {
   daysSupplyParameters,
@@ -32,7 +32,11 @@ import {
   concentrationParameters,
   evaluateConcentration,
 } from "./concentration.js";
-import { readRuleParameters, type RuleDecision } from "./rule-decision.js";
+import {
+  readRuleParameters,
+  validRuleParameters,
+  type RuleDecision,
+} from "./rule-decision.js";
 
 const limitParameters = z.strictObject({
   maximum: decimal,
@@ -140,7 +144,7 @@ function evaluateLimit(
 
 function unconditionalStatus(rule: AssessmentRule): DecisionStatus {
   const status = unconditionalStatuses.get(rule.type);
-  return status && readRuleParameters(rule, rule.type, noParameters)
+  return status && validRuleParameters(rule, noParameters) !== null
     ? status
     : "UNKNOWN";
 }

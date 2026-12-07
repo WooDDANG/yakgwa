@@ -16,9 +16,19 @@ type RuleParameterSource = Pick<
   "type" | "targetType" | "evidence" | "parameters"
 >;
 
+/** 공식 근거가 있고 파라미터가 스키마에 맞으면 검증한 파라미터를, 아니면 null을 돌려준다. */
+export function validRuleParameters<Schema extends z.ZodType>(
+  rule: RuleParameterSource,
+  schema: Schema
+): z.output<Schema> | null {
+  if (!rule.evidence.length) return null;
+  const parsed = schema.safeParse(rule.parameters);
+  return parsed.success ? parsed.data : null;
+}
+
 /**
  * 판정할 수 있는 기준이면 검증한 파라미터를, 아니면 null을 돌려준다.
- * 기준 종류가 다르거나, 추가 조건(예: 대상 유형)이 맞지 않거나, 공식 근거가 없거나,
+ * 규칙 유형이 다르거나, 추가 조건(예: 대상 유형)이 맞지 않거나, 공식 근거가 없거나,
  * 파라미터가 스키마에 맞지 않으면 판정할 수 없다.
  */
 export function readRuleParameters<Schema extends z.ZodType>(
@@ -27,10 +37,8 @@ export function readRuleParameters<Schema extends z.ZodType>(
   schema: Schema,
   accepts: (rule: RuleParameterSource) => boolean = () => true
 ): z.output<Schema> | null {
-  if (rule.type !== type || !accepts(rule) || !rule.evidence.length)
-    return null;
-  const parsed = schema.safeParse(rule.parameters);
-  return parsed.success ? parsed.data : null;
+  if (rule.type !== type || !accepts(rule)) return null;
+  return validRuleParameters(rule, schema);
 }
 
 /** 근거가 없거나 파라미터가 틀려 기준을 적용할 수 없을 때의 이유 */
