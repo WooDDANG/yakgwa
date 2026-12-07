@@ -62,6 +62,33 @@ describe("규칙 handler descriptor", () => {
     ).toEqual(["ingredient.percentage"]);
   });
 
+  test("규칙 유형마다 설명이 있고, 필요 입력은 언제나 capability의 가능한 입력 안에 있다", () => {
+    const samples: Record<string, unknown[]> = {
+      quantity_limit: [
+        { maximum: "100", unit: "mg", onExceed: "APPROVAL_REQUIRED" },
+      ],
+      concentration_limit: [{ maximum: 10, onExceed: "APPROVAL_REQUIRED" }],
+      days_supply_limit: [
+        { maxDays: 30, doseSource: "APPROVED_MAX", onExceed: "PROHIBITED" },
+        { maxDays: 30, doseSource: "TRAVELER", onExceed: "PROHIBITED" },
+      ],
+    };
+    for (const handler of ruleHandlers) {
+      expect(handler.description.trim(), handler.ruleType).not.toBe("");
+      const required = (samples[handler.ruleType] ?? [{}]).flatMap(
+        (parameters) =>
+          handler.requiredInputs(handler.parameterSchema.parse(parameters))
+      );
+      // 표본 파라미터의 필요 입력을 모으면 가능한 입력과 같다(빠진 것도, 남는 것도 없다)
+      expect(
+        new Set(required.map((input) => JSON.stringify(input))),
+        handler.ruleType
+      ).toEqual(
+        new Set(handler.possibleInputs.map((input) => JSON.stringify(input)))
+      );
+    }
+  });
+
   describe("며칠분 기준(days_supply_limit)", () => {
     const handler = ruleHandlerFor("days_supply_limit")!;
     const parse = (parameters: unknown) =>

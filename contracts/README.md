@@ -153,6 +153,21 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 - **점검 결과에서 만들기:** `deltas_from_check_result`가 점검 결과의 `changes`를 규칙 행 ID `<규정 ID>:<성분>`으로 규정 파일에 되짚어 Delta v2로 바꾸고, 같은 규정의 변경은 하나로 묶는다. 규정 파일로 옮길 수 없는 변경(정책 원본에 없는 규정, 원문 스냅샷에서 찾지 못한 인용, 폐지 근거 없는 `REMOVE`, 시행일이 없거나 값이 모자란 `ADD` 등)은 사람 확인 필요로 넘긴다. 정책 파일에 적용하는 일은 [#288](https://github.com/WooDDANG/yakgwa/issues/288)에서 한다.
 - **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 Zod와 생성한 JSON Schema로, AI 시험(`ai/tests/test_delta_v2.py`)이 생성한 JSON Schema로 같은 fixture를 검증한다.
 
+## 판정 엔진 capability 목록 (`capabilities/`, #268)
+
+판정 엔진이 지원하는 규칙 유형(`ruleType`)의 목록이다. 원본은 BE 규칙 handler 목록(`be/src/policies/rule-handlers.ts`)이고, `capabilities/rule-types.json`은 판정 계약과 같은 명령(`pnpm run contracts:generate`)으로 만드는 생성물이다. JSON Schema가 아니라 데이터 파일이라 `$id`가 없다.
+
+| 필드              | 내용                                                                                                                       |
+| :---------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| `ruleType`        | 규칙 유형 이름(정책 원본의 `ruleType`과 같다)                                                                              |
+| `description`     | 무엇을 판정하는지 한두 문장(한국어). handler descriptor의 `description`                                                    |
+| `acceptedTargets` | 받는 규정 적용 대상 유형(`ALL`, `INGREDIENTS`, `MEDICATION_CLASS`, `DESTINATION_CLASS`)                                    |
+| `parameters`      | 파라미터 JSON Schema(Draft 2020-12). handler의 Zod 파라미터 스키마에서 만든다                                              |
+| `possibleInputs`  | 파라미터에 따라 요구할 수 있는 입력 전체(Input Registry의 필드 ID, 예: `medication.quantity`). 실제 필요 입력은 이 중 일부 |
+
+- **검사:** `pnpm run contracts:check`가 handler 목록에서 다시 만든 결과와 비교한다. BE 시험(`be/tests/contracts.test.ts`)은 파라미터 JSON Schema가 Zod 스키마와 같은 값을 받는지, `be/tests/rule-handlers.test.ts`는 필요 입력이 `possibleInputs` 안에 있는지 본다.
+- **소비자:** AI 변경 점검기(`ai/checker/capabilities.py`)가 분류 프롬프트의 조건 유형과 설명, 규칙 행 검사의 조건 유형 목록을 이 파일에서 만든다. 점검기의 조건 유형은 `ruleType` 그대로이고, 어느 `ruleType`으로도 나타낼 수 없는 조건(서류·제형 조건 등)은 엔진에 없는 유형(`NOT_IN_ENGINE`)으로 분류해 사람 확인 필요로 보낸다. 규칙 유형이 더해지거나 빠지면 점검기 시험(`ai/tests/test_capabilities.py`)이 실패하므로 점검기도 함께 고친다.
+
 ## 아직 없는 것
 
 - 공식 출처 점검 입력, AI가 `BE_INTERNAL_URL`로 진행 상황과 결과를 보내기, BE가 보낸 기준 커밋 쓰기, 재검증, 원문 스냅샷 조회: 3단계(#26). 그때 `snapshots`도 채운다. 지금 예시는 빈 배열이다.

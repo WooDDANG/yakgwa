@@ -17,24 +17,28 @@ import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
+from checker.capabilities import VALUE_TYPES
 from checker.config import Source
 from checker.rules import SOURCE_ONLY_CONDITIONS, VERDICTS, RuleSet, stricter
 from checker.tables import split_names
 
-# 조건 유형별 판정(제안서 3.2절의 예를 따름). 팀 확인이 필요한 매핑이다.
+# 조건 유형(판정 엔진의 ruleType)별 판정(제안서 3.2절의 예를 따름). 팀 확인이 필요한 매핑이다.
+# 기준 값이 있는 유형은 넘었을 때(onExceed)의 판정이다. 판단 보류·제한 미발견
+# (SOURCE_ONLY_CONDITIONS)은 표 행이나 모델 답에서 새 규칙으로 만들지 않으므로 없다.
 VERDICT_OF = {
-    "PROHIBITED": "PROHIBITED",
-    "PERMIT_REQUIRED": "APPROVAL_REQUIRED",
-    "CONCENTRATION_MAX": "APPROVAL_REQUIRED",
-    "TOTAL_AMOUNT_MAX": "APPROVAL_REQUIRED",
-    "SUPPLY_DAYS_MAX": "APPROVAL_REQUIRED",
+    "prohibited": "PROHIBITED",
+    "approval_required": "APPROVAL_REQUIRED",
+    "concentration_limit": "APPROVAL_REQUIRED",
+    "quantity_limit": "APPROVAL_REQUIRED",
+    "days_supply_limit": "APPROVAL_REQUIRED",
 }
+# 제안하는 rule_id의 끝(예: JP-IMPORT-codeine-permit)
 RULE_SUFFIX = {
-    "PROHIBITED": "prohibited",
-    "PERMIT_REQUIRED": "permit",
-    "CONCENTRATION_MAX": "conc",
-    "TOTAL_AMOUNT_MAX": "amount",
-    "SUPPLY_DAYS_MAX": "days",
+    "prohibited": "prohibited",
+    "approval_required": "permit",
+    "concentration_limit": "conc",
+    "quantity_limit": "amount",
+    "days_supply_limit": "days",
 }
 _MASS_MG = {"mg": 1, "g": 1000}
 _GREEK = str.maketrans({"α": "alpha", "β": "beta", "γ": "gamma", "δ": "delta"})
@@ -67,21 +71,21 @@ def expectations(source: Source, row: dict) -> list[Expectation] | None:
     값을 정할 수 없다는 뜻이다(향정신약의 휴대 총량은 수량 표에서 정한다).
     """
     if source.table == "ncd_psychotropic_limits":
-        return [Expectation("TOTAL_AMOUNT_MAX", row["amount"], row["unit"])]
+        return [Expectation("quantity_limit", row["amount"], row["unit"])]
     if row["prohibited"] is None:
         return None
     if row["prohibited"]:
-        return [Expectation("PROHIBITED")]
+        return [Expectation("prohibited")]
     types = {source.category_rules.get(category) for category in row["categories"]}
     if len(types) != 1 or None in types:
         return None
     (condition_type,) = types
     if condition_type not in VERDICT_OF:
         return None
-    if condition_type == "TOTAL_AMOUNT_MAX":
+    if condition_type == "quantity_limit":
         return []
     if row.get("exclusion_max_percent") is not None:
-        return [Expectation("CONCENTRATION_MAX", row["exclusion_max_percent"], "%")]
+        return [Expectation("concentration_limit", row["exclusion_max_percent"], "%")]
     return [Expectation(condition_type)]
 
 
@@ -119,7 +123,8 @@ def _effect(name: str, rule: dict, exp: Expectation, old, new) -> str | None:
     """규칙이 엄격해지는지(stricter) 느슨해지는지(looser). 판단할 수 없으면 None."""
     if name == "verdict_if_triggered" and old in VERDICTS and new in VERDICTS:
         return "stricter" if stricter(old, new) else "looser"
-    if name != "value" or not exp.condition_type.endswith("_MAX") or None in (old, new):
+    # 기준 값이 있는 조건 유형은 모두 상한이다
+    if name != "value" or exp.condition_type not in VALUE_TYPES or None in (old, new):
         return None
     old_unit, new_unit = rule.get("unit"), exp.unit
     if old_unit in _MASS_MG and new_unit in _MASS_MG:
@@ -258,7 +263,7 @@ class _TableComparison:
             )
             return
         if not expected:  # 향정신약: 휴대 총량은 수량 표에서 확인한다
-            if rule["condition_type"] != "TOTAL_AMOUNT_MAX":
+            if rule["condition_type"] != "quantity_limit":
                 self.review(
                     "CONDITION_FROM_OTHER_TABLE",
                     "향정신약(P) 행이다. 휴대 총량은 수량 표에서 정하므로 규칙 조건을 확인",

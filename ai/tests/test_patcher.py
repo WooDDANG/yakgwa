@@ -231,6 +231,43 @@ def test_report_entries_become_deltas_and_risky_ones_go_to_people(target):
     assert "완화" in routes["D2"].risk  # 기준을 늘리는 변경은 승인 때 꼭 본다
 
 
+def test_engine_rule_types_in_a_check_result_become_demo_conditions(target):
+    # 점검 결과는 판정 엔진의 ruleType을 쓰고, 하네스는 데모 판단 엔진의 이름으로 옮긴다(#268)
+    rule = {
+        "rule_id": "JP-IMPORT-tapentadol-permit",
+        "country": "JP",
+        "direction": "IMPORT",
+        "ingredient_inn": "tapentadol",
+        "condition_type": "approval_required",
+        "verdict_if_triggered": "APPROVAL_REQUIRED",
+        "source_id": "ncd-application-en",
+    }
+    not_in_engine = {
+        "kind": "NEW_RULE",
+        "condition_type": "NOT_IN_ENGINE",
+        "ingredient": "codeine",
+        "quote": "within 3 months",
+    }
+    report = {
+        "changes": [{"op": "ADD", "rule": rule, "checks": {"quote_found": True}}],
+        "needs_review": [
+            {
+                "type": "NEW_CONDITION_TYPE",
+                "reason": "LLM_NEW_CONDITION",
+                "source_id": "ncd-application-en",
+                "llm": not_in_engine,
+                "checks": {"quote_found": True},
+            }
+        ],
+    }
+    add, review = deltas_from_check_result(report)
+    assert add.condition_type == "PERMIT_REQUIRED"
+    assert review.condition_type == ""  # 엔진에 없는 유형은 정해지지 않은 조건이다
+    routes = route_all([add, review], target.conditions(), policies_of(target))
+    assert routes[add.id].kind == "DATA"
+    assert routes[review.id].kind == "ESCALATE"
+
+
 def test_value_change_with_a_start_date_keeps_the_old_rule_until_the_day_before(target):
     policy = policies_of(target)["jp"]
     delta = Delta("D1", "UPDATE", rule_id="JP-IMPORT-diazepam-amount", field="value", new=0.6)

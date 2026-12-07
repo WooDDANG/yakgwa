@@ -5,10 +5,13 @@ import { describe, expect, test } from "vitest";
 import type { z } from "zod";
 import {
   buildContracts,
+  buildRuleCapabilities,
   contractId,
   generatedNotice,
+  ruleCapabilitiesPath,
   serializeContract,
 } from "../src/api/contracts.js";
+import { ruleHandlers } from "../src/policies/rule-handlers.js";
 import {
   assessmentRequest,
   assessmentResult,
@@ -69,6 +72,35 @@ test("커밋한 계약 생성물이 지금의 Zod 정의와 같다", () => {
     expect(readFileSync(join(contractsDir, path), "utf8"), path).toBe(
       serializeContract(schema)
     );
+  }
+});
+
+test("커밋한 capability 목록이 지금의 규칙 handler 목록과 같다", () => {
+  const capabilities = buildRuleCapabilities();
+  expect(readFileSync(join(contractsDir, ruleCapabilitiesPath), "utf8")).toBe(
+    serializeContract(capabilities)
+  );
+  expect(capabilities.ruleTypes.map(({ ruleType }) => ruleType)).toEqual(
+    ruleHandlers.map(({ ruleType }) => ruleType)
+  );
+});
+
+test("capability 목록의 파라미터 JSON Schema는 handler의 Zod 스키마와 같은 값을 받는다", () => {
+  const samples: Record<string, unknown> = {
+    quantity_limit: { maximum: "100", unit: "mg", onExceed: "PROHIBITED" },
+    concentration_limit: { maximum: 10, onExceed: "APPROVAL_REQUIRED" },
+    days_supply_limit: {
+      maxDays: 30,
+      doseSource: "TRAVELER",
+      onExceed: "APPROVAL_REQUIRED",
+    },
+  };
+  const checker = new Ajv2020({ strict: true, validateFormats: false });
+  for (const { ruleType, parameters } of buildRuleCapabilities().ruleTypes) {
+    const validate = checker.compile(parameters);
+    const sample = samples[ruleType] ?? {};
+    expect(validate(sample), ruleType).toBe(true);
+    expect(validate({ ...(sample as object), extra: 1 }), ruleType).toBe(false);
   }
 });
 

@@ -49,12 +49,12 @@ def test_reads_the_19_japanese_regulations(policies):
     (zolpidem,) = rules_of(ruleset, "jp-psychotropic-zolpidem")
     assert zolpidem["rule_id"] == "jp-psychotropic-zolpidem:zolpidem"
     assert zolpidem["country"] == "JP"
-    assert zolpidem["condition_type"] == "TOTAL_AMOUNT_MAX"
+    assert zolpidem["condition_type"] == "quantity_limit"
     assert (zolpidem["value"], zolpidem["unit"]) == (300, "mg")
     assert zolpidem["verdict_if_triggered"] == "APPROVAL_REQUIRED"
     (review,) = rules_of(ruleset, "jp-methadone-review")
     assert (review["condition_type"], review["verdict_if_triggered"]) == (
-        "REVIEW_REQUIRED",
+        "requires_review",
         "UNKNOWN",
     )
 
@@ -64,7 +64,7 @@ def test_ingredient_group_target_is_expanded_from_the_group_file(policies):
     group = json.loads((policies / "ingredient-groups" / "jp-prohibited.json").read_text())
     prohibited = rules_of(ruleset, "jp-prohibited")
     assert [rule["ingredient_inn"] for rule in prohibited] == group["ingredients"]
-    assert {rule["condition_type"] for rule in prohibited} == {"PROHIBITED"}
+    assert {rule["condition_type"] for rule in prohibited} == {"prohibited"}
 
 
 def test_destination_class_target_applies_to_every_ingredient(policies):
@@ -75,7 +75,11 @@ def test_destination_class_target_applies_to_every_ingredient(policies):
         "type": "DESTINATION_CLASS",
         "destinationClass": "PRESCRIPTION_CATEGORY",
     }
-    assert (rule["condition_type"], rule["value"], rule["unit"]) == ("SUPPLY_DAYS_MAX", 30, "days")
+    assert (rule["condition_type"], rule["value"], rule["unit"]) == (
+        "days_supply_limit",
+        30,
+        "days",
+    )
 
 
 def test_cites_follows_evidence_source_ids(policies):

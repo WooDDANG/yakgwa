@@ -1,5 +1,5 @@
 /**
- * BE Zod 정의에서 `contracts/`의 계약 JSON Schema를 만든다(ADR-0009).
+ * BE Zod 정의에서 `contracts/`의 계약 JSON Schema와 판정 엔진 capability 목록을 만든다(ADR-0009, #268).
  *
  * - `tsx src/loaders/generate-contracts.ts`: 생성물을 다시 쓴다.
  * - `tsx src/loaders/generate-contracts.ts --check`: 생성물이 Zod 정의와 다르거나, 생성하지 않은
@@ -15,8 +15,9 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  buildContracts,
+  buildGeneratedFiles,
   contractGroupNames,
+  ruleCapabilitiesPath,
   serializeContract,
 } from "../api/contracts.js";
 
@@ -36,7 +37,7 @@ function readIfExists(path: string): string | null {
 
 const check = process.argv.includes("--check");
 const expected = new Map(
-  Object.entries(buildContracts()).map(([path, schema]) => [
+  Object.entries(buildGeneratedFiles()).map(([path, schema]) => [
     path,
     serializeContract(schema),
   ])
@@ -55,8 +56,15 @@ for (const [path, content] of expected) {
   }
 }
 
-// 묶음 폴더에 남은, 더는 생성하지 않는 스키마 파일
-for (const group of contractGroupNames) {
+// 묶음 폴더에 남은, 더는 생성하지 않는 스키마 파일과 capability 폴더에 남은 JSON 파일
+const generatedFolders: [folder: string, suffix: string][] = [
+  ...contractGroupNames.map((group): [string, string] => [
+    group,
+    ".schema.json",
+  ]),
+  [dirname(ruleCapabilitiesPath), ".json"],
+];
+for (const [group, suffix] of generatedFolders) {
   let names: string[] = [];
   try {
     names = readdirSync(join(contractsDir, group));
@@ -65,9 +73,9 @@ for (const group of contractGroupNames) {
   }
   for (const name of names) {
     const path = `${group}/${name}`;
-    if (!name.endsWith(".schema.json") || expected.has(path)) continue;
+    if (!name.endsWith(suffix) || expected.has(path)) continue;
     if (check) {
-      stale.push(`${path}: 더는 생성하지 않는 스키마 파일입니다`);
+      stale.push(`${path}: 더는 생성하지 않는 파일입니다`);
     } else {
       rmSync(join(contractsDir, path));
       console.log(`삭제: contracts/${path}`);
@@ -84,5 +92,5 @@ if (stale.length > 0) {
   );
   process.exitCode = 1;
 } else if (check) {
-  console.log(`계약 생성물 ${expected.size}개가 Zod 정의와 같습니다.`);
+  console.log(`계약 생성물 ${expected.size}개가 BE 정의와 같습니다.`);
 }

@@ -184,7 +184,7 @@ def new_rule(**rule) -> dict:
             "country": "JP",
             "direction": "IMPORT",
             "ingredient_inn": "testamine",
-            "condition_type": "TOTAL_AMOUNT_MAX",
+            "condition_type": "quantity_limit",
             "value": 200,
             "unit": "mg",
             "verdict_if_triggered": "APPROVAL_REQUIRED",
@@ -297,7 +297,7 @@ def test_add_builds_a_complete_candidate_regulation(store):
             "폐지·대체 근거가 없다",
         ),
         (new_rule(effective_from=None), "시행일이 없어 완전한 후보 규정을 만들 수 없다"),
-        (new_rule(condition_type="SUPPLY_DAYS_MAX"), "doseSource"),
+        (new_rule(condition_type="days_supply_limit"), "doseSource"),
         (new_rule(rule_id="jp-codeine"), "규정 jp-codeine가 이미 있다"),
         (
             table_update("JP-IMPORT-demo-days:demo", "value", 30, 15, "Zolpidem 150mg"),
