@@ -67,6 +67,7 @@ POINTER_OF = {
 # 공식 출처(BE 출처 ID) → 규제 영역(설계서 §1.2). 마약단속부(NCD) 자료는 특별 통제 성분 규제다.
 # 팀 확인이 필요한 매핑이다.
 REGULATORY_AREA_OF = {
+    "mhlw-personal-import": "PHARMACEUTICAL",
     "mhlw-personal-import-ja": "PHARMACEUTICAL",
     "ncd-application": "CONTROLLED_SUBSTANCE",
     "ncd-application-ja": "CONTROLLED_SUBSTANCE",
@@ -465,8 +466,11 @@ class _Converter:
                 f"점검 결과의 이전 값({old})이 규정 파일의 {pointer} 값({before})과 다르다"
             )
         target = regulation["target"]
+        # 성분이 아닌 대상(ALL·MEDICATION_CLASS·DESTINATION_CLASS)의 규칙 행은 성분 `*` 하나라
+        # 그 행의 변경이 곧 규정 전체의 변경이다(checker.policy_source)
+        whole = target.get("type") != "INGREDIENTS" and ingredient == "*"
         shared = target.get("type") != "INGREDIENTS" or "ingredientGroup" in target
-        shared = shared or len(target.get("ingredients", [])) > 1
+        shared = not whole and (shared or len(target.get("ingredients", [])) > 1)
         if shared:
             question = (
                 f"규정 {regulation_id}는 {ingredient or '여러'} 성분 밖에도 적용된다. "

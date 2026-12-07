@@ -9,6 +9,10 @@
 예전 점검기 출처 ID(#324 전)는 sources.toml의 `[former_ids]` 한 곳에서 지금 ID로 옮긴다. 원문 스냅샷
 저장소의 폴더, 점검 결과, Delta v2 근거, 유지보수 요청의 `source_ids`처럼 점검기 출처 ID를 담은 예전
 기록은 `current_source_id`로 읽는다.
+
+예전 ID가 지금 다른 문서의 점검 출처 ID로 다시 쓰이면(`[reused_ids]`, 예: 일문 안내였던
+`mhlw-personal-import`가 지금은 영문 안내) 기록은 지금 ID 그대로 읽고, 원문 스냅샷 폴더만 저장소가
+주소로 가린다(`checker.store`).
 """
 
 from __future__ import annotations
@@ -126,29 +130,51 @@ def load_sources(
     for source in sources:
         if source.discover and source.discover.page not in ids[: ids.index(source.id)]:
             raise ValueError(f"{source.id}: discover.page는 이 출처보다 앞에 있는 출처 id여야 한다")
-    _check_former_ids(data.get("former_ids", {}), set(ids))
+    _check_former_ids(data.get("former_ids", {}), data.get("reused_ids", {}), set(ids))
     return sources
 
 
-def _check_former_ids(former: dict[str, str], current: set[str]) -> None:
+def _check_former_ids(former: dict[str, str], reused: dict[str, str], current: set[str]) -> None:
     for old, new in former.items():
         if new not in current:
             raise ValueError(f"former_ids.{old}: {new}는 sources.toml의 출처가 아니다")
         if old in current:
-            # 예전 ID를 지금 점검 출처가 다시 쓰면 예전 기록이 어느 문서인지 가릴 수 없다
-            raise ValueError(f"former_ids.{old}: 지금 점검 출처 ID와 겹친다")
+            # 예전 ID를 지금 점검 출처가 다시 쓰면 예전 기록이 어느 문서인지 가릴 수 없다.
+            # 그런 ID는 reused_ids에 둔다.
+            raise ValueError(f"former_ids.{old}: 지금 점검 출처 ID와 겹친다(reused_ids에 둔다)")
+    for old, new in reused.items():
+        if old not in current or new not in current:
+            raise ValueError(f"reused_ids.{old}: {old}와 {new}가 모두 sources.toml의 출처여야 한다")
+        if old == new or old in former:
+            raise ValueError(f"reused_ids.{old}: 같은 ID나 former_ids의 ID는 둘 수 없다")
 
 
 @cache
-def _former_ids(path: Path) -> dict[str, str]:
-    return dict(tomllib.loads(path.read_text(encoding="utf-8")).get("former_ids", {}))
+def _id_tables(path: Path) -> tuple[dict[str, str], dict[str, str]]:
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    return dict(data.get("former_ids", {})), dict(data.get("reused_ids", {}))
 
 
 def former_source_ids(path: Path = DEFAULT_SOURCES) -> dict[str, str]:
     """예전 점검기 출처 ID → 지금 BE 출처 ID(sources.toml의 `[former_ids]`)."""
-    return dict(_former_ids(path))
+    return dict(_id_tables(path)[0])
+
+
+def reused_source_ids(path: Path = DEFAULT_SOURCES) -> dict[str, str]:
+    """다시 쓰인 ID → 예전 점검기에서 그 ID가 가리킨 문서의 지금 BE 출처 ID(`[reused_ids]`)."""
+    return dict(_id_tables(path)[1])
 
 
 def current_source_id(source_id: str, path: Path = DEFAULT_SOURCES) -> str:
-    """점검기 출처 ID를 담은 기록의 ID → 지금 ID. 예전 ID가 아니면 그대로 둔다."""
-    return _former_ids(path).get(source_id, source_id)
+    """점검기 출처 ID를 담은 기록의 ID → 지금 ID. 예전 ID가 아니면 그대로 둔다.
+
+    다시 쓰인 ID(`[reused_ids]`)는 지금 출처의 ID이므로 그대로 둔다.
+    """
+    return _id_tables(path)[0].get(source_id, source_id)
+
+
+@cache
+def catalog_url(source_id: str) -> str | None:
+    """BE 출처 목록의 주소(원문 스냅샷 폴더가 어느 문서인지 가릴 때 쓴다)."""
+    record = load_catalog().get(source_id)
+    return record.url if record else None

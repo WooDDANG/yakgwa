@@ -13,6 +13,16 @@ history/의 `<시각>.state.json`은 그 버전이 지금 판이던 때의 확�
 #324 전에 예전 점검기 출처 ID로 만든 폴더(예: ncd-controlled-substances-list/)는 옮기지 않고 그대로
 읽고 쓴다. 출처 ID는 `checker.config.current_source_id`로 지금 ID로 바꾼 뒤, 지금 ID의 폴더가 없고
 그 ID로 옮겨진 예전 ID의 폴더가 있으면 그 폴더를 쓴다. 예전 ID로 찾아도 같은 폴더가 나온다.
+
+다시 쓰인 ID(sources.toml의 `[reused_ids]`, 예: mhlw-personal-import)의 폴더는 예전 점검기가 다른
+문서(일문 안내)를 저장했을 수 있다. 그래서 그 폴더가 어느 문서인지 state.json의 `url`로 가린다.
+- 주소가 예전 문서(BE 출처 목록의 mhlw-personal-import-ja 주소)이면 그 폴더는 예전 문서의 것이다.
+  mhlw-personal-import-ja/ 폴더가 없으면 일문 안내는 그 폴더를 그대로 읽고 쓴다.
+- 지금 문서(영문 안내)는 그 폴더를 읽지 않는다(아직 저장한 판이 없는 것과 같다). 처음 저장할 때만
+  그 폴더를 mhlw-personal-import-ja/로 옮기고 자기 폴더를 새로 만든다. 읽기만 하는 곳(연구 도구)은
+  폴더를 옮기지 않는다. 두 폴더가 모두 있으면 옮기지 않고 실패한다(사람이 정리한다).
+- 지금 문서로 원문 해시(SHA-256)를 찾다가 없으면 예전 문서의 스냅샷에서도 찾는다. 예전 ID로
+  일문 안내를 가리킨 Delta v2 근거는 원문 해시로 같은 스냅샷을 찾는다.
 """
 
 from __future__ import annotations
@@ -23,7 +33,7 @@ import shutil
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from checker.config import current_source_id, former_source_ids
+from checker.config import catalog_url, current_source_id, former_source_ids, reused_source_ids
 
 
 @dataclass
@@ -59,18 +69,51 @@ class SnapshotStore:
     def __init__(self, root: Path) -> None:
         self.root = root
 
-    def _dir(self, source_id: str) -> Path:
+    def _holds_former_document(self, reused_id: str) -> bool:
+        """다시 쓰인 ID의 폴더에 예전 점검기가 저장한 다른 문서가 있는가(state.json의 주소로)."""
+        former = reused_source_ids().get(reused_id)
+        state_file = self.root / reused_id / "state.json"
+        if former is None or not state_file.is_file():
+            return False
+        url = json.loads(state_file.read_text(encoding="utf-8")).get("url")
+        return url is not None and url == catalog_url(former)
+
+    def _dir(self, source_id: str) -> Path | None:
+        """출처의 폴더.
+
+        None은 그 이름의 폴더를 예전 문서가 쓰고 있어 이 출처의 판이 아직 없다는 뜻이다.
+        """
         current = current_source_id(source_id)
         folder = self.root / current
         if folder.is_dir():
-            return folder
+            return None if self._holds_former_document(current) else folder
         for old, new in former_source_ids().items():
             if new == current and (self.root / old).is_dir():
                 return self.root / old
+        for reused, former in reused_source_ids().items():
+            if former == current and self._holds_former_document(reused):
+                return self.root / reused
         return folder
+
+    def _write_dir(self, source_id: str) -> Path:
+        """저장할 폴더. 다시 쓰인 ID의 폴더에 예전 문서가 있으면 그 문서의 지금 ID 폴더로 옮긴다."""
+        folder = self._dir(source_id)
+        if folder is not None:
+            return folder
+        current = current_source_id(source_id)
+        former = self.root / reused_source_ids()[current]
+        if former.exists():
+            raise RuntimeError(
+                f"원문 스냅샷 폴더 {current}/에 예전 문서가 있고 {former.name}/도 있어"
+                " 옮기지 못한다. 사람이 두 폴더를 정리한다"
+            )
+        (self.root / current).rename(former)
+        return self.root / current
 
     def load(self, source_id: str) -> tuple[SourceState | None, list[str] | None]:
         folder = self._dir(source_id)
+        if folder is None:
+            return None, None
         state_file = folder / "state.json"
         if not state_file.exists():
             return None, None
@@ -79,25 +122,44 @@ class SnapshotStore:
         lines = text_file.read_text(encoding="utf-8").split("\n") if text_file.exists() else None
         return state, lines
 
+    def _folder(self, source_id: str) -> Path:
+        """state.json을 읽은 뒤에 쓴다(이때는 폴더가 있다)."""
+        folder = self._dir(source_id)
+        assert folder is not None
+        return folder
+
     def load_rows(self, source_id: str) -> list[dict] | None:
-        rows_file = self._dir(source_id) / "latest.rows.json"
+        folder = self._dir(source_id)
+        if folder is None:
+            return None
+        rows_file = folder / "latest.rows.json"
         if not rows_file.exists():
             return None
         return json.loads(rows_file.read_text(encoding="utf-8"))
 
     def load_raw(self, source_id: str, ext: str) -> bytes | None:
-        raw_file = self._dir(source_id) / f"latest.{ext}"
+        folder = self._dir(source_id)
+        if folder is None:
+            return None
+        raw_file = folder / f"latest.{ext}"
         return raw_file.read_bytes() if raw_file.exists() else None
 
     def find_version(self, source_id: str, raw_sha256: str) -> SnapshotVersion | None:
         """원문 해시(내려받은 원문의 SHA-256)가 같은 버전의 본문 줄과 표 행.
 
-        지금 판이나 history/에서 찾는다.
+        지금 판이나 history/에서 찾는다. 다시 쓰인 ID는 예전 문서의 스냅샷에서도 찾는다.
         """
+        found = self._find_version(source_id, raw_sha256)
+        former = reused_source_ids().get(current_source_id(source_id))
+        if found is None and former is not None:
+            return self._find_version(former, raw_sha256)
+        return found
+
+    def _find_version(self, source_id: str, raw_sha256: str) -> SnapshotVersion | None:
         state, lines = self.load(source_id)
         if state is None:
             return None
-        folder = self._dir(source_id)
+        folder = self._folder(source_id)
         if state.raw_sha256 == raw_sha256:
             raw_file = next(
                 (f for f in sorted(folder.glob("latest.*")) if not f.name.endswith(_META_FILES)),
@@ -149,7 +211,7 @@ class SnapshotStore:
         if state is None:
             return []
         found = []
-        history = self._dir(source_id) / "history"
+        history = self._folder(source_id) / "history"
         if history.is_dir():
             for raw_file in sorted(history.iterdir()):
                 if raw_file.name.endswith(_META_FILES):
@@ -172,7 +234,7 @@ class SnapshotStore:
 
     def save_check(self, source_id: str, state: SourceState) -> None:
         """본문은 그대로이고 확인 정보만 갱신한다."""
-        folder = self._dir(source_id)
+        folder = self._write_dir(source_id)
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "state.json").write_text(
             json.dumps(asdict(state), ensure_ascii=False, indent=2), encoding="utf-8"
@@ -188,7 +250,7 @@ class SnapshotStore:
         rows: list[dict] | None = None,
     ) -> None:
         """새 버전을 저장하고, 이전 버전은 history/로 옮긴다."""
-        folder = self._dir(source_id)
+        folder = self._write_dir(source_id)
         history = folder / "history"
         old_state, _ = self.load(source_id)
         if old_state is not None:

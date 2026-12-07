@@ -352,10 +352,10 @@ def test_document_finds_the_narrowest_locator_for_an_excerpt(ctx):
 def test_document_uses_the_be_source_id_as_is(ctx):
     out = _ok(call_tool(ctx, "get_document", {"sourceId": "ncd-controlled-list"}))
     assert out["sourceId"] == "ncd-controlled-list"
-    # 영문 안내(BE의 mhlw-personal-import)는 점검기가 모으지 않는다. 예전 점검기가 일문 안내를
-    # 같은 ID로 모았지만, BE 출처 ID로 받은 요청을 일문 안내의 원문 스냅샷으로 잇지 않는다.
+    # 영문 안내(BE의 mhlw-personal-import)도 점검기가 모은다(#334). 예전 점검기가 일문 안내를 같은
+    # ID로 모았지만, 영문 안내로 받은 요청을 일문 안내의 원문 스냅샷으로 잇지 않는다.
     assert _error(call_tool(ctx, "get_document", {"sourceId": "mhlw-personal-import"})) == (
-        "UNKNOWN_SOURCE"
+        "SNAPSHOT_NOT_FOUND"
     )
 
 
