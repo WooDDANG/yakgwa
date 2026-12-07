@@ -1,0 +1,929 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:contract:regulation:delta",
+  "$comment": "생성물: BE Zod 정의(be/src/dto/)에서 `pnpm run contracts:generate`로 만든다. 직접 고치지 말고 Zod 정의를 고친 뒤 다시 생성한다.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "contractVersion": {
+          "type": "string",
+          "const": "2.0.0"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "jurisdiction": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "regulatoryArea": {
+          "type": "string",
+          "enum": [
+            "CUSTOMS",
+            "PHARMACEUTICAL",
+            "CONTROLLED_SUBSTANCE"
+          ]
+        },
+        "targetRuleId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "바꿀 규정 ID(ADD면 새로 만들 규정 ID)"
+        },
+        "basePolicyCommit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$",
+          "description": "기준 커밋(활성 정책 버전의 머지 커밋)"
+        },
+        "evidence": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sourceId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$",
+                "description": "공식 출처 ID(변경 점검기 `ai/checker/sources.toml`의 id)"
+              },
+              "snapshotSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$",
+                "description": "원문 스냅샷(내려받은 원문)의 SHA-256"
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1,
+                "description": "원문 스냅샷 안의 위치. `line:<n>`, `line:<n>-<m>`(정규화한 본문 줄, 1부터), `row:<key>`(표 행)"
+              },
+              "excerpt": {
+                "type": "string",
+                "minLength": 1,
+                "description": "위치에서 찾을 수 있는 원문 발췌"
+              }
+            },
+            "required": [
+              "sourceId",
+              "snapshotSha256",
+              "locator",
+              "excerpt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "effectiveDateStatus": {
+          "type": "string",
+          "enum": [
+            "CONFIRMED",
+            "UNVERIFIED",
+            "UNKNOWN"
+          ],
+          "description": "CONFIRMED: 사람이 원문으로 시행일을 확인함, UNVERIFIED: 시행일은 있지만 확인하지 않음, UNKNOWN: 시행일 불명. CONFIRMED가 아니면 승인 가능이 될 수 없다"
+        },
+        "effectiveDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unresolvedQuestions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "사람이 답해야 할 질문. 하나라도 있으면 승인 가능이 될 수 없다"
+        },
+        "hypothetical": {
+          "type": "boolean",
+          "description": "만든 규칙(가상)으로 된 변경. 참이면 승인 가능이 될 수 없다"
+        },
+        "op": {
+          "type": "string",
+          "const": "ADD"
+        },
+        "beforeRuleRef": {
+          "type": "null"
+        },
+        "proposedChanges": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "const": ""
+                },
+                "before": {
+                  "type": "null"
+                },
+                "after": {
+                  "type": "object",
+                  "properties": {
+                    "direction": {
+                      "type": "string",
+                      "enum": [
+                        "IMPORT",
+                        "EXPORT"
+                      ]
+                    },
+                    "effectiveFrom": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "effectiveTo": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "target": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "ALL"
+                            }
+                          },
+                          "required": [
+                            "type"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "MEDICATION_CLASS"
+                            },
+                            "medicationClass": {
+                              "type": "string",
+                              "enum": [
+                                "OTC",
+                                "PRESCRIPTION"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "medicationClass"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "INGREDIENTS"
+                            },
+                            "ingredients": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "ingredients"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "INGREDIENTS"
+                            },
+                            "ingredientGroup": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "ingredientGroup"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "DESTINATION_CLASS"
+                            },
+                            "destinationClass": {
+                              "type": "string",
+                              "enum": [
+                                "PRESCRIPTION_CATEGORY",
+                                "OTHER",
+                                "UNREVIEWED"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "destinationClass"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "ruleType": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "parameters": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "evidence": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "sourceId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "locator": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "sourceId",
+                          "locator"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextActions": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "PROHIBITED",
+                          "UNKNOWN",
+                          "APPROVAL_REQUIRED",
+                          "NO_RESTRICTION_FOUND"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "effectiveFrom",
+                    "target",
+                    "ruleType",
+                    "parameters",
+                    "evidence"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "path",
+                "before",
+                "after"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "items": false,
+          "minItems": 1,
+          "maxItems": 1
+        }
+      },
+      "required": [
+        "contractVersion",
+        "id",
+        "jurisdiction",
+        "regulatoryArea",
+        "targetRuleId",
+        "basePolicyCommit",
+        "evidence",
+        "effectiveDateStatus",
+        "effectiveDate",
+        "unresolvedQuestions",
+        "hypothetical",
+        "op",
+        "beforeRuleRef",
+        "proposedChanges"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contractVersion": {
+          "type": "string",
+          "const": "2.0.0"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "jurisdiction": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "regulatoryArea": {
+          "type": "string",
+          "enum": [
+            "CUSTOMS",
+            "PHARMACEUTICAL",
+            "CONTROLLED_SUBSTANCE"
+          ]
+        },
+        "targetRuleId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "바꿀 규정 ID(ADD면 새로 만들 규정 ID)"
+        },
+        "basePolicyCommit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$",
+          "description": "기준 커밋(활성 정책 버전의 머지 커밋)"
+        },
+        "evidence": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sourceId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$",
+                "description": "공식 출처 ID(변경 점검기 `ai/checker/sources.toml`의 id)"
+              },
+              "snapshotSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$",
+                "description": "원문 스냅샷(내려받은 원문)의 SHA-256"
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1,
+                "description": "원문 스냅샷 안의 위치. `line:<n>`, `line:<n>-<m>`(정규화한 본문 줄, 1부터), `row:<key>`(표 행)"
+              },
+              "excerpt": {
+                "type": "string",
+                "minLength": 1,
+                "description": "위치에서 찾을 수 있는 원문 발췌"
+              }
+            },
+            "required": [
+              "sourceId",
+              "snapshotSha256",
+              "locator",
+              "excerpt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "effectiveDateStatus": {
+          "type": "string",
+          "enum": [
+            "CONFIRMED",
+            "UNVERIFIED",
+            "UNKNOWN"
+          ],
+          "description": "CONFIRMED: 사람이 원문으로 시행일을 확인함, UNVERIFIED: 시행일은 있지만 확인하지 않음, UNKNOWN: 시행일 불명. CONFIRMED가 아니면 승인 가능이 될 수 없다"
+        },
+        "effectiveDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unresolvedQuestions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "사람이 답해야 할 질문. 하나라도 있으면 승인 가능이 될 수 없다"
+        },
+        "hypothetical": {
+          "type": "boolean",
+          "description": "만든 규칙(가상)으로 된 변경. 참이면 승인 가능이 될 수 없다"
+        },
+        "op": {
+          "type": "string",
+          "const": "UPDATE"
+        },
+        "beforeRuleRef": {
+          "type": "string",
+          "pattern": "^data\\/policies\\/regulations\\/[A-Z]{2}\\/[a-z0-9][a-z0-9-]*\\.json$"
+        },
+        "proposedChanges": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^\\/(direction|effectiveFrom|effectiveTo|target|ruleType|parameters|evidence|nextActions)(\\/([^~/]|~[01])*)*$"
+              },
+              "before": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {}
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                ]
+              },
+              "after": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {}
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "before",
+              "after"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "contractVersion",
+        "id",
+        "jurisdiction",
+        "regulatoryArea",
+        "targetRuleId",
+        "basePolicyCommit",
+        "evidence",
+        "effectiveDateStatus",
+        "effectiveDate",
+        "unresolvedQuestions",
+        "hypothetical",
+        "op",
+        "beforeRuleRef",
+        "proposedChanges"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contractVersion": {
+          "type": "string",
+          "const": "2.0.0"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "jurisdiction": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "regulatoryArea": {
+          "type": "string",
+          "enum": [
+            "CUSTOMS",
+            "PHARMACEUTICAL",
+            "CONTROLLED_SUBSTANCE"
+          ]
+        },
+        "targetRuleId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "바꿀 규정 ID(ADD면 새로 만들 규정 ID)"
+        },
+        "basePolicyCommit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$",
+          "description": "기준 커밋(활성 정책 버전의 머지 커밋)"
+        },
+        "evidence": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sourceId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$",
+                "description": "공식 출처 ID(변경 점검기 `ai/checker/sources.toml`의 id)"
+              },
+              "snapshotSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$",
+                "description": "원문 스냅샷(내려받은 원문)의 SHA-256"
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1,
+                "description": "원문 스냅샷 안의 위치. `line:<n>`, `line:<n>-<m>`(정규화한 본문 줄, 1부터), `row:<key>`(표 행)"
+              },
+              "excerpt": {
+                "type": "string",
+                "minLength": 1,
+                "description": "위치에서 찾을 수 있는 원문 발췌"
+              }
+            },
+            "required": [
+              "sourceId",
+              "snapshotSha256",
+              "locator",
+              "excerpt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "effectiveDateStatus": {
+          "type": "string",
+          "enum": [
+            "CONFIRMED",
+            "UNVERIFIED",
+            "UNKNOWN"
+          ],
+          "description": "CONFIRMED: 사람이 원문으로 시행일을 확인함, UNVERIFIED: 시행일은 있지만 확인하지 않음, UNKNOWN: 시행일 불명. CONFIRMED가 아니면 승인 가능이 될 수 없다"
+        },
+        "effectiveDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unresolvedQuestions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "사람이 답해야 할 질문. 하나라도 있으면 승인 가능이 될 수 없다"
+        },
+        "hypothetical": {
+          "type": "boolean",
+          "description": "만든 규칙(가상)으로 된 변경. 참이면 승인 가능이 될 수 없다"
+        },
+        "op": {
+          "type": "string",
+          "const": "REMOVE"
+        },
+        "beforeRuleRef": {
+          "type": "string",
+          "pattern": "^data\\/policies\\/regulations\\/[A-Z]{2}\\/[a-z0-9][a-z0-9-]*\\.json$"
+        },
+        "removal": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "basis": {
+                  "type": "string",
+                  "const": "REPEALED"
+                }
+              },
+              "required": [
+                "basis"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "basis": {
+                  "type": "string",
+                  "const": "REPLACED"
+                },
+                "replacedBy": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]*$",
+                  "description": "대체하는 규정 ID"
+                }
+              },
+              "required": [
+                "basis",
+                "replacedBy"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "proposedChanges": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "const": ""
+                },
+                "before": {
+                  "type": "object",
+                  "properties": {
+                    "direction": {
+                      "type": "string",
+                      "enum": [
+                        "IMPORT",
+                        "EXPORT"
+                      ]
+                    },
+                    "effectiveFrom": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "effectiveTo": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "target": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "ALL"
+                            }
+                          },
+                          "required": [
+                            "type"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "MEDICATION_CLASS"
+                            },
+                            "medicationClass": {
+                              "type": "string",
+                              "enum": [
+                                "OTC",
+                                "PRESCRIPTION"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "medicationClass"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "INGREDIENTS"
+                            },
+                            "ingredients": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "ingredients"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "INGREDIENTS"
+                            },
+                            "ingredientGroup": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "ingredientGroup"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "DESTINATION_CLASS"
+                            },
+                            "destinationClass": {
+                              "type": "string",
+                              "enum": [
+                                "PRESCRIPTION_CATEGORY",
+                                "OTHER",
+                                "UNREVIEWED"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "destinationClass"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "ruleType": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "parameters": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "evidence": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "sourceId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "locator": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "sourceId",
+                          "locator"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextActions": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "PROHIBITED",
+                          "UNKNOWN",
+                          "APPROVAL_REQUIRED",
+                          "NO_RESTRICTION_FOUND"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "effectiveFrom",
+                    "target",
+                    "ruleType",
+                    "parameters",
+                    "evidence"
+                  ],
+                  "additionalProperties": false
+                },
+                "after": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "path",
+                "before",
+                "after"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "items": false,
+          "minItems": 1,
+          "maxItems": 1
+        }
+      },
+      "required": [
+        "contractVersion",
+        "id",
+        "jurisdiction",
+        "regulatoryArea",
+        "targetRuleId",
+        "basePolicyCommit",
+        "evidence",
+        "effectiveDateStatus",
+        "effectiveDate",
+        "unresolvedQuestions",
+        "hypothetical",
+        "op",
+        "beforeRuleRef",
+        "removal",
+        "proposedChanges"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

@@ -50,6 +50,8 @@ def test_the_schemas_are_valid_json_schema():
         "maintenance-run",
         "patch-request",
         "regulation-delta",
+        # BE Zod에서 생성한 Delta v2(#287). fixture는 tests/test_delta_v2.py가 검증한다
+        "regulation:delta",
         "validation-result",
     ]
     for schema in SCHEMAS.values():
@@ -65,7 +67,9 @@ def fixture_id(path) -> str:
 
 
 def test_every_assessment_contract_has_valid_and_invalid_fixtures():
-    contracts = sorted(name.removeprefix("assessment:") for name in SCHEMAS if ":" in name)
+    contracts = sorted(
+        name.removeprefix("assessment:") for name in SCHEMAS if name.startswith("assessment:")
+    )
     for kind in ("valid", "invalid"):
         assert sorted({p.parent.parent.name for p in fixtures(kind)}) == contracts
 
