@@ -8,10 +8,10 @@ from functools import partial
 
 import httpx
 
-from checker.llm import BACKUP, PRIMARY, Budget, LlmClient, ResponseCache
 from checker.pipeline import analyze
 from checker.triage import ask_in_halves, build_items
 from evaluation.run import Answers, read_page
+from llm.client import BACKUP, PRIMARY, Budget, LlmClient, ResponseCache
 
 
 def finding(change: int) -> dict:

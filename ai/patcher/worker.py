@@ -18,7 +18,7 @@ from typing import NamedTuple
 import httpx
 
 from checker.fetch import USER_AGENT
-from checker.llm import LlmSettings, build_llm_client
+from llm.client import LlmSettings, build_llm_client
 from patcher.delta import deltas_from_check_result, deltas_from_list, load_deltas
 from patcher.harness import MAX_ATTEMPTS, Harness
 from patcher.proposal import write_outputs

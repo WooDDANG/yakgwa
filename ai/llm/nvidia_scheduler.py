@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import os
 import re
 import sqlite3
 import threading
@@ -38,6 +39,19 @@ DEFAULT_CONCURRENCY = 1
 MAX_CONCURRENCY = 16
 DEFAULT_BUSY_TIMEOUT_MS = 5_000
 DEFAULT_SCHEDULER_DB = "scheduler.sqlite3"
+# 모든 프로세스(점검기·패치 하네스·평가 실행기)가 함께 쓰는 스케줄러 DB. 상태 폴더 옵션
+# (`--state-dir` 등)과 무관하게 이 한 곳을 써야 RPM·동시성 한도를 프로세스 사이에 나눈다.
+SHARED_SCHEDULER_DB = (
+    Path(__file__).resolve().parents[2] / "data" / "snapshots" / "_llm" / DEFAULT_SCHEDULER_DB
+)
+SCHEDULER_DB_ENV = "AI_SCHEDULER_DB"  # 이 환경 변수를 줄 때만 다른 DB를 쓴다
+
+
+def scheduler_db_path(environ: Mapping[str, str] | None = None) -> Path:
+    """공용 스케줄러 DB 경로: `AI_SCHEDULER_DB`가 있으면 그 값, 없으면 `SHARED_SCHEDULER_DB`."""
+    value = (os.environ if environ is None else environ).get(SCHEDULER_DB_ENV, "").strip()
+    return Path(value) if value else SHARED_SCHEDULER_DB
+
 
 _NUMBERED_KEY_RE = re.compile(r"^NVIDIA_API_KEY_([1-9][0-9]*)$")
 

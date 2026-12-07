@@ -25,14 +25,14 @@ from pathlib import Path
 
 import httpx
 
-from checker.env import env_value, read_env_file
 from checker.fetch import USER_AGENT
-from checker.llm import (
+from llm.client import (
     LlmSettings,
     ResponseCache,
     add_llm_args,
     build_llm_client,
 )
+from llm.env import env_value, read_env_file
 from patcher.api import create_app
 from patcher.delta import load_deltas
 from patcher.evaluate import judge, markdown, summarize

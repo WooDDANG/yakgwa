@@ -11,7 +11,7 @@ import time
 
 import pytest
 
-from checker.nvidia_scheduler import (
+from llm.nvidia_scheduler import (
     AiCallScheduler,
     NvidiaCredential,
     NvidiaKeyPool,
@@ -32,7 +32,7 @@ HOLDING_WORKER = textwrap.dedent(
     """
     import sys, time
     from pathlib import Path
-    from checker.nvidia_scheduler import AiCallScheduler, NvidiaCredential, NvidiaKeyPool
+    from llm.nvidia_scheduler import AiCallScheduler, NvidiaCredential, NvidiaKeyPool
     from patcher import worker
 
     folder, db = Path(sys.argv[1]), sys.argv[2]
