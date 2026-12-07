@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 
-from checker.llm import LlmAnswer, LlmClient
+from llm.client import LlmAnswer, LlmClient
 from patcher.delta import Delta
 from patcher.target import ConditionSpec, Target
 

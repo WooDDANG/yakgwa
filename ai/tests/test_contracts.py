@@ -8,7 +8,7 @@ import pytest
 from jsonschema import Draft202012Validator
 from test_patcher import S3_RIGHT, SCENARIOS, FakeClient, FakeRunner, answer, scenario
 
-from checker.llm import LlmError
+from llm.client import LlmError
 from patcher.contracts import ID_PREFIX, ContractError, contract_validator, load_schemas
 from patcher.harness import Harness
 from patcher.proposal import write_outputs

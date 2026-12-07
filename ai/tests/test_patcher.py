@@ -8,7 +8,7 @@ import shutil
 
 import pytest
 
-from checker.llm import LlmAnswer, LlmUsage
+from llm.client import LlmAnswer, LlmUsage
 from patcher.checks import check_code
 from patcher.data_patch import apply_data
 from patcher.delta import Delta, deltas_from_check_result, deltas_from_list, load_deltas

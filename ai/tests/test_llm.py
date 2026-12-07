@@ -8,8 +8,7 @@ import json
 import httpx
 import pytest
 
-from checker.env import env_value
-from checker.llm import (
+from llm.client import (
     BACKUP,
     ERNIE,
     NEMOTRON,
@@ -27,6 +26,7 @@ from checker.llm import (
     choose_models,
     make_budget,
 )
+from llm.env import env_value
 
 SCHEMA = {
     "type": "object",
