@@ -9,11 +9,14 @@ import subprocess
 import pytest
 from test_contracts import errors
 
+from patcher.__main__ import main
 from patcher.runner import (
+    REPO_IMAGE_LABEL,
     REPO_SNAPSHOT,
     RepoRunner,
     parse_repo_results,
     protected,
+    repo_image_digest,
     repo_snapshot,
 )
 
@@ -168,6 +171,64 @@ def test_container_has_no_network_secrets_or_docker_socket():
     assert command.count("-v") == 1 and "docker.sock" not in joined
 
 
+# 이미지 정의 해시와 오래된 이미지 알림(#348) ---------------------------------------------------
+
+
+def write(root, files):
+    for path, content in files.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(content)
+
+
+def test_image_digest_follows_lockfile_and_runner_definition_only(tmp_path):
+    write(
+        tmp_path,
+        {
+            "pnpm-lock.yaml": "lock: 1\n",
+            "ai/runner/repo.Dockerfile": "FROM node:22-slim\n",
+            "be/prisma/schema.prisma": "model A {}\n",
+            "be/src/a.ts": "export const a = 1;\n",
+        },
+    )
+    before = repo_image_digest(tmp_path)
+    write(tmp_path, {"be/src/a.ts": "export const a = 2;\n"})  # 이미지에 들어가지 않는 소스
+    assert repo_image_digest(tmp_path) == before
+    for path, content in [
+        ("pnpm-lock.yaml", "lock: 2\n"),
+        ("ai/runner/repo.Dockerfile", "FROM node:24-slim\n"),
+        ("be/prisma/migrations/1/migration.sql", "SELECT 1;\n"),
+    ]:
+        changed = repo_image_digest(tmp_path)
+        write(tmp_path, {path: content})
+        assert repo_image_digest(tmp_path) != changed, path
+
+
+def fake_docker(tmp_path, label):
+    """`docker image inspect`에 이미지가 있다고 답하고 --format에는 label을 출력하는 대역."""
+    script = tmp_path / "docker"
+    script.write_text(f"#!/bin/sh\necho '{label}'\n")
+    script.chmod(0o755)
+    return str(script)
+
+
+def test_stale_image_is_skipped_with_a_rebuild_command(tmp_path):
+    runner = RepoRunner(docker=fake_docker(tmp_path, "0123456789abcdef"))
+    problem = runner.problem()
+    assert problem is not None and "다르다" in problem
+    assert "uv run python -m patcher build-repo-runner" in problem
+    assert "0123456789abcdef" in problem and repo_image_digest() in problem
+
+
+def test_image_built_from_the_current_definition_is_usable(tmp_path):
+    runner = RepoRunner(docker=fake_docker(tmp_path, repo_image_digest()))
+    assert runner.problem() is None
+
+
+def test_print_label_names_the_current_definition(capsys):
+    assert main(["build-repo-runner", "--print-label"]) == 0
+    assert capsys.readouterr().out.strip() == f"{REPO_IMAGE_LABEL}={repo_image_digest()}"
+
+
 def git(root, *args):
     subprocess.run(
         ["git", "-c", "user.name=t", "-c", "user.email=t@example.test", *args],
@@ -207,9 +268,8 @@ def test_snapshot_reads_the_base_commit_without_protected_files(tmp_path):
     assert snapshot["be/src/a.ts"] == b"export const a = 1;\n"  # 작업 트리가 아니라 기준 커밋
 
 
-repo_runner = pytest.mark.skipif(
-    RepoRunner().problem() is not None, reason="실제 저장소 검증 이미지 없음"
-)
+# 이미지가 없거나 오래되면 건너뛴다(conftest.py). CI의 runner 이미지 job은 건너뛰지 않고 실패한다.
+repo_runner = pytest.mark.repo_runner
 
 
 @pytest.fixture(scope="module")

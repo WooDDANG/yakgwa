@@ -9,6 +9,7 @@ uv run python -m patcher examples                       # 계약 예시(contract
 uv run python -m patcher serve                          # 실행 API(.env의 AI_INTERNAL_TOKEN)
 uv run python -m patcher build-runner                   # 검증 컨테이너 이미지 만들기(한 번)
 uv run python -m patcher build-repo-runner              # 실제 저장소 검증 이미지
+uv run python -m patcher build-repo-runner --print-label # 이미지에 붙일 정의 해시 라벨만 출력(CI)
 """
 
 from __future__ import annotations
@@ -38,7 +39,13 @@ from patcher.delta import load_deltas
 from patcher.evaluate import judge, markdown, summarize
 from patcher.harness import MAX_ATTEMPTS, Harness, now_utc
 from patcher.proposal import HAS_PROPOSAL, REPORTS, STATUS_KO, check_proposal, write_outputs
-from patcher.runner import DockerRunner, build_image, build_repo_image
+from patcher.runner import (
+    REPO_IMAGE_LABEL,
+    DockerRunner,
+    build_image,
+    build_repo_image,
+    repo_image_digest,
+)
 from patcher.runs import DEFAULT_TIMEOUT, RunManager
 from patcher.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from patcher.truth import load_truth, passed, truth_for
@@ -355,9 +362,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("scenarios", help="시나리오 목록")
     sub.add_parser("build-runner", help="검증 컨테이너 이미지를 만든다")
-    sub.add_parser(
+    repo_runner = sub.add_parser(
         "build-repo-runner",
         help="실제 저장소 검증 이미지를 만든다(저장소 lockfile로 BE 의존성 설치)",
+    )
+    repo_runner.add_argument(
+        "--print-label",
+        action="store_true",
+        help="빌드하지 않고 이미지에 붙일 정의 해시 라벨(키=값)만 출력한다(CI의 캐시 빌드용)",
     )
 
     propose = sub.add_parser("propose", help="수정안을 만들고 샌드박스에서 검증한다")
@@ -394,6 +406,13 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def cmd_build_repo_runner(args: argparse.Namespace) -> int:
+    if args.print_label:
+        print(f"{REPO_IMAGE_LABEL}={repo_image_digest()}")
+        return 0
+    return build_repo_image()
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     commands = {
@@ -404,7 +423,7 @@ def main(argv: list[str] | None = None) -> int:
         "examples": cmd_examples,
         "serve": cmd_serve,
         "build-runner": lambda _args: build_image(),
-        "build-repo-runner": lambda _args: build_repo_image(),
+        "build-repo-runner": cmd_build_repo_runner,
     }
     try:
         return commands[args.command](args)

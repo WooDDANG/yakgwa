@@ -24,6 +24,9 @@ package = false
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = [
+  "repo_runner: 실제 저장소 검증 이미지(yakgwa-repo-runner)가 있어야 도는 시험",
+]
 
 [tool.ruff]
 line-length = 100
