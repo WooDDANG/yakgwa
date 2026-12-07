@@ -1,5 +1,7 @@
-import type { AssessmentInput } from "../entity/assessment.js";
-import type { StoredAssessmentSnapshot } from "../entity/assessment-history.js";
+import {
+  storedAssessmentInput,
+  storedAssessmentSnapshot,
+} from "../entity/assessment-history.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import type { AssessmentHistoryRepository } from "../services/assessment-history.js";
 
@@ -8,9 +10,16 @@ function jsonValue(value: object): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
 
-function snapshot(result: Prisma.JsonValue): StoredAssessmentSnapshot {
-  // 저장 당시 응답을 유지하기 위해 현재 판정 DTO로 다시 변환하지 않는다.
-  return result as unknown as StoredAssessmentSnapshot;
+// 저장 당시 응답을 유지하기 위해 현재 판정 DTO로 다시 변환하지 않고, 형식만 확인한다.
+// 형식이 깨진 기록은 null로 돌려주고, 어떻게 다룰지는 Service가 정한다.
+function snapshot(result: Prisma.JsonValue) {
+  const parsed = storedAssessmentSnapshot.safeParse(result);
+  return parsed.success ? parsed.data : null;
+}
+
+function input(value: Prisma.JsonValue) {
+  const parsed = storedAssessmentInput.safeParse(value);
+  return parsed.success ? parsed.data : null;
 }
 
 export function createAssessmentHistoryRepository(
@@ -49,9 +58,12 @@ export function createAssessmentHistoryRepository(
         },
         orderBy: [{ assessedAt: "desc" }, { id: "desc" }],
         take: limit,
-        select: { result: true },
+        select: { id: true, assessedAt: true, result: true },
       });
-      return records.map(({ result }) => snapshot(result));
+      return records.map(({ id, assessedAt, result }) => ({
+        position: { historyId: id, assessedAt: assessedAt.toISOString() },
+        snapshot: snapshot(result),
+      }));
     },
     async remove(sessionId, historyId) {
       const { count } = await prisma.assessmentHistory.updateMany({
@@ -66,10 +78,7 @@ export function createAssessmentHistoryRepository(
         select: { result: true, input: true },
       });
       if (!record) return null;
-      return {
-        snapshot: snapshot(record.result),
-        input: record.input as unknown as AssessmentInput,
-      };
+      return { snapshot: snapshot(record.result), input: input(record.input) };
     },
   };
 }

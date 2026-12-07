@@ -267,10 +267,42 @@ test.skipIf(!databaseUrl)(
           expect(
             (await owner.get(historyPath).expect(200)).body.histories[0].items
           ).toMatchObject([{ displayLabel: legacyLabel }]);
+          // 형식이 깨진 판정 스냅샷은 목록에서 건너뛰고 상세는 없는 기록으로 다룬다.
           await prisma.assessmentHistory.update({
             where: { id: historyId },
-            data: { result: result.body },
+            data: { result: { ...result.body, medications: "깨진 형식" } },
           });
+          await owner
+            .get(`${historyPath}/${historyId}`)
+            .expect(404, { code: "HISTORY_NOT_FOUND" });
+          expect((await owner.get(historyPath).expect(200)).body).toEqual({
+            histories: [],
+            nextCursor: null,
+          });
+          // 형식이 깨진 당시 요청 입력은 재조회 입력으로 쓰이지 않도록 상세를 보여 주지 않는다.
+          await prisma.assessmentHistory.update({
+            where: { id: historyId },
+            data: {
+              result: result.body,
+              input: { destination: "JP", medications: "깨진 형식" },
+            },
+          });
+          await owner
+            .get(`${historyPath}/${historyId}`)
+            .expect(404, { code: "HISTORY_NOT_FOUND" });
+          await prisma.assessmentHistory.update({
+            where: { id: historyId },
+            data: {
+              result: result.body,
+              input: {
+                destination: "JP",
+                medications: [{ medicationId, quantity: 6, unit: "tablet" }],
+              },
+            },
+          });
+          await owner
+            .get(`${historyPath}/${historyId}`)
+            .expect(200, savedDetail);
           await request(app)
             .get(`${historyPath}/${historyId}`)
             .expect(404, { code: "HISTORY_NOT_FOUND" });
