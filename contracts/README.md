@@ -81,7 +81,7 @@ curl -s -X POST http://127.0.0.1:8000/runs \
 유지보수 실행 상태(`MaintenanceRun`):
 
 - `status`(실행 상태): `QUEUED` → `RUNNING` → `DONE` 또는 `ERROR`. `ERROR`는 실행 오류(샌드박스 없음, 수정 전 엔진의 기준 검증 실패, 제한 시간 초과, 예기치 않은 오류)이고 `error`에 까닭이 있다. 실행 오류는 실행 결과가 아니다.
-- `stage`와 `events`: 진행 중인 단계와 단계마다의 한국어 메시지. 단계는 `ROUTING`(처리 경로), `BASELINE`(기준 검증), `DATA_PATCH`, `CODE_PATCH`(시도 n/최대), `VALIDATING`(전체 검증), `EVALUATING`(독립 정답 평가) 순이다.
+- `stage`와 `events`: 진행 중인 단계와 단계마다의 한국어 메시지. 단계는 `CHECKING_SOURCES`(공식 출처 수집·점검, 공식 출처 점검 입력만), `ROUTING`(처리 경로), `RESEARCHING`(연구 에이전트의 근거 찾기, 요청의 `options.research`를 켠 실제 BE 대상 실행만), `BASELINE`(기준 검증), `DATA_PATCH`, `CODE_PATCH`(시도 n/최대), `VALIDATING`(전체 검증), `EVALUATING`(독립 정답 평가) 순이다.
 - `result`: `DONE`인 실행의 실행 결과. `VALIDATED`(검증 통과)·`FAILED`(검증 실패)면 수정안이 있고(수정안의 `status`와 같다), `NO_CHANGE`(변경 없음)·`ESCALATED`(사람 확인 필요)면 변경 보고서만 있다.
 - `approvable`: `DONE`인 실행의 수정안을 승인할 수 있는가. 수정안이 없는 실행 결과는 `false`다. 승인 버튼은 이 값으로만 연다.
 - `input_kind`: `scenario`면 시험 시나리오로 시작한 실행이다.
