@@ -10,6 +10,7 @@ state_dir/<출처 id>/
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 from dataclasses import asdict, dataclass
@@ -27,6 +28,14 @@ class SourceState:
     checked_at: str = ""
     changed_at: str = ""
     edition: str | None = None
+
+
+@dataclass
+class SnapshotVersion:
+    """원문 스냅샷 한 버전의 정규화한 본문 줄과(표 출처면) 표 행."""
+
+    lines: list[str]
+    rows: list[dict] | None
 
 
 class SnapshotStore:
@@ -55,6 +64,32 @@ class SnapshotStore:
     def load_raw(self, source_id: str, ext: str) -> bytes | None:
         raw_file = self._dir(source_id) / f"latest.{ext}"
         return raw_file.read_bytes() if raw_file.exists() else None
+
+    def find_version(self, source_id: str, raw_sha256: str) -> SnapshotVersion | None:
+        """원문 해시(내려받은 원문의 SHA-256)가 같은 버전의 본문 줄과 표 행.
+
+        지금 판이나 history/에서 찾는다.
+        """
+        state, lines = self.load(source_id)
+        if state is None:
+            return None
+        if state.raw_sha256 == raw_sha256:
+            return SnapshotVersion(lines or [], self.load_rows(source_id))
+        history = self._dir(source_id) / "history"
+        if not history.is_dir():
+            return None
+        for raw_file in sorted(history.iterdir()):
+            if raw_file.name.endswith((".txt", ".rows.json")):
+                continue
+            if hashlib.sha256(raw_file.read_bytes()).hexdigest() != raw_sha256:
+                continue
+            stamp = raw_file.name[: -len(raw_file.suffix)]
+            text_file, rows_file = history / f"{stamp}.txt", history / f"{stamp}.rows.json"
+            return SnapshotVersion(
+                text_file.read_text(encoding="utf-8").split("\n") if text_file.exists() else [],
+                json.loads(rows_file.read_text(encoding="utf-8")) if rows_file.exists() else None,
+            )
+        return None
 
     def save_check(self, source_id: str, state: SourceState) -> None:
         """본문은 그대로이고 확인 정보만 갱신한다."""

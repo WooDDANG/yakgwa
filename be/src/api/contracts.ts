@@ -5,6 +5,7 @@ import {
   followUpAnswer,
   followUpQuestion,
 } from "../dto/assessment.dto.js";
+import { regulationDelta } from "../dto/regulation-delta.dto.js";
 import { ruleHandlers } from "../policies/rule-handlers.js";
 
 /**
@@ -18,6 +19,9 @@ const contractGroups = {
     result: assessmentResult,
     question: followUpQuestion,
     answer: followUpAnswer,
+  },
+  regulation: {
+    delta: regulationDelta,
   },
 } satisfies Record<string, Record<string, z.ZodType>>;
 
