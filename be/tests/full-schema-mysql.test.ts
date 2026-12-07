@@ -1,17 +1,15 @@
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { expect, test } from "vitest";
-import { PrismaClient } from "../src/generated/prisma/client.js";
 import { createAssessmentRepository } from "../src/repositories/assessment.js";
 
 import { createPolicyOperationsRepository } from "../src/repositories/policy-operations.js";
+import { withTestPrisma } from "./support/mysql.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
 test.skipIf(!databaseUrl)(
   "삭제한 판정은 소유자 목록에서 숨기고 운영진 열람은 감사 기록에 남긴다",
   async () => {
-    const db = new PrismaClient({ adapter: new PrismaMariaDb(databaseUrl!) });
-    try {
+    await withTestPrisma(async (db) => {
       const repo = createAssessmentRepository(db);
       const owner = await db.userAccount.create({
         data: {
@@ -58,17 +56,14 @@ test.skipIf(!databaseUrl)(
           where: { reviewerId: reviewer.id },
         })
       ).toMatchObject({ assessmentHistoryId: saved.id, action: "DETAIL" });
-    } finally {
-      await db.$disconnect();
-    }
+    });
   }
 );
 
 test.skipIf(!databaseUrl)(
   "원문 비교, 수정안 승인 및 배포를 추적하고 오래된 복구를 거절한다",
   async () => {
-    const db = new PrismaClient({ adapter: new PrismaMariaDb(databaseUrl!) });
-    try {
+    await withTestPrisma(async (db) => {
       const operations = createPolicyOperationsRepository(db);
       const reviewer = await db.userAccount.create({
         data: { accessGrant: { create: {} } },
@@ -280,8 +275,6 @@ test.skipIf(!databaseUrl)(
       expect(
         await db.serviceEnvironment.findUnique({ where: { id: env.id } })
       ).toMatchObject({ activeReleaseId: release.id, activationGeneration: 2 });
-    } finally {
-      await db.$disconnect();
-    }
+    });
   }
 );

@@ -1,6 +1,5 @@
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { expect, test } from "vitest";
-import { PrismaClient } from "../src/generated/prisma/client.js";
+import { withTestPrisma } from "./support/mysql.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const rollback = new Error("테스트 데이터 롤백");
@@ -8,10 +7,7 @@ const rollback = new Error("테스트 데이터 롤백");
 test.skipIf(!databaseUrl)(
   "카탈로그 원본과 검토 품목의 관계를 보존한다",
   async () => {
-    const prisma = new PrismaClient({
-      adapter: new PrismaMariaDb(databaseUrl!),
-    });
-    try {
+    await withTestPrisma(async (prisma) => {
       await expect(
         prisma.$transaction(async (db) => {
           const source = {
@@ -99,19 +95,14 @@ test.skipIf(!databaseUrl)(
           throw rollback;
         })
       ).rejects.toBe(rollback);
-    } finally {
-      await prisma.$disconnect();
-    }
+    });
   }
 );
 
 test.skipIf(!databaseUrl)(
   "서비스 환경에서 규정과 품목 버전을 고정한 릴리스를 읽는다",
   async () => {
-    const prisma = new PrismaClient({
-      adapter: new PrismaMariaDb(databaseUrl!),
-    });
-    try {
+    await withTestPrisma(async (prisma) => {
       await expect(
         prisma.$transaction(async (db) => {
           const importBatch = await db.catalogImport.create({
@@ -276,8 +267,6 @@ test.skipIf(!databaseUrl)(
           throw rollback;
         })
       ).rejects.toBe(rollback);
-    } finally {
-      await prisma.$disconnect();
-    }
+    });
   }
 );

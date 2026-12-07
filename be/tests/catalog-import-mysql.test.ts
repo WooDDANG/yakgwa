@@ -10,9 +10,8 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { promisify } from "node:util";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { expect, test } from "vitest";
-import { PrismaClient } from "../src/generated/prisma/client.js";
+import { withTestPrisma } from "./support/mysql.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const run = promisify(execFile);
@@ -24,9 +23,6 @@ test.skipIf(!databaseUrl)(
     const input = await mkdtemp(
       join(await realpath(tmpdir()), "yakgwa-catalog-")
     );
-    const prisma = new PrismaClient({
-      adapter: new PrismaMariaDb(databaseUrl!),
-    });
     const loadCatalog = () =>
       run(
         "python3",
@@ -36,61 +32,62 @@ test.skipIf(!databaseUrl)(
           env: { ...process.env, DATABASE_URL: databaseUrl },
         }
       );
-    const findImports = () =>
-      prisma.catalogImport.findMany({
-        where: { sourceLocation: input },
-        include: { entries: { orderBy: { itemCode: "asc" } } },
-      });
 
     try {
-      await cp(fixture, input, { recursive: true });
-      const products = join(input, "medications_basic.csv");
-      const contents = await readFile(products, "utf8");
-      await writeFile(
-        products,
-        contents.replace("가상 품목 B", basename(input))
-      );
+      await withTestPrisma(async (prisma) => {
+        const findImports = () =>
+          prisma.catalogImport.findMany({
+            where: { sourceLocation: input },
+            include: { entries: { orderBy: { itemCode: "asc" } } },
+          });
+        await cp(fixture, input, { recursive: true });
+        const products = join(input, "medications_basic.csv");
+        const contents = await readFile(products, "utf8");
+        await writeFile(
+          products,
+          contents.replace("가상 품목 B", basename(input))
+        );
 
-      expect(await findImports()).toEqual([]);
-      await loadCatalog();
-      const catalog = await findImports();
-      expect(catalog).toHaveLength(1);
-      const [{ entries }] = catalog;
-      await loadCatalog();
-      expect(await findImports()).toEqual(catalog);
-      expect(entries.map(({ itemCode }) => itemCode)).toEqual([
-        "900000731",
-        "900000732",
-      ]);
-      expect(entries[0]).toMatchObject({
-        productName: `가상 품목 ${"ABCDEFGHIJKLMNOPQRSTUVWXYZ".repeat(8)} 끝`,
-        manufacturer: "가상 제조사",
-        permitStatus: "정상",
-        prescriptionClassRaw: "전문의약품",
+        expect(await findImports()).toEqual([]);
+        await loadCatalog();
+        const catalog = await findImports();
+        expect(catalog).toHaveLength(1);
+        const [{ entries }] = catalog;
+        await loadCatalog();
+        expect(await findImports()).toEqual(catalog);
+        expect(entries.map(({ itemCode }) => itemCode)).toEqual([
+          "900000731",
+          "900000732",
+        ]);
+        expect(entries[0]).toMatchObject({
+          productName: `가상 품목 ${"ABCDEFGHIJKLMNOPQRSTUVWXYZ".repeat(8)} 끝`,
+          manufacturer: "가상 제조사",
+          permitStatus: "정상",
+          prescriptionClassRaw: "전문의약품",
+        });
+        expect(JSON.parse(entries[0].ingredientText!)).toEqual([
+          {
+            materialCode: "001",
+            name: "가상 성분",
+            materialSequence: "1",
+            totalAmountSequence: "1",
+            quantity: "01.25",
+            unit: "mg",
+            quantityBasis: "1정",
+          },
+          {
+            materialCode: "001",
+            name: "가상 성분",
+            materialSequence: "1",
+            totalAmountSequence: "2",
+            quantity: "2.50",
+            unit: "mg",
+            quantityBasis: "2정",
+          },
+        ]);
+        expect(entries[1].ingredientText).toBeNull();
       });
-      expect(JSON.parse(entries[0].ingredientText!)).toEqual([
-        {
-          materialCode: "001",
-          name: "가상 성분",
-          materialSequence: "1",
-          totalAmountSequence: "1",
-          quantity: "01.25",
-          unit: "mg",
-          quantityBasis: "1정",
-        },
-        {
-          materialCode: "001",
-          name: "가상 성분",
-          materialSequence: "1",
-          totalAmountSequence: "2",
-          quantity: "2.50",
-          unit: "mg",
-          quantityBasis: "2정",
-        },
-      ]);
-      expect(entries[1].ingredientText).toBeNull();
     } finally {
-      await prisma.$disconnect();
       await rm(input, { recursive: true, force: true });
     }
   },

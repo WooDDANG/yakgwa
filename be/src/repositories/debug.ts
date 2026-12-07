@@ -1,13 +1,12 @@
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import type {
   DebugTrace,
   DebugTraceDetail,
   DebugTraceRecord,
 } from "../entity/assessment-history.js";
-import { PrismaClient } from "../generated/prisma-debug/client.js";
+import { createDebugPrisma } from "./prisma.js";
 
 export function createDebugRepository(databaseUrl: string) {
-  const db = new PrismaClient({ adapter: new PrismaMariaDb(databaseUrl) });
+  const db = createDebugPrisma(databaseUrl);
   return {
     record: (
       traceId: string,
