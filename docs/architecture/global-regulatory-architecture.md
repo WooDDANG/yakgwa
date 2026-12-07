@@ -355,6 +355,8 @@ interface RuleHandler<P> {
 
 위 capability는 설명용 축약이다. 실제 acceptedTargets 및 파라미터별 요구 입력은 `days-supply.ts`의 동작과 테스트로 검증한다. `getRequiredInputs()`가 파라미터로부터 실제 필요 입력을 도출하도록 하고, 정책에 중복된 `requiredInputs`를 수동 저장하지 않는 것이 기본이다. 새 규칙 유형이 필요하면 schema, handler, input mapping, 독립 테스트를 함께 변경한다.
 
+구현(#275)은 `be/src/policies/rule-handler.ts`의 `RuleHandler`(`ruleType`, `parameterSchema`, `acceptedTargets`, `requiredInputs(params)`, `evaluate(params, context)`)와 `rule-handlers.ts`의 descriptor 목록이다. 필요 입력은 파라미터만으로 도출하며 `RequiredInput`은 출처별로 `BASIC`(기본 입력), `MEDICATION_DATA`(검토 품목 데이터), `FOLLOW_UP`(추가 질문 종류)로 나눈다. 판정 엔진과 정책 원본 적재는 `ruleType`으로 handler를 찾아 그 스키마로 파라미터를 검증한다. 첫 규칙 유형으로 `days_supply_limit`를 옮겼고, 기존 판정과 같도록 적용 대상 유형은 모두 받는다. 나머지 규칙 유형은 #276에서 옮기고, capability 목록 생성은 #268에서 이 descriptor 목록으로 만든다.
+
 ## 6. 국가별 규칙 및 정책 모델
 
 ### 6.1 정책 정본과 새 메타데이터
