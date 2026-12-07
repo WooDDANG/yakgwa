@@ -7,7 +7,8 @@
 두 가지 검증 컨테이너가 있다.
 - DockerRunner: 데모 판단 엔진(ai/demo-target)의 package/tsconfig를 가정한다(시험 시나리오 재현).
 - RepoRunner: 수정안이 적용된 실제 저장소 사본을, 저장소 lockfile로 설치한 BE 의존성으로 검증한다
-  (정책 적재 검증과 BE 정책 시험, #289). 같은 컨테이너 격리 조건을 쓴다(ADR-0007).
+  (정책 적재 검증과 BE 정책 시험, #289). 같은 컨테이너 격리 조건을 쓴다(ADR-0007). 같은 사본으로
+  MySQL 없이 대표 입력을 판정하기도 한다(격리 판정 실행, #323).
 """
 
 from __future__ import annotations
@@ -408,6 +409,23 @@ def repo_snapshot(
     return files
 
 
+class SimulationError(Exception):
+    """격리 판정 실행을 하지 못했다(도커 오류, 시간 초과, 진입점 없음 등)."""
+
+
+# 격리 판정 진입점(#323). 저장소 사본의 BE에 있으므로 기준 커밋의 판단 엔진으로 판정한다.
+SIMULATE_ENTRY = "be/src/loaders/simulate-assessments.ts"
+# 이미지에 설치한 의존성을 링크하고 진입점을 부른다. 결과는 표준 출력의 JSON 한 줄이다.
+ASSESS_SCRIPT = (
+    f"ln -sfn /opt/repo/node_modules {WORKDIR}/node_modules"
+    f" && ln -sfn /opt/repo/be/node_modules {WORKDIR}/be/node_modules"
+    f" && cd {WORKDIR}/be"
+    " && HOME=/tmp exec /opt/repo/be/node_modules/.bin/tsx"
+    " src/loaders/simulate-assessments.ts"
+    " --policies ../data/policies --fixtures ../.harness/fixtures.json"
+)
+
+
 class RepoRunner(DockerRunner):
     """수정안이 적용된 실제 저장소 사본을 일회용 컨테이너에서 검증한다(#289).
 
@@ -415,7 +433,8 @@ class RepoRunner(DockerRunner):
     lockfile·package.json이 그것과 같은지 먼저 대조한다. 그다음 Prisma Client 생성, BE 타입 검사,
     정책 적재 검증(DB에 쓰지 않는 parsePolicyFiles), BE 정책 시험(루트 test:policy와 같은 범위)을
     돌린다. 격리 조건은 DockerRunner와 같고(ADR-0007), BE 전체를 다루므로 한도만 조금 넉넉하다.
-    대표 입력 판정은 하지 않는다(impact는 None).
+    검증(validate)은 대표 입력 판정을 하지 않는다(impact는 None). 대표 입력 판정은 같은 격리 조건의
+    assess가 따로 한다(#323, `patcher.simulation`).
     """
 
     memory = "2g"
@@ -479,6 +498,52 @@ class RepoRunner(DockerRunner):
     def evaluate(self, files: dict[str, bytes], cases: list[dict]) -> ValidationResult:
         """실제 BE의 독립 정답 평가는 아직 없다(데모 판단 엔진 전용)."""
         raise NotImplementedError("실제 저장소 대상의 독립 정답 평가는 RepoRunner에 없다")
+
+    def assess(self, files: dict[str, bytes], fixtures: list[dict]) -> dict:
+        """저장소 사본(files)의 정책 원본으로 대표 입력을 판정한다(격리 판정 실행, #323).
+
+        사본의 BE 격리 판정 진입점(`be/src/loaders/simulate-assessments.ts`)을 검증과 같은 격리
+        조건(네트워크 없음, 환경 변수·비밀값 없음)으로 돌린다. MySQL을 쓰지 않는다. 대표 입력은
+        BE 형식(`SimulationFixture`)이다. 진입점의 보고서 {"ok", "results"} 또는 {"ok": false,
+        "errors"}(정책 원본 검증 실패)를 돌려주고, 판정하지 못하면 SimulationError를 던진다.
+        """
+        blocked = sorted(path for path in files if protected(path))
+        if blocked:
+            raise SimulationError(f"보호 경로는 사본에 넣을 수 없다: {', '.join(blocked)}")
+        if SIMULATE_ENTRY not in files:
+            raise SimulationError(f"저장소 사본에 격리 판정 진입점({SIMULATE_ENTRY})이 없다")
+        self.runs += 1
+        with tempfile.TemporaryDirectory(prefix="yakgwa-repo-assess-") as tmp:
+            work = Path(tmp)
+            for path, content in files.items():
+                out = work / path
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_bytes(content)
+            (work / ".harness").mkdir()
+            (work / ".harness" / "fixtures.json").write_text(
+                json.dumps(fixtures, ensure_ascii=False), encoding="utf-8"
+            )
+            name = f"{self.name_prefix}assess-{uuid.uuid4().hex[:10]}"
+            command = self._command(
+                name, f"{work}:{WORKDIR}:rw", entrypoint="sh", args=["-c", ASSESS_SCRIPT]
+            )
+            try:
+                done = subprocess.run(
+                    command, capture_output=True, timeout=self.timeout, check=False
+                )
+            except subprocess.TimeoutExpired as exc:
+                subprocess.run([self.docker, "kill", name], capture_output=True, check=False)
+                raise SimulationError(f"{self.timeout:.0f}초 안에 끝나지 않음") from exc
+        if done.returncode != 0:
+            tail = done.stderr.decode(errors="replace")[-300:]
+            raise SimulationError(f"격리 판정 실행 실패({done.returncode}): {tail}")
+        try:
+            report = json.loads(done.stdout.decode("utf-8"))
+        except ValueError as exc:
+            raise SimulationError("격리 판정 결과를 읽지 못함") from exc
+        if not isinstance(report, dict) or "ok" not in report:
+            raise SimulationError("격리 판정 결과의 형식이 다르다")
+        return report
 
 
 REPO_OUTPUT_FILES = (

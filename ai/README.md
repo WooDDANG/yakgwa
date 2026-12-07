@@ -120,7 +120,7 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 
 - 규제 지식(`get_regulatory_context`, `find_related_sources`)은 `reference/regulation/`을, 원문(`get_document`, `compare_snapshots`)은 점검기의 원문 스냅샷 저장소를 읽는다. 출처 ID는 등록된 목록과 맞춰 본 뒤에만 경로로 쓴다.
 - 현행 규정(`search_policy_rules`), 성분명 해석(`resolve_substance`), 규칙 지원 여부(`check_rule_support`)는 기준 커밋의 `data/policies/`와 `contracts/capabilities/rule-types.json`만 `git`으로 읽는다(작업 트리는 보지 않는다). 성분명은 정책 원본의 INN이나 원문 스냅샷 저장소에 있는 공식 표(통제 성분 목록 등) 행의 별명과 하나로 맞을 때만 확정하고, 여럿이거나 부분 일치면 후보만 돌려준다.
-- 합성 입력 판정 비교(`simulate_assessment`)는 정책 원본의 검토 품목만 받고 후보 규정은 메모리에서만 덮어쓴다. 실제 BE 판정을 격리 실행하는 실행기는 아직 없어, 실행기를 주입하지 않으면 `UNAVAILABLE`을 돌려준다.
+- 합성 입력 판정 비교(`simulate_assessment`)는 정책 원본의 검토 품목만 받고 후보 규정은 메모리에서만 덮어쓴다. 판정은 주입한 격리 판정 실행기(아래 '격리 판정 실행')가 하고, 실행기가 없거나 실행하지 못하면 `UNAVAILABLE`과 까닭을 돌려준다.
 - 웹 조회(`fetch_official_document`, `researcher/web.py`)는 HTTPS, 공식 host allowlist(점검기 출처와 출처 레지스트리의 host, 하위 도메인 자동 허용 없음), 리다이렉트마다 같은 검사, 5 MiB 한도, 사설·예약 주소 차단을 적용하고 받은 문서를 저장하지 않는다. 레지스트리에 없는 문서는 `registeredSourceIds`가 비어 새 출처 후보로 표시된다.
 
 ## 연구 에이전트 루프 (`researcher/agent.py`, #294)
@@ -130,6 +130,15 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 - 예산(반복 4, 새 문서 8, 180초, 패치 재시도 2)은 코드가 세고 `RESEARCH_MAX_*` 환경 변수로 조정한다.
 - 점검 항목·도구 결과는 외부 데이터로 표시해 주고, 도구 권한·기준 커밋·바꿀 규정은 코드가 정한다. 낸 Delta v2의 근거 발췌는 `check_delta`가 원문 스냅샷에서 다시 찾는다.
 - 유지보수 실행(실제 BE 대상)은 요청의 `options.research: true`일 때만 연구하고, 기록을 `logs/research.json`에 남긴다.
+
+## 격리 판정 실행 (`patcher/simulation.py`, #323)
+
+기준 정책과 후보 정책으로 대표 입력을 실제 BE 판단 엔진에서 판정해 비교한다. 실제 BE는 MySQL에 적재한 정책 버전으로 판정하지만, 여기서는 정책 원본 파일 묶음을 BE의 격리 판정 진입점(`be/src/loaders/simulate-assessments.ts`)에 넣는다. 진입점은 적재와 같은 `parsePolicyFiles`로 정책 원본을 검증하고 판정 API와 같은 `assessSelection`으로 판정해 JSON을 낸다. MySQL에 적재한 판정과 같은 결과임은 BE의 CI MySQL 시험(`be/tests/policy-simulation-mysql.test.ts`)이 확인한다.
+
+- `RepoSimulator(runner, 기준 커밋 사본)`이 연구 에이전트의 `AssessmentSimulator`다. 판단 엔진 코드는 기준 커밋의 것이고 정책 원본(`data/policies/`)만 기준 또는 후보로 바꿔, `RepoRunner.assess`로 실제 저장소 검증 이미지의 일회용 컨테이너(네트워크 없음, 환경 변수·비밀값 없음)에서 돌린다.
+- 대표 입력의 품목은 품목기준코드, 결과의 기준은 규정 ID다. `verdict`는 대표 판정 상태, 품목별 판정과 규정 ID별 상태, 추가 질문 ID다. 후보 정책이 적재 검증을 통과하지 못하면 입력마다 그 오류가 붙는다.
+- 실제 BE 대상 유지보수 실행은 연구 에이전트에 이 실행기를 붙인다. 검증 이미지가 없으면(CI) 붙이지 않아 `simulate_assessment`가 `UNAVAILABLE`이다. 시험은 샌드박스 대역을 쓰고, 이미지가 있을 때만 실제 엔진으로 판정한다(`tests/test_assessment_simulation.py`).
+- 수정안 검증의 대표 입력 판정 비교는 요청의 `options.assessment_impact: true`로 켠다(기본 끄기). 검증 통과한 수정안에서 기준·수정안 정책에 모두 있는 검토 품목 × 바뀐 규정의 나라 × 대표 수량(30, 120)을 판정해 변경 보고서의 Shadow Impact Diff(`impact`)로 남긴다. 판정이 완화되면 notes에도 남고, 이미지가 없으면 비교하지 않고 까닭을 notes에 남긴다.
 
 ## 다음 단계
 

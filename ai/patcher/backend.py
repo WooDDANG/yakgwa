@@ -18,6 +18,10 @@
   Delta v2로 옮기지 못한 변경(CODE 경로 제외)·모델 분류 확인 항목과 의미 검사를 통과하지 못한
   Delta v2를 연구해, 코드 검사를 통과한 Delta v2가 나오면 그것을 같은 적용·검증 경로에 넣고, 아니면
   연구의 이유를 붙여 사람 확인 필요로 남긴다. 연구 기록은 `logs/research.json`에 남는다.
+- 요청이 켜면(`options.assessment_impact`) 검증 통과한 수정안의 대표 입력 판정을 기준 정책과
+  비교해 변경 보고서의 Shadow Impact Diff(`impact`)로 남긴다(#323, `patcher.simulation`). 판정은
+  실제 BE 판단 엔진을 MySQL 없이 샌드박스에서 돌린 것이다. 검증 이미지가 없으면 비교하지 않고
+  까닭을 남긴다. 연구 에이전트의 `simulate_assessment`도 같은 격리 판정 실행기를 쓴다.
 - 승인 가능은 운영 요청(`purpose: operation`)의 검증 통과 수정안뿐이다. 승인·반려와 반영은 기존
   HITL 승인 게이트가 맡는다(ADR-0001, ADR-0005).
 """
@@ -38,7 +42,13 @@ from checker.store import SnapshotStore
 from patcher.delta_apply import CAPABILITIES_REF, DataProposal, Validator, apply_delta, unified_diff
 from patcher.delta_v2 import RULE_TYPE_OF, check_delta, deltas_from_check_result
 from patcher.harness import AgentState, now_utc
-from patcher.runner import ValidationResult, repo_snapshot
+from patcher.runner import SimulationError, ValidationResult, repo_snapshot
+from patcher.simulation import (
+    RepoSimulator,
+    SimulatorFactory,
+    impact_rows,
+    representative_fixtures,
+)
 from patcher.target import DATA_DIR, REPO
 from researcher.agent import Researcher, ResearchItem, ResearchOutcome
 
@@ -148,12 +158,15 @@ class BackendHarness:
         root: Path = REPO,
         on_stage: Callable[[str, str], None] | None = None,
         log: Callable[[str], None] = print,
+        simulator_for: SimulatorFactory | None = None,
     ) -> None:
         self.validator = validator
         self.store = store
         self.root = root
         self.on_stage = on_stage or (lambda stage, message: None)
         self.log = log
+        # 기준 커밋의 저장소 사본 → 격리 판정 실행기(#323). 없으면 판정 비교를 하지 않는다
+        self.simulator_for = simulator_for
 
     def propose(
         self,
@@ -167,11 +180,14 @@ class BackendHarness:
         base_commit: str | None = None,
         base_release: str | None = None,
         research: ResearchFactory | None = None,
+        assessment_impact: bool = False,
     ) -> tuple[AgentState, str]:
         """수정안을 만들고 검증한다. (실행 상태, 합친 수정안의 diff)
 
         collect를 주면(공식 출처 점검 입력) 먼저 그것으로 점검 결과를 만든다. 만든 점검 결과는
         실행 폴더의 logs/check-result.json에, 비교한 원문 스냅샷은 `state.snapshots`에 남는다.
+        assessment_impact면 검증 통과한 수정안의 대표 입력 판정을 기준 정책과 비교해
+        `state.impact`에 남긴다.
         """
         started = time.monotonic()
         commit = resolve_commit(self.root, base_commit or "HEAD")
@@ -197,13 +213,22 @@ class BackendHarness:
                     check_result, state.snapshots = collect(policy_root)
                 text = json.dumps(check_result, ensure_ascii=False, indent=1) + "\n"
                 state.logs[CHECK_RESULT_LOG] = text
-            researcher = _Research(research(commit), self.on_stage) if research else None
+            wanted = research is not None or assessment_impact
+            simulator = self._simulator(base, state, assessment_impact) if wanted else None
+            researcher = None
+            if research:
+                made = research(commit)
+                if simulator is not None and made.ctx.simulator is None:
+                    made.ctx.simulator = simulator  # simulate_assessment가 실제 판정을 비교한다
+                researcher = _Research(made, self.on_stage)
             try:
                 patch = self._run(state, base, commit, counting, check_result, deltas, researcher)
             finally:
                 if researcher is not None and researcher.records:
                     text = json.dumps(researcher.records, ensure_ascii=False, indent=1) + "\n"
                     state.logs[RESEARCH_LOG] = text
+            if assessment_impact and simulator is not None and state.status == "VALIDATED":
+                self._assessment_impact(state, base, simulator)
         finally:
             state.approvable = state.status == "VALIDATED" and purpose == "operation"
             if state.status == "VALIDATED" and purpose != "operation":
@@ -211,6 +236,52 @@ class BackendHarness:
             state.runner_runs = len(counting.calls)
             state.seconds = round(time.monotonic() - started, 1)
         return state, patch
+
+    def _simulator(
+        self, base: dict[str, bytes], state: AgentState, wanted: bool
+    ) -> RepoSimulator | None:
+        """기준 커밋의 판단 엔진으로 판정하는 격리 판정 실행기. 쓸 수 없으면 None(까닭은 notes)."""
+        if self.simulator_for is None:
+            if wanted:
+                state.notes.append("대표 입력 판정 비교를 하지 못했다: 격리 판정 실행기가 없다")
+            return None
+        simulator = self.simulator_for(base)
+        why = simulator.problem()
+        if why:
+            if wanted:
+                state.notes.append(f"대표 입력 판정 비교를 하지 못했다: {why}")
+            return None
+        return simulator
+
+    def _assessment_impact(
+        self, state: AgentState, base: dict[str, bytes], simulator: RepoSimulator
+    ) -> None:
+        """검증 통과한 수정안의 대표 입력 판정을 기준 정책과 비교한다(Shadow Impact Diff)."""
+        candidate = {**base, **{p: c.encode("utf-8") for p, c in state.files.items()}}
+        for path in state.deleted_files:
+            candidate.pop(path, None)
+        changed = set(state.files) | set(state.deleted_files)
+        fixtures, labels = representative_fixtures(base, candidate, changed)
+        if not fixtures:
+            state.notes.append(
+                "대표 입력 판정 비교를 하지 못했다: 대표 입력으로 쓸 검토 품목이 없다"
+            )
+            return
+        self.on_stage(
+            "VALIDATING", f"대표 입력 {len(fixtures)}개를 기준·수정안 정책으로 판정해 비교한다"
+        )
+        try:
+            before = simulator.run(base, fixtures)
+            after = simulator.run(candidate, fixtures)
+        except SimulationError as exc:
+            state.notes.append(f"대표 입력 판정 비교를 하지 못했다: {exc}")
+            return
+        state.impact = impact_rows(before, after, labels)
+        looser = [row["label_ko"] for row in state.impact if row["looser"]]
+        if looser:
+            state.notes.append(
+                f"대표 입력의 판정이 완화된다(승인 전에 꼭 확인): {', '.join(looser[:10])}"
+            )
 
     def _items_from_check_result(
         self,

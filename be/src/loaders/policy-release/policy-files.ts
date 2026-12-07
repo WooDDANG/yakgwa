@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { readdir, readFile } from "node:fs/promises";
+import { join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
 import {
@@ -191,4 +193,23 @@ export async function readPolicyFilesAtCommit(
     files.set(relative, await git(repoRoot, "show", `${commitSha}:${path}`));
   }
   return { commitSha, files };
+}
+
+/**
+ * 폴더(`data/policies/`와 같은 구조)에서 정책 원본 파일을 읽는다. 커밋에서 읽을 때와 같은 파일을
+ * 건너뛴다. 격리 판정 실행(#323)이 저장소 사본의 정책 원본을 읽을 때 쓴다.
+ */
+export async function readPolicyFilesFromDirectory(root: string) {
+  const files = new Map<string, string>();
+  for (const entry of await readdir(root, {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (!entry.isFile()) continue;
+    const path = join(entry.parentPath, entry.name);
+    const key = relative(root, path).split(sep).join("/");
+    if (ignored.test(key)) continue;
+    files.set(key, await readFile(path, "utf8"));
+  }
+  return files;
 }
