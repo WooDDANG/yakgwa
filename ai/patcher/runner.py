@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -29,6 +30,27 @@ IMAGE = "yakgwa-runner:0.2"
 REPO_IMAGE = "yakgwa-repo-runner:0.1"
 RUNNER_DIR = AI / "runner"
 REPO_DOCKERFILE = RUNNER_DIR / "repo.Dockerfile"
+# 실제 저장소 검증 이미지에 붙이는 라벨: 이미지 정의 해시(repo_image_digest)를 담는다(#348)
+REPO_IMAGE_LABEL = "org.yakgwa.repo-runner.inputs"
+# 실제 저장소 검증 이미지를 정하는 입력(저장소 루트 기준): runner 정의(Dockerfile, 빌드 맥락 목록,
+# 검증 스크립트)와 이미지에 들이는 의존성 정의·lockfile·Prisma 설정. repo.Dockerfile.dockerignore가
+# 들이는 파일과 같게 둔다. 하나라도 바뀌면 이미지를 다시 만들어야 한다.
+REPO_IMAGE_INPUTS = (
+    "ai/runner/repo.Dockerfile",
+    "ai/runner/repo.Dockerfile.dockerignore",
+    "ai/runner/repo-validate.sh",
+    "ai/runner/policy-load.mts",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".npmrc",
+    "fe/package.json",
+    "be/package.json",
+    "be/prisma-env.ts",
+    "be/prisma7.config.ts",
+    "be/prisma-debug.config.ts",
+    "be/prisma",
+)
 PRETTIERRC = AI.parent / ".prettierrc"
 WORKDIR = "/opt/runner/work"
 SCRIPTS = "/opt/runner/scripts"
@@ -451,6 +473,32 @@ class RepoRunner(DockerRunner):
     ) -> None:
         super().__init__(image=image, timeout=timeout, docker=docker, name_prefix=name_prefix)
 
+    def problem(self) -> str | None:
+        """검증할 수 없는 까닭(없으면 None). 이미지가 지금 이미지 정의와 다르면 오래된 것이다.
+
+        이미지 라벨(REPO_IMAGE_LABEL)을 지금 작업 트리의 이미지 정의 해시와 대조한다. 라벨이 없는
+        이미지(해시 도입 전에 만든 것)도 오래된 것으로 본다.
+        """
+        missing = super().problem()
+        if missing is not None:
+            return missing
+        template = f'{{{{index .Config.Labels "{REPO_IMAGE_LABEL}"}}}}'
+        found = subprocess.run(
+            [self.docker, "image", "inspect", "--format", template, self.image],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        built = found.stdout.strip() if found.returncode == 0 else ""
+        expected = repo_image_digest()
+        if built != expected:
+            return (
+                f"검증 이미지 {self.image}가 지금 저장소의 이미지 정의(lockfile·runner)와 다르다"
+                f"(이미지 {built if built and built != '<no value>' else '라벨 없음'},"
+                f" 지금 {expected}). 다시 빌드하라(uv run python -m patcher {self.build_command})"
+            )
+        return None
+
     def validate(
         self,
         files: dict[str, bytes],
@@ -620,8 +668,30 @@ def parse_repo_results(results: Path) -> ValidationResult:
     )
 
 
+def repo_image_digest(root: Path = REPO, inputs: tuple[str, ...] = REPO_IMAGE_INPUTS) -> str:
+    """실제 저장소 검증 이미지 정의의 해시(sha256 앞 16자리): 입력 파일의 경로와 내용으로 만든다.
+
+    작업 트리의 파일을 읽는다(docker build가 들이는 것과 같다). 없는 입력은 없다는 사실을
+    해시에 넣는다.
+    """
+    digest = hashlib.sha256()
+    for name in inputs:
+        path = root / name
+        files = sorted(p for p in path.rglob("*") if p.is_file()) if path.is_dir() else [path]
+        for file in files:
+            relative = file.relative_to(root).as_posix()
+            content = file.read_bytes() if file.is_file() else b"<missing>"
+            digest.update(f"{relative}\0{len(content)}\0".encode())
+            digest.update(content)
+    return digest.hexdigest()[:16]
+
+
 def build_repo_image(image: str = REPO_IMAGE, root: Path = REPO) -> int:
-    """실제 저장소 검증 이미지를 만든다(빌드 맥락은 저장소 루트, lockfile로 의존성을 설치한다)."""
-    return subprocess.run(
-        ["docker", "build", "-f", str(REPO_DOCKERFILE), "-t", image, str(root)], check=False
-    ).returncode
+    """실제 저장소 검증 이미지를 만든다(빌드 맥락은 저장소 루트, lockfile로 의존성을 설치한다).
+
+    이미지 정의 해시를 라벨(REPO_IMAGE_LABEL)로 붙여, 오래된 이미지를 RepoRunner.problem()이
+    알아본다.
+    """
+    label = f"{REPO_IMAGE_LABEL}={repo_image_digest(root)}"
+    command = ["docker", "build", "-f", str(REPO_DOCKERFILE), "--label", label, "-t", image]
+    return subprocess.run([*command, str(root)], check=False).returncode

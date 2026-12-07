@@ -14,6 +14,8 @@ uv run ruff check . && uv run ruff format --check .
 ```
 
 - 같은 검사(`uv sync --locked`, ruff check, ruff format 검사, pytest)를 PR마다 CI(`.github/workflows/ai.yml`)가 돌린다. 커밋할 때는 바뀐 `ai/` 파이썬 파일에 ruff가 돌므로 uv가 PATH에 있어야 한다.
+- 실제 저장소 검증 이미지(`yakgwa-repo-runner`)가 필요한 시험은 `@pytest.mark.repo_runner`로 표시한다(#348). 이미지가 없거나, 이미지 라벨의 이미지 정의 해시(BE lockfile·의존성 정의·Prisma 설정과 `ai/runner/repo.*` 정의의 해시)가 지금 작업 트리와 다르면 실패가 아니라 "다시 빌드하라(`uv run python -m patcher build-repo-runner`)"는 까닭으로 건너뛴다(`uv run pytest -rs`로 보인다). 이미지 정의가 바뀌면 다시 빌드한다.
+  - CI의 `AI repo runner` job은 `ai/`·`be/`·`data/policies/`·`contracts/`·루트 의존성 정의가 바뀐 PR과 `main` push에서 이 이미지를 Docker Buildx와 GitHub Actions 레이어 캐시로 빌드하고 `repo_runner` 시험만 돌린다. `YAKGWA_REQUIRE_REPO_RUNNER=1`이라 이 시험을 건너뛰면(이미지 없음·오래됨, 시험 안의 `pytest.skip`) 실패로 바뀌고, 고른 시험이 없어도 실패한다. 로컬에서 같은 확인: `YAKGWA_REQUIRE_REPO_RUNNER=1 uv run pytest -m repo_runner`.
 - 테스트용 API 키는 `testkey-`로 시작한다. 모든 테스트가 끝나면 `tests/conftest.py`의 `key_leak_guard`가 그 테스트의 임시 폴더(캐시, SQLite, 사용량 파일; 키 파일 `.env`는 제외)와 `LlmClient`의 실패·사용량 기록에 이 문자열이 남지 않았는지 확인한다.
 - 스냅샷은 `data/snapshots/<출처 id>/`, 보고서는 `reports/changes/<시각>.json`에 쓴다.
   - 점검 출처는 `checker/sources.toml`에서 BE 출처 ID로 고른다(ADR-0011). 일본 후생노동성 개인 수입 안내는 영문(`mhlw-personal-import`, 며칠분 규정의 근거)과 일문(`mhlw-personal-import-ja`, 참조 출처)을 모두 모은다(#334).
@@ -136,7 +138,7 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 
 - `RepoSimulator(runner, 기준 커밋 사본)`이 연구 에이전트의 `AssessmentSimulator`다. 판단 엔진 코드는 기준 커밋의 것이고 정책 원본(`data/policies/`)만 기준 또는 후보로 바꿔, `RepoRunner.assess`로 실제 저장소 검증 이미지의 일회용 컨테이너(네트워크 없음, 환경 변수·비밀값 없음)에서 돌린다.
 - 대표 입력의 품목은 품목기준코드, 결과의 기준은 규정 ID다. `verdict`는 대표 판정 상태, 품목별 판정과 규정 ID별 상태, 추가 질문 ID다. 후보 정책이 적재 검증을 통과하지 못하면 입력마다 그 오류가 붙는다.
-- 실제 BE 대상 유지보수 실행은 연구 에이전트에 이 실행기를 붙인다. 검증 이미지가 없으면(CI) 붙이지 않아 `simulate_assessment`가 `UNAVAILABLE`이다. 시험은 샌드박스 대역을 쓰고, 이미지가 있을 때만 실제 엔진으로 판정한다(`tests/test_assessment_simulation.py`).
+- 실제 BE 대상 유지보수 실행은 연구 에이전트에 이 실행기를 붙인다. 검증 이미지가 없거나 오래되면 붙이지 않아 `simulate_assessment`가 `UNAVAILABLE`이다. 시험은 샌드박스 대역을 쓰고, 이미지가 있을 때만 실제 엔진으로 판정한다(`tests/test_assessment_simulation.py`, CI에서는 `AI repo runner` job).
 - 수정안 검증의 대표 입력 판정 비교는 요청의 `options.assessment_impact: true`로 켠다(기본 끄기). 검증 통과한 수정안에서 기준·수정안 정책에 모두 있는 검토 품목 × 바뀐 규정의 나라 × 대표 수량(30, 120)을 판정해 변경 보고서의 Shadow Impact Diff(`impact`)로 남긴다. 판정이 완화되면 notes에도 남고, 이미지가 없으면 비교하지 않고 까닭을 notes에 남긴다.
 
 ## 다음 단계

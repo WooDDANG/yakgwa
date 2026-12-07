@@ -1,8 +1,8 @@
 """격리 판정 실행(#323): 실제 BE 판단 엔진을 MySQL 없이 샌드박스에서 돌려 기준·후보 판정을 비교한다.
 
 샌드박스(RepoRunner.assess)는 대역(FakeAssessor)으로 바꿔 판정 실행기의 연결을 확인한다. 실제 저장소
-검증 이미지(yakgwa-repo-runner)가 있으면 실제 BE 판단 엔진으로도 판정한다(CI에는 이미지가 없어
-건너뛴다). 판정이 MySQL에 적재한 정책 버전의 판정과 같음은 BE 시험
+검증 이미지(yakgwa-repo-runner)가 있으면 실제 BE 판단 엔진으로도 판정한다(CI에서는 `AI repo runner`
+job이 이미지를 빌드해 돌린다). 판정이 MySQL에 적재한 정책 버전의 판정과 같음은 BE 시험
 `be/tests/policy-simulation-mysql.test.ts`가 확인한다.
 """
 
@@ -289,9 +289,8 @@ def test_the_run_api_accepts_the_option_and_reports_the_impact(
 
 # ---- 실제 BE 판단 엔진(검증 이미지가 있을 때만) ------------------------------------------
 
-repo_runner = pytest.mark.skipif(
-    RepoRunner().problem() is not None, reason="실제 저장소 검증 이미지 없음"
-)
+# 이미지가 없거나 오래되면 건너뛴다(conftest.py). CI의 runner 이미지 job은 건너뛰지 않고 실패한다.
+repo_runner = pytest.mark.repo_runner
 
 
 @repo_runner

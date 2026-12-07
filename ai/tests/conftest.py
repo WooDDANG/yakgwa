@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,43 @@ from checker.rules import load_rules
 from checker.tables import controlled_substances_from_cells, parse_table
 from llm.client import LlmClient
 from llm.nvidia_scheduler import SCHEDULER_DB_ENV
+from patcher.runner import RepoRunner
+
+# 이 환경 변수가 "1"이면 실제 저장소 검증 이미지가 필요한 시험(repo_runner 표시)을 건너뛰지 않는다.
+# 이미지가 없거나 오래됐거나 시험이 스스로 건너뛰면 실패한다(CI의 runner 이미지 job, #348).
+REQUIRE_REPO_RUNNER_ENV = "YAKGWA_REQUIRE_REPO_RUNNER"
+
+
+def _require_repo_runner() -> bool:
+    return os.environ.get(REQUIRE_REPO_RUNNER_ENV) == "1"
+
+
+def pytest_collection_modifyitems(config, items):
+    """repo_runner 표시 시험은 이미지가 없거나 지금 lockfile·runner 정의와 다르면 건너뛴다(#348).
+
+    건너뛰는 까닭에 다시 빌드할 명령이 들어 있어 `-rs`로 보인다. 필수 모드에서는 아래
+    pytest_runtest_makereport가 이 건너뜀을 실패로 바꾼다.
+    """
+    marked = [item for item in items if item.get_closest_marker("repo_runner")]
+    if not marked:
+        return
+    problem = RepoRunner().problem()
+    if problem is None:
+        return
+    skip = pytest.mark.skip(reason=f"실제 저장소 검증 이미지를 쓸 수 없다: {problem}")
+    for item in marked:
+        item.add_marker(skip)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    """필수 모드에서 repo_runner 시험을 건너뛰면(이미지 문제든 시험 안의 skip이든) 실패다."""
+    outcome = yield
+    report = outcome.get_result()
+    if report.skipped and _require_repo_runner() and item.get_closest_marker("repo_runner"):
+        report.outcome = "failed"
+        report.longrepr = f"{REQUIRE_REPO_RUNNER_ENV}=1인데 건너뛰었다: {report.longrepr}"
+
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PAGES = FIXTURES / "pages"
