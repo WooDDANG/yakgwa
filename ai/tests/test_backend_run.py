@@ -24,7 +24,7 @@ from test_delta_apply import (
 from test_delta_apply import repo as repo  # noqa: F401 - pytest fixture
 from test_delta_apply import repo_with_capabilities as repo_with_capabilities  # noqa: F401
 from test_delta_apply import store as store  # noqa: F401 - pytest fixture
-from test_delta_v2 import LIMITS_URL
+from test_delta_v2 import COLLECTED_AT, LIMITS_URL
 
 from patcher import worker
 from patcher.api import create_app
@@ -182,8 +182,8 @@ def test_failed_and_escalated_items_are_reported_with_their_reasons(
         **update(store, base, "jp-narcotics", ("/parameters/maximum", 999, 1)),
         "id": "D3",
     }
-    unconfirmed = {**good, "id": "D4", "effectiveDateStatus": "UNVERIFIED"}
-    body = operation(good, failing, stale, unconfirmed)
+    overlapping = {**good, "id": "D4"}
+    body = operation(good, failing, stale, overlapping)
     run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
     run, proposal, report = results(client, run_id)
     assert (run["result"], run["approvable"]) == ("VALIDATED", True)
@@ -196,7 +196,7 @@ def test_failed_and_escalated_items_are_reported_with_their_reasons(
     }
     assert any("시험용 실패" in reason for reason in items["D2"]["reasons"])
     assert any("기준 커밋" in reason for reason in items["D3"]["reasons"])
-    assert items["D4"]["reasons"]  # 시행일을 사람이 확인하지 않았다
+    assert any("같은 파일" in reason for reason in items["D4"]["reasons"])
     # 수정안에는 검증 통과 항목만 들어간다
     assert list(proposal["files"]) == [ZOLPIDEM]
     detail = {item["id"]: item for item in proposal["delta_results"]}
@@ -267,7 +267,11 @@ def check_result_run(**fields) -> dict:
 def test_a_check_result_goes_through_delta_v2_on_the_backend(
     tmp_path, repo_with_capabilities, store
 ):
-    """점검 결과의 시행일은 사람이 확인하기 전이라 승인 가능이 아니어서 적용하지 않는다(#287)."""
+    """값이 바뀐 점검 결과가 승인 가능한 실제 BE DATA 수정안까지 간다(#325).
+
+    점검 결과의 시행일(2027-01-01)은 근거 출처 문서의 업데이트 일자로 덮어쓰고, 시행일은 승인을
+    막지 않는다. 고른 시행일과 근거는 항목별 처리 결과, 수정안, 변경 보고서에 남는다.
+    """
     root, base = repo_with_capabilities
     sandbox = Sandbox()
     client = client_for(tmp_path, root, store, sandbox)
@@ -287,13 +291,29 @@ def test_a_check_result_goes_through_delta_v2_on_the_backend(
     started = client.post("/runs", json=body, headers=HEADERS)
     assert started.status_code == 202, started.json()
     run, proposal, report = results(client, started.json()["run_id"])
-    assert (run["target"], run["result"], run["base_commit"]) == ("backend", "ESCALATED", base)
-    assert proposal is None and sandbox.calls == []
+    assert errors("maintenance-run", run) == []
+    assert errors("change-proposal", proposal) == []
+    assert (run["target"], run["result"], run["base_commit"]) == ("backend", "VALIDATED", base)
+    assert run["approvable"] is True and len(sandbox.calls) == 1
     items = {item["id"]: item for item in run["delta_results"]}
-    assert items["UPDATE-jp-psychotropic-zolpidem"]["target_rule_id"] == "jp-psychotropic-zolpidem"
-    assert any("시행일" in r for r in items["UPDATE-jp-psychotropic-zolpidem"]["reasons"])
+    zolpidem = items["UPDATE-jp-psychotropic-zolpidem"]
+    assert (zolpidem["status"], zolpidem["route"]) == ("VALIDATED", "DATA")
+    assert zolpidem["target_rule_id"] == "jp-psychotropic-zolpidem"
+    effective = zolpidem["effective_date"]
+    assert (effective["date"], effective["status"]) == (
+        COLLECTED_AT[:10],
+        "SNAPSHOT_COLLECTED_DATE",
+    )
+    assert "ncd-psychotropics-list" in effective["reason"]
     assert "HTTP 503" in items["check_result/source_alerts/0"]["reasons"][0]
-    assert "UPDATE-jp-psychotropic-zolpidem" in report and "수정안이 없다" in report
+    # 승인 화면 자료: 수정안의 Delta v2와 항목별 처리 결과에 시행일과 근거가 있다
+    (delta,) = proposal["regulation_deltas"]
+    assert delta["effectiveDate"] == COLLECTED_AT[:10]
+    assert delta["effectiveDateReason"] == effective["reason"]
+    assert list(proposal["files"]) == [ZOLPIDEM]
+    (detail,) = [i for i in proposal["delta_results"] if i["id"] == zolpidem["id"]]
+    assert '"maximum": 150' in detail["diff"] and detail["effective_date"] == effective
+    assert f"{COLLECTED_AT[:10]} (수집 시점)" in report
 
 
 def test_the_code_path_on_the_backend_ends_with_people(tmp_path, repo_with_capabilities, store):

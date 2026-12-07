@@ -39,10 +39,25 @@ def load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def save(store: SnapshotStore, source_id: str, url: str, lines, rows=None) -> str:
+COLLECTED_AT = "2026-12-01T00:00:00Z"  # 시험용 원문 스냅샷의 수집 시각
+
+
+def save(
+    store: SnapshotStore,
+    source_id: str,
+    url: str,
+    lines,
+    rows=None,
+    *,
+    at: str = COLLECTED_AT,
+    last_modified: str | None = None,
+) -> str:
     raw = ("\n".join(lines) + json.dumps(rows)).encode("utf-8")
     sha = hashlib.sha256(raw).hexdigest()
-    store.save_version(source_id, SourceState(url=url, raw_sha256=sha), lines, raw, "pdf", rows)
+    state = SourceState(
+        url=url, raw_sha256=sha, checked_at=at, changed_at=at, last_modified=last_modified
+    )
+    store.save_version(source_id, state, lines, raw, "pdf", rows)
     return sha
 
 
@@ -140,8 +155,6 @@ def test_before_rule_ref_must_match_jurisdiction_and_rule(store):
 @pytest.mark.parametrize(
     ("change", "blocker"),
     [
-        ({"effectiveDateStatus": "UNKNOWN", "effectiveDate": None}, "시행일 불명"),
-        ({"effectiveDateStatus": "UNVERIFIED"}, "시행일 확인되지 않음"),
         ({"unresolvedQuestions": ["번역을 확인한다"]}, "미해결 질문 1개"),
         ({"hypothetical": True}, "만든 규칙(가상)으로 된 변경"),
     ],
@@ -153,6 +166,21 @@ def test_unknown_date_or_open_questions_are_not_approvable(store, change, blocke
     assert check.valid
     assert check.blockers == [blocker]
     assert not check.approvable
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"effectiveDateStatus": "UNKNOWN", "effectiveDate": None},
+        {"effectiveDateStatus": "UNVERIFIED"},
+    ],
+)
+def test_the_effective_date_never_blocks_approval(store, change):
+    """시행일 때문에 승인 불가가 되지 않는다(#325)."""
+    delta = with_evidence(store, "line:1", "시험용 원문 첫 줄")
+    delta.update({"hypothetical": False, **change})
+    check = check_delta(delta, store)
+    assert check.valid and check.blockers == [] and check.approvable
 
 
 def test_schema_invalid_delta_is_not_approvable(store):
@@ -227,10 +255,15 @@ def test_update_maps_the_rule_row_back_to_the_regulation_file(store):
     (evidence,) = delta["evidence"]
     assert evidence["locator"] == "row:zolpidem"
     assert evidence["snapshotSha256"] == store.load("ncd-psychotropics-list")[0].raw_sha256
-    assert (delta["effectiveDateStatus"], delta["effectiveDate"]) == ("UNKNOWN", None)
+    # 점검 결과에 시행일이 없어도 근거 출처의 업데이트 일자(여기서는 수집 시점)로 정한다(#325)
+    assert (delta["effectiveDateStatus"], delta["effectiveDate"]) == (
+        "SNAPSHOT_COLLECTED_DATE",
+        COLLECTED_AT[:10],
+    )
+    assert "ncd-psychotropics-list" in delta["effectiveDateReason"]
     check = result.checks[delta["id"]]
     assert check.valid
-    assert "시행일 불명" in check.blockers and not check.approvable
+    assert check.blockers == ["만든 규칙(가상)으로 된 변경"]
 
 
 def test_updates_of_one_regulation_become_one_delta(store):
@@ -276,7 +309,11 @@ def test_add_builds_a_complete_candidate_regulation(store):
         "parameters": {"maximum": "200", "unit": "mg", "onExceed": "APPROVAL_REQUIRED"},
         "evidence": [{"sourceId": "ncd-application", "locator": "line:2-3"}],
     }
-    assert (delta["effectiveDateStatus"], delta["effectiveDate"]) == ("UNVERIFIED", "2027-04-01")
+    # 점검 결과(모델·표)가 적은 시행일은 근거 출처의 업데이트 일자로 덮어쓴다(#325)
+    assert (delta["effectiveDateStatus"], delta["effectiveDate"]) == (
+        "SNAPSHOT_COLLECTED_DATE",
+        COLLECTED_AT[:10],
+    )
     assert delta["unresolvedQuestions"] == [
         "ingredient_inn은 목록 표기를 옮긴 것이라 WHO INN 확인이 필요하다"
     ]

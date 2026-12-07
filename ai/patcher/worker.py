@@ -382,7 +382,8 @@ def run(
 
 def summary(item: dict) -> dict:
     """실행 상태(MaintenanceRun)에 싣는 항목 요약(diff와 검증 전체는 수정안·변경 보고서에 있다)."""
-    return {key: item[key] for key in ("id", "target_rule_id", "status", "route", "reasons")}
+    keys = ("id", "target_rule_id", "status", "route", "reasons", "effective_date")
+    return {key: item[key] for key in keys if key in item}
 
 
 def serve(folder: Path, make_harness: HarnessFactory = default_harness) -> int:

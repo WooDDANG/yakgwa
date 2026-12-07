@@ -1,0 +1,30 @@
+{
+  "contractVersion": "2.0.0",
+  "jurisdiction": "JP",
+  "regulatoryArea": "PHARMACEUTICAL",
+  "basePolicyCommit": "0000000000000000000000000000000000000000",
+  "evidence": [
+    {
+      "sourceId": "fixture-source",
+      "snapshotSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "locator": "line:3",
+      "excerpt": "가상 원문 발췌: 30일분까지"
+    }
+  ],
+  "effectiveDateStatus": "SOURCE_TEXT_DATE",
+  "effectiveDate": "2026-04-01",
+  "unresolvedQuestions": [],
+  "hypothetical": true,
+  "id": "D1",
+  "op": "UPDATE",
+  "targetRuleId": "fixture-jp-days-limit",
+  "beforeRuleRef": "data/policies/regulations/JP/fixture-jp-days-limit.json",
+  "proposedChanges": [
+    {
+      "path": "/parameters/maxDays",
+      "before": 60,
+      "after": 30
+    }
+  ],
+  "effectiveDateReason": "근거 출처 fixture-source(원문 스냅샷 111111111111)의 원문 일자 2026-04-01: 最終更新日：2026年4月1日"
+}

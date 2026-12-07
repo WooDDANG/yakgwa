@@ -8,7 +8,8 @@ import { regulationFile } from "../entity/policy-source.js";
  * 후보 규정과 이전 규정은 정책 원본 적재기가 쓰는 `regulationFile`로 검증한다.
  *
  * JSON Schema로 표현할 수 있는 조건만 둔다. 근거 발췌가 원문 스냅샷의 위치에서 찾아지는지,
- * `beforeRuleRef`가 나라 코드·규정 ID와 맞는지, 승인 가능인지는 AI 쪽 검사(`ai/patcher/delta_v2.py`)가 본다.
+ * `beforeRuleRef`가 나라 코드·규정 ID와 맞는지, 근거로 정한 시행일이 근거 출처 문서의 업데이트 일자와 같은지,
+ * 승인 가능인지는 AI 쪽 검사(`ai/patcher/delta_v2.py`)가 본다.
  */
 export const regulationDeltaContractVersion = "2.0.0";
 
@@ -72,11 +73,24 @@ const common = {
     .regex(/^[a-f0-9]{40}$/)
     .meta({ description: "기준 커밋(활성 정책 버전의 머지 커밋)" }),
   evidence: z.array(deltaEvidence).min(1),
-  effectiveDateStatus: z.enum(["CONFIRMED", "UNVERIFIED", "UNKNOWN"]).meta({
-    description:
-      "CONFIRMED: 사람이 원문으로 시행일을 확인함, UNVERIFIED: 시행일은 있지만 확인하지 않음, UNKNOWN: 시행일 불명. CONFIRMED가 아니면 승인 가능이 될 수 없다",
-  }),
+  effectiveDateStatus: z
+    .enum([
+      "CONFIRMED",
+      "SOURCE_TEXT_DATE",
+      "SOURCE_METADATA_DATE",
+      "SNAPSHOT_COLLECTED_DATE",
+      "UNVERIFIED",
+      "UNKNOWN",
+    ])
+    .meta({
+      description:
+        "시행일을 정한 근거(#325, ADR-0012). 시행일은 근거 출처 문서의 업데이트 일자 중 가장 늦은 것이다. SOURCE_TEXT_DATE: 원문에 적힌 개정·갱신 일자, SOURCE_METADATA_DATE: 문서 메타데이터(HTTP Last-Modified 등), SNAPSHOT_COLLECTED_DATE: 원문 스냅샷 수집 시점, CONFIRMED: 사람이 원문으로 확인함. UNVERIFIED(확인하지 않은 시행일)와 UNKNOWN(시행일 불명)은 근거로 정하기 전 값이며, 유지보수 실행이 근거 출처 문서의 업데이트 일자로 덮어쓴다. 시행일은 승인 가능을 막지 않는다",
+    }),
   effectiveDate: z.iso.date().nullable(),
+  effectiveDateReason: nonEmptyText.optional().meta({
+    description:
+      "시행일을 고른 사유: 어느 근거 출처의 어떤 일자(원문 발췌, 메타데이터 값, 수집 시각)를 골랐는지. 근거로 정한 시행일에는 반드시 적는다",
+  }),
   unresolvedQuestions: z.array(nonEmptyText).meta({
     description:
       "사람이 답해야 할 질문. 하나라도 있으면 승인 가능이 될 수 없다",

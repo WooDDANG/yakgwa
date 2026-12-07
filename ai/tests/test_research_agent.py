@@ -12,7 +12,7 @@ import shutil
 import httpx
 import pytest
 from test_delta_apply import ROWS, Recorder, git
-from test_delta_v2 import LIMITS_URL, POLICIES, save
+from test_delta_v2 import COLLECTED_AT, LIMITS_URL, POLICIES, save
 from test_research_tools import CAPABILITIES, _files, _public_resolver
 from test_research_tools import ctx as ctx  # noqa: F401 - pytest fixture
 from test_research_tools import repo as repo  # noqa: F401 - pytest fixture
@@ -168,9 +168,14 @@ def test_happy_path_yields_a_valid_delta_v2_whose_quotes_code_found(ctx, repo, s
     assert outcome.status == "PROPOSED" and outcome.reasons == []
     check = check_delta(outcome.delta, store)
     assert check.valid and check.errors == []
-    # 모델은 시행일을 확인한 사람이 아니다: CONFIRMED는 낮추고 승인 가능이 아니다
-    assert outcome.delta["effectiveDateStatus"] == "UNVERIFIED"
-    assert not check.approvable and any("시행일" in b for b in outcome.blockers)
+    # 모델이 적은 시행일(CONFIRMED)은 근거 출처 문서의 업데이트 일자로 덮어쓰고 승인을 막지 않는다
+    # (#325). 시험용 원문에는 개정 일자도 메타데이터도 없어 수집 시점(2026-02-01)을 쓴다
+    assert (outcome.delta["effectiveDateStatus"], outcome.delta["effectiveDate"]) == (
+        "SNAPSHOT_COLLECTED_DATE",
+        "2026-02-01",
+    )
+    assert "mhlw-personal-import-ja" in outcome.delta["effectiveDateReason"]
+    assert check.approvable and outcome.blockers == []
     assert outcome.evidence[0]["locator"] == "line:2" and outcome.evidence[0]["verified"]
     assert outcome.usage["iterations"] == 1 and outcome.usage["modelCalls"] == 2
     # 항목에 있던 출처를 다시 읽은 것은 새 문서가 아니다
@@ -248,12 +253,20 @@ def test_conflicting_evidence_escalates_with_missing_info_and_source_text(ctx, s
     assert not unverified["verified"]  # 원문에서 못 찾은 인용은 그렇게 표시해 남긴다
 
 
-def test_unknown_effective_date_is_never_approvable(ctx, repo, store):
-    delta = days_delta(repo["base"], store.new_sha, effectiveDateStatus="UNKNOWN")
-    delta["effectiveDate"] = None
+@pytest.mark.parametrize(
+    ("status", "date"),
+    [("UNKNOWN", None), ("UNVERIFIED", "2030-01-01"), ("CONFIRMED", "2030-01-01")],
+)
+def test_the_model_effective_date_is_replaced_by_the_source_update_date(
+    ctx, repo, store, status, date
+):
+    """시행일 불명·미확인이나 모델이 확인했다고 적은 시행일도 근거 출처의 업데이트 일자로 정한다."""
+    delta = days_delta(repo["base"], store.new_sha, effectiveDateStatus=status, effectiveDate=date)
     outcome = Researcher(ctx, ScriptedModel(submit(delta))).research(days_item())
-    assert outcome.status == "PROPOSED"
-    assert any("시행일 불명" in b for b in outcome.blockers)
+    assert outcome.status == "PROPOSED" and outcome.blockers == []
+    assert outcome.delta["effectiveDate"] == "2026-02-01"
+    assert outcome.delta["effectiveDateStatus"] == "SNAPSHOT_COLLECTED_DATE"
+    assert any("2026-02-01로 정했다" in note for note in outcome.notes)
 
 
 def test_model_failure_escalates(ctx):
@@ -530,9 +543,10 @@ def test_backend_run_researches_unconverted_changes_only_when_asked(be_repo, be_
     assert contexts[0].base_commit == base  # 연구는 실행의 기준 커밋만 읽는다
     assert [d["id"] for d in state.regulation_deltas] == ["UPDATE-jp-psychotropic-zolpidem"]
     item = state.delta_results[0]
-    # 연구가 낸 delta도 같은 경로를 탄다: 시행일을 사람이 확인하기 전이라 적용하지 않는다
-    assert item["id"] == "UPDATE-jp-psychotropic-zolpidem" and item["status"] == "ESCALATED"
-    assert any("시행일" in r for r in item["reasons"])
+    # 연구가 낸 delta도 같은 경로를 탄다: 시행일은 근거 출처의 업데이트 일자로 정해져 승인을
+    # 막지 않으므로 적용·검증까지 간다(#325)
+    assert item["id"] == "UPDATE-jp-psychotropic-zolpidem" and item["status"] == "VALIDATED"
+    assert item["effective_date"]["date"] == COLLECTED_AT[:10]
     # 연구 진행은 RESEARCHING 단계로 남는다
     assert stages == ["ROUTING", "RESEARCHING", "DATA_PATCH"]
     records = json.loads(state.logs[RESEARCH_LOG])

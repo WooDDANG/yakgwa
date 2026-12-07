@@ -24,12 +24,13 @@
   도구의 입력 계약으로 검사한다(`call_tool`). 없는 도구는 부르지 못한다.
 - 낸 Delta v2의 근거 발췌는 코드가 원문 스냅샷의 위치에서 다시 찾는다(`check_delta`). 근거 출처는
   점검기 출처여야 하고, 항목이 정한 규정만 바꿀 수 있으며, 기준 커밋은 실행의 것이어야 한다.
-  모델은 시행일을 확인한 사람이 아니므로 `CONFIRMED`는 `UNVERIFIED`로 낮춘다.
+  모델이 적은 시행일은 상태(`CONFIRMED` 포함)와 관계없이 코드가 근거 출처 문서의 업데이트 일자로
+  덮어쓴다(#325, `delta_v2.resolve_effective_date`).
 - 레지스트리에 없는 웹 문서(`registeredSourceIds`가 빔)는 새 출처 후보로만 남는다. Delta v2 근거는
   원문 스냅샷이 있는 점검기 출처뿐이므로 단독 근거가 될 수 없고, 보조 근거로 쓰면 미해결 질문을 더해
   승인 가능이 되지 않는다.
 
-`PROPOSED`여도 승인 가능은 아니다. 시행일 확인 같은 남은 이유(blockers)는 결과에 함께 남고, 적용과
+`PROPOSED`여도 승인 가능은 아니다. 미해결 질문 같은 남은 이유(blockers)는 결과에 함께 남고, 적용과
 검증은 유지보수 실행(`patcher.backend`)이 기존 경로로 한다.
 """
 
@@ -46,7 +47,7 @@ from jsonschema import Draft202012Validator
 
 from checker.triage import squash
 from llm.client import LlmError
-from patcher.delta_v2 import REGULATIONS_REF, check_delta, locate
+from patcher.delta_v2 import REGULATIONS_REF, check_delta, locate, resolve_effective_date
 from researcher.tools import TOOLS, ResearchContext, ToolError, call_tool, tool_specs
 
 MAX_CALLS_PER_TURN = 4
@@ -207,10 +208,10 @@ Delta v2 하나를 내거나 사람 확인 필요로 넘긴다.
    그 위치의 원문 그대로의 발췌만 쓴다. 코드가 원문 스냅샷에서 다시 찾아 보고,
    못 찾으면 제안을 받지 않는다.
 4. 시행일은 원문에 있을 때만 effectiveDate에 적고 effectiveDateStatus는 UNVERIFIED로 둔다.
-   너는 시행일을 확인한 사람이 아니므로 CONFIRMED를 쓰지 않는다. 원문에 없으면 UNKNOWN과 null이다.
+   원문에 없으면 UNKNOWN과 null이다. 코드가 시행일을 근거 출처 문서의 업데이트 일자로 덮어쓴다.
 5. fetch_official_document의 registeredSourceIds가 빈 문서는 레지스트리에 없는 새 출처 후보다.
    단독 근거가 될 수 없다.
-6. 근거가 서로 충돌하거나, 효력(시행일·적용 범위)이 불명하거나, 판정 엔진이 지원하지 않는
+6. 근거가 서로 충돌하거나, 적용 범위가 불명하거나, 판정 엔진이 지원하지 않는
    입력·규칙이 필요하면 escalate한다. 추측해서 값을 만들지 않는다. hypothetical은 false다.
 """
 
@@ -606,9 +607,6 @@ class _Session:
             isinstance(before_ref, str) and before_ref in self.ctx.base_files
         ):
             problems.append(f"기준 커밋에 beforeRuleRef {before_ref}가 없다")
-        if delta.get("effectiveDateStatus") == "CONFIRMED":
-            delta["effectiveDateStatus"] = "UNVERIFIED"
-            notes.append("모델이 적은 시행일 CONFIRMED를 UNVERIFIED로 낮췄다(사람이 확인한다)")
         checker_ids = {s.id for s in self.ctx.checker_sources}
         for index, evidence in enumerate(delta.get("evidence") or []):
             source_id = evidence.get("sourceId") if isinstance(evidence, dict) else None
@@ -632,6 +630,8 @@ class _Session:
                 )
                 if question not in questions:
                     questions.append(question)
+        # 모델이 적은 시행일(CONFIRMED 포함)은 근거 출처 문서의 업데이트 일자로 덮어쓴다(#325)
+        notes += resolve_effective_date(delta, self.ctx.store, force=True)
         check = check_delta(delta, self.ctx.store)
         problems += check.errors
         return delta, problems, notes
