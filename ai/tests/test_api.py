@@ -324,10 +324,25 @@ def test_a_check_result_whose_source_failed_runs_and_goes_to_people(tmp_path, ta
     assert (run.json()["status"], run.json()["result"]) == ("DONE", "ESCALATED")
 
 
-def test_official_sources_wait_for_step_3(tmp_path):
+def test_official_sources_requests_start_on_the_backend(tmp_path):
     client = api(tmp_path, lambda folder: StuckProcess())
-    official = {"input": {"kind": "official_sources"}}
-    assert client.post("/runs", json=official, headers=HEADERS).status_code == 501
+    official = {"purpose": "operation", "input": {"kind": "official_sources"}}
+    run = client.post("/runs", json=official, headers=HEADERS)
+    assert run.status_code == 202
+    assert (run.json()["input_kind"], run.json()["target"]) == ("official_sources", "backend")
+
+
+@pytest.mark.parametrize(
+    ("fields", "message"),
+    [
+        ({"input": {"kind": "official_sources", "source_ids": ["nope"]}}, "nope"),
+        ({"input": {"kind": "official_sources"}, "target": "demo"}, "실제 BE 대상에서만"),
+    ],
+)
+def test_official_sources_requests_that_cannot_run_are_422(tmp_path, fields, message):
+    client = api(tmp_path, lambda folder: StuckProcess())
+    response = client.post("/runs", json=fields, headers=HEADERS)
+    assert response.status_code == 422 and message in response.json()["detail"]
 
 
 def test_unknown_runs_are_404(tmp_path):
