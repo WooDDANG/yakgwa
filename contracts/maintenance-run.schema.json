@@ -128,13 +128,14 @@
       "enum": [
         "CHECKING_SOURCES",
         "ROUTING",
+        "RESEARCHING",
         "BASELINE",
         "DATA_PATCH",
         "CODE_PATCH",
         "VALIDATING",
         "EVALUATING"
       ],
-      "description": "CHECKING_SOURCES 공식 출처 수집·점검(공식 출처 점검 입력, #291. 출처마다 결과·재시도·수집 실패), ROUTING 처리 경로 정하기, BASELINE 기준 검증, DATA_PATCH 정책 데이터 수정, CODE_PATCH 정책 코드 수정 시도, VALIDATING 전체 검증, EVALUATING 독립 정답 평가"
+      "description": "CHECKING_SOURCES 공식 출처 수집·점검(공식 출처 점검 입력, #291. 출처마다 결과·재시도·수집 실패), ROUTING 처리 경로 정하기, RESEARCHING 연구 에이전트의 근거 찾기(요청의 options.research가 켜진 실제 BE 대상 실행만, #294·#327. 항목마다 이벤트 하나), BASELINE 기준 검증, DATA_PATCH 정책 데이터 수정, CODE_PATCH 정책 코드 수정 시도, VALIDATING 전체 검증, EVALUATING 독립 정답 평가"
     }
   }
 }

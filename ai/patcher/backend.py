@@ -513,7 +513,7 @@ class _Research:
         self.records: list[dict] = []
 
     def research(self, item: ResearchItem) -> ResearchOutcome:
-        self.on_stage("ROUTING", f"연구 에이전트가 {item.id}의 근거를 찾는다")
+        self.on_stage("RESEARCHING", f"연구 에이전트가 {item.id}의 근거를 찾는다")
         outcome = self.researcher.research(item)
         self.records.append(outcome.as_dict())
         return outcome
