@@ -1,3 +1,4 @@
+import { assessmentBatch } from "./support/assessment-batch.js";
 import request from "supertest";
 import { expect, test } from "vitest";
 import { createApp } from "../src/app.js";
@@ -52,7 +53,8 @@ async function assess(rules: Rule[]) {
     internalToken: "test-token",
     checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
     searchMedications: async () => [],
-    loadAssessment: async () => data,
+    loadAssessments: async () =>
+      assessmentBatch(new Map([[medicationId, data]])),
   });
   const response = await request(app)
     .post("/api/assessments")

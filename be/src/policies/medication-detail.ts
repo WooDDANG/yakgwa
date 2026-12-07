@@ -4,25 +4,22 @@ import {
 } from "../entity/assessment.js";
 import { countryName } from "../entity/country.js";
 import { decisionLabels } from "../entity/decision-status.js";
-import type { MedicationSearchResult } from "../entity/medication-search.js";
+import type { MedicationDetailData } from "../entity/medication-search.js";
 import { destinationClassFor } from "../entity/destination-class.js";
 import { isRegulationEffective } from "../entity/regulation.js";
 import {
   assessMedicationRules,
   medicationStatus,
   quantityLimit,
-} from "../policies/assessment.js";
-import { daysSupplyLimit } from "../policies/days-supply.js";
-
-type DetailMedication = MedicationSearchResult &
-  Pick<AssessmentData, "medicationClass"> & { approvedDosage: string | null };
+} from "./assessment.js";
+import { daysSupplyLimit } from "./days-supply.js";
 
 type Rule = AssessmentData["rules"][number];
 
 export function describeMedication(
-  medication: DetailMedication,
-  data: AssessmentData,
-  regulations: { countryCode: string; rule: Rule }[]
+  medication: MedicationDetailData["medication"],
+  data: MedicationDetailData["data"],
+  regulations: MedicationDetailData["rules"]
 ) {
   const countryRules = new Map<string, Rule[]>();
   for (const { countryCode, rule } of regulations) {
@@ -77,7 +74,7 @@ export function describeMedication(
           },
         } as const;
       });
-      const status = medicationStatus(data, applicable);
+      const status = medicationStatus(countryData, applicable);
       const summary =
         applicable.find((rule) => rule.status === status)?.reason ??
         "이 품목에 적용할 수 있는 기준을 확인할 수 없습니다.";
@@ -130,9 +127,3 @@ export function describeMedication(
     recentUpdates,
   };
 }
-
-export type LoadMedicationDetail = (
-  medicationId: string
-) => Promise<
-  ReturnType<typeof describeMedication> | "medication_not_found" | null
->;

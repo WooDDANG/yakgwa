@@ -1,5 +1,4 @@
-import type { AssessmentHistory } from "../../services/assessment-history.js";
-import { historyUnavailable } from "../errors.js";
+import type { AssessmentInput } from "../../entity/assessment.js";
 import express, {
   Router,
   type ErrorRequestHandler,
@@ -10,14 +9,12 @@ import {
   type AssessmentResponse,
 } from "../../dto/assessment.dto.js";
 import {
+  historyUnavailable,
   invalidAssessmentRequest,
   policyReleaseUnavailable,
   unsupportedMedication,
 } from "../errors.js";
-import {
-  assess as assessSelection,
-  type LoadAssessment,
-} from "../../services/assessment.js";
+import type { Assess } from "../../services/assessment.js";
 
 const invalidBody: ErrorRequestHandler = (error, _request, response, next) => {
   if (error.type !== "entity.parse.failed") {
@@ -33,12 +30,9 @@ declare module "express-session" {
   }
 }
 
-export function createAssessmentsRouter(
-  loadAssessment: LoadAssessment,
-  history?: AssessmentHistory
-) {
+export function createAssessmentsRouter(assess: Assess) {
   const router = Router();
-  const assess: RequestHandler = async (request, response) => {
+  const postAssessment: RequestHandler = async (request, response) => {
     response.set("Cache-Control", "no-store");
     const result = assessmentRequest.safeParse(request.body);
     if (!result.success) {
@@ -52,25 +46,8 @@ export function createAssessmentsRouter(
       return;
     }
 
-    const data = await assessSelection(
-      loadAssessment,
-      result.data.destination,
-      result.data.medications,
-      result.data.answers
-    ).catch(() => null);
-    if (data === null) {
-      response.status(503).json(policyReleaseUnavailable);
-      return;
-    }
-    if (data === "unsupported_medication") {
-      response.status(400).json(unsupportedMedication);
-      return;
-    }
-    if (!history) {
-      response.json(data satisfies AssessmentResponse);
-      return;
-    }
-    try {
+    const input: AssessmentInput = result.data;
+    const data = await assess(input, async () => {
       if (!request.session.assessmentHistoryEnabled) {
         request.session.assessmentHistoryEnabled = true;
         await new Promise<void>((resolve, reject) =>
@@ -79,15 +56,26 @@ export function createAssessmentsRouter(
           )
         );
       }
-      response.json(await history.record(request.sessionID, result.data, data));
-    } catch {
-      response.status(503).json(historyUnavailable);
+      return request.sessionID;
+    }).catch(() => "history_unavailable" as const);
+    if (data === null) {
+      response.status(503).json(policyReleaseUnavailable);
+      return;
     }
+    if (data === "unsupported_medication") {
+      response.status(400).json(unsupportedMedication);
+      return;
+    }
+    if (data === "history_unavailable") {
+      response.status(503).json(historyUnavailable);
+      return;
+    }
+    response.json(data satisfies AssessmentResponse);
   };
   router.post(
     "/api/assessments",
     express.json({ limit: "16kb" }),
-    assess,
+    postAssessment,
     invalidBody
   );
   return router;

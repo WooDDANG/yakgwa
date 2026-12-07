@@ -1,5 +1,11 @@
-import { medicationDetailParams } from "../../dto/medication-detail.dto.js";
-import type { LoadMedicationDetail } from "../../services/medication-detail.js";
+import {
+  medicationDetailParams,
+  type MedicationDetailResponse,
+} from "../../dto/medication-detail.dto.js";
+import type {
+  LoadMedicationDetail,
+  SearchMedications,
+} from "../../services/policy-release.js";
 import { invalidMedicationId, medicationNotFound } from "../errors.js";
 import { Router } from "express";
 import {
@@ -7,7 +13,6 @@ import {
   type MedicationSearchResponse,
 } from "../../dto/medication-search.dto.js";
 import { invalidSearchQuery, policyReleaseUnavailable } from "../errors.js";
-import type { SearchMedications } from "../../services/medication-search.js";
 
 export function createMedicationsRouter(
   searchMedications: SearchMedications,
@@ -48,7 +53,7 @@ export function createMedicationsRouter(
       response.status(404).json(medicationNotFound);
       return;
     }
-    response.json(detail);
+    response.json(detail satisfies MedicationDetailResponse);
   });
   return router;
 }

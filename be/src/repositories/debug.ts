@@ -1,17 +1,10 @@
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
-import { PrismaClient, type Prisma } from "../generated/prisma-debug/client.js";
-
-type DebugEvent = Pick<
-  Prisma.DebugEventCreateWithoutTraceInput,
-  "stage" | "occurredAt" | "durationMs" | "errorCode"
->;
-
-export type DebugTrace = Pick<
-  Prisma.DebugTraceCreateInput,
-  "startedAt" | "durationMs" | "outcome"
-> & {
-  events: DebugEvent[];
-};
+import type {
+  DebugTrace,
+  DebugTraceDetail,
+  DebugTraceRecord,
+} from "../entity/assessment-history.js";
+import { PrismaClient } from "../generated/prisma-debug/client.js";
 
 export function createDebugRepository(databaseUrl: string) {
   const db = new PrismaClient({ adapter: new PrismaMariaDb(databaseUrl) });
@@ -20,7 +13,7 @@ export function createDebugRepository(databaseUrl: string) {
       traceId: string,
       policyReleaseId: string,
       { startedAt, durationMs, outcome, events }: DebugTrace
-    ) =>
+    ): Promise<DebugTraceRecord> =>
       db.debugTrace.create({
         data: {
           traceId,
@@ -40,7 +33,7 @@ export function createDebugRepository(databaseUrl: string) {
           },
         },
       }),
-    find: (traceId: string) =>
+    find: (traceId: string): Promise<DebugTraceDetail | null> =>
       db.debugTrace.findUnique({
         where: { traceId },
         include: {

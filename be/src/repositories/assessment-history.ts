@@ -1,10 +1,8 @@
-import { randomUUID } from "node:crypto";
+import type { AssessmentInput } from "../entity/assessment.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import type {
-  AssessmentHistory,
+  AssessmentHistoryRepository,
   StoredAssessmentSnapshot,
-  HistoryAssessment,
-  HistoryInput,
 } from "../services/assessment-history.js";
 
 function jsonObject(value: object): Prisma.InputJsonObject {
@@ -18,34 +16,23 @@ function snapshot(result: Prisma.JsonValue): StoredAssessmentSnapshot {
 
 export function createAssessmentHistoryRepository(
   prisma: PrismaClient
-): AssessmentHistory {
+): AssessmentHistoryRepository {
   return {
-    async record(sessionId, input, result) {
-      const historyId = randomUUID();
-      const assessedAt = new Date();
-      const origin = "KR";
-      const stored = {
-        ...result,
-        historyId,
-        origin,
-        destination: input.destination,
-        assessedAt: assessedAt.toISOString(),
-      };
+    async save(sessionId, input, stored, traceId) {
       await prisma.assessmentHistory.create({
         data: {
-          id: historyId,
+          id: stored.historyId,
           sessionId,
-          traceId: randomUUID(),
-          origin,
-          destination: input.destination,
-          policyReleaseId: result.policyVersion,
-          assessedAt,
+          traceId,
+          origin: stored.origin,
+          destination: stored.destination,
+          policyReleaseId: stored.policyVersion,
+          assessedAt: new Date(stored.assessedAt),
           input: jsonObject(input),
           result: jsonObject(stored),
-          evidence: result.referenceSources,
+          evidence: stored.referenceSources,
         },
       });
-      return stored;
     },
     async list(sessionId, limit, after) {
       const cursorDate = after && new Date(after.assessedAt);
@@ -80,11 +67,10 @@ export function createAssessmentHistoryRepository(
         select: { result: true, input: true },
       });
       if (!record) return null;
-      // 목적지는 스냅샷에 있으므로, 나머지 요청 입력(수량·단위 등)을 그대로 돌려준다.
-      const stored = record.input as unknown as HistoryAssessment;
-      const input: Partial<HistoryAssessment> = { ...stored };
-      delete input.destination;
-      return { ...snapshot(record.result), input: input as HistoryInput };
+      return {
+        snapshot: snapshot(record.result),
+        input: record.input as unknown as AssessmentInput,
+      };
     },
   };
 }

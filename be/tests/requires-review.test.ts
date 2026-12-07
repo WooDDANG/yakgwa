@@ -1,3 +1,4 @@
+import { assessmentBatch } from "./support/assessment-batch.js";
 import request from "supertest";
 import { expect, test } from "vitest";
 import { createApp } from "../src/app.js";
@@ -55,8 +56,7 @@ const app = createApp({
   internalToken: "test-token",
   checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
   searchMedications: async () => [],
-  loadAssessment: async (id) =>
-    id === medicationId ? data : "unsupported_medication",
+  loadAssessments: async () => assessmentBatch(new Map([[medicationId, data]])),
 });
 
 test("requires_review 기준은 근거와 함께 판단 보류가 되고 제한 미발견보다 앞선다", async () => {

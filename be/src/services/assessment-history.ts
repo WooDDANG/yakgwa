@@ -1,24 +1,24 @@
-import type {
-  AssessmentMedication,
-  FollowUpAnswer,
-} from "../entity/assessment.js";
+import { randomUUID } from "node:crypto";
+import type { AssessmentInput } from "../entity/assessment.js";
+import {
+  historyPosition,
+  type DebugTrace,
+  type HistoryPosition,
+} from "../entity/assessment-history.js";
 import type { assessSelection } from "../policies/assessment.js";
+import {
+  recordDebugTrace,
+  type DebugTraceWriter,
+} from "./assessment-persistence.js";
 
 type AssessmentResult = ReturnType<typeof assessSelection>;
 
-export interface HistoryAssessment {
-  destination: string;
-  medications: AssessmentMedication[];
-  /** 추가 질문의 답. 재조회가 같은 판정을 재현하도록 요청 입력과 함께 보존한다. */
-  answers?: FollowUpAnswer[];
-}
-
 /** 재조회에 쓰는 당시 요청 입력(목적지는 스냅샷에 있다). */
-export type HistoryInput = Omit<HistoryAssessment, "destination">;
+export type HistoryInput = Omit<AssessmentInput, "destination">;
 
 export type AssessmentSnapshot = AssessmentResult & {
   historyId: string;
-  origin: string;
+  origin: "KR";
   destination: string;
   assessedAt: string;
 };
@@ -42,27 +42,29 @@ export type StoredAssessmentSnapshot = Omit<
 /** 조회 기록 상세: 당시 판정 스냅샷과 재조회에 쓰는 당시 요청 입력 */
 export type HistoryDetail = StoredAssessmentSnapshot & { input: HistoryInput };
 
-export interface HistoryPosition {
-  assessedAt: string;
-  historyId: string;
-}
-
-export interface AssessmentHistory {
-  record(
+export interface AssessmentHistoryRepository {
+  save(
     sessionId: string,
-    input: HistoryAssessment,
-    result: AssessmentResult
-  ): Promise<AssessmentSnapshot>;
+    input: AssessmentInput,
+    snapshot: AssessmentSnapshot,
+    traceId: string
+  ): Promise<void>;
   list(
     sessionId: string,
     limit: number,
     after?: HistoryPosition
   ): Promise<StoredAssessmentSnapshot[]>;
   remove(sessionId: string, historyId: string): Promise<boolean>;
-  find(sessionId: string, historyId: string): Promise<HistoryDetail | null>;
+  find(
+    sessionId: string,
+    historyId: string
+  ): Promise<{
+    snapshot: StoredAssessmentSnapshot;
+    input: AssessmentInput;
+  } | null>;
 }
 
-export function summarizeHistory(snapshot: StoredAssessmentSnapshot) {
+function summarizeHistory(snapshot: StoredAssessmentSnapshot) {
   const {
     historyId,
     origin,
@@ -90,3 +92,76 @@ export function summarizeHistory(snapshot: StoredAssessmentSnapshot) {
     ),
   };
 }
+
+export function createAssessmentHistory(
+  repository: AssessmentHistoryRepository,
+  debug?: DebugTraceWriter
+) {
+  const pendingDebugWrites = new Set<Promise<void>>();
+  return {
+    async record(
+      sessionId: string,
+      input: AssessmentInput,
+      result: AssessmentResult,
+      trace?: DebugTrace
+    ): Promise<AssessmentSnapshot> {
+      const snapshot: AssessmentSnapshot = {
+        ...result,
+        historyId: randomUUID(),
+        origin: "KR",
+        destination: input.destination,
+        assessedAt: new Date().toISOString(),
+      };
+      const traceId = randomUUID();
+      await repository.save(sessionId, input, snapshot, traceId);
+      if (debug && trace) {
+        const write = recordDebugTrace(
+          debug,
+          { traceId, policyReleaseId: snapshot.policyVersion },
+          trace
+        ).then(({ status }) => {
+          if (status === "unavailable")
+            console.warn("판정 실행 추적 저장 실패", traceId);
+        });
+        pendingDebugWrites.add(write);
+        void write.then(() => pendingDebugWrites.delete(write));
+      }
+      return snapshot;
+    },
+    async list(sessionId: string, limit: number, cursor?: unknown) {
+      const after =
+        cursor === undefined ? undefined : historyPosition.safeParse(cursor);
+      if (after && !after.success) return "invalid_cursor" as const;
+      const snapshots = await repository.list(
+        sessionId,
+        limit + 1,
+        after?.data
+      );
+      const histories = snapshots.slice(0, limit).map(summarizeHistory);
+      const last = histories.at(-1);
+      const nextPosition: HistoryPosition | null =
+        snapshots.length > limit && last
+          ? { assessedAt: last.assessedAt, historyId: last.historyId }
+          : null;
+      return { histories, nextPosition };
+    },
+    async find(
+      sessionId: string,
+      historyId: string
+    ): Promise<HistoryDetail | null> {
+      const record = await repository.find(sessionId, historyId);
+      if (!record) return null;
+      const input: Partial<AssessmentInput> = { ...record.input };
+      delete input.destination;
+      return { ...record.snapshot, input: input as HistoryInput };
+    },
+    remove(sessionId: string, historyId: string) {
+      return repository.remove(sessionId, historyId);
+    },
+    async drainDebugWrites() {
+      await Promise.allSettled(pendingDebugWrites);
+    },
+  };
+}
+
+export type AssessmentHistory = ReturnType<typeof createAssessmentHistory>;

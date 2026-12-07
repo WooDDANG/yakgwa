@@ -23,6 +23,7 @@ import {
 import { PrismaClient } from "../../src/generated/prisma/client.js";
 import { composeApp } from "../../src/loaders/compose-app.js";
 import { loadPolicyRelease } from "../../src/loaders/policy-release/load-policy-release.js";
+import { createPolicyReleaseStore } from "../../src/repositories/policy-release.js";
 import { readPolicyFilesAtCommit } from "../../src/loaders/policy-release/policy-files.js";
 
 /**
@@ -162,7 +163,7 @@ export async function loadRepositoryPolicy(
 
     const { commitSha, files: committed } = await commitPolicyFiles(files);
     const environment = key;
-    const release = await loadPolicyRelease(prisma, {
+    const release = await loadPolicyRelease(createPolicyReleaseStore(prisma), {
       commitSha,
       files: committed,
       environment,

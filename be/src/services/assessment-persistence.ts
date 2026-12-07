@@ -1,25 +1,28 @@
 import type {
-  AssessmentSnapshot,
-  createAssessmentRepository,
-} from "../repositories/assessment.js";
-import type { DebugTrace } from "../repositories/debug.js";
+  AssessmentRecord,
+  AssessmentRecordInput,
+  DebugTrace,
+} from "../entity/assessment-history.js";
 
-export async function recordAssessmentWithTrace(
-  assessments: Pick<ReturnType<typeof createAssessmentRepository>, "record">,
-  debug: {
-    record(
-      traceId: string,
-      policyReleaseId: string,
-      trace: DebugTrace
-    ): Promise<unknown>;
-  },
-  snapshot: AssessmentSnapshot,
+export interface DebugTraceWriter {
+  record(
+    traceId: string,
+    policyReleaseId: string,
+    trace: DebugTrace
+  ): Promise<unknown>;
+}
+
+export function recordDebugTrace(
+  debug: DebugTraceWriter,
+  {
+    traceId,
+    policyReleaseId,
+  }: Pick<AssessmentRecord, "traceId" | "policyReleaseId">,
   trace: DebugTrace
 ) {
-  const history = await assessments.record(snapshot);
   const startedAt = performance.now();
-  const debugRecording = Promise.resolve()
-    .then(() => debug.record(history.traceId, history.policyReleaseId, trace))
+  return Promise.resolve()
+    .then(() => debug.record(traceId, policyReleaseId, trace))
     .then(
       () => ({
         status: "recorded" as const,
@@ -30,5 +33,17 @@ export async function recordAssessmentWithTrace(
         durationMs: performance.now() - startedAt,
       })
     );
+}
+
+export async function recordAssessmentWithTrace(
+  assessments: {
+    record(input: AssessmentRecordInput): Promise<AssessmentRecord>;
+  },
+  debug: DebugTraceWriter,
+  snapshot: AssessmentRecordInput,
+  trace: DebugTrace
+) {
+  const history = await assessments.record(snapshot);
+  const debugRecording = recordDebugTrace(debug, history, trace);
   return { history, debugRecording };
 }

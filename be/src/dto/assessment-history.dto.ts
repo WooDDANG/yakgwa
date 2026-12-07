@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { historyPosition } from "../entity/assessment-history.js";
 import {
   assessedMedication,
   assessedRule,
@@ -7,10 +8,7 @@ import {
   decisionStatus,
 } from "./assessment.dto.js";
 
-export const historyParams = z.object({ historyId: z.uuid() });
-export const historyPosition = historyParams.extend({
-  assessedAt: z.iso.datetime(),
-});
+export const historyParams = historyPosition.pick({ historyId: true });
 export const historyQuery = z.object({
   limit: z
     .string()
@@ -65,3 +63,6 @@ export const historyList = z.object({
   ),
   nextCursor: z.string().nullable(),
 });
+
+export type HistoryListResponse = z.infer<typeof historyList>;
+export type HistoryDetailResponse = z.infer<typeof historyDetail>;

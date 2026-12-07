@@ -1,3 +1,4 @@
+import { assessmentBatch } from "./support/assessment-batch.js";
 import request from "supertest";
 import { expect, test } from "vitest";
 import { assessmentResult } from "../src/dto/assessment.dto.js";
@@ -40,36 +41,44 @@ test("검색에서 선택한 품목을 고정된 정책 버전의 근거와 함�
         strengths: [],
       },
     ],
-    loadAssessment: async () => ({
-      policyVersion: "release-1",
-      policyCommitSha: "a".repeat(40),
-      medicationDataVersion: "medication-version-1",
-      reviewedOn: "2026-12-04",
-      productName: "가상 정제",
-      medicationClass: "OTC",
-      destinationClass: "UNREVIEWED",
-      ingredients: [
-        {
-          ingredientId: "sample",
-          whoInn: "sample",
-          amount: "30",
-          amountUnit: "mg",
-          basisQuantity: "1",
-          basisUnit: "tablet",
-        },
-      ],
-      rules: [
-        {
-          id: "test-prohibition",
-          type: "prohibited",
-          parameters: {},
-          targetType: "ALL",
-          targetMedicationClass: null,
-          targetIngredientIds: [],
-          evidence: [evidence],
-        },
-      ],
-    }),
+    loadAssessments: async (ids) =>
+      assessmentBatch(
+        new Map(
+          ids.map((id) => [
+            id,
+            {
+              policyVersion: "release-1",
+              policyCommitSha: "a".repeat(40),
+              medicationDataVersion: "medication-version-1",
+              reviewedOn: "2026-12-04",
+              productName: "가상 정제",
+              medicationClass: "OTC",
+              destinationClass: "UNREVIEWED",
+              ingredients: [
+                {
+                  ingredientId: "sample",
+                  whoInn: "sample",
+                  amount: "30",
+                  amountUnit: "mg",
+                  basisQuantity: "1",
+                  basisUnit: "tablet",
+                },
+              ],
+              rules: [
+                {
+                  id: "test-prohibition",
+                  type: "prohibited",
+                  parameters: {},
+                  targetType: "ALL",
+                  targetMedicationClass: null,
+                  targetIngredientIds: [],
+                  evidence: [evidence],
+                },
+              ],
+            },
+          ])
+        )
+      ),
   });
   const search = await request(app).get("/api/medications?q=test").expect(200);
   const parsed = searchResult.parse(search.body);
@@ -168,52 +177,63 @@ test("같은 성분의 확인된 소계가 상한을 넘으면 수량 누락과 
   ];
   const app = createApp({
     ...dependencies,
-    loadAssessment: async (medicationId) => ({
-      policyVersion: "release-1",
-      policyCommitSha: "a".repeat(40),
-      medicationDataVersion: medicationId,
-      reviewedOn: "2026-12-04",
-      productName: "가상 정제",
-      medicationClass: "OTC",
-      destinationClass: "UNREVIEWED",
-      ingredients: [
-        {
-          ingredientId: "sample",
-          whoInn: "sample",
-          amount:
-            medicationId === ids[3]
-              ? "5"
-              : medicationId === ids[1]
-                ? "0.03"
-                : "30",
-          amountUnit:
-            medicationId === ids[3]
-              ? "IU"
-              : medicationId === ids[1]
-                ? "g"
-                : "mg",
-          basisQuantity: "1",
-          basisUnit: "tablet",
-        },
-      ],
-      rules: [
-        {
-          id: "sample-limit",
-          type: "quantity_limit",
-          parameters: {
-            maximum: "80",
-            unit: "mg",
-            onExceed: "APPROVAL_REQUIRED",
-          },
-          targetType: "INGREDIENTS",
-          targetMedicationClass: null,
-          targetIngredientIds: ["sample"],
-          evidence: [
-            { url: "https://example.test/regulation", locator: "제1조" },
-          ],
-        },
-      ],
-    }),
+    loadAssessments: async (ids) =>
+      assessmentBatch(
+        new Map(
+          ids.map((medicationId) => [
+            medicationId,
+            {
+              policyVersion: "release-1",
+              policyCommitSha: "a".repeat(40),
+              medicationDataVersion: medicationId,
+              reviewedOn: "2026-12-04",
+              productName: "가상 정제",
+              medicationClass: "OTC",
+              destinationClass: "UNREVIEWED",
+              ingredients: [
+                {
+                  ingredientId: "sample",
+                  whoInn: "sample",
+                  amount:
+                    medicationId === ids[3]
+                      ? "5"
+                      : medicationId === ids[1]
+                        ? "0.03"
+                        : "30",
+                  amountUnit:
+                    medicationId === ids[3]
+                      ? "IU"
+                      : medicationId === ids[1]
+                        ? "g"
+                        : "mg",
+                  basisQuantity: "1",
+                  basisUnit: "tablet",
+                },
+              ],
+              rules: [
+                {
+                  id: "sample-limit",
+                  type: "quantity_limit",
+                  parameters: {
+                    maximum: "80",
+                    unit: "mg",
+                    onExceed: "APPROVAL_REQUIRED",
+                  },
+                  targetType: "INGREDIENTS",
+                  targetMedicationClass: null,
+                  targetIngredientIds: ["sample"],
+                  evidence: [
+                    {
+                      url: "https://example.test/regulation",
+                      locator: "제1조",
+                    },
+                  ],
+                },
+              ],
+            },
+          ])
+        )
+      ),
   });
 
   const { body } = await request(app)

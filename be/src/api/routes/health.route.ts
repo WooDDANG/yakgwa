@@ -2,7 +2,6 @@ import { Router } from "express";
 import { requireInternalToken } from "../../middlewares/internal-token.js";
 import type { CheckPolicyRelease } from "../../services/policy-release.js";
 import type { ConnectionHealth } from "../../services/connection-health.js";
-import { health, internalHealth } from "../controllers/health.controller.js";
 
 export function createHealthRouter(
   internalToken: string,
@@ -10,7 +9,9 @@ export function createHealthRouter(
   checkPolicyRelease: CheckPolicyRelease
 ) {
   const router = Router();
-  router.get("/health", health);
+  router.get("/health", (_request, response) => {
+    response.json({ status: "ok" });
+  });
   router.get(
     "/internal/health/policy-release",
     requireInternalToken(internalToken),
@@ -27,7 +28,11 @@ export function createHealthRouter(
       next();
     },
     requireInternalToken(internalToken),
-    internalHealth(checkConnections)
+    async (_request, response) => {
+      const status = await checkConnections();
+      const ready = status.mysql === "ok" && status.harness === "ok";
+      response.status(ready ? 200 : 503).json(status);
+    }
   );
   return router;
 }
