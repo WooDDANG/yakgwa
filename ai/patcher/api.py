@@ -20,31 +20,15 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
-from jsonschema import Draft202012Validator
-from referencing import Registry, Resource
 
+from patcher.contracts import contract_validator
 from patcher.proposal import HAS_PROPOSAL, STATUS_KO
 from patcher.runs import Busy, Duplicate, RunManager, UnknownRun
-from patcher.target import REPO
 from patcher.truth import truth_for
 from patcher.worker import SCENARIOS, UNSUPPORTED, InputError, resolve_input
 
-CONTRACTS = REPO / "contracts"
 TOKEN_HEADER = "x-internal-token"  # BE가 하네스를 부를 때 쓰는 헤더(be/src/clients)
 WATCH_SECONDS = 5  # 제한 시간 감시 주기
-
-
-def contract_validator(name: str) -> Draft202012Validator:
-    """contracts/의 스키마 하나로 검증하는 검증기(스키마끼리의 $ref도 푼다)."""
-    schemas = [
-        json.loads(path.read_text(encoding="utf-8"))
-        for path in sorted(CONTRACTS.glob("*.schema.json"))
-    ]
-    registry = Registry().with_resources(
-        (schema["$id"], Resource.from_contents(schema)) for schema in schemas
-    )
-    schema = next(s for s in schemas if s["$id"] == f"urn:yakgwa:contract:{name}")
-    return Draft202012Validator(schema, registry=registry)
 
 
 def scenario_list() -> list[dict]:
