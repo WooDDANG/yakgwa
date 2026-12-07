@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from checker.capabilities import engine_condition
 from checker.compare import RULE_SUFFIX, rule_slug
 from patcher.delta import Delta
 from patcher.route import Route
@@ -15,7 +16,10 @@ from patcher.route import Route
 
 def new_rule_id(delta: Delta, condition_type: str) -> str:
     subject = "all" if delta.ingredient_inn == "*" else rule_slug(delta.ingredient_inn)
-    suffix = RULE_SUFFIX.get(condition_type, condition_type.lower().replace("_", "-"))
+    # 데모 판단 엔진의 조건 유형 이름(PERMIT_REQUIRED 등)도 판정 엔진의 ruleType으로 맞춰 찾는다
+    suffix = RULE_SUFFIX.get(
+        engine_condition(condition_type), condition_type.lower().replace("_", "-")
+    )
     return f"{delta.country}-{delta.direction}-{subject}-{suffix}"
 
 
