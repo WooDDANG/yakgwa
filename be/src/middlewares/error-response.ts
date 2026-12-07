@@ -1,17 +1,13 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
-import {
-  internalError,
-  invalidRequest,
-  notFound,
-  payloadTooLarge,
-  unsupportedMediaType,
-} from "../api/errors.js";
+import { internalError, invalidRequest, notFound } from "../api/errors.js";
+import { failures } from "../api/failures.js";
 
-// body-parser가 붙이는 HTTP 상태 중 따로 구분해 알리는 것은 전용 오류 코드로 옮긴다.
-const clientErrors = new Map<number, { code: string }>([
-  [413, payloadTooLarge],
-  [415, unsupportedMediaType],
-]);
+// body-parser가 붙이는 HTTP 상태 중 따로 구분해 알리는 것은 실패 결과 표의 전용 오류 코드로 옮긴다.
+const clientErrors = new Map<number, { code: string }>(
+  [failures.payload_too_large, failures.unsupported_media_type].map(
+    ({ status, code }) => [status, { code }]
+  )
+);
 
 export const notFoundResponse: RequestHandler = (_request, response) => {
   response.status(404).json(notFound);

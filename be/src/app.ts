@@ -24,6 +24,7 @@ import type {
 } from "./services/policy-release.js";
 import { createMedicationsRouter } from "./api/routes/medications.route.js";
 import type { ConnectionHealth } from "./services/connection-health.js";
+import { noStore } from "./middlewares/no-store.js";
 import {
   errorResponse,
   notFoundResponse,
@@ -76,6 +77,7 @@ export function createApp({
       swaggerOptions: { url: "/openapi.json", validatorUrl: null },
     })
   );
+  app.use("/api", noStore);
   app.use(
     createHealthRouter(internalToken, checkConnections, checkPolicyRelease)
   );

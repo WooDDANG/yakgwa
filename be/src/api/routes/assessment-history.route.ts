@@ -6,11 +6,9 @@ import {
   type HistoryListResponse,
 } from "../../dto/assessment-history.dto.js";
 import type { AssessmentHistory } from "../../services/assessment-history.js";
-import {
-  historyNotFound,
-  historyUnavailable,
-  invalidHistoryQuery,
-} from "../errors.js";
+import { fail } from "../../services/result.js";
+import { historyNotFound, invalidHistoryQuery } from "../errors.js";
+import { sendResult } from "../result-response.js";
 
 function decodeCursor(cursor: string): unknown {
   try {
@@ -32,10 +30,8 @@ export const historyError: ErrorRequestHandler = (
     next(_error);
     return;
   }
-  response
-    .set("Cache-Control", "no-store")
-    .status(503)
-    .json(historyUnavailable);
+  // 세션 저장소 장애. 판정 경로 앞단의 세션 미들웨어에서도 같은 실패로 응답한다.
+  sendResult(response, fail("assessment_history_unavailable"));
 };
 
 export function createAssessmentHistoryRouter(history: AssessmentHistory) {

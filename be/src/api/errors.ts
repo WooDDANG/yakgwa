@@ -1,30 +1,23 @@
 import { z } from "zod";
+import { failures, type FailureName } from "./failures.js";
+
+// 실패 결과 표로 옮긴 코드는 표에서 가져온다. 나머지 경로를 표로 옮기면(#237) 이 상수들을 정리한다.
+const codeOf = <Name extends FailureName>(name: Name) =>
+  ({ code: failures[name].code }) as const;
 
 export const invalidMedicationId = { code: "INVALID_MEDICATION_ID" } as const;
 export const medicationNotFound = { code: "MEDICATION_NOT_FOUND" } as const;
 export const historyNotFound = { code: "HISTORY_NOT_FOUND" } as const;
-export const historyUnavailable = {
-  code: "ASSESSMENT_HISTORY_UNAVAILABLE",
-} as const;
+export const historyUnavailable = codeOf("assessment_history_unavailable");
 export const invalidHistoryQuery = { code: "INVALID_HISTORY_QUERY" } as const;
 export const invalidSearchQuery = { code: "INVALID_SEARCH_QUERY" } as const;
-export const invalidAssessmentRequest = {
-  code: "INVALID_ASSESSMENT_REQUEST",
-} as const;
-export const unsupportedMedication = {
-  code: "UNSUPPORTED_MEDICATION",
-} as const;
-export const policyReleaseUnavailable = {
-  code: "POLICY_RELEASE_UNAVAILABLE",
-} as const;
+export const policyReleaseUnavailable = codeOf("policy_release_unavailable");
 
 // 어느 경로에서든 날 수 있는 공통 오류. 본문은 오류 코드 하나만 담는다.
 // INVALID_REQUEST는 요청 중단·잘못된 압축 본문처럼 경로별 코드가 없는 4xx 클라이언트 오류다.
-export const invalidRequest = { code: "INVALID_REQUEST" } as const;
-export const payloadTooLarge = { code: "PAYLOAD_TOO_LARGE" } as const;
-export const unsupportedMediaType = {
-  code: "UNSUPPORTED_MEDIA_TYPE",
-} as const;
+export const invalidRequest = codeOf("invalid_request");
+export const payloadTooLarge = codeOf("payload_too_large");
+export const unsupportedMediaType = codeOf("unsupported_media_type");
 export const notFound = { code: "NOT_FOUND" } as const;
 export const internalError = { code: "INTERNAL_ERROR" } as const;
 export const unauthorized = { code: "UNAUTHORIZED" } as const;
@@ -35,22 +28,6 @@ export const invalidSearchQueryError = z.strictObject({
 export const policyReleaseUnavailableError = z.strictObject({
   code: z.literal(policyReleaseUnavailable.code),
 });
-export const assessmentError = z.union([
-  z.strictObject({
-    code: z.literal(invalidAssessmentRequest.code),
-    issues: z
-      .array(
-        z.object({
-          path: z.array(z.union([z.string(), z.number()])),
-          message: z.string(),
-        })
-      )
-      .optional(),
-  }),
-  z.strictObject({ code: z.literal(unsupportedMedication.code) }),
-  z.strictObject({ code: z.literal(invalidRequest.code) }),
-]);
-
 export const commonError = z
   .strictObject({
     code: z.enum([
