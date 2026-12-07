@@ -53,7 +53,7 @@ conditions = ["prohibited"]
 
 [[case]]
 id = "B"
-source = "mhlw-personal-import"
+source = "mhlw-personal-import-ja"
 old = "mhlw_tp_2020-04-09"
 new = "mhlw_tp_2020-11-18"
 note = "사례 B: 약감증명이 수입확인증으로 바뀜(2020-09-01). 같은 개정에서 의약품 각성제 원료를 휴대 반입 가능 품목에 넣음"
@@ -277,7 +277,7 @@ default = "NOISE"
 
 [[case]]
 id = "N5"
-source = "mhlw-personal-import"
+source = "mhlw-personal-import-ja"
 old = "mhlw_tp_2022-12-03"
 new = "mhlw_tp_2023-02-18"
 note = "S7: HTML만 바뀌고 본문은 같음(코드 단계에서 걸러짐)"

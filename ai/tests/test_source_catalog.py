@@ -4,7 +4,8 @@
 `contracts/source/catalog.json`을 읽는다.
 점검기 수집 설정, Delta v2의 규제 영역 매핑, 데모 형식 규칙이 BE에 없는 출처 ID를 쓰면 실패한다.
 예전 점검기 출처 ID는 sources.toml의 `[former_ids]` 한 곳으로만 옮기고, 예전 ID로 만든 원문 스냅샷
-폴더와 Delta v2 근거를 그대로 읽는다.
+폴더와 Delta v2 근거를 그대로 읽는다. 지금 다른 문서의 ID로 다시 쓰인 예전 ID(`[reused_ids]`,
+mhlw-personal-import)는 원문 스냅샷 폴더만 주소로 가린다(#334).
 """
 
 import hashlib
@@ -20,6 +21,7 @@ from checker.config import (
     former_source_ids,
     load_catalog,
     load_sources,
+    reused_source_ids,
 )
 from checker.store import SnapshotStore, SourceState
 from patcher.contracts import contract_validator
@@ -125,8 +127,25 @@ def test_former_ids_map_onto_current_checker_sources():
     # 예전 ID를 다시 점검 출처로 쓰면 예전 기록이 어느 문서인지 가릴 수 없다
     assert not set(former) & checker_ids
     assert current_source_id("ncd-controlled-substances-list") == "ncd-controlled-list"
-    assert current_source_id("mhlw-personal-import") == "mhlw-personal-import-ja"
     assert current_source_id("ncd-controlled-list") == "ncd-controlled-list"
+
+
+def test_the_english_guide_id_is_collected_under_its_own_be_id():
+    # 며칠분 규정의 근거인 영문 안내를 BE 출처 ID 그대로 모은다(#334). 예전 점검기에서 일문 안내의
+    # ID였던 것은 reused_ids에만 남는다
+    checker_ids = {source.id for source in load_sources()}
+    assert {"mhlw-personal-import", "mhlw-personal-import-ja"} <= checker_ids
+    assert current_source_id("mhlw-personal-import") == "mhlw-personal-import"
+    assert reused_source_ids() == {"mhlw-personal-import": "mhlw-personal-import-ja"}
+    assert not set(reused_source_ids()) & set(former_source_ids())
+
+
+def test_a_reused_id_must_name_two_checker_sources(tmp_path):
+    path = write_sources(
+        tmp_path, "ncd-application", '[reused_ids]\n"ncd-application" = "ncd-application-ja"'
+    )
+    with pytest.raises(ValueError, match="모두 sources.toml의 출처여야 한다"):
+        load_sources(path)
 
 
 def test_a_former_id_reused_by_a_checker_source_fails(tmp_path):
@@ -161,17 +180,68 @@ def _save(store: SnapshotStore, source_id: str, lines: list[str]) -> str:
 def test_snapshot_folders_of_former_ids_are_still_read(tmp_path):
     # #324 전 점검기가 예전 ID로 만든 폴더
     (tmp_path / "ncd-application-en").mkdir()
-    (tmp_path / "mhlw-personal-import").mkdir()
     store = SnapshotStore(tmp_path)
     sha = _save(store, "ncd-application", ["Narcotics need a permit."])
     assert (tmp_path / "ncd-application-en" / "latest.txt").exists()
     assert not (tmp_path / "ncd-application").exists()
     for source_id in ("ncd-application", "ncd-application-en"):
         assert store.find_version(source_id, sha).lines == ["Narcotics need a permit."]
-    # 예전 일문 안내 폴더(mhlw-personal-import)는 지금 ID mhlw-personal-import-ja로 읽는다
-    ja = _save(store, "mhlw-personal-import-ja", ["1ヶ月分以内"])
-    assert (tmp_path / "mhlw-personal-import" / "latest.txt").exists()
+
+
+def _save_page(store: SnapshotStore, source_id: str, url: str, lines: list[str]) -> str:
+    raw = "\n".join(lines).encode("utf-8")
+    sha = hashlib.sha256(raw).hexdigest()
+    state = SourceState(url=url, raw_sha256=sha, checked_at="2026-01-01T00:00:00Z")
+    store.save_version(source_id, state, lines, raw, "html")
+    return sha
+
+
+def _old_japanese_folder(root: Path, catalog) -> str:
+    """#324 전 점검기가 mhlw-personal-import ID로 일문 안내를 저장한 폴더."""
+    ja_url = catalog["mhlw-personal-import-ja"].url
+    old = SnapshotStore(root / "_old")
+    sha = _save_page(old, "mhlw-personal-import-ja", ja_url, ["1ヶ月分以内"])
+    (root / "_old" / "mhlw-personal-import-ja").rename(root / "mhlw-personal-import")
+    return sha
+
+
+def test_the_old_japanese_folder_is_not_read_as_the_english_guide(tmp_path, catalog):
+    ja = _old_japanese_folder(tmp_path, catalog)
+    store = SnapshotStore(tmp_path)
+    # 일문 안내는 예전 폴더를 그대로 읽고 쓴다
+    assert store.load("mhlw-personal-import-ja")[1] == ["1ヶ月分以内"]
+    ja_url = catalog["mhlw-personal-import-ja"].url
+    ja2 = _save_page(store, "mhlw-personal-import-ja", ja_url, ["2"])
+    assert (tmp_path / "mhlw-personal-import" / "latest.txt").read_text(encoding="utf-8") == "2"
+    # 영문 안내는 그 폴더를 읽지 않는다(아직 판이 없다). 읽기만으로는 폴더를 옮기지 않는다
+    assert store.load("mhlw-personal-import") == (None, None)
+    assert store.versions("mhlw-personal-import") == []
+    assert not (tmp_path / "mhlw-personal-import-ja").exists()
+    # 예전 ID로 일문 안내를 가리킨 근거는 원문 해시로 같은 스냅샷을 찾는다
     assert store.find_version("mhlw-personal-import", ja).lines == ["1ヶ月分以内"]
+
+    # 영문 안내를 처음 저장하면 일문 안내 폴더를 mhlw-personal-import-ja/로 옮긴다
+    en_url = catalog["mhlw-personal-import"].url
+    en = _save_page(store, "mhlw-personal-import", en_url, ["Up to 1 month supply"])
+    assert store.load("mhlw-personal-import")[1] == ["Up to 1 month supply"]
+    assert store.load("mhlw-personal-import")[0].url == en_url
+    assert store.load("mhlw-personal-import-ja")[1] == ["2"]
+    assert (tmp_path / "mhlw-personal-import-ja" / "history").is_dir()  # 일문 안내의 이전 판
+    assert store.find_version("mhlw-personal-import-ja", ja).lines == ["1ヶ月分以内"]
+    assert store.find_version("mhlw-personal-import", ja2).lines == ["2"]
+    assert store.find_version("mhlw-personal-import", en).lines == ["Up to 1 month supply"]
+    assert store.find_version("mhlw-personal-import-ja", en) is None
+
+
+def test_two_japanese_folders_stop_the_english_guide_from_moving_them(tmp_path, catalog):
+    _old_japanese_folder(tmp_path, catalog)
+    (tmp_path / "mhlw-personal-import-ja").mkdir()
+    store = SnapshotStore(tmp_path)
+    with pytest.raises(RuntimeError, match="사람이 두 폴더를 정리한다"):
+        _save_page(store, "mhlw-personal-import", catalog["mhlw-personal-import"].url, ["x"])
+    assert (tmp_path / "mhlw-personal-import" / "latest.txt").read_text(encoding="utf-8") == (
+        "1ヶ月分以内"
+    )
 
 
 def test_a_new_store_uses_be_source_ids(tmp_path):
