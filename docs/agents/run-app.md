@@ -1,0 +1,38 @@
+# 앱 실행 (에이전트용)
+
+에이전트는 저장소 루트의 환경 변수 파일(`.env`)을 읽거나 존재를 확인할 수 없다(보호 hook). 그래서 앱은 그 파일의 **경로만** node `--env-file`로 넘기는 루트 스크립트([`scripts/run-app.mjs`](../../scripts/run-app.mjs))로 실행한다. 이 스크립트는 값을 읽거나 출력하지 않고, 정해진 대상만 실행한다.
+
+## 환경 변수 파일 찾기
+
+1. 메인 checkout(`git worktree list --porcelain`의 첫 항목) 루트의 파일
+2. 없으면 현재 checkout 루트의 파일
+3. 둘 다 없으면 `.env.example` 기준 키 이름(필수·선택)을 안내하고 종료 코드 1로 끝난다. 파일을 만들고 값을 채우는 일은 사람이 한다.
+
+셸에 이미 설정된 변수가 파일 값보다 우선한다.
+
+## 명령
+
+저장소 루트(worktree 루트 포함)에서 실행한다. worktree에서 처음 실행하면 `pnpm install`이 먼저 필요할 수 있다.
+
+| 명령                                                         | 하는 일                                                           |
+| ------------------------------------------------------------ | ----------------------------------------------------------------- |
+| `pnpm dev:be`                                                | BE 개발 서버(`tsx watch`). 포트는 `BE_PORT`, 기본 3000            |
+| `pnpm dev:fe`                                                | FE 개발 서버(Vite). `/api/` 요청을 `localhost:<BE_PORT>`로 넘김   |
+| `pnpm app db:check:local`                                    | `DATABASE_URL` 포트와 `yakgwa-mysql` 포트, 마이그레이션 상태 점검 |
+| `pnpm app db:migrate`                                        | 서비스 DB에 Prisma 마이그레이션 적용                              |
+| `pnpm app db:load:policies --environment demo --commit HEAD` | `data/policies/` 정책 원본을 정책 버전으로 적재·활성화            |
+
+`pnpm app`은 위 대상 외의 명령이나 추가 인자를 받지 않는다(`db:load:policies`의 적재 옵션만 넘긴다). 임의 명령을 받으면 환경 변수 값을 출력하는 데 쓰일 수 있어서다. 메인 checkout에서 `pnpm --filter @yakgwa/be dev` 같은 기존 명령도 그대로 쓸 수 있다.
+
+BE 로그의 `../.env not found. Continuing without it.`는 worktree에서 `be`의 `--env-file-if-exists=../.env`가 파일을 못 찾았다는 뜻이며, 값은 이미 `pnpm dev:be`가 넘겼으므로 무시한다.
+
+## BE가 뜬 뒤 확인할 주소
+
+- Swagger UI: `http://localhost:3000/api-docs`
+- OpenAPI 문서: `http://localhost:3000/openapi.json`
+
+`BE_PORT`를 바꿨다면 그 포트를 쓴다. 다른 checkout의 BE가 이미 같은 포트를 쓰고 있으면 새 서버가 뜨지 못한다. 실행 중인 서버를 먼저 확인한다.
+
+## 처음 DB를 준비할 때
+
+MySQL 기동과 카탈로그 적재는 [README](../../README.md)의 순서를 따른다. 검색·조회 API가 503을 돌려주면 활성 정책 버전이 없는 것이다. `pnpm app db:migrate` 뒤 `pnpm app db:load:policies --environment demo --commit HEAD`를 실행하고, 명령이 출력한 `SERVICE_ENVIRONMENT`·`POLICY_COMMIT_SHA`를 환경 변수 파일에 넣는 일은 사람에게 요청한다.

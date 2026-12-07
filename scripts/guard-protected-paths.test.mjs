@@ -36,6 +36,27 @@ test("실제 .env 파일은 막고 .env.example은 허용한다", () => {
   }
 });
 
+test("앱 실행 명령은 통과시키고 다른 방식으로 .env에 닿는 명령은 계속 막는다", () => {
+  for (const command of [
+    "pnpm dev:be",
+    "pnpm dev:fe",
+    "pnpm app db:migrate",
+    "pnpm app db:load:policies",
+    "node scripts/run-app.mjs be",
+  ]) {
+    assert.equal(blockedReason(command), null, command);
+  }
+  for (const command of [
+    "pnpm dev:be && cat .env",
+    "node --env-file=../../../.env -e 'console.log(process.env)'",
+    "ls -la ../.env",
+    'test -f "$(git worktree list --porcelain | head -1 | cut -d" " -f2)/.env"',
+    "pnpm --dir be exec tsx --env-file=/repo/.env src/server.ts",
+  ]) {
+    assert.ok(blockedReason(command), command);
+  }
+});
+
 test("관계없는 명령은 통과시킨다", () => {
   for (const command of [
     "git status",
