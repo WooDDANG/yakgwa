@@ -161,6 +161,8 @@ pnpm setup:git
 cp .env.example .env
 ```
 
+`pnpm setup:git`은 팀 표준 Git 설정과 함께 계약 생성물 merge driver(`yakgwa-contracts`)를 설정하고, `pnpm check:git`이 설정됐는지 확인합니다. `.gitattributes`가 계약 생성물(`contracts/<묶음>/*.schema.json`, `contracts/source/catalog.json`, `contracts/capabilities/*.json`, `fe/src/contracts/*.generated.ts`)에 이 driver를 붙입니다. 병합 중 생성물이 충돌하면 driver는 우리 쪽 내용을 둔 채 충돌로 남기지 않고, 병합 커밋 직전에 Git 훅(`pre-merge-commit`·`post-merge`, 다른 파일 충돌을 풀고 마치는 커밋은 `pre-commit`)이 `pnpm run contracts:generate`로 다시 만들어 그 병합 커밋에 담습니다(`scripts/merge-contracts.mjs`). 생성에 실패하면 병합 커밋을 만들지 않으니 원본 충돌을 고친 뒤 `git commit`으로 마칩니다. rebase에서는 훅이 돌지 않으므로 rebase 뒤 첫 커밋이 다시 생성하고, 그 전에 push하면 `pre-push`의 `contracts:check`가 막습니다.
+
 `pnpm install`은 BE `postinstall`에서 서비스 DB와 디버깅 DB의 Prisma 클라이언트를 생성합니다. DB 연결은 필요하지 않습니다. 설치 뒤 Prisma 스키마를 바꿨다면 `pnpm --filter @yakgwa/be db:generate`로 다시 생성합니다.
 
 ### 2. 로컬 MySQL 실행 및 마이그레이션

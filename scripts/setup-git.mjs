@@ -5,6 +5,12 @@ const STANDARD_CONFIG = [
   ["rebase.autoStash", "true"],
   ["fetch.prune", "true"],
   ["push.autoSetupRemote", "true"],
+  // 계약 생성물 충돌은 다시 생성해 푼다(.gitattributes, scripts/merge-contracts.mjs).
+  ["merge.yakgwa-contracts.name", "계약 생성물은 다시 생성해 병합"],
+  [
+    "merge.yakgwa-contracts.driver",
+    "node scripts/merge-contracts.mjs %O %A %B %P",
+  ],
 ];
 
 const UNSET_KEYS = ["credential.interactive"];
@@ -95,6 +101,9 @@ function main() {
     console.log(`- ${key} = ${expected}`);
   }
   console.log("- credential.interactive 해제 완료");
+  console.log(
+    "계약 생성물이 병합 중 충돌하면 병합 커밋 직전에 `pnpm run contracts:generate`로 다시 만듭니다."
+  );
 
   const diverged = checkDivergence(cwd);
   if (diverged) {
