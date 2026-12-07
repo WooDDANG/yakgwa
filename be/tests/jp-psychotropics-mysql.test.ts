@@ -31,6 +31,16 @@ const tablet = (whoInn: string, amount: string): TestMedication => ({
   ],
 });
 
+// 성분별 한도(mg). 1정에 한도만큼 든 정제로 1정은 한도와 같고 2정은 넘는다.
+const limits = {
+  methylphenidate: "2160",
+  zolpidem: "300",
+  alprazolam: "72",
+  lorazepam: "90",
+  diazepam: "1200",
+  phentermine: "1125",
+};
+
 let policy: Awaited<ReturnType<typeof loadRepositoryPolicy>>;
 
 beforeAll(async () => {
@@ -40,7 +50,12 @@ beforeAll(async () => {
       // 프로비질정·모다닐정과 같은 모다피닐 200 mg 정제
       provigil: tablet("modafinil", "200"),
       modanil: tablet("modafinil", "200"),
-      zolpidem: tablet("zolpidem", "10"),
+      ...Object.fromEntries(
+        Object.entries(limits).map(([whoInn, mg]) => [
+          whoInn,
+          tablet(whoInn, mg),
+        ])
+      ),
     },
   });
 }, 120_000);
@@ -49,39 +64,63 @@ afterAll(async () => {
   await policy?.close();
 });
 
-const assess = (medications: [string, number | undefined][]) =>
-  policy.assess({
-    destination: "JP",
-    medications: medications.map(([name, quantity]) =>
-      quantity === undefined
-        ? { medicationId: policy.medicationId(name) }
-        : { medicationId: policy.medicationId(name), quantity, unit: "tablet" }
-    ),
-  });
+/** 담을 품목. 정 수가 없으면 반입 수량을 모르는 품목이다. */
+type Line = { name: string; tablets?: number };
 
-const quantityRules = (
-  result: Awaited<ReturnType<typeof assess>>,
-  index: number
-) =>
+const request = (lines: Line[]) =>
+  lines.map(({ name, tablets }) =>
+    tablets === undefined
+      ? { medicationId: policy.medicationId(name) }
+      : {
+          medicationId: policy.medicationId(name),
+          quantity: tablets,
+          unit: "tablet",
+        }
+  );
+
+/**
+ * 일본 판정을 받는다. `answerDailyDose`면 처방약 범주의 며칠분 기준이 묻는
+ * 본인 1일 복용량에 1정으로 답한 판정을 돌려준다.
+ */
+const assess = async (lines: Line[], answerDailyDose = false) => {
+  const result = await policy.assess({
+    destination: "JP",
+    medications: request(lines),
+  });
+  if (!answerDailyDose) return result;
+  return policy.assess({
+    destination: "JP",
+    medications: request(lines),
+    answers: result.questions.map(({ questionId }) => ({
+      questionId,
+      value: { amount: 1 },
+    })),
+  });
+};
+
+type Result = Awaited<ReturnType<typeof assess>>;
+
+const quantityRules = (result: Result, index: number) =>
   result.medications[index].rules.filter(
     ({ type }) => type === "quantity_limit"
   );
 
+const modafinilDecision = (result: Result) =>
+  result.ingredientDecisions.find(({ whoInn }) => whoInn === "modafinil");
+
 test.skipIf(!testDatabaseUrl)(
-  "모다피닐 두 품목 15정씩은 합계 6000 mg으로 한도 이내이고 서류가 필요 없다",
+  "모다피닐 두 품목 15정씩은 합계 6000 mg이라 제한 미발견이고 서류가 필요 없다고 안내한다",
   async () => {
     const result = await assess([
-      ["provigil", 15],
-      ["modanil", 15],
+      { name: "provigil", tablets: 15 },
+      { name: "modanil", tablets: 15 },
     ]);
     for (const index of [0, 1]) {
       expect(quantityRules(result, index)).toMatchObject([
         { status: "NO_RESTRICTION_FOUND", nextAction: withinLimit },
       ]);
     }
-    expect(
-      result.ingredientDecisions.find(({ whoInn }) => whoInn === "modafinil")
-    ).toMatchObject({
+    expect(modafinilDecision(result)).toMatchObject({
       status: "NO_RESTRICTION_FOUND",
       maximum: "6000",
       unit: "mg",
@@ -96,12 +135,13 @@ test.skipIf(!testDatabaseUrl)(
 );
 
 test.skipIf(!testDatabaseUrl)(
-  "15정과 16정이면 합계 6200 mg으로 사전 승인·서류 필요이고 제품별 기여량과 합계가 나온다",
+  "15정과 16정이면 합계 6200 mg이라 사전 승인·서류 필요이고 제품별 기여량과 합계가 나온다",
   async () => {
-    const result = await assess([
-      ["provigil", 15],
-      ["modanil", 16],
-    ]);
+    const lines = [
+      { name: "provigil", tablets: 15 },
+      { name: "modanil", tablets: 16 },
+    ];
+    const result = await assess(lines);
     expect(quantityRules(result, 1)).toMatchObject([
       {
         status: "APPROVAL_REQUIRED",
@@ -110,36 +150,13 @@ test.skipIf(!testDatabaseUrl)(
           expect.objectContaining({
             locator: expect.stringContaining("제27조"),
           }),
+          expect.objectContaining({
+            locator: expect.stringContaining("総量一覧表"),
+          }),
         ]),
       },
     ]);
-    // 처방약 범주의 며칠분 기준이 묻는 본인 1일 복용량에 답하면 대표 다음 행동은 서류 소지 안내다.
-    const answered = await policy.assess({
-      destination: "JP",
-      medications: [
-        {
-          medicationId: policy.medicationId("provigil"),
-          quantity: 15,
-          unit: "tablet",
-        },
-        {
-          medicationId: policy.medicationId("modanil"),
-          quantity: 16,
-          unit: "tablet",
-        },
-      ],
-      answers: result.questions.map(({ questionId }) => ({
-        questionId,
-        value: { amount: 1 },
-      })),
-    });
-    expect(answered.medications[1]).toMatchObject({
-      status: "APPROVAL_REQUIRED",
-      nextAction: certificate,
-    });
-    expect(
-      result.ingredientDecisions.find(({ whoInn }) => whoInn === "modafinil")
-    ).toMatchObject({
+    expect(modafinilDecision(result)).toMatchObject({
       status: "APPROVAL_REQUIRED",
       maximum: "6000",
       knownSubtotal: "6200",
@@ -156,21 +173,26 @@ test.skipIf(!testDatabaseUrl)(
         },
       ],
     });
+    // 며칠분 기준이 이내가 되면 대표 다음 행동은 서류 소지 안내다.
+    expect((await assess(lines, true)).medications[1]).toMatchObject({
+      status: "APPROVAL_REQUIRED",
+      nextAction: certificate,
+    });
   }
 );
 
 test.skipIf(!testDatabaseUrl)(
-  "한 품목의 수량을 모르면 확인된 합계가 한도 이하일 때 판단 보류이고 이미 넘었으면 초과다",
+  "한 품목의 수량을 모르면 확인된 합계가 한도 이하일 때 판단 보류이고 이미 넘었으면 사전 승인·서류 필요다",
   async () => {
     const unknown = await assess([
-      ["provigil", 15],
-      ["modanil", undefined],
+      { name: "provigil", tablets: 15 },
+      { name: "modanil" },
     ]);
     expect(quantityRules(unknown, 0)).toMatchObject([{ status: "UNKNOWN" }]);
 
     const exceeded = await assess([
-      ["provigil", 31],
-      ["modanil", undefined],
+      { name: "provigil", tablets: 31 },
+      { name: "modanil" },
     ]);
     expect(quantityRules(exceeded, 0)).toMatchObject([
       { status: "APPROVAL_REQUIRED", nextAction: certificate },
@@ -178,14 +200,14 @@ test.skipIf(!testDatabaseUrl)(
   }
 );
 
-test.skipIf(!testDatabaseUrl)(
-  "졸피뎀은 300 mg까지 이내이고 넘으면 사전 승인·서류 필요다",
-  async () => {
-    expect(quantityRules(await assess([["zolpidem", 30]]), 0)).toMatchObject([
-      { status: "NO_RESTRICTION_FOUND" },
-    ]);
-    expect(quantityRules(await assess([["zolpidem", 31]]), 0)).toMatchObject([
-      { status: "APPROVAL_REQUIRED" },
-    ]);
+test.skipIf(!testDatabaseUrl).each(Object.entries(limits))(
+  "%s는 한도(%s mg)와 같으면 제한 미발견이고 넘으면 사전 승인·서류 필요다",
+  async (name) => {
+    expect(
+      quantityRules(await assess([{ name, tablets: 1 }]), 0)
+    ).toMatchObject([{ status: "NO_RESTRICTION_FOUND" }]);
+    expect(
+      quantityRules(await assess([{ name, tablets: 2 }]), 0)
+    ).toMatchObject([{ status: "APPROVAL_REQUIRED" }]);
   }
 );
