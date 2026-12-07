@@ -184,7 +184,7 @@ test("debug 수준에서도 요청 본문·검색어·쿠키·세션 ID·내부 
   }
 });
 
-test("검색 중 DB 오류는 같은 요청 ID로 오류 객체를 남기고 응답은 그대로 503이다", async () => {
+test("검색 중 DB 오류는 같은 요청 ID로 오류 객체를 남기고 500으로 응답한다", async () => {
   const { logger, lines } = captureLogs();
   const response = await request(
     createApp({
@@ -197,7 +197,7 @@ test("검색 중 DB 오류는 같은 요청 ID로 오류 객체를 남기고 응
   )
     .get("/api/medications")
     .query({ q: "정" })
-    .expect(503, { code: "POLICY_RELEASE_UNAVAILABLE" });
+    .expect(500, { code: "INTERNAL_ERROR" });
 
   const reqId = response.get("X-Request-Id")!;
   await completionOf(lines, reqId);

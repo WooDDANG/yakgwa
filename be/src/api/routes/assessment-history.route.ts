@@ -6,9 +6,24 @@ import {
   type HistoryListResponse,
 } from "../../dto/assessment-history.dto.js";
 import type { AssessmentHistory } from "../../services/assessment-history.js";
-import { fail } from "../../services/result.js";
-import { historyNotFound, invalidHistoryQuery } from "../errors.js";
-import { sendResult } from "../result-response.js";
+import { fail, ok } from "../../services/result.js";
+import type { FailureName } from "../failures.js";
+import { parseOr, resultSender, sendResult } from "../result-response.js";
+
+/**
+ * 조회 기록 경로들이 낼 수 있는 실패. OpenAPI 오류 응답도 이 목록에서 만든다.
+ * 세션 저장소 장애는 앱이 조회 기록 경로 앞에 붙인 세션 미들웨어에서 난다.
+ */
+export const historyListFailures = [
+  "invalid_history_query",
+  "assessment_history_unavailable",
+] as const satisfies readonly FailureName[];
+export const historyRecordFailures = [
+  "history_not_found",
+  "assessment_history_unavailable",
+] as const satisfies readonly FailureName[];
+const sendList = resultSender(historyListFailures);
+const sendRecord = resultSender(historyRecordFailures);
 
 function decodeCursor(cursor: string): unknown {
   try {
@@ -20,7 +35,11 @@ function decodeCursor(cursor: string): unknown {
   }
 }
 
-export const historyError: ErrorRequestHandler = (
+/**
+ * 세션 미들웨어 바로 뒤에 붙여 세션 저장소 장애를 조회 기록 저장소 장애로 응답한다.
+ * 이 뒤의 핸들러에서 난 오류는 받지 않으므로 공통 오류 처리기의 500으로 간다.
+ */
+export const sessionStoreUnavailable: ErrorRequestHandler = (
   error,
   request,
   response,
@@ -30,60 +49,62 @@ export const historyError: ErrorRequestHandler = (
     next(error);
     return;
   }
-  // 세션 저장소 장애. 판정 경로 앞단의 세션 미들웨어에서도 같은 실패로 응답한다.
   request.log.error({ err: error }, "조회 기록 저장소를 쓸 수 없습니다");
   sendResult(response, fail("assessment_history_unavailable"));
 };
 
 export function createAssessmentHistoryRouter(history: AssessmentHistory) {
   const router = Router();
-  router.use((_request, response, next) => {
-    response.set("Cache-Control", "no-store");
-    next();
-  });
   router.get("/", async (request, response) => {
-    const query = historyQuery.safeParse(request.query);
-    if (!query.success) {
-      response.status(400).json(invalidHistoryQuery);
+    const query = parseOr(historyQuery, request.query, "invalid_history_query");
+    if (!query.ok) {
+      sendList(response, query);
       return;
     }
-    const { limit = 10, cursor } = query.data;
+    const { limit = 10, cursor } = query.value;
     const after = cursor === undefined ? undefined : decodeCursor(cursor);
     const page = await history.list(request.sessionID, limit, after);
     if (page === "invalid_cursor") {
-      response.status(400).json(invalidHistoryQuery);
+      sendList(response, fail("invalid_history_query"));
       return;
     }
     const { histories, nextPosition } = page;
-    response.json({
-      histories,
-      nextCursor: nextPosition
-        ? Buffer.from(JSON.stringify(nextPosition)).toString("base64url")
-        : null,
-    } satisfies HistoryListResponse);
+    sendList<HistoryListResponse>(
+      response,
+      ok({
+        histories,
+        nextCursor: nextPosition
+          ? Buffer.from(JSON.stringify(nextPosition)).toString("base64url")
+          : null,
+      })
+    );
   });
   router.get("/:historyId", async (request, response) => {
-    const params = historyParams.safeParse(request.params);
-    const record = params.success
-      ? await history.find(request.sessionID, params.data.historyId)
-      : null;
-    if (!record) {
-      response.status(404).json(historyNotFound);
+    const params = parseOr(historyParams, request.params, "history_not_found");
+    if (!params.ok) {
+      sendRecord(response, params);
       return;
     }
-    response.json(record satisfies HistoryDetailResponse);
+    const record = await history.find(
+      request.sessionID,
+      params.value.historyId
+    );
+    sendRecord<HistoryDetailResponse>(
+      response,
+      record ? ok(record) : fail("history_not_found")
+    );
   });
   router.delete("/:historyId", async (request, response) => {
-    const params = historyParams.safeParse(request.params);
-    if (
-      !params.success ||
-      !(await history.remove(request.sessionID, params.data.historyId))
-    ) {
-      response.status(404).json(historyNotFound);
+    const params = parseOr(historyParams, request.params, "history_not_found");
+    if (!params.ok) {
+      sendRecord(response, params);
+      return;
+    }
+    if (!(await history.remove(request.sessionID, params.value.historyId))) {
+      sendRecord(response, fail("history_not_found"));
       return;
     }
     response.status(204).end();
   });
-  router.use(historyError);
   return router;
 }

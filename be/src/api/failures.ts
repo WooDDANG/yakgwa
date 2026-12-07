@@ -29,10 +29,47 @@ export const failures = {
     code: "UNSUPPORTED_MEDICATION",
     description: "판정을 지원하지 않는 품목입니다.",
   },
+  invalid_search_query: {
+    status: 400,
+    code: "INVALID_SEARCH_QUERY",
+    description: "검색어 형식이 잘못되었습니다.",
+  },
+  invalid_medication_id: {
+    status: 400,
+    code: "INVALID_MEDICATION_ID",
+    description: "품목 ID 형식이 잘못되었습니다.",
+  },
+  invalid_history_query: {
+    status: 400,
+    code: "INVALID_HISTORY_QUERY",
+    description: "페이지 요청 형식이 잘못되었습니다.",
+  },
+  medication_not_found: {
+    status: 404,
+    code: "MEDICATION_NOT_FOUND",
+    description: "품목을 찾을 수 없습니다.",
+  },
+  history_not_found: {
+    status: 404,
+    code: "HISTORY_NOT_FOUND",
+    description: "조회 기록을 찾을 수 없습니다.",
+  },
+  policy_release_unavailable: {
+    status: 503,
+    code: "POLICY_RELEASE_UNAVAILABLE",
+    description: "활성 정책 버전을 사용할 수 없습니다.",
+  },
+  assessment_history_unavailable: {
+    status: 503,
+    code: "ASSESSMENT_HISTORY_UNAVAILABLE",
+    description: "조회 기록 저장소를 사용할 수 없습니다.",
+  },
+  // 아래는 어느 경로에서든 날 수 있는 공통 실패다.
   invalid_request: {
     status: 400,
     code: "INVALID_REQUEST",
-    description: "압축 해제처럼 본문을 읽지 못했습니다.",
+    description:
+      "요청 중단·잘못된 압축 본문처럼 본문을 읽지 못했습니다. 상태는 body-parser가 정한 4xx를 그대로 쓰며, 대부분 400입니다.",
   },
   payload_too_large: {
     status: 413,
@@ -44,15 +81,21 @@ export const failures = {
     code: "UNSUPPORTED_MEDIA_TYPE",
     description: "지원하지 않는 문자셋 또는 본문 인코딩입니다.",
   },
-  policy_release_unavailable: {
-    status: 503,
-    code: "POLICY_RELEASE_UNAVAILABLE",
-    description: "활성 정책 버전을 사용할 수 없습니다.",
+  not_found: {
+    status: 404,
+    code: "NOT_FOUND",
+    description: "정의되지 않은 경로입니다.",
   },
-  assessment_history_unavailable: {
-    status: 503,
-    code: "ASSESSMENT_HISTORY_UNAVAILABLE",
-    description: "조회 기록 저장소를 사용할 수 없습니다.",
+  unauthorized: {
+    status: 401,
+    code: "UNAUTHORIZED",
+    description: "내부 API 토큰이 없거나 틀렸습니다.",
+  },
+  internal_error: {
+    status: 500,
+    code: "INTERNAL_ERROR",
+    description:
+      "처리되지 않은 서버 오류입니다. 스택과 내부 메시지는 싣지 않습니다.",
   },
 } as const satisfies Record<string, FailureSpec>;
 

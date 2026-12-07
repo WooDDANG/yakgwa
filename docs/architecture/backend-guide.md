@@ -49,20 +49,17 @@ const parsed = parseOr(
   "invalid_assessment_request"
 );
 if (!parsed.ok) {
-  sendResult(res, parsed);
+  send(res, parsed);
   return;
 }
 
 const input: AssessmentInput = parsed.value;
-sendResult<AssessmentResponse>(
-  res,
-  await assess(input, () => prepareSession(req))
-);
+send<AssessmentResponse>(res, await assess(input, () => prepareSession(req)));
 ```
 
-**실패 결과 표**. Service는 예상한 실패의 이름을 타입(`AssessmentFailure`)으로 선언하고, `unsupported_medication`처럼 이름으로 반환한다. HTTP 상태는 모른다. 실패 이름마다 HTTP 상태, 오류 본문, OpenAPI 응답 설명은 [실패 결과 표](../../be/src/api/failures.ts) 한곳에서 정한다. `sendResult`는 이 표로 실패 응답을 보낸다. 라우트는 경로가 낼 수 있는 실패 목록(`assessmentFailures`)을 두고, OpenAPI는 `failureResponses(assessmentFailures)`로 같은 표에서 오류 응답을 만든다. 실패를 추가하면 표에 한 줄을 넣고 Service의 실패 타입에서 그 이름을 반환한다. 라우트의 실패 목록에 빠뜨리면 타입 검사가 실패한다.
+**실패 결과 표**. Service는 예상한 실패의 이름을 타입(`AssessmentFailure`)으로 선언하고, `unsupported_medication`처럼 이름으로 반환한다. HTTP 상태는 모른다. 실패 이름마다 HTTP 상태, 오류 본문, OpenAPI 응답 설명은 [실패 결과 표](../../be/src/api/failures.ts) 한곳에서 정한다. 정의되지 않은 경로(`not_found`), 내부 API 인증 실패(`unauthorized`), 서버 오류(`internal_error`) 같은 공통 오류도 이 표에 있다. 라우트는 경로가 낼 수 있는 실패 목록(`assessmentFailures`)을 두고, `resultSender(assessmentFailures)`로 만든 `send`로 응답한다. OpenAPI는 경로를 등록할 때 같은 목록을 `failures`로 넘겨 표에서 오류 응답을 만든다. 실패를 추가하면 표에 한 줄을 넣고 Service의 실패 타입에서 그 이름을 반환한다. 라우트의 실패 목록에 빠뜨리면 `send`의 타입 검사가 실패한다. Service가 아직 `null`이나 `"medication_not_found"` 같은 값을 돌려주는 조회 경로는 라우트에서 그 값을 실패 이름으로 바꿔 `send`에 넘긴다.
 
-예상하지 못한 오류(DB 장애, 판정 엔진 예외)는 실패 이름으로 감싸지 않고 던진다. 공통 오류 처리기가 `500 INTERNAL_ERROR`로 응답한다. `/api` 아래 응답은 앱에서 한 번에 `Cache-Control: no-store`를 붙인다.
+예상하지 못한 오류(DB 장애, 판정 엔진 예외)는 실패 이름으로 감싸지 않고 던진다. 공통 오류 처리기가 `500 INTERNAL_ERROR`로 응답한다. 조회 기록 경로의 `503 ASSESSMENT_HISTORY_UNAVAILABLE`은 세션 미들웨어 바로 뒤의 `sessionStoreUnavailable`이 세션 저장소 장애에만 보내고, 핸들러에서 난 오류는 500으로 간다. `/api`와 `/internal` 아래 응답은 앱에서 한 번에 `Cache-Control: no-store`를 붙인다.
 
 **Service**. 조회 계약인 `LoadAssessments`로 요청에 담긴 품목을 한 번에 조회한다. Repository는 고정된 정책 버전의 목적지 규정을 모든 품목에 공유한다. Service는 반환된 데이터를 원래 요청 순서대로 기본 입력과 짝지어 결정론적 판단 엔진에 넘긴다. 같은 품목이 여러 줄에 있으면 조회는 한 번만 하고 각 줄의 수량과 단위는 판정 입력에 보존한다. [판정 Service](../../be/src/services/assessment.ts)
 
