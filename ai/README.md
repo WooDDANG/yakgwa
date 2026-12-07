@@ -16,7 +16,10 @@ uv run ruff check . && uv run ruff format --check .
 - 같은 검사(`uv sync --locked`, ruff check, ruff format 검사, pytest)를 PR마다 CI(`.github/workflows/ai.yml`)가 돌린다. 커밋할 때는 바뀐 `ai/` 파이썬 파일에 ruff가 돌므로 uv가 PATH에 있어야 한다.
 - 테스트용 API 키는 `testkey-`로 시작한다. 모든 테스트가 끝나면 `tests/conftest.py`의 `key_leak_guard`가 그 테스트의 임시 폴더(캐시, SQLite, 사용량 파일; 키 파일 `.env`는 제외)와 `LlmClient`의 실패·사용량 기록에 이 문자열이 남지 않았는지 확인한다.
 - 스냅샷은 `data/snapshots/<출처 id>/`, 보고서는 `reports/changes/<시각>.json`에 쓴다.
-- `--rules`가 없으면 `data/policies/`의 JSON을 쓰고, 그곳도 비어 있으면 규칙 대조를 건너뛴다.
+- `--rules`가 없으면 `data/policies/`(실제 정책 원본)를 쓰고, 그곳에 JSON이 없으면 규칙 대조를 건너뛴다.
+  - 실제 정책 원본(`regulations/` 폴더가 있는 폴더)은 `checker/policy_source.py`가 규정·출처·성분군을 읽어 규칙 행으로 옮긴다. 규정 하나를 대상 성분마다 한 행(`rule_id`는 `<규정 ID>:<성분>`)으로 펼치고, 성분군 대상은 `ingredient-groups/`의 성분으로, 성분이 아닌 대상(`DESTINATION_CLASS` 등)은 성분 `*`로 둔다. 출처별 관련 규칙은 `evidence[].sourceId`와 그 `sources/<ID>.json`의 URL로 고른다.
+  - 그 밖의 JSON 파일·폴더는 데모 형식(`{"rules": [...]}`, 예: `demo-target/data/policies/`, `examples/rules-jp-sample.json`)으로 읽는다.
+  - 규정이 0개이거나 형식을 알 수 없는 파일·값이 있으면 이유를 적고 실패한다(종료 코드 2). 읽은 수는 점검 결과의 `rules_loaded`(`format`, `regulations`, `rules`)에 남는다.
 - `--only <출처 id>`로 일부 출처만 점검할 수 있다.
 - `replay`는 저장해 둔 두 판(예: 보관본)을 한 출처로 비교해 보고서를 출력한다. 정확도 평가에 쓴다.
 - `--no-llm`은 LLM 단계를 건너뛴다. 키(`NVIDIA_API_KEY`, `OPENROUTER_API_KEY`)가 하나도 없으면 저절로 건너뛴다.
