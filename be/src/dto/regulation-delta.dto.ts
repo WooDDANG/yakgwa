@@ -44,7 +44,8 @@ const regulationPointer = z
 /** 근거 하나: 원문 스냅샷(SHA-256)의 위치와 그 위치에서 그대로 찾을 수 있는 발췌 */
 export const deltaEvidence = z.strictObject({
   sourceId: regulationId.meta({
-    description: "공식 출처 ID(변경 점검기 `ai/checker/sources.toml`의 id)",
+    description:
+      "공식 출처 ID(BE 출처 ID, `data/policies/sources/<출처 ID>.json`). 변경 점검기가 원문 스냅샷을 모으는 출처다",
   }),
   snapshotSha256: sha256.meta({
     description: "원문 스냅샷(내려받은 원문)의 SHA-256",

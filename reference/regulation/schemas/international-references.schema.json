@@ -20,10 +20,7 @@
       "required": [
         "id",
         "title",
-        "publisher",
         "documentType",
-        "language",
-        "url",
         "use",
         "limits",
         "aboutJurisdictions",
@@ -33,9 +30,11 @@
       ],
       "additionalProperties": false,
       "properties": {
-        "id": { "$ref": "urn:yakgwa:regulation:common#/$defs/sourceId" },
+        "id": {
+          "description": "BE 출처 ID. BE 출처 목록(contracts/source/catalog.json)에 관할 없는(null) 국제 자료로 있어야 한다. 주소·발행처·언어는 BE 출처 레코드가 정한다(ADR-0011).",
+          "$ref": "urn:yakgwa:regulation:common#/$defs/sourceId"
+        },
         "title": { "type": "string", "minLength": 1 },
-        "publisher": { "type": "string", "minLength": 1 },
         "documentType": {
           "description": "INTERNATIONAL_GUIDELINE: 국제 가이드라인, INTERNATIONAL_CONVENTION: 국제 협약(부속서 포함), INTERNATIONAL_LIST: 국제기구가 낸 목록, COUNTRY_SUBMISSION: 각국이 국제기구에 낸 문서, INTERNATIONAL_PORTAL: 국제기구 안내 페이지.",
           "enum": [
@@ -46,8 +45,6 @@
             "INTERNATIONAL_PORTAL"
           ]
         },
-        "language": { "$ref": "urn:yakgwa:regulation:common#/$defs/language" },
-        "url": { "type": "string", "pattern": "^https://" },
         "use": {
           "description": "약과가 이 자료를 쓰는 곳.",
           "type": "string",

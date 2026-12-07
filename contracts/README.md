@@ -156,7 +156,7 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 | `regulation/fixtures/delta/invalid/` | 계약을 어기는 공통 fixture             |                   |
 
 - **op별 모양:** `ADD`는 `beforeRuleRef`가 `null`이고 `proposedChanges`가 문서 전체(`path: ""`)를 완전한 후보 규정(`after`)으로 만드는 변경 하나다. `REMOVE`는 이전 규정 참조(`beforeRuleRef`), 이전 규정 전체(`before`), 폐지·대체 근거(`removal.basis`가 `REPEALED`, 또는 `REPLACED`와 대체 규정 `replacedBy`)가 있어야 한다. 원문에서 글이나 행이 사라진 것만으로는 폐지로 보지 않는다. `UPDATE`는 규정 파일 필드 아래의 JSON Pointer(`/parameters/maxDays` 등)마다 `before`·`after`를 둔다.
-- **근거(`evidence`):** 하나 이상. `sourceId`는 변경 점검기의 공식 출처 ID(`ai/checker/sources.toml`), `snapshotSha256`은 내려받은 원문의 SHA-256, `locator`는 `line:<n>`·`line:<n>-<m>`(정규화한 본문 줄, 1부터)이나 `row:<key>`(표 행)다. 후보 규정 안의 `evidence[].sourceId`는 정책 원본의 출처 ID(`data/policies/sources/`)다.
+- **근거(`evidence`):** 하나 이상. `sourceId`는 BE 출처 ID(`source/catalog.json`) 중 변경 점검기가 원문 스냅샷을 모으는 출처([ADR-0011](../docs/adr/0011-be-owns-source-records.md)), `snapshotSha256`은 내려받은 원문의 SHA-256, `locator`는 `line:<n>`·`line:<n>-<m>`(정규화한 본문 줄, 1부터)이나 `row:<key>`(표 행)다. 후보 규정 안의 `evidence[].sourceId`도 같은 BE 출처 ID이고, 원문 스냅샷이 있는 승인된 출처여야 한다. 주소로 출처를 맞추지 않는다. 예전 점검기 출처 ID(예: `ncd-application-en`)로 적은 근거는 `ai/checker/sources.toml`의 `[former_ids]`로 지금 ID로 옮겨 원문 스냅샷을 찾는다.
 - **시행일:** `effectiveDateStatus`는 `CONFIRMED`(사람이 원문으로 확인), `UNVERIFIED`(날짜는 있지만 확인 전), `UNKNOWN`(불명, `effectiveDate`가 `null`)이다.
 - **JSON Schema 밖의 검사:** AI(`ai/patcher/delta_v2.py`의 `check_delta`)가 더 본다. 근거 발췌가 가리킨 원문 스냅샷의 위치에서 찾아지지 않거나(점검기 저장소의 지금 판과 `history/`에서 해시로 찾는다), `beforeRuleRef`가 `<jurisdiction>`·`<targetRuleId>`와 맞지 않거나, `UPDATE`가 같은 경로를 두 번 바꾸면 무효다. 시행일이 `CONFIRMED`가 아니거나, 미해결 질문(`unresolvedQuestions`)이 있거나, 가상(`hypothetical`)이면 승인 가능이 될 수 없다(`blockers`).
 - **점검 결과에서 만들기:** `deltas_from_check_result`가 점검 결과의 `changes`를 규칙 행 ID `<규정 ID>:<성분>`으로 규정 파일에 되짚어 Delta v2로 바꾸고, 같은 규정의 변경은 하나로 묶는다. 규정 파일로 옮길 수 없는 변경(정책 원본에 없는 규정, 원문 스냅샷에서 찾지 못한 인용, 폐지 근거 없는 `REMOVE`, 시행일이 없거나 값이 모자란 `ADD` 등)은 사람 확인 필요로 넘긴다.
@@ -177,6 +177,30 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 
 - **검사:** `pnpm run contracts:check`가 handler 목록에서 다시 만든 결과와 비교한다. BE 시험(`be/tests/contracts.test.ts`)은 파라미터 JSON Schema가 Zod 스키마와 같은 값을 받는지, `be/tests/rule-handlers.test.ts`는 필요 입력이 `possibleInputs` 안에 있는지 본다.
 - **소비자:** AI 변경 점검기(`ai/checker/capabilities.py`)가 분류 프롬프트의 조건 유형과 설명, 규칙 행 검사의 조건 유형 목록을 이 파일에서 만든다. 점검기의 조건 유형은 `ruleType` 그대로이고, 어느 `ruleType`으로도 나타낼 수 없는 조건(서류·제형 조건 등)은 엔진에 없는 유형(`NOT_IN_ENGINE`)으로 분류해 사람 확인 필요로 보낸다. 규칙 유형이 더해지거나 빠지면 점검기 시험(`ai/tests/test_capabilities.py`)이 실패하므로 점검기도 함께 고친다.
+
+## 출처 레코드와 출처 목록 (`source/`, #324)
+
+모든 공식 출처와 참조 자료의 레코드다. 원본은 BE의 출처 레코드(`data/policies/sources/<출처 ID>.json`)이고, BE Zod(`be/src/dto/source-record.dto.ts`)로 검증한다. 이 폴더의 파일은 판정 계약과 같은 명령(`pnpm run contracts:generate`)으로 만드는 생성물이다([ADR-0011](../docs/adr/0011-be-owns-source-records.md)).
+
+| 파일                                      | `$id`                               | 원본                                                   |
+| :---------------------------------------- | :---------------------------------- | :----------------------------------------------------- |
+| `source/record.schema.json`               | `urn:yakgwa:contract:source:record` | `sourceRecord`                                         |
+| `source/catalog.json`                     | 없음(데이터 파일)                   | `data/policies/sources/*.json`을 `sourceRecord`로 검증 |
+| `source/fixtures/record/{valid,invalid}/` | 계약을 지키는·어기는 공통 fixture   |                                                        |
+
+| 필드           | 내용                                                                                                  |
+| :------------- | :---------------------------------------------------------------------------------------------------- |
+| `id`           | 출처 ID(파일 이름). 점검기, 규제 지식 레지스트리, Delta v2, 연구 에이전트가 모두 이 ID를 쓴다         |
+| `authority`    | 문서를 낸 기관                                                                                        |
+| `url`          | HTTPS 주소. 한 주소에는 출처 ID가 하나다                                                              |
+| `jurisdiction` | 관할 나라 코드. 국제 참조 자료는 `null`                                                               |
+| `kind`         | `HTML` 또는 `PDF`. 변경 점검기가 본문을 읽는 방식                                                     |
+| `language`     | `ja`·`en`·`ko`                                                                                        |
+| `snapshot`     | 원문 스냅샷(해시, 확인 시각, 위치). 있으면 규정의 근거가 될 수 있는 승인된 출처, `null`이면 참조 출처 |
+
+- **소비자:** 변경 점검기(`ai/checker/config.py`)가 `sources.toml`의 BE 출처 ID에 주소·관할·형식을 채운다. `sources.toml`에는 수집 설정만 있고, 출처 목록에 없는 ID나 BE가 정하는 필드를 적으면 읽기가 실패한다. 연구 에이전트의 공식 host allowlist는 관할이 있는 출처의 주소 host다. 규제 지식 레지스트리(`reference/regulation/`)는 이 ID로 문서의 성격·관계만 적는다.
+- **검사:** `pnpm run contracts:check`가 출처 레코드에서 다시 만든 결과와 비교한다. BE 시험(`be/tests/contracts.test.ts`)은 출처 목록의 항목과 fixture를 Zod와 JSON Schema로 검증하고, AI 시험(`ai/tests/test_source_catalog.py`, `ai/tests/test_regulation_reference.py`)은 AI가 쓰는 출처 ID가 모두 출처 목록에 있는지 본다.
+- **예전 점검기 출처 ID:** `ai/checker/sources.toml`의 `[former_ids]` 한 곳에서 지금 BE 출처 ID로 옮긴다. 원문 스냅샷 폴더(`data/snapshots/<예전 ID>/`), 점검 결과, Delta v2 근거, 유지보수 요청의 `source_ids`, `examples/`의 예전 결과는 예전 ID 그대로 읽힌다.
 
 ## 아직 없는 것
 

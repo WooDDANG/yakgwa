@@ -20,10 +20,10 @@ def all_text(hunks):
 def test_every_archived_layout_is_readable(sources, page):
     # 2019~2025년의 세 가지 화면 구조 모두에서 본문을 찾는다.
     for name, source_id in [
-        ("ncd_en_2024-07-12", "ncd-application-en"),  # div#main
-        ("ncd_en_2025-05-11", "ncd-application-en"),  # div.main
-        ("ncd_jp_shinsei5_2019-12-23", "ncd-application-jp"),  # div#shinsei_content
-        ("mhlw_tp_2022-12-03", "mhlw-personal-import"),  # main#content
+        ("ncd_en_2024-07-12", "ncd-application"),  # div#main
+        ("ncd_en_2025-05-11", "ncd-application"),  # div.main
+        ("ncd_jp_shinsei5_2019-12-23", "ncd-application-ja"),  # div#shinsei_content
+        ("mhlw_tp_2022-12-03", "mhlw-personal-import-ja"),  # main#content
     ]:
         blocks = html_blocks(page(name), sources[source_id].selectors)
         assert blocks and len(blocks) > 30, name
@@ -31,7 +31,7 @@ def test_every_archived_layout_is_readable(sources, page):
 
 def test_s7_mhlw_statistics_link_is_noise(sources, page):
     # HTML은 바뀌었지만 본문 차이는 연도별 통계 링크 한 줄뿐이다.
-    src = sources["mhlw-personal-import"]
+    src = sources["mhlw-personal-import-ja"]
     old = lines_of(src, page("mhlw_tp_2022-12-03"))
     outcome = analyze(src, page("mhlw_tp_2023-02-18"), old, previous_raw_sha256="different")
     assert outcome.status == "noise_only"
@@ -39,7 +39,7 @@ def test_s7_mhlw_statistics_link_is_noise(sources, page):
 
 
 def test_s7_holiday_notice_is_ignored_but_reworded_sentence_is_flagged(sources, page):
-    src = sources["ncd-application-en"]
+    src = sources["ncd-application"]
     old = lines_of(src, page("ncd_en_2025-03-13"))
     outcome = analyze(src, page("ncd_en_2025-05-11"), old)
     text = all_text(outcome.hunks)
@@ -52,7 +52,7 @@ def test_s7_holiday_notice_is_ignored_but_reworded_sentence_is_flagged(sources, 
 
 def test_real_change_2024_cannabis_update_is_detected(sources, page):
     # 사례 D·E: 진단서 '발행 후 3개월 이내' 조건과 성분 예시 추가.
-    src = sources["ncd-application-en"]
+    src = sources["ncd-application"]
     old = lines_of(src, page("ncd_en_2024-07-12"))
     outcome = analyze(src, page("ncd_en_2024-12-14"), old)
     text = all_text(outcome.hunks)
@@ -65,7 +65,7 @@ def test_real_change_2024_cannabis_update_is_detected(sources, page):
 
 def test_real_change_2020_stimulant_raw_material_permit_is_detected(sources, page):
     # 사례 A: 각성제 원료 의약품이 '휴대 반입 불가'에서 '사전 허가제'로 바뀜(2020-04-01).
-    src = sources["ncd-application-jp"]
+    src = sources["ncd-application-ja"]
     old = lines_of(src, page("ncd_jp_shinsei5_2019-12-23"))
     outcome = analyze(src, page("ncd_jp_shinsei5_2020-03-30"), old)
     text = all_text(outcome.hunks)
@@ -77,7 +77,7 @@ def test_real_change_2020_stimulant_raw_material_permit_is_detected(sources, pag
 
 
 def test_unchanged_page_is_unchanged(sources, page):
-    src = sources["ncd-application-en"]
+    src = sources["ncd-application"]
     raw = page("ncd_en_2025-05-11")
     old = lines_of(src, raw)
     from checker.pipeline import sha256
@@ -86,7 +86,7 @@ def test_unchanged_page_is_unchanged(sources, page):
 
 
 def test_missing_content_area_is_a_layout_alert(sources):
-    src = sources["ncd-application-en"]
+    src = sources["ncd-application"]
     outcome = analyze(src, b"<html><body><p>redesigned</p></body></html>", ["old"])
     assert outcome.status == "error"
     assert outcome.alerts[0]["type"] == "LAYOUT_CHANGED"

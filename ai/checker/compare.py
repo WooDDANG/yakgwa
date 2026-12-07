@@ -5,8 +5,8 @@
 - needs_review: 사람이 판단해야 하는 경우. type은 제안서대로 UNCLEAR이고, reason에 까닭을 적는다.
   코드 검사(checks)를 하나라도 통과하지 못한 변경도 여기로 보낸다.
 
-규칙은 source_id(또는 source_url)로 출처를 가리킨다. 실제 정책 원본에서 옮긴 규칙은
-evidence[].sourceId와 그 출처 파일의 URL을 source_ids·source_urls로 가진다.
+규칙은 BE 출처 ID로 출처를 가리킨다(ADR-0011). 실제 정책 원본에서 옮긴 규칙은 evidence[].sourceId를
+source_ids로, 데모 형식 규칙은 source_id 하나를 가진다. 주소로 출처를 맞추지 않는다.
 규칙의 성분(ingredient_inn)과 ingredient_aliases의 이름을 표 행의 별명과 맞춘다.
 """
 
@@ -18,7 +18,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from checker.capabilities import VALUE_TYPES
-from checker.config import Source
+from checker.config import Source, current_source_id
 from checker.rules import SOURCE_ONLY_CONDITIONS, VERDICTS, RuleSet, stricter
 from checker.tables import split_names
 
@@ -90,14 +90,15 @@ def expectations(source: Source, row: dict) -> list[Expectation] | None:
 
 
 def cites(rule: dict, source: Source, url: str) -> bool:
-    if "source_ids" in rule or "source_urls" in rule:
-        # 실제 정책 원본: 점검 출처 id가 evidence의 sourceId와 같거나, 같은 문서(URL)를 가리킨다
-        return source.id in rule.get("source_ids", []) or any(
-            u in rule.get("source_urls", []) for u in (source.url, url)
-        )
-    if rule.get("source_id"):
-        return rule["source_id"] == source.id
-    return rule.get("source_url") in (source.url, url)
+    """규칙이 이 출처를 근거로 하는가. 점검 출처 ID와 규칙의 출처 ID가 같아야 한다.
+
+    url(이번에 받은 주소)은 쓰지 않는다. 같은 문서인지는 BE 출처 ID로만 정한다.
+    """
+    if "source_ids" in rule:
+        # 실제 정책 원본: evidence의 sourceId(BE 출처 ID)
+        return source.id in rule["source_ids"]
+    # 데모 형식 규칙(ai/demo-target, ai/examples)은 예전 점검기 출처 ID를 쓰므로 지금 ID로 옮긴다
+    return current_source_id(rule.get("source_id") or "") == source.id
 
 
 def public(row: dict) -> dict:

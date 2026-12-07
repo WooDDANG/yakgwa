@@ -52,6 +52,8 @@ def test_the_schemas_are_valid_json_schema():
         "regulation-delta",
         # BE Zod에서 생성한 Delta v2(#287). fixture는 tests/test_delta_v2.py가 검증한다
         "regulation:delta",
+        # BE Zod에서 생성한 출처 레코드(#324). 출처 목록은 tests/test_source_catalog.py가 검증한다
+        "source:record",
         "validation-result",
     ]
     for schema in SCHEMAS.values():

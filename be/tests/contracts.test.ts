@@ -1,4 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, test } from "vitest";
@@ -6,11 +8,14 @@ import type { z } from "zod";
 import {
   buildContracts,
   buildRuleCapabilities,
+  buildSourceCatalog,
   contractId,
   generatedNotice,
   ruleCapabilitiesPath,
   serializeContract,
+  sourceCatalogPath,
 } from "../src/api/contracts.js";
+import { readSourceRecords } from "../src/loaders/source-records.js";
 import { ruleHandlers } from "../src/policies/rule-handlers.js";
 import {
   assessmentRequest,
@@ -19,6 +24,7 @@ import {
   followUpQuestion,
 } from "../src/dto/assessment.dto.js";
 import { regulationDelta } from "../src/dto/regulation-delta.dto.js";
+import { sourceRecord } from "../src/dto/source-record.dto.js";
 
 /**
  * 판정·규정 계약(#277, #287, ADR-0009). 원본은 BE Zod이고 `contracts/<묶음>/`의 JSON Schema는 생성물이다.
@@ -36,6 +42,9 @@ const zodContracts: Record<string, Record<string, z.ZodType>> = {
   },
   regulation: {
     delta: regulationDelta,
+  },
+  source: {
+    record: sourceRecord,
   },
 };
 const contractCases = Object.entries(zodContracts).flatMap(([group, schemas]) =>
@@ -83,6 +92,33 @@ test("커밋한 capability 목록이 지금의 규칙 handler 목록과 같다",
   expect(capabilities.ruleTypes.map(({ ruleType }) => ruleType)).toEqual(
     ruleHandlers.map(({ ruleType }) => ruleType)
   );
+});
+
+test("커밋한 출처 목록이 지금의 출처 레코드와 같고, 항목마다 출처 레코드 계약을 지킨다", () => {
+  const catalog = buildSourceCatalog(readSourceRecords());
+  expect(readFileSync(join(contractsDir, sourceCatalogPath), "utf8")).toBe(
+    serializeContract(catalog)
+  );
+  const validate = ajv.getSchema(contractId("source", "record"))!;
+  for (const record of catalog.sources) {
+    expect(validate(record), record.id).toBe(true);
+  }
+  // 같은 주소를 두 출처 ID가 나눠 갖지 않는다(ADR-0011)
+  const urls = catalog.sources.map(({ url }) => url);
+  expect(new Set(urls).size).toBe(urls.length);
+});
+
+test("출처 레코드가 형식에 맞지 않으면 계약을 만들지 않는다", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "yakgwa-sources-"));
+  try {
+    await writeFile(
+      join(dir, "broken.json"),
+      JSON.stringify({ authority: "가상 기관", url: "https://example.test" })
+    );
+    expect(() => readSourceRecords(dir)).toThrow(/broken\.json: kind/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test("capability 목록의 파라미터 JSON Schema는 handler의 Zod 스키마와 같은 값을 받는다", () => {

@@ -96,10 +96,10 @@ def test_cites_follows_evidence_source_ids(policies):
     narcotics_act = source("jp-narcotics-act", "https://example.invalid/other")
     assert cites(codeine, narcotics_act, narcotics_act.url)
     # 점검 출처 ID가 달라도 evidence 출처 파일과 같은 문서(URL)면 가리킨다
-    application = source("ncd-application-en", sources["ncd-application"]["url"])
+    application = source("ncd-application", sources["ncd-application"]["url"])
     assert cites(codeine, application, application.url)
     # evidence에 없는 출처
-    limits = source("ncd-psychotropic-limits", sources["ncd-psychotropics-list"]["url"])
+    limits = source("ncd-psychotropics-list", sources["ncd-psychotropics-list"]["url"])
     assert not cites(codeine, limits, limits.url)
     (zolpidem,) = rules_of(ruleset, "jp-psychotropic-zolpidem")
     assert cites(zolpidem, limits, limits.url)
@@ -236,7 +236,7 @@ def test_report_keeps_how_many_rules_were_read(policies, tmp_path, monkeypatch, 
         [
             "replay",
             "--source",
-            "ncd-application-en",
+            "ncd-application",
             str(PAGES / "ncd_en_2025-03-13.html"),
             str(PAGES / "ncd_en_2025-05-11.html"),
             "--state-dir",
@@ -262,7 +262,7 @@ def test_cli_fails_loudly_on_an_empty_policy_source(policies, tmp_path, monkeypa
         [
             "replay",
             "--source",
-            "ncd-application-en",
+            "ncd-application",
             str(PAGES / "ncd_en_2025-03-13.html"),
             str(PAGES / "ncd_en_2025-05-11.html"),
             "--rules",

@@ -26,6 +26,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from checker.config import current_source_id
 from checker.policy_source import CONDITION_OF
 from checker.store import SnapshotStore, SnapshotVersion
 from checker.triage import squash
@@ -48,14 +49,14 @@ POINTER_OF = {
     "unit": {"quantity_limit": "/parameters/unit"},
     "verdict_if_triggered": {rule_type: "/parameters/onExceed" for rule_type in LIMIT_TYPES},
 }
-# 공식 출처 → 규제 영역(설계서 §1.2). 마약단속부(NCD) 자료는 특별 통제 성분 규제다.
+# 공식 출처(BE 출처 ID) → 규제 영역(설계서 §1.2). 마약단속부(NCD) 자료는 특별 통제 성분 규제다.
 # 팀 확인이 필요한 매핑이다.
 REGULATORY_AREA_OF = {
-    "mhlw-personal-import": "PHARMACEUTICAL",
-    "ncd-application-en": "CONTROLLED_SUBSTANCE",
-    "ncd-application-jp": "CONTROLLED_SUBSTANCE",
-    "ncd-controlled-substances-list": "CONTROLLED_SUBSTANCE",
-    "ncd-psychotropic-limits": "CONTROLLED_SUBSTANCE",
+    "mhlw-personal-import-ja": "PHARMACEUTICAL",
+    "ncd-application": "CONTROLLED_SUBSTANCE",
+    "ncd-application-ja": "CONTROLLED_SUBSTANCE",
+    "ncd-controlled-list": "CONTROLLED_SUBSTANCE",
+    "ncd-psychotropics-list": "CONTROLLED_SUBSTANCE",
 }
 MAX_LOCATOR_LINES = 5
 _LINE = re.compile(r"^line:(\d+)(?:-(\d+))?$")
@@ -212,15 +213,18 @@ class _Converter:
             file.stem: (file.parent.name, file)
             for file in sorted((policy_root / "regulations").glob("*/*.json"))
         }
-        self.policy_source_of_url = {
-            json.loads(file.read_text(encoding="utf-8"))["url"]: file.stem
+        # 규정이 근거로 쓸 수 있는 출처: 원문 스냅샷이 있는 BE 출처 레코드(ADR-0011)
+        self.approved_sources = {
+            file.stem
             for file in sorted((policy_root / "sources").glob("*.json"))
+            if json.loads(file.read_text(encoding="utf-8")).get("snapshot")
         }
 
     def evidence(self, change: dict) -> dict:
         source_id, quote = change.get("source_id"), change.get("source_quote")
         if not source_id or not quote:
             raise _Unconvertible("출처나 원문 인용이 없다")
+        source_id = current_source_id(source_id)
         state, _ = self.store.load(source_id)
         if state is None or not state.raw_sha256:
             raise _Unconvertible(f"공식 출처 {source_id}의 원문 스냅샷이 없다")
@@ -237,7 +241,7 @@ class _Converter:
 
     def common(self, change: dict, jurisdiction: str, rule_id: str) -> dict:
         questions = []
-        area = REGULATORY_AREA_OF.get(change.get("source_id") or "")
+        area = REGULATORY_AREA_OF.get(current_source_id(change.get("source_id") or ""))
         if area is None:
             area = "PHARMACEUTICAL"
             questions.append(f"공식 출처 {change.get('source_id')}의 규제 영역을 확인한다")
@@ -322,9 +326,11 @@ class _Converter:
             )
         if not rule.get("effective_from"):
             raise _Unconvertible("시행일이 없어 완전한 후보 규정을 만들 수 없다")
-        policy_source = self.policy_source_of_url.get(change.get("source_url") or "")
-        if policy_source is None:
-            raise _Unconvertible(f"정책 원본에 공식 출처 {change.get('source_url')}의 파일이 없다")
+        policy_source = current_source_id(change.get("source_id") or "")
+        if policy_source not in self.approved_sources:
+            raise _Unconvertible(
+                f"공식 출처 {policy_source}는 원문 스냅샷이 있는 정책 원본 출처가 아니다"
+            )
         parameters: dict = {}
         if rule_type in LIMIT_TYPES:
             verdict = rule.get("verdict_if_triggered")

@@ -1,6 +1,9 @@
 {
   "authority": "일본 e-Gov 법령검색",
   "url": "https://laws.e-gov.go.jp/law/326AC0100000252",
+  "jurisdiction": "JP",
+  "kind": "HTML",
+  "language": "ja",
   "snapshot": {
     "sha256": "4b97b4cbc64dbd799bf88c27a8a175126ee0d3025a28738ef9de6dcd4934da33",
     "capturedAt": "2026-12-06T10:05:00.000Z",

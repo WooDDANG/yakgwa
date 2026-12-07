@@ -38,6 +38,8 @@ async function loadSources(db: Transaction, sources: PolicySource[]) {
       create: { id, authority, url },
       update: { authority, url },
     });
+    // 참조 출처는 출처 문서만 남긴다. 규정의 근거가 될 수 없어 스냅샷이 없다(ADR-0011).
+    if (!snapshot) continue;
     const data = {
       sourceDocumentId: id,
       sourceSha256: snapshot.sha256,
@@ -162,6 +164,16 @@ async function loadMedication(
   return { medicationId: entry.medicationId, medicationVersionId: version.id };
 }
 
+/**
+ * 규정 버전 해시에 넣는 근거 출처의 내용. 관할·형식·언어(ADR-0011)를 더해도 같은 규정이 새 버전이
+ * 되지 않도록 #324 전과 같은 필드만 넣는다.
+ */
+function hashedSource(source: PolicySource | undefined) {
+  if (!source) return undefined;
+  const { id, authority, url, snapshot } = source;
+  return { id, authority, url, snapshot };
+}
+
 async function loadRegulation(
   db: Transaction,
   regulation: PolicyRegulation,
@@ -172,7 +184,7 @@ async function loadRegulation(
     ...regulation,
     evidence: regulation.evidence.map((evidence) => ({
       ...evidence,
-      source: sourcesById.get(evidence.sourceId),
+      source: hashedSource(sourcesById.get(evidence.sourceId)),
     })),
   });
   await db.countryRegulation.upsert({

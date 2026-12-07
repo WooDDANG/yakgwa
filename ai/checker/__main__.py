@@ -19,7 +19,7 @@ from pathlib import Path
 import httpx
 
 from checker.compare import compare
-from checker.config import DEFAULT_SOURCES, load_sources
+from checker.config import DEFAULT_SOURCES, current_source_id, load_sources
 from checker.fetch import USER_AGENT, make_client
 from checker.pipeline import analyze, now_utc, run
 from checker.report import build_report, write_report
@@ -131,7 +131,7 @@ def cmd_run(args) -> int:
 
 def cmd_replay(args) -> int:
     sources = {s.id: s for s in load_sources(args.sources)}
-    source = sources.get(args.source)
+    source = sources.get(current_source_id(args.source))
     if source is None:
         print(f"알 수 없는 출처 id: {args.source}", file=sys.stderr)
         return 2
@@ -172,7 +172,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     replay_cmd = sub.add_parser("replay", help="저장해 둔 두 판을 비교해 보고서를 출력한다")
     _common(replay_cmd)
-    replay_cmd.add_argument("--source", required=True, help="sources.toml의 출처 id")
+    replay_cmd.add_argument("--source", required=True, help="sources.toml의 출처 id(BE 출처 ID)")
     replay_cmd.add_argument("old", type=Path, help="이전 판 원문(HTML·PDF)")
     replay_cmd.add_argument("new", type=Path, help="새 판 원문(HTML·PDF)")
     replay_cmd.add_argument("--out", type=Path, help="보고서 JSON 파일(없으면 표준 출력)")

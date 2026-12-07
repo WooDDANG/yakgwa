@@ -1,6 +1,9 @@
 {
   "authority": "일본 후생노동성 마약단속부",
   "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/total.pdf",
+  "jurisdiction": "JP",
+  "kind": "PDF",
+  "language": "en",
   "snapshot": {
     "sha256": "bccaef32e05c535f022e5b1956a9869b409be39f6d5cb15cf233df15724857c3",
     "capturedAt": "2026-12-06T04:11:00.000Z",

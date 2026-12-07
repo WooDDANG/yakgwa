@@ -307,6 +307,45 @@ test("저장소의 정책 원본은 형식 검증을 통과한다", async () => 
   expect(() => parsePolicyFiles(files)).not.toThrow();
 });
 
+test("원문 스냅샷이 없는 참조 출처는 적재하지만 규정의 근거가 될 수 없다", () => {
+  const reference = {
+    authority: "가상 기관",
+    url: "https://example.test/jp-faq",
+    jurisdiction: "JP",
+    kind: "HTML",
+    language: "ja",
+    snapshot: null,
+  };
+  const files = validFiles();
+  files.set("sources/jp-faq.json", json(reference));
+  expect(parsePolicyFiles(files).sources).toMatchObject([
+    { id: "jp-faq", snapshot: null },
+    { id: "jp-mhlw" },
+  ]);
+
+  files.set(
+    "regulations/JP/stimulants.json",
+    json({
+      direction: "IMPORT",
+      effectiveFrom: "2026-01-01",
+      target: { type: "INGREDIENTS", ingredientGroup: "stimulants" },
+      ruleType: "prohibited",
+      parameters: {},
+      evidence: [{ sourceId: "jp-faq", locator: "Q1" }],
+    })
+  );
+  expect(() => parsePolicyFiles(files)).toThrow(
+    "regulations/JP/stimulants.json: 출처 jp-faq는 원문 스냅샷이 없는 참조 출처라 근거가 될 수 없음"
+  );
+});
+
+test("관할·형식·언어가 없는 예전 출처 파일도 읽는다(이미 적재한 커밋의 롤백)", () => {
+  // validFiles()의 출처 파일은 #324 전 형식(기관·주소·스냅샷만)이다.
+  expect(parsePolicyFiles(validFiles()).sources).toMatchObject([
+    { id: "jp-mhlw", url: "https://example.test/jp" },
+  ]);
+});
+
 test("형식 오류는 파일 경로와 필드 경로를 함께 알린다", () => {
   const files = validFiles();
   files.set(

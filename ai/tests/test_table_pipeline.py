@@ -11,7 +11,7 @@ from checker.pipeline import analyze, check_source, run
 from checker.report import build_report
 from checker.store import SnapshotStore, SourceState
 
-LIST_ID = "ncd-controlled-substances-list"
+LIST_ID = "ncd-controlled-list"
 EN_PAGE = "https://www.ncd.mhlw.go.jp/en/application2.html"
 
 
@@ -132,7 +132,7 @@ def run_with_link(tmp_path, sources, pdf, link_href):
             return httpx.Response(200, content=en_page(link_href))
         return httpx.Response(200, content=pdf("ncd_list_2024-12-12"))
 
-    chosen = [sources["ncd-application-en"], sources[LIST_ID]]
+    chosen = [sources["ncd-application"], sources[LIST_ID]]
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         _, outcomes = run(chosen, client, SnapshotStore(tmp_path), delay=0)
     return requested, outcomes[1]

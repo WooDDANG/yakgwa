@@ -36,7 +36,7 @@
 | 5. 수정안 합치기 | 검증 통과한 delta들을 diff 하나의 DATA 수정안으로 합친다. 둘 이상이면 합친 사본을 한 번 더 검증한다. 같은 파일을 바꾸는 항목이 겹치면 뒤의 것은 사람 확인 필요다. 검증 통과 항목이 없고 검증 실패 항목만 있으면 그것을 검증 실패 수정안으로 남긴다.                                                                                                                                                                                                                                        |
 | 6. 결과          | 항목마다 처리 결과(`VALIDATED`·`FAILED`·`ESCALATED`·`NO_CHANGE`), 경로, 까닭을 `delta_results`로 실행 상태(`MaintenanceRun`), 수정안(`ChangeProposal`, 항목별 diff와 검증 결과 포함), 변경 보고서("Delta v2 처리 결과")에 남긴다. 승인은 기존 HITL 흐름이다.                                                                                                                                                                                                                               |
 
-원문 스냅샷은 점검기와 같은 스냅샷 저장소(`data/snapshots/`, Git 밖)에 쓴다. Delta v2의 근거가 이 스냅샷을 가리키기 때문이다. 점검기 출처 ID(`checker/sources.toml`)와 정책 원본 출처 ID(`data/policies/sources/`)는 아직 다르고(예: `mhlw-personal-import`), 둘은 지금처럼 주소로 잇는다(`delta_v2.py`). 어느 쪽을 기준으로 할지는 정하지 않았다.
+원문 스냅샷은 점검기와 같은 스냅샷 저장소(`data/snapshots/`, Git 밖)에 쓴다. Delta v2의 근거가 이 스냅샷을 가리키기 때문이다. 점검기도 BE 출처 ID(`data/policies/sources/`, 생성물 `contracts/source/catalog.json`)를 쓴다([ADR-0011](../../docs/adr/0011-be-owns-source-records.md)). 후보 규정의 근거는 점검 출처가 원문 스냅샷이 있는 BE 출처일 때만 같은 ID로 적고, 아니면 사람 확인 필요로 넘긴다. 예전 점검기 출처 ID로 남은 스냅샷 폴더·점검 결과·Delta v2 근거는 `checker/sources.toml`의 `[former_ids]`로 읽는다.
 
 점검기가 만든 delta는 시행일을 사람이 확인하기 전이라(`effectiveDateStatus`가 `CONFIRMED`가 아님) 지금은 늘 사람 확인 필요로 끝난다. 사람이 시행일을 확인하고 질문을 푼 delta는 `deltas_v2` 입력으로 다시 실행해 DATA 수정안을 만든다.
 
