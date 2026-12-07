@@ -164,15 +164,19 @@ def render_report(state: AgentState, patch: str) -> str:
             "",
             "## Delta v2 처리 결과",
             "",
-            "| 항목 | 대상 규정 | 결과 | 바뀐 파일 | 까닭 |",
-            "| :-- | :-- | :-- | :-- | :-- |",
+            "시행일은 근거 출처 문서의 업데이트 일자(원문 일자 → 문서 메타데이터 → 수집 시점) 중 "
+            "가장 늦은 것이다(#325).",
+            "",
+            "| 항목 | 대상 규정 | 결과 | 시행일(근거) | 바뀐 파일 | 까닭 |",
+            "| :-- | :-- | :-- | :-- | :-- | :-- |",
         ]
         for item in state.delta_results:
             reasons = "; ".join(item["reasons"]) or "-"
             files = ", ".join(f"`{f}`" for f in item["changed_files"]) or "-"
             lines.append(
                 f"| {item['id']} | {_cell(item['target_rule_id'] or '-')} "
-                f"| {STATUS_KO.get(item['status'], item['status'])} | {files} "
+                f"| {STATUS_KO.get(item['status'], item['status'])} "
+                f"| {_cell(_effective_label(item.get('effective_date')))[:300]} | {files} "
                 f"| {_cell(reasons)[:400]} |"
             )
     if state.actions:
@@ -278,6 +282,25 @@ def render_report(state: AgentState, patch: str) -> str:
         next_step = f"{NO_PROPOSAL_KO[state.status]} 하네스는 대상 코드를 바꾸지 않았다."
     lines += ["", "## 다음 단계", "", next_step]
     return "\n".join(lines) + "\n"
+
+
+EFFECTIVE_STATUS_KO = {
+    "CONFIRMED": "사람이 확인함",
+    "SOURCE_TEXT_DATE": "원문 일자",
+    "SOURCE_METADATA_DATE": "문서 메타데이터",
+    "SNAPSHOT_COLLECTED_DATE": "수집 시점",
+    "UNVERIFIED": "확인되지 않음",
+    "UNKNOWN": "불명",
+}
+
+
+def _effective_label(effective: dict | None) -> str:
+    """변경 보고서의 시행일 칸: 일자, 근거, 사유."""
+    if not effective:
+        return "-"
+    status = EFFECTIVE_STATUS_KO.get(effective["status"], effective["status"])
+    label = f"{effective['date'] or '불명'} ({status})"
+    return f"{label}: {effective['reason']}" if effective.get("reason") else label
 
 
 def _rule_of(state: AgentState, item_id: str) -> str:

@@ -8,6 +8,9 @@
 - 공식 출처 점검 입력(#291)은 먼저 `collect`(`patcher.official`)로 기준 커밋의 정책 원본 사본에 대고
   공식 출처를 수집·점검해 점검 결과를 만들고, 그다음은 점검 결과 입력과 같다.
 - 점검 결과는 `delta_v2.deltas_from_check_result`로 Delta v2로 바꾸고, Delta v2 입력은 그대로 쓴다.
+  시행일이 확인되지 않았거나(UNVERIFIED) 불명(UNKNOWN)인 delta는 근거 출처 문서의 업데이트 일자로
+  시행일을 정한다(#325, `delta_v2.resolve_effective_date`). 시행일과 그 근거는 항목별 처리 결과
+  (`delta_results`의 `effective_date`)와 변경 보고서에 남고, 승인을 막지 않는다.
   delta마다 `delta_apply.apply_delta`로 적용·검증한다(승인 가능이 아닌 delta는 적용하지 않고 사람
   확인 필요로 넘긴다).
 - 검증 통과한 delta들을 하나의 DATA 수정안(diff 하나)으로 합친다. 둘 이상이면 합친 사본을 한 번 더
@@ -40,7 +43,12 @@ from pathlib import Path
 
 from checker.store import SnapshotStore
 from patcher.delta_apply import CAPABILITIES_REF, DataProposal, Validator, apply_delta, unified_diff
-from patcher.delta_v2 import RULE_TYPE_OF, check_delta, deltas_from_check_result
+from patcher.delta_v2 import (
+    RULE_TYPE_OF,
+    check_delta,
+    deltas_from_check_result,
+    resolve_effective_date,
+)
 from patcher.harness import AgentState, now_utc
 from patcher.runner import SimulationError, ValidationResult, repo_snapshot
 from patcher.simulation import (
@@ -135,6 +143,7 @@ def _item(
     *,
     target_rule_id: str | None = None,
     proposal: DataProposal | None = None,
+    delta: dict | None = None,
 ) -> dict:
     return {
         "id": item_id,
@@ -142,9 +151,21 @@ def _item(
         "status": status,
         "route": route,
         "reasons": reasons,
+        "effective_date": effective_date(delta),
         "changed_files": sorted(proposal.files) if proposal else [],
         "diff": proposal.diff if proposal else "",
         "validation": proposal.validation.as_dict() if proposal and proposal.validation else None,
+    }
+
+
+def effective_date(delta: dict | None) -> dict | None:
+    """항목별 처리 결과와 승인 화면에 싣는 Delta v2의 시행일과 그 근거(#325)."""
+    if not isinstance(delta, dict) or "effectiveDateStatus" not in delta:
+        return None
+    return {
+        "date": delta.get("effectiveDate"),
+        "status": delta.get("effectiveDateStatus"),
+        "reason": delta.get("effectiveDateReason"),
     }
 
 
@@ -380,6 +401,8 @@ class BackendHarness:
         if check_result is not None:
             deltas = self._items_from_check_result(check_result, base, commit, state, researcher)
         deltas = list(deltas or [])
+        for delta in deltas:
+            resolve_effective_date(delta, self.store)
         if researcher is not None:
             deltas = self._research_invalid(deltas, state, researcher)
         state.regulation_deltas = deltas
@@ -394,7 +417,14 @@ class BackendHarness:
                     f"({commit})과 다르다"
                 )
                 state.delta_results.append(
-                    _item(delta_id, "ESCALATED", "ESCALATE", [reason], target_rule_id=rule_id)
+                    _item(
+                        delta_id,
+                        "ESCALATED",
+                        "ESCALATE",
+                        [reason],
+                        target_rule_id=rule_id,
+                        delta=delta,
+                    )
                 )
                 continue
             if delta.get("op") == "ADD":
@@ -403,7 +433,14 @@ class BackendHarness:
                 if rule_type not in known:
                     reasons = [CODE_REASON, f"판정 엔진에 없는 ruleType {rule_type}"]
                     state.delta_results.append(
-                        _item(delta_id, "ESCALATED", "CODE", reasons, target_rule_id=rule_id)
+                        _item(
+                            delta_id,
+                            "ESCALATED",
+                            "CODE",
+                            reasons,
+                            target_rule_id=rule_id,
+                            delta=delta,
+                        )
                     )
                     continue
             applicable.append(delta)
@@ -443,6 +480,7 @@ class BackendHarness:
                     proposal.reasons,
                     target_rule_id=delta.get("targetRuleId"),
                     proposal=proposal,
+                    delta=delta,
                 )
             )
             proposals.append(proposal)
@@ -514,6 +552,7 @@ class BackendHarness:
                     "ESCALATE",
                     [*reasons, *researcher.reasons(outcome)],
                     target_rule_id=target if isinstance(target, str) else None,
+                    delta=delta,
                 )
             )
         return kept

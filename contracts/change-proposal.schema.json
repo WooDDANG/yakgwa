@@ -634,6 +634,31 @@
           "type": "string",
           "description": "이 항목만의 diff(git apply 형식). 적용하지 않았으면 빈 문자열"
         },
+        "effective_date": {
+          "description": "이 항목 Delta v2의 시행일과 그 근거(#325). Delta v2가 아닌 항목(점검 결과의 변경 등)은 null이거나 없다",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["date", "status", "reason"],
+              "properties": {
+                "date": {
+                  "type": ["string", "null"],
+                  "description": "시행일(YYYY-MM-DD, 불명이면 null)"
+                },
+                "status": {
+                  "type": "string",
+                  "description": "Delta v2의 effectiveDateStatus"
+                },
+                "reason": {
+                  "type": ["string", "null"],
+                  "description": "Delta v2의 effectiveDateReason(시행일을 고른 근거)"
+                }
+              }
+            },
+            { "type": "null" }
+          ]
+        },
         "validation": {
           "description": "이 항목의 검증 결과(샌드박스까지 가지 않았으면 null)",
           "oneOf": [
