@@ -1,0 +1,176 @@
+/**
+ * 생성물: 직접 고치지 마세요.
+ * contracts/assessment/*.schema.json(BE Zod 생성물, ADR-0009)에서 `pnpm run contracts:generate`로 만든다.
+ * 계약을 바꾸려면 BE Zod 정의를 고친 뒤 다시 생성한다.
+ */
+
+export interface AssessmentRequest {
+  destination: string;
+  /**
+   * @minItems 1
+   */
+  medications: {
+    medicationId: string;
+    quantity?: number;
+    /**
+     * 앞뒤 공백을 제거한 뒤 길이가 1~32여야 합니다.
+     */
+    unit?: string;
+  }[];
+  /**
+   * 추가 질문의 답. 지금 필요하지 않은 질문의 답은 무시합니다.
+   *
+   * @maxItems 100
+   */
+  answers?: FollowUpAnswer[];
+}
+
+export interface AssessmentResult {
+  policyVersion: string;
+  policyCommitSha: string;
+  medicationDataVersion: string;
+  reviewedOn: string;
+  referenceSources: {
+    url: string;
+    locator: string;
+    authority?: string;
+    checkedOn?: string;
+  }[];
+  medications: {
+    medicationId: string;
+    productName: string;
+    medicationDataVersion: string;
+    imageUrl: string | null;
+    status:
+      "PROHIBITED" | "UNKNOWN" | "APPROVAL_REQUIRED" | "NO_RESTRICTION_FOUND";
+    displayLabel: string;
+    reason: string;
+    rules: {
+      id: string;
+      type: string;
+      parameters: unknown;
+      effectiveFrom?: string;
+      effectiveTo?: string | null;
+      targetType:
+        "ALL" | "INGREDIENTS" | "MEDICATION_CLASS" | "DESTINATION_CLASS";
+      targetMedicationClass: ("OTC" | "PRESCRIPTION") | null;
+      /**
+       * 대상 유형이 DESTINATION_CLASS일 때 고르는 목적지 분류. 이 필드가 생기기 전에 저장된 조회 기록에는 없습니다.
+       */
+      targetDestinationClass?:
+        ("PRESCRIPTION_CATEGORY" | "OTHER" | "UNREVIEWED") | null;
+      targetIngredientIds: string[];
+      evidence: {
+        url: string;
+        locator: string;
+        authority?: string;
+        checkedOn?: string;
+      }[];
+      status:
+        "PROHIBITED" | "UNKNOWN" | "APPROVAL_REQUIRED" | "NO_RESTRICTION_FOUND";
+      displayLabel: string;
+      reason: string;
+      /**
+       * 이 기준이 판정 상태에 대해 정한 다음 행동. 정하지 않았으면 null입니다.
+       */
+      nextAction: string | null;
+    }[];
+    /**
+     * 품목의 대표 다음 행동. 대표 판정을 만든 기준의 다음 행동을 쓰고, 없으면 판정 상태별 기본 문구입니다.
+     */
+    nextAction: string;
+  }[];
+  counts: {
+    PROHIBITED: number;
+    UNKNOWN: number;
+    APPROVAL_REQUIRED: number;
+    NO_RESTRICTION_FOUND: number;
+  };
+  ingredientTotals: {
+    whoInn: string;
+    amount: string | null;
+    unit: string | null;
+    knownSubtotal: string | null;
+    contributions: {
+      medicationId: string;
+      amount: string | null;
+      unit: string | null;
+    }[];
+  }[];
+  ingredientDecisions: {
+    ruleId: string;
+    whoInn: string;
+    status:
+      "PROHIBITED" | "UNKNOWN" | "APPROVAL_REQUIRED" | "NO_RESTRICTION_FOUND";
+    displayLabel: string;
+    maximum: string;
+    unit: string;
+    knownSubtotal: string | null;
+    contributions: {
+      medicationId: string;
+      amount: string | null;
+      unit: string | null;
+    }[];
+  }[];
+  questions: FollowUpQuestion[];
+  disclaimer: string;
+}
+
+export interface FollowUpQuestion {
+  /**
+   * `<fieldId>:<medicationId>`. 정책 버전이 바뀌어도 같습니다.
+   */
+  questionId: string;
+  /**
+   * Input Registry의 필드 ID
+   */
+  fieldId: string;
+  kind: "quantity" | "boolean" | "enum" | "date";
+  medicationId: string;
+  ruleIds: string[];
+  /**
+   * quantity 질문의 단위(constraints.unit과 같음). 기존 FE 호환을 위해 함께 줍니다.
+   */
+  unit?: string;
+  constraints: {
+    /**
+     * quantity 답의 단위
+     */
+    unit?: string;
+    /**
+     * quantity 답이 넘어야 하는 값(초과)
+     */
+    exclusiveMinimum?: number;
+    /**
+     * enum 답에서 고를 수 있는 값
+     */
+    values?: string[];
+  };
+  state: "AWAITING_ANSWER" | "ANSWERED" | "DONT_KNOW";
+  prompt: string;
+}
+
+export type FollowUpAnswer =
+  | {
+      /**
+       * 답하는 추가 질문의 ID(`<fieldId>:<medicationId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다.
+       */
+      questionId: string;
+      value: {
+        /**
+         * quantity 질문의 값(예: 본인 1일 복용량). 질문의 constraints.unit 단위이며 소수를 허용합니다.
+         */
+        amount: number;
+        /**
+         * 값의 단위. 생략하면 질문의 constraints.unit으로 봅니다. 다르면 환산하지 않고 그 기준만 판단 보류합니다.
+         */
+        unit?: string;
+      };
+    }
+  | {
+      /**
+       * 답하는 추가 질문의 ID(`<fieldId>:<medicationId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다.
+       */
+      questionId: string;
+      dontKnow: true;
+    };
