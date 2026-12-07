@@ -38,7 +38,8 @@ export function sendResult<T>(response: Response, result: HttpResult<T>) {
   }
   const { status, body } = failureResponse(
     result.failure,
-    "issues" in result ? result.issues : undefined
+    "issues" in result ? result.issues : undefined,
+    "detail" in result ? result.detail : undefined
   );
   response.status(status).json(body);
 }

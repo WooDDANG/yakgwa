@@ -27,11 +27,13 @@ export type FollowUpQuestionState = FollowUpQuestion["state"];
 
 /**
  * 판정 응답(`POST /api/assessments`)과 조회 기록 스냅샷. 판정 결과 계약에 조회 기록 필드를 더한
- * 모양이다(BE `historySnapshot`). 조회 기록 API는 아직 생성 계약이 아니어서 더한 필드만 여기서 정한다.
+ * 모양이다(BE `assessmentResponse`·`historySnapshot`). 조회 기록 API는 아직 생성 계약이 아니어서
+ * 더한 필드만 여기서 정한다. `sessionId`(판정 세션, ADR-0010)는 판정 응답에만 있다.
  */
 export type AssessmentResponse = AssessmentResult & {
   historyId?: string;
   origin?: string;
   destination?: string;
   assessedAt?: string;
+  sessionId?: string;
 };

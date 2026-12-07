@@ -206,7 +206,7 @@ MVP의 origin, purpose, method, direction은 서버에서 범위에 맞게 고�
 > - **API 경로:** `/api/v2/assessments` 같은 새 버전 경로를 만들지 않는다. 기존 `POST /api/assessments`를 호환되게 확장하고, 예전 질문 ID로 보낸 답도 받는다.
 > - **`itemId` 미도입:** 위 예시의 `itemId`는 쓰지 않는다. 같은 품목의 여러 줄은 지금처럼 합산한다.
 > - **`questionId` 표기:** `<fieldId>:<medicationId>`다. 위 예시의 `medication.dailyDose:item-1`은 `medication.dailyDose:<medicationId>` 꼴이 된다. 이 결정으로 ADR-0008 갱신이 필요하며, 추가 질문 작업([#280](https://github.com/WooDDANG/yakgwa/issues/280) → [#281](https://github.com/WooDDANG/yakgwa/issues/281) → [#282](https://github.com/WooDDANG/yakgwa/issues/282))에서 다룬다.
-> - **판정 세션:** 설계서 안을 채택한다. 판정 세션은 MySQL에 두고 24시간 뒤 만료한다. 세션에 고정한 정책 버전이 바뀌면 BE는 `409`를 돌려주고, FE는 새 세션으로 다시 판정한다([#283](https://github.com/WooDDANG/yakgwa/issues/283) → [#284](https://github.com/WooDDANG/yakgwa/issues/284)).
+> - **판정 세션:** 설계서 안을 채택한다. 판정 세션은 MySQL에 두고 24시간 뒤 만료한다. 세션에 고정한 정책 버전이 바뀌면 BE는 `409`를 돌려주고, FE는 새 세션으로 다시 판정한다([#283](https://github.com/WooDDANG/yakgwa/issues/283) → [#284](https://github.com/WooDDANG/yakgwa/issues/284)). 구현(#283)은 [ADR-0010](../adr/0010-judgement-session-pins-policy-version.md)을 따른다. 응답에 `sessionId`를 더하고 요청은 `sessionId`를 선택으로 받으며, `sessionId` 없는 요청은 새 세션을 시작한다. 정책 버전 변경은 `409` `POLICY_VERSION_CHANGED`와 `activePolicyVersion`, 만료·없는 세션은 `409` `JUDGEMENT_SESSION_EXPIRED`다.
 
 ### 4.3 공통 계약의 소유권과 생성
 

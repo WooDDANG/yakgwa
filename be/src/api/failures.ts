@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { FailureDetail } from "../services/result.js";
 
 const issue = z.object({
   path: z.array(z.union([z.string(), z.number()])),
@@ -11,6 +12,8 @@ interface FailureSpec {
   description: string;
   /** 오류 본문에 요청 검증 오류의 필드별 상세(issues)를 선택적으로 싣는다. */
   issues?: true;
+  /** 오류 본문에 함께 싣는 상세 값. Service가 실패와 함께 돌려준 값이다. */
+  detail?: Record<string, z.ZodString>;
 }
 
 /**
@@ -49,6 +52,23 @@ export const failures = {
     code: "MEDICATION_NOT_FOUND",
     description: "품목을 찾을 수 없습니다.",
   },
+  judgement_session_expired: {
+    status: 409,
+    code: "JUDGEMENT_SESSION_EXPIRED",
+    description:
+      "판정 세션이 만료됐거나 없습니다. sessionId 없이 다시 판정하면 새 판정 세션이 시작됩니다.",
+  },
+  policy_version_changed: {
+    status: 409,
+    code: "POLICY_VERSION_CHANGED",
+    description:
+      "판정 세션이 고정한 정책 버전이 더는 활성이 아닙니다. sessionId 없이 다시 판정하면 활성 정책 버전으로 새 판정 세션이 시작됩니다.",
+    detail: {
+      activePolicyVersion: z.string().meta({
+        description: "지금 활성인 정책 버전",
+      }),
+    },
+  },
   history_not_found: {
     status: 404,
     code: "HISTORY_NOT_FOUND",
@@ -58,6 +78,11 @@ export const failures = {
     status: 503,
     code: "POLICY_RELEASE_UNAVAILABLE",
     description: "활성 정책 버전을 사용할 수 없습니다.",
+  },
+  judgement_session_unavailable: {
+    status: 503,
+    code: "JUDGEMENT_SESSION_UNAVAILABLE",
+    description: "판정 세션 저장소를 사용할 수 없습니다.",
   },
   assessment_history_unavailable: {
     status: 503,
@@ -103,20 +128,33 @@ export type FailureName = keyof typeof failures;
 export type FailureIssue = z.infer<typeof issue>;
 
 /** 실패 이름에 대응하는 HTTP 상태와 오류 본문 */
-export function failureResponse(name: FailureName, issues?: FailureIssue[]) {
+export function failureResponse(
+  name: FailureName,
+  issues?: FailureIssue[],
+  detail?: FailureDetail
+) {
   const spec: FailureSpec = failures[name];
+  // 실패 결과 표가 정한 상세 필드만 싣는다.
+  const details = Object.fromEntries(
+    Object.keys(spec.detail ?? {}).flatMap((key) =>
+      detail?.[key] === undefined ? [] : [[key, detail[key]]]
+    )
+  );
   return {
     status: spec.status,
-    body:
-      spec.issues && issues ? { code: spec.code, issues } : { code: spec.code },
+    body: {
+      code: spec.code,
+      ...(spec.issues && issues && { issues }),
+      ...details,
+    },
   };
 }
 
 function failureSchema(spec: FailureSpec) {
   const code = z.literal(spec.code);
-  return spec.issues
-    ? z.strictObject({ code, issues: z.array(issue).optional() })
-    : z.strictObject({ code });
+  if (spec.issues)
+    return z.strictObject({ code, issues: z.array(issue).optional() });
+  return z.strictObject({ code, ...spec.detail });
 }
 
 /** 경로가 낼 수 있는 실패들을 상태별 OpenAPI 응답으로 묶는다. */

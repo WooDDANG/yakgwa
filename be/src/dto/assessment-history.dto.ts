@@ -27,8 +27,15 @@ export const historyFields = historyPosition.extend({
   origin: z.literal("KR"),
   destination: z.string().regex(/^[A-Z]{2}$/),
 });
-/** 판정 응답: 방금 판정한 결과와 조회 기록 ID */
+/** 조회 기록으로 저장한 판정 스냅샷: 판정 결과와 조회 기록 ID */
 export const historySnapshot = assessmentResult.extend(historyFields.shape);
+/** 판정 응답: 방금 판정한 결과, 조회 기록 ID, 판정 세션 ID */
+export const assessmentResponse = historySnapshot.extend({
+  sessionId: z.uuid().meta({
+    description:
+      "판정 세션 ID. 추가 질문에 답해 다시 판정할 때 요청의 sessionId로 보냅니다. 24시간 뒤 만료합니다.",
+  }),
+});
 /**
  * 저장된 조회 기록의 판정 스냅샷. 저장 당시 응답을 그대로 돌려주므로,
  * 기준별 다음 행동이 생기기 전에 저장된 기록에는 rules[].nextAction이 없을 수 있다.
@@ -50,7 +57,10 @@ const storedSnapshot = historySnapshot.extend({
   }),
 });
 /** 재조회에 쓰는 당시 요청 입력. 판정 요청에서 목적지를 뺀 나머지와 같다. */
-export const historyInput = assessmentRequest.omit({ destination: true });
+export const historyInput = assessmentRequest.omit({
+  destination: true,
+  sessionId: true,
+});
 export const historyDetail = storedSnapshot.extend({ input: historyInput });
 export const historyList = z.object({
   histories: z.array(
@@ -72,5 +82,6 @@ export const historyList = z.object({
 });
 
 export type HistorySnapshotResponse = z.infer<typeof historySnapshot>;
+export type AssessmentResponse = z.infer<typeof assessmentResponse>;
 export type HistoryListResponse = z.infer<typeof historyList>;
 export type HistoryDetailResponse = z.infer<typeof historyDetail>;
