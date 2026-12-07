@@ -1,0 +1,12 @@
+{
+  "questionId": "example.carryMethod:00000000-0000-4000-8000-000000000001",
+  "fieldId": "example.carryMethod",
+  "kind": "enum",
+  "medicationId": "00000000-0000-4000-8000-000000000001",
+  "ruleIds": ["example-rule"],
+  "constraints": {
+    "values": ["CARRY_ON", "CHECKED_BAGGAGE"]
+  },
+  "state": "AWAITING_ANSWER",
+  "prompt": "이 약을 어떻게 가져가나요?"
+}

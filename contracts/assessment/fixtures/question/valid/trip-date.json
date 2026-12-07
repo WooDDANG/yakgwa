@@ -1,0 +1,10 @@
+{
+  "questionId": "example.entryDate",
+  "fieldId": "example.entryDate",
+  "kind": "date",
+  "medicationId": null,
+  "ruleIds": ["example-rule"],
+  "constraints": {},
+  "state": "DONT_KNOW",
+  "prompt": "입국 예정일은 언제인가요?"
+}

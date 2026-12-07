@@ -11,7 +11,8 @@ type Rule = AssessmentResult["medications"][number]["rules"][number];
 
 type FollowUpQuestionProps = {
   question: Question;
-  productName: string;
+  /** 질문 묶음의 이름(예: `<품목 이름> 추가 질문`, `여행 전체 추가 질문`) */
+  label: string;
   /** 품목의 기준별 판정. 질문이 걸린 기준의 판정과 이유만 보여 준다. */
   rules: Rule[];
   /** 이 질문에 마지막으로 보낸 답 */
@@ -29,7 +30,7 @@ type FollowUpQuestionProps = {
  */
 function FollowUpQuestion({
   question,
-  productName,
+  label,
   rules,
   answer,
   submitting,
@@ -42,7 +43,7 @@ function FollowUpQuestion({
   return (
     <div
       role="group"
-      aria-label={`${productName} 추가 질문`}
+      aria-label={label}
       className={`mt-3 grid gap-2 rounded-2xl bg-soft px-4 py-3 ${isNew ? "ring-2 ring-cyan" : ""}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -63,14 +64,18 @@ function FollowUpQuestion({
         submitting={submitting}
         onAnswer={onAnswer}
       />
-      <ul className="m-0 grid list-none gap-1 p-0">
-        {questionRules.map((rule) => (
-          <li key={rule.id} className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={rule.status} label={rule.displayLabel} />
-            <span className="text-sm/normal text-secondary">{rule.reason}</span>
-          </li>
-        ))}
-      </ul>
+      {questionRules.length > 0 && (
+        <ul className="m-0 grid list-none gap-1 p-0">
+          {questionRules.map((rule) => (
+            <li key={rule.id} className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={rule.status} label={rule.displayLabel} />
+              <span className="text-sm/normal text-secondary">
+                {rule.reason}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

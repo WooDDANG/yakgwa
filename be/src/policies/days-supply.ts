@@ -149,11 +149,16 @@ function evaluateDaysSupply(
     if ("dontKnow" in answer) {
       return undetermined(daysSupplyReasons.dontKnow, asked("DONT_KNOW"));
     }
+    // 판정 요청은 quantity 질문에 수량 답만 받는다(Input Registry 검사). 다른 모양이면 답이 없는 것으로 본다.
+    const { value } = answer;
+    if (typeof value !== "object") {
+      return undetermined(
+        daysSupplyReasons.awaitingAnswer,
+        asked("AWAITING_ANSWER")
+      );
+    }
     // 답의 단위가 질문의 단위(constraints.unit)와 다르면 환산하지 않고 다시 묻는다.
-    if (
-      answer.value.unit !== undefined &&
-      answer.value.unit !== quantity.unit
-    ) {
+    if (value.unit !== undefined && value.unit !== quantity.unit) {
       return undetermined(
         daysSupplyReasons.answerUnitMismatch,
         asked("AWAITING_ANSWER")
@@ -161,7 +166,7 @@ function evaluateDaysSupply(
     }
     question = asked("ANSWERED");
     // 질문은 반입 수량의 단위로 묻는다.
-    dose = { amount: new Decimal(answer.value.amount), unit: quantity.unit };
+    dose = { amount: new Decimal(value.amount), unit: quantity.unit };
   }
   // 확인되지 않은 단위 환산은 하지 않는다(성분 합산과 같은 원칙).
   if (dose.unit !== quantity.unit) {

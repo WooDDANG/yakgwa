@@ -55,6 +55,12 @@ function statusCounts(result: DisplayedAssessment) {
   });
 }
 
+function answerOf(followUp: FollowUpAnswering, question: Question) {
+  return followUp.answers.find(
+    ({ questionId }) => questionId === question.questionId
+  );
+}
+
 function AssessmentReport({
   result,
   title,
@@ -65,6 +71,10 @@ function AssessmentReport({
   const titleId = useId();
   const sourcesId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // 여행 전체 질문(예: 입국 예정일)은 품목 카드가 아니라 품목 목록 위 한 줄에서 묻는다.
+  const tripQuestions = result.questions.filter(
+    ({ medicationId }) => medicationId === null
+  );
 
   // 결과가 나타나면 화면 낭독기와 키보드 사용자가 결과부터 읽도록 제목으로 초점을 옮긴다.
   useEffect(() => {
@@ -109,6 +119,26 @@ function AssessmentReport({
         ))}
       </ul>
 
+      {followUp && tripQuestions.length > 0 && (
+        <section
+          aria-label="여행 전체 추가 질문"
+          className="grid rounded-[17px] border border-solid border-border bg-white px-4 pb-4 mobile:px-3 mobile:pb-3"
+        >
+          {tripQuestions.map((question) => (
+            <FollowUpQuestion
+              key={question.questionId}
+              question={question}
+              label="여행 전체 추가 질문"
+              rules={[]}
+              answer={answerOf(followUp, question)}
+              submitting={followUp.submitting}
+              isNew={followUp.newQuestionIds?.includes(question.questionId)}
+              onAnswer={(answer) => followUp.onAnswer(question, answer)}
+            />
+          ))}
+        </section>
+      )}
+
       <ul className="m-0 grid list-none gap-3 p-0">
         {result.medications.map((medication) => (
           <li
@@ -149,11 +179,9 @@ function AssessmentReport({
                     <FollowUpQuestion
                       key={question.questionId}
                       question={question}
-                      productName={medication.productName}
+                      label={`${medication.productName} 추가 질문`}
                       rules={medication.rules}
-                      answer={followUp.answers.find(
-                        ({ questionId }) => questionId === question.questionId
-                      )}
+                      answer={answerOf(followUp, question)}
                       submitting={followUp.submitting}
                       isNew={followUp.newQuestionIds?.includes(
                         question.questionId

@@ -10,27 +10,42 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "답하는 추가 질문의 ID(`<fieldId>:<medicationId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다."
+          "description": "답하는 추가 질문의 ID(품목 질문은 `<fieldId>:<medicationId>`, 여행 전체 질문은 `<fieldId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다."
         },
         "value": {
-          "type": "object",
-          "properties": {
-            "amount": {
-              "type": "number",
-              "exclusiveMinimum": 0,
-              "description": "quantity 질문의 값(예: 본인 1일 복용량). 질문의 constraints.unit 단위이며 소수를 허용합니다."
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "quantity 질문의 값(예: 본인 1일 복용량). 질문의 constraints.unit 단위이며 소수를 허용합니다."
+                },
+                "unit": {
+                  "description": "값의 단위. 생략하면 질문의 constraints.unit으로 봅니다. 다르면 환산하지 않고 그 기준만 판단 보류합니다.",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                }
+              },
+              "required": [
+                "amount"
+              ],
+              "additionalProperties": false,
+              "description": "quantity 질문의 답"
             },
-            "unit": {
-              "description": "값의 단위. 생략하면 질문의 constraints.unit으로 봅니다. 다르면 환산하지 않고 그 기준만 판단 보류합니다.",
+            {
+              "type": "boolean",
+              "description": "boolean 질문의 답(예·아니요)"
+            },
+            {
               "type": "string",
               "minLength": 1,
-              "maxLength": 32
+              "maxLength": 128,
+              "description": "enum 질문의 답(constraints.values 중 하나) 또는 date 질문의 답(YYYY-MM-DD)"
             }
-          },
-          "required": [
-            "amount"
-          ],
-          "additionalProperties": false
+          ]
         }
       },
       "required": [
@@ -46,7 +61,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "description": "답하는 추가 질문의 ID(`<fieldId>:<medicationId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다."
+          "description": "답하는 추가 질문의 ID(품목 질문은 `<fieldId>:<medicationId>`, 여행 전체 질문은 `<fieldId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다."
         },
         "dontKnow": {
           "type": "boolean",

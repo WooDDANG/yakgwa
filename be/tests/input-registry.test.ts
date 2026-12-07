@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  answerValueProblem,
   currentQuestionId,
   followUpQuestionFor,
   inputRegistry,
@@ -143,5 +144,118 @@ describe("예전 질문 ID", () => {
       "no-separator",
     ])
       expect(currentQuestionId(questionId)).toBe(questionId);
+  });
+});
+
+/**
+ * boolean·enum·date와 여행 전체 질문(#282). 지금 공통 레지스트리에는 이런 필드를 요구하는 기준이 없어,
+ * 시험용 레지스트리로 확인한다. 필드는 정책이 아니라 계약을 보이기 위한 예시다.
+ */
+const exampleRegistry = parseInputRegistry([
+  dailyDose,
+  {
+    fieldId: "example.hasPrescription",
+    scope: "MEDICATION",
+    source: "USER",
+    collectedAs: "FOLLOW_UP",
+    kind: "boolean",
+    description: "예시 boolean 필드",
+    prompt: { ko: "{productName}의 처방전을 함께 가져가나요?" },
+  },
+  {
+    fieldId: "example.carryMethod",
+    scope: "MEDICATION",
+    source: "USER",
+    collectedAs: "FOLLOW_UP",
+    kind: "enum",
+    description: "예시 enum 필드",
+    prompt: { ko: "{productName}을(를) 어떻게 가져가나요?" },
+    constraints: { values: ["CARRY_ON", "CHECKED_BAGGAGE"] },
+  },
+  {
+    fieldId: "example.entryDate",
+    scope: "TRIP",
+    source: "USER",
+    collectedAs: "FOLLOW_UP",
+    kind: "date",
+    description: "예시 여행 전체 date 필드",
+    prompt: { ko: "입국 예정일은 언제인가요?" },
+  },
+]);
+
+describe("boolean·enum·date와 여행 전체 질문(#282)", () => {
+  test("enum 질문은 값 목록을 constraints.values로 담는다", () => {
+    expect(
+      followUpQuestionFor(
+        "example.carryMethod",
+        subject,
+        "AWAITING_ANSWER",
+        exampleRegistry
+      )
+    ).toEqual({
+      questionId: `example.carryMethod:${medicationId}`,
+      fieldId: "example.carryMethod",
+      kind: "enum",
+      medicationId,
+      constraints: { values: ["CARRY_ON", "CHECKED_BAGGAGE"] },
+      state: "AWAITING_ANSWER",
+      prompt: "가상정을(를) 어떻게 가져가나요?",
+    });
+  });
+
+  test("여행 전체 필드의 질문은 품목 없이(medicationId: null) 필드 ID를 질문 ID로 쓴다", () => {
+    expect(
+      followUpQuestionFor(
+        "example.entryDate",
+        subject,
+        "AWAITING_ANSWER",
+        exampleRegistry
+      )
+    ).toMatchObject({
+      questionId: "example.entryDate",
+      kind: "date",
+      medicationId: null,
+      constraints: {},
+    });
+  });
+
+  const rx = (fieldId: string) => `${fieldId}:${medicationId}`;
+  test.each([
+    [rx("medication.dailyDose"), { amount: 1.5 }],
+    [rx("example.hasPrescription"), false],
+    [rx("example.hasPrescription"), true],
+    [rx("example.carryMethod"), "CHECKED_BAGGAGE"],
+    ["example.entryDate", "2027-01-15"],
+    // 레지스트리의 추가 질문 필드가 아닌 답은 지금 필요 없는 답이라 검사하지 않는다.
+    [rx("example.unknown"), "아무 값"],
+    [`example.entryDate:${medicationId}`, 3 as never],
+  ])("%s에 %j로 답하면 받는다", (questionId, value) => {
+    expect(
+      answerValueProblem({ questionId, value }, exampleRegistry)
+    ).toBeUndefined();
+  });
+
+  test.each([
+    [rx("medication.dailyDose"), true],
+    [rx("example.hasPrescription"), "false"],
+    [rx("example.hasPrescription"), { amount: 1 }],
+    [rx("example.carryMethod"), "MAIL"],
+    [rx("example.carryMethod"), false],
+    ["example.entryDate", "2027-02-30"],
+    ["example.entryDate", "15/01/2027"],
+    ["example.entryDate", true],
+  ])("%s에 %j로 답하면 거절한다", (questionId, value) => {
+    expect(answerValueProblem({ questionId, value }, exampleRegistry)).toEqual(
+      expect.any(String)
+    );
+  });
+
+  test("모름 답은 kind와 상관없이 받는다", () => {
+    expect(
+      answerValueProblem(
+        { questionId: "example.entryDate", dontKnow: true },
+        exampleRegistry
+      )
+    ).toBeUndefined();
   });
 });
