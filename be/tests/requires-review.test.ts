@@ -7,7 +7,7 @@ import type { AssessmentData } from "../src/entity/assessment.js";
 
 /**
  * 공식 근거는 있지만 현재 입력으로 자동 확정할 수 없는 규정(`requires_review`)의 판정.
- * 일본 데모 정책(#51)의 개인 반입·모다피닐·슈도에페드린 규정이 이 유형이다.
+ * 일본 데모 정책의 향정신약(펜타조신·부프레노르핀)·메타돈 규정이 이 유형이다.
  */
 const medicationId = "11111111-1111-4111-8111-111111111111";
 const evidence = [{ url: "https://example.test/jp", locator: "§1" }];

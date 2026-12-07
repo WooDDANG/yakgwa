@@ -96,6 +96,9 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫
   - `prohibited`, `approval_required`, `no_restriction_found`: 파라미터는 `{}`입니다.
   - `requires_review`: 파라미터는 `{}`입니다. 공식 근거는 있지만 현재 입력으로 자동 확정할 수 없는 기준이고, 판단 보류(`UNKNOWN`)로 판정합니다.
   - `quantity_limit`: `{ "maximum": "4000", "unit": "mg", "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED" }`
+    - 담은 약 전체에서 대상 성분의 양을 합쳐 `maximum`과 비교합니다. 넘으면 `onExceed`, 같거나 적으면 제한 미발견입니다. 품목 함량에 표시된 질량(염 포함)을 그대로 씁니다(예: 일본 향정신성의약품, #176).
+    - 수량이나 함량을 모르는 품목이 있으면 확인된 합계가 이미 넘을 때만 초과이고, 아니면 판단 보류입니다.
+    - 제형(주사제 등)으로 대상을 고르지 않습니다. 제형별 기준은 아직 판정하지 않습니다.
   - `days_supply_limit`: `{ "maxDays": 30, "doseSource": "APPROVED_MAX" | "TRAVELER", "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED" }`
     - 며칠분(반입 수량 ÷ 1일 복용량)이 `maxDays`를 넘으면 `onExceed`로 판정합니다.
     - `APPROVED_MAX`는 품목의 `maxDaily`(허가 1일 최대 복용량)를 쓰고, `TRAVELER`는 본인 1일 복용량을 추가 질문으로 받습니다(ADR-0008).
