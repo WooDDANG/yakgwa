@@ -176,6 +176,7 @@ export async function loadRepositoryPolicy(
       )
     );
     const medicationIds = new Map<string, string>();
+    const itemCodes = new Map<string, string>();
     for (const [name, medication] of Object.entries(medications)) {
       const itemCode = String(randomInt(100_000_000, 1_000_000_000));
       const productName = medication.productName ?? `${name} ${key}`;
@@ -189,6 +190,7 @@ export async function loadRepositoryPolicy(
         },
       });
       medicationIds.set(name, id);
+      itemCodes.set(name, itemCode);
       files.set(
         `medications/${itemCode}.json`,
         json({ catalogSha256, dosageForm: "정제", ...medication, productName })
@@ -220,6 +222,12 @@ export async function loadRepositoryPolicy(
         const id = medicationIds.get(name);
         if (!id) throw new Error(`테스트 품목 ${name}이 없음`);
         return id;
+      },
+      /** 테스트 품목 이름의 품목기준코드(정책 원본 `medications/<코드>.json`) */
+      itemCode(name: string) {
+        const code = itemCodes.get(name);
+        if (!code) throw new Error(`테스트 품목 ${name}이 없음`);
+        return code;
       },
       async close() {
         await policyApp.close();

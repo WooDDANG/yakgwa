@@ -17,7 +17,10 @@
 - 공식 출처 점검 입력(#291)은 공식 출처 수집·점검(`patcher.official`)으로 점검 결과를 만든 뒤
   점검 결과 입력과 같은 실제 BE 대상 경로를 탄다. 실제 BE 대상에서만 실행한다.
 - 실제 BE 대상 요청이 `options.research: true`면 연구 에이전트(#294)가 자동으로 옮기지 못한 항목을
-  연구한다(기본은 끄기).
+  연구한다(기본은 끄기). 연구 에이전트의 `simulate_assessment`는 실제 BE 판단 엔진의 격리 판정
+  실행기(#323)를 쓴다.
+- 실제 BE 대상 요청이 `options.assessment_impact: true`면 검증 통과한 수정안의 대표 입력 판정을
+  기준 정책과 비교한다(#323, 기본은 끄기).
 - 실행 API가 실행을 멈추면(SIGTERM) 그때의 단계로 중단 이벤트를 남긴다.
 """
 
@@ -51,6 +54,7 @@ from patcher.runs import (
     request_target,
     write_result,
 )
+from patcher.simulation import RepoSimulator
 from patcher.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from patcher.truth import truth_for
 from researcher.agent import ResearchBudget, Researcher
@@ -155,6 +159,8 @@ def plan_request(request: dict) -> Plan:
         raise InputError(f"{what} 입력은 실제 BE 대상에서만 실행한다")
     if (request.get("options") or {}).get("research") and target != "backend":
         raise InputError("연구 에이전트(options.research)는 실제 BE 대상에서만 쓴다")
+    if (request.get("options") or {}).get("assessment_impact") and target != "backend":
+        raise InputError("대표 입력 판정 비교(options.assessment_impact)는 실제 BE 대상에서만 쓴다")
     if request.get("base_commit") and target != "backend":
         raise InputError("기준 커밋(base_commit)은 실제 BE 대상에만 쓴다")
     if target == "demo":
@@ -182,7 +188,13 @@ def plan_request(request: dict) -> Plan:
 
 def default_backend(run_id: str, on_stage: Callable[[str, str], None]) -> BackendHarness:
     runner = RepoRunner(name_prefix=container_prefix(run_id))
-    return BackendHarness(runner, SnapshotStore(SNAPSHOT_STORE), REPO, on_stage=on_stage)
+    return BackendHarness(
+        runner,
+        SnapshotStore(SNAPSHOT_STORE),
+        REPO,
+        on_stage=on_stage,
+        simulator_for=lambda base: RepoSimulator(runner, base),
+    )
 
 
 def default_collector(
@@ -310,6 +322,7 @@ def _run_backend(
         base_commit=request.get("base_commit"),
         base_release=request.get("base_release"),
         research=research,
+        assessment_impact=bool(options.get("assessment_impact")),
     )
     return state, None, patch
 
