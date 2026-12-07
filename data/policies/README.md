@@ -50,6 +50,7 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫
 - `catalogSha256`은 `CatalogImport`의 원본 해시입니다. 적재할 때 이 적재본에서 품목기준코드로 `CatalogEntry`를 찾고, 없으면 적재 전체가 실패합니다. 그래서 먼저 `python3 data-pipeline/korea_catalog.py load`로 카탈로그를 적재해야 합니다.
 - `medicationClass`는 `OTC`(일반) 또는 `PRESCRIPTION`(전문)입니다. `maxDaily`는 허가 용법·용량의 1일 최대 복용량이며, 모르면 `null`로 둡니다.
 - `destinationClasses`(선택)는 나라 코드별 **목적지 분류**입니다. 값은 `PRESCRIPTION_CATEGORY`(그 나라의 처방약 범주, 일본은 毒薬·劇薬·処方箋医薬品) 또는 `OTHER`(그 외)입니다. 사람이 검토하지 않은 나라는 적지 않으며, 그 품목은 그 나라에서 검토 안 됨(`UNREVIEWED`)으로 판정합니다. 한국 전문/일반 구분(`medicationClass`)과 다릅니다.
+- 성분의 `percentage`(선택)는 함량 비율(%)입니다. 함량 비율 기준(`concentration_limit`)이 이 값을 씁니다. 계산 기준은 규정마다 근거 위치에 적습니다(예: 일본 각성제 원료는 유리 염기 질량 ÷ 정제 전체 질량, 코데인류는 표시된 염 질량 ÷ 정제 전체 질량). 모르면 `null`로 두며, 그 기준만 판단 보류가 됩니다.
 - 성분 함량은 WHO INN 기준으로 기록합니다. 염·수화물 함량과 유리 염기 함량 중 무엇을 쓰는지는 적용할 규정의 기준을 따릅니다.
 
 ## `sources/<출처 ID>.json`
@@ -99,6 +100,8 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫
     - 며칠분(반입 수량 ÷ 1일 복용량)이 `maxDays`를 넘으면 `onExceed`로 판정합니다.
     - `APPROVED_MAX`는 품목의 `maxDaily`(허가 1일 최대 복용량)를 쓰고, `TRAVELER`는 본인 1일 복용량을 추가 질문으로 받습니다(ADR-0008).
     - 목적지 국가의 처방약 범주로 기준을 나눌 때는 `target`의 `DESTINATION_CLASS`를 씁니다(예: 일본 30일분·60일분, #175).
+  - `concentration_limit`: `{ "maximum": 10, "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED" }`
+    - 대상 성분의 함량 비율(`percentage`, %)이 `maximum`을 넘으면 `onExceed`, 이하면 제한 미발견, 비율이 없으면 판단 보류입니다. 대상 성분이 여럿이면 하나라도 넘을 때 초과입니다.
 - `evidence`는 하나 이상이어야 하고, 없는 출처를 가리키면 적재가 실패합니다.
 - `nextActions`(선택)는 판정 상태별 다음 행동 문구입니다. 키는 `PROHIBITED`, `UNKNOWN`, `APPROVAL_REQUIRED`, `NO_RESTRICTION_FOUND` 중 필요한 것만 두고, 값은 빈 문자열이 아니어야 합니다. 다른 키나 값이 있으면 적재가 실패합니다.
   - 판정 응답의 기준별 항목에는 그 기준이 판정된 상태의 문구가 나오고, 문구가 없으면 `null`입니다.

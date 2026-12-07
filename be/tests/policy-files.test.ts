@@ -195,6 +195,39 @@ test("규정 대상으로 목적지 분류(처방약 범주 / 그 외 / 검토 �
   );
 });
 
+test("함량 비율 기준(concentration_limit)은 판단 엔진과 같은 파라미터 스키마로 검증한다", () => {
+  const files = validFiles();
+  const path = "regulations/JP/stimulants.json";
+  const regulation = JSON.parse(files.get(path)!);
+  const withParameters = (parameters: unknown) =>
+    files.set(
+      path,
+      json({ ...regulation, ruleType: "concentration_limit", parameters })
+    );
+
+  withParameters({ maximum: 10, onExceed: "APPROVAL_REQUIRED" });
+  expect(parsePolicyFiles(files).regulations).toMatchObject([
+    {
+      ruleType: "concentration_limit",
+      parameters: { maximum: 10, onExceed: "APPROVAL_REQUIRED" },
+    },
+  ]);
+
+  for (const parameters of [
+    {},
+    { maximum: 10 },
+    { maximum: -1, onExceed: "APPROVAL_REQUIRED" },
+    { maximum: 101, onExceed: "APPROVAL_REQUIRED" },
+    { maximum: 10, onExceed: "UNKNOWN" },
+    { maximum: 10, onExceed: "APPROVAL_REQUIRED", unit: "%" },
+  ]) {
+    withParameters(parameters);
+    expect(() => parsePolicyFiles(files)).toThrow(
+      /parameters가 concentration_limit 형식과 맞지 않음/
+    );
+  }
+});
+
 test("저장소의 정책 원본은 형식 검증을 통과한다", async () => {
   const root = join(import.meta.dirname, "../../data/policies");
   const entries = await readdir(root, { recursive: true, withFileTypes: true });
