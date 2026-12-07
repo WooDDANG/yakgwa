@@ -536,6 +536,8 @@ MVP 권장 초기 제한(팀 설정 가능): 연구 반복 최대 4회, 공식 �
 
 > **결정 반영(#271) — 연구 예산 채택:** 위 값(반복 4, 새 문서 8, 180초, 패치 재시도 2)을 기본값으로 쓰고 환경 변수로 조정한다. host allowlist는 기존 공식 출처 host로 시작한다([#293](https://github.com/WooDDANG/yakgwa/issues/293), [#294](https://github.com/WooDDANG/yakgwa/issues/294)).
 
+> **구현(#293):** 표의 도구 중 `submit_proposal`·`escalate`를 뺀 여덟 개와 공식 문서 웹 조회 `fetch_official_document`를 `ai/researcher/tools.py`에 읽기 전용으로 두었다. 도구마다 입력·출력 JSON Schema와 크기 한도가 있고, 기준 커밋·allowlist·저장소 위치는 연구 루프가 정하며 모델이 인자로 바꾸지 못한다. `search_policy_rules`·`resolve_substance`·`check_rule_support`는 기준 커밋의 `data/policies/`와 capability 목록만 `git`으로 읽는다. `resolve_substance`는 정책 원본의 INN과 점검기가 읽은 공식 표 행의 별명만 쓰며 하나로 맞지 않으면 후보를 돌려준다. host allowlist는 점검기 출처(`sources.toml`)와 출처 레지스트리(`reference/regulation/jurisdictions/*/sources.json`)의 host다. `simulate_assessment`는 비교·입력 검사만 있고 실제 BE 판정을 격리 실행하는 실행기는 아직 없어 `UNAVAILABLE`을 돌려준다. `submit_proposal`·`escalate`와 연구 루프는 [#294](https://github.com/WooDDANG/yakgwa/issues/294)다.
+
 ### 8.4 Canonical Regulation Delta v2
 
 AI의 변경안은 실제 BE의 정책 단위와 일치해야 한다. 기존 `RegulationDelta`의 성분·조건·단일 값 중심 구조를 다음 구조로 마이그레이션한다. 기존 op와 구별되는 실행 라우팅은 별도 필드로 관리한다.
