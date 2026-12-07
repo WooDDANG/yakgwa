@@ -2,7 +2,11 @@ import type { RequestHandler } from "express";
 import request from "supertest";
 import { expect, test, vi } from "vitest";
 import { createApp } from "../src/app.js";
-import { createLogger } from "../src/config/logger.js";
+import {
+  createLogger,
+  type Logger,
+  type LogLevel,
+} from "../src/config/logger.js";
 import type { AssessmentData } from "../src/entity/assessment.js";
 import { createAssessmentHistory } from "../src/services/assessment-history.js";
 import { createPolicyReleaseQueries } from "../src/services/policy-release.js";
@@ -15,9 +19,9 @@ type LogLine = Record<string, unknown> & {
 };
 
 /** 주입한 로거가 남긴 줄을 모은다. */
-function captureLogs() {
+function captureLogs(level: LogLevel = "info") {
   const lines: LogLine[] = [];
-  const logger = createLogger("info", {
+  const logger = createLogger(level, {
     write: (line: string) => lines.push(JSON.parse(line) as LogLine),
   });
   return { logger, lines };
@@ -74,13 +78,35 @@ function fakeSession(sessionID: string): RequestHandler {
   };
 }
 
-function historyWith(save: () => Promise<void>) {
-  return createAssessmentHistory({
-    save,
-    list: async () => [],
-    remove: async () => false,
-    find: async () => null,
-  });
+function historyWith(save: () => Promise<void>, logger?: Logger) {
+  return createAssessmentHistory(
+    {
+      save,
+      list: async () => [],
+      remove: async () => false,
+      find: async () => null,
+    },
+    undefined,
+    logger
+  );
+}
+
+const policyCommitSha = "a".repeat(40);
+
+/** 활성 정책 버전이 준비된 실제 정책 버전 Service. 저장소만 가짜다. */
+function readyQueries(logger: Logger) {
+  return createPolicyReleaseQueries(
+    {
+      findActiveRelease: async () => ({ id: "release-1", policyCommitSha }),
+      listDestinations: async () => ["JP"],
+      loadAssessments,
+      loadMedicationDetail: async () => "medication_not_found",
+      searchMedications: async () => [],
+    },
+    "demo",
+    policyCommitSha,
+    logger
+  );
 }
 
 test("모든 요청에 요청 ID·메서드·경로·상태 코드·처리 시간을 남기고 응답 헤더로 요청 ID를 알린다", async () => {
@@ -101,16 +127,15 @@ test("모든 요청에 요청 ID·메서드·경로·상태 코드·처리 시�
   expect(line.responseTime).toEqual(expect.any(Number));
 });
 
-test("요청 본문·검색어·쿠키·세션 ID·내부 토큰은 로그에 남지 않는다", async () => {
-  const { logger, lines } = captureLogs();
+test("debug 수준에서도 요청 본문·검색어·쿠키·세션 ID·내부 토큰은 로그에 남지 않는다", async () => {
+  const { logger, lines } = captureLogs("debug");
   const sessionId = "session-id-must-not-be-logged";
   const app = createApp({
     ...base,
     logger,
-    loadAssessments,
-    searchMedications: async () => [],
+    ...readyQueries(logger),
     assessmentHistory: {
-      useCase: historyWith(async () => {}),
+      useCase: historyWith(async () => {}, logger),
       session: fakeSession(sessionId),
     },
   });
@@ -130,6 +155,14 @@ test("요청 본문·검색어·쿠키·세션 ID·내부 토큰은 로그에 �
     await completionOf(lines, response.get("X-Request-Id")!);
   }
 
+  // 레이어 로그가 실제로 켜진 상태에서 검사한다.
+  expect(lines.map(({ msg }) => msg)).toEqual(
+    expect.arrayContaining([
+      "정책 데이터 조회 완료",
+      "판정 완료",
+      "조회 기록 저장 완료",
+    ])
+  );
   const logged = JSON.stringify(lines);
   for (const secret of [
     "secretquery",
@@ -298,4 +331,61 @@ test("서버 오류가 아닌 5xx 응답에는 pino-http의 대체 오류를 남
   const line = await completionOf(lines, response.get("X-Request-Id")!);
   expect(line).toMatchObject({ level: "error", res: { statusCode: 503 } });
   expect(line).not.toHaveProperty("err");
+});
+
+test("debug 수준에서 Service 로그는 요청 ID와 함께 조회 이름·소요 시간·결과 수를 남긴다", async () => {
+  const { logger, lines } = captureLogs("debug");
+  const response = await request(
+    createApp({ ...base, logger, ...readyQueries(logger) })
+  )
+    .get("/api/countries")
+    .expect(200);
+
+  const reqId = response.get("X-Request-Id")!;
+  await completionOf(lines, reqId);
+  expect(lines).toContainEqual(
+    expect.objectContaining({
+      level: "debug",
+      reqId,
+      useCase: "listDestinations",
+      releaseId: "release-1",
+      durationMs: expect.any(Number),
+      count: 1,
+    })
+  );
+});
+
+test("info 수준에서는 레이어별 debug 로그를 남기지 않는다", async () => {
+  const { logger, lines } = captureLogs("info");
+  const response = await request(
+    createApp({ ...base, logger, ...readyQueries(logger) })
+  )
+    .get("/api/countries")
+    .expect(200);
+
+  await completionOf(lines, response.get("X-Request-Id")!);
+  expect(lines.filter(({ level }) => level === "debug")).toEqual([]);
+});
+
+test("실패 응답의 요청 완료 줄에 오류 코드와 검증에 실패한 필드 경로만 남긴다", async () => {
+  const { logger, lines } = captureLogs();
+  const response = await request(
+    createApp({ ...base, logger, loadAssessments })
+  )
+    .post("/api/assessments")
+    .send({
+      destination: "JP",
+      medications: [{ medicationId: "not-a-uuid-secret" }],
+    })
+    .expect(400);
+
+  const line = await completionOf(lines, response.get("X-Request-Id")!);
+  expect(line).toMatchObject({
+    level: "info",
+    failure: {
+      code: "INVALID_ASSESSMENT_REQUEST",
+      invalidFields: expect.arrayContaining(["medications.0.medicationId"]),
+    },
+  });
+  expect(JSON.stringify(lines)).not.toContain("not-a-uuid-secret");
 });

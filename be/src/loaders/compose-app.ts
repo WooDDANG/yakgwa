@@ -21,8 +21,8 @@ interface ComposeOptions {
 export function composeApp(
   config: ServerConfig,
   {
-    repository: mysql = createMysqlRepository(config.DATABASE_URL),
     logger = silentLogger,
+    repository: mysql = createMysqlRepository(config.DATABASE_URL, logger),
   }: ComposeOptions = {}
 ) {
   const queries = createPolicyReleaseQueries(

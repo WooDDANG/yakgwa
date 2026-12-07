@@ -116,6 +116,11 @@ export function createAssessmentHistory(
       };
       const traceId = randomUUID();
       await repository.save(sessionId, input, snapshot, traceId);
+      // 세션 ID는 남기지 않는다. 조회 기록 ID와 추적 ID로 기록을 찾는다.
+      logger.debug(
+        { historyId: snapshot.historyId, traceId },
+        "조회 기록 저장 완료"
+      );
       if (debug && trace) {
         const write = recordDebugTrace(
           debug,
@@ -133,7 +138,10 @@ export function createAssessmentHistory(
     async list(sessionId: string, limit: number, cursor?: unknown) {
       const after =
         cursor === undefined ? undefined : historyPosition.safeParse(cursor);
-      if (after && !after.success) return "invalid_cursor" as const;
+      if (after && !after.success) {
+        logger.info("조회 기록 목록의 커서가 올바르지 않습니다");
+        return "invalid_cursor" as const;
+      }
       const snapshots = await repository.list(
         sessionId,
         limit + 1,
@@ -145,6 +153,10 @@ export function createAssessmentHistory(
         snapshots.length > limit && last
           ? { assessedAt: last.assessedAt, historyId: last.historyId }
           : null;
+      logger.debug(
+        { count: histories.length, hasNext: nextPosition !== null },
+        "조회 기록 목록 조회 완료"
+      );
       return { histories, nextPosition };
     },
     async find(
@@ -152,13 +164,19 @@ export function createAssessmentHistory(
       historyId: string
     ): Promise<HistoryDetail | null> {
       const record = await repository.find(sessionId, historyId);
+      logger.debug(
+        { historyId, found: record !== null },
+        "조회 기록 조회 완료"
+      );
       if (!record) return null;
       const input: Partial<AssessmentInput> = { ...record.input };
       delete input.destination;
       return { ...record.snapshot, input: input as HistoryInput };
     },
-    remove(sessionId: string, historyId: string) {
-      return repository.remove(sessionId, historyId);
+    async remove(sessionId: string, historyId: string) {
+      const removed = await repository.remove(sessionId, historyId);
+      logger.debug({ historyId, removed }, "조회 기록 삭제 처리 완료");
+      return removed;
     },
     async drainDebugWrites() {
       await Promise.allSettled(pendingDebugWrites);

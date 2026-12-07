@@ -58,15 +58,28 @@ export function createAssessment(
     const startedAt = new Date();
     const start = performance.now();
     const result = await assess(load, input);
+    const durationMs = Math.round(performance.now() - start);
+    // 품목·수량·답변은 건강 관련 입력이라 남기지 않고, 개수와 결과만 남긴다.
+    const outcome = result.ok
+      ? representativeStatus(
+          result.value.medications.map(({ status }) => status)
+        )
+      : undefined;
+    logger.debug(
+      {
+        destination: input.destination,
+        medicationCount: input.medications.length,
+        durationMs,
+        ...(result.ok ? { outcome } : { failure: result.failure }),
+      },
+      "판정 완료"
+    );
     if (!result.ok || !history) return result;
 
-    const durationMs = Math.round(performance.now() - start);
     const trace = {
       startedAt,
       durationMs,
-      outcome: representativeStatus(
-        result.value.medications.map(({ status }) => status)
-      ),
+      outcome: outcome!,
       events: [
         { stage: "decision" as const, occurredAt: startedAt, durationMs },
       ],

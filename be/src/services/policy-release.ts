@@ -67,45 +67,92 @@ export function createPolicyReleaseQueries(
       environment,
       expectedCommit
     );
-    return release
-      ? {
-          status: "ready",
-          releaseId: release.id,
-          policyCommitSha: release.policyCommitSha,
-        }
-      : { status: "mismatch" };
+    if (!release) {
+      logger.warn(
+        { environment, expectedCommit },
+        "활성 정책 버전이 실행본 커밋과 다릅니다"
+      );
+      return { status: "mismatch" };
+    }
+    logger.info(
+      { releaseId: release.id, policyCommitSha: release.policyCommitSha },
+      "활성 정책 버전을 확인했습니다"
+    );
+    return {
+      status: "ready",
+      releaseId: release.id,
+      policyCommitSha: release.policyCommitSha,
+    };
   }, logger);
 
-  async function withReadyRelease<T>(load: (releaseId: string) => Promise<T>) {
+  /** 활성 정책 버전으로 조회하고, 조회 이름·소요 시간·결과 요약을 debug로 남긴다. */
+  async function withReadyRelease<T>(
+    useCase: string,
+    load: (releaseId: string) => Promise<T>,
+    summarize: (value: T) => object = () => ({})
+  ) {
     const release = await checkPolicyRelease();
-    if (release.status === "ready") return load(release.releaseId);
-    logger.warn(
-      { policyRelease: release.status },
-      "활성 정책 버전을 쓸 수 없어 요청을 거절합니다"
+    if (release.status !== "ready") {
+      logger.warn(
+        { useCase, policyRelease: release.status },
+        "활성 정책 버전을 쓸 수 없어 요청을 거절합니다"
+      );
+      return null;
+    }
+    const startedAt = performance.now();
+    const value = await load(release.releaseId);
+    logger.debug(
+      {
+        useCase,
+        releaseId: release.releaseId,
+        durationMs: Math.round(performance.now() - startedAt),
+        ...summarize(value),
+      },
+      "정책 데이터 조회 완료"
     );
-    return null;
+    return value;
   }
 
   return {
     checkPolicyRelease,
-    listDestinations: () => withReadyRelease(repository.listDestinations),
+    listDestinations: () =>
+      withReadyRelease(
+        "listDestinations",
+        repository.listDestinations,
+        (codes) => ({
+          count: codes?.length ?? null,
+        })
+      ),
     loadAssessments: (medicationIds: readonly string[], destination: string) =>
-      withReadyRelease((releaseId) =>
-        repository.loadAssessments(releaseId, medicationIds, destination)
+      withReadyRelease(
+        "loadAssessments",
+        (releaseId) =>
+          repository.loadAssessments(releaseId, medicationIds, destination),
+        (batch) => ({
+          requested: medicationIds.length,
+          found: batch?.medications.size ?? null,
+        })
       ),
     loadMedicationDetail: (medicationId: string) =>
-      withReadyRelease(async (releaseId) => {
-        const detail = await repository.loadMedicationDetail(
-          releaseId,
-          medicationId
-        );
-        return detail === "medication_not_found"
-          ? detail
-          : describeMedication(detail.medication, detail.data, detail.rules);
-      }),
+      withReadyRelease(
+        "loadMedicationDetail",
+        async (releaseId) => {
+          const detail = await repository.loadMedicationDetail(
+            releaseId,
+            medicationId
+          );
+          return detail === "medication_not_found"
+            ? detail
+            : describeMedication(detail.medication, detail.data, detail.rules);
+        },
+        (detail) => ({ found: detail !== "medication_not_found" })
+      ),
+    // 검색어는 여행자 입력이라 남기지 않고 결과 수만 남긴다.
     searchMedications: (query: string) =>
-      withReadyRelease((releaseId) =>
-        repository.searchMedications(releaseId, query)
+      withReadyRelease(
+        "searchMedications",
+        (releaseId) => repository.searchMedications(releaseId, query),
+        (medications) => ({ count: medications.length })
       ),
   };
 }
