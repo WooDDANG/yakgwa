@@ -20,6 +20,8 @@ export type FollowUpAnswering = {
   submitting: boolean;
   /** 답변을 반영하지 못했을 때의 안내 */
   error: string;
+  /** 정책 버전이 바뀌어 다시 판정한 결과에서 새로 생긴 질문의 ID. `새 질문`으로 강조한다. */
+  newQuestionIds?: string[];
   /** 질문에 답을 보낸다. answer가 null이면 그 질문에 보낸 답(모름 포함)을 거둔다. */
   onAnswer: (question: Question, answer: FollowUpAnswer | null) => void;
 };
@@ -153,6 +155,9 @@ function AssessmentReport({
                         ({ questionId }) => questionId === question.questionId
                       )}
                       submitting={followUp.submitting}
+                      isNew={followUp.newQuestionIds?.includes(
+                        question.questionId
+                      )}
                       onAnswer={(answer) => followUp.onAnswer(question, answer)}
                     />
                   ))}
