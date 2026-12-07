@@ -12,5 +12,12 @@
       "basisQuantity": "1",
       "basisUnit": "tablet"
     }
-  ]
+  ],
+  "maxDaily": {
+    "quantity": "1",
+    "unit": "tablet"
+  },
+  "destinationClasses": {
+    "JP": "PRESCRIPTION_CATEGORY"
+  }
 }

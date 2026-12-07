@@ -12,5 +12,9 @@
       "basisQuantity": "1",
       "basisUnit": "capsule"
     }
-  ]
+  ],
+  "maxDaily": {
+    "quantity": "1",
+    "unit": "capsule"
+  }
 }
