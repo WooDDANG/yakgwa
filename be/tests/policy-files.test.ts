@@ -195,7 +195,7 @@ test("규정 대상으로 목적지 분류(처방약 범주 / 그 외 / 검토 �
   );
 });
 
-test("함량 비율 기준(concentration_limit)은 판단 엔진과 같은 파라미터 스키마로 검증한다", () => {
+test("함유 비율 기준(concentration_limit)은 판단 엔진과 같은 파라미터 스키마로 검증한다", () => {
   const files = validFiles();
   const path = "regulations/JP/stimulants.json";
   const regulation = JSON.parse(files.get(path)!);

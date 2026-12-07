@@ -21,13 +21,13 @@ import {
   daysSupplyParameters,
   evaluateDaysSupply,
   medicationQuantities,
-  type DaysSupplyDecision,
   type MedicationQuantity,
 } from "./days-supply.js";
 import {
   concentrationParameters,
   evaluateConcentration,
 } from "./concentration.js";
+import type { RuleDecision } from "./rule-decision.js";
 
 type Rule = AssessmentData["rules"][number];
 
@@ -162,9 +162,10 @@ export function assessMedicationRules(
     .filter((rule) => applies(rule, data))
     .map(({ nextActions, ...rule }) => {
       const ingredientDecisions = evaluateLimit(rule, data, totals);
-      let decision: DaysSupplyDecision | undefined =
-        evaluateConcentration(rule, data) ?? undefined;
-      if (rule.type === "days_supply_limit" && input) {
+      let decision: RuleDecision | undefined;
+      if (rule.type === "concentration_limit") {
+        decision = evaluateConcentration(rule, data);
+      } else if (rule.type === "days_supply_limit" && input) {
         decision = evaluateDaysSupply(
           rule,
           data,

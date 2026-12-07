@@ -6,7 +6,7 @@ import {
 } from "./support/policy-mysql.js";
 
 /**
- * 일본 각성제 원료·코데인 함량 비율 판정(#209). 품목의 성분별 함량 비율(`percentage`)을
+ * 일본 각성제 원료·코데인 함유 비율 판정(#209). 품목의 성분별 함유 비율(`percentage`)을
  * 기준과 비교한다. 저장소 정책 원본을 MySQL에 적재하고 판정 API로 확인한다.
  * 결정: #177(각성제 원료), #178(코데인), #204(마약 허가 문구)
  */
@@ -44,6 +44,50 @@ beforeAll(async () => {
       codeineAtLimit: tablet("codeine", "1"),
       codeineOver: tablet("dihydrocodeine", "1.01"),
       selegiline: tablet("selegiline", null),
+      // 에페드린·슈도에페드린은 같은 호(별표 제1호)라 함유 비율을 합쳐 비교한다.
+      ephedrines: {
+        medicationClass: "OTC",
+        ingredients: [
+          {
+            whoInn: "ephedrine",
+            amount: "10",
+            amountUnit: "mg",
+            basisQuantity: "1",
+            basisUnit: "tablet",
+            percentage: "6",
+          },
+          {
+            whoInn: "pseudoephedrine",
+            amount: "10",
+            amountUnit: "mg",
+            basisQuantity: "1",
+            basisUnit: "tablet",
+            percentage: "6",
+          },
+        ],
+      },
+      // 메틸에페드린은 다른 호(별표 제3호)라 따로 비교한다.
+      ephedrineAndMethylephedrine: {
+        medicationClass: "OTC",
+        ingredients: [
+          {
+            whoInn: "ephedrine",
+            amount: "10",
+            amountUnit: "mg",
+            basisQuantity: "1",
+            basisUnit: "tablet",
+            percentage: "6",
+          },
+          {
+            whoInn: "methylephedrine",
+            amount: "10",
+            amountUnit: "mg",
+            basisQuantity: "1",
+            basisUnit: "tablet",
+            percentage: "6",
+          },
+        ],
+      },
     },
   });
 }, 120_000);
@@ -92,11 +136,11 @@ test.skipIf(!testDatabaseUrl)(
 );
 
 test.skipIf(!testDatabaseUrl)(
-  "함량 비율이 없는 품목은 그 기준만 판단 보류다",
+  "함유 비율이 없는 품목은 그 기준만 판단 보류다",
   async () => {
     expect(await ruleOf("unknownRatio", "concentration_limit")).toMatchObject({
       status: "UNKNOWN",
-      reason: expect.stringContaining("함량 비율"),
+      reason: expect.stringContaining("함유 비율"),
     });
   }
 );
@@ -116,6 +160,30 @@ test.skipIf(!testDatabaseUrl)(
         }),
       ]),
     });
+  }
+);
+
+test.skipIf(!testDatabaseUrl)(
+  "같은 호의 성분은 함유 비율을 합쳐 비교하고 다른 호의 성분은 따로 비교한다",
+  async () => {
+    expect(await ruleOf("ephedrines", "concentration_limit")).toMatchObject({
+      status: "APPROVAL_REQUIRED",
+      reason: expect.stringContaining("12%"),
+    });
+    const result = await policy.assess({
+      destination: "JP",
+      medications: [
+        { medicationId: policy.medicationId("ephedrineAndMethylephedrine") },
+      ],
+    });
+    const limits = result.medications[0].rules.filter(
+      (rule) => rule.type === "concentration_limit"
+    );
+    expect(limits).toHaveLength(2);
+    expect(limits.map(({ status }) => status)).toEqual([
+      "NO_RESTRICTION_FOUND",
+      "NO_RESTRICTION_FOUND",
+    ]);
   }
 );
 

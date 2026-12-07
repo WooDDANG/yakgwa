@@ -4,7 +4,7 @@
   "effectiveTo": null,
   "target": {
     "type": "INGREDIENTS",
-    "ingredients": ["ephedrine", "methylephedrine", "pseudoephedrine"]
+    "ingredients": ["methylephedrine"]
   },
   "ruleType": "concentration_limit",
   "parameters": {
@@ -14,11 +14,7 @@
   "evidence": [
     {
       "sourceId": "jp-stimulants-act",
-      "locator": "제2조 제5항, 별표 제1호(一―フエニル―二―メチルアミノプロパノール―一として一〇％以下を含有する物を除く: 에페드린·슈도에페드린), 별표 제3호(메틸에페드린, 一〇％以下 제외)"
-    },
-    {
-      "sourceId": "ncd-controlled-list",
-      "locator": "p. 4 · Ephedrine, Pseudoephedrine 제외 조건"
+      "locator": "제2조 제5항, 별표 제3호(一―フエニル―二―ジメチルアミノプロパノール―一 … として一〇％以下を含有する物を除く。) · 함유 비율은 유리 염기 ÷ 정제 전체 질량"
     },
     {
       "sourceId": "ncd-application",
