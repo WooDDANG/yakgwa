@@ -124,6 +124,11 @@
           "type": "boolean",
           "default": true,
           "description": "false면 정책 데이터만 고치고 정책 코드가 필요한 변경은 사람 확인 필요로 넘긴다"
+        },
+        "research": {
+          "type": "boolean",
+          "default": false,
+          "description": "true면 연구 에이전트(#294)가 점검 결과에서 Delta v2로 옮기지 못한 변경·모델 분류 확인 항목과 검사를 통과하지 못한 Delta v2를 읽기 전용 도구로 연구한다(target backend만). 예산(반복·새 문서·시간·패치 재시도)은 환경 변수 RESEARCH_MAX_*로 조정한다. 넘거나 근거가 부족하면 부분 근거와 함께 사람 확인 필요로 남는다"
         }
       }
     },

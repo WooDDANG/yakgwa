@@ -123,6 +123,14 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 - 합성 입력 판정 비교(`simulate_assessment`)는 정책 원본의 검토 품목만 받고 후보 규정은 메모리에서만 덮어쓴다. 실제 BE 판정을 격리 실행하는 실행기는 아직 없어, 실행기를 주입하지 않으면 `UNAVAILABLE`을 돌려준다.
 - 웹 조회(`fetch_official_document`, `researcher/web.py`)는 HTTPS, 공식 host allowlist(점검기 출처와 출처 레지스트리의 host, 하위 도메인 자동 허용 없음), 리다이렉트마다 같은 검사, 5 MiB 한도, 사설·예약 주소 차단을 적용하고 받은 문서를 저장하지 않는다. 레지스트리에 없는 문서는 `registeredSourceIds`가 비어 새 출처 후보로 표시된다.
 
+## 연구 에이전트 루프 (`researcher/agent.py`, #294)
+
+`Researcher(context, model, budget).research(item)`가 자동으로 고치지 못한 항목 하나를 받아 모델이 위 도구로 근거를 확인하게 하고, 코드 검사를 통과한 Delta v2(`PROPOSED`)나 이유·누락 정보·부분 근거가 있는 사람 확인 필요(`ESCALATED`)로 끝낸다. 모델은 `build_llm_client()`가 만든 `LlmClient`이고, 시험은 대본대로 답하는 가짜 모델(`tests/test_research_agent.py`)을 쓴다.
+
+- 예산(반복 4, 새 문서 8, 180초, 패치 재시도 2)은 코드가 세고 `RESEARCH_MAX_*` 환경 변수로 조정한다.
+- 점검 항목·도구 결과는 외부 데이터로 표시해 주고, 도구 권한·기준 커밋·바꿀 규정은 코드가 정한다. 낸 Delta v2의 근거 발췌는 `check_delta`가 원문 스냅샷에서 다시 찾는다.
+- 유지보수 실행(실제 BE 대상)은 요청의 `options.research: true`일 때만 연구하고, 기록을 `logs/research.json`에 남긴다.
+
 ## 다음 단계
 
 - ERNIE의 실패한 묶음(N2)을 OpenRouter 한도가 돌아온 뒤 다시 돌린다(1회, `evaluation/README.md`의 '다음').
