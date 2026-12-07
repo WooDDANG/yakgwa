@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:regulation:authorities",
+  "title": "JurisdictionAuthorities",
+  "description": "나라별 기관 목록(jurisdictions/<나라>/authorities.json). 기관은 실제 관리 주체이고, 한 기관이 여러 규제 영역을 맡을 수 있다.",
+  "type": "object",
+  "required": ["jurisdiction", "authorities"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "jurisdiction": {
+      "$ref": "urn:yakgwa:regulation:common#/$defs/jurisdiction"
+    },
+    "authorities": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/authority" }
+    }
+  },
+  "$defs": {
+    "authority": {
+      "type": "object",
+      "required": [
+        "id",
+        "names",
+        "parentAuthorityId",
+        "areas",
+        "responsibilities",
+        "review"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "urn:yakgwa:regulation:common#/$defs/authorityId" },
+        "names": { "$ref": "urn:yakgwa:regulation:common#/$defs/labels" },
+        "aliases": {
+          "description": "저장소 문서에서 같은 기관을 가리키는 다른 이름.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "parentAuthorityId": {
+          "description": "상위 기관. 없으면 null.",
+          "anyOf": [
+            { "$ref": "urn:yakgwa:regulation:common#/$defs/authorityId" },
+            { "type": "null" }
+          ]
+        },
+        "areas": {
+          "description": "담당 규제 영역. responsibilities의 영역과 같아야 한다.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "urn:yakgwa:regulation:common#/$defs/regulatoryArea"
+          }
+        },
+        "responsibilities": {
+          "description": "영역별로 맡는 일과 근거.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["area", "summary", "evidence"],
+            "additionalProperties": false,
+            "properties": {
+              "area": {
+                "$ref": "urn:yakgwa:regulation:common#/$defs/regulatoryArea"
+              },
+              "summary": { "type": "string", "minLength": 1 },
+              "evidence": {
+                "$ref": "urn:yakgwa:regulation:common#/$defs/evidenceList"
+              }
+            }
+          }
+        },
+        "review": { "$ref": "urn:yakgwa:regulation:common#/$defs/review" }
+      }
+    }
+  }
+}

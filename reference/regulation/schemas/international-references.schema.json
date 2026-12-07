@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:regulation:international-references",
+  "title": "InternationalReferences",
+  "description": "국제 참조 자료(international/references.json). 공통 용어와 정보 구조를 찾는 기준으로만 쓰고, 그 값을 나라별 반입 조건으로 상속하지 않는다.",
+  "type": "object",
+  "required": ["references"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "references": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/reference" }
+    }
+  },
+  "$defs": {
+    "reference": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "publisher",
+        "documentType",
+        "language",
+        "url",
+        "use",
+        "limits",
+        "aboutJurisdictions",
+        "inheritance",
+        "evidence",
+        "review"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "urn:yakgwa:regulation:common#/$defs/sourceId" },
+        "title": { "type": "string", "minLength": 1 },
+        "publisher": { "type": "string", "minLength": 1 },
+        "documentType": {
+          "description": "INTERNATIONAL_GUIDELINE: 국제 가이드라인, INTERNATIONAL_CONVENTION: 국제 협약(부속서 포함), INTERNATIONAL_LIST: 국제기구가 낸 목록, COUNTRY_SUBMISSION: 각국이 국제기구에 낸 문서, INTERNATIONAL_PORTAL: 국제기구 안내 페이지.",
+          "enum": [
+            "INTERNATIONAL_GUIDELINE",
+            "INTERNATIONAL_CONVENTION",
+            "INTERNATIONAL_LIST",
+            "COUNTRY_SUBMISSION",
+            "INTERNATIONAL_PORTAL"
+          ]
+        },
+        "language": { "$ref": "urn:yakgwa:regulation:common#/$defs/language" },
+        "url": { "type": "string", "pattern": "^https://" },
+        "use": {
+          "description": "약과가 이 자료를 쓰는 곳.",
+          "type": "string",
+          "minLength": 1
+        },
+        "limits": {
+          "description": "이 자료의 한계.",
+          "type": "string",
+          "minLength": 1
+        },
+        "aboutJurisdictions": {
+          "description": "특정 나라에 관한 문서면 그 나라 코드. 국제 공통이면 빈 배열.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "urn:yakgwa:regulation:common#/$defs/jurisdiction"
+          }
+        },
+        "inheritance": {
+          "description": "국제 자료는 참조일 뿐 나라 규정으로 상속하지 않는다.",
+          "const": "REFERENCE_ONLY"
+        },
+        "evidence": {
+          "$ref": "urn:yakgwa:regulation:common#/$defs/evidenceList"
+        },
+        "review": { "$ref": "urn:yakgwa:regulation:common#/$defs/review" }
+      }
+    }
+  }
+}

@@ -1,0 +1,385 @@
+{
+  "$schema": "../../schemas/terminology.schema.json",
+  "jurisdiction": "JP",
+  "terms": [
+    {
+      "id": "narcotics",
+      "labels": { "ja": "麻薬", "en": "Narcotics", "ko": "마약" },
+      "area": "CONTROLLED_SUBSTANCE",
+      "listCode": "N",
+      "definition": "麻薬及び向精神薬取締法 별표 제1과 지정 정령이 정하는 성분. 자기 질병 치료 목적으로 휴대 수입하려면 사전 허가가 필요하다. 코데인·디히드로코데인 1% 이하 제제는 마약에서 제외된다.",
+      "evidence": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "분류 N",
+          "repoRef": "docs/research/약과 서비스 공식 데이터 출처 및 내용 리스트업.md#4) 일본 마약단속부 (NCD) — 통제 성분 판단의 1차 출처 (신규 추가)"
+        },
+        {
+          "sourceId": "jp-narcotics-act",
+          "locator": "별표 제1 제78호 イ, 제13조 제1항 단서",
+          "repoRef": "docs/research/japan-rules/174-prohibited.md"
+        }
+      ],
+      "review": { "needsHumanReview": false, "notes": [] }
+    },
+    {
+      "id": "psychotropics",
+      "labels": {
+        "ja": "向精神薬",
+        "en": "Psychotropics",
+        "ko": "향정신성의약품"
+      },
+      "area": "CONTROLLED_SUBSTANCE",
+      "listCode": "P",
+      "definition": "麻薬及び向精神薬取締法의 향정신약. 시행규칙 별표 제1의 분량 이하(주사제 제외)면 서류 없이 휴대 수입하고, 넘거나 주사제면 치료에 필요함을 증명하는 서류를 지닌다. 마약단속부에 신청할 필요는 없다.",
+      "evidence": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "제27조 제1호·제2호",
+          "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+        },
+        {
+          "sourceId": "ncd-application",
+          "locator": "#psychotropics 1–2항",
+          "repoRef": "docs/research/약과 서비스 공식 데이터 출처 및 내용 리스트업.md#4) 일본 마약단속부 (NCD) — 통제 성분 판단의 1차 출처 (신규 추가)"
+        }
+      ],
+      "review": { "needsHumanReview": false, "notes": [] }
+    },
+    {
+      "id": "psychotropics-schedule-1",
+      "labels": {
+        "ja": "第一種向精神薬",
+        "en": "Schedule I",
+        "ko": "제1종 향정신약"
+      },
+      "area": "CONTROLLED_SUBSTANCE",
+      "definition": "시행규칙 별표 제1 상란의 첫째 종류. 모다피닐(6 g)·메틸페니데이트(2.16 g) 등이 든다.",
+      "evidence": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "별표 제1 「第一種向精神薬」",
+          "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+        },
+        {
+          "sourceId": "ncd-psychotropics-list",
+          "locator": "PDF 1쪽 Schedule I",
+          "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+        }
+      ],
+      "review": { "needsHumanReview": false, "notes": [] }
+    },
+    {
+      "id": "psychotropics-schedule-3",
+      "labels": {
+        "ja": "第三種向精神薬",
+        "en": "Schedule III",
+        "ko": "제3종 향정신약"
+      },
+      "area": "CONTROLLED_SUBSTANCE",
+      "definition": "시행규칙 별표 제1 상란의 셋째 종류. 졸피뎀(300 mg)·알프라졸람(72 mg)·로라제팜(90 mg)·디아제팜(1.2 g)·펜터민(1.125 g) 등이 든다.",
+      "evidence": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "별표 제1 「第三種向精神薬」",
+          "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+        },
+        {
+          "sourceId": "ncd-psychotropics-list",
+          "locator": "PDF 1쪽 Schedule III",
+          "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "제2종 향정신약은 저장소 조사에 성분과 한도가 정리되어 있지 않아 용어에 넣지 않았다."
+        ]
+      }
+    },
+    {
+      "id": "stimulants",
+      "labels": { "ja": "覚醒剤", "en": null, "ko": "각성제" },
+      "area": "CONTROLLED_SUBSTANCE",
+      "definition": "覚醒剤取締法 제2조 제1항의 각성제(フエニルアミノプロパン·フエニルメチルアミノプロパン과 그 염류 등). 수출입이 금지된다. NCD 안내는 Methamphetamine·Amphetamine을 금지 성분으로 든다.",
+      "evidence": [
+        {
+          "sourceId": "jp-stimulants-act",
+          "locator": "제2조 제1항 제1호, 제13조",
+          "repoRef": "data/policies/regulations/JP/jp-prohibited.json"
+        },
+        {
+          "sourceId": "ncd-application",
+          "locator": "#prohibited",
+          "repoRef": "docs/research/japan-rules/174-prohibited.md"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "법률 용어 覚醒剤의 공식 영어 대응어를 저장소에서 확인하지 못해 en을 비웠다."
+        ]
+      }
+    },
+    {
+      "id": "stimulants-raw-materials",
+      "labels": {
+        "ja": "覚醒剤原料",
+        "en": "Stimulants' Raw Materials",
+        "ko": "각성제 원료"
+      },
+      "area": "CONTROLLED_SUBSTANCE",
+      "listCode": "SRM",
+      "definition": "覚醒剤取締法 별표와 覚醒剤原料を指定する政令이 정하는 물질. 의약품인 각성제 원료를 자기 질병 치료 목적으로 휴대 수입하려면 수량과 관계없이 사전 허가가 필요하다. 에페드린·슈도에페드린·메틸에페드린은 10% 이하, 노르에페드린은 50% 이하를 함유한 물질이 제외된다.",
+      "evidence": [
+        {
+          "sourceId": "jp-stimulants-act",
+          "locator": "제2조 제5항, 별표 제1호·제3호, 제30조의6 제1항",
+          "repoRef": "docs/research/japan-rules/173-stimulant-precursors.md"
+        },
+        {
+          "sourceId": "jp-stimulant-raw-materials-order",
+          "locator": "제2호",
+          "repoRef": "data/policies/regulations/JP/jp-norephedrine.json"
+        },
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "분류 SRM, p. 4 Ephedrine, Pseudoephedrine 제외 조건",
+          "repoRef": "data/policies/regulations/JP/jp-ephedrine-pseudoephedrine.json"
+        }
+      ],
+      "review": { "needsHumanReview": false, "notes": [] }
+    },
+    {
+      "id": "opium",
+      "labels": { "ja": "あへん", "en": "Opium", "ko": "아편" },
+      "area": "CONTROLLED_SUBSTANCE",
+      "listCode": "O",
+      "definition": "NCD 통제 성분 목록의 아편 분류. 아편 말은 본국 처방약이어도 휴대 반입할 수 없다.",
+      "evidence": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "분류 O",
+          "repoRef": "docs/research/약과 서비스 공식 데이터 출처 및 내용 리스트업.md#4) 일본 마약단속부 (NCD) — 통제 성분 판단의 1차 출처 (신규 추가)"
+        },
+        {
+          "sourceId": "ncd-application-ja",
+          "locator": "その他の薬物について",
+          "repoRef": "docs/research/japan-rules/174-prohibited.md"
+        }
+      ],
+      "review": { "needsHumanReview": false, "notes": [] }
+    },
+    {
+      "id": "cannabis",
+      "labels": { "ja": "大麻", "en": "Cannabis", "ko": "대마" },
+      "area": "CONTROLLED_SUBSTANCE",
+      "listCode": "C",
+      "definition": "NCD 통제 성분 목록의 대마 분류. 대마초 형상의 대마는 금지(✔)로 표시된다. 2024-12-12 시행 개정으로 Δ9-THC 잔류 한도가 생겼다.",
+      "evidence": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "분류 C, Cannabis 행",
+          "repoRef": "docs/research/japan-rules/174-prohibited.md"
+        },
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제2조",
+          "repoRef": "docs/research/japan-rules/174-prohibited.md"
+        }
+      ],
+      "review": { "needsHumanReview": false, "notes": [] }
+    },
+    {
+      "id": "poison",
+      "labels": { "ja": "毒薬", "en": "Poison", "ko": "독약" },
+      "area": "PHARMACEUTICAL",
+      "definition": "일본 약기법상 분류. 劇薬·処方箋医薬品과 함께 개인 휴대 반입 한도가 용법·용량으로 보아 1개월분이다.",
+      "evidence": [
+        {
+          "sourceId": "jp-pmd-act-rules",
+          "locator": "제218조의2의4 제1항 표",
+          "repoRef": "docs/research/japan-rules/171-period-limit.md"
+        },
+        {
+          "sourceId": "mhlw-personal-import",
+          "locator": "1. Drugs, Quasi drugs · Poison, Deadly poison, Prescription drug: Up to 1 month supply",
+          "repoRef": "data/policies/regulations/JP/jp-days-supply-prescription.json"
+        }
+      ],
+      "review": { "needsHumanReview": false, "notes": [] }
+    },
+    {
+      "id": "deadly-poison",
+      "labels": { "ja": "劇薬", "en": "Deadly poison", "ko": "극약" },
+      "area": "PHARMACEUTICAL",
+      "definition": "일본 약기법상 분류로, 시행규칙 별표 제3에 열거된다. 개인 휴대 반입 한도는 1개월분이다(예: 모다피닐과 그 제제).",
+      "evidence": [
+        {
+          "sourceId": "jp-pmd-act-rules",
+          "locator": "제204조, 별표 제3",
+          "repoRef": "docs/research/japan-rules/192-demo-item-data.md"
+        },
+        {
+          "sourceId": "mhlw-personal-import",
+          "locator": "1. Drugs, Quasi drugs · Poison, Deadly poison, Prescription drug: Up to 1 month supply",
+          "repoRef": "data/policies/regulations/JP/jp-days-supply-prescription.json"
+        }
+      ],
+      "review": { "needsHumanReview": false, "notes": [] }
+    },
+    {
+      "id": "prescription-drug",
+      "labels": {
+        "ja": "処方箋医薬品",
+        "en": "Prescription drug",
+        "ko": "처방전의약품"
+      },
+      "area": "PHARMACEUTICAL",
+      "definition": "일본에서 의사의 처방이 필요한 의약품. MHLW 일문 안내는 処方箋薬을 「有効で安全な使用を図るため、医師による処方が必要とされる医薬品」으로 정의한다. 한국의 전문의약품과 같은 뜻이 아니며, 외국 제품을 어떻게 대응시키는지 적은 공식 원문은 확인하지 못했다.",
+      "evidence": [
+        {
+          "sourceId": "mhlw-personal-import-ja",
+          "locator": "§1",
+          "repoRef": "docs/research/japan-rules/192-demo-item-data.md",
+          "quote": "有効で安全な使用を図るため、医師による処方が必要とされる医薬品"
+        },
+        {
+          "sourceId": "jp-pmd-act-rules",
+          "locator": "제218조의2의4 제1항 표(これらに準ずるものを含む)",
+          "repoRef": "docs/research/japan-rules/171-period-limit.md"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "한국 전문·일반 구분과 일본 분류의 대응은 저장소 조사에서 미확인이다(171-period-limit.md)."
+        ]
+      }
+    },
+    {
+      "id": "quasi-drugs",
+      "labels": { "ja": "医薬部外品", "en": "Quasi drugs", "ko": "의약부외품" },
+      "area": "PHARMACEUTICAL",
+      "definition": "MHLW 개인 반입 안내의 의약품 외 범주. 그 밖의 의약품과 함께 2개월분까지 수입확인증 없이 반입한다.",
+      "evidence": [
+        {
+          "sourceId": "mhlw-personal-import",
+          "locator": "1. Drugs, Quasi drugs · Other Drugs, Quasi drugs: Up to 2 month supply",
+          "repoRef": "data/policies/regulations/JP/jp-days-supply-other.json"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "일본어 표기 医薬部外品은 영문 안내의 Quasi drugs에 대응시킨 것이며, 같은 줄에서 둘을 함께 적은 원문은 저장소에 없다."
+        ]
+      }
+    },
+    {
+      "id": "import-confirmation",
+      "labels": {
+        "ja": "輸入確認証",
+        "en": "Import Confirmation",
+        "ko": "수입확인증"
+      },
+      "area": "PHARMACEUTICAL",
+      "definition": "정해진 수량을 넘는 의약품을 개인이 수입할 때 입국 전에 받는 확인. 처방전이나 의사 소견서와 도착 정보를 내며, 보통 수 영업일 안에 발급된다. 출국 전에 받아야 한다.",
+      "evidence": [
+        {
+          "sourceId": "mhlw-import-qa",
+          "locator": "Q&A(1개월분 초과 시 수입확인 신청, 신청 서류, 발급 기간)",
+          "repoRef": "docs/research/약과 서비스 공식 데이터 출처 및 내용 리스트업.md#3) 일본 후생노동성 (MHLW) — 영문 포털 주소가 접속되지 않음"
+        },
+        {
+          "sourceId": "mhlw-personal-import",
+          "locator": "§1 Application for Import Confirmation",
+          "repoRef": "docs/research/japan-rules/172-psychotropics.md",
+          "quote": "apply for Import Confirmation, and receive it before you leave home"
+        }
+      ],
+      "review": { "needsHumanReview": false, "notes": [] }
+    },
+    {
+      "id": "carry-import-permit",
+      "labels": {
+        "ja": "携帯輸入許可",
+        "en": "permission",
+        "ko": "휴대 수입 허가"
+      },
+      "area": "CONTROLLED_SUBSTANCE",
+      "definition": "마약·의약품인 각성제 원료를 자기 질병 치료 목적으로 휴대 수입하기 위한 사전 허가. 携帯輸入許可申請書와 의사 진단서를 입국 예정 공항 관할 마약취체부에 내며, 수수료는 없다.",
+      "evidence": [
+        {
+          "sourceId": "ncd-application-ja",
+          "locator": "제출 서류 ①携帯輸入許可申請書 ③医師の診断書, 제출처",
+          "repoRef": "docs/research/japan-rules/195-narcotics.md"
+        },
+        {
+          "sourceId": "mhlw-personal-import",
+          "locator": "§4",
+          "repoRef": "docs/research/japan-rules/173-stimulant-precursors.md",
+          "quote": "except in the case of prescribed narcotics and Stimulants' Raw Materials for a specific patient bringing them with permission"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "영문 원문은 허가를 일반 명사 permission으로만 적어 고정된 영문 용어가 있는지 확인하지 못했다."
+        ]
+      }
+    },
+    {
+      "id": "medical-certificate",
+      "labels": {
+        "ja": "医師の診断書",
+        "en": "Medical certificate",
+        "ko": "의사 진단서"
+      },
+      "area": "CONTROLLED_SUBSTANCE",
+      "definition": "마약·각성제 원료 휴대 수입 허가 신청에 붙이는 의사의 진단서. NCD 안내는 발행 3개월 이내를 요구한다. 시행규칙은 진단서를 요구하지만 처방을 요건으로 적지 않는다.",
+      "evidence": [
+        {
+          "sourceId": "ncd-application",
+          "locator": "#narcotics · Medical certificate(발행 3개월 이내)",
+          "repoRef": "data/policies/regulations/JP/jp-narcotics.json"
+        },
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "제6조의2",
+          "repoRef": "docs/research/japan-rules/174-prohibited.md"
+        }
+      ],
+      "review": { "needsHumanReview": false, "notes": [] }
+    },
+    {
+      "id": "prohibited-substances",
+      "labels": {
+        "ja": null,
+        "en": "Prohibited Substances",
+        "ko": "반입 금지 성분"
+      },
+      "area": "CONTROLLED_SUBSTANCE",
+      "definition": "본국에서 처방받은 약이어도 휴대 수출입할 수 없는 성분. NCD 안내는 헤로인, 아편 말, 메스암페타민·암페타민, 메타콸론을 들고, 통제 성분 목록은 금지 열에 ✔를 붙인다.",
+      "evidence": [
+        {
+          "sourceId": "ncd-application",
+          "locator": "#prohibited",
+          "repoRef": "data/policies/regulations/JP/jp-prohibited.json"
+        },
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Prohibited Substance 열",
+          "repoRef": "docs/research/japan-rules/174-prohibited.md"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "일문 원문은 「何人も携帯して輸入（輸出）することはできません」처럼 문장으로 적어 대응하는 일본어 용어를 정하지 않았다.",
+          "메타콸론 금지의 직접 조문은 저장소 조사에서 미확인이다(174-prohibited.md)."
+        ]
+      }
+    }
+  ]
+}
