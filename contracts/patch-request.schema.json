@@ -18,7 +18,13 @@
       "required": ["kind"],
       "properties": {
         "kind": {
-          "enum": ["scenario", "official_sources", "check_result", "deltas"]
+          "enum": [
+            "scenario",
+            "official_sources",
+            "check_result",
+            "deltas",
+            "deltas_v2"
+          ]
         }
       },
       "allOf": [
@@ -73,8 +79,35 @@
           "then": {
             "$ref": "#/$defs/DeltasInput"
           }
+        },
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "const": "deltas_v2"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/DeltasV2Input"
+          }
         }
       ]
+    },
+    "purpose": {
+      "enum": ["operation", "demo"],
+      "default": "demo",
+      "description": "요청 종류(#290). operation 운영 요청: 실제 BE 대상(target backend)의 점검 결과·Delta v2 입력만 받고, 데모 대상이나 시험 시나리오를 가리키면 422다. demo 시연 요청: 수정안이 검증을 통과해도 승인 가능이 되지 않는다. 없으면 demo"
+    },
+    "target": {
+      "enum": ["backend", "demo"],
+      "description": "수정안을 만들 대상(#290). backend 실제 BE(저장소의 정책 원본 data/policies와 그것을 적재·판정하는 BE. Delta v2로 DATA 수정안만 만든다), demo 데모 판단 엔진(ai/demo-target, 시연·평가 재현용. 수정안은 승인 가능이 되지 않는다). 없으면 check_result·deltas_v2는 backend, scenario·deltas는 demo. scenario·deltas는 demo에서만, deltas_v2는 backend에서만 실행한다"
+    },
+    "base_commit": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{7,40}$",
+      "description": "기준 커밋(target backend만). 이 커밋의 저장소 사본에 수정안을 만들고 검증한다. 없으면 하네스 저장소의 HEAD. 실행 기록(MaintenanceRun.base_commit)에는 40자 커밋으로 남는다"
     },
     "options": {
       "type": "object",
@@ -158,6 +191,24 @@
           "minItems": 1,
           "items": {
             "$ref": "urn:yakgwa:contract:regulation-delta"
+          }
+        }
+      }
+    },
+    "DeltasV2Input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "deltas"],
+      "properties": {
+        "kind": {
+          "const": "deltas_v2"
+        },
+        "deltas": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Canonical Regulation Delta v2 목록(#287). 승인 가능한 delta(사람이 시행일을 확인했고 미해결 질문이 없는 것)만 적용하고, 나머지는 사람 확인 필요로 넘긴다. basePolicyCommit이 실행의 기준 커밋과 달라도 사람 확인 필요다. ID는 겹치면 안 된다",
+          "items": {
+            "$ref": "urn:yakgwa:contract:regulation:delta"
           }
         }
       }

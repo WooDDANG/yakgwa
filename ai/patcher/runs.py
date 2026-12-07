@@ -62,6 +62,17 @@ STAGES = (
 )
 
 
+BACKEND_KINDS = ("check_result", "deltas_v2")  # 대상이 없으면 실제 BE 대상으로 실행하는 입력
+
+
+def request_target(request: dict) -> tuple[str, str]:
+    """요청의 (요청 종류, 대상). 요청 종류가 없으면 시연 요청, 대상이 없으면 입력에 따라 정한다."""
+    kind = (request.get("input") or {}).get("kind")
+    purpose = request.get("purpose") or "demo"
+    target = request.get("target") or ("backend" if kind in BACKEND_KINDS else "demo")
+    return purpose, target
+
+
 def container_prefix(run_id: str) -> str:
     """실행의 검증 컨테이너 이름 앞부분(실행이 끝나거나 멈출 때 이것으로 찾아 멈춘다)."""
     return f"yakgwa-runner-{run_id}-"
@@ -92,7 +103,9 @@ def write_result(
     result: str | None = None,
     approvable: bool | None = None,
     error: str | None = None,
+    record: dict | None = None,
 ) -> None:
+    """record: 실행 기록(대상, 요청 종류, 기준 커밋, 대상 지문, 항목별 처리 결과)."""
     write_json(
         folder / "result.json",
         {
@@ -101,6 +114,7 @@ def write_result(
             "result": result,
             "approvable": approvable,
             "error": error,
+            **({"record": record} if record else {}),
         },
     )
 
@@ -143,6 +157,8 @@ def run_view(folder: Path) -> dict:
         status = "RUNNING"
     else:
         status = "QUEUED"
+    purpose, target = request_target(request)
+    record = (result or {}).get("record") or {}
     return {
         "run_id": folder.name,
         "status": status,
@@ -155,6 +171,11 @@ def run_view(folder: Path) -> dict:
         "result": result.get("result") if result else None,
         "approvable": result.get("approvable") if result else None,
         "error": result.get("error") if result else None,
+        "purpose": purpose,
+        "target": target,
+        "base_commit": record.get("base_commit"),
+        "base_fingerprint": record.get("base_fingerprint"),
+        "delta_results": record.get("delta_results", []),
     }
 
 

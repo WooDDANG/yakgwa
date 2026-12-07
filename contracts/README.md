@@ -6,16 +6,16 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 
 ## 파일
 
-| 파일                            | 내용                                                                                                                                                                                                                            |
-| :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `patch-request.schema.json`     | 유지보수 실행 시작 요청(`PatchRequest`). 입력은 시험 시나리오, 공식 출처 점검, 점검 결과, `RegulationDelta` 목록 중 하나다                                                                                                      |
-| `check-result.schema.json`      | 점검 결과(`CheckResult`). 변경 점검기(`ai/checker`)의 출력이자 유지보수 실행의 입력으로, 하네스가 읽는 항목(`changes`, `needs_review`, `llm_dismissed`, `source_alerts`)의 모양을 정한다                                        |
-| `maintenance-run.schema.json`   | 유지보수 실행 상태(`MaintenanceRun`): 실행 상태, 현재 단계, 단계별 이벤트, 실행 결과, 승인 가능, 실행 오류                                                                                                                      |
-| `regulation-delta.schema.json`  | 규정 변경 하나(`RegulationDelta`)와 판정 상태 코드(`DecisionStatus`)                                                                                                                                                            |
-| `validation-result.schema.json` | 격리 검증 샌드박스에서 한 번 검증한 결과(`ValidationResult`). 실제 저장소 검증(`RepoRunner`)은 정책 적재 검증 결과(`policy_load`)를 더한다                                                                                      |
-| `change-proposal.schema.json`   | 유지보수 실행의 수정안(`ChangeProposal`). 실행 결과가 검증 통과나 검증 실패일 때만 있다                                                                                                                                         |
-| `examples/requests/`            | 요청 예시 3개(시험 시나리오, 변경 목록, 공식 출처 점검). 실행 ID는 예시 값이다. 점검 결과 입력은 공식 출처를 하나 이상 확인한 것이어야 하고, 변경 ID는 겹치면 안 된다                                                           |
-| `examples/<시나리오>/`          | 시나리오마다 실제로 한 번 실행한 결과: `run.json`(유지보수 실행 상태와 단계 이벤트), `report.md`(변경 보고서), `logs/`(검증 시도의 로그). 수정안이 있는 실행 결과(S1, S2, S3)에만 `proposal.json`(수정안)과 `patch.diff`가 있다 |
+| 파일                            | 내용                                                                                                                                                                                                                                                    |
+| :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `patch-request.schema.json`     | 유지보수 실행 시작 요청(`PatchRequest`). 입력은 시험 시나리오, 공식 출처 점검, 점검 결과, `RegulationDelta` 목록, Delta v2 목록 중 하나다. 요청 종류(`purpose`: 운영·시연)와 대상(`target`: 실제 BE·데모), 기준 커밋(`base_commit`)을 함께 받는다(#290) |
+| `check-result.schema.json`      | 점검 결과(`CheckResult`). 변경 점검기(`ai/checker`)의 출력이자 유지보수 실행의 입력으로, 하네스가 읽는 항목(`changes`, `needs_review`, `llm_dismissed`, `source_alerts`)의 모양을 정한다                                                                |
+| `maintenance-run.schema.json`   | 유지보수 실행 상태(`MaintenanceRun`): 실행 상태, 현재 단계, 단계별 이벤트, 실행 결과, 승인 가능, 실행 오류                                                                                                                                              |
+| `regulation-delta.schema.json`  | 규정 변경 하나(`RegulationDelta`)와 판정 상태 코드(`DecisionStatus`)                                                                                                                                                                                    |
+| `validation-result.schema.json` | 격리 검증 샌드박스에서 한 번 검증한 결과(`ValidationResult`). 실제 저장소 검증(`RepoRunner`)은 정책 적재 검증 결과(`policy_load`)를 더한다                                                                                                              |
+| `change-proposal.schema.json`   | 유지보수 실행의 수정안(`ChangeProposal`). 실행 결과가 검증 통과나 검증 실패일 때만 있다                                                                                                                                                                 |
+| `examples/requests/`            | 요청 예시 3개(시험 시나리오, 변경 목록, 공식 출처 점검). 실행 ID는 예시 값이다. 점검 결과 입력은 공식 출처를 하나 이상 확인한 것이어야 하고, 변경 ID는 겹치면 안 된다                                                                                   |
+| `examples/<시나리오>/`          | 시나리오마다 실제로 한 번 실행한 결과: `run.json`(유지보수 실행 상태와 단계 이벤트), `report.md`(변경 보고서), `logs/`(검증 시도의 로그). 수정안이 있는 실행 결과(S1, S2, S3)에만 `proposal.json`(수정안)과 `patch.diff`가 있다                         |
 
 스키마는 JSON Schema 2020-12이고, 서로 `$id`(`urn:yakgwa:contract:…`)로 참조하므로 검증기에 여섯 스키마를 함께 등록해야 한다. 위 유지보수 계약의 필드 이름은 snake_case다.
 
@@ -49,6 +49,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 - **내부 토큰:** BE의 내부 HTTP 계약을 따른다. 모든 요청(`/health` 포함)은 `x-internal-token` 헤더에 BE와 같은 내부 토큰(`AI_INTERNAL_TOKEN`)을 담는다. 하네스는 환경 변수나 저장소 루트 `.env`에서 읽고, 없거나 다르면 `401`로 답한다. `.env.example`의 예시 값 그대로면 하네스를 띄우지 않는다. 토큰 검사는 앱의 모든 라우트에 걸린다. 테스트용 FE도 같은 값을 쓴다.
 - **한 번에 한 실행:** 유지보수 실행이 진행 중일 때 시작을 요청하면 `409`와 `running_run_id`를 돌려준다. 같은 실행 ID를 다시 쓰면 `409`다.
 - **종료와 재시작:** 하네스가 끝날 때 진행 중인 실행은 실행 프로세스와 검증 컨테이너를 멈추고 `ERROR`로 닫는다. 다시 시작하면 끝나지 않은 채 남은 실행의 프로세스와 컨테이너를 찾아 멈춘 뒤 `ERROR`로 닫는다. 남은 것이 없음을 확인하지 못하면(`ps`나 `docker`에 묻지 못함) 확인될 때까지 새 실행 요청에 `409`로 답하고, `running_run_id`는 그 이전 실행이다.
+- **운영·시연 요청과 대상(#290):** `purpose`가 `operation`이면 운영 요청, 없거나 `demo`면 시연 요청이다. `target`이 `backend`면 실제 BE 대상(저장소의 정책 원본과 BE, `ai/patcher/backend.py`), `demo`면 데모 판단 엔진(`ai/demo-target`)이다. 대상이 없으면 `check_result`·`deltas_v2`는 실제 BE, `scenario`·`deltas`는 데모 대상이다. 운영 요청이 데모 대상이나 시험 시나리오를 가리키면 `422`다. `scenario`·`deltas`는 데모 대상에서만, `deltas_v2`는 실제 BE 대상에서만 실행하고, `base_commit`은 실제 BE 대상에만 쓴다(없으면 하네스 저장소의 HEAD). 승인 가능은 실제 BE 대상 운영 요청의 검증 통과 수정안뿐이다.
 - **입력 검사:** 계약에 맞지 않거나 없는 시나리오를 요청하면 `422`와 `errors` 목록을 돌려준다. 오류마다 필드 경로가 붙는다(예: `input/check_result/changes/0: 'rule' is a required property`). 점검 결과 입력은 `check-result.schema.json`으로 항목의 모양까지 검사한다. 공식 출처 점검 입력은 3단계에서 지원하므로 지금은 `501`이다. 요청마다 콜백 주소를 받지 않는다(3단계에서 AI가 `BE_INTERNAL_URL`로 보낸다). 없는 실행은 `404`다.
 - **제한 시간:** 실행마다 15분이다(`AI_RUN_TIMEOUT`, 초). 넘기면 실행 프로세스와 그 실행의 검증 컨테이너를 멈추고 `ERROR`로 끝낸다. 마감 시각(`run.json`의 `deadline_at`)을 넘겨 끝난 실행도 결과를 버리고 `ERROR`로 적는다(감시 주기 사이에 끝났더라도).
 - **CORS:** 브라우저의 테스트용 FE는 개발 환경에서만 `AI_CORS_ORIGINS`(쉼표로 구분한 주소)에 적은 곳에서 부를 수 있다.
@@ -82,11 +83,15 @@ curl -s -X POST http://127.0.0.1:8000/runs \
 - `result`: `DONE`인 실행의 실행 결과. `VALIDATED`(검증 통과)·`FAILED`(검증 실패)면 수정안이 있고(수정안의 `status`와 같다), `NO_CHANGE`(변경 없음)·`ESCALATED`(사람 확인 필요)면 변경 보고서만 있다.
 - `approvable`: `DONE`인 실행의 수정안을 승인할 수 있는가. 수정안이 없는 실행 결과는 `false`다. 승인 버튼은 이 값으로만 연다.
 - `input_kind`: `scenario`면 시험 시나리오로 시작한 실행이다.
+- `purpose`·`target`: 요청 종류(운영·시연)와 대상(실제 BE·데모). 요청에 없었으면 정한 기본값이다.
+- `base_commit`·`base_fingerprint`: 끝난 실행의 기준 커밋과 대상 지문(실행 기록). 수정안이 없는 실행 결과에도 있다.
+- `delta_results`: 실제 BE 대상 실행의 항목마다 처리 결과(`VALIDATED`·`FAILED`·`ESCALATED`·`NO_CHANGE`), 경로(`CODE`는 늘 사람 확인 필요), 까닭. 수정안이 없는 실행에서도 화면이 사람 확인 필요의 까닭을 보여 줄 수 있다. 항목별 diff와 검증 결과는 수정안의 `delta_results`에 있다.
 
 수정안(`ChangeProposal`):
 
 - `status`(실행 결과): `VALIDATED`(검증 통과: 검증과, 있으면 독립 정답 평가까지 통과) 또는 `FAILED`(검증 실패: 전체 검증이나 독립 정답 평가 실패, 정책 코드 수정 시도 소진). 변경 없음과 사람 확인 필요로 끝난 실행에는 수정안이 없으니 이유는 변경 보고서(`/report`)에서 본다.
-- `approvable`: 승인할 수 있는가. `status`가 `VALIDATED`이고 만든 규칙(가상)으로 된 시험 시나리오가 아닐 때만 `true`다. 그 까닭은 `notes`에 있다.
+- `approvable`: 승인할 수 있는가. `status`가 `VALIDATED`이고, 만든 규칙(가상)으로 된 시험 시나리오가 아니고, 실제 BE 대상의 운영 요청일 때만 `true`다(#290부터 데모 대상과 시연 요청은 `false`). 그 까닭은 `notes`에 있다.
+- `target_kind`·`purpose`·`regulation_deltas`·`delta_results`·`deleted_files`: 실제 BE 대상 실행에서 대상, 요청 종류, 적용하려 한 Delta v2, 항목별 처리 결과(diff·검증 결과 포함), 지우는 파일. 실제 BE 대상 수정안의 `files`와 `patch.diff`는 검증 통과 항목만 합친 것이고, `target`은 저장소 루트(`.`)다.
 - `routes`: 변경 ID마다 처리 경로와 이유. `risk`가 있으면 판정을 완화하는 변경(옛 값·새 값으로 계산)이거나 완화 여부를 판단할 수 없는 변경이라 승인 전에 꼭 봐야 한다.
 - `impact`: 대표 입력 14개와, 기준값을 바꾸는 변경이면 옛 값·새 값과 그 사이 값의 경계 사례(`probe-…`)의 변경 전후 판정(판정 변화). `looser`가 `true`면 판정이 완화된 입력이다.
 - `escalations`: 일부 변경만 사람 확인 필요로 넘겼을 때 그 변경과 이유. `retryable`이 `true`면 다시 실행해 볼 수 있다(LLM 호출 실패 등). 공식 출처를 받지 못한 경보는 `SOURCE_ERROR` 변경으로 넘긴다. 넘긴 변경만 있는 실행은 변경 보고서의 "사람이 볼 것"에 같은 내용을 적는다.
@@ -112,7 +117,7 @@ uv run pytest tests/test_contracts.py tests/test_api.py
 uv run python -m patcher examples
 ```
 
-`examples/`는 생성한 그대로 두어야 로그 해시가 맞으므로 Prettier 대상에서 뺐다.
+`examples/`는 생성한 그대로 두어야 로그 해시가 맞으므로 Prettier 대상에서 뺐다. 예시는 #290 이전에 만든 것이라 S3의 `approvable`이 `true`다. 지금은 데모 대상의 수정안이라 `false`가 된다.
 
 ## 판정 계약 (`assessment/`, #277)
 

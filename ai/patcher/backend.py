@@ -1,0 +1,395 @@
+"""실제 BE 대상 유지보수 실행(#290, 설계서 §8.5·§8.6).
+
+실제 BE 대상은 저장소의 정책 원본(`data/policies/`)과 그것을 적재·판정하는 BE다. 데모 판단 엔진
+(`ai/demo-target`, `patcher.harness`)과 달리 규정 파일 단위의 Delta v2로 DATA 수정안만 만든다.
+
+- 기준 커밋(요청의 `base_commit`, 없으면 저장소 HEAD)에서 읽은 저장소 사본만 쓴다. 실제 저장소
+  작업 트리에는 쓰지 않는다. 대상 지문은 그 사본 전체의 해시다.
+- 점검 결과는 `delta_v2.deltas_from_check_result`로 Delta v2로 바꾸고, Delta v2 입력은 그대로 쓴다.
+  delta마다 `delta_apply.apply_delta`로 적용·검증한다(승인 가능이 아닌 delta는 적용하지 않고 사람
+  확인 필요로 넘긴다).
+- 검증 통과한 delta들을 하나의 DATA 수정안(diff 하나)으로 합친다. 둘 이상이면 합친 사본을 한 번 더
+  검증한다. 검증 실패·사람 확인 필요 항목은 까닭과 함께 변경 보고서와 `delta_results`에 남긴다.
+- 실제 BE 대상의 MVP 경로는 DATA와 ESCALATE다(#271 결정). 판정 엔진에 없는 규칙 유형이 필요한
+  변경(CODE 경로)은 사람 확인 필요로 끝난다.
+- 승인 가능은 운영 요청(`purpose: operation`)의 검증 통과 수정안뿐이다. 승인·반려와 반영은 기존
+  HITL 승인 게이트가 맡는다(ADR-0001, ADR-0005).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import tempfile
+import time
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+
+from checker.store import SnapshotStore
+from patcher.delta_apply import CAPABILITIES_REF, DataProposal, Validator, apply_delta, unified_diff
+from patcher.delta_v2 import RULE_TYPE_OF, check_delta, deltas_from_check_result
+from patcher.harness import AgentState, now_utc
+from patcher.runner import ValidationResult, repo_snapshot
+from patcher.target import DATA_DIR, REPO
+
+TARGET_DISPLAY = "."  # 결과에 적는 실제 BE 대상의 위치(저장소 루트)
+CODE_REASON = (
+    "실제 BE 대상에서는 CODE 경로(판정 엔진에 없는 규칙 유형)를 자동으로 만들지 않는다. "
+    "사람 확인 필요"
+)
+
+
+def fingerprint(files: dict[str, bytes]) -> str:
+    """저장소 사본 전체의 해시(patcher.target.Target.fingerprint와 같은 방식)."""
+    digest = hashlib.sha256()
+    for path, content in sorted(files.items()):
+        digest.update(path.encode() + b"\0" + hashlib.sha256(content).digest())
+    return digest.hexdigest()
+
+
+class RunError(Exception):
+    """실행 오류(기준 커밋을 찾지 못함 등). 실행 결과가 아니며 실행 API는 ERROR로 끝낸다."""
+
+
+def resolve_commit(root: Path, revision: str) -> str:
+    try:
+        return subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--verify", f"{revision}^{{commit}}"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=30,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        raise RunError(f"기준 커밋 {revision}을 찾지 못했다") from exc
+
+
+def engine_rule_types(base: dict[str, bytes]) -> set[str]:
+    """기준 커밋의 판정 엔진이 아는 규칙 유형(capability 목록, 없으면 정책 원본 적재기의 목록)."""
+    if CAPABILITIES_REF in base:
+        return {item["ruleType"] for item in json.loads(base[CAPABILITIES_REF])["ruleTypes"]}
+    return set(RULE_TYPE_OF.values())
+
+
+class _Counting:
+    """검증 샌드박스를 부른 횟수와 시각을 남긴다."""
+
+    def __init__(self, validator: Validator) -> None:
+        self.validator = validator
+        self.calls: list[tuple[str, str, ValidationResult]] = []
+
+    def validate(self, files, format_paths=()):
+        started = now_utc()
+        result, formatted = self.validator.validate(files, format_paths)
+        self.calls.append((started, now_utc(), result))
+        return result, formatted
+
+
+def _item(
+    item_id: str,
+    status: str,
+    route: str,
+    reasons: list[str],
+    *,
+    target_rule_id: str | None = None,
+    proposal: DataProposal | None = None,
+) -> dict:
+    return {
+        "id": item_id,
+        "target_rule_id": target_rule_id,
+        "status": status,
+        "route": route,
+        "reasons": reasons,
+        "changed_files": sorted(proposal.files) if proposal else [],
+        "diff": proposal.diff if proposal else "",
+        "validation": proposal.validation.as_dict() if proposal and proposal.validation else None,
+    }
+
+
+class BackendHarness:
+    """실제 BE 대상 유지보수 실행 하나를 맡는다."""
+
+    def __init__(
+        self,
+        validator: Validator,
+        store: SnapshotStore,
+        root: Path = REPO,
+        on_stage: Callable[[str, str], None] | None = None,
+        log: Callable[[str], None] = print,
+    ) -> None:
+        self.validator = validator
+        self.store = store
+        self.root = root
+        self.on_stage = on_stage or (lambda stage, message: None)
+        self.log = log
+
+    def propose(
+        self,
+        goal: str,
+        *,
+        run_id: str,
+        purpose: str,
+        check_result: dict | None = None,
+        deltas: list[dict] | None = None,
+        base_commit: str | None = None,
+        base_release: str | None = None,
+    ) -> tuple[AgentState, str]:
+        """수정안을 만들고 검증한다. (실행 상태, 합친 수정안의 diff)"""
+        started = time.monotonic()
+        commit = resolve_commit(self.root, base_commit or "HEAD")
+        base = repo_snapshot(self.root, commit)
+        state = AgentState(
+            run_id=run_id,
+            goal=goal,
+            target=TARGET_DISPLAY,
+            created_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            base_fingerprint=fingerprint(base),
+            deltas=[],
+            routes={},
+            base_commit=commit,
+            base_release=base_release,
+            target_kind="backend",
+            purpose=purpose,
+        )
+        counting = _Counting(self.validator)
+        patch = ""
+        try:
+            patch = self._run(state, base, commit, counting, check_result, deltas)
+        finally:
+            state.approvable = state.status == "VALIDATED" and purpose == "operation"
+            if state.status == "VALIDATED" and purpose != "operation":
+                state.notes.append("시연 요청의 수정안이라 승인할 수 없다(운영 요청만 승인 가능)")
+            state.runner_runs = len(counting.calls)
+            state.seconds = round(time.monotonic() - started, 1)
+        return state, patch
+
+    def _items_from_check_result(
+        self, report: dict, base: dict[str, bytes], commit: str, state: AgentState
+    ) -> list[dict]:
+        """점검 결과 → Delta v2. 바꾸지 못한 변경은 사람 확인 필요 항목으로 state에 더한다."""
+        with tempfile.TemporaryDirectory(prefix="yakgwa-policy-") as tmp:
+            for path, content in base.items():
+                if path.startswith(f"{DATA_DIR}/"):
+                    out = Path(tmp) / path
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    out.write_bytes(content)
+            conversion = deltas_from_check_result(
+                report, policy_root=Path(tmp) / DATA_DIR, store=self.store, base_commit=commit
+            )
+        known = engine_rule_types(base)
+        changes = report.get("changes") or []
+        for escalation in conversion.escalations:
+            change = changes[escalation.change]
+            condition = (change.get("rule") or {}).get("condition_type")
+            code = change.get("op") == "ADD" and condition and condition not in known
+            reasons = [CODE_REASON, escalation.reason] if code else [escalation.reason]
+            state.delta_results.append(
+                _item(
+                    f"check_result/changes/{escalation.change}",
+                    "ESCALATED",
+                    "CODE" if code else "ESCALATE",
+                    reasons,
+                    target_rule_id=escalation.rule_id,
+                )
+            )
+        for i, item in enumerate(report.get("needs_review") or []):
+            llm = item.get("llm") or {}
+            what = llm.get("summary_ko") or item.get("note") or item.get("reason") or ""
+            reason = "모델 분류를 사람이 확인해야 하는 변경 후보"
+            state.delta_results.append(
+                _item(
+                    f"check_result/needs_review/{i}",
+                    "ESCALATED",
+                    "ESCALATE",
+                    [f"{reason}: {what}".rstrip(": ")],
+                    target_rule_id=item.get("rule_id"),
+                )
+            )
+        for i, alert in enumerate(report.get("source_alerts") or []):
+            detail = f"{alert.get('type', '')}: {alert.get('detail', '')}".strip(": ")
+            state.delta_results.append(
+                _item(
+                    f"check_result/source_alerts/{i}",
+                    "ESCALATED",
+                    "ESCALATE",
+                    [f"공식 출처 {alert.get('source_id')}를 확인하지 못했다({detail})"],
+                )
+            )
+        for i, _ in enumerate(report.get("llm_dismissed") or []):
+            state.delta_results.append(
+                _item(
+                    f"check_result/llm_dismissed/{i}",
+                    "NO_CHANGE",
+                    "NONE",
+                    ["모델이 규정 의미 변화가 없다고 본 변경"],
+                )
+            )
+        return conversion.deltas
+
+    def _run(
+        self,
+        state: AgentState,
+        base: dict[str, bytes],
+        commit: str,
+        validator: _Counting,
+        check_result: dict | None,
+        deltas: list[dict] | None,
+    ) -> str:
+        self.on_stage(
+            "ROUTING", f"실제 BE 대상(기준 커밋 {commit[:12]})의 변경을 Delta v2로 정리한다"
+        )
+        if check_result is not None:
+            deltas = self._items_from_check_result(check_result, base, commit, state)
+        deltas = list(deltas or [])
+        state.regulation_deltas = deltas
+        known = engine_rule_types(base)
+        applicable = []
+        for delta in deltas:
+            delta_id = str(delta.get("id"))
+            rule_id = delta.get("targetRuleId")
+            if delta.get("basePolicyCommit") != commit:
+                reason = (
+                    f"delta의 기준 커밋({delta.get('basePolicyCommit')})이 실행의 기준 커밋"
+                    f"({commit})과 다르다"
+                )
+                state.delta_results.append(
+                    _item(delta_id, "ESCALATED", "ESCALATE", [reason], target_rule_id=rule_id)
+                )
+                continue
+            if delta.get("op") == "ADD":
+                after = ((delta.get("proposedChanges") or [{}])[0] or {}).get("after") or {}
+                rule_type = after.get("ruleType") if isinstance(after, dict) else None
+                if rule_type not in known:
+                    reasons = [CODE_REASON, f"판정 엔진에 없는 ruleType {rule_type}"]
+                    state.delta_results.append(
+                        _item(delta_id, "ESCALATED", "CODE", reasons, target_rule_id=rule_id)
+                    )
+                    continue
+            applicable.append(delta)
+
+        # 샌드박스가 없으면 실행 오류다. 적용하지 않을(승인 가능이 아닌) delta만 있으면 보지 않는다
+        problem = getattr(self.validator, "problem", None)
+        sandboxed = any(check_delta(d, self.store).approvable for d in applicable)
+        if sandboxed and problem is not None and problem():
+            state.run_error = f"검증할 수 없음: {problem()}"
+            state.notes.append(state.run_error)
+            return ""
+
+        proposals: list[DataProposal] = []
+        if applicable:
+            self.on_stage(
+                "DATA_PATCH", f"정책 원본에 Delta v2를 적용하고 검증한다({len(applicable)}건)"
+            )
+        for delta in applicable:
+            calls = len(validator.calls)
+            proposal = apply_delta(delta, store=self.store, root=self.root, validator=validator)
+            self.log(f"{proposal.delta_id}: {proposal.status} {'; '.join(proposal.reasons)}")
+            for started_at, finished_at, result in validator.calls[calls:]:
+                state.add_validation_attempt(
+                    "SANDBOX",
+                    started_at,
+                    finished_at,
+                    result.ok,
+                    {**result.as_dict(), "output": result.output},
+                    delta=proposal.delta_id,
+                )
+            route = "ESCALATE" if proposal.status == "ESCALATED" else "DATA"
+            state.delta_results.append(
+                _item(
+                    proposal.delta_id,
+                    proposal.status,
+                    route,
+                    proposal.reasons,
+                    target_rule_id=delta.get("targetRuleId"),
+                    proposal=proposal,
+                )
+            )
+            proposals.append(proposal)
+
+        validated = self._without_overlaps([p for p in proposals if p.status == "VALIDATED"], state)
+        failed = [p for p in proposals if p.status == "FAILED"]
+        chosen = validated or failed
+        files: dict[str, bytes | None] = {}
+        for proposal in chosen:
+            files.update(proposal.files)
+        status = "VALIDATED" if validated else "FAILED" if failed else None
+        if validated:
+            state.actions += [
+                f"{p.delta_id} 데이터: {', '.join(sorted(p.files))}" for p in validated
+            ]
+        if len(validated) > 1:
+            status = self._validate_together(state, base, files, validator)
+        elif chosen and chosen[0].validation is not None:
+            state.validation = chosen[0].validation.as_dict()
+
+        state.files = {p: c.decode("utf-8") for p, c in sorted(files.items()) if c is not None}
+        state.deleted_files = sorted(p for p, c in files.items() if c is None)
+        if status is None:
+            escalated = any(item["status"] == "ESCALATED" for item in state.delta_results)
+            state.status = "ESCALATED" if escalated else "NO_CHANGE"
+        else:
+            state.status = status
+        state.routes = {
+            item["id"]: {"kind": item["route"], "reason": "; ".join(item["reasons"]) or "검증 통과"}
+            for item in state.delta_results
+        }
+        state.escalations = [
+            {"delta": item["id"], "reason": "; ".join(item["reasons"]), "retryable": False}
+            for item in state.delta_results
+            if item["status"] == "ESCALATED"
+        ]
+        left = [item["id"] for item in state.delta_results if item["status"] == "FAILED"]
+        if validated and left:
+            state.notes.append(
+                f"검증 실패한 항목({', '.join(left)})은 수정안에 넣지 않았다"
+                "(변경 보고서의 까닭을 본다)"
+            )
+        return unified_diff(base, files) if files else ""
+
+    def _without_overlaps(self, validated: list[DataProposal], state: AgentState):
+        """같은 파일을 바꾸는 검증 통과 항목이 겹치면 뒤의 것을 사람 확인 필요로 돌린다."""
+        kept, seen = [], set()
+        for proposal in validated:
+            overlap = seen & set(proposal.files)
+            if overlap:
+                item = next(i for i in state.delta_results if i["id"] == proposal.delta_id)
+                item.update(
+                    status="ESCALATED",
+                    route="ESCALATE",
+                    reasons=[f"앞의 항목과 같은 파일을 바꾼다: {', '.join(sorted(overlap))}"],
+                )
+                continue
+            seen |= set(proposal.files)
+            kept.append(proposal)
+        return kept
+
+    def _validate_together(
+        self,
+        state: AgentState,
+        base: dict[str, bytes],
+        files: dict[str, bytes | None],
+        validator: _Counting,
+    ) -> str:
+        """검증 통과한 항목들을 합친 사본을 한 번 더 검증한다(합쳐서 깨지는지)."""
+        self.on_stage("VALIDATING", "합친 DATA 수정안을 샌드박스에서 검증한다")
+        work = {**base, **{p: c for p, c in files.items() if c is not None}}
+        for path in [p for p, c in files.items() if c is None]:
+            work.pop(path, None)
+        format_paths = sorted(p for p, c in files.items() if c is not None)
+        result, formatted = validator.validate(work, format_paths)
+        started_at, finished_at, _ = validator.calls[-1]
+        state.add_validation_attempt(
+            "SANDBOX",
+            started_at,
+            finished_at,
+            result.ok,
+            {**result.as_dict(), "output": result.output},
+        )
+        state.validation = result.as_dict()
+        files.update({p: formatted[p] for p in format_paths if p in formatted})
+        if result.ok:
+            return "VALIDATED"
+        state.notes.append(f"합친 수정안의 검증 실패:\n{result.feedback()}")
+        return "FAILED"

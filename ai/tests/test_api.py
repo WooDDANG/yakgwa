@@ -205,16 +205,20 @@ def test_a_made_up_scenario_validates_but_is_never_approvable(tmp_path, target):
     assert any("시험 시나리오" in note for note in proposal["notes"])
 
 
-def test_a_change_list_run_follows_the_example_request_and_is_approvable(tmp_path, target):
+def test_a_change_list_run_follows_the_example_request_on_the_demo_target(tmp_path, target):
+    """RegulationDelta 목록은 데모 대상에서 실행하고, 데모 대상의 수정안은 승인할 수 없다(#290)."""
     client = api(tmp_path, runs_inline(target))
     body = json.loads((EXAMPLES / "requests" / "deltas.json").read_text(encoding="utf-8"))
     run = client.post("/runs", json=body, headers=HEADERS).json()
     assert (run["status"], run["result"], run["approvable"], run["input_kind"]) == (
         "DONE",
         "VALIDATED",
-        True,
+        False,
         "deltas",
     )
+    assert (run["purpose"], run["target"]) == ("demo", "demo")
+    proposal = client.get(f"/runs/{run['run_id']}/proposal", headers=HEADERS).json()
+    assert any("데모 대상" in note for note in proposal["notes"])
     assert "EVALUATING" not in [event["stage"] for event in run["events"]]  # 독립 정답이 없다
 
 

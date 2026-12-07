@@ -73,6 +73,12 @@ class AgentState:
     validation_attempts: list[dict] = field(default_factory=list)  # 검증 시도: 종류·시각·결과·로그
     # 승인할 수 있는가: 검증을 통과하고(VALIDATED) 독립 정답 평가가 있으면 그것도 통과했을 때만
     approvable: bool = False
+    # 아래는 실제 BE 대상 실행(#290)용. 데모 대상 실행에서는 기본값 그대로다
+    target_kind: str = "demo"  # backend(실제 BE: 저장소의 정책 원본) · demo(시연용 판단 엔진)
+    purpose: str | None = None  # operation(운영 요청) · demo(시연 요청). CLI 실행은 None
+    regulation_deltas: list[dict] = field(default_factory=list)  # Delta v2(실제 BE 대상)
+    delta_results: list[dict] = field(default_factory=list)  # 항목마다 처리 결과와 까닭
+    deleted_files: list[str] = field(default_factory=list)  # 수정안이 지우는 파일
     logs: dict[str, str] = field(default_factory=dict, repr=False)  # 로그 경로 → 내용(파일로만)
     # 실행 오류의 까닭(샌드박스 없음, 기준 검증 실패). 실행 결과가 아니며 실행 API는 ERROR로 끝낸다
     run_error: str | None = field(default=None, repr=False)

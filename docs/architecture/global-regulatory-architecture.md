@@ -598,6 +598,8 @@ AI의 변경안은 실제 BE의 정책 단위와 일치해야 한다. 기존 `Re
 - `runner`: 현재 데모의 package/tsconfig만 가정하는 검증 대신 실제 모노레포의 lockfile, BE entity/import 의존성, 검증 스크립트와 fixture DB/적재 검증을 포함한다. 개발팀이 승인한 고정 runner 이미지 및 독립 테스트를 사용한다. 1차 구현(#289)은 `RepoRunner`와 `ai/runner/repo.Dockerfile`이다. 저장소 lockfile로 BE 의존성을 설치한 이미지에서 Prisma Client 생성, BE 타입 검사, DB 없는 정책 적재 검증(`parsePolicyFiles`), BE 정책 시험을 실행하고 실패를 `ValidationResult`(`policy_load` 포함)로 돌려준다. fixture DB 적재와 실제 BE 대상의 대표 입력 판정·독립 정답 평가는 아직 없다.
 - 코드 수정 허용 경로는 명시적 allowlist로 운영한다. 계약 변경, Prisma migration, FE renderer 변경은 초기 자동 적용 대상에서 제외하고 별도 개발자 검토 제안으로만 제공한다.
 
+> **결정 반영(#271) — #290 구현:** 유지보수 실행 요청은 `purpose`(운영 요청 `operation`·시연 요청 `demo`, 기본 `demo`)와 `target`(실제 BE `backend`·데모 `demo`)을 받는다. 대상을 적지 않으면 `check_result`와 새 입력 `deltas_v2`(Delta v2 목록)는 실제 BE, `scenario`와 `RegulationDelta` 목록은 데모 대상이다. 운영 요청이 데모 대상이나 시험 시나리오를 가리키면 `422`이고, 승인 가능은 실제 BE 대상 운영 요청의 검증 통과 수정안뿐이다. 실제 BE 대상 실행(`ai/patcher/backend.py`)은 별도 `BackendTarget` 클래스 대신 기준 커밋(요청의 `base_commit`, 없으면 HEAD)의 저장소 사본(`repo_snapshot`)을 대상으로 삼는다. 점검 결과를 Delta v2로 바꾸고 delta마다 `apply_delta`로 적용·검증한 뒤, 검증 통과한 것을 diff 하나의 DATA 수정안으로 합친다(둘 이상이면 합친 사본을 다시 검증). 판정 엔진 capability 목록에 없는 규칙 유형이 필요한 변경(CODE 경로)은 사람 확인 필요로 끝난다. 항목별 처리 결과와 까닭(`delta_results`), 기준 커밋, 대상 지문은 실행 상태·수정안·변경 보고서에 남는다. 점검기가 만든 delta는 시행일이 사람 확인 전이라 지금은 사람 확인 필요로 끝나고, 사람이 확인한 delta를 `deltas_v2`로 다시 실행해 DATA 수정안을 만든다. `official_sources` 연동은 [#291](https://github.com/WooDDANG/yakgwa/issues/291), 실제 BE 독립 정답은 [#296](https://github.com/WooDDANG/yakgwa/issues/296)이다.
+
 ## 9. 승인·배포·롤백 및 보안
 
 ```mermaid
