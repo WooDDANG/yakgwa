@@ -1,0 +1,445 @@
+"""실제 BE 대상 유지보수 실행과 운영·시연 요청 분리(#290).
+
+정책 원본은 저장소의 data/policies/와 capability 목록을 임시 Git 저장소에 복사한 사본이다(저장소는
+읽기만 한다). 원문 스냅샷은 임시 폴더의 가상 원문이고 바꾸는 값은 시험용이며 실제 규정이 아니다.
+검증 샌드박스는 대역(Recorder)이고, 실제 저장소 검증 이미지(yakgwa-repo-runner)가 있으면 실제
+저장소 사본을 정책 적재 검증과 BE 정책 시험으로도 검증한다.
+"""
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+from test_api import HEADERS, TOKEN, harness_factory
+from test_api import target as target  # noqa: F401 - pytest fixture
+from test_contracts import errors
+from test_delta_apply import (
+    PRESCRIPTION_DAYS,
+    ZOLPIDEM,
+    Recorder,
+    approvable,
+    git,
+    update,
+)
+from test_delta_apply import repo as repo  # noqa: F401 - pytest fixture
+from test_delta_apply import repo_with_capabilities as repo_with_capabilities  # noqa: F401
+from test_delta_apply import store as store  # noqa: F401 - pytest fixture
+from test_delta_v2 import LIMITS_URL
+
+from patcher import worker
+from patcher.api import create_app
+from patcher.backend import BackendHarness
+from patcher.runner import RepoRunner, ValidationResult
+from patcher.runs import RunManager
+from patcher.target import REPO
+
+FAILED = ValidationResult(
+    ok=False,
+    policy_load={
+        "ok": False,
+        "files": 1,
+        "counts": None,
+        "errors": ["regulations/JP/x.json: 시험용 실패"],
+    },
+)
+
+
+class Inline:
+    """유지보수 실행을 그 자리에서 하고 끝난 프로세스."""
+
+    def __init__(self, folder, make_harness, make_backend):
+        worker.run(folder, make_harness, make_backend)
+
+    def poll(self):
+        return 0
+
+    def kill(self):
+        pass
+
+
+class Sandbox(Recorder):
+    """delta마다 정해 둔 결과를 돌려주는 검증 샌드박스 대역(바뀐 파일로 delta를 가린다)."""
+
+    def __init__(self, fail_paths=()):
+        super().__init__()
+        self.fail_paths = set(fail_paths)
+
+    def validate(self, files, format_paths=()):
+        self.calls.append((files, list(format_paths)))
+        if self.fail_paths & set(format_paths):
+            return FAILED, {}
+        return self.result, {}
+
+
+def client_for(tmp_path, root, store, sandbox, demo_target=None):
+    def make_backend(run_id, on_stage):
+        return BackendHarness(sandbox, store, root, on_stage=on_stage, log=lambda _: None)
+
+    make_harness = harness_factory(demo_target) if demo_target else None
+    manager = RunManager(
+        root=tmp_path / "runs",
+        launch=lambda folder: Inline(folder, make_harness, make_backend),
+        cleanup=lambda run_id: True,
+        stop_worker=lambda folder: True,
+    )
+    return TestClient(create_app(manager, TOKEN, watch=False))
+
+
+def operation(*deltas, **fields) -> dict:
+    return {
+        "purpose": "operation",
+        "input": {"kind": "deltas_v2", "deltas": list(deltas)},
+        **fields,
+    }
+
+
+def results(client, run_id) -> tuple[dict, dict | None, str]:
+    run = client.get(f"/runs/{run_id}", headers=HEADERS).json()
+    proposal = client.get(f"/runs/{run_id}/proposal", headers=HEADERS)
+    report = client.get(f"/runs/{run_id}/report", headers=HEADERS).text
+    return run, proposal.json() if proposal.status_code == 200 else None, report
+
+
+# 실제 BE 대상: DATA 수정안과 검증 결과 ------------------------------------------------------
+def test_an_operation_run_makes_one_data_proposal_on_the_backend(
+    tmp_path, repo_with_capabilities, store
+):
+    root, base = repo_with_capabilities
+    before = (root / ZOLPIDEM).read_bytes()
+    sandbox = Sandbox()
+    client = client_for(tmp_path, root, store, sandbox)
+    delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
+    run = client.post("/runs", json=operation(delta), headers=HEADERS)
+    assert run.status_code == 202
+    run, proposal, report = results(client, run.json()["run_id"])
+    assert errors("maintenance-run", run) == []
+    assert (run["status"], run["result"], run["approvable"]) == ("DONE", "VALIDATED", True)
+    assert (run["purpose"], run["target"], run["input_kind"]) == (
+        "operation",
+        "backend",
+        "deltas_v2",
+    )
+    # 실행 기록에 기준 커밋과 대상 지문이 남는다(E2E01의 일부)
+    assert run["base_commit"] == base and len(run["base_fingerprint"]) == 64
+    assert [(i["id"], i["status"], i["route"]) for i in run["delta_results"]] == [
+        ("D1", "VALIDATED", "DATA")
+    ]
+    assert errors("change-proposal", proposal) == []
+    assert (proposal["target"], proposal["target_kind"], proposal["purpose"]) == (
+        ".",
+        "backend",
+        "operation",
+    )
+    assert proposal["base_commit"] == base
+    assert proposal["base_fingerprint"] == run["base_fingerprint"]
+    assert list(proposal["files"]) == [ZOLPIDEM]
+    assert proposal["regulation_deltas"] == [delta]
+    assert [a["kind"] for a in proposal["validation_attempts"]] == ["SANDBOX"]
+    assert f"커밋 {base[:12]}" in report and run["base_fingerprint"][:12] in report
+    assert "## Delta v2 처리 결과" in report
+    # diff는 기준 커밋에 그대로 적용되고, 실제 작업 트리는 바뀌지 않는다
+    patch = tmp_path / "proposal.diff"
+    patch.write_text(client.get(f"/runs/{run['run_id']}/diff", headers=HEADERS).text, "utf-8")
+    git(root, "apply", "--check", str(patch))
+    assert (root / ZOLPIDEM).read_bytes() == before
+    assert git(root, "status", "--porcelain") == ""
+
+
+def test_validated_deltas_are_combined_and_validated_together(
+    tmp_path, repo_with_capabilities, store
+):
+    root, base = repo_with_capabilities
+    sandbox = Sandbox()
+    client = client_for(tmp_path, root, store, sandbox)
+    first = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
+    second = {
+        **update(store, base, "jp-days-supply-prescription", ("/parameters/maxDays", 30, 14)),
+        "id": "D2",
+    }
+    run_id = client.post("/runs", json=operation(first, second), headers=HEADERS).json()["run_id"]
+    run, proposal, _ = results(client, run_id)
+    assert (run["result"], run["approvable"]) == ("VALIDATED", True)
+    assert sorted(proposal["files"]) == sorted([ZOLPIDEM, PRESCRIPTION_DAYS])
+    assert len(sandbox.calls) == 3  # delta마다 한 번, 합친 수정안 한 번
+    combined, format_paths = sandbox.calls[-1]
+    assert sorted(format_paths) == sorted([ZOLPIDEM, PRESCRIPTION_DAYS])
+    assert json.loads(combined[ZOLPIDEM])["parameters"]["maximum"] == 150
+    assert json.loads(combined[PRESCRIPTION_DAYS])["parameters"]["maxDays"] == 14
+    assert [a.get("delta") for a in proposal["validation_attempts"]] == ["D1", "D2", None]
+
+
+def test_failed_and_escalated_items_are_reported_with_their_reasons(
+    tmp_path, repo_with_capabilities, store
+):
+    root, base = repo_with_capabilities
+    client = client_for(tmp_path, root, store, Sandbox(fail_paths=[PRESCRIPTION_DAYS]))
+    good = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
+    failing = {
+        **update(store, base, "jp-days-supply-prescription", ("/parameters/maxDays", 30, 14)),
+        "id": "D2",
+    }
+    stale = {
+        **update(store, base, "jp-narcotics", ("/parameters/maximum", 999, 1)),
+        "id": "D3",
+    }
+    unconfirmed = {**good, "id": "D4", "effectiveDateStatus": "UNVERIFIED"}
+    body = operation(good, failing, stale, unconfirmed)
+    run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
+    run, proposal, report = results(client, run_id)
+    assert (run["result"], run["approvable"]) == ("VALIDATED", True)
+    items = {item["id"]: item for item in run["delta_results"]}
+    assert {k: v["status"] for k, v in items.items()} == {
+        "D1": "VALIDATED",
+        "D2": "FAILED",
+        "D3": "ESCALATED",
+        "D4": "ESCALATED",
+    }
+    assert any("시험용 실패" in reason for reason in items["D2"]["reasons"])
+    assert any("기준 커밋" in reason for reason in items["D3"]["reasons"])
+    assert items["D4"]["reasons"]  # 시행일을 사람이 확인하지 않았다
+    # 수정안에는 검증 통과 항목만 들어간다
+    assert list(proposal["files"]) == [ZOLPIDEM]
+    detail = {item["id"]: item for item in proposal["delta_results"]}
+    assert detail["D2"]["diff"] and detail["D2"]["validation"]["ok"] is False
+    assert detail["D3"]["diff"] == "" and detail["D3"]["validation"] is None
+    for item_id in ("D2", "D3", "D4"):
+        assert f"| {item_id} |" in report
+    assert "검증 실패" in report and "사람 확인 필요" in report
+
+
+def test_only_failed_items_make_a_failed_proposal(tmp_path, repo_with_capabilities, store):
+    root, base = repo_with_capabilities
+    client = client_for(tmp_path, root, store, Sandbox(fail_paths=[ZOLPIDEM]))
+    delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
+    run_id = client.post("/runs", json=operation(delta), headers=HEADERS).json()["run_id"]
+    run, proposal, _ = results(client, run_id)
+    assert (run["result"], run["approvable"]) == ("FAILED", False)
+    assert errors("change-proposal", proposal) == []
+    assert proposal["validation"]["ok"] is False
+
+
+def test_a_delta_from_another_base_commit_is_escalated(tmp_path, repo_with_capabilities, store):
+    root, base = repo_with_capabilities
+    first = git(root, "rev-list", "--max-parents=0", "HEAD")
+    client = client_for(tmp_path, root, store, Sandbox())
+    delta = update(store, first, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
+    run_id = client.post("/runs", json=operation(delta), headers=HEADERS).json()["run_id"]
+    run, proposal, _ = results(client, run_id)
+    assert (run["result"], run["base_commit"], proposal) == ("ESCALATED", base, None)
+    assert "기준 커밋" in run["delta_results"][0]["reasons"][0]
+    # 요청에 그 기준 커밋을 주면 그 커밋의 사본에 만든다
+    body = operation(delta, base_commit=first)
+    run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
+    run, _, _ = results(client, run_id)
+    assert (run["result"], run["base_commit"]) == ("VALIDATED", first)
+
+
+def test_an_unknown_base_commit_is_a_run_error(tmp_path, repo_with_capabilities, store):
+    root, base = repo_with_capabilities
+    client = client_for(tmp_path, root, store, Sandbox())
+    delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
+    body = operation(delta, base_commit="f" * 40)
+    run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
+    run, _, _ = results(client, run_id)
+    assert run["status"] == "ERROR" and "기준 커밋" in run["error"]
+
+
+# 점검 결과 입력 -----------------------------------------------------------------------------
+CHECK_RESULT = {
+    "report_id": "2026-12-07T00-00-00Z",
+    "checked_at": "2026-12-07T00:00:00Z",
+    "sources_checked": 1,
+    "summary": {},
+    "changes": [],
+    "needs_review": [],
+    "llm_dismissed": [],
+    "source_alerts": [],
+}
+
+
+def check_result_run(**fields) -> dict:
+    return {
+        "purpose": "operation",
+        "input": {"kind": "check_result", "check_result": {**CHECK_RESULT, **fields}},
+    }
+
+
+def test_a_check_result_goes_through_delta_v2_on_the_backend(
+    tmp_path, repo_with_capabilities, store
+):
+    """점검 결과의 시행일은 사람이 확인하기 전이라 승인 가능이 아니어서 적용하지 않는다(#287)."""
+    root, base = repo_with_capabilities
+    sandbox = Sandbox()
+    client = client_for(tmp_path, root, store, sandbox)
+    change = {
+        "op": "UPDATE",
+        "rule_id": "jp-psychotropic-zolpidem:zolpidem",
+        "field": "value",
+        "old": 300,
+        "new": 150,
+        "effective_from": "2027-01-01",
+        "source_id": "ncd-psychotropic-limits",
+        "source_url": LIMITS_URL,
+        "source_quote": "Zolpidem 150mg",
+    }
+    alert = {"type": "FETCH_FAILED", "source_id": "ncd-application-en", "detail": "HTTP 503"}
+    body = check_result_run(changes=[change], source_alerts=[alert])
+    started = client.post("/runs", json=body, headers=HEADERS)
+    assert started.status_code == 202, started.json()
+    run, proposal, report = results(client, started.json()["run_id"])
+    assert (run["target"], run["result"], run["base_commit"]) == ("backend", "ESCALATED", base)
+    assert proposal is None and sandbox.calls == []
+    items = {item["id"]: item for item in run["delta_results"]}
+    assert items["UPDATE-jp-psychotropic-zolpidem"]["target_rule_id"] == "jp-psychotropic-zolpidem"
+    assert any("시행일" in r for r in items["UPDATE-jp-psychotropic-zolpidem"]["reasons"])
+    assert "HTTP 503" in items["check_result/source_alerts/0"]["reasons"][0]
+    assert "UPDATE-jp-psychotropic-zolpidem" in report and "수정안이 없다" in report
+
+
+def test_the_code_path_on_the_backend_ends_with_people(tmp_path, repo_with_capabilities, store):
+    """실제 BE 대상의 CODE 경로(판정 엔진에 없는 규칙 유형)는 사람 확인 필요로 끝난다."""
+    root, base = repo_with_capabilities
+    sandbox = Sandbox()
+    client = client_for(tmp_path, root, store, sandbox)
+    new_condition = {
+        "op": "ADD",
+        "rule": {
+            "rule_id": "JP-IMPORT-testamine-stay",
+            "country": "JP",
+            "direction": "IMPORT",
+            "ingredient_inn": "testamine",
+            "condition_type": "stay_days_limit",  # 판정 엔진에 없는 규칙 유형(시험용)
+            "value": 30,
+            "unit": "days",
+            "verdict_if_triggered": "APPROVAL_REQUIRED",
+            "effective_from": "2027-04-01",
+        },
+        "source_id": "ncd-psychotropic-limits",
+        "source_url": LIMITS_URL,
+        "source_quote": "Zolpidem 150mg",
+    }
+    run_id = client.post(
+        "/runs", json=check_result_run(changes=[new_condition]), headers=HEADERS
+    ).json()["run_id"]
+    run, _, _ = results(client, run_id)
+    assert run["result"] == "ESCALATED"
+    (item,) = run["delta_results"]
+    assert (item["id"], item["status"], item["route"]) == (
+        "check_result/changes/0",
+        "ESCALATED",
+        "CODE",
+    )
+    assert "CODE 경로" in item["reasons"][0]
+    # Delta v2 ADD도 판정 엔진에 없는 ruleType이면 적용하지 않는다
+    candidate = {
+        "direction": "IMPORT",
+        "effectiveFrom": "2027-04-01",
+        "effectiveTo": None,
+        "target": {"type": "INGREDIENTS", "ingredients": ["testamine"]},
+        "ruleType": "stay_days_limit",
+        "parameters": {"maxDays": 30},
+        "evidence": [{"sourceId": "ncd-psychotropic-limits", "locator": "row:zolpidem"}],
+    }
+    delta = approvable(
+        store,
+        base,
+        op="ADD",
+        targetRuleId="jp-testamine-stay",
+        beforeRuleRef=None,
+        proposedChanges=[{"path": "", "before": None, "after": candidate}],
+    )
+    run_id = client.post("/runs", json=operation(delta), headers=HEADERS).json()["run_id"]
+    run, _, _ = results(client, run_id)
+    assert run["result"] == "ESCALATED"
+    assert run["delta_results"][0]["route"] == "CODE"
+    assert sandbox.calls == []
+
+
+# 운영 요청과 시연 요청 --------------------------------------------------------------------
+def test_operation_requests_that_point_at_the_demo_target_fail(tmp_path, repo, store):
+    root, base = repo
+    client = client_for(tmp_path, root, store, Sandbox())
+    delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
+    scenario = {"input": {"kind": "scenario", "scenario_id": "S1"}}
+    bad = [
+        {**scenario, "purpose": "operation"},  # 시험 시나리오는 운영 요청이 될 수 없다
+        {**scenario, "purpose": "operation", "target": "backend"},
+        {**check_result_run(), "target": "demo"},  # 운영 요청이 데모 대상을 가리킨다
+        {**scenario, "target": "backend"},  # 시험 시나리오는 데모 대상에서만
+        {"target": "demo", "input": {"kind": "deltas_v2", "deltas": [delta]}},
+        {**scenario, "base_commit": base},  # 기준 커밋은 실제 BE 대상에만
+        operation(delta, {**delta}),  # Delta v2 ID가 겹친다
+    ]
+    for body in bad:
+        response = client.post("/runs", json=body, headers=HEADERS)
+        assert response.status_code == 422, (body, response.json())
+    assert "운영 요청" in client.post("/runs", json=bad[2], headers=HEADERS).json()["detail"]
+    # 실행 API를 거치지 않은 요청도 실행 프로세스가 실패로 끝낸다
+    folder = tmp_path / "direct"
+    folder.mkdir()
+    (folder / "request.json").write_text(json.dumps(bad[2]), encoding="utf-8")
+    worker.run(folder)
+    result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
+    assert result["status"] == "ERROR" and "운영 요청" in result["error"]
+
+
+def test_a_demo_request_on_the_backend_is_never_approvable(tmp_path, repo_with_capabilities, store):
+    root, base = repo_with_capabilities
+    client = client_for(tmp_path, root, store, Sandbox())
+    delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
+    body = {"input": {"kind": "deltas_v2", "deltas": [delta]}}  # 요청 종류가 없으면 시연 요청
+    run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
+    run, proposal, _ = results(client, run_id)
+    assert (run["purpose"], run["target"]) == ("demo", "backend")
+    assert (run["result"], run["approvable"], proposal["approvable"]) == ("VALIDATED", False, False)
+    assert any("시연 요청" in note for note in proposal["notes"])
+
+
+@pytest.mark.parametrize(
+    ("scenario_id", "result"),
+    [("S1", "VALIDATED"), ("S4", "ESCALATED"), ("S7", "NO_CHANGE")],
+)
+def test_test_scenarios_still_run_on_the_demo_target(
+    tmp_path,
+    repo,
+    store,
+    target,
+    scenario_id,
+    result,  # noqa: F811
+):
+    root, _ = repo
+    sandbox = Sandbox()
+    client = client_for(tmp_path, root, store, sandbox, demo_target=target)
+    body = {"input": {"kind": "scenario", "scenario_id": scenario_id}}
+    run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
+    run, proposal, _ = results(client, run_id)
+    assert errors("maintenance-run", run) == []
+    assert (run["purpose"], run["target"], run["result"]) == ("demo", "demo", result)
+    assert run["approvable"] is False and run["delta_results"] == []
+    assert len(run["base_fingerprint"]) == 64
+    assert sandbox.calls == []  # 실제 BE 대상 하네스를 부르지 않는다
+    if proposal:
+        assert errors("change-proposal", proposal) == []
+        assert (proposal["target_kind"], proposal["purpose"]) == ("demo", "demo")
+
+
+# 실제 저장소 사본 검증(이미지가 있을 때만) --------------------------------------------------
+repo_runner = pytest.mark.skipif(
+    RepoRunner().problem() is not None, reason="실제 저장소 검증 이미지 없음"
+)
+
+
+@repo_runner
+def test_a_real_operation_run_validates_on_the_repo_runner(tmp_path, store):
+    head = git(REPO, "rev-parse", "HEAD")
+    delta = update(
+        store,
+        head,
+        "jp-psychotropics-review",
+        ("/target/ingredients", ["pentazocine", "buprenorphine"], ["pentazocine"]),
+    )
+    harness = BackendHarness(RepoRunner(), store, REPO, log=lambda _: None)
+    state, patch = harness.propose("실제 BE", run_id="real", purpose="operation", deltas=[delta])
+    assert (state.status, state.approvable) == ("VALIDATED", True), state.delta_results
+    assert state.validation["policy_load"]["ok"]
+    assert state.base_commit == head and patch.startswith("diff --git")

@@ -55,18 +55,26 @@ def diff_text(target: Target, files: dict[str, str]) -> str:
     return "".join(chunks)
 
 
-def write_outputs(state: AgentState, target: Target, out: Path = REPORTS) -> Path:
-    """변경 보고서와 검증 로그를 쓰고, 수정안이 있는 실행 결과면 수정안도 쓴다(폴더를 돌려준다)."""
+def write_outputs(
+    state: AgentState, target: Target | None, out: Path = REPORTS, patch: str | None = None
+) -> Path:
+    """변경 보고서와 검증 로그를 쓰고, 수정안이 있는 실행 결과면 수정안도 쓴다(폴더를 돌려준다).
+
+    patch가 없으면 대상(target)의 지금 파일과 비교해 만든다. 실제 BE 대상은 기준 커밋의 사본과
+    비교한 diff를 patch로 준다(작업 트리를 보지 않는다).
+    """
     folder = out / state.run_id
     folder.mkdir(parents=True, exist_ok=False)
-    patch = diff_text(target, state.files)
-    state.proposal_hash = _sha(patch) if state.files else None
+    if patch is None:
+        patch = diff_text(target, state.files)
+    changed = bool(state.files or state.deleted_files)
+    state.proposal_hash = _sha(patch) if changed else None
     for path, text in state.logs.items():
         log = folder / path
         log.parent.mkdir(parents=True, exist_ok=True)
         log.write_text(text, encoding="utf-8")
     if state.status in HAS_PROPOSAL:
-        for path, content in state.files.items():
+        for path, content in state.files.items():  # 지운 파일(deleted_files)은 쓰지 않는다
             file = folder / "files" / path
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(content, encoding="utf-8")
@@ -82,6 +90,10 @@ def write_outputs(state: AgentState, target: Target, out: Path = REPORTS) -> Pat
 
 def _cell(text) -> str:
     return str(text).replace("|", "/").replace("\n", " ")
+
+
+TARGET_KO = {"backend": "실제 BE(저장소의 정책 원본)", "demo": "데모 판단 엔진(시연용)"}
+PURPOSE_KO = {"operation": "운영 요청", "demo": "시연 요청"}
 
 
 def _base_label(state: AgentState) -> str:
@@ -101,6 +113,9 @@ def render_report(state: AgentState, patch: str) -> str:
         f"- 상태: **{STATUS_KO.get(state.status, state.status)}**",
         f"- 검증 기준: {_base_label(state)}, 대상 지문 {state.base_fingerprint[:12]}",
     ]
+    if state.purpose or state.target_kind == "backend":
+        purpose = PURPOSE_KO.get(state.purpose or "", "CLI 실행")
+        lines.append(f"- 대상: {TARGET_KO[state.target_kind]}, {purpose}")
     if state.proposal_hash:
         lines.append(f"- 수정안 해시(patch.diff의 SHA-256): {state.proposal_hash[:12]}")
     usage = state.llm_usage or {}
@@ -117,20 +132,43 @@ def render_report(state: AgentState, patch: str) -> str:
         "| :-- | :-- | :-- | :-- |",
     ]
     for delta_id, route in state.routes.items():
-        d = deltas[delta_id]
+        d = deltas.get(delta_id)
+        if d is None:  # Delta v2 항목은 아래 'Delta v2 처리 결과'에 자세히 적는다
+            lines.append(
+                f"| {delta_id} | {_cell(_rule_of(state, delta_id))} | {route['kind']} "
+                f"| {_cell(route['reason'])[:300]} |"
+            )
+            continue
         what = d.get("summary_ko") or d.get("quote") or ""
         subject = d.get("ingredient_inn") or d.get("rule_id") or d.get("applies_to") or ""
         lines.append(
             f"| {delta_id} {d['op']} | {_cell(subject)}: {_cell(what)[:120]} "
             f"| {route['kind']} | {_cell(route['reason'])} |"
         )
+    if state.delta_results:
+        lines += [
+            "",
+            "## Delta v2 처리 결과",
+            "",
+            "| 항목 | 대상 규정 | 결과 | 바뀐 파일 | 까닭 |",
+            "| :-- | :-- | :-- | :-- | :-- |",
+        ]
+        for item in state.delta_results:
+            reasons = "; ".join(item["reasons"]) or "-"
+            files = ", ".join(f"`{f}`" for f in item["changed_files"]) or "-"
+            lines.append(
+                f"| {item['id']} | {_cell(item['target_rule_id'] or '-')} "
+                f"| {STATUS_KO.get(item['status'], item['status'])} | {files} "
+                f"| {_cell(reasons)[:400]} |"
+            )
     if state.actions:
         lines += ["", "## 한 일", "", *[f"- {action}" for action in state.actions]]
-    if state.files:
+    if state.files or state.deleted_files:
         diff_lines = patch.splitlines()
         added = sum(1 for x in diff_lines if x.startswith("+") and not x.startswith("+++"))
         removed = sum(1 for x in diff_lines if x.startswith("-") and not x.startswith("---"))
         lines += ["", "## 바꾼 파일", "", *[f"- `{path}`" for path in state.files]]
+        lines += [f"- `{path}`(지움)" for path in state.deleted_files]
         lines.append(f"- 차이는 `patch.diff`(더한 줄 {added}, 뺀 줄 {removed})")
     if state.attempts:
         lines += ["", "## 모델의 코드 작성 시도", ""]
@@ -226,6 +264,11 @@ def render_report(state: AgentState, patch: str) -> str:
         next_step = f"{NO_PROPOSAL_KO[state.status]} 하네스는 대상 코드를 바꾸지 않았다."
     lines += ["", "## 다음 단계", "", next_step]
     return "\n".join(lines) + "\n"
+
+
+def _rule_of(state: AgentState, item_id: str) -> str:
+    item = next((i for i in state.delta_results if i["id"] == item_id), None)
+    return (item or {}).get("target_rule_id") or ""
 
 
 def load_state(folder: Path) -> AgentState:
