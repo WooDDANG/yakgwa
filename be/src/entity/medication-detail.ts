@@ -3,7 +3,11 @@ import type {
   AssessmentRule,
   RuleEvidence,
 } from "./assessment.js";
-import type { DecisionLabel, DecisionStatus } from "./decision-status.js";
+import type {
+  DecisionLabel,
+  DecisionStatus,
+  ExceedStatus,
+} from "./decision-status.js";
 import type { MedicationSearchResult } from "./medication-search.js";
 
 /** 의약품 상세에 보여 주는 품목 정보 */
@@ -23,7 +27,7 @@ export interface MedicationDetailData {
 export interface ExceedCondition {
   maximum: string;
   unit: string;
-  onExceed: "PROHIBITED" | "APPROVAL_REQUIRED";
+  onExceed: ExceedStatus;
   ingredients: string[];
 }
 

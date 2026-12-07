@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { decimal } from "./decimal.js";
 import { decisionStatuses } from "./decision-status.js";
 import {
   countryCodePattern,
@@ -9,9 +10,6 @@ import {
 import type { ActivePolicyRelease } from "./policy-release.js";
 import type { NextActions } from "./regulation.js";
 
-const decimal = z
-  .union([z.number().nonnegative(), z.string().regex(/^\d+(?:\.\d+)?$/)])
-  .transform(String);
 const calendarDate = z.iso.date();
 const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
 const nonEmptyText = z.string().trim().min(1);

@@ -1,11 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
-import {
-  importCatalog,
-  type CatalogEntry,
-  type CatalogImportData,
-} from "../repositories/catalog.js";
+import type { CatalogImportInput, CatalogItem } from "../entity/catalog.js";
+import { importCatalog } from "../repositories/catalog.js";
 import { mysqlUrl, withPrisma } from "../repositories/prisma.js";
 
 const rawValue = z.string().nullable();
@@ -29,18 +26,20 @@ const catalogRow = z.strictObject({
   ),
 });
 
-async function readCatalog(inputPath: string): Promise<CatalogImportData> {
+async function readCatalog(
+  inputPath: string
+): Promise<Pick<CatalogImportInput, "sourceSha256" | "items">> {
   const contents = await readFile(inputPath);
   const sourceSha256 = createHash("sha256").update(contents).digest("hex");
   const lines = contents
     .toString("utf8")
     .replace(/\r?\n$/, "")
     .split(/\r?\n/);
-  const entries = new Map<string, CatalogEntry>();
+  const items = new Map<string, CatalogItem>();
   for (const [index, line] of lines.entries()) {
     try {
       const row = catalogRow.parse(JSON.parse(line));
-      if (entries.has(row.itemCode)) throw new Error("중복 품목기준코드");
+      if (items.has(row.itemCode)) throw new Error("중복 품목기준코드");
       const ingredientText = row.ingredients.length
         ? JSON.stringify(row.ingredients)
         : null;
@@ -50,7 +49,7 @@ async function readCatalog(inputPath: string): Promise<CatalogImportData> {
       ) {
         throw new Error("MySQL TEXT 크기 제한 초과");
       }
-      entries.set(row.itemCode, {
+      items.set(row.itemCode, {
         itemCode: row.itemCode,
         productName: row.productName,
         manufacturer: row.manufacturer,
@@ -62,7 +61,7 @@ async function readCatalog(inputPath: string): Promise<CatalogImportData> {
       throw new Error(`카탈로그 JSONL ${index + 1}행: ${String(error)}`);
     }
   }
-  return { sourceSha256, entries };
+  return { sourceSha256, items };
 }
 
 const [inputPath, sourceLocation = inputPath] = process.argv.slice(2);
@@ -76,7 +75,12 @@ if (!databaseUrl.success) {
 
 const catalog = await readCatalog(inputPath);
 await withPrisma(databaseUrl.data, async (prisma) => {
-  const { id, reused } = await importCatalog(prisma, sourceLocation, catalog);
+  const { id, reused } = await importCatalog(prisma, {
+    ...catalog,
+    sourceLocation,
+    provider: "식품의약품안전처",
+    importedAt: new Date(),
+  });
   const status = reused ? "기존 적재본 재사용" : "신규 카탈로그 적재 완료";
-  console.info(`${status} (${catalog.entries.size}개 품목, ID ${id})`);
+  console.info(`${status} (${catalog.items.size}개 품목, ID ${id})`);
 });

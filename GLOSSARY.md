@@ -48,7 +48,8 @@ Yakgwa 저장소 전반(이슈, 설계 문서, 코드, 테스트)에서 공통�
 - **HITL 승인 게이트 (Human-in-the-Loop Review Gate):** `be/src/review/`에서 관리자가 **유지보수 실행**의 **변경 보고서**(원문 출처, 근거 문장, diff, 격리 테스트 결과)를 검토하고 **수정안**을 승인 또는 반려하는 절차.
 - **정책 원본 동기화 (Git-to-MySQL Sync):** Git으로 버전 관리되는 `data/policies/` JSON을 단일 진실 원천(SSOT)으로 두고, 반영 작업이 머지 커밋의 JSON을 Prisma 트랜잭션으로 MySQL에 적재해 `PolicyRelease`를 만드는 과정. 내용 해시가 같은 항목은 기존 버전 행을 다시 쓰고, 롤백은 이전 `PolicyRelease`를 다시 활성화한다.
 - **목적지 분류 (Destination Classification):** 목적지 국가 법령상 품목이 드는 분류(예: 일본의 독약·극약·처방전의약품). 사람이 품목마다 검토해 **검토 품목 데이터**에 기록하며, 검토하지 않은 품목에는 그 목적지에서 가장 엄격한 기준을 적용한다. 한국의 전문/일반 구분과 다르다. _피할 말: 일본 분류, 전문/일반(한국 분류와 혼동)_
-- **검토 품목 데이터 (Reviewed Medication Data):** `data/policies/medications/`에 두는, 사람이 검토한 품목별 판정 기준 데이터. 품목기준코드, WHO INN 매핑, 함량, 함유 비율, 전문/일반 구분, 1일 최대 복용량을 담고 대조한 식약처 원본 행을 기록한다. 식약처 원본(`CatalogEntry`)은 검색과 검토 자료로만 쓰고, 판정은 이 데이터에서 적재한 `MedicationVersion`만 사용한다.
+- **검토 품목 데이터 (Reviewed Medication Data):** `data/policies/medications/`에 두는, 사람이 검토한 품목별 판정 기준 데이터. 품목기준코드, WHO INN 매핑, 함량, 함유 비율, 전문/일반 구분, 1일 최대 복용량을 담고 대조한 식약처 원본 행을 기록한다. **카탈로그 적재본**의 품목 행은 검색과 검토 자료로만 쓰고, 판정은 이 데이터에서 적재한 `MedicationVersion`만 사용한다.
+- **카탈로그 적재본 (Catalog Import):** 식약처 의약품 카탈로그 원본 파일 하나를 MySQL에 적재한 기록(`CatalogImport`). 원본 위치, 원본 해시, 출처 기관, 적재 시각을 담고, 같은 원본 해시의 적재본은 다시 쓴다. 원본의 각 행(**원본 품목 행**, `CatalogItem`)은 적재본에 품목기준코드별 품목 행(`CatalogEntry`)으로 저장된다. 데모용 가상 시드도 같은 방식으로 적재한다.
 - **규정 적용 대상 (Regulation Target):** 규정 버전이 적용되는 범위. 전체(`ALL`), 전문/일반 구분(`MEDICATION_CLASS`), 지정 성분 목록(`INGREDIENTS`), **목적지 분류**(`DESTINATION_CLASS`, 검토 안 됨 포함) 중 하나다.
 - **성분군 (Ingredient Group):** 향정신성의약품, 마약류, 각성제 원료처럼 여러 규정이 같이 쓰는 성분 묶음. Git JSON에서 재사용할 정의로만 쓰며, 적재할 때 규정 버전의 대상 성분 목록으로 펼친다. 구성원이 바뀌면 그 성분군을 쓰는 규정의 새 버전이 생긴다.
 
