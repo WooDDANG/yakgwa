@@ -5,12 +5,19 @@ export class ApiError extends Error {
   readonly status: number;
   /** BE 오류 응답 본문의 code(예: `UNSUPPORTED_MEDICATION`). 없으면 undefined. */
   readonly code: string | undefined;
+  /** 오류 본문에 code와 함께 실린 상세 값(예: `activePolicyVersion`). 없으면 빈 객체. */
+  readonly details: Readonly<Record<string, unknown>>;
 
-  constructor(status: number, code?: string) {
+  constructor(
+    status: number,
+    code?: string,
+    details: Record<string, unknown> = {}
+  ) {
     super(`API 요청이 HTTP ${status}${code ? ` ${code}` : ""}로 실패했습니다.`);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -19,7 +26,7 @@ export class ApiError extends Error {
  * - invalid-request: 요청 형식 오류(400)
  * - not-found: 요청한 리소스가 없음(404)
  * - too-large: 요청 본문이 너무 큼(413)
- * - unavailable: 활성 정책 버전·조회 기록 저장소를 사용할 수 없음(503)
+ * - unavailable: 활성 정책 버전·판정 세션·조회 기록 저장소를 사용할 수 없음(503)
  * - unreachable: BE에 닿지 못함(연결 실패, 프록시의 502·504)
  * - unexpected: 그 밖의 실패
  */
@@ -45,16 +52,21 @@ export function classifyApiFailure(error: unknown): ApiFailure {
   return "unexpected";
 }
 
-async function errorCode(response: Response) {
+async function apiError(response: Response) {
   try {
     const body: unknown = await response.json();
     if (typeof body === "object" && body !== null && "code" in body) {
-      return typeof body.code === "string" ? body.code : undefined;
+      const { code, ...details } = body as Record<string, unknown>;
+      return new ApiError(
+        response.status,
+        typeof code === "string" ? code : undefined,
+        details
+      );
     }
   } catch {
     // 프록시가 보낸 HTML 같은 JSON이 아닌 오류 본문은 code 없이 처리한다.
   }
-  return undefined;
+  return new ApiError(response.status);
 }
 
 type RequestOptions = {
@@ -77,7 +89,7 @@ async function request(
     signal,
   });
   if (!response.ok) {
-    throw new ApiError(response.status, await errorCode(response));
+    throw await apiError(response);
   }
   return response;
 }

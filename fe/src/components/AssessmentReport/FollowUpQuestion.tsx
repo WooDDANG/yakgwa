@@ -17,6 +17,8 @@ type FollowUpQuestionProps = {
   /** 이 질문에 마지막으로 보낸 답 */
   answer: FollowUpAnswer | undefined;
   submitting: boolean;
+  /** 정책 버전이 바뀌어 다시 판정한 결과에서 새로 생긴 질문이면 true */
+  isNew?: boolean;
   /** 답을 보낸다. null이면 보낸 답(모름 포함)을 거둔다. */
   onAnswer: (answer: FollowUpAnswer | null) => void;
 };
@@ -31,6 +33,7 @@ function FollowUpQuestion({
   rules,
   answer,
   submitting,
+  isNew = false,
   onAnswer,
 }: FollowUpQuestionProps) {
   const labelId = useId();
@@ -40,11 +43,16 @@ function FollowUpQuestion({
     <div
       role="group"
       aria-label={`${productName} 추가 질문`}
-      className="mt-3 grid gap-2 rounded-2xl bg-soft px-4 py-3"
+      className={`mt-3 grid gap-2 rounded-2xl bg-soft px-4 py-3 ${isNew ? "ring-2 ring-cyan" : ""}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <span id={labelId} className="text-sm/normal font-semibold">
-          {question.prompt}
+        <span className="text-sm/normal font-semibold">
+          {isNew && (
+            <span className="mr-1.5 rounded bg-cyan px-1.5 py-0.5 text-xs/normal text-white">
+              새 질문
+            </span>
+          )}
+          <span id={labelId}>{question.prompt}</span>
         </span>
         <FollowUpState question={question} answer={answer} />
       </div>
