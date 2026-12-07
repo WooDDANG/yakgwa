@@ -22,6 +22,14 @@ export const decisionStatuses = [
   "NO_RESTRICTION_FOUND",
 ] as const satisfies readonly DecisionStatus[];
 
+/** 상한을 넘을 때 규정이 정하는 판정 상태. 수량·며칠분·함유 비율 기준이 함께 쓴다. */
+export const exceedStatuses = [
+  "PROHIBITED",
+  "APPROVAL_REQUIRED",
+] as const satisfies readonly DecisionStatus[];
+
+export type ExceedStatus = (typeof exceedStatuses)[number];
+
 export function representativeStatus(
   statuses: DecisionStatus[]
 ): DecisionStatus {
