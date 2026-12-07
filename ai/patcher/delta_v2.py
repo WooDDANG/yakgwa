@@ -16,7 +16,7 @@ Delta v2의 계약은 BE Zod에서 생성한 `contracts/regulation/delta.schema.
 변환은 점검 결과의 `changes`만 읽는다. 규칙 행의 rule_id `<규정 ID>:<성분>`
 (checker.policy_source)으로 정책 원본의 규정 파일을 찾아, 같은 규정의 변경을 delta 하나로 묶는다.
 규정 파일로 옮길 수 없는 변경은 사람 확인 필요(escalations)로 넘긴다.
-정책 파일에 적용하는 일은 하지 않는다(#288).
+정책 원본에 적용하는 일은 `patcher.delta_apply`가 한다(#288).
 """
 
 from __future__ import annotations

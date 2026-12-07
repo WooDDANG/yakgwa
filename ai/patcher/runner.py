@@ -351,14 +351,16 @@ def build_image(image: str = IMAGE) -> int:
     return subprocess.run(["docker", "build", "-t", image, str(RUNNER_DIR)], check=False).returncode
 
 
-# 실제 저장소 사본에 넣는 경로(기준 커밋에 있는 파일만): 의존성 정의, 서식 설정, BE, 정책 원본.
-# 독립 정답 평가 시험과 환경 변수 파일은 넣지 않는다(protected).
+# 실제 저장소 사본에 넣는 경로(기준 커밋에 있는 파일만): 의존성 정의, 서식 설정, BE, 정책 원본,
+# 공유 계약(BE 계약 시험이 생성물과 fixture를 읽는다). 독립 정답 평가 시험과 환경 변수 파일은 넣지
+# 않는다(protected).
 REPO_SNAPSHOT = (
     "package.json",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
     ".prettierrc",
     "be",
+    "contracts",
     "data/policies",
 )
 EVALUATION_DIR = "be/tests/evaluation/"
