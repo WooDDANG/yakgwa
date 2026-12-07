@@ -8,11 +8,15 @@
 요청은 운영 요청(`purpose: operation`)과 시연 요청(`purpose: demo`, 기본)으로 나뉜다(#290).
 대상은 실제 BE(`target: backend`, 저장소의 정책 원본과 BE)와 데모 판단 엔진(`target: demo`)이다.
 
-- 운영 요청은 실제 BE 대상의 점검 결과·Delta v2 입력만 받는다. 데모 대상이나 시험 시나리오를
-  가리키면 실패한다.
-- 대상이 없으면 점검 결과·Delta v2 입력은 실제 BE, 시험 시나리오·`RegulationDelta` 목록은 데모
-  대상이다. 시험 시나리오와 `RegulationDelta` 목록은 데모 대상에서만 실행한다(기존 시연·평가 재현).
+- 운영 요청은 실제 BE 대상의 공식 출처 점검·점검 결과·Delta v2 입력만 받는다. 데모 대상이나
+  시험 시나리오를 가리키면 실패한다.
+- 대상이 없으면 공식 출처 점검·점검 결과·Delta v2 입력은 실제 BE, 시험 시나리오·`RegulationDelta`
+  목록은 데모 대상이다. 시험 시나리오와 `RegulationDelta` 목록은 데모 대상에서만 실행한다
+  (기존 시연·평가 재현).
 - 데모 대상의 수정안과 시연 요청의 수정안은 승인 가능이 되지 않는다.
+- 공식 출처 점검 입력(#291)은 공식 출처 수집·점검(`patcher.official`)으로 점검 결과를 만든 뒤
+  점검 결과 입력과 같은 실제 BE 대상 경로를 탄다. 실제 BE 대상에서만 실행한다.
+- 실행 API가 실행을 멈추면(SIGTERM) 그때의 단계로 중단 이벤트를 남긴다.
 """
 
 from __future__ import annotations
@@ -26,26 +30,37 @@ from typing import NamedTuple
 
 import httpx
 
-from checker.fetch import USER_AGENT
+from checker.config import Source, load_sources
+from checker.fetch import USER_AGENT, make_client
 from checker.store import SnapshotStore
 from llm.client import LlmSettings, build_llm_client
-from patcher.backend import BackendHarness, RunError
+from patcher import official
+from patcher.backend import BackendHarness, Collect, RunError
 from patcher.delta import deltas_from_check_result, deltas_from_list, load_deltas
 from patcher.harness import MAX_ATTEMPTS, Harness
 from patcher.proposal import write_outputs
 from patcher.runner import DockerRunner, RepoRunner
-from patcher.runs import EventLog, container_prefix, read_json, request_target, write_result
+from patcher.runs import (
+    EventLog,
+    container_prefix,
+    read_events,
+    read_json,
+    request_target,
+    write_result,
+)
 from patcher.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from patcher.truth import truth_for
 
 SCENARIOS = Path(__file__).with_name("scenarios")
-UNSUPPORTED = {"official_sources": "공식 출처 점검 입력은 3단계에서 지원한다"}
 
 # (실행 ID, 실행 옵션, 단계 알림, 리소스) → 하네스. 조립 중에 연 것(LLM 클라이언트 등)은
 # 리소스에 넣는다. 워커가 실행이 어떻게 끝나든(조립 실패 포함) 리소스를 닫는다.
 HarnessFactory = Callable[[str, dict, Callable[[str, str], None], ExitStack], Harness]
 # (실행 ID, 단계 알림) → 실제 BE 대상 하네스
 BackendFactory = Callable[[str, Callable[[str, str], None]], BackendHarness]
+# (점검할 공식 출처, 실행 옵션, 단계 알림, 리소스) → 공식 출처 수집·점검 함수. 조립 중에 연 것
+# (HTTP·LLM 클라이언트)은 리소스에 넣는다
+CollectorFactory = Callable[[list[Source], dict, Callable[[str, str], None], ExitStack], Collect]
 SNAPSHOT_STORE = REPO / "data" / "snapshots"  # 점검기가 원문 스냅샷을 저장한 곳
 PURPOSES = ("operation", "demo")
 TARGETS = ("backend", "demo")
@@ -79,8 +94,6 @@ class RunInput(NamedTuple):
 def resolve_input(spec: dict) -> RunInput:
     """요청의 input → 실행할 목표, 변경 목록, 독립 정답, 가상 여부."""
     kind = spec["kind"]
-    if kind in UNSUPPORTED:
-        raise InputError(UNSUPPORTED[kind])
     if kind == "scenario":
         path = SCENARIOS / f"{spec['scenario_id']}.json"
         if not path.exists():
@@ -111,6 +124,7 @@ class Plan(NamedTuple):
     goal: str = ""
     check_result: dict | None = None  # 실제 BE 대상의 점검 결과 입력
     deltas: list | None = None  # 실제 BE 대상의 Delta v2 입력
+    sources: list[Source] | None = None  # 실제 BE 대상의 공식 출처 점검 입력
 
 
 def plan_request(request: dict) -> Plan:
@@ -128,8 +142,9 @@ def plan_request(request: dict) -> Plan:
         raise InputError(
             f"{kind} 입력은 데모 대상에서만 실행한다. 실제 BE 대상은 점검 결과나 Delta v2를 받는다"
         )
-    if target == "demo" and kind == "deltas_v2":
-        raise InputError("Delta v2 입력은 실제 BE 대상에서만 실행한다")
+    if target == "demo" and kind in ("deltas_v2", "official_sources"):
+        what = "Delta v2" if kind == "deltas_v2" else "공식 출처 점검"
+        raise InputError(f"{what} 입력은 실제 BE 대상에서만 실행한다")
     if request.get("base_commit") and target != "backend":
         raise InputError("기준 커밋(base_commit)은 실제 BE 대상에만 쓴다")
     if target == "demo":
@@ -145,12 +160,45 @@ def plan_request(request: dict) -> Plan:
             raise InputError(f"Delta v2 ID가 겹친다: {', '.join(duplicates)}")
         goal = f"Delta v2 {len(ids)}건"
         return Plan(purpose, target, None, goal, deltas=spec["deltas"])
-    raise InputError(UNSUPPORTED.get(kind, f"모르는 입력: {kind}"))
+    if kind == "official_sources":
+        try:
+            sources = official.select_sources(load_sources(), spec.get("source_ids"))
+        except ValueError as exc:
+            raise InputError(str(exc)) from exc
+        goal = f"공식 출처 점검({', '.join(s.id for s in sources)})"
+        return Plan(purpose, target, None, goal, sources=sources)
+    raise InputError(f"모르는 입력: {kind}")
 
 
 def default_backend(run_id: str, on_stage: Callable[[str, str], None]) -> BackendHarness:
     runner = RepoRunner(name_prefix=container_prefix(run_id))
     return BackendHarness(runner, SnapshotStore(SNAPSHOT_STORE), REPO, on_stage=on_stage)
+
+
+def default_collector(
+    sources: list[Source], options: dict, emit: Callable[[str, str], None], resources: ExitStack
+) -> Collect:
+    fetch_client = resources.enter_context(make_client())
+    http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
+    settings = LlmSettings.from_repo(REPO, enabled=options.get("use_llm", True))
+    client, why = build_llm_client(settings, LLM_STATE, http)
+    if client is not None:
+        resources.enter_context(client)
+    store = SnapshotStore(SNAPSHOT_STORE)
+
+    def collect(policy_root: Path) -> tuple[dict, list[dict]]:
+        collected = official.collect(
+            sources,
+            fetch_client=fetch_client,
+            store=store,
+            policy_root=policy_root,
+            llm_client=client,
+            llm_reason=why or "LLM 키가 없어 LLM 단계를 건너뜀",
+            emit=emit,
+        )
+        return collected.report, collected.snapshots
+
+    return collect
 
 
 def default_harness(
@@ -199,14 +247,19 @@ def _run_demo(folder, plan, request, make_harness, events, resources):
     return state, harness.target, None
 
 
-def _run_backend(folder, plan, request, make_backend, events):
+def _run_backend(folder, plan, request, make_backend, make_collector, events, resources):
     harness = make_backend(folder.name, events.emit)
+    collect = None
+    if plan.sources is not None:
+        options = request.get("options") or {}
+        collect = make_collector(plan.sources, options, events.emit, resources)
     state, patch = harness.propose(
         plan.goal,
         run_id=folder.name,
         purpose=plan.purpose,
         check_result=plan.check_result,
         deltas=plan.deltas,
+        collect=collect,
         base_commit=request.get("base_commit"),
         base_release=request.get("base_release"),
     )
@@ -217,6 +270,7 @@ def run(
     folder: Path,
     make_harness: HarnessFactory = default_harness,
     make_backend: BackendFactory = default_backend,
+    make_collector: CollectorFactory = default_collector,
 ) -> None:
     request = read_json(folder / "request.json")
     events = EventLog(folder / "events.jsonl")
@@ -226,7 +280,9 @@ def run(
         if plan.target == "demo":
             state, target, patch = _run_demo(folder, plan, request, make_harness, events, resources)
         else:
-            state, target, patch = _run_backend(folder, plan, request, make_backend, events)
+            state, target, patch = _run_backend(
+                folder, plan, request, make_backend, make_collector, events, resources
+            )
         if state.run_error:
             finish(folder, "ERROR", error=clean(state.run_error))
             return
@@ -246,6 +302,11 @@ def run(
         finish(folder, "ERROR", error=clean(str(exc)))
     except Exception as exc:  # noqa: BLE001 - 실행은 어떤 오류든 ERROR로 끝낸다
         finish(folder, "ERROR", error=clean(f"예기치 않은 오류({type(exc).__name__}): {exc}"))
+    except Stopped:
+        past = read_events(folder / "events.jsonl")
+        stage = past[-1]["stage"] if past else "ROUTING"
+        events.emit(stage, "실행 API가 실행을 멈췄다(중단). 키·슬롯 lease와 리소스를 푼다")
+        raise
     finally:
         resources.close()
 

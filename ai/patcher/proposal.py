@@ -145,6 +145,20 @@ def render_report(state: AgentState, patch: str) -> str:
             f"| {delta_id} {d['op']} | {_cell(subject)}: {_cell(what)[:120]} "
             f"| {route['kind']} | {_cell(route['reason'])} |"
         )
+    if state.snapshots:
+        lines += [
+            "",
+            "## 공식 출처 점검",
+            "",
+            "점검 결과 전체는 `logs/check-result.json`에 있다. 수집하지 못한 출처는 아래 처리 "
+            "결과에 사람 확인 필요로 남는다.",
+            "",
+            "| 출처 | 이전 원문 | 새 원문 |",
+            "| :-- | :-- | :-- |",
+        ]
+        for snap in state.snapshots:
+            before = (snap["previous_hash"] or "없음(처음 점검)")[:12]
+            lines.append(f"| {snap['source_id']} | {before} | {snap['new_hash'][:12]} |")
     if state.delta_results:
         lines += [
             "",

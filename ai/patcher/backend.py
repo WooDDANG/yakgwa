@@ -5,6 +5,8 @@
 
 - 기준 커밋(요청의 `base_commit`, 없으면 저장소 HEAD)에서 읽은 저장소 사본만 쓴다. 실제 저장소
   작업 트리에는 쓰지 않는다. 대상 지문은 그 사본 전체의 해시다.
+- 공식 출처 점검 입력(#291)은 먼저 `collect`(`patcher.official`)로 기준 커밋의 정책 원본 사본에 대고
+  공식 출처를 수집·점검해 점검 결과를 만들고, 그다음은 점검 결과 입력과 같다.
 - 점검 결과는 `delta_v2.deltas_from_check_result`로 Delta v2로 바꾸고, Delta v2 입력은 그대로 쓴다.
   delta마다 `delta_apply.apply_delta`로 적용·검증한다(승인 가능이 아닌 delta는 적용하지 않고 사람
   확인 필요로 넘긴다).
@@ -23,7 +25,8 @@ import json
 import subprocess
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -47,6 +50,25 @@ def fingerprint(files: dict[str, bytes]) -> str:
     for path, content in sorted(files.items()):
         digest.update(path.encode() + b"\0" + hashlib.sha256(content).digest())
     return digest.hexdigest()
+
+
+# 기준 커밋의 정책 원본 사본(data/policies 폴더) → (점검 결과, 비교한 원문 스냅샷)
+Collect = Callable[[Path], tuple[dict, list[dict]]]
+CHECK_RESULT_LOG = "logs/check-result.json"  # 공식 출처 점검 입력이 만든 점검 결과
+
+
+@contextmanager
+def policy_copy(base: dict[str, bytes]) -> Iterator[Path]:
+    """저장소 사본의 정책 원본을 임시 폴더에 풀어 그 data/policies 폴더를 준다."""
+    with tempfile.TemporaryDirectory(prefix="yakgwa-policy-") as tmp:
+        for path, content in base.items():
+            if path.startswith(f"{DATA_DIR}/"):
+                out = Path(tmp) / path
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_bytes(content)
+        root = Path(tmp) / DATA_DIR
+        root.mkdir(parents=True, exist_ok=True)
+        yield root
 
 
 class RunError(Exception):
@@ -133,10 +155,15 @@ class BackendHarness:
         purpose: str,
         check_result: dict | None = None,
         deltas: list[dict] | None = None,
+        collect: Collect | None = None,
         base_commit: str | None = None,
         base_release: str | None = None,
     ) -> tuple[AgentState, str]:
-        """수정안을 만들고 검증한다. (실행 상태, 합친 수정안의 diff)"""
+        """수정안을 만들고 검증한다. (실행 상태, 합친 수정안의 diff)
+
+        collect를 주면(공식 출처 점검 입력) 먼저 그것으로 점검 결과를 만든다. 만든 점검 결과는
+        실행 폴더의 logs/check-result.json에, 비교한 원문 스냅샷은 `state.snapshots`에 남는다.
+        """
         started = time.monotonic()
         commit = resolve_commit(self.root, base_commit or "HEAD")
         base = repo_snapshot(self.root, commit)
@@ -156,6 +183,11 @@ class BackendHarness:
         counting = _Counting(self.validator)
         patch = ""
         try:
+            if collect is not None:
+                with policy_copy(base) as policy_root:
+                    check_result, state.snapshots = collect(policy_root)
+                text = json.dumps(check_result, ensure_ascii=False, indent=1) + "\n"
+                state.logs[CHECK_RESULT_LOG] = text
             patch = self._run(state, base, commit, counting, check_result, deltas)
         finally:
             state.approvable = state.status == "VALIDATED" and purpose == "operation"
@@ -169,14 +201,9 @@ class BackendHarness:
         self, report: dict, base: dict[str, bytes], commit: str, state: AgentState
     ) -> list[dict]:
         """점검 결과 → Delta v2. 바꾸지 못한 변경은 사람 확인 필요 항목으로 state에 더한다."""
-        with tempfile.TemporaryDirectory(prefix="yakgwa-policy-") as tmp:
-            for path, content in base.items():
-                if path.startswith(f"{DATA_DIR}/"):
-                    out = Path(tmp) / path
-                    out.parent.mkdir(parents=True, exist_ok=True)
-                    out.write_bytes(content)
+        with policy_copy(base) as policy_root:
             conversion = deltas_from_check_result(
-                report, policy_root=Path(tmp) / DATA_DIR, store=self.store, base_commit=commit
+                report, policy_root=policy_root, store=self.store, base_commit=commit
             )
         known = engine_rule_types(base)
         changes = report.get("changes") or []

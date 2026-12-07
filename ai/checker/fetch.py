@@ -21,6 +21,7 @@ class FetchResult:
     etag: str | None = None
     last_modified: str | None = None
     error: str | None = None
+    attempts: int = 1  # 요청한 횟수(1이면 재시도 없음)
 
     @property
     def not_modified(self) -> bool:
@@ -59,7 +60,8 @@ def fetch(
             if attempt < retries:
                 time.sleep(backoff)
                 continue
-            return FetchResult(url=url, status=None, error=f"{type(exc).__name__}: {exc}"[:200])
+            error = f"{type(exc).__name__}: {exc}"[:200]
+            return FetchResult(url=url, status=None, error=error, attempts=attempt + 1)
         if response.status_code in RETRYABLE and attempt < retries:
             time.sleep(backoff)
             continue
@@ -70,5 +72,6 @@ def fetch(
             content=response.content if response.status_code == 200 else b"",
             etag=response.headers.get("ETag"),
             last_modified=response.headers.get("Last-Modified"),
+            attempts=attempt + 1,
         )
     raise AssertionError("unreachable")
