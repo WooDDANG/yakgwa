@@ -101,5 +101,5 @@ jobs:
           cache-to: type=gha,scope=yakgwa-repo-runner,mode=max
       # repo_runner 시험만 고른다. 고른 시험이 없으면 pytest가 5로 끝나 실패하고, 건너뛰면 conftest가 실패로 바꾼다.
       - env:
-          YAKGWA_REQUIRE_REPO_RUNNER: '1'
+          YAKGWA_REQUIRE_REPO_RUNNER: "1"
         run: uv run pytest -q -rs -m repo_runner
