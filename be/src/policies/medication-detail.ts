@@ -1,10 +1,14 @@
 import {
+  type AssessmentRule,
   assessmentDisclaimer,
   type AssessmentData,
 } from "../entity/assessment.js";
 import { countryName } from "../entity/country.js";
 import { decisionLabels } from "../entity/decision-status.js";
-import type { MedicationDetailData } from "../entity/medication-search.js";
+import type {
+  MedicationDetail,
+  MedicationDetailData,
+} from "../entity/medication-detail.js";
 import { destinationClassFor } from "../entity/destination-class.js";
 import { isRegulationEffective } from "../entity/regulation.js";
 import {
@@ -14,14 +18,12 @@ import {
 } from "./assessment.js";
 import { daysSupplyLimit } from "./days-supply.js";
 
-type Rule = AssessmentData["rules"][number];
-
 export function describeMedication(
   medication: MedicationDetailData["medication"],
   data: MedicationDetailData["data"],
   regulations: MedicationDetailData["rules"]
-) {
-  const countryRules = new Map<string, Rule[]>();
+): MedicationDetail {
+  const countryRules = new Map<string, AssessmentRule[]>();
   for (const { countryCode, rule } of regulations) {
     if (!isRegulationEffective(rule, data.reviewedOn)) continue;
     const rules = countryRules.get(countryCode) ?? [];

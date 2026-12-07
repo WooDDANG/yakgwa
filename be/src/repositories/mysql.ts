@@ -5,8 +5,8 @@ import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { silentLogger, type Logger } from "../config/logger.js";
 import { PrismaClient, type Prisma } from "../generated/prisma/client.js";
 import type {
+  AssessmentRule,
   AssessmentBatch,
-  AssessmentData,
   AssessmentMedicationData,
 } from "../entity/assessment.js";
 import type { NextActions } from "../entity/regulation.js";
@@ -17,10 +17,8 @@ import {
   destinationClassFor,
   type DestinationClassesByCountry,
 } from "../entity/destination-class.js";
-import type {
-  MedicationDetailData,
-  MedicationSearchResult,
-} from "../entity/medication-search.js";
+import type { MedicationSearchResult } from "../entity/medication-search.js";
+import type { MedicationDetailData } from "../entity/medication-detail.js";
 
 // regulation_version.next_actions JSON. 적재기가 검증해 넣지만, 읽을 때도 형식을 확인한 뒤 좁힌다.
 const storedNextActions = z
@@ -63,7 +61,7 @@ type RegulationVersion = Prisma.ReleaseRegulationGetPayload<
 function toAssessmentRule(
   rule: RegulationVersion,
   reviewedOn: string
-): AssessmentData["rules"][number] {
+): AssessmentRule {
   return {
     id: rule.id,
     type: rule.ruleType,

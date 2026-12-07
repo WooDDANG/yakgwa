@@ -47,6 +47,47 @@ export interface AssessmentInput {
   answers?: FollowUpAnswer[];
 }
 
+/** 성분 함량: 기준 수량(basis)당 성분량. 함량을 확인하지 못했으면 amount가 null이다. */
+export interface IngredientStrength {
+  whoInn: string;
+  amount: string | null;
+  amountUnit: string | null;
+  basisQuantity: string;
+  basisUnit: string;
+}
+
+/** 검토 품목 데이터의 성분 한 건 */
+export interface MedicationIngredient extends IngredientStrength {
+  ingredientId: string;
+  /** 성분 함유 비율(%). 검토 품목 데이터에 없으면 없다. */
+  percentage?: string | null;
+}
+
+/** 기준의 공식 근거 한 건 */
+export interface RuleEvidence {
+  url: string;
+  locator: string;
+  authority?: string;
+  checkedOn?: string;
+}
+
+/** 정책 버전에 담긴 기준(규정 버전) 한 건 */
+export interface AssessmentRule {
+  id: string;
+  type: string;
+  parameters: unknown;
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
+  targetType: "ALL" | "INGREDIENTS" | "MEDICATION_CLASS" | "DESTINATION_CLASS";
+  targetMedicationClass: "OTC" | "PRESCRIPTION" | null;
+  /** 대상 유형이 DESTINATION_CLASS일 때 고르는 목적지 분류 */
+  targetDestinationClass?: DestinationClassTarget | null;
+  targetIngredientIds: string[];
+  evidence: RuleEvidence[];
+  /** 기준이 판정 상태별로 정한 다음 행동. 없으면 상태별 고정 문구를 쓴다. */
+  nextActions?: NextActions;
+}
+
 export interface AssessmentData {
   policyVersion: string;
   policyCommitSha: string;
@@ -61,37 +102,8 @@ export interface AssessmentData {
   destinationClasses?: DestinationClassesByCountry | null;
   /** 판정 목적지에서의 목적지 분류. 그 나라를 검토하지 않았으면 UNREVIEWED다. */
   destinationClass: DestinationClassTarget;
-  ingredients: {
-    ingredientId: string;
-    whoInn: string;
-    amount: string | null;
-    amountUnit: string | null;
-    basisQuantity: string;
-    basisUnit: string;
-    /** 성분 함유 비율(%). 검토 품목 데이터에 없으면 없다. */
-    percentage?: string | null;
-  }[];
-  rules: {
-    id: string;
-    type: string;
-    parameters: unknown;
-    effectiveFrom?: string;
-    effectiveTo?: string | null;
-    targetType:
-      "ALL" | "INGREDIENTS" | "MEDICATION_CLASS" | "DESTINATION_CLASS";
-    targetMedicationClass: "OTC" | "PRESCRIPTION" | null;
-    /** 대상 유형이 DESTINATION_CLASS일 때 고르는 목적지 분류 */
-    targetDestinationClass?: DestinationClassTarget | null;
-    targetIngredientIds: string[];
-    evidence: {
-      url: string;
-      locator: string;
-      authority?: string;
-      checkedOn?: string;
-    }[];
-    /** 기준이 판정 상태별로 정한 다음 행동. 없으면 상태별 고정 문구를 쓴다. */
-    nextActions?: NextActions;
-  }[];
+  ingredients: MedicationIngredient[];
+  rules: AssessmentRule[];
 }
 
 export interface AssessmentSelection {

@@ -5,9 +5,11 @@ import type {
 } from "../entity/assessment.js";
 import { assessSelection } from "../policies/assessment.js";
 import { representativeStatus } from "../entity/decision-status.js";
+import type { AssessmentSnapshot } from "../entity/assessment-history.js";
+import type { AssessmentResult } from "../entity/assessment-result.js";
 import type { AssessmentHistory } from "./assessment-history.js";
 import { silentLogger, type Logger } from "../config/logger.js";
-import { fail, ok } from "./result.js";
+import { fail, ok, type Result } from "./result.js";
 
 export type LoadAssessments = (
   medicationIds: readonly string[],
@@ -46,15 +48,21 @@ async function assess(
   return ok(assessSelection([first, ...rest], answers));
 }
 
+/**
+ * 반입 판정. 조회 기록을 쓰면 저장한 판정 스냅샷을, 쓰지 않으면 판정 결과를 돌려준다.
+ * prepareSession은 조회 기록을 저장할 세션을 확정하고 세션 ID를 돌려준다.
+ */
+export type Assess = (
+  input: AssessmentInput,
+  prepareSession: () => Promise<string>
+) => Promise<Result<AssessmentSnapshot | AssessmentResult, AssessmentFailure>>;
+
 export function createAssessment(
   load: LoadAssessments,
   history?: Pick<AssessmentHistory, "record">,
   logger: Logger = silentLogger
-) {
-  return async (
-    input: AssessmentInput,
-    prepareSession: () => Promise<string>
-  ) => {
+): Assess {
+  return async (input, prepareSession) => {
     const startedAt = new Date();
     const start = performance.now();
     const result = await assess(load, input);
@@ -94,5 +102,3 @@ export function createAssessment(
     }
   };
 }
-
-export type Assess = ReturnType<typeof createAssessment>;
