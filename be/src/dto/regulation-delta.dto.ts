@@ -1,0 +1,148 @@
+import { z } from "zod";
+import { countryCodePattern } from "../entity/destination-class.js";
+import { regulationFile } from "../entity/policy-source.js";
+
+/**
+ * Canonical Regulation Delta v2(#287, 설계서 §8.4). 유지보수 실행이 정책 원본의 규정 파일
+ * 하나(`data/policies/regulations/<나라 코드>/<규정 ID>.json`)를 어떻게 바꾸자고 하는지 나타낸다.
+ * 후보 규정과 이전 규정은 정책 원본 적재기가 쓰는 `regulationFile`로 검증한다.
+ *
+ * JSON Schema로 표현할 수 있는 조건만 둔다. 근거 발췌가 원문 스냅샷의 위치에서 찾아지는지,
+ * `beforeRuleRef`가 나라 코드·규정 ID와 맞는지, 승인 가능인지는 AI 쪽 검사(`ai/patcher/delta_v2.py`)가 본다.
+ */
+export const regulationDeltaContractVersion = "2.0.0";
+
+const nonEmptyText = z.string().trim().min(1);
+const regulationId = z.string().regex(/^[a-z0-9][a-z0-9-]*$/);
+const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
+
+/** 정책 원본 저장소 기준 규정 파일 경로 */
+const regulationRef = z
+  .string()
+  .regex(/^data\/policies\/regulations\/[A-Z]{2}\/[a-z0-9][a-z0-9-]*\.json$/);
+
+/** JSON 값 하나(빠진 값은 받지 않는다). */
+const jsonValue = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.null(),
+  z.array(z.unknown()),
+  z.record(z.string(), z.unknown()),
+]);
+
+/**
+ * 규정 파일 안의 위치(RFC 6901 JSON Pointer). 규정 파일의 필드 아래만 가리킨다.
+ * 문서 전체(`""`)는 ADD·REMOVE에서만 쓴다.
+ */
+const regulationPointer = z
+  .string()
+  .regex(
+    /^\/(direction|effectiveFrom|effectiveTo|target|ruleType|parameters|evidence|nextActions)(\/([^~/]|~[01])*)*$/
+  );
+
+/** 근거 하나: 원문 스냅샷(SHA-256)의 위치와 그 위치에서 그대로 찾을 수 있는 발췌 */
+export const deltaEvidence = z.strictObject({
+  sourceId: regulationId.meta({
+    description: "공식 출처 ID(변경 점검기 `ai/checker/sources.toml`의 id)",
+  }),
+  snapshotSha256: sha256.meta({
+    description: "원문 스냅샷(내려받은 원문)의 SHA-256",
+  }),
+  locator: nonEmptyText.meta({
+    description:
+      "원문 스냅샷 안의 위치. `line:<n>`, `line:<n>-<m>`(정규화한 본문 줄, 1부터), `row:<key>`(표 행)",
+  }),
+  excerpt: nonEmptyText.meta({
+    description: "위치에서 찾을 수 있는 원문 발췌",
+  }),
+});
+
+const common = {
+  contractVersion: z.literal(regulationDeltaContractVersion),
+  id: nonEmptyText,
+  jurisdiction: z.string().regex(countryCodePattern),
+  regulatoryArea: z.enum(["CUSTOMS", "PHARMACEUTICAL", "CONTROLLED_SUBSTANCE"]),
+  targetRuleId: regulationId.meta({
+    description: "바꿀 규정 ID(ADD면 새로 만들 규정 ID)",
+  }),
+  basePolicyCommit: z
+    .string()
+    .regex(/^[a-f0-9]{40}$/)
+    .meta({ description: "기준 커밋(활성 정책 버전의 머지 커밋)" }),
+  evidence: z.array(deltaEvidence).min(1),
+  effectiveDateStatus: z.enum(["CONFIRMED", "UNVERIFIED", "UNKNOWN"]).meta({
+    description:
+      "CONFIRMED: 사람이 원문으로 시행일을 확인함, UNVERIFIED: 시행일은 있지만 확인하지 않음, UNKNOWN: 시행일 불명. CONFIRMED가 아니면 승인 가능이 될 수 없다",
+  }),
+  effectiveDate: z.iso.date().nullable(),
+  unresolvedQuestions: z.array(nonEmptyText).meta({
+    description:
+      "사람이 답해야 할 질문. 하나라도 있으면 승인 가능이 될 수 없다",
+  }),
+  hypothetical: z.boolean().meta({
+    description: "만든 규칙(가상)으로 된 변경. 참이면 승인 가능이 될 수 없다",
+  }),
+};
+
+/** 새 규정 추가: 문서 전체(`""`)를 완전한 후보 규정으로 만든다. */
+const addDelta = z.strictObject({
+  ...common,
+  op: z.literal("ADD"),
+  beforeRuleRef: z.null(),
+  proposedChanges: z.tuple([
+    z.strictObject({
+      path: z.literal(""),
+      before: z.null(),
+      after: regulationFile,
+    }),
+  ]),
+});
+
+/** 기존 규정의 일부 값 변경 */
+const updateDelta = z.strictObject({
+  ...common,
+  op: z.literal("UPDATE"),
+  beforeRuleRef: regulationRef,
+  proposedChanges: z
+    .array(
+      z.strictObject({
+        path: regulationPointer,
+        before: jsonValue,
+        after: jsonValue,
+      })
+    )
+    .min(1),
+});
+
+/**
+ * 규정 삭제: 폐지나 대체 근거가 있어야 한다. 공식 페이지에서 글이 사라진 것만으로는 폐지로 보지 않는다.
+ * 문서 전체(`""`)의 이전 값은 기준 커밋의 규정 파일이다.
+ */
+const removeDelta = z.strictObject({
+  ...common,
+  op: z.literal("REMOVE"),
+  beforeRuleRef: regulationRef,
+  removal: z.union([
+    z.strictObject({ basis: z.literal("REPEALED") }),
+    z.strictObject({
+      basis: z.literal("REPLACED"),
+      replacedBy: regulationId.meta({ description: "대체하는 규정 ID" }),
+    }),
+  ]),
+  proposedChanges: z.tuple([
+    z.strictObject({
+      path: z.literal(""),
+      before: regulationFile,
+      after: z.null(),
+    }),
+  ]),
+});
+
+export const regulationDelta = z.discriminatedUnion("op", [
+  addDelta,
+  updateDelta,
+  removeDelta,
+]);
+
+export type RegulationDeltaV2 = z.infer<typeof regulationDelta>;
