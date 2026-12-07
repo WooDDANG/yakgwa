@@ -222,3 +222,13 @@ pnpm run format:check
 - **도메인 용어집:** [GLOSSARY.md](GLOSSARY.md)
 - **아키텍처 결정 기록(ADR):** `docs/adr/`
 - **이슈 및 Spec 관리:** [GitHub Issues](https://github.com/WooDDANG/yakgwa/issues)
+
+## 팀 구성
+
+| 역할             | 이름     | GitHub                                                   |
+| ---------------- | -------- | -------------------------------------------------------- |
+| 기획             | 이가휘   | [@yikahilll](https://github.com/yikahilll)               |
+| AI               | 마시후라 | [@aruhhsaM](https://github.com/aruhhsaM)                 |
+| BE               | 강현우   | [@WooDDANG](https://github.com/WooDDANG)                 |
+| FE               | 김미현   | [@mihyeonKim](https://github.com/mihyeonKim)             |
+| 디자인·기획 보조 | 임세영   | [@sally3831777-ops](https://github.com/sally3831777-ops) |
