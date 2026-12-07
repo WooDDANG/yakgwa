@@ -228,6 +228,45 @@ test("함유 비율 기준(concentration_limit)은 판단 엔진과 같은 파�
   }
 });
 
+test("정책 버전의 검토일 파일에 나라·규제 영역별 coverage를 둔다", () => {
+  const files = validFiles();
+  // 적지 않으면 어느 나라도 검토하지 않은 것이다.
+  expect(parsePolicyFiles(files).coverage).toEqual({});
+
+  const japan = {
+    CUSTOMS: "PARTIAL",
+    PHARMACEUTICAL: "REVIEWED",
+    CONTROLLED_SUBSTANCE: "STALE",
+  };
+  files.set(
+    "release.json",
+    json({ reviewedOn: "2026-12-04", coverage: { JP: japan } })
+  );
+  expect(parsePolicyFiles(files).coverage).toEqual({ JP: japan });
+
+  for (const coverage of [
+    { JP: { ...japan, CUSTOMS: "ALLOWED" } },
+    // 세 영역을 모두 적어야 한다.
+    { JP: { CUSTOMS: "REVIEWED" } },
+    { JP: { ...japan, QUARANTINE: "REVIEWED" } },
+    { jp: japan },
+  ]) {
+    files.set("release.json", json({ reviewedOn: "2026-12-04", coverage }));
+    expect(() => parsePolicyFiles(files)).toThrow(/release\.json: coverage/);
+  }
+});
+
+test("저장소의 정책 원본은 일본 coverage를 보수적으로(검토 완료 없이) 둔다", async () => {
+  const release = JSON.parse(
+    await readFile(
+      join(import.meta.dirname, "../../data/policies/release.json"),
+      "utf8"
+    )
+  );
+  // 사람 확인(#273) 전까지 일본은 어느 영역도 REVIEWED로 두지 않는다.
+  expect(Object.values(release.coverage.JP)).not.toContain("REVIEWED");
+});
+
 test("규칙 유형이 받지 않는 적용 대상 유형이면 적재하지 않는다", () => {
   const files = validFiles();
   const path = "regulations/JP/stimulants.json";

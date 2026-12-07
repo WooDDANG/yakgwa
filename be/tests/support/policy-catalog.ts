@@ -2,6 +2,7 @@ import type {
   AssessmentMedicationData,
   AssessmentRule,
 } from "../../src/entity/assessment.js";
+import type { CountryCoverage } from "../../src/entity/coverage.js";
 import { destinationClassFor } from "../../src/entity/destination-class.js";
 import type { MedicationSearchResult } from "../../src/entity/medication-search.js";
 import type { Logger } from "../../src/config/logger.js";
@@ -35,6 +36,8 @@ export interface PolicyFixture {
   reviewedOn?: string;
   medications?: FixtureMedication[];
   regulations?: { countryCode: string; rule: AssessmentRule }[];
+  /** 나라 코드 → 영역별 coverage */
+  coverage?: Record<string, Partial<CountryCoverage>>;
 }
 
 function strengthsOf({
@@ -72,6 +75,7 @@ export function inMemoryPolicyRepository({
   reviewedOn = "2026-12-04",
   medications = [],
   regulations = [],
+  coverage = {},
 }: PolicyFixture = {}): PolicyCatalogRepository {
   /** 조회한 정책 버전 ID가 fixture의 정책 버전이면 그 정책 정보를, 아니면 null을 돌려준다. */
   const policyOf = (releaseId: string) =>
@@ -127,6 +131,7 @@ export function inMemoryPolicyRepository({
       return {
         policy: {
           ...policy,
+          coverage: coverage[destination] ?? {},
           // MySQL 저장소처럼 정책 버전에 있는 품목이 없으면 규정도 읽지 않는다.
           rules: found.length
             ? regulations
