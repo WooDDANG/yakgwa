@@ -1,14 +1,18 @@
-import { isRegulationEffective } from "../entity/regulation.js";
 import { z } from "zod";
 import { createAssessmentHistoryRepository } from "./assessment-history.js";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { silentLogger, type Logger } from "../config/logger.js";
 import { PrismaClient, type Prisma } from "../generated/prisma/client.js";
 import type {
+  AssessmentRule,
   AssessmentBatch,
-  AssessmentData,
   AssessmentMedicationData,
 } from "../entity/assessment.js";
-import type { NextActions } from "../entity/regulation.js";
+import type { ActivePolicyRelease } from "../entity/policy-release.js";
+import type {
+  DestinationRegulations,
+  NextActions,
+} from "../entity/regulation.js";
 import { decisionStatuses } from "../entity/decision-status.js";
 import {
   countryCodePattern,
@@ -16,10 +20,8 @@ import {
   destinationClassFor,
   type DestinationClassesByCountry,
 } from "../entity/destination-class.js";
-import type {
-  MedicationDetailData,
-  MedicationSearchResult,
-} from "../entity/medication-search.js";
+import type { MedicationSearchResult } from "../entity/medication-search.js";
+import type { MedicationDetailData } from "../entity/medication-detail.js";
 
 // regulation_version.next_actions JSON. 적재기가 검증해 넣지만, 읽을 때도 형식을 확인한 뒤 좁힌다.
 const storedNextActions = z
@@ -98,7 +100,7 @@ type RegulationVersion = Prisma.ReleaseRegulationGetPayload<
 function toAssessmentRule(
   rule: RegulationVersion,
   reviewedOn: string
-): AssessmentData["rules"][number] {
+): AssessmentRule {
   return {
     id: rule.id,
     type: rule.ruleType,
@@ -150,23 +152,42 @@ function toAssessmentMedication(
   };
 }
 
-export function createMysqlRepository(databaseUrl: string) {
+export function createMysqlRepository(
+  databaseUrl: string,
+  logger: Logger = silentLogger
+) {
   const adapter = new PrismaMariaDb(databaseUrl);
-  const prisma = new PrismaClient({ adapter });
+  const prisma = new PrismaClient({
+    adapter,
+    log: [
+      { level: "query", emit: "event" },
+      { level: "warn", emit: "event" },
+    ],
+  });
+  // 파라미터(세션 ID·판정 입력 등)는 남기지 않고, 자리표시자가 든 SQL과 소요 시간만 debug로 남긴다.
+  prisma.$on("query", ({ query, duration }) => {
+    logger.debug({ sql: query, durationMs: duration }, "DB 쿼리 실행");
+  });
+  prisma.$on("warn", ({ message }) => {
+    logger.warn({ prisma: message }, "DB 클라이언트 경고");
+  });
 
   return {
     history: createAssessmentHistoryRepository(prisma),
-    async findActiveRelease(environment: string, expectedCommit: string) {
+    async findActiveRelease(
+      environment: string
+    ): Promise<ActivePolicyRelease | null> {
       const service = await prisma.serviceEnvironment.findUnique({
         where: { id: environment },
         select: {
           activeRelease: { select: { id: true, policyCommitSha: true } },
         },
       });
-      const release = service?.activeRelease;
-      return release?.policyCommitSha === expectedCommit ? release : null;
+      return service?.activeRelease ?? null;
     },
-    async listDestinations(releaseId: string): Promise<string[] | null> {
+    async loadDestinationRegulations(
+      releaseId: string
+    ): Promise<DestinationRegulations | null> {
       const release = await prisma.policyRelease.findUnique({
         where: { id: releaseId },
         select: {
@@ -186,11 +207,17 @@ export function createMysqlRepository(databaseUrl: string) {
         },
       });
       if (!release) return null;
-      const codes = release.regulations
-        .map(({ regulationVersion }) => regulationVersion)
-        .filter((rule) => isRegulationEffective(rule, release.reviewedOn))
-        .map(({ countryCode }) => countryCode);
-      return [...new Set(codes)].sort();
+      return {
+        reviewedOn: release.reviewedOn.toISOString().slice(0, 10),
+        regulations: release.regulations.map(({ regulationVersion }) => ({
+          countryCode: regulationVersion.countryCode,
+          effectiveFrom: regulationVersion.effectiveFrom
+            .toISOString()
+            .slice(0, 10),
+          effectiveTo:
+            regulationVersion.effectiveTo?.toISOString().slice(0, 10) ?? null,
+        })),
+      };
     },
     async loadAssessments(
       releaseId: string,

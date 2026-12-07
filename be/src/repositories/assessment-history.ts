@@ -1,12 +1,11 @@
 import type { AssessmentInput } from "../entity/assessment.js";
+import type { StoredAssessmentSnapshot } from "../entity/assessment-history.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
-import type {
-  AssessmentHistoryRepository,
-  StoredAssessmentSnapshot,
-} from "../services/assessment-history.js";
+import type { AssessmentHistoryRepository } from "../services/assessment-history.js";
 
-function jsonObject(value: object): Prisma.InputJsonObject {
-  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonObject;
+/** 내부 값을 JSON 열에 쓸 값으로 바꾼다. undefined 필드는 저장하지 않는다. */
+function jsonValue(value: object): Prisma.InputJsonValue {
+  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
 
 function snapshot(result: Prisma.JsonValue): StoredAssessmentSnapshot {
@@ -28,9 +27,9 @@ export function createAssessmentHistoryRepository(
           destination: stored.destination,
           policyReleaseId: stored.policyVersion,
           assessedAt: new Date(stored.assessedAt),
-          input: jsonObject(input),
-          result: jsonObject(stored),
-          evidence: stored.referenceSources,
+          input: jsonValue(input),
+          result: jsonValue(stored),
+          evidence: jsonValue(stored.referenceSources),
         },
       });
     },

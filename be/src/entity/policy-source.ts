@@ -6,6 +6,7 @@ import {
   destinationClassTargets,
   type DestinationClassTarget,
 } from "./destination-class.js";
+import type { ActivePolicyRelease } from "./policy-release.js";
 import type { NextActions } from "./regulation.js";
 
 const decimal = z
@@ -119,17 +120,8 @@ export type PolicySourceSet = {
   regulations: PolicyRegulation[];
 };
 
-export interface StoredPolicyRelease {
-  id: string;
-  policyCommitSha: string;
-  reviewedOn: Date;
-  creationPath: "INITIAL_SEED" | "CHANGE_PROPOSAL";
-  originChangeProposalVersionId: string | null;
-  originReviewOutcome: "APPROVED" | "REJECTED";
-}
-
 export type StorePolicyRelease = (input: {
   commitSha: string;
   policy: PolicySourceSet;
   environment: string;
-}) => Promise<StoredPolicyRelease>;
+}) => Promise<ActivePolicyRelease>;

@@ -11,6 +11,9 @@ export const decisionLabels = {
 
 export type DecisionStatus = keyof typeof decisionLabels;
 
+/** 판정 상태 표시 문구 */
+export type DecisionLabel = (typeof decisionLabels)[DecisionStatus];
+
 /** 판정 상태 4단계. HTTP 스키마·정책 파일 검증·저장소 검증이 함께 쓴다. */
 export const decisionStatuses = [
   "PROHIBITED",

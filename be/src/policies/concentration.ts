@@ -1,6 +1,6 @@
 import { Decimal } from "decimal.js";
 import { z } from "zod";
-import type { AssessmentData } from "../entity/assessment.js";
+import type { AssessmentRule, AssessmentData } from "../entity/assessment.js";
 import { insufficientRuleReason, type RuleDecision } from "./rule-decision.js";
 
 /**
@@ -14,17 +14,15 @@ export const concentrationParameters = z.strictObject({
   onExceed: z.enum(["PROHIBITED", "APPROVAL_REQUIRED"]),
 });
 
-type Rule = AssessmentData["rules"][number];
-
 /** 판정할 수 있는 함유 비율 기준이면 파라미터를, 아니면(근거 없음·형식 오류) null을 돌려준다. */
-export function concentrationLimit(rule: Rule) {
+export function concentrationLimit(rule: AssessmentRule) {
   if (rule.type !== "concentration_limit" || !rule.evidence.length) return null;
   const parsed = concentrationParameters.safeParse(rule.parameters);
   return parsed.success ? parsed.data : null;
 }
 
 export function evaluateConcentration(
-  rule: Rule,
+  rule: AssessmentRule,
   data: AssessmentData
 ): RuleDecision {
   const limit = concentrationLimit(rule);
