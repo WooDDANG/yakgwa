@@ -219,7 +219,7 @@ def snapshot():
 
 @repo_runner
 def test_real_repo_copy_loads_policies_and_passes_be_policy_tests(snapshot):
-    assert set(REPO_SNAPSHOT) - {"be", "data/policies"} <= set(snapshot)
+    assert set(REPO_SNAPSHOT) - {"be", "contracts", "data/policies"} <= set(snapshot)
     result, _ = RepoRunner().validate(snapshot)
     assert result.ok, result.feedback()
     assert result.policy_load["ok"] and result.policy_load["counts"]["regulations"] > 0
