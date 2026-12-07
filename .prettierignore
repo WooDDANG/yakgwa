@@ -19,3 +19,5 @@ ai/evaluation/results
 contracts/examples
 # BE Zod에서 생성한 계약 JSON Schema(생성기 출력 그대로 두어야 생성물 검사가 맞는다)
 contracts/assessment/*.schema.json
+# 계약 JSON Schema에서 생성한 FE 타입(생성기 출력 그대로 두어야 생성물 검사가 맞는다)
+fe/src/contracts/*.generated.ts
