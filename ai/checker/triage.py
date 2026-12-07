@@ -9,6 +9,9 @@
 - 결과: 기존 규칙의 값만 바뀐 것과 성분이 정해진 새 규칙은 changes, 나머지 규칙 변경은
   needs_review, '문구만'·'규칙 아님'은 llm_dismissed. 단, 기간·함량 같은 숫자나 금지·허가
   표현·규제 대상 이름(규칙 성분명 포함)이 바뀐 구간은 모델이 무엇이라 하든 사람에게 보낸다.
+- 성분이 아닌 대상(목적지 분류 등, rule_id `<규정 ID>:*`)의 기준 값 변경은 모델 답의 이전 값을 규칙
+  단위로 옮겨, 그 값을 가진 규칙에 맞춘다(예: 영문 개인 수입 안내의 "Up to 2 month supply" → 며칠분
+  규정의 maxDays 60). 이전 값이 같은 규칙이 여럿이면 모두 바꾼다(같은 문장을 근거로 한 규정들이다).
 """
 
 from __future__ import annotations
@@ -45,6 +48,9 @@ MAX_CHANGES_PER_CALL = 8
 # 2026-12-02 평가: Nemotron은 일본어 5곳에 출력 17,113토큰, 8곳에서는 24,000토큰을 넘어 잘렸다.
 MAX_SPLITS = 2
 MIN_QUOTE_CHARS = 8  # 이보다 짧은 인용은 바뀐 줄 전체일 때만 근거로 인정한다
+# 며칠분 기준의 기간 단위 → 일. 정책 원본의 며칠분 규정이 "1 month"를 maxDays 30으로,
+# "2 month"를 60으로 적은 것을 따른다(jp-days-supply-*). 팀 확인이 필요한 매핑이다.
+DAYS_OF = {"day": 1, "days": 1, "week": 7, "weeks": 7, "month": 30, "months": 30}
 SCHEMA_NAME = "regulation_changes"
 SCHEMA_VERSION = 1
 
@@ -605,8 +611,12 @@ class _SourceTriage:
             return
         rule = self.matching_rule(finding)
         new_value = _number(finding["new_value"]) if finding["new_value"] else None
+        shared = [] if rule is not None else self.shared_target_rules(finding)
         if rule is not None and condition in VALUE_TYPES and new_value is not None:
             self.update_value(rule, finding, entry, _shown(new_value))
+        elif shared and new_value is not None:
+            for found, value in shared:
+                self.update_value(found, {**finding, "unit": found["unit"]}, entry, value)
         elif rule is None and finding["ingredient"] and self.addable(condition, new_value):
             self.add_rule(finding, entry, _shown(new_value))
         else:
@@ -629,6 +639,26 @@ class _SourceTriage:
             ):
                 return rule
         return None
+
+    def shared_target_rules(self, finding: dict) -> list[tuple[dict, int | float]]:
+        """성분이 아닌 대상의 규칙 중 모델 답의 이전 값과 같은 값을 가진 것과 규칙 단위의 새 값."""
+        condition = finding["condition_type"]
+        if finding["ingredient"] or condition not in VALUE_TYPES:
+            return []
+        found = []
+        for rule in self.ruleset.rules:
+            if (
+                rule.get("ingredient_inn") != "*"
+                or rule["condition_type"] != condition
+                or not cites(rule, self.source, self.url)
+            ):
+                continue
+            old = _in_unit(finding["old_value"], finding["unit"], rule.get("unit"))
+            new = _in_unit(finding["new_value"], finding["unit"], rule.get("unit"))
+            value = rule.get("value")
+            if None not in (old, new, value) and float(value) == old:
+                found.append((rule, _shown(new)))
+        return found
 
     @staticmethod
     def addable(condition: str, value: float | None) -> bool:
@@ -705,6 +735,19 @@ class _SourceTriage:
                 "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다",
             }
         )
+
+
+def _in_unit(text: str, unit: str, rule_unit: str | None) -> float | None:
+    """모델 답의 값을 규칙 단위로 옮긴다. 옮길 수 없으면 None."""
+    number = _number(text) if text else None
+    if number is None:
+        return None
+    unit = unit.strip().lower()
+    if unit == (rule_unit or "").lower():
+        return number
+    if rule_unit == "days" and unit in DAYS_OF:
+        return number * DAYS_OF[unit]
+    return None
 
 
 def apply_answer(

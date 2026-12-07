@@ -13,13 +13,29 @@
 
 # 예전 점검기 출처 ID → 지금 BE 출처 ID(#324). 원문 스냅샷 폴더(data/snapshots/<예전 ID>/), 점검 결과,
 # Delta v2 근거, 유지보수 요청처럼 예전 ID를 담은 기록을 읽을 때만 쓴다. 예전 ID를 다시 점검 출처 ID로
-# 쓰지 않는다(mhlw-personal-import는 BE에서 영문 안내의 ID이고, 예전 점검기에서는 일문 안내의 ID였다).
+# 쓰지 않는다.
 [former_ids]
-"mhlw-personal-import" = "mhlw-personal-import-ja"
 "ncd-application-en" = "ncd-application"
 "ncd-application-jp" = "ncd-application-ja"
 "ncd-controlled-substances-list" = "ncd-controlled-list"
 "ncd-psychotropic-limits" = "ncd-psychotropics-list"
+
+# 지금 점검 출처의 BE 출처 ID이면서 예전 점검기에서는 다른 문서의 ID였던 것 → 그 문서의 지금 BE 출처 ID(#334).
+# mhlw-personal-import는 BE에서 영문 안내이고 지금 그 ID로 영문 안내를 모으지만, #324 전 점검기는 같은 ID로
+# 일문 안내(mhlw-personal-import-ja)를 모았다. 이 ID를 담은 기록은 지금 ID(영문 안내)로 읽는다. 원문 스냅샷
+# 폴더 data/snapshots/mhlw-personal-import/만은 state.json의 주소로 어느 문서인지 가린다: 일문 안내의 주소면
+# 일문 안내의 폴더로 읽고, 영문 안내를 처음 저장할 때 mhlw-personal-import-ja/로 옮긴다(checker.store).
+[reused_ids]
+"mhlw-personal-import" = "mhlw-personal-import-ja"
+
+# 영문 개인 수입 안내. 며칠분 규정(jp-days-supply-*)의 근거다(#334). 기준(예: "Up to 1 month supply")이 표가
+# 아니라 글로 적혀 있어 표 파서와 category_rules 없이 줄 단위로 비교하고, 바뀐 줄은 모델이 분류한다.
+[[source]]
+id = "mhlw-personal-import"
+selectors = ["main#content"]
+# 내려받기 링크의 파일 크기 표시(예: "[116KB]", "(878KB)")는 규정과 무관하다(보관본 2026-03-17 → 2026-04-16에서
+# 링크한 파일의 크기만 바뀜).
+strip = ["\\s*[\\[(]\\d+(?:\\.\\d+)?\\s*[KM]B[\\])]"]
 
 [[source]]
 id = "mhlw-personal-import-ja"

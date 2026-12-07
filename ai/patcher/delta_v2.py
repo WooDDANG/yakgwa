@@ -52,6 +52,7 @@ POINTER_OF = {
 # 공식 출처(BE 출처 ID) → 규제 영역(설계서 §1.2). 마약단속부(NCD) 자료는 특별 통제 성분 규제다.
 # 팀 확인이 필요한 매핑이다.
 REGULATORY_AREA_OF = {
+    "mhlw-personal-import": "PHARMACEUTICAL",
     "mhlw-personal-import-ja": "PHARMACEUTICAL",
     "ncd-application": "CONTROLLED_SUBSTANCE",
     "ncd-application-ja": "CONTROLLED_SUBSTANCE",

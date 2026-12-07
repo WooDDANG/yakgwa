@@ -16,6 +16,8 @@ uv run ruff check . && uv run ruff format --check .
 - 같은 검사(`uv sync --locked`, ruff check, ruff format 검사, pytest)를 PR마다 CI(`.github/workflows/ai.yml`)가 돌린다. 커밋할 때는 바뀐 `ai/` 파이썬 파일에 ruff가 돌므로 uv가 PATH에 있어야 한다.
 - 테스트용 API 키는 `testkey-`로 시작한다. 모든 테스트가 끝나면 `tests/conftest.py`의 `key_leak_guard`가 그 테스트의 임시 폴더(캐시, SQLite, 사용량 파일; 키 파일 `.env`는 제외)와 `LlmClient`의 실패·사용량 기록에 이 문자열이 남지 않았는지 확인한다.
 - 스냅샷은 `data/snapshots/<출처 id>/`, 보고서는 `reports/changes/<시각>.json`에 쓴다.
+  - 점검 출처는 `checker/sources.toml`에서 BE 출처 ID로 고른다(ADR-0011). 일본 후생노동성 개인 수입 안내는 영문(`mhlw-personal-import`, 며칠분 규정의 근거)과 일문(`mhlw-personal-import-ja`, 참조 출처)을 모두 모은다(#334).
+  - `mhlw-personal-import`는 #324 전 점검기에서 일문 안내의 ID였다(`[reused_ids]`). 그래서 `data/snapshots/mhlw-personal-import/`는 `state.json`의 `url`이 일문 안내의 주소면 일문 안내의 폴더로 읽고, 영문 안내는 그 폴더를 읽지 않는다. 영문 안내를 처음 저장할 때 그 폴더를 `mhlw-personal-import-ja/`로 옮긴다. 두 폴더가 모두 있으면 옮기지 않고 실패하므로 사람이 정리한다. 이 ID를 담은 점검 결과·유지보수 요청은 영문 안내로 읽고, 원문 해시로 찾는 근거는 일문 안내의 스냅샷에서도 찾는다.
 - `--rules`가 없으면 `data/policies/`(실제 정책 원본)를 쓰고, 그곳에 JSON이 없으면 규칙 대조를 건너뛴다.
   - 실제 정책 원본(`regulations/` 폴더가 있는 폴더)은 `checker/policy_source.py`가 규정·출처·성분군을 읽어 규칙 행으로 옮긴다. 규정 하나를 대상 성분마다 한 행(`rule_id`는 `<규정 ID>:<성분>`)으로 펼치고, 성분군 대상은 `ingredient-groups/`의 성분으로, 성분이 아닌 대상(`DESTINATION_CLASS` 등)은 성분 `*`로 둔다. 출처별 관련 규칙은 `evidence[].sourceId`와 그 `sources/<ID>.json`의 URL로 고른다.
   - 그 밖의 JSON 파일·폴더는 데모 형식(`{"rules": [...]}`, 예: `demo-target/data/policies/`, `examples/rules-jp-sample.json`)으로 읽는다.
@@ -95,7 +97,8 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 
 - `checker/sources.toml`의 `category_rules`: 목록 분류 → 조건 유형(판정 엔진의 ruleType. N·SRM은 `approval_required`, P는 `quantity_limit`, ✔는 `prohibited`)
 - `checker/compare.py`의 `VERDICT_OF`: 조건 유형 → 판정(금지 외에는 `APPROVAL_REQUIRED`)
-- 성분 하나가 아닌 대상(예: '처방약 전체', '진단서')의 규칙을 규칙 행에 어떻게 적을지. 지금은 LLM이 찾은 이런 규칙을 모두 `needs_review`로 보낸다.
+- 성분 하나가 아닌 대상(예: '처방약 전체', '진단서')의 규칙을 규칙 행에 어떻게 적을지. 지금은 LLM이 찾은 이런 새 규칙을 모두 `needs_review`로 보낸다. 기존 규칙(성분 `*`)의 기준 값 변경만은 모델 답의 이전 값이 규칙 값과 같을 때 `changes`(UPDATE)로 보낸다. 예를 들어 영문 개인 수입 안내의 "Other Drugs, Quasi drugs : Up to 2 month supply"가 바뀌면 maxDays가 60인 며칠분 규정(`jp-days-supply-other`)과 비교한다. 이전 값이 같은 규칙이 여럿이면(처방약과 분류 미검토 규정이 같은 1개월 문장을 근거로 씀) 모두 바꾼다.
+- `checker/triage.py`의 `DAYS_OF`: 며칠분 기준의 기간 단위 → 일(1개월 = 30일, 1주 = 7일). 정책 원본의 며칠분 규정이 1개월을 30일, 2개월을 60일로 적은 것을 따른다.
 - 규칙 범위: 목록 전체(356개)를 규칙으로 둘지, 자주 쓰는 의약품만 둘지. 지금은 새 판에서 **새로 생긴** 행만 추가를 제안한다.
 - 규칙 행의 `source_id`: 출처 주소가 판마다 바뀌어 규칙이 출처 id를 가리키도록 제안서의 필드에 더했다.
 - 서비스 운영 때의 LLM 경로: NVIDIA 체험판은 시험·평가 용도만 허용한다. 정기 점검을 서비스로 돌리려면 OpenRouter 유료 모델(크레딧)이나 NVIDIA 유료 구독이 필요하다.
