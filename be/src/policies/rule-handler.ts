@@ -5,6 +5,7 @@ import type {
   FollowUpAnswer,
   travelerDailyDoseKind,
 } from "../entity/assessment.js";
+import type { IngredientTotal } from "../entity/assessment-result.js";
 import type { MedicationQuantity } from "./days-supply.js";
 import {
   insufficientRuleReason,
@@ -31,7 +32,10 @@ export const ruleTargetTypes = [
  */
 export type RequiredInput =
   | { source: "BASIC"; field: "quantity" }
-  | { source: "MEDICATION_DATA"; field: "maxDaily" }
+  | {
+      source: "MEDICATION_DATA";
+      field: "maxDaily" | "ingredientAmount" | "ingredientPercentage";
+    }
   | { source: "FOLLOW_UP"; kind: typeof travelerDailyDoseKind };
 
 /** 판정 요청의 품목 반입 수량과 추가 질문의 답. 의약품 상세처럼 입력이 없으면 생략한다. */
@@ -45,6 +49,8 @@ export interface RuleInput {
 export interface RuleContext {
   rule: AssessmentRule;
   data: AssessmentData;
+  /** 판정 요청의 품목 전체에서 합산한 성분별 함량. 의약품 상세처럼 반입 수량이 없으면 비어 있다. */
+  ingredientTotals: readonly IngredientTotal[];
   /** 판정 요청의 입력. 의약품 상세처럼 요청 없이 기준을 읽을 때는 없다. */
   request?: RuleInput;
 }

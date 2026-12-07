@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:regulation:sources",
+  "title": "JurisdictionSources",
+  "description": "나라별 출처 레지스트리(jurisdictions/<나라>/sources.json). 문서 성격, 관할권, 적용 범위, 언어, 주소, 출처 간 관계를 적는다. 정책 원본의 승인된 근거(data/policies/sources/)와 점검 목록(ai/checker/sources.toml)을 ID로 잇되, 점검 목록에만 있는 출처를 법적 근거로 올리지 않는다.",
+  "type": "object",
+  "required": ["jurisdiction", "sources"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "jurisdiction": {
+      "$ref": "urn:yakgwa:regulation:common#/$defs/jurisdiction"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "jurisdiction",
+        "publisher",
+        "authorityIds",
+        "documentType",
+        "areas",
+        "scope",
+        "language",
+        "url",
+        "basis",
+        "policySourceId",
+        "collectionRefs",
+        "relations",
+        "evidence",
+        "review"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "urn:yakgwa:regulation:common#/$defs/sourceId"
+        },
+        "title": {
+          "description": "문서 제목. 원어 제목을 그대로 둔다. 저장소에서 원문 제목을 확인하지 못했으면 저장소 문서의 표기를 쓰고 review에 그 사실을 적는다.",
+          "type": "string",
+          "minLength": 1
+        },
+        "jurisdiction": {
+          "$ref": "urn:yakgwa:regulation:common#/$defs/jurisdiction"
+        },
+        "publisher": {
+          "description": "문서를 낸 곳. 정책 원본 출처가 있으면 그 authority 값과 같아야 한다.",
+          "type": "string",
+          "minLength": 1
+        },
+        "authorityIds": {
+          "description": "이 문서를 내거나 이 문서가 권한을 주는 기관. 정령처럼 기관을 특정하지 않은 문서는 비워 둔다.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "urn:yakgwa:regulation:common#/$defs/authorityId"
+          }
+        },
+        "documentType": {
+          "description": "문서 성격. LAW: 법률, CABINET_ORDER: 정령, MINISTERIAL_ORDINANCE: 성령(시행규칙), OFFICIAL_GUIDANCE: 기관 안내, OFFICIAL_LIST: 기관이 낸 목록·표, FAQ: 기관 질의응답, APPLICATION_SYSTEM: 신청 시스템 안내.",
+          "enum": [
+            "LAW",
+            "CABINET_ORDER",
+            "MINISTERIAL_ORDINANCE",
+            "OFFICIAL_GUIDANCE",
+            "OFFICIAL_LIST",
+            "FAQ",
+            "APPLICATION_SYSTEM"
+          ]
+        },
+        "areas": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "urn:yakgwa:regulation:common#/$defs/regulatoryArea"
+          }
+        },
+        "scope": {
+          "description": "문서가 다루는 범위. TRAVELLER_PERSONAL_MEDICATION: 여행자 본인 휴대 의약품, PERSONAL_IMPORT: 우편 등을 포함한 개인 수입 일반, BORDER_CLEARANCE: 휴대품 통관, SUBSTANCE_CLASSIFICATION: 성분·제제의 법적 분류.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "TRAVELLER_PERSONAL_MEDICATION",
+              "PERSONAL_IMPORT",
+              "BORDER_CLEARANCE",
+              "SUBSTANCE_CLASSIFICATION"
+            ]
+          }
+        },
+        "language": {
+          "$ref": "urn:yakgwa:regulation:common#/$defs/language"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "basis": {
+          "description": "근거 등급. APPROVED_POLICY_SOURCE: 정책 원본(data/policies/sources/)에 원문 스냅샷과 함께 승인된 근거, REFERENCE_ONLY: 저장소 조사에만 있는 참조 자료. 점검 목록에 올랐다는 이유만으로 APPROVED_POLICY_SOURCE가 되지 않는다.",
+          "enum": ["APPROVED_POLICY_SOURCE", "REFERENCE_ONLY"]
+        },
+        "policySourceId": {
+          "description": "같은 문서의 정책 원본 출처 ID(data/policies/sources/<ID>.json). 없으면 null.",
+          "anyOf": [
+            {
+              "$ref": "urn:yakgwa:regulation:common#/$defs/sourceId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "collectionRefs": {
+          "description": "같은 주소를 점검하는 점검 목록(ai/checker/sources.toml)의 출처 id. 수집 설정을 가리킬 뿐 근거 등급을 바꾸지 않는다.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/relation"
+          }
+        },
+        "evidence": {
+          "description": "이 항목(제목, 성격, 영역)의 근거.",
+          "$ref": "urn:yakgwa:regulation:common#/$defs/evidenceList"
+        },
+        "review": {
+          "$ref": "urn:yakgwa:regulation:common#/$defs/review"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "basis": {
+                "const": "APPROVED_POLICY_SOURCE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "policySourceId": {
+                "$ref": "urn:yakgwa:regulation:common#/$defs/sourceId"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "policySourceId": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "relation": {
+      "description": "이 출처에서 다른 출처로 가는 방향 있는 관계. RELATED: 같은 주제를 다룬다, CITES: 이 출처가 대상을 인용하거나 가리킨다, IMPLEMENTS: 이 출처가 대상의 위임을 받아 세부를 정한다, SUPERSEDES: 이 출처가 대상을 대체한다(원문 인용이 있을 때만).",
+      "type": "object",
+      "required": ["type", "target", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": ["RELATED", "CITES", "IMPLEMENTS", "SUPERSEDES"]
+        },
+        "target": {
+          "$ref": "urn:yakgwa:regulation:common#/$defs/sourceId"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "$ref": "urn:yakgwa:regulation:common#/$defs/evidenceList"
+        }
+      },
+      "if": {
+        "properties": {
+          "type": {
+            "const": "SUPERSEDES"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "items": {
+              "required": ["sourceId", "locator", "repoRef", "quote"]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "$schema": "../../schemas/authorities.schema.json",
+  "jurisdiction": "JP",
+  "authorities": [
+    {
+      "id": "JP_CUSTOMS",
+      "names": { "ja": "税関", "en": "Japan Customs", "ko": "일본 세관" },
+      "parentAuthorityId": null,
+      "areas": ["CUSTOMS"],
+      "responsibilities": [
+        {
+          "area": "CUSTOMS",
+          "summary": "입국 여행자의 휴대품을 통관하며 다른 법령의 규제와 필요한 승인이 있는지 확인한다. 관세법상 수입 금지 화물(마약·향정신약·각성제와 각성제 원료 등)을 몰수·폐기하거나 반송을 명할 수 있다.",
+          "evidence": [
+            {
+              "sourceId": "jp-customs-faq-1805",
+              "locator": "S03(FAQ 1805/1806, Passenger Clearance): 세관이 타 법령의 규제와 필요 승인 여부를 확인하는 구조",
+              "repoRef": "docs/architecture/global-regulatory-architecture.md#1.1 국제 → 국가: Top-down 설계, Bottom-up 검증"
+            },
+            {
+              "sourceId": "jp-customs-act",
+              "locator": "제69조의11 제1항 제1호, 제2항",
+              "repoRef": "docs/research/japan-rules/194-otc-precursor-permit.md"
+            }
+          ]
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "세관이 다른 법령의 승인을 확인한다는 설명은 설계서 §1.1의 요약에만 있고, 저장소 조사에서 S03 원문을 확인하지 않았다."
+        ]
+      }
+    },
+    {
+      "id": "JP_MHLW",
+      "names": {
+        "ja": "厚生労働省",
+        "en": "Ministry of Health, Labour and Welfare",
+        "ko": "일본 후생노동성"
+      },
+      "aliases": ["MHLW"],
+      "parentAuthorityId": null,
+      "areas": ["PHARMACEUTICAL", "CONTROLLED_SUBSTANCE"],
+      "responsibilities": [
+        {
+          "area": "PHARMACEUTICAL",
+          "summary": "개인이 자기 사용 목적으로 휴대 수입할 수 있는 의약품 수량(毒薬·劇薬·処方箋医薬品 1개월분, 그 외 2개월분)을 성령으로 정하고, 그 수량을 넘으면 수입확인증(輸入確認証) 절차를 둔다.",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "제218조의2의4 제1항 표",
+              "repoRef": "docs/research/japan-rules/171-period-limit.md"
+            },
+            {
+              "sourceId": "mhlw-personal-import",
+              "locator": "1. Drugs, Quasi drugs · Application for Import Confirmation",
+              "repoRef": "data/policies/regulations/JP/jp-days-supply-prescription.json"
+            }
+          ]
+        },
+        {
+          "area": "CONTROLLED_SUBSTANCE",
+          "summary": "마약과 의약품인 각성제 원료를 자기 질병 치료 목적으로 휴대 수입하려면 厚生労働大臣의 허가가 필요하다. 저장소 조사는 이 허가가 지방후생(지)국장에게 위임된다고 적는다.",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "제13조 제1항 단서",
+              "repoRef": "docs/research/japan-rules/174-prohibited.md"
+            },
+            {
+              "sourceId": "jp-stimulants-act",
+              "locator": "제30조의6 제1항 단서",
+              "repoRef": "docs/research/japan-rules/194-otc-precursor-permit.md"
+            }
+          ]
+        }
+      ],
+      "review": { "needsHumanReview": false, "notes": [] }
+    },
+    {
+      "id": "JP_NCD",
+      "names": {
+        "ja": "麻薬取締部",
+        "en": "Narcotics Control Department",
+        "ko": "마약단속부"
+      },
+      "aliases": ["NCD", "마약취체부", "지방후생(지)국 마약취체부"],
+      "parentAuthorityId": "JP_MHLW",
+      "areas": ["CONTROLLED_SUBSTANCE"],
+      "responsibilities": [
+        {
+          "area": "CONTROLLED_SUBSTANCE",
+          "summary": "통제 성분 목록(마약 N, 각성제 원료 SRM, 향정신약 P, 아편 O, 대마 C와 금지 표시)과 향정신약 휴대 허용량 표를 내고, 마약·각성제 원료 휴대 수입 허가 신청을 받는다. 해외 거주자는 입국 예정 공항을 관할하는 마약취체부에 입국 14일 전까지 낸다.",
+          "evidence": [
+            {
+              "sourceId": "ncd-application",
+              "locator": "#narcotics Application Procedure, #psychotropics, #prohibited",
+              "repoRef": "data/policies/regulations/JP/jp-narcotics.json"
+            },
+            {
+              "sourceId": "ncd-controlled-list",
+              "locator": "2024-12-12판 분류 열과 Prohibited Substance 열",
+              "repoRef": "docs/research/약과 서비스 공식 데이터 출처 및 내용 리스트업.md#4) 일본 마약단속부 (NCD) — 통제 성분 판단의 1차 출처 (신규 추가)"
+            },
+            {
+              "sourceId": "ncd-application-ja",
+              "locator": "제출처: 入国予定の空港等を管轄する地方厚生(支)局麻薬取締部",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "정책 원본의 출처 기관 표기(일본 후생노동성 마약단속부)와 저장소 조사(지방후생(지)국 마약취체부)로 상위 기관을 MHLW로 두었다. 지방후생(지)국을 별도 기관으로 둘지는 정하지 않았다.",
+          "허가권자는 법령상 厚生労働大臣(위임: 지방후생(지)국장)이고, 마약단속부는 신청 창구다. 저장소 문서가 '마약단속부'와 '마약취체부'를 함께 쓴다."
+        ]
+      }
+    },
+    {
+      "id": "JP_KANTOSHINETSU_RB",
+      "names": {
+        "ja": "関東信越厚生局",
+        "en": null,
+        "ko": "관동신에쓰 후생국"
+      },
+      "parentAuthorityId": "JP_MHLW",
+      "areas": ["CONTROLLED_SUBSTANCE"],
+      "responsibilities": [
+        {
+          "area": "CONTROLLED_SUBSTANCE",
+          "summary": "의료용 향정신약을 휴대하고 출입국할 때의 총량 일람표를 낸다.",
+          "evidence": [
+            {
+              "sourceId": "kantoshinetsu-psychotropics-total",
+              "locator": "医療用向精神薬を携帯して出入国する際の総量一覧表(更新日 2025年2月28日)",
+              "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+            }
+          ]
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "정책 원본 출처 kantoshinetsu-psychotropics-total을 낸 곳이라 등록했다. 영문 이름은 저장소에서 확인하지 못했다.",
+          "저장소 조사는 'MHLW 관동신에쓰 후생국'으로 적어 상위 기관을 MHLW로 두었다."
+        ]
+      }
+    }
+  ]
+}

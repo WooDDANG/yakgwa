@@ -2,11 +2,12 @@ import { Decimal } from "decimal.js";
 import { z } from "zod";
 import type { AssessmentRule, AssessmentData } from "../entity/assessment.js";
 import { exceedStatuses } from "../entity/decision-status.js";
+import type { RuleDecision, RuleParameterSource } from "./rule-decision.js";
 import {
-  insufficientRuleReason,
-  readRuleParameters,
-  type RuleDecision,
-} from "./rule-decision.js";
+  defineRuleHandler,
+  readHandlerParameters,
+  ruleTargetTypes,
+} from "./rule-handler.js";
 
 /**
  * 함유 비율 기준(`concentration_limit`): 대상 성분의 함유 비율(%) 합계가 `maximum`을 넘으면 `onExceed`,
@@ -20,21 +21,15 @@ export const concentrationParameters = z.strictObject({
 });
 
 /** 판정할 수 있는 함유 비율 기준이면 파라미터를, 아니면(근거 없음·형식 오류) null을 돌려준다. */
-export function concentrationLimit(rule: AssessmentRule) {
-  return readRuleParameters(
-    rule,
-    "concentration_limit",
-    concentrationParameters
-  );
+export function concentrationLimit(rule: RuleParameterSource) {
+  return readHandlerParameters(concentrationHandler, rule);
 }
 
-export function evaluateConcentration(
+function evaluateConcentration(
+  { maximum, onExceed }: z.output<typeof concentrationParameters>,
   rule: AssessmentRule,
   data: AssessmentData
 ): RuleDecision {
-  const limit = concentrationLimit(rule);
-  if (!limit) return { status: "UNKNOWN", reason: insufficientRuleReason };
-  const { maximum, onExceed } = limit;
   const targeted = data.ingredients.filter(({ ingredientId }) =>
     rule.targetIngredientIds.includes(ingredientId)
   );
@@ -63,3 +58,17 @@ export function evaluateConcentration(
     reason: `${names} 함유 비율 ${shown}%는 기준 ${maximum}% 이하입니다.`,
   };
 }
+
+/**
+ * 함유 비율 handler. 기존 판정과 같도록 적용 대상은 어느 유형이든 받는다.
+ * 필요 입력은 검토 품목 데이터의 성분별 함유 비율이다.
+ */
+export const concentrationHandler = defineRuleHandler({
+  ruleType: "concentration_limit",
+  parameterSchema: concentrationParameters,
+  acceptedTargets: ruleTargetTypes,
+  requiredInputs: () => [
+    { source: "MEDICATION_DATA", field: "ingredientPercentage" },
+  ],
+  evaluate: (limit, { rule, data }) => evaluateConcentration(limit, rule, data),
+});
