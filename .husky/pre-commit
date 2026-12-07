@@ -1,2 +1,4 @@
+# 계약 생성물이 병합 중 충돌했으면 다시 생성해 병합 커밋에 담는다(scripts/merge-contracts.mjs).
+node scripts/merge-contracts.mjs --regenerate
 pnpm run check:secrets
 pnpm exec lint-staged

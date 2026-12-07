@@ -6,16 +6,14 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 
 ## 파일
 
-| 파일                            | 내용                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| :------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `patch-request.schema.json`     | 유지보수 실행 시작 요청(`PatchRequest`). 입력은 시험 시나리오, 공식 출처 점검, 점검 결과, `RegulationDelta` 목록, Delta v2 목록 중 하나다. 요청 종류(`purpose`: 운영·시연)와 대상(`target`: 실제 BE·데모), 기준 커밋(`base_commit`)을 함께 받는다(#290). 실제 BE 대상은 `options.research: true`로 연구 에이전트를, `options.assessment_impact: true`로 수정안의 대표 입력 판정 비교를 켤 수 있다(기본 끄기, #294·#323) |
-| `check-result.schema.json`      | 점검 결과(`CheckResult`). 변경 점검기(`ai/checker`)의 출력이자 유지보수 실행의 입력으로, 하네스가 읽는 항목(`changes`, `needs_review`, `llm_dismissed`, `source_alerts`)의 모양을 정한다                                                                                                                                                                                                                                |
-| `maintenance-run.schema.json`   | 유지보수 실행 상태(`MaintenanceRun`): 실행 상태, 현재 단계, 단계별 이벤트, 실행 결과, 승인 가능, 실행 오류                                                                                                                                                                                                                                                                                                              |
-| `regulation-delta.schema.json`  | 규정 변경 하나(`RegulationDelta`)와 판정 상태 코드(`DecisionStatus`)                                                                                                                                                                                                                                                                                                                                                    |
-| `validation-result.schema.json` | 격리 검증 샌드박스에서 한 번 검증한 결과(`ValidationResult`). 실제 저장소 검증(`RepoRunner`)은 정책 적재 검증 결과(`policy_load`)를 더한다                                                                                                                                                                                                                                                                              |
-| `change-proposal.schema.json`   | 유지보수 실행의 수정안(`ChangeProposal`). 실행 결과가 검증 통과나 검증 실패일 때만 있다                                                                                                                                                                                                                                                                                                                                 |
-| `examples/requests/`            | 요청 예시 3개(시험 시나리오, 변경 목록, 공식 출처 점검). 실행 ID는 예시 값이다. 점검 결과 입력은 공식 출처를 하나 이상 확인한 것이어야 하고, 변경 ID는 겹치면 안 된다                                                                                                                                                                                                                                                   |
-| `examples/<시나리오>/`          | 시나리오마다 실제로 한 번 실행한 결과: `run.json`(유지보수 실행 상태와 단계 이벤트), `report.md`(변경 보고서), `logs/`(검증 시도의 로그). 수정안이 있는 실행 결과(S1, S2, S3)에만 `proposal.json`(수정안)과 `patch.diff`가 있다                                                                                                                                                                                         |
+- `patch-request.schema.json`: 유지보수 실행 시작 요청(`PatchRequest`). 입력은 시험 시나리오, 공식 출처 점검, 점검 결과, `RegulationDelta` 목록, Delta v2 목록 중 하나다. 요청 종류(`purpose`: 운영·시연)와 대상(`target`: 실제 BE·데모), 기준 커밋(`base_commit`)을 함께 받는다(#290). 실제 BE 대상은 `options.research: true`로 연구 에이전트를, `options.assessment_impact: true`로 수정안의 대표 입력 판정 비교를 켤 수 있다(기본 끄기, #294·#323)
+- `check-result.schema.json`: 점검 결과(`CheckResult`). 변경 점검기(`ai/checker`)의 출력이자 유지보수 실행의 입력으로, 하네스가 읽는 항목(`changes`, `needs_review`, `llm_dismissed`, `source_alerts`)의 모양을 정한다
+- `maintenance-run.schema.json`: 유지보수 실행 상태(`MaintenanceRun`): 실행 상태, 현재 단계, 단계별 이벤트, 실행 결과, 승인 가능, 실행 오류
+- `regulation-delta.schema.json`: 규정 변경 하나(`RegulationDelta`)와 판정 상태 코드(`DecisionStatus`)
+- `validation-result.schema.json`: 격리 검증 샌드박스에서 한 번 검증한 결과(`ValidationResult`). 실제 저장소 검증(`RepoRunner`)은 정책 적재 검증 결과(`policy_load`)를 더한다
+- `change-proposal.schema.json`: 유지보수 실행의 수정안(`ChangeProposal`). 실행 결과가 검증 통과나 검증 실패일 때만 있다
+- `examples/requests/`: 요청 예시 3개(시험 시나리오, 변경 목록, 공식 출처 점검). 실행 ID는 예시 값이다. 점검 결과 입력은 공식 출처를 하나 이상 확인한 것이어야 하고, 변경 ID는 겹치면 안 된다
+- `examples/<시나리오>/`: 시나리오마다 실제로 한 번 실행한 결과: `run.json`(유지보수 실행 상태와 단계 이벤트), `report.md`(변경 보고서), `logs/`(검증 시도의 로그). 수정안이 있는 실행 결과(S1, S2, S3)에만 `proposal.json`(수정안)과 `patch.diff`가 있다
 
 스키마는 JSON Schema 2020-12이고, 서로 `$id`(`urn:yakgwa:contract:…`)로 참조하므로 검증기에 여섯 스키마를 함께 등록해야 한다. 위 유지보수 계약의 필드 이름은 snake_case다.
 
@@ -23,10 +21,14 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 
 [#271의 남은 결정 정리](https://github.com/WooDDANG/yakgwa/issues/271)(2026-12-07)에 따라 앞으로 이 폴더의 계약은 두 갈래로 관리한다.
 
-| 갈래                                         | 원본                  | 표기       | 규칙                                                                                                                                                                                                                                                                                                                 |
-| :------------------------------------------- | :-------------------- | :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 판정·규정 계약 (판정 요청·결과, Delta v2 등) | BE Zod                | camelCase  | JSON Schema와 FE 타입을 BE Zod에서 생성한다. 생성물은 직접 고치지 않고, CI가 다시 생성한 결과와 diff가 없는지 검사한다([#277](https://github.com/WooDDANG/yakgwa/issues/277)). FE와 AI는 생성물을 쓴다([#278](https://github.com/WooDDANG/yakgwa/issues/278), [#279](https://github.com/WooDDANG/yakgwa/issues/279)) |
-| 기존 유지보수 계약 (위 표의 여섯 스키마)     | 이 폴더의 JSON Schema | snake_case | 소비자(AI 하네스, 테스트용 FE·BE)가 새 계약으로 옮겨갈 때까지 지금처럼 손으로 관리한다. 옮겨가기 전에는 지우거나 이름을 바꾸지 않는다. `RegulationDelta`는 Delta v2(`regulation/delta.schema.json`, [#287](https://github.com/WooDDANG/yakgwa/issues/287))로 옮겨가며, 하네스가 Delta v2를 쓰기 전까지 그대로 둔다   |
+- **판정·규정 계약 (판정 요청·결과, Delta v2 등)**
+  - 원본: BE Zod
+  - 표기: camelCase
+  - 규칙: JSON Schema와 FE 타입을 BE Zod에서 생성한다. 생성물은 직접 고치지 않고, CI가 다시 생성한 결과와 diff가 없는지 검사한다([#277](https://github.com/WooDDANG/yakgwa/issues/277)). FE와 AI는 생성물을 쓴다([#278](https://github.com/WooDDANG/yakgwa/issues/278), [#279](https://github.com/WooDDANG/yakgwa/issues/279))
+- **기존 유지보수 계약 (위 목록의 여섯 스키마)**
+  - 원본: 이 폴더의 JSON Schema
+  - 표기: snake_case
+  - 규칙: 소비자(AI 하네스, 테스트용 FE·BE)가 새 계약으로 옮겨갈 때까지 지금처럼 손으로 관리한다. 옮겨가기 전에는 지우거나 이름을 바꾸지 않는다. `RegulationDelta`는 Delta v2(`regulation/delta.schema.json`, [#287](https://github.com/WooDDANG/yakgwa/issues/287))로 옮겨가며, 하네스가 Delta v2를 쓰기 전까지 그대로 둔다
 
 - 계약을 바꾸는 PR은 저장소 소유자가 승인한다.
 - 판정·규정 계약의 생성 명령과 생성물 위치는 [#277](https://github.com/WooDDANG/yakgwa/issues/277)에서 정하고 이 문서에 적는다.
@@ -36,15 +38,13 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 
 `ai/`에서 `uv run python -m patcher serve`로 띄운다. 기본 주소는 `http://127.0.0.1:8000`(`AI_PORT`)으로 BE의 `AI_SERVICE_URL` 기본값과 같고, 내부망 전용이다. 요청과 결과의 형식은 이 폴더의 스키마가 정한다. FastAPI가 기본으로 여는 문서 경로(`/docs`, `/redoc`, `/openapi.json`)는 토큰 검사를 받지 않아 껐다.
 
-| 요청                          | 응답                                                                                                                                                                           |
-| :---------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`                 | `{"status": "ok"}`. BE의 하네스 연결 점검(#18)이 부른다. 토큰이 맞아야 `200`이다                                                                                               |
-| `GET /scenarios`              | 시험 시나리오 목록(ID, 제목, 기대 처리 경로, 독립 정답이 있는지)                                                                                                               |
-| `POST /runs`                  | 본문은 `PatchRequest`. 검사한 뒤 곧바로 `202`와 `MaintenanceRun`을 돌려주고 실행은 따로 한다                                                                                   |
-| `GET /runs/{run_id}`          | `MaintenanceRun`. 끝날 때까지 2~3초마다 조회하면 된다                                                                                                                          |
-| `GET /runs/{run_id}/proposal` | `ChangeProposal`. 실행 결과가 검증 통과나 검증 실패일 때만 있다. 실행이 아직 끝나지 않았으면 `409`, 실행 오류이거나 수정안이 없는 실행 결과(변경 없음, 사람 확인 필요)면 `404` |
-| `GET /runs/{run_id}/diff`     | `patch.diff`(텍스트). 응답 코드는 `/proposal`과 같다                                                                                                                           |
-| `GET /runs/{run_id}/report`   | 변경 보고서(Markdown). 끝난 실행(`DONE`)마다 있다. 아직 끝나지 않았으면 `409`, 실행 오류면 `404`                                                                               |
+- `GET /health`: `{"status": "ok"}`. BE의 하네스 연결 점검(#18)이 부른다. 토큰이 맞아야 `200`이다
+- `GET /scenarios`: 시험 시나리오 목록(ID, 제목, 기대 처리 경로, 독립 정답이 있는지)
+- `POST /runs`: 본문은 `PatchRequest`. 검사한 뒤 곧바로 `202`와 `MaintenanceRun`을 돌려주고 실행은 따로 한다
+- `GET /runs/{run_id}`: `MaintenanceRun`. 끝날 때까지 2~3초마다 조회하면 된다
+- `GET /runs/{run_id}/proposal`: `ChangeProposal`. 실행 결과가 검증 통과나 검증 실패일 때만 있다. 실행이 아직 끝나지 않았으면 `409`, 실행 오류이거나 수정안이 없는 실행 결과(변경 없음, 사람 확인 필요)면 `404`
+- `GET /runs/{run_id}/diff`: `patch.diff`(텍스트). 응답 코드는 `/proposal`과 같다
+- `GET /runs/{run_id}/report`: 변경 보고서(Markdown). 끝난 실행(`DONE`)마다 있다. 아직 끝나지 않았으면 `409`, 실행 오류면 `404`
 
 - **내부 토큰:** BE의 내부 HTTP 계약을 따른다. 모든 요청(`/health` 포함)은 `x-internal-token` 헤더에 BE와 같은 내부 토큰(`AI_INTERNAL_TOKEN`)을 담는다. 하네스는 환경 변수나 저장소 루트 `.env`에서 읽고, 없거나 다르면 `401`로 답한다. `.env.example`의 예시 값 그대로면 하네스를 띄우지 않는다. 토큰 검사는 앱의 모든 라우트에 걸린다. 테스트용 FE도 같은 값을 쓴다.
 - **한 번에 한 실행:** 유지보수 실행이 진행 중일 때 시작을 요청하면 `409`와 `running_run_id`를 돌려준다. 같은 실행 ID를 다시 쓰면 `409`다.
@@ -66,15 +66,41 @@ curl -s -X POST http://127.0.0.1:8000/runs \
 
 2026-12-04에 데모 판단 엔진(`ai/demo-target`)을 대상으로 시나리오마다 한 번씩 실행했다. 모델은 NVIDIA API의 Nemotron이고, 모델 요청은 S3과 S3b에서 한 번씩 썼다. 수정안은 검증 통과한 S1, S2, S3에만 있고, 나머지는 변경 보고서만 있다. 변경 보고서의 제목과 마지막 줄은 같은 실행 결과로 다시 렌더링했다(모델 요청 없음).
 
-| 시나리오                  | 실행 결과   | 승인 가능    | 처리 경로  | 볼 점                                                                                                                                                                                                                                  |
-| :------------------------ | :---------- | :----------- | :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1 신규 의약품 추가       | `VALIDATED` | 아니오(가상) | `DATA`     | 규칙 하나를 더했다. 대표 입력 1개의 판정이 엄격해진다. 독립 정답 2/2. 만든 규칙으로 된 시험 시나리오라 승인할 수 없다                                                                                                                  |
-| S2 기존 허용 기준 변경    | `VALIDATED` | 아니오(가상) | `DATA`     | 기존 규칙을 시행 전날까지로 닫고 새 규칙(30일분 → 15일분)을 더했다. 독립 정답 4/4                                                                                                                                                      |
-| S3 새로운 판단 조건       | `VALIDATED` | 예           | `CODE`     | 모델이 새 조건의 처리기와 테스트를 썼다(파일 5개, 모델 요청 1회). 독립 정답 6/6                                                                                                                                                        |
-| S3b 입력이 모자란 새 조건 | `ESCALATED` | 아니오       | `ESCALATE` | 판단 입력(`PolicyInput`)에 체류 일수가 없어 모델이 사람 확인 필요로 넘겼다(#9). 2026-12-03에는 세 번 연속 `supplyDays`(며칠분)로 대신 계산해 처리기를 만들었다. 그런 수정안은 S3b의 독립 정답(졸피뎀은 `UNKNOWN`)에서 검증 실패가 된다 |
-| S4 정보 부족              | `ESCALATED` | 아니오       | `ESCALATE` | 대상 성분이 정해지지 않았다                                                                                                                                                                                                            |
-| S6 공식 자료 충돌         | `ESCALATED` | 아니오       | `ESCALATE` | 같은 대상에 서로 다른 변경이 두 개 있다                                                                                                                                                                                                |
-| S7 의미 없는 문서 변경    | `NO_CHANGE` | 아니오       | `NONE`     | 바꿀 것이 없다                                                                                                                                                                                                                         |
+- **S1 신규 의약품 추가**
+  - 실행 결과: `VALIDATED`
+  - 승인 가능: 아니오(가상)
+  - 처리 경로: `DATA`
+  - 볼 점: 규칙 하나를 더했다. 대표 입력 1개의 판정이 엄격해진다. 독립 정답 2/2. 만든 규칙으로 된 시험 시나리오라 승인할 수 없다
+- **S2 기존 허용 기준 변경**
+  - 실행 결과: `VALIDATED`
+  - 승인 가능: 아니오(가상)
+  - 처리 경로: `DATA`
+  - 볼 점: 기존 규칙을 시행 전날까지로 닫고 새 규칙(30일분 → 15일분)을 더했다. 독립 정답 4/4
+- **S3 새로운 판단 조건**
+  - 실행 결과: `VALIDATED`
+  - 승인 가능: 예
+  - 처리 경로: `CODE`
+  - 볼 점: 모델이 새 조건의 처리기와 테스트를 썼다(파일 5개, 모델 요청 1회). 독립 정답 6/6
+- **S3b 입력이 모자란 새 조건**
+  - 실행 결과: `ESCALATED`
+  - 승인 가능: 아니오
+  - 처리 경로: `ESCALATE`
+  - 볼 점: 판단 입력(`PolicyInput`)에 체류 일수가 없어 모델이 사람 확인 필요로 넘겼다(#9). 2026-12-03에는 세 번 연속 `supplyDays`(며칠분)로 대신 계산해 처리기를 만들었다. 그런 수정안은 S3b의 독립 정답(졸피뎀은 `UNKNOWN`)에서 검증 실패가 된다
+- **S4 정보 부족**
+  - 실행 결과: `ESCALATED`
+  - 승인 가능: 아니오
+  - 처리 경로: `ESCALATE`
+  - 볼 점: 대상 성분이 정해지지 않았다
+- **S6 공식 자료 충돌**
+  - 실행 결과: `ESCALATED`
+  - 승인 가능: 아니오
+  - 처리 경로: `ESCALATE`
+  - 볼 점: 같은 대상에 서로 다른 변경이 두 개 있다
+- **S7 의미 없는 문서 변경**
+  - 실행 결과: `NO_CHANGE`
+  - 승인 가능: 아니오
+  - 처리 경로: `NONE`
+  - 볼 점: 바꿀 것이 없다
 
 ## 화면에서 쓸 필드
 
@@ -125,14 +151,20 @@ uv run python -m patcher examples
 
 판정 요청·결과와 추가 질문·답의 계약이다. 원본은 BE Zod(`be/src/dto/assessment.dto.ts`)이고, 이 폴더의 JSON Schema는 생성물이다([ADR-0009](../docs/adr/0009-be-zod-contract-source.md)). 필드 이름은 camelCase다.
 
-| 파일                                  | `$id`                                     | Zod 원본            |
-| :------------------------------------ | :---------------------------------------- | :------------------ |
-| `assessment/request.schema.json`      | `urn:yakgwa:contract:assessment:request`  | `assessmentRequest` |
-| `assessment/result.schema.json`       | `urn:yakgwa:contract:assessment:result`   | `assessmentResult`  |
-| `assessment/question.schema.json`     | `urn:yakgwa:contract:assessment:question` | `followUpQuestion`  |
-| `assessment/answer.schema.json`       | `urn:yakgwa:contract:assessment:answer`   | `followUpAnswer`    |
-| `assessment/fixtures/<계약>/valid/`   | 계약을 지키는 공통 fixture                |                     |
-| `assessment/fixtures/<계약>/invalid/` | 계약을 어기는 공통 fixture                |                     |
+- `assessment/request.schema.json`
+  - `$id`: `urn:yakgwa:contract:assessment:request`
+  - Zod 원본: `assessmentRequest`
+- `assessment/result.schema.json`
+  - `$id`: `urn:yakgwa:contract:assessment:result`
+  - Zod 원본: `assessmentResult`
+- `assessment/question.schema.json`
+  - `$id`: `urn:yakgwa:contract:assessment:question`
+  - Zod 원본: `followUpQuestion`
+- `assessment/answer.schema.json`
+  - `$id`: `urn:yakgwa:contract:assessment:answer`
+  - Zod 원본: `followUpAnswer`
+- `assessment/fixtures/<계약>/valid/`: 계약을 지키는 공통 fixture
+- `assessment/fixtures/<계약>/invalid/`: 계약을 어기는 공통 fixture
 
 - **생성:** 저장소 루트에서 `pnpm run contracts:generate`. BE Zod에서 JSON Schema를 만든 뒤, 그 JSON Schema에서 FE 타입 `fe/src/contracts/assessment.generated.ts`(`json-schema-to-typescript`, #278)를 만든다. 생성물은 직접 고치지 않는다(JSON Schema는 `$comment`, FE 타입은 파일 머리 주석으로 표시). Zod 정의를 고친 뒤 다시 생성해 함께 커밋한다.
 - **검사:** `pnpm run contracts:check`가 Zod 정의에서 다시 만든 JSON Schema와, 그 JSON Schema에서 다시 만든 FE 타입을 커밋한 파일과 비교한다. Backend CI(JSON Schema), Frontend CI(FE 타입)와 `pnpm run check:push`(둘 다)가 이 검사를 하므로, 생성물을 갱신하지 않으면 실패한다.
@@ -149,11 +181,11 @@ uv run python -m patcher examples
 
 Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정 파일 하나(`data/policies/regulations/<나라 코드>/<규정 ID>.json`)나 성분군 파일 하나(`data/policies/ingredient-groups/<성분군 ID>.json`, #326)를 어떻게 바꾸자고 하는지 나타낸다. 원본은 BE Zod(`be/src/dto/regulation-delta.dto.ts`)이고 후보·이전 규정과 성분군은 정책 원본 적재기의 스키마(`regulationFile`·`ingredientGroupFile`)를 그대로 쓴다. 필드 이름은 camelCase다. 설계 배경은 [설계서](../docs/architecture/global-regulatory-architecture.md) §8.4에 있다.
 
-| 파일                                 | `$id`                                  | Zod 원본          |
-| :----------------------------------- | :------------------------------------- | :---------------- |
-| `regulation/delta.schema.json`       | `urn:yakgwa:contract:regulation:delta` | `regulationDelta` |
-| `regulation/fixtures/delta/valid/`   | 계약을 지키는 공통 fixture(가상 변경)  |                   |
-| `regulation/fixtures/delta/invalid/` | 계약을 어기는 공통 fixture             |                   |
+- `regulation/delta.schema.json`
+  - `$id`: `urn:yakgwa:contract:regulation:delta`
+  - Zod 원본: `regulationDelta`
+- `regulation/fixtures/delta/valid/`: 계약을 지키는 공통 fixture(가상 변경)
+- `regulation/fixtures/delta/invalid/`: 계약을 어기는 공통 fixture
 
 - **대상 종류(`targetKind`, #326):** `REGULATION`(적지 않으면 이것)은 규정 파일을 바꾸고 `targetRuleId`·`beforeRuleRef`를 쓴다. `INGREDIENT_GROUP`은 성분군 파일을 바꾸고 `targetGroupId`·`beforeGroupRef`(`data/policies/ingredient-groups/<targetGroupId>.json`)를 쓴다. 두 종류의 필드는 섞을 수 없다. 성분군의 구성원이 바뀌면 그 성분군을 쓰는 모든 규정이 적재 때 새 버전이 된다. 더하기만 한 변경이라 `contractVersion`은 `2.0.0`이고 예전 delta도 계약을 지킨다(fixture `delta/valid/group-*.json`).
 - **op별 모양:** `ADD`는 `beforeRuleRef`가 `null`이고 `proposedChanges`가 문서 전체(`path: ""`)를 완전한 후보 규정(`after`)으로 만드는 변경 하나다. `REMOVE`는 이전 규정 참조(`beforeRuleRef`), 이전 규정 전체(`before`), 폐지·대체 근거(`removal.basis`가 `REPEALED`, 또는 `REPLACED`와 대체 규정 `replacedBy`)가 있어야 한다. 원문에서 글이나 행이 사라진 것만으로는 폐지로 보지 않는다. `UPDATE`는 규정 파일 필드 아래의 JSON Pointer(`/parameters/maxDays` 등)마다 `before`·`after`를 둔다. 성분군 delta도 op별 모양이 같고(`ADD`의 `after`·`REMOVE`의 `before`는 성분군 파일 전체, `replacedBy`는 대체 성분군 ID), `UPDATE`는 구성원 목록 전체(`/ingredients`)나 구성원 하나(`/ingredients/<순번>`)만 가리킨다. 구성원을 더하거나 빼는 변경은 `/ingredients`의 이전 목록 전체와 새 목록 전체로 적는다.
@@ -171,13 +203,11 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 
 판정 엔진이 지원하는 규칙 유형(`ruleType`)의 목록이다. 원본은 BE 규칙 handler 목록(`be/src/policies/rule-handlers.ts`)이고, `capabilities/rule-types.json`은 판정 계약과 같은 명령(`pnpm run contracts:generate`)으로 만드는 생성물이다. JSON Schema가 아니라 데이터 파일이라 `$id`가 없다.
 
-| 필드              | 내용                                                                                                                       |
-| :---------------- | :------------------------------------------------------------------------------------------------------------------------- |
-| `ruleType`        | 규칙 유형 이름(정책 원본의 `ruleType`과 같다)                                                                              |
-| `description`     | 무엇을 판정하는지 한두 문장(한국어). handler descriptor의 `description`                                                    |
-| `acceptedTargets` | 받는 규정 적용 대상 유형(`ALL`, `INGREDIENTS`, `MEDICATION_CLASS`, `DESTINATION_CLASS`)                                    |
-| `parameters`      | 파라미터 JSON Schema(Draft 2020-12). handler의 Zod 파라미터 스키마에서 만든다                                              |
-| `possibleInputs`  | 파라미터에 따라 요구할 수 있는 입력 전체(Input Registry의 필드 ID, 예: `medication.quantity`). 실제 필요 입력은 이 중 일부 |
+- `ruleType`: 규칙 유형 이름(정책 원본의 `ruleType`과 같다)
+- `description`: 무엇을 판정하는지 한두 문장(한국어). handler descriptor의 `description`
+- `acceptedTargets`: 받는 규정 적용 대상 유형(`ALL`, `INGREDIENTS`, `MEDICATION_CLASS`, `DESTINATION_CLASS`)
+- `parameters`: 파라미터 JSON Schema(Draft 2020-12). handler의 Zod 파라미터 스키마에서 만든다
+- `possibleInputs`: 파라미터에 따라 요구할 수 있는 입력 전체(Input Registry의 필드 ID, 예: `medication.quantity`). 실제 필요 입력은 이 중 일부
 
 - **검사:** `pnpm run contracts:check`가 handler 목록에서 다시 만든 결과와 비교한다. BE 시험(`be/tests/contracts.test.ts`)은 파라미터 JSON Schema가 Zod 스키마와 같은 값을 받는지, `be/tests/rule-handlers.test.ts`는 필요 입력이 `possibleInputs` 안에 있는지 본다.
 - **소비자:** AI 변경 점검기(`ai/checker/capabilities.py`)가 분류 프롬프트의 조건 유형과 설명, 규칙 행 검사의 조건 유형 목록을 이 파일에서 만든다. 점검기의 조건 유형은 `ruleType` 그대로이고, 어느 `ruleType`으로도 나타낼 수 없는 조건(서류·제형 조건 등)은 엔진에 없는 유형(`NOT_IN_ENGINE`)으로 분류해 사람 확인 필요로 보낸다. 규칙 유형이 더해지거나 빠지면 점검기 시험(`ai/tests/test_capabilities.py`)이 실패하므로 점검기도 함께 고친다.
@@ -186,21 +216,21 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 
 모든 공식 출처와 참조 자료의 레코드다. 원본은 BE의 출처 레코드(`data/policies/sources/<출처 ID>.json`)이고, BE Zod(`be/src/dto/source-record.dto.ts`)로 검증한다. 이 폴더의 파일은 판정 계약과 같은 명령(`pnpm run contracts:generate`)으로 만드는 생성물이다([ADR-0011](../docs/adr/0011-be-owns-source-records.md)).
 
-| 파일                                      | `$id`                               | 원본                                                   |
-| :---------------------------------------- | :---------------------------------- | :----------------------------------------------------- |
-| `source/record.schema.json`               | `urn:yakgwa:contract:source:record` | `sourceRecord`                                         |
-| `source/catalog.json`                     | 없음(데이터 파일)                   | `data/policies/sources/*.json`을 `sourceRecord`로 검증 |
-| `source/fixtures/record/{valid,invalid}/` | 계약을 지키는·어기는 공통 fixture   |                                                        |
+- `source/record.schema.json`
+  - `$id`: `urn:yakgwa:contract:source:record`
+  - 원본: `sourceRecord`
+- `source/catalog.json`
+  - `$id`: 없음(데이터 파일)
+  - 원본: `data/policies/sources/*.json`을 `sourceRecord`로 검증
+- `source/fixtures/record/{valid,invalid}/`: 계약을 지키는·어기는 공통 fixture
 
-| 필드           | 내용                                                                                                  |
-| :------------- | :---------------------------------------------------------------------------------------------------- |
-| `id`           | 출처 ID(파일 이름). 점검기, 규제 지식 레지스트리, Delta v2, 연구 에이전트가 모두 이 ID를 쓴다         |
-| `authority`    | 문서를 낸 기관                                                                                        |
-| `url`          | HTTPS 주소. 한 주소에는 출처 ID가 하나다                                                              |
-| `jurisdiction` | 관할 나라 코드. 국제 참조 자료는 `null`                                                               |
-| `kind`         | `HTML` 또는 `PDF`. 변경 점검기가 본문을 읽는 방식                                                     |
-| `language`     | `ja`·`en`·`ko`                                                                                        |
-| `snapshot`     | 원문 스냅샷(해시, 확인 시각, 위치). 있으면 규정의 근거가 될 수 있는 승인된 출처, `null`이면 참조 출처 |
+- `id`: 출처 ID(파일 이름). 점검기, 규제 지식 레지스트리, Delta v2, 연구 에이전트가 모두 이 ID를 쓴다
+- `authority`: 문서를 낸 기관
+- `url`: HTTPS 주소. 한 주소에는 출처 ID가 하나다
+- `jurisdiction`: 관할 나라 코드. 국제 참조 자료는 `null`
+- `kind`: `HTML` 또는 `PDF`. 변경 점검기가 본문을 읽는 방식
+- `language`: `ja`·`en`·`ko`
+- `snapshot`: 원문 스냅샷(해시, 확인 시각, 위치). 있으면 규정의 근거가 될 수 있는 승인된 출처, `null`이면 참조 출처
 
 - **소비자:** 변경 점검기(`ai/checker/config.py`)가 `sources.toml`의 BE 출처 ID에 주소·관할·형식을 채운다. AI는 출처 directory(`ai/checker/source_directory.py`)로 출처 레코드·수집 설정·레지스트리의 규제 영역을 출처 ID 하나로 찾는다. `sources.toml`에는 수집 설정만 있고, 출처 목록에 없는 ID나 BE가 정하는 필드를 적으면 읽기가 실패한다. 연구 에이전트의 공식 host allowlist는 관할이 있는 출처의 주소 host다. 규제 지식 레지스트리(`reference/regulation/`)는 이 ID로 문서의 성격·관계만 적는다.
 - **검사:** `pnpm run contracts:check`가 출처 레코드에서 다시 만든 결과와 비교한다. BE 시험(`be/tests/contracts.test.ts`)은 출처 목록의 항목과 fixture를 Zod와 JSON Schema로 검증하고, AI 시험(`ai/tests/test_source_catalog.py`, `ai/tests/test_regulation_reference.py`)은 AI가 쓰는 출처 ID가 모두 출처 목록에 있는지 본다.
