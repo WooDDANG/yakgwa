@@ -8,6 +8,7 @@ import {
   assessmentResult,
   assessmentScope,
   decisionStatus,
+  storedFollowUpQuestion,
 } from "./assessment.dto.js";
 
 export const historyParams = historyPosition.pick({ historyId: true });
@@ -43,6 +44,7 @@ const storedSnapshot = historySnapshot.extend({
   medications: z.array(
     assessedMedication.extend({ rules: z.array(storedRule) })
   ),
+  questions: z.array(storedFollowUpQuestion),
   coverage: assessmentCoverage.optional().meta({
     description:
       "판정 목적지의 영역별 coverage와 판정 한계. 이 필드가 생기기 전에 저장된 조회 기록에는 없습니다.",

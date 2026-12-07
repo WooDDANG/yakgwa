@@ -34,10 +34,7 @@ export const quantityLimitHandler = defineRuleHandler({
   ruleType: "quantity_limit",
   parameterSchema: quantityLimitParameters,
   acceptedTargets: ["INGREDIENTS"],
-  requiredInputs: () => [
-    { source: "BASIC", field: "quantity" },
-    { source: "MEDICATION_DATA", field: "ingredientAmount" },
-  ],
+  requiredInputs: () => ["medication.quantity", "ingredient.amount"],
   evaluate: (limit, { rule, data, ingredientTotals }) => {
     const targeted = new Set(
       data.ingredients

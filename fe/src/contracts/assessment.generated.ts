@@ -147,26 +147,60 @@ export interface AssessmentResult {
 }
 
 export interface FollowUpQuestion {
+  /**
+   * `<fieldId>:<medicationId>`. 정책 버전이 바뀌어도 같습니다.
+   */
   questionId: string;
-  kind: "TRAVELER_DAILY_DOSE";
+  /**
+   * Input Registry의 필드 ID
+   */
+  fieldId: string;
+  kind: "quantity" | "boolean" | "enum" | "date";
   medicationId: string;
   ruleIds: string[];
-  unit: string;
+  /**
+   * quantity 질문의 단위(constraints.unit과 같음). 기존 FE 호환을 위해 함께 줍니다.
+   */
+  unit?: string;
+  constraints: {
+    /**
+     * quantity 답의 단위
+     */
+    unit?: string;
+    /**
+     * quantity 답이 넘어야 하는 값(초과)
+     */
+    exclusiveMinimum?: number;
+    /**
+     * enum 답에서 고를 수 있는 값
+     */
+    values?: string[];
+  };
   state: "AWAITING_ANSWER" | "ANSWERED" | "DONT_KNOW";
   prompt: string;
 }
 
 export type FollowUpAnswer =
   | {
+      /**
+       * 답하는 추가 질문의 ID(`<fieldId>:<medicationId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다.
+       */
       questionId: string;
       value: {
         /**
-         * 본인 1일 복용량. 반입 수량과 같은 단위이며 소수를 허용합니다.
+         * quantity 질문의 값(예: 본인 1일 복용량). 질문의 constraints.unit 단위이며 소수를 허용합니다.
          */
         amount: number;
+        /**
+         * 값의 단위. 생략하면 질문의 constraints.unit으로 봅니다. 다르면 환산하지 않고 그 기준만 판단 보류합니다.
+         */
+        unit?: string;
       };
     }
   | {
+      /**
+       * 답하는 추가 질문의 ID(`<fieldId>:<medicationId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다.
+       */
       questionId: string;
       dontKnow: true;
     };

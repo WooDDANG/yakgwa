@@ -1,8 +1,10 @@
 import { z } from "zod";
 import {
   followUpQuestionStates,
+  inputFieldKinds,
   travelerDailyDoseKind,
   type AssessmentInput,
+  type FollowUpQuestion,
 } from "./assessment.js";
 import type {
   AssessedMedication,
@@ -49,17 +51,30 @@ type StoredMedication = Omit<AssessedMedication, "rules" | "displayLabel"> &
   StoredLabel & { rules: StoredRule[] };
 
 /**
+ * 저장된 추가 질문. Input Registry 이전(#280)에 저장된 기록의 질문은
+ * `kind`가 `TRAVELER_DAILY_DOSE`이고 `fieldId`·`constraints`가 없다.
+ */
+export type StoredFollowUpQuestion = Omit<
+  FollowUpQuestion,
+  "fieldId" | "kind" | "constraints"
+> &
+  Partial<Pick<FollowUpQuestion, "fieldId" | "constraints">> & {
+    kind: FollowUpQuestion["kind"] | typeof travelerDailyDoseKind;
+  };
+
+/**
  * 저장된 조회 기록의 판정 스냅샷. 저장 당시 응답을 그대로 돌려주므로,
  * 기준별 다음 행동이나 coverage·적용 범위가 생기기 전에 저장된 기록에는 rules[].nextAction이나
  * coverage·scope가 없을 수 있고, 표시 문구는 저장 당시 문구다.
  */
 export interface StoredAssessmentSnapshot extends Omit<
   AssessmentSnapshot,
-  "medications" | "ingredientDecisions" | "coverage" | "scope"
+  "medications" | "ingredientDecisions" | "questions" | "coverage" | "scope"
 > {
   coverage?: AssessmentCoverage;
   scope?: AssessmentScope;
   medications: StoredMedication[];
+  questions: StoredFollowUpQuestion[];
   ingredientDecisions: (Omit<IngredientDecision, "displayLabel"> &
     StoredLabel)[];
 }
@@ -149,10 +164,21 @@ export const storedAssessmentSnapshot = z.looseObject({
   questions: z.array(
     z.looseObject({
       questionId: z.string(),
-      kind: z.literal(travelerDailyDoseKind),
+      fieldId: z.string().optional(),
+      kind: z.union([
+        z.enum(inputFieldKinds),
+        z.literal(travelerDailyDoseKind),
+      ]),
       medicationId: z.string(),
       ruleIds: z.array(z.string()),
-      unit: z.string(),
+      unit: z.string().optional(),
+      constraints: z
+        .looseObject({
+          unit: z.string().optional(),
+          exclusiveMinimum: z.number().optional(),
+          values: z.array(z.string()).optional(),
+        })
+        .optional(),
       state: z.enum(followUpQuestionStates),
       prompt: z.string(),
     })
@@ -197,7 +223,10 @@ export const storedAssessmentInput = z.object({
       z.union([
         z.object({
           questionId,
-          value: z.object({ amount: z.number().positive() }),
+          value: z.object({
+            amount: z.number().positive(),
+            unit: z.string().min(1).max(32).optional(),
+          }),
         }),
         z.object({ questionId, dontKnow: z.literal(true) }),
       ])

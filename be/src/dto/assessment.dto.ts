@@ -1,13 +1,17 @@
 import { z } from "zod";
 import {
   followUpQuestionStates,
+  inputFieldKinds,
   travelerDailyDoseKind,
 } from "../entity/assessment.js";
 import { coverageStatuses, regulatoryAreas } from "../entity/coverage.js";
 import { decisionStatuses } from "../entity/decision-status.js";
 import { destinationClassTargets } from "../entity/destination-class.js";
 
-const questionId = z.string().min(1).max(128);
+const questionId = z.string().min(1).max(128).meta({
+  description:
+    "답하는 추가 질문의 ID(`<fieldId>:<medicationId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다.",
+});
 
 /** 추가 질문의 답 하나. 값을 주거나 모름으로 답한다(ADR-0008). */
 export const followUpAnswer = z.union([
@@ -16,7 +20,11 @@ export const followUpAnswer = z.union([
     value: z.strictObject({
       amount: z.number().positive().meta({
         description:
-          "본인 1일 복용량. 반입 수량과 같은 단위이며 소수를 허용합니다.",
+          "quantity 질문의 값(예: 본인 1일 복용량). 질문의 constraints.unit 단위이며 소수를 허용합니다.",
+      }),
+      unit: z.string().min(1).max(32).optional().meta({
+        description:
+          "값의 단위. 생략하면 질문의 constraints.unit으로 봅니다. 다르면 환산하지 않고 그 기준만 판단 보류합니다.",
       }),
     }),
   }),
@@ -157,15 +165,45 @@ export const assessmentScope = z
   })
   .meta({ description: "판정 목적지의 적용 범위" });
 
-/** 판정 엔진이 적용 기준에서 만든 추가 질문 하나(ADR-0008) */
+/** 추가 질문의 답이 지켜야 하는 제약. Input Registry 필드의 제약을 품목에 맞게 채운 값이다. */
+export const followUpQuestionConstraints = z.object({
+  unit: z.string().optional().meta({ description: "quantity 답의 단위" }),
+  exclusiveMinimum: z
+    .number()
+    .optional()
+    .meta({ description: "quantity 답이 넘어야 하는 값(초과)" }),
+  values: z
+    .array(z.string())
+    .optional()
+    .meta({ description: "enum 답에서 고를 수 있는 값" }),
+});
+
+/** 판정 엔진이 적용 기준과 Input Registry 필드에서 만든 추가 질문 하나(ADR-0008) */
 export const followUpQuestion = z.object({
-  questionId: z.string(),
-  kind: z.literal(travelerDailyDoseKind),
+  questionId: z.string().meta({
+    description: "`<fieldId>:<medicationId>`. 정책 버전이 바뀌어도 같습니다.",
+  }),
+  fieldId: z.string().meta({ description: "Input Registry의 필드 ID" }),
+  kind: z.enum(inputFieldKinds),
   medicationId: z.uuid(),
   ruleIds: z.array(z.string()),
-  unit: z.string(),
+  unit: z.string().optional().meta({
+    description:
+      "quantity 질문의 단위(constraints.unit과 같음). 기존 FE 호환을 위해 함께 줍니다.",
+  }),
+  constraints: followUpQuestionConstraints,
   state: z.enum(followUpQuestionStates),
   prompt: z.string(),
+});
+
+/**
+ * 조회 기록에 저장된 추가 질문. Input Registry 이전(#280)에 저장된 기록의 질문은
+ * `kind`가 `TRAVELER_DAILY_DOSE`이고 `fieldId`·`constraints`가 없다.
+ */
+export const storedFollowUpQuestion = followUpQuestion.extend({
+  fieldId: followUpQuestion.shape.fieldId.optional(),
+  kind: z.union([z.enum(inputFieldKinds), z.literal(travelerDailyDoseKind)]),
+  constraints: followUpQuestionConstraints.optional(),
 });
 
 export const assessmentResult = z.object({

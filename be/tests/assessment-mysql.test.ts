@@ -187,9 +187,12 @@ test.skipIf(!databaseUrl)(
             .expect(200);
           expect(asked.body.questions).toMatchObject([
             {
-              questionId: `TRAVELER_DAILY_DOSE:${prescriptionId}`,
+              questionId: `medication.dailyDose:${prescriptionId}`,
+              fieldId: "medication.dailyDose",
+              kind: "quantity",
               state: "AWAITING_ANSWER",
               unit: "tablet",
+              constraints: { unit: "tablet" },
             },
           ]);
           expect(asked.body.medications[0].status).toBe("UNKNOWN");
@@ -197,6 +200,7 @@ test.skipIf(!databaseUrl)(
             .post("/api/assessments")
             .send({
               ...prescriptionInput,
+              // 예전 질문 ID로 저장된 조회 기록을 재조회해도 같은 답으로 쓴다(#280).
               answers: [
                 {
                   questionId: `TRAVELER_DAILY_DOSE:${prescriptionId}`,
@@ -239,8 +243,20 @@ test.skipIf(!databaseUrl)(
           // 표시 문구가 바뀌어도 이미 저장된 조회 기록은 저장 당시 문구를 그대로 돌려준다.
           // 기준별 다음 행동(rules[].nextAction)이 생기기 전에 저장된 기록에는 그 필드가 없다.
           const legacyLabel = "이전 표시 문구";
+          // Input Registry 이전(#280)에 저장된 기록의 추가 질문은 예전 질문 종류 그대로다.
           const legacyResult = {
             ...result.body,
+            questions: [
+              {
+                questionId: `TRAVELER_DAILY_DOSE:${medicationId}`,
+                kind: "TRAVELER_DAILY_DOSE",
+                medicationId,
+                ruleIds: ["legacy-days-supply"],
+                unit: "tablet",
+                state: "ANSWERED",
+                prompt: "하루에 몇 tablet씩 복용하나요?",
+              },
+            ],
             medications: result.body.medications.map(
               (medication: { rules: object[] }) => ({
                 ...medication,

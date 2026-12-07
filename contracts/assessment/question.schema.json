@@ -5,11 +5,21 @@
   "type": "object",
   "properties": {
     "questionId": {
-      "type": "string"
+      "type": "string",
+      "description": "`<fieldId>:<medicationId>`. 정책 버전이 바뀌어도 같습니다."
+    },
+    "fieldId": {
+      "type": "string",
+      "description": "Input Registry의 필드 ID"
     },
     "kind": {
       "type": "string",
-      "const": "TRAVELER_DAILY_DOSE"
+      "enum": [
+        "quantity",
+        "boolean",
+        "enum",
+        "date"
+      ]
     },
     "medicationId": {
       "type": "string",
@@ -23,7 +33,28 @@
       }
     },
     "unit": {
+      "description": "quantity 질문의 단위(constraints.unit과 같음). 기존 FE 호환을 위해 함께 줍니다.",
       "type": "string"
+    },
+    "constraints": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "description": "quantity 답의 단위",
+          "type": "string"
+        },
+        "exclusiveMinimum": {
+          "description": "quantity 답이 넘어야 하는 값(초과)",
+          "type": "number"
+        },
+        "values": {
+          "description": "enum 답에서 고를 수 있는 값",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     },
     "state": {
       "type": "string",
@@ -39,10 +70,11 @@
   },
   "required": [
     "questionId",
+    "fieldId",
     "kind",
     "medicationId",
     "ruleIds",
-    "unit",
+    "constraints",
     "state",
     "prompt"
   ]
