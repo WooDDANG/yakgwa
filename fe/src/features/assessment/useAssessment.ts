@@ -4,7 +4,7 @@ import { apiFailureMessage } from "../../api/failureMessages";
 import type {
   AssessmentRequest,
   AssessmentRequestItem,
-  AssessmentResult,
+  AssessmentResponse,
   FollowUpAnswer,
 } from "./types";
 
@@ -13,7 +13,7 @@ export type AssessmentState =
   | { status: "pending" }
   | {
       status: "success";
-      result: AssessmentResult;
+      result: AssessmentResponse;
       /** 추가 질문의 답으로 결과를 갱신하는 중이면 true. 그동안 이전 결과를 그대로 보여 준다. */
       answering: boolean;
       /** 답변을 반영하지 못했을 때의 안내 */
@@ -49,7 +49,7 @@ function requestBody(
     : { destination, medications };
 }
 
-function succeeded(result: AssessmentResult): AssessmentState {
+function succeeded(result: AssessmentResponse): AssessmentState {
   return { status: "success", result, answering: false, answerError: "" };
 }
 
@@ -75,7 +75,7 @@ export function useAssessment() {
     const stale = () => current !== generation.current;
     start();
     try {
-      const result = await postJson<AssessmentResult>("/assessments", body);
+      const result = await postJson<AssessmentResponse>("/assessments", body);
       if (stale()) return null;
       setState(succeeded(result));
       return result;

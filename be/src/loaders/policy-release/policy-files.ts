@@ -12,7 +12,7 @@ import {
   type PolicySource,
   type PolicySourceSet,
 } from "../../entity/policy-source.js";
-import { ruleParameterSchemas } from "../../policies/assessment.js";
+import { ruleHandlerFor } from "../../policies/rule-handlers.js";
 
 /**
  * Git 정책 원본(`data/policies/`)의 항목별 JSON 파일 형식(ADR-0006 보충).
@@ -108,10 +108,18 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
   const regulations = parsedRegulations.map(({ path, target, ...rule }) => {
     if (regulationIds.has(rule.id)) errors.add(path, `규정 ID ${rule.id} 중복`);
     regulationIds.add(rule.id);
-    const schema = ruleParameterSchemas.get(rule.ruleType);
-    if (!schema) errors.add(path, `ruleType ${rule.ruleType}를 모름`);
-    else if (!schema.safeParse(rule.parameters).success) {
-      errors.add(path, `parameters가 ${rule.ruleType} 형식과 맞지 않음`);
+    const handler = ruleHandlerFor(rule.ruleType);
+    if (!handler) errors.add(path, `ruleType ${rule.ruleType}를 모름`);
+    else {
+      if (!handler.parameterSchema.safeParse(rule.parameters).success) {
+        errors.add(path, `parameters가 ${rule.ruleType} 형식과 맞지 않음`);
+      }
+      if (!handler.acceptedTargets.includes(target.type)) {
+        errors.add(
+          path,
+          `target.type ${target.type}은 ${rule.ruleType}의 적용 대상 유형이 아님`
+        );
+      }
     }
     for (const { sourceId } of rule.evidence) {
       if (!sources.has(sourceId)) errors.add(path, `출처 ${sourceId}가 없음`);

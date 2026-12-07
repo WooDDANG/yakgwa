@@ -12,7 +12,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 | `check-result.schema.json`      | 점검 결과(`CheckResult`). 변경 점검기(`ai/checker`)의 출력이자 유지보수 실행의 입력으로, 하네스가 읽는 항목(`changes`, `needs_review`, `llm_dismissed`, `source_alerts`)의 모양을 정한다                                        |
 | `maintenance-run.schema.json`   | 유지보수 실행 상태(`MaintenanceRun`): 실행 상태, 현재 단계, 단계별 이벤트, 실행 결과, 승인 가능, 실행 오류                                                                                                                      |
 | `regulation-delta.schema.json`  | 규정 변경 하나(`RegulationDelta`)와 판정 상태 코드(`DecisionStatus`)                                                                                                                                                            |
-| `validation-result.schema.json` | 격리 검증 샌드박스에서 한 번 검증한 결과(`ValidationResult`)                                                                                                                                                                    |
+| `validation-result.schema.json` | 격리 검증 샌드박스에서 한 번 검증한 결과(`ValidationResult`). 실제 저장소 검증(`RepoRunner`)은 정책 적재 검증 결과(`policy_load`)를 더한다                                                                                      |
 | `change-proposal.schema.json`   | 유지보수 실행의 수정안(`ChangeProposal`). 실행 결과가 검증 통과나 검증 실패일 때만 있다                                                                                                                                         |
 | `examples/requests/`            | 요청 예시 3개(시험 시나리오, 변경 목록, 공식 출처 점검). 실행 ID는 예시 값이다. 점검 결과 입력은 공식 출처를 하나 이상 확인한 것이어야 하고, 변경 ID는 겹치면 안 된다                                                           |
 | `examples/<시나리오>/`          | 시나리오마다 실제로 한 번 실행한 결과: `run.json`(유지보수 실행 상태와 단계 이벤트), `report.md`(변경 보고서), `logs/`(검증 시도의 로그). 수정안이 있는 실행 결과(S1, S2, S3)에만 `proposal.json`(수정안)과 `patch.diff`가 있다 |
@@ -127,11 +127,12 @@ uv run python -m patcher examples
 | `assessment/fixtures/<계약>/valid/`   | 계약을 지키는 공통 fixture                |                     |
 | `assessment/fixtures/<계약>/invalid/` | 계약을 어기는 공통 fixture                |                     |
 
-- **생성:** 저장소 루트에서 `pnpm run contracts:generate`. 생성물은 직접 고치지 않는다(파일마다 `$comment`로 표시). Zod 정의를 고친 뒤 다시 생성해 함께 커밋한다.
-- **검사:** `pnpm run contracts:check`가 Zod 정의에서 다시 만든 결과와 커밋한 파일을 비교한다. Backend CI와 `pnpm run check:push`가 이 검사를 하므로, 생성물을 갱신하지 않으면 실패한다.
+- **생성:** 저장소 루트에서 `pnpm run contracts:generate`. BE Zod에서 JSON Schema를 만든 뒤, 그 JSON Schema에서 FE 타입 `fe/src/contracts/assessment.generated.ts`(`json-schema-to-typescript`, #278)를 만든다. 생성물은 직접 고치지 않는다(JSON Schema는 `$comment`, FE 타입은 파일 머리 주석으로 표시). Zod 정의를 고친 뒤 다시 생성해 함께 커밋한다.
+- **검사:** `pnpm run contracts:check`가 Zod 정의에서 다시 만든 JSON Schema와, 그 JSON Schema에서 다시 만든 FE 타입을 커밋한 파일과 비교한다. Backend CI(JSON Schema), Frontend CI(FE 타입)와 `pnpm run check:push`(둘 다)가 이 검사를 하므로, 생성물을 갱신하지 않으면 실패한다.
+- **FE 타입:** FE는 `fe/src/features/assessment/types.ts`에서 생성된 타입을 다시 내보내고, 판정 상태 코드·근거 등은 생성된 타입에서 뽑은 별칭만 둔다. 계약 필드가 바뀌면 FE 타입 검사(`pnpm --dir fe run typecheck`)가 쓰는 곳에서 실패한다. 조회 기록 API(조회 기록 ID 등)는 아직 생성 계약이 아니라 FE가 판정 결과 계약에 더해 정한다(`AssessmentResponse`).
 - **참조:** 판정 요청은 답 계약을, 판정 결과는 추가 질문 계약을 `$id`로 참조한다. 검증기에 네 스키마를 함께 등록하고, 외부 네트워크로 `$ref`를 풀지 않는다.
 - **다른 필드:** 판정 요청과 답은 정의하지 않은 필드를 막는다. 판정 결과와 추가 질문은 다른 필드를 허용하므로(Zod가 버리고 통과시킨다), 조회 기록 ID 등이 더해진 `POST /api/assessments` 응답도 판정 결과 계약으로 검증할 수 있다.
-- **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 fixture마다 Zod와 생성한 JSON Schema(Ajv 2020)의 결과가 기대와 같은지 확인한다. FE(#278)와 AI(#279)도 같은 fixture로 검증한다. JSON Schema로 표현하지 못하는 Zod 검사(`unit`의 앞뒤 공백 제거 뒤 길이)는 생성물에 없으므로, 그런 사례는 fixture에 두지 않는다.
+- **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 fixture마다 Zod와 생성한 JSON Schema(Ajv 2020)의 결과가 기대와 같은지 확인한다. FE 시험(`fe/src/contracts/assessment.fixtures.test.tsx`)은 판정 결과 valid fixture를 생성된 타입으로 받아 결과 화면에 보여 주고, 추가 질문에 답한 값이 답 valid fixture와 같은 모양인지 확인한다. AI(#279)도 같은 fixture로 검증한다. JSON Schema로 표현하지 못하는 Zod 검사(`unit`의 앞뒤 공백 제거 뒤 길이)는 생성물에 없으므로, 그런 사례는 fixture에 두지 않는다.
 - `questionId`는 지금 판정 엔진이 내는 `<종류>:<medicationId>`(ADR-0008) 그대로다. `<fieldId>:<medicationId>`로 바꾸는 일은 #280에서 한다.
 
 ## 아직 없는 것
