@@ -2,7 +2,8 @@
 
 - **상태:** Accepted
 - **일자:** 2026-12-06
-- **관련 이슈:** #5, #6, #66, #84, #104
+- **관련 이슈:** #5, #6, #66, #84, #104, #271, #280
+- **갱신:** 2026-12-07 (#280) — 질문 식별 규칙을 Input Registry 필드 기준으로 바꿨다
 
 ## 배경
 
@@ -11,7 +12,10 @@
 ## 결정
 
 - **추가 질문은 판단 기준에서 나온다.** 규칙 버전은 파라미터로 자신이 필요한 입력을 선언하고(예: 며칠분 기준의 `doseSource: TRAVELER`), 결정론적 판단 엔진은 그 규칙이 품목에 적용되고 답이 없을 때만 추가 질문을 만든다. 따로 관리하는 질문 목록은 두지 않는다.
-- **질문은 종류와 품목으로 식별한다.** `questionId`는 `<종류>:<medicationId>`이며, 같은 입력을 요구하는 규칙이 여러 개면 질문 하나에 `ruleIds`로 묶는다. 정책 버전이 바뀌어도 같은 질문은 같은 ID를 갖는다.
+- **입력은 Input Registry 필드로 밝힌다(#280).** 규칙 handler의 `requiredInputs`는 **Input Registry**(`be/src/policies/input-registry.ts`)의 필드 ID를 돌려준다. 필드는 `scope`, `source`(`USER`·`CATALOG`·`DERIVED`), `kind`(`quantity`·`boolean`·`enum`·`date`), 질문 문구, 값 제약을 갖는 BE 소유 데이터이고, 시작할 때 Zod로 검증한다. 필드 ID 중복, 알 수 없는 `kind`, 단위 없는 quantity 필드는 시작에서 실패한다. 추가 질문은 `USER` 필드 중 기본 입력이 아닌 필드(`collectedAs: FOLLOW_UP`)에서만 만들고, `CATALOG`·`DERIVED` 필드는 질문이 되지 않는다.
+- **질문은 필드와 품목으로 식별한다(#271 결정 2로 갱신).** `questionId`는 `<fieldId>:<medicationId>`(예: `medication.dailyDose:<medicationId>`)이며, 같은 필드를 요구하는 규칙이 여러 개면 질문 하나에 `ruleIds`로 묶는다. 같은 품목을 여러 줄로 담으면 지금처럼 합산하고 `itemId`는 두지 않는다. 정책 버전이 바뀌어도 같은 질문은 같은 ID를 갖는다. 질문은 `fieldId`, `kind`, `constraints`(quantity면 `unit`, `exclusiveMinimum`)를 담고, 기존 FE를 위해 `unit`도 함께 준다.
+- **예전 질문 ID의 답도 받는다.** 처음 정한 `<종류>:<medicationId>`(`TRAVELER_DAILY_DOSE:<medicationId>`)로 저장된 조회 기록을 재조회해도 같은 판정을 내도록, 레지스트리 필드의 `legacyQuestionKinds`로 예전 ID를 지금의 ID로 옮겨 읽는다. 둘 다 오면 지금의 ID 답을 쓴다. 저장된 판정 스냅샷의 예전 질문(`kind: TRAVELER_DAILY_DOSE`)은 그대로 돌려준다. 기존 `POST /api/assessments`를 호환되게 확장하며 새 버전 경로는 두지 않는다.
+- **답의 단위는 질문의 제약을 따른다.** quantity 답은 `value.unit`을 줄 수 있고, 생략하면 질문의 `constraints.unit`으로 본다. 단위가 다르면 환산하지 않고 그 기준만 판단 보류로 두며 질문을 다시 답변 대기로 돌려준다.
 - **판정 상태는 4단계 그대로다.** 답변 대기와 모름은 질문의 상태이고, 해당 기준만 `UNKNOWN`(판단 보류)이 되며 기준별 이유로 구분한다. 다른 기준의 판정과 확인된 성분량은 유지한다.
 - **질문 문구는 BE가 준다.** FE는 `displayLabel`과 같이 BE의 `prompt`를 그대로 보여 주고 질문을 만들지 않는다.
 
@@ -22,5 +26,5 @@
 
 ## 결과
 
-- 새 입력이 필요한 규정을 추가하려면 규칙 유형과 질문 종류를 함께 정의한다. 정책 데이터만으로 질문이 정해지므로 같은 정책 버전과 같은 입력은 같은 질문과 판정을 낸다.
+- 새 입력이 필요한 규정을 추가하려면 규칙 유형과 Input Registry 필드를 함께 정의한다. 질문 종류를 따로 두지 않는다. 정책 데이터만으로 질문이 정해지므로 같은 정책 버전과 같은 입력은 같은 질문과 판정을 낸다.
 - 조회 기록에는 요청 입력(수량·단위·답변)을 함께 보존해야 재조회가 같은 판정을 재현한다(#104).

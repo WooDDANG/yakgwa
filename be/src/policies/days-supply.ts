@@ -1,12 +1,12 @@
 import { Decimal } from "decimal.js";
 import { z } from "zod";
-import {
-  travelerDailyDoseKind,
-  type AssessmentData,
-  type AssessmentSelection,
-  type FollowUpQuestion,
+import type {
+  AssessmentData,
+  AssessmentSelection,
+  FollowUpQuestion,
 } from "../entity/assessment.js";
 import { exceedStatuses } from "../entity/decision-status.js";
+import { followUpQuestionFor, questionIdFor } from "./input-registry.js";
 import {
   insufficientRuleReason,
   type RuleDecision,
@@ -22,7 +22,7 @@ import {
 /**
  * 며칠분 기준(`days_supply_limit`): 반입 수량 ÷ 1일 복용량이 `maxDays`를 넘으면 `onExceed`로 판정한다.
  * 1일 복용량은 허가 1일 최대 복용량(`APPROVED_MAX`)이나 여행자의 본인 1일 복용량(`TRAVELER`)을 쓰고,
- * 후자는 추가 질문으로 받는다(ADR-0008).
+ * 후자는 Input Registry 필드 `medication.dailyDose`의 추가 질문으로 받는다(ADR-0008).
  */
 export const daysSupplyParameters = z.strictObject({
   maxDays: z.number().int().positive(),
@@ -30,9 +30,12 @@ export const daysSupplyParameters = z.strictObject({
   onExceed: z.enum(exceedStatuses),
 });
 
-/** 추가 질문 ID는 질문 종류와 품목으로 정해진다. 정책 버전이 바뀌어도 같다. */
+/** 본인 1일 복용량의 Input Registry 필드 ID */
+export const dailyDoseFieldId = "medication.dailyDose";
+
+/** 본인 1일 복용량 추가 질문 ID(`medication.dailyDose:<medicationId>`). 정책 버전이 바뀌어도 같다. */
 export function travelerDoseQuestionId(medicationId: string) {
-  return `${travelerDailyDoseKind}:${medicationId}`;
+  return questionIdFor(dailyDoseFieldId, medicationId);
 }
 
 export const daysSupplyReasons = {
@@ -44,6 +47,8 @@ export const daysSupplyReasons = {
   noApprovedMax: "허가 1일 최대 복용량을 확인하지 못했습니다.",
   unitMismatch:
     "반입 수량과 1일 복용량의 단위가 달라 며칠분을 계산할 수 없습니다.",
+  answerUnitMismatch:
+    "답한 본인 1일 복용량의 단위가 질문의 단위와 달라 며칠분을 계산할 수 없습니다. 질문의 단위로 다시 답해 주세요.",
 };
 
 /** 한 품목의 반입 수량. 같은 품목을 여러 줄로 담았으면 합친다. */
@@ -124,18 +129,17 @@ function evaluateDaysSupply(
     }
     dose = { amount: approved, unit: data.maxDaily.unit };
   } else {
-    const questionId = travelerDoseQuestionId(medicationId);
-    const asked = (
-      state: FollowUpQuestion["state"]
-    ): Omit<FollowUpQuestion, "ruleIds"> => ({
-      questionId,
-      kind: travelerDailyDoseKind,
-      medicationId,
-      unit: quantity.unit,
-      state,
-      prompt: `${data.productName}을(를) 하루에 몇 ${quantity.unit}씩 복용하나요?`,
-    });
-    const answer = answers.get(questionId);
+    const asked = (state: FollowUpQuestion["state"]) =>
+      followUpQuestionFor(
+        dailyDoseFieldId,
+        {
+          medicationId,
+          productName: data.productName,
+          unit: quantity.unit,
+        },
+        state
+      );
+    const answer = answers.get(travelerDoseQuestionId(medicationId));
     if (!answer) {
       return undetermined(
         daysSupplyReasons.awaitingAnswer,
@@ -144,6 +148,16 @@ function evaluateDaysSupply(
     }
     if ("dontKnow" in answer) {
       return undetermined(daysSupplyReasons.dontKnow, asked("DONT_KNOW"));
+    }
+    // 답의 단위가 질문의 단위(constraints.unit)와 다르면 환산하지 않고 다시 묻는다.
+    if (
+      answer.value.unit !== undefined &&
+      answer.value.unit !== quantity.unit
+    ) {
+      return undetermined(
+        daysSupplyReasons.answerUnitMismatch,
+        asked("AWAITING_ANSWER")
+      );
     }
     question = asked("ANSWERED");
     // 질문은 반입 수량의 단위로 묻는다.
@@ -180,10 +194,8 @@ export const daysSupplyHandler = defineRuleHandler({
   parameterSchema: daysSupplyParameters,
   acceptedTargets: ruleTargetTypes,
   requiredInputs: ({ doseSource }) => [
-    { source: "BASIC", field: "quantity" },
-    doseSource === "APPROVED_MAX"
-      ? { source: "MEDICATION_DATA", field: "maxDaily" }
-      : { source: "FOLLOW_UP", kind: travelerDailyDoseKind },
+    "medication.quantity",
+    doseSource === "APPROVED_MAX" ? "medication.maxDaily" : dailyDoseFieldId,
   ],
   // 반입 수량이 없는 의약품 상세에서는 평가하지 않는다.
   evaluate: (limit, { data, request }) =>

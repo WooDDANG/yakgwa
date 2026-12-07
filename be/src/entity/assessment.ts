@@ -14,8 +14,11 @@ export interface AssessmentMedication {
   unit?: string;
 }
 
-/** 추가 질문 종류: 여행자의 본인 1일 복용량 */
+/** 예전 추가 질문 종류. 지금은 Input Registry 필드 `medication.dailyDose`이고, 예전 질문 ID의 답과 조회 기록에만 남는다. */
 export const travelerDailyDoseKind = "TRAVELER_DAILY_DOSE";
+
+/** Input Registry 필드의 값 종류 */
+export const inputFieldKinds = ["quantity", "boolean", "enum", "date"] as const;
 
 export const followUpQuestionStates = [
   "AWAITING_ANSWER",
@@ -23,23 +26,40 @@ export const followUpQuestionStates = [
   "DONT_KNOW",
 ] as const;
 
-/** 판정 엔진이 적용 기준에서 만든 추가 질문(ADR-0008) */
+/** 추가 질문의 답이 지켜야 하는 제약. Input Registry 필드의 제약을 품목에 맞게 채운 값이다. */
+export interface FollowUpQuestionConstraints {
+  /** quantity 답의 단위 */
+  unit?: string;
+  /** quantity 답이 넘어야 하는 값(초과) */
+  exclusiveMinimum?: number;
+  /** enum 답에서 고를 수 있는 값 */
+  values?: string[];
+}
+
+/** 판정 엔진이 적용 기준과 Input Registry 필드에서 만든 추가 질문(ADR-0008) */
 export interface FollowUpQuestion {
+  /** `<fieldId>:<medicationId>` */
   questionId: string;
-  kind: typeof travelerDailyDoseKind;
+  /** Input Registry의 필드 ID */
+  fieldId: string;
+  kind: (typeof inputFieldKinds)[number];
   medicationId: string;
   /** 이 답을 요구하는 기준 ID */
   ruleIds: string[];
-  /** 답의 단위. 그 품목의 반입 수량 단위다. */
-  unit: string;
+  /** quantity 질문의 단위(`constraints.unit`과 같다). 기존 FE 호환을 위해 함께 준다. */
+  unit?: string;
+  constraints: FollowUpQuestionConstraints;
   state: (typeof followUpQuestionStates)[number];
   /** BE가 주는 질문 문구. FE는 그대로 보여 준다. */
   prompt: string;
 }
 
-/** 추가 질문에 대한 여행자의 답. 값을 주거나 모름으로 답한다. */
+/**
+ * 추가 질문에 대한 여행자의 답. 값을 주거나 모름으로 답한다.
+ * quantity 답은 단위를 함께 줄 수 있고, 주면 질문의 `constraints.unit`과 같아야 쓴다.
+ */
 export type FollowUpAnswer =
-  | { questionId: string; value: { amount: number } }
+  | { questionId: string; value: { amount: number; unit?: string } }
   | { questionId: string; dontKnow: true };
 
 export interface AssessmentInput {
