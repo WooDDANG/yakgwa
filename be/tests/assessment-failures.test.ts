@@ -83,6 +83,19 @@ test("활성 정책 버전이 없으면 503 POLICY_RELEASE_UNAVAILABLE로 답한
     .expect(503, { code: "POLICY_RELEASE_UNAVAILABLE" });
 });
 
+test("고정한 정책 버전을 판정 중에 찾지 못하면 503 POLICY_RELEASE_UNAVAILABLE로 답한다", async () => {
+  await request(
+    appWith({
+      catalog: inMemoryPolicyCatalog(fixture, {
+        repository: { loadAssessments: async () => null },
+      }),
+    })
+  )
+    .post("/api/assessments")
+    .send(body)
+    .expect(503, { code: "POLICY_RELEASE_UNAVAILABLE" });
+});
+
 test("활성 정책 버전에 없는 품목은 400 UNSUPPORTED_MEDICATION으로 답한다", async () => {
   await request(appWith())
     .post("/api/assessments")

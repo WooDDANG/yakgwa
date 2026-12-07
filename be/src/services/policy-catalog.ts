@@ -101,7 +101,8 @@ function effectiveDestinations({
   return [...new Set(codes)].sort();
 }
 
-const unavailable = fail("policy_release_unavailable");
+/** 정책 버전이 준비되지 않았거나 고정한 정책 버전이 사라져 조회할 수 없다. */
+const releaseUnavailable = fail("policy_release_unavailable");
 
 export function createPolicyCatalog(
   repository: PolicyCatalogRepository,
@@ -149,7 +150,7 @@ export function createPolicyCatalog(
         { useCase, policyRelease: release.status },
         "활성 정책 버전을 쓸 수 없어 요청을 거절합니다"
       );
-      return unavailable;
+      return releaseUnavailable;
     }
     const startedAt = performance.now();
     const result = await load(release.releaseId);
@@ -172,7 +173,7 @@ export function createPolicyCatalog(
         "listDestinations",
         async (releaseId) => {
           const data = await repository.loadDestinationRegulations(releaseId);
-          return data ? ok(effectiveDestinations(data)) : unavailable;
+          return data ? ok(effectiveDestinations(data)) : releaseUnavailable;
         },
         (result) => ({ count: result.ok ? result.value.length : null })
       ),
@@ -185,7 +186,7 @@ export function createPolicyCatalog(
             medicationIds,
             destination
           );
-          return batch ? ok(batch) : unavailable;
+          return batch ? ok(batch) : releaseUnavailable;
         },
         (result) => ({
           requested: medicationIds.length,

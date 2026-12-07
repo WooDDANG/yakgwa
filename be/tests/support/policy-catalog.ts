@@ -73,12 +73,15 @@ export function inMemoryPolicyRepository({
   medications = [],
   regulations = [],
 }: PolicyFixture = {}): PolicyCatalogRepository {
-  const isRelease = (releaseId: string) => release?.id === releaseId;
-  const policyOf = (releaseId: string) => ({
-    policyVersion: releaseId,
-    policyCommitSha: release!.policyCommitSha,
-    reviewedOn,
-  });
+  /** 조회한 정책 버전 ID가 fixture의 정책 버전이면 그 정책 정보를, 아니면 null을 돌려준다. */
+  const policyOf = (releaseId: string) =>
+    release?.id === releaseId
+      ? {
+          policyVersion: releaseId,
+          policyCommitSha: release.policyCommitSha,
+          reviewedOn,
+        }
+      : null;
   const dataOf = (medication: FixtureMedication, destination?: string) => ({
     ...medication.data,
     medicationDataVersion:
@@ -100,7 +103,7 @@ export function inMemoryPolicyRepository({
       return release;
     },
     async loadDestinationRegulations(releaseId) {
-      if (!isRelease(releaseId)) return null;
+      if (!policyOf(releaseId)) return null;
       return {
         reviewedOn,
         regulations: regulations.map(({ countryCode, rule }) => ({
@@ -111,16 +114,19 @@ export function inMemoryPolicyRepository({
       };
     },
     async loadAssessments(releaseId, medicationIds, destination) {
-      if (!isRelease(releaseId)) return null;
-      const found = medicationIds.flatMap((medicationId) => {
-        const medication = find(medicationId);
-        return medication
-          ? [[medicationId.toLowerCase(), dataOf(medication, destination)]]
-          : [];
-      }) as [string, AssessmentMedicationData][];
+      const policy = policyOf(releaseId);
+      if (!policy) return null;
+      const found = medicationIds.flatMap(
+        (medicationId): [string, AssessmentMedicationData][] => {
+          const medication = find(medicationId);
+          return medication
+            ? [[medicationId.toLowerCase(), dataOf(medication, destination)]]
+            : [];
+        }
+      );
       return {
         policy: {
-          ...policyOf(releaseId),
+          ...policy,
           // MySQL 저장소처럼 정책 버전에 있는 품목이 없으면 규정도 읽지 않는다.
           rules: found.length
             ? regulations
@@ -132,8 +138,9 @@ export function inMemoryPolicyRepository({
       };
     },
     async loadMedicationDetail(releaseId, medicationId) {
+      const policy = policyOf(releaseId);
       const medication = find(medicationId);
-      if (!isRelease(releaseId) || !medication) return "medication_not_found";
+      if (!policy || !medication) return "medication_not_found";
       return {
         medication: {
           ...searchResultOf(medication),
@@ -141,12 +148,12 @@ export function inMemoryPolicyRepository({
           medicationClass: medication.data.medicationClass,
           approvedDosage: medication.approvedDosage ?? null,
         },
-        data: { ...policyOf(releaseId), ...dataOf(medication) },
+        data: { ...policy, ...dataOf(medication) },
         rules: regulations,
       };
     },
     async searchMedications(releaseId, query) {
-      if (!isRelease(releaseId)) return [];
+      if (!policyOf(releaseId)) return [];
       return medications
         .filter(({ data }) => data.productName.includes(query))
         .sort(
