@@ -18,7 +18,6 @@ import {
 } from "../dto/assessment-history.dto.js";
 import { searchQuery, searchResult } from "../dto/medication-search.dto.js";
 import {
-  assessmentError,
   historyNotFound,
   historyUnavailable,
   invalidHistoryQuery,
@@ -29,9 +28,8 @@ import {
   commonError,
   errorCodeSchema,
   internalError,
-  payloadTooLarge,
-  unsupportedMediaType,
 } from "./errors.js";
+import { failureResponses } from "./failures.js";
 
 const registry = new OpenAPIRegistry();
 
@@ -184,24 +182,15 @@ registerPath({
   },
   responses: {
     200: json("판정 결과와 조회 기록 ID", historySnapshot),
-    400: json(
-      "요청 형식이 잘못되었거나 판정을 지원하지 않는 품목입니다. 압축 해제처럼 본문을 읽지 못하면 INVALID_REQUEST입니다.",
-      assessmentError
-    ),
-    413: json(
-      "요청 본문이 16 KB를 초과합니다.",
-      errorCodeSchema(payloadTooLarge)
-    ),
-    415: json(
-      "지원하지 않는 문자셋 또는 본문 인코딩입니다.",
-      errorCodeSchema(unsupportedMediaType)
-    ),
-    503: json(
-      "정책 버전 또는 조회 기록 저장소를 사용할 수 없습니다.",
-      z.object({
-        code: z.enum(["POLICY_RELEASE_UNAVAILABLE", historyUnavailable.code]),
-      })
-    ),
+    ...failureResponses([
+      "invalid_assessment_request",
+      "unsupported_medication",
+      "invalid_request",
+      "payload_too_large",
+      "unsupported_media_type",
+      "policy_release_unavailable",
+      "assessment_history_unavailable",
+    ]),
   },
 });
 

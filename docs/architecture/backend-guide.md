@@ -39,31 +39,26 @@
 
 `req.body → AssessmentRequest → AssessmentInput → Service → AssessmentResponse → res.json`이 HTTP 흐름이다. Repository는 Prisma 행을 하나의 `AssessmentBatch`로 변환한다. Service는 배치에서 공통 정책과 품목 데이터를 꺼내 `AssessmentData`를 구성한다.
 
-**DTO와 Controller**. `assessmentRequest.safeParse`의 성공 값이 요청 DTO다. `AssessmentResponse`는 OpenAPI와 공유하는 응답 스키마에서 추론한다. 예시의 `prepareSession`은 필요할 때 Express 세션을 저장하고 세션 ID를 돌려주는 함수다. [요청·응답 스키마](../../be/src/dto/assessment.dto.ts) · [판정 라우트](../../be/src/api/routes/assessments.route.ts)
+**DTO와 Controller**. `parseOr`가 요청 DTO를 검증하고, 실패하면 필드별 상세와 함께 실패 이름을 돌려준다. `AssessmentResponse`는 OpenAPI와 공유하는 응답 스키마에서 추론한다. 예시의 `prepareSession`은 필요할 때 Express 세션을 저장하고 세션 ID를 돌려주는 함수다. [요청·응답 스키마](../../be/src/dto/assessment.dto.ts) · [판정 라우트](../../be/src/api/routes/assessments.route.ts)
 
 ```ts
-const parsed = assessmentRequest.safeParse(req.body);
-if (!parsed.success) {
-  res.status(400).json(invalidAssessmentRequest);
+const parsed = parseOr(
+  assessmentRequest,
+  req.body,
+  "invalid_assessment_request"
+);
+if (!parsed.ok) {
+  send(res, parsed);
   return;
 }
 
-const input: AssessmentInput = parsed.data;
-const result = await assess(input, prepareSession);
-
-if (result === null) {
-  res.status(503).json(policyReleaseUnavailable);
-  return;
-}
-if (result === "unsupported_medication") {
-  res.status(400).json(unsupportedMedication);
-  return;
-}
-
-res.json(result satisfies AssessmentResponse);
+const input: AssessmentInput = parsed.value;
+send<AssessmentResponse>(res, await assess(input, prepareSession));
 ```
 
-실제 라우트에는 요청 오류의 필드별 상세와 조회 기록 저장 실패 처리도 있다. 이 예시는 검증된 요청을 내부 타입으로 연결하고 Service 결과를 HTTP로 보내는 지점을 보여 준다.
+**실패 결과 표**. Service는 예상한 실패를 `fail("unsupported_medication")`처럼 이름으로 반환하고 HTTP 상태를 모른다. 실패 이름마다 HTTP 상태, 오류 본문, OpenAPI 응답 설명은 [실패 결과 표](../../be/src/api/failures.ts) 한곳에서 정한다. `send`는 이 표로 실패 응답을 보내고, OpenAPI는 `failureResponses([...])`로 같은 표에서 경로의 오류 응답을 만든다. 실패를 추가하면 표에 한 줄을 넣고 Service에서 그 이름을 반환한다.
+
+예상하지 못한 오류(DB 장애, 판정 엔진 예외)는 실패 이름으로 감싸지 않고 던진다. 공통 오류 처리기가 `500 INTERNAL_ERROR`로 응답한다. `/api` 아래 응답은 앱에서 한 번에 `Cache-Control: no-store`를 붙인다.
 
 **Service**. 조회 계약인 `LoadAssessments`로 요청에 담긴 품목을 한 번에 조회한다. Repository는 고정된 정책 버전의 목적지 규정을 모든 품목에 공유한다. Service는 반환된 데이터를 원래 요청 순서대로 기본 입력과 짝지어 결정론적 판단 엔진에 넘긴다. 같은 품목이 여러 줄에 있으면 조회는 한 번만 하고 각 줄의 수량과 단위는 판정 입력에 보존한다. [판정 Service](../../be/src/services/assessment.ts)
 
@@ -79,14 +74,14 @@ const ids = [
   ),
 ];
 const batch = await load(ids, input.destination);
-if (!batch) return null;
+if (!batch) return fail("policy_release_unavailable");
 
 const confirmed: AssessmentSelection[] = [];
 for (const medicationInput of input.medications) {
   const data = batch.medications.get(
     medicationInput.medicationId.toLowerCase()
   );
-  if (!data) return "unsupported_medication" as const;
+  if (!data) return fail("unsupported_medication");
   confirmed.push({
     input: medicationInput,
     data: { ...data, ...batch.policy },
@@ -94,8 +89,9 @@ for (const medicationInput of input.medications) {
 }
 
 const [first, ...rest] = confirmed;
-if (!first) return null;
-return assessSelection([first, ...rest], input.answers);
+// 요청 DTO가 품목을 한 개 이상 요구하므로 빈 목록은 호출 계약 위반이다.
+if (!first) throw new Error("판정할 품목이 없습니다.");
+return ok(assessSelection([first, ...rest], input.answers));
 ```
 
 **Repository와 Entity**. Prisma의 품목 버전에서 함량 `Decimal`과 목적지 분류 JSON을 판정 엔진이 사용하는 값으로 변환한다. 조회한 정책 버전의 검토일과 규정·공식 근거는 `AssessmentBatch.policy`에 한 번만 둔다. [Prisma 조회와 변환](../../be/src/repositories/mysql.ts) · [판정 Entity](../../be/src/entity/assessment.ts)

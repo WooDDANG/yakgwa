@@ -6,6 +6,7 @@ import type {
 import { assessSelection } from "../policies/assessment.js";
 import { representativeStatus } from "../entity/decision-status.js";
 import type { AssessmentHistory } from "./assessment-history.js";
+import { fail, ok } from "./result.js";
 
 export type LoadAssessments = (
   medicationIds: readonly string[],
@@ -22,16 +23,18 @@ async function assess(
     ),
   ];
   const batch = await load(medicationIds, destination);
-  if (!batch) return null;
+  if (!batch) return fail("policy_release_unavailable");
 
   const selection: AssessmentSelection[] = [];
   for (const input of medications) {
     const data = batch.medications.get(input.medicationId.toLowerCase());
-    if (!data) return "unsupported_medication" as const;
+    if (!data) return fail("unsupported_medication");
     selection.push({ input, data: { ...data, ...batch.policy } });
   }
   const [first, ...rest] = selection;
-  return first ? assessSelection([first, ...rest], answers) : null;
+  // 요청 DTO가 품목을 한 개 이상 요구하므로 빈 목록은 호출 계약 위반이다.
+  if (!first) throw new Error("판정할 품목이 없습니다.");
+  return ok(assessSelection([first, ...rest], answers));
 }
 
 export function createAssessment(
@@ -44,19 +47,27 @@ export function createAssessment(
   ) => {
     const startedAt = new Date();
     const start = performance.now();
-    const result = await assess(load, input).catch(() => null);
-    if (result === null || result === "unsupported_medication" || !history)
-      return result;
+    const result = await assess(load, input);
+    if (!result.ok || !history) return result;
 
     const durationMs = Math.round(performance.now() - start);
-    return history.record(await prepareSession(), input, result, {
+    const trace = {
       startedAt,
       durationMs,
       outcome: representativeStatus(
-        result.medications.map(({ status }) => status)
+        result.value.medications.map(({ status }) => status)
       ),
-      events: [{ stage: "decision", occurredAt: startedAt, durationMs }],
-    });
+      events: [
+        { stage: "decision" as const, occurredAt: startedAt, durationMs },
+      ],
+    };
+    try {
+      return ok(
+        await history.record(await prepareSession(), input, result.value, trace)
+      );
+    } catch {
+      return fail("assessment_history_unavailable");
+    }
   };
 }
 

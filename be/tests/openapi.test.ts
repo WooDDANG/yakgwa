@@ -168,6 +168,42 @@ test("OpenAPI 문서가 공통 JSON 오류 코드를 드러낸다", async () => 
   }
 });
 
+test("판정 경로의 OpenAPI 오류 응답이 실제로 내는 상태와 오류 코드를 모두 드러낸다", async () => {
+  const app = createApp({
+    internalToken: "test-token",
+    checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
+  });
+  const { body } = await request(app).get("/openapi.json").expect(200);
+  const responses = body.paths["/api/assessments"].post.responses;
+  const codes = (status: string) =>
+    [
+      ...JSON.stringify(
+        responses[status].content["application/json"].schema
+      ).matchAll(/"([A-Z_]+)"/g),
+    ].map(([, code]) => code);
+
+  expect(Object.keys(responses).sort()).toEqual([
+    "200",
+    "400",
+    "413",
+    "415",
+    "500",
+    "503",
+  ]);
+  expect(codes("400")).toEqual([
+    "INVALID_ASSESSMENT_REQUEST",
+    "UNSUPPORTED_MEDICATION",
+    "INVALID_REQUEST",
+  ]);
+  expect(codes("413")).toEqual(["PAYLOAD_TOO_LARGE"]);
+  expect(codes("415")).toEqual(["UNSUPPORTED_MEDIA_TYPE"]);
+  expect(codes("503")).toEqual([
+    "POLICY_RELEASE_UNAVAILABLE",
+    "ASSESSMENT_HISTORY_UNAVAILABLE",
+  ]);
+  expect(codes("500")).toEqual(["INTERNAL_ERROR"]);
+});
+
 test("판정 요청의 기존 오류 본문과 413 상태를 유지한다", async () => {
   const app = createApp({
     internalToken: "test-token",
