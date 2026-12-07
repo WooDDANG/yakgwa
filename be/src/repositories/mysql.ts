@@ -6,12 +6,21 @@ import { PrismaClient } from "../generated/prisma/client.js";
 import type { AssessmentData } from "../entity/assessment.js";
 import type { NextActions } from "../entity/regulation.js";
 import { decisionStatuses } from "../entity/decision-status.js";
+import {
+  destinationClasses,
+  destinationClassFor,
+  type DestinationClassesByCountry,
+} from "../entity/destination-class.js";
 import type { MedicationSearchResult } from "../entity/medication-search.js";
 
 // regulation_version.next_actions JSON. 적재기가 검증해 넣지만, 읽을 때도 형식을 확인한 뒤 좁힌다.
 const storedNextActions = z
   .partialRecord(z.enum(decisionStatuses), z.string())
   .nullable() satisfies z.ZodType<NextActions>;
+// medication_version.destination_classes JSON. 나라 코드 → 목적지 분류.
+const storedDestinationClasses = z
+  .record(z.string(), z.enum(destinationClasses))
+  .nullable() satisfies z.ZodType<DestinationClassesByCountry | null>;
 
 export function createMysqlRepository(databaseUrl: string) {
   const adapter = new PrismaMariaDb(databaseUrl);
@@ -79,6 +88,7 @@ export function createMysqlRepository(databaseUrl: string) {
           effectiveTo: rule.effectiveTo?.toISOString().slice(0, 10) ?? null,
           targetType: rule.targetType,
           targetMedicationClass: rule.targetMedicationClass,
+          targetDestinationClass: rule.targetDestinationClass,
           targetIngredientIds: rule.targets.map(
             ({ ingredientId }) => ingredientId
           ),
@@ -106,6 +116,10 @@ export function createMysqlRepository(databaseUrl: string) {
               unit: medicationVersion.maxDailyUnit,
             }
           : null,
+      destinationClass: destinationClassFor(
+        storedDestinationClasses.parse(medicationVersion.destinationClasses),
+        destination
+      ),
       ingredients: medicationVersion.ingredients.map((item) => ({
         ingredientId: item.ingredientId,
         whoInn: item.ingredient.whoInn,

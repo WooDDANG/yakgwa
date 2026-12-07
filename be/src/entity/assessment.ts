@@ -1,3 +1,4 @@
+import type { DestinationClassTarget } from "./destination-class.js";
 import type { NextActions } from "./regulation.js";
 
 export const assessmentDisclaimer =
@@ -47,6 +48,8 @@ export interface AssessmentData {
   medicationClass: "OTC" | "PRESCRIPTION";
   /** 품목 버전의 허가 1일 최대 복용량. 확인하지 못했으면 없다. */
   maxDaily?: { quantity: string; unit: string } | null;
+  /** 판정 목적지에서의 목적지 분류. 없으면 검토하지 않은 것(UNREVIEWED)으로 본다. */
+  destinationClass?: DestinationClassTarget;
   ingredients: {
     ingredientId: string;
     whoInn: string;
@@ -61,8 +64,11 @@ export interface AssessmentData {
     parameters: unknown;
     effectiveFrom?: string;
     effectiveTo?: string | null;
-    targetType: "ALL" | "INGREDIENTS" | "MEDICATION_CLASS";
+    targetType:
+      "ALL" | "INGREDIENTS" | "MEDICATION_CLASS" | "DESTINATION_CLASS";
     targetMedicationClass: "OTC" | "PRESCRIPTION" | null;
+    /** 대상 유형이 DESTINATION_CLASS일 때 고르는 목적지 분류 */
+    targetDestinationClass?: DestinationClassTarget | null;
     targetIngredientIds: string[];
     evidence: {
       url: string;

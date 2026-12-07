@@ -77,8 +77,14 @@ async function loadMedication(
   medication: PolicyMedication,
   { ingredientIds }: LoadContext
 ) {
-  const { itemCode, catalogSha256, maxDaily, ingredients, ...product } =
-    medication;
+  const {
+    itemCode,
+    catalogSha256,
+    maxDaily,
+    destinationClasses,
+    ingredients,
+    ...product
+  } = medication;
   const entry = await db.catalogEntry.findFirst({
     where: { itemCode, catalogImport: { sourceSha256: catalogSha256 } },
     select: { id: true, medicationId: true },
@@ -108,6 +114,7 @@ async function loadMedication(
         medicationClass: product.medicationClass,
         maxDailyQuantity: maxDaily?.quantity ?? null,
         maxDailyUnit: maxDaily?.unit ?? null,
+        destinationClasses: destinationClasses ?? Prisma.DbNull,
         ingredients: {
           create: ingredients.map((ingredient) => ({
             ingredientId: ingredientIds.get(ingredient.whoInn)!,
@@ -159,6 +166,7 @@ async function loadRegulation(
         : null,
       targetType: regulation.targetType,
       targetMedicationClass: regulation.targetMedicationClass,
+      targetDestinationClass: regulation.targetDestinationClass,
       ingredientGroupName: regulation.ingredientGroupName,
       ruleType: regulation.ruleType,
       parameters: regulation.parameters as Prisma.InputJsonObject,

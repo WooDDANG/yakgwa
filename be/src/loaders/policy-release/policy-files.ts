@@ -2,6 +2,10 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { decisionStatuses } from "../../entity/decision-status.js";
+import {
+  destinationClasses,
+  destinationClassTargets,
+} from "../../entity/destination-class.js";
 import type { NextActions } from "../../entity/regulation.js";
 import { ruleParameterSchemas } from "../../policies/assessment.js";
 
@@ -48,6 +52,10 @@ const medicationFile = z.strictObject({
       })
     )
     .min(1),
+  /** 나라 코드 → 목적지 분류. 검토하지 않은 나라는 적지 않는다. */
+  destinationClasses: z
+    .record(z.string().regex(/^[A-Z]{2}$/), z.enum(destinationClasses))
+    .optional(),
 });
 
 const sourceFile = z.strictObject({
@@ -82,6 +90,10 @@ const regulationFile = z.strictObject({
       type: z.literal("INGREDIENTS"),
       ingredientGroup: nonEmptyText,
     }),
+    z.strictObject({
+      type: z.literal("DESTINATION_CLASS"),
+      destinationClass: z.enum(destinationClassTargets),
+    }),
   ]),
   ruleType: nonEmptyText,
   parameters: z.record(z.string(), z.unknown()),
@@ -103,6 +115,7 @@ export type PolicyRegulation = Omit<
   countryCode: string;
   targetType: z.infer<typeof regulationFile>["target"]["type"];
   targetMedicationClass: z.infer<typeof medicationClass> | null;
+  targetDestinationClass: (typeof destinationClassTargets)[number] | null;
   targetIngredients: string[];
   ingredientGroupName: string | null;
 };
@@ -222,6 +235,8 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
       targetType: target.type,
       targetMedicationClass:
         "medicationClass" in target ? target.medicationClass : null,
+      targetDestinationClass:
+        "destinationClass" in target ? target.destinationClass : null,
       targetIngredients: [...new Set(targetIngredients)].sort(),
       ingredientGroupName,
     } satisfies PolicyRegulation;
