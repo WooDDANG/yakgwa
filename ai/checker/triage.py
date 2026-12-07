@@ -23,9 +23,9 @@ from functools import partial
 from checker.capabilities import CAPABILITIES, NOT_IN_ENGINE, VALUE_TYPES, engine_condition
 from checker.compare import RULE_SUFFIX, VERDICT_OF, cites, rule_slug
 from checker.config import Source
-from checker.llm import BudgetExhausted, LlmAnswer, LlmClient, LlmCutOff, LlmError
 from checker.rules import CONDITION_TYPES, RuleSet
 from checker.tables import _GREEK, clean, term_key
+from llm.client import BudgetExhausted, LlmAnswer, LlmClient, LlmCutOff, LlmError
 
 RULE_KINDS = ("NEW_RULE", "VALUE_CHANGED", "RULE_REMOVED")
 DISMISS_KINDS = ("WORDING_ONLY", "NOT_A_RULE")

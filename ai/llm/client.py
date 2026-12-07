@@ -33,11 +33,10 @@ from pathlib import Path
 
 import httpx
 
-from checker.env import load_env
-from checker.nvidia_scheduler import (
+from llm.env import load_env
+from llm.nvidia_scheduler import (
     DEFAULT_CONCURRENCY,
     DEFAULT_REQUESTS_PER_MINUTE,
-    DEFAULT_SCHEDULER_DB,
     KEY_STATUSES,
     MAX_CONCURRENCY,
     MAX_REQUESTS_PER_MINUTE,
@@ -53,6 +52,7 @@ from checker.nvidia_scheduler import (
     SchedulerError,
     default_concurrency,
     load_nvidia_credentials,
+    scheduler_db_path,
 )
 
 APP_TITLE = "yakgwa-change-checker"
@@ -275,6 +275,8 @@ def build_llm_client(
 ) -> tuple[LlmClient | None, str]:
     """설정 객체만 보고 예산·캐시·NVIDIA 키 풀·동시성 스케줄러를 조립한다.
 
+    예산·캐시는 `state_dir` 아래에 두지만, 키 풀·스케줄러 DB는 `state_dir`과 무관하게
+    공용 경로(`scheduler_db_path()`)를 써서 모든 프로세스가 같은 한도를 나눈다.
     `now_ms`·`sleep`은 시계를 바꿔 끼울 때(시험)만 준다.
     """
     if not settings.enabled:
@@ -300,7 +302,7 @@ def build_llm_client(
         for m in models
     }
     clock = {} if now_ms is None else {"now_ms": now_ms, "monotonic": lambda: now_ms() / 1000.0}
-    db = state_dir / DEFAULT_SCHEDULER_DB
+    db = scheduler_db_path()
     uses_nvidia = any(m.api == NVIDIA for m in models)
     nvidia_pool = (
         NvidiaKeyPool(
