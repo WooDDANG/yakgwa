@@ -375,6 +375,60 @@ def test_proposal_that_fails_the_sandbox_is_a_failed_proposal(repo, store):
     assert proposal.diff  # 검증 실패한 수정안도 변경 보고서에 남긴다
 
 
+@pytest.fixture
+def repo_with_capabilities(repo):
+    root, _ = repo
+    target = root / "contracts" / "capabilities"
+    target.mkdir(parents=True)
+    shutil.copy(REPO / "contracts" / "capabilities" / "rule-types.json", target)
+    git(root, "add", ".")
+    git(root, "commit", "-q", "-m", "capabilities")
+    return root, git(root, "rev-parse", "HEAD")
+
+
+@pytest.mark.parametrize(
+    ("path", "change", "error"),
+    [
+        (
+            ZOLPIDEM,
+            ("/parameters/onExceed", "APPROVAL_REQUIRED", "MAYBE"),
+            "parameters/onExceed가 quantity_limit 형식과 맞지 않음",
+        ),
+        (
+            PRESCRIPTION_DAYS,
+            ("/parameters/maxDays", 30, 14.5),
+            "parameters/maxDays가 days_supply_limit 형식과 맞지 않음",
+        ),
+        (
+            ZOLPIDEM,
+            ("/parameters/note", None, "x"),
+            "parameters가 quantity_limit 형식과 맞지 않음",
+        ),
+    ],
+    ids=["onExceed", "maxDays", "extra-key"],
+)
+def test_parameters_that_do_not_fit_the_rule_type_fail_before_the_sandbox(
+    repo_with_capabilities, store, path, change, error
+):
+    root, base = repo_with_capabilities
+    sandbox = Recorder()
+    rule_id = path.rsplit("/", 1)[-1].removesuffix(".json")
+    proposal = apply_delta(
+        update(store, base, rule_id, change), store=store, root=root, validator=sandbox
+    )
+    assert proposal.status == "FAILED"
+    assert proposal.reasons[0].startswith(f"{path}: {error}")
+    assert sandbox.calls == [] and proposal.validation is None
+
+
+def test_parameters_that_fit_the_rule_type_go_to_the_sandbox(repo_with_capabilities, store):
+    root, base = repo_with_capabilities
+    sandbox = Recorder()
+    delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
+    proposal = apply_delta(delta, store=store, root=root, validator=sandbox)
+    assert proposal.status == "VALIDATED" and len(sandbox.calls) == 1
+
+
 # 실제 저장소 사본 검증(이미지가 있을 때만) --------------------------------------------------
 repo_runner = pytest.mark.skipif(
     RepoRunner().problem() is not None, reason="실제 저장소 검증 이미지 없음"
@@ -404,16 +458,24 @@ def test_real_proposal_passes_policy_load_and_be_policy_tests(store, head):
 
 @repo_runner
 @pytest.mark.parametrize(
-    ("change", "error"),
+    ("rule_id", "change", "error"),
     [
-        (("/parameters/maximum", 300, "많이"), "parameters가 quantity_limit 형식과 맞지 않음"),
-        (("/parameters/onExceed", "APPROVAL_REQUIRED", "MAYBE"), "parameters가 quantity_limit"),
-        (("/target/ingredients", ["zolpidem"], []), "jp-psychotropic-zolpidem.json"),
+        (
+            "jp-psychotropic-zolpidem",
+            ("/target/ingredients", ["zolpidem"], []),
+            "regulations/JP/jp-psychotropic-zolpidem.json: target",
+        ),
+        (
+            "jp-narcotics",
+            ("/target/ingredientGroup", "jp-narcotics", "jp-unknown-group"),
+            "regulations/JP/jp-narcotics.json: 성분군 jp-unknown-group가 없음",
+        ),
     ],
-    ids=["maximum", "onExceed", "empty-ingredients"],
+    ids=["empty-ingredients", "missing-group"],
 )
-def test_real_proposal_with_wrong_shape_fails_policy_load(store, head, change, error):
-    delta = update(store, head, "jp-psychotropic-zolpidem", change)
-    proposal = apply_delta(delta, store=store)
+def test_real_proposal_that_breaks_the_regulation_schema_fails_policy_load(
+    store, head, rule_id, change, error
+):
+    proposal = apply_delta(update(store, head, rule_id, change), store=store)
     assert proposal.status == "FAILED"
-    assert any(error in e for e in proposal.validation.policy_load["errors"])
+    assert any(e.startswith(error) for e in proposal.validation.policy_load["errors"])

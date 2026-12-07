@@ -573,7 +573,7 @@ AI의 변경안은 실제 BE의 정책 단위와 일치해야 한다. 기존 `Re
 
 이 예시는 가상 변경으로 승인 불가다. ADD는 완전한 후보 규칙, REMOVE는 폐지/대체 근거 및 이전 규칙 참조를 요구한다. 단순 웹페이지 삭제는 규칙 폐지로 해석하지 않는다. 실제 후보 전체를 canonical rule schema로 검증하고 `before`를 지정 commit과 비교하며, 허용된 변경 경로만 수정한다. 원문 증거는 캡처 해시와 locator에서 정확히 찾을 수 있어야 한다. 시행일 불명, 번역 불확실, 예외 미해결, 근거 충돌은 운영 승인 가능 상태로 가지 않는다.
 
-> **결정 반영(#271) — #288 구현:** DATA 적용은 `ai/patcher/delta_apply.py`의 `apply_delta`다. 승인 가능한 delta만 기준 커밋의 저장소 사본에 적용하고(실제 저장소 작업 트리에는 쓰지 않는다), `before`가 기준 커밋과 다르거나 UPDATE가 DATA 허용 경로(`/parameters`, `/effectiveFrom`, `/effectiveTo`, `/target/ingredients`, `/target/ingredientGroup`, `/evidence`, `/nextActions`) 밖을 바꾸면 사람 확인 필요로 넘긴다. 적용 결과는 `RepoRunner`의 정책 적재 검증과 BE 정책 시험으로 검증하고, 바뀐 파일과 diff를 HITL 승인 게이트에 올릴 수정안으로 돌려준다. 유지보수 실행에 연결하는 일은 [#290](https://github.com/WooDDANG/yakgwa/issues/290)이다.
+> **결정 반영(#271) — #288 구현:** DATA 적용은 `ai/patcher/delta_apply.py`의 `apply_delta`다. 승인 가능한 delta만 기준 커밋의 저장소 사본에 적용하고(실제 저장소 작업 트리에는 쓰지 않는다), `before`가 기준 커밋과 다르거나 UPDATE가 DATA 허용 경로(`/parameters`, `/effectiveFrom`, `/effectiveTo`, `/target/ingredients`, `/target/ingredientGroup`, `/evidence`, `/nextActions`) 밖을 바꾸면 사람 확인 필요로 넘긴다. 적용 결과는 판정 엔진 capability 목록(`contracts/capabilities/rule-types.json`)의 `parameters` 스키마로 먼저 보고 `RepoRunner`의 정책 적재 검증과 BE 정책 시험으로 검증하고, 바뀐 파일과 diff를 HITL 승인 게이트에 올릴 수정안으로 돌려준다. 유지보수 실행에 연결하는 일은 [#290](https://github.com/WooDDANG/yakgwa/issues/290)이다.
 
 ### 8.5 Patcher routing
 

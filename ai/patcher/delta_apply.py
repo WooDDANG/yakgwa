@@ -15,6 +15,10 @@ AI는 수정안만 제안한다).
   적용 대상 유형을 바꾸는 일은 규정의 의미를 바꾸므로 DATA로 적용하지 않는다.
 - 대체(REPLACED) 근거의 대체 규정이 기준 커밋에 없는 REMOVE
 
+바뀐 규정 파일은 샌드박스에 넣기 전에 기준 커밋의 판정 엔진 capability 목록
+(`contracts/capabilities/rule-types.json`, #268)으로 규칙 유형·적용 대상 유형·`parameters` 모양을
+먼저 본다. 맞지 않으면 샌드박스를 돌리지 않고 검증 실패(FAILED)다.
+
 REMOVE는 delta 계약이 폐지·대체 근거를 요구하므로, 웹페이지에서 글이 사라진 것만으로는 여기까지 오지
 않는다(`deltas_from_check_result`가 사람 확인 필요로 넘긴다).
 """
@@ -29,6 +33,8 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
+
+from jsonschema import Draft202012Validator
 
 from checker.store import SnapshotStore
 from patcher.delta_v2 import REGULATIONS_REF, check_delta
@@ -47,6 +53,8 @@ DATA_POINTERS = (
     "/nextActions",
 )
 _INDEX = re.compile(r"^(0|[1-9][0-9]*)$")
+# 판정 엔진의 capability 목록(#268). 기준 커밋의 것을 읽는다.
+CAPABILITIES_REF = "contracts/capabilities/rule-types.json"
 
 
 class Validator(Protocol):
@@ -59,9 +67,10 @@ class Validator(Protocol):
 class DataProposal:
     """delta 하나의 적용 결과.
 
-    status는 실행 결과의 말을 따른다. VALIDATED(검증 통과), FAILED(검증 실패: 수정안은 있지만 정책
-    적재 검증이나 BE 정책 시험을 통과하지 못했거나 검증하지 못함, validation.error), ESCALATED(사람
-    확인 필요: 적용하지 않아 수정안이 없다).
+    status는 실행 결과의 말을 따른다. VALIDATED(검증 통과), FAILED(검증 실패: 수정안은 있지만
+    capability 목록이나 정책 적재 검증, BE 정책 시험을 통과하지 못했거나 검증하지 못함
+    (validation.error). capability 목록에서 걸리면 validation은 None), ESCALATED(사람 확인 필요:
+    적용하지 않아 수정안이 없다).
     """
 
     delta_id: str
@@ -214,6 +223,43 @@ def changed_files(delta: dict, base: dict[str, bytes]) -> dict[str, bytes | None
     return {path: dump(updated)}
 
 
+def capability_errors(base: dict[str, bytes], files: dict[str, bytes | None]) -> list[str]:
+    """바뀐 규정 파일이 기준 커밋의 capability 목록에 맞는지(규칙 유형, 적용 대상 유형, parameters).
+
+    정책 적재 검증과 같은 조건을 샌드박스 없이 먼저 본다. capability 목록이 없는 기준 커밋이면 보지
+    않고 정책 적재 검증에 맡긴다.
+    """
+    if CAPABILITIES_REF not in base:
+        return []
+    capabilities = {
+        item["ruleType"]: item for item in json.loads(base[CAPABILITIES_REF])["ruleTypes"]
+    }
+    errors = []
+    for path, content in sorted(files.items()):
+        if content is None:
+            continue
+        document = json.loads(content)
+        rule_type = document.get("ruleType")
+        capability = capabilities.get(rule_type)
+        if capability is None:
+            errors.append(f"{path}: 판정 엔진에 없는 ruleType {rule_type}")
+            continue
+        target_type = (document.get("target") or {}).get("type")
+        if target_type not in capability["acceptedTargets"]:
+            errors.append(
+                f"{path}: target.type {target_type}은 {rule_type}의 적용 대상 유형이 아님"
+            )
+        for error in Draft202012Validator(capability["parameters"]).iter_errors(
+            document.get("parameters")
+        ):
+            where = "/".join(map(str, error.absolute_path))
+            errors.append(
+                f"{path}: parameters{'/' + where if where else ''}가 {rule_type} 형식과 맞지 않음"
+                f"({error.message})"
+            )
+    return errors
+
+
 def unified_diff(base: dict[str, bytes], files: dict[str, bytes | None]) -> str:
     """git apply로 적용할 수 있는 diff."""
     parts = []
@@ -263,6 +309,9 @@ def apply_delta(
     except _Escalate as exc:
         return DataProposal(delta_id, "ESCALATED", [str(exc)])
 
+    errors = capability_errors(base, files)
+    if errors:
+        return DataProposal(delta_id, "FAILED", errors, files, unified_diff(base, files))
     work = {**base, **{p: c for p, c in files.items() if c is not None}}
     for path in [p for p, c in files.items() if c is None]:
         work.pop(path)
