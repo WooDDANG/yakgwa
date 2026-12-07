@@ -51,6 +51,8 @@ Yakgwa 저장소 전반(이슈, 설계 문서, 코드, 테스트)에서 공통�
 - **검토 품목 데이터 (Reviewed Medication Data):** `data/policies/medications/`에 두는, 사람이 검토한 품목별 판정 기준 데이터. 품목기준코드, WHO INN 매핑, 함량, 함유 비율, 전문/일반 구분, 1일 최대 복용량을 담고 대조한 식약처 원본 행을 기록한다. **카탈로그 적재본**의 품목 행은 검색과 검토 자료로만 쓰고, 판정은 이 데이터에서 적재한 `MedicationVersion`만 사용한다.
 - **카탈로그 적재본 (Catalog Import):** 식약처 의약품 카탈로그 원본 파일 하나를 MySQL에 적재한 기록(`CatalogImport`). 원본 위치, 원본 해시, 출처 기관, 적재 시각을 담고, 같은 원본 해시의 적재본은 다시 쓴다. 원본의 각 행(**원본 품목 행**, `CatalogItem`)은 적재본에 품목기준코드별 품목 행(`CatalogEntry`)으로 저장된다. 데모용 가상 시드도 같은 방식으로 적재한다.
 - **규정 적용 대상 (Regulation Target):** 규정 버전이 적용되는 범위. 전체(`ALL`), 전문/일반 구분(`MEDICATION_CLASS`), 지정 성분 목록(`INGREDIENTS`), **목적지 분류**(`DESTINATION_CLASS`, 검토 안 됨 포함) 중 하나다.
+- **규제 영역 (Regulatory Area):** 약과가 나라별 규제를 나누는 분류. 국경 확인과 신고 절차(`CUSTOMS`), 일반 의약품 반입 규제(`PHARMACEUTICAL`), 특별 통제 성분 규제(`CONTROLLED_SUBSTANCE`) 중 하나다. 약과의 분류 체계이며 실제 관리 주체인 **기관**과 따로 모델링한다. 정의는 `reference/regulation/`에 있다. _피할 말: 정책 영역_
+- **기관 (Authority):** 나라별 규제를 실제로 관리하는 정부 조직(예: 일본 세관, 후생노동성, 마약단속부). 한 기관이 여러 **규제 영역**을 맡을 수 있고 한 규정에 여러 기관이 관련될 수 있다. 기관과 담당 영역, 그 근거는 `reference/regulation/jurisdictions/<나라>/authorities.json`에 둔다.
 - **성분군 (Ingredient Group):** 향정신성의약품, 마약류, 각성제 원료처럼 여러 규정이 같이 쓰는 성분 묶음. Git JSON에서 재사용할 정의로만 쓰며, 적재할 때 규정 버전의 대상 성분 목록으로 펼친다. 구성원이 바뀌면 그 성분군을 쓰는 규정의 새 버전이 생긴다.
 
 ## 유지보수 실행과 수정안

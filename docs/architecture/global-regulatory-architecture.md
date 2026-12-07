@@ -505,6 +505,8 @@ reference/regulation/
 }
 ```
 
+> **구현(#292):** 위 구조대로 `reference/regulation/`에 일본 파일과 스키마(`schemas/`)를 두었다. 예시와 달리 출처 ID는 정책 원본의 출처 ID를 그대로 쓰고(`policySourceId`), 기관은 `authorityIds` 배열, 점검 목록은 `collectionRefs` 배열로 잇는다. 근거 등급(`basis`)은 정책 원본에 있는 출처만 `APPROVED_POLICY_SOURCE`다. `ai/tests/test_regulation_reference.py`가 스키마와 두 목록과의 일치를 검사한다.
+
 관계는 RELATED / CITES / IMPLEMENTS / SUPERSEDES 등으로 표현할 수 있다. SUPERSEDES는 원문에서 확인할 때만 부여한다. 일본어 법령 및 행정 통지와 영어 여행객 안내의 충돌은 최신성만으로 자동 해결하지 말고 법적 적용 범위와 권한을 검토한다. PDF/HTML 원본, 원문 위치, 캡처시각, 해시를 immutable snapshot으로 보관한다.
 
 ### 8.3 Regulatory Research Agent

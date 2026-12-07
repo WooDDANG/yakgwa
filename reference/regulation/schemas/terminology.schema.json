@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:regulation:terminology",
+  "title": "JurisdictionTerminology",
+  "description": "나라별 규제 용어(jurisdictions/<나라>/terminology.json). 공식 언어의 용어와 영어·한국어 대응을 근거와 함께 적는다.",
+  "type": "object",
+  "required": ["jurisdiction", "terms"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "jurisdiction": {
+      "$ref": "urn:yakgwa:regulation:common#/$defs/jurisdiction"
+    },
+    "terms": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/term" }
+    }
+  },
+  "$defs": {
+    "term": {
+      "type": "object",
+      "required": ["id", "labels", "area", "definition", "evidence", "review"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "labels": { "$ref": "urn:yakgwa:regulation:common#/$defs/labels" },
+        "area": {
+          "$ref": "urn:yakgwa:regulation:common#/$defs/regulatoryArea"
+        },
+        "listCode": {
+          "description": "공식 목록에서 이 분류를 나타내는 기호(예: NCD 통제 성분 목록의 N, P, SRM).",
+          "type": "string",
+          "minLength": 1
+        },
+        "definition": {
+          "description": "한국어 설명. 근거가 적힌 내용만 쓴다.",
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "$ref": "urn:yakgwa:regulation:common#/$defs/evidenceList"
+        },
+        "review": { "$ref": "urn:yakgwa:regulation:common#/$defs/review" }
+      }
+    }
+  }
+}
