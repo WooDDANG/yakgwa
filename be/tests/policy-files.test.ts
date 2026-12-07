@@ -228,6 +228,33 @@ test("함유 비율 기준(concentration_limit)은 판단 엔진과 같은 파�
   }
 });
 
+test("규칙 유형이 받지 않는 적용 대상 유형이면 적재하지 않는다", () => {
+  const files = validFiles();
+  const path = "regulations/JP/stimulants.json";
+  const regulation = JSON.parse(files.get(path)!);
+  const quantityLimit = {
+    ...regulation,
+    ruleType: "quantity_limit",
+    parameters: { maximum: "100", unit: "mg", onExceed: "APPROVAL_REQUIRED" },
+  };
+
+  files.set(path, json(quantityLimit));
+  expect(parsePolicyFiles(files).regulations).toMatchObject([
+    { ruleType: "quantity_limit", targetType: "INGREDIENTS" },
+  ]);
+
+  files.set(
+    path,
+    json({
+      ...quantityLimit,
+      target: { type: "MEDICATION_CLASS", medicationClass: "OTC" },
+    })
+  );
+  expect(() => parsePolicyFiles(files)).toThrow(
+    /target\.type MEDICATION_CLASS은 quantity_limit의 적용 대상 유형이 아님/
+  );
+});
+
 test("저장소의 정책 원본은 형식 검증을 통과한다", async () => {
   const root = join(import.meta.dirname, "../../data/policies");
   const entries = await readdir(root, { recursive: true, withFileTypes: true });
