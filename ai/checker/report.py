@@ -67,6 +67,7 @@ def build_report(
     comparison: Comparison | None = None,
     base_release: str | None = None,
     llm: TriageResult | None = None,
+    rules_loaded: dict | None = None,
 ) -> dict:
     comparison = comparison or Comparison()
     llm = llm or TriageResult()
@@ -103,6 +104,7 @@ def build_report(
         "report_id": checked_at.replace(":", "-"),
         "checked_at": checked_at,
         "base_release": base_release,
+        "rules_loaded": rules_loaded,
         "sources_checked": len(outcomes),
         "summary": summary,
         "changes": changes,
