@@ -32,9 +32,9 @@ from pathlib import Path
 
 import httpx
 
-from checker.config import current_source_id, load_sources
 from checker.fetch import USER_AGENT
 from checker.pipeline import analyze
+from checker.source_directory import default_directory
 from checker.triage import (
     MAX_CHANGES_PER_CALL,
     RESPONSE_SCHEMA,
@@ -251,7 +251,7 @@ def run(args) -> dict:
     cases = tomllib.loads((HERE / "cases.toml").read_text(encoding="utf-8"))["case"]
     if args.cases:
         cases = [c for c in cases if c["id"] in args.cases]
-    sources = {s.id: s for s in load_sources()}
+    directory = default_directory()
     choice = MODELS[args.model]
     limit = choice.api.daily_limit if args.daily_limit is None else args.daily_limit
     settings = LlmSettings.from_repo(
@@ -270,7 +270,7 @@ def run(args) -> dict:
                 answers.no_call = reason
             for case in cases:
                 # cases.toml은 예전 점검기 출처 ID로 적은 기록이라 지금 BE 출처 ID로 옮긴다
-                source = sources[current_source_id(case["source"])]
+                source = directory.resolve(case["source"]).collection
                 old = analyze(source, read_page(case["old"]), None)
                 outcome = analyze(source, read_page(case["new"]), old.lines, "", old.rows)
                 items = build_items(outcome, None)

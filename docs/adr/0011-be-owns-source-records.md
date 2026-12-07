@@ -44,3 +44,4 @@
   - 원문 스냅샷 폴더 `data/snapshots/mhlw-personal-import/`는 `state.json`의 `url`로 가린다. 일문 안내의 주소면 일문 안내의 폴더다. 영문 안내는 그 폴더를 읽지 않고, 처음 저장할 때만 그 폴더를 `mhlw-personal-import-ja/`로 옮긴다(예전 ID 폴더를 옮기지 않는다는 원칙의 예외다. 같은 이름을 두 문서가 쓸 수 없기 때문이다). 읽기만 하는 곳은 옮기지 않는다. 두 폴더가 모두 있으면 옮기지 않고 실패하며 사람이 정리한다. 원문 해시로 스냅샷을 찾을 때 영문 안내에 없으면 일문 안내에서도 찾으므로, 예전 ID로 일문 안내를 가리킨 Delta v2 근거도 그대로 검사된다.
   - 일문 안내에 원문 스냅샷을 더해 근거로 올릴지는 여전히 사람이 정한다.
 - 연구 도구의 출력에서 `checkerSourceId`, `policySourceId`, `collectionRefs`가 빠졌다. 출처 ID는 하나다.
+- **AI는 출처 지식을 출처 directory 하나로 찾는다(#339).** `ai/checker/source_directory.py`의 `SourceDirectory.resolve(id)`가 출처 레코드, 점검기 수집 설정, 레지스트리의 규제 영역(`areas`)과 예전 ID 정보(`[former_ids]`·`[reused_ids]`)를 `SourceEntry` 하나로 돌려준다. 예전 점검기 출처 ID는 기록을 읽는 곳(점검 결과, 요청의 `source_ids`, 데모 형식 규칙, 평가 사례, 연구 도구 입력)에서 이 directory로 한 번만 지금 ID로 옮긴다. 예전 ID 폴더 처리는 원문 스냅샷 저장소 안에 남는다. Delta v2(`patcher/delta_v2.py`)의 예전 ID 처리와 규제 영역 매핑은 #340에서 옮긴다.

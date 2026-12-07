@@ -19,6 +19,7 @@ from test_triage import fake_model, item
 
 from checker import fetch as fetch_module
 from checker.config import load_sources
+from checker.source_directory import default_directory
 from checker.store import SnapshotStore
 from patcher import official, worker
 from patcher.api import create_app
@@ -270,7 +271,8 @@ def test_a_stopped_run_leaves_a_stop_event(tmp_path, repo, snapshots):
 
 
 def test_source_ids_are_checked_against_the_checker_sources():
-    assert [s.id for s in official.select_sources(list(SOURCES.values()), [EN, EN])] == [EN]
-    assert len(official.select_sources(list(SOURCES.values()), None)) == len(SOURCES)
+    directory = default_directory()
+    assert [s.id for s in official.select_sources(directory, [EN, EN])] == [EN]
+    assert len(official.select_sources(directory, None)) == len(SOURCES)
     with pytest.raises(ValueError, match="nope"):
-        official.select_sources(list(SOURCES.values()), ["nope"])
+        official.select_sources(directory, ["nope"])

@@ -38,11 +38,12 @@ import httpx
 from bs4 import BeautifulSoup
 from jsonschema import Draft202012Validator
 
-from checker.config import DEFAULT_SOURCES, Source, SourceRecord, load_catalog, load_sources
+from checker.config import Source, SourceRecord, load_catalog
 from checker.diff import line_diff
 from checker.extract import pdf_blocks
 from checker.normalize import normalize_line
 from checker.rowdiff import diff_rows
+from checker.source_directory import SourceDirectory, default_directory
 from checker.store import SnapshotStore, SnapshotVersion
 from checker.tables import term_key
 from patcher.delta_v2 import locate, text_at
@@ -115,8 +116,7 @@ class ResearchContext:
     repo_root: Path = REPO
     reference_root: Path = REFERENCE_ROOT
     store: SnapshotStore = field(default_factory=lambda: SnapshotStore(SNAPSHOT_ROOT))
-    checker_sources: list[Source] = field(default_factory=lambda: load_sources(DEFAULT_SOURCES))
-    catalog: dict[str, SourceRecord] = field(default_factory=load_catalog)  # BE 출처 목록
+    sources: SourceDirectory = field(default_factory=default_directory)  # 출처 directory
     web: WebPolicy | None = None  # 없으면 official_hosts()로 만든다
     http_client: httpx.Client | None = None
     simulator: AssessmentSimulator | None = None
@@ -126,6 +126,16 @@ class ResearchContext:
             raise ValueError(f"기준 커밋은 40자리 커밋 SHA여야 한다: {self.base_commit!r}")
         if self.web is None:
             self.web = WebPolicy.of(official_hosts(self.catalog))
+
+    @property
+    def catalog(self) -> dict[str, SourceRecord]:
+        """BE 출처 목록."""
+        return self.sources.records()
+
+    @property
+    def checker_sources(self) -> list[Source]:
+        """원문 스냅샷을 모으는 점검기 출처."""
+        return self.sources.collected()
 
     # ---- 기준 커밋(현행 규정) ----
 
@@ -187,14 +197,14 @@ class ResearchContext:
     # ---- 원문 스냅샷 ----
 
     def checker_source(self, source_id: str) -> Source:
-        """BE 출처 ID → 원문 스냅샷을 모으는 점검기 출처. 점검기도 BE 출처 ID를 쓴다."""
-        known = {s.id: s for s in self.checker_sources}
-        if source_id in known:
-            return known[source_id]
+        """출처 ID → 원문 스냅샷을 모으는 점검기 출처. 예전 점검기 출처 ID도 지금 ID의 출처가 된다."""
+        entry = self.sources.resolve(source_id)
+        if entry is not None and entry.collection is not None:
+            return entry.collection
         raise ToolError(
             "UNKNOWN_SOURCE",
             f"원문 스냅샷을 모으는 공식 출처가 아니다: {source_id}",
-            {"checkerSourceIds": sorted(known)},
+            {"checkerSourceIds": sorted(s.id for s in self.checker_sources)},
         )
 
     def version(self, source_id: str, raw_sha256: str | None) -> tuple[SnapshotVersion, dict]:

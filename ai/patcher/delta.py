@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 from checker.capabilities import LEGACY_CONDITIONS, NOT_IN_ENGINE
-from checker.config import current_source_id, load_sources
+from checker.source_directory import default_directory
 
 # 점검 결과의 조건 유형(판정 엔진의 ruleType) → 데모 판단 엔진(ai/demo-target)의 조건 유형 이름.
 # 하네스는 아직 데모 판단 엔진을 고치므로 점검 결과를 읽을 때 옮긴다. 데모 엔진에 없는
@@ -93,7 +93,7 @@ def deltas_from_check_result(report: dict) -> list[Delta]:
 
     changes·needs_review·source_alerts·llm_dismissed를 읽는다.
     """
-    countries = {source.id: source.country for source in load_sources()}
+    directory = default_directory()
     deltas: list[Delta] = []
 
     def add(**kwargs) -> None:
@@ -101,8 +101,9 @@ def deltas_from_check_result(report: dict) -> list[Delta]:
 
     def where(entry: dict) -> dict:
         source_id = entry.get("source_id") or ""
+        known = directory.resolve(source_id)
         return {
-            "country": countries.get(current_source_id(source_id), "JP"),
+            "country": known.collection.country if known and known.collection else "JP",
             "source_id": source_id,
             "source_url": entry.get("source_url") or "",
         }

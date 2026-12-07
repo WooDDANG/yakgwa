@@ -14,15 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from checker.config import (
-    DEFAULT_CATALOG,
-    DEFAULT_SOURCES,
-    current_source_id,
-    former_source_ids,
-    load_catalog,
-    load_sources,
-    reused_source_ids,
-)
+from checker.config import DEFAULT_CATALOG, DEFAULT_SOURCES, load_catalog, load_sources
+from checker.source_directory import default_directory
 from checker.store import SnapshotStore, SourceState
 from patcher.contracts import contract_validator
 from patcher.delta_v2 import REGULATORY_AREA_OF, check_delta
@@ -112,7 +105,8 @@ def test_every_id_ai_names_is_a_be_source_id(catalog):
         data = json.loads(path.read_text(encoding="utf-8"))
         rules = data["rules"] if isinstance(data, dict) else data
         for rule in rules:
-            assert current_source_id(rule["source_id"]) in checker_ids, (path.name, rule["rule_id"])
+            current = default_directory().current_id(rule["source_id"])
+            assert current in checker_ids, (path.name, rule["rule_id"])
 
 
 def test_one_url_has_one_be_source_id(catalog):
@@ -121,23 +115,31 @@ def test_one_url_has_one_be_source_id(catalog):
 
 
 def test_former_ids_map_onto_current_checker_sources():
-    checker_ids = {source.id for source in load_sources()}
-    former = former_source_ids()
-    assert set(former.values()) <= checker_ids
+    directory = default_directory()
+    checker_ids = {source.id for source in directory.collected()}
+    former = {old for source_id in checker_ids for old in directory.resolve(source_id).former_ids}
+    assert former == {
+        "ncd-application-en",
+        "ncd-application-jp",
+        "ncd-controlled-substances-list",
+        "ncd-psychotropic-limits",
+    }
     # 예전 ID를 다시 점검 출처로 쓰면 예전 기록이 어느 문서인지 가릴 수 없다
-    assert not set(former) & checker_ids
-    assert current_source_id("ncd-controlled-substances-list") == "ncd-controlled-list"
-    assert current_source_id("ncd-controlled-list") == "ncd-controlled-list"
+    assert not former & checker_ids
+    assert directory.resolve("ncd-controlled-substances-list").id == "ncd-controlled-list"
+    assert directory.resolve("ncd-controlled-list").id == "ncd-controlled-list"
 
 
 def test_the_english_guide_id_is_collected_under_its_own_be_id():
     # 며칠분 규정의 근거인 영문 안내를 BE 출처 ID 그대로 모은다(#334). 예전 점검기에서 일문 안내의
     # ID였던 것은 reused_ids에만 남는다
-    checker_ids = {source.id for source in load_sources()}
+    directory = default_directory()
+    checker_ids = {source.id for source in directory.collected()}
     assert {"mhlw-personal-import", "mhlw-personal-import-ja"} <= checker_ids
-    assert current_source_id("mhlw-personal-import") == "mhlw-personal-import"
-    assert reused_source_ids() == {"mhlw-personal-import": "mhlw-personal-import-ja"}
-    assert not set(reused_source_ids()) & set(former_source_ids())
+    english = directory.resolve("mhlw-personal-import")
+    assert (english.id, english.formerly) == ("mhlw-personal-import", "mhlw-personal-import-ja")
+    assert directory.resolve("mhlw-personal-import-ja").reused_id == "mhlw-personal-import"
+    assert english.former_ids == ()
 
 
 def test_a_reused_id_must_name_two_checker_sources(tmp_path):
