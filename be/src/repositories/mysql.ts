@@ -10,9 +10,12 @@ import type {
   AssessmentMedicationData,
 } from "../entity/assessment.js";
 import type { ActivePolicyRelease } from "../entity/policy-release.js";
-import type {
-  DestinationRegulations,
-  NextActions,
+import {
+  inEvidenceOrder,
+  inIngredientOrder,
+  inRegulationOrder,
+  type DestinationRegulations,
+  type NextActions,
 } from "../entity/regulation.js";
 import { decisionStatuses } from "../entity/decision-status.js";
 import {
@@ -78,7 +81,11 @@ function releaseRegulations(destination?: string) {
     where: {
       regulationVersion: { countryCode: destination, direction: "IMPORT" },
     },
-    orderBy: { regulationVersionId: "asc" },
+    // 판정 엔진이 읽는 순서는 regulationOrder가 정한다. 조회도 같은 순서(규정 ID 순)로 받는다.
+    orderBy: [
+      { regulationVersion: { regulationId: "asc" } },
+      { regulationVersionId: "asc" },
+    ],
     select: {
       regulationVersion: {
         include: {
@@ -98,6 +105,19 @@ type RegulationVersion = Prisma.ReleaseRegulationGetPayload<
   Pick<ReturnType<typeof releaseRegulations>, "select">
 >["regulationVersion"];
 
+/**
+ * 정책 버전의 규정을 판정 엔진이 읽는 순서(규정 ID 순)로 늘어놓는다. DB 정렬 규칙에 기대지 않도록
+ * 조회 뒤에 다시 정렬한다. 격리 판정 실행도 같은 순서를 쓴다(`inRegulationOrder`).
+ */
+function regulationOrder<T extends { regulationVersion: RegulationVersion }>(
+  regulations: readonly T[]
+): T[] {
+  return inRegulationOrder(regulations, ({ regulationVersion }) => ({
+    regulationId: regulationVersion.regulationId,
+    versionId: regulationVersion.id,
+  }));
+}
+
 function toAssessmentRule(
   rule: RegulationVersion,
   reviewedOn: string
@@ -111,8 +131,13 @@ function toAssessmentRule(
     targetType: rule.targetType,
     targetMedicationClass: rule.targetMedicationClass,
     targetDestinationClass: rule.targetDestinationClass,
-    targetIngredientIds: rule.targets.map(({ ingredientId }) => ingredientId),
-    evidence: rule.evidence.map(({ locator, sourceSnapshot }) => ({
+    targetIngredientIds: inIngredientOrder(
+      rule.targets.map(({ ingredientId }) => ingredientId)
+    ),
+    evidence: inEvidenceOrder(rule.evidence, ({ locator, sourceSnapshot }) => ({
+      sourceId: sourceSnapshot.sourceDocument.id,
+      locator,
+    })).map(({ locator, sourceSnapshot }) => ({
       locator,
       url: sourceSnapshot.sourceDocument.url,
       authority: sourceSnapshot.sourceDocument.authority,
@@ -253,8 +278,9 @@ export function createMysqlRepository(
             release.coverage.map(({ area, status }) => [area, status])
           ),
           rules: release.medications.length
-            ? release.regulations.map(({ regulationVersion }) =>
-                toAssessmentRule(regulationVersion, reviewedOn)
+            ? regulationOrder(release.regulations).map(
+                ({ regulationVersion }) =>
+                  toAssessmentRule(regulationVersion, reviewedOn)
               )
             : [],
         },
@@ -302,10 +328,12 @@ export function createMysqlRepository(
         reviewedOn,
         ...toAssessmentMedication(medicationVersion),
       };
-      const rules = policyRelease.regulations.map(({ regulationVersion }) => ({
-        countryCode: regulationVersion.countryCode,
-        rule: toAssessmentRule(regulationVersion, reviewedOn),
-      }));
+      const rules = regulationOrder(policyRelease.regulations).map(
+        ({ regulationVersion }) => ({
+          countryCode: regulationVersion.countryCode,
+          rule: toAssessmentRule(regulationVersion, reviewedOn),
+        })
+      );
       return {
         medication: {
           medicationId,
