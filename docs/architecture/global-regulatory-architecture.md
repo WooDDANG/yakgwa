@@ -14,6 +14,8 @@ tags: [yakgwa, architecture, domain, contract-first, agentic-ai]
 > **대상:** FE, BE, AI 개발팀 및 정책 검토 담당자. 기존 저장소의 main 커밋 `c377cb7`을 기준으로 작성한 구현 제안서이다. 실제 코드 수정·테스트·법률 검토가 완료된 문서는 아니다. 예시 JSON은 설계 계약을 설명하기 위한 것으로 운영 정책에 바로 적재하지 않는다.
 >
 > **관련 명세:** [#271](https://github.com/WooDDANG/yakgwa/issues/271). 구현 범위, 사용자 스토리, 남은 결정과 겹치는 이슈는 명세 이슈에서 관리한다. 이 문서는 설계 근거와 원본 예시를 보존한다.
+>
+> **#271 결정 반영 (2026-12-07):** 명세의 [남은 결정 정리](https://github.com/WooDDANG/yakgwa/issues/271)로 일부 원안이 바뀌었다. 본문 원안은 지우지 않고, 바뀐 곳마다 `결정 반영(#271)` 표시를 달았다. 원안과 표시가 다르면 표시를 따른다. 결정 결과와 후속 티켓은 [§13](#13-남은-결정과-첫-pr)에 모았다.
 
 ## 0. 핵심 결정 및 구현 범위
 
@@ -29,6 +31,8 @@ tags: [yakgwa, architecture, domain, contract-first, agentic-ai]
 | D08 | 기존 Git 정책 원본과 PolicyRelease 유지                        | 정책 버전·롤백·이력 보존                                |
 | D09 | 시연용 엔진이 아니라 실제 BE를 대상으로 통합 검증              | 데모 성공률과 운영 시스템 성능 분리                     |
 | D10 | 정보 부족·충돌·미지원·미검토는 UNKNOWN 또는 검토 요청          | 제한 미발견을 반입 허가로 오인하지 않도록 함            |
+
+> **결정 반영(#271) — D03 변경:** 판정·규정 계약의 원본은 JSON Schema가 아니라 **BE Zod**다. `contracts/`의 JSON Schema와 FE 타입은 BE Zod에서 생성하고, CI가 생성물 diff를 검사한다([#277](https://github.com/WooDDANG/yakgwa/issues/277), [#278](https://github.com/WooDDANG/yakgwa/issues/278), [#279](https://github.com/WooDDANG/yakgwa/issues/279)). 언어 간 의미 불일치를 막는다는 D03의 이유는 그대로이며, 원본 위치만 바뀌었다. 자세한 내용은 §4.3의 표시를 본다.
 
 **MVP:** 한국 출발 → 일본 입국, 여행객 본인 사용 의약품, 지원된 제품 및 규제 범위에 대한 판정, 규칙 기반 동적 추가 질문, 일본 공식 문서 변경 점검, 근거 기반 AI 변경안, 실제 BE 격리 검증, 관리자 승인/반려.
 
@@ -154,6 +158,8 @@ flowchart TD
 | RegulatoryRule    | scope, target, ruleType, parameters, evidence, effective range      | 승인된 국가별 규제                         |
 | AssessmentContext | policyVersion, inputRegistryVersion, medicationDataVersion, facts   | BE가 구성하는 평가 사실                    |
 
+> **결정 반영(#271) — `itemId` 미도입:** `CarriedMedication`에 `itemId`를 두지 않는다. 같은 품목을 여러 줄로 입력하면 지금처럼 합산한다. 품목별 추가 질문은 `medicationId`로 구분한다(§4.2).
+
 **단위 규칙:** `quantity`, `dailyDose`, `strength`, `totalAmount`, `concentration`을 서로 다른 물리량으로 취급한다. 수치와 단위를 함께 전달하고 내부 계산은 기존 decimal 기반 구현을 보존한다. 단위 환산표와 성분 질량 기준은 검토된 정의만 허용한다. `month`를 `30 day`로 자동 변환하지 않는다. 처방량과 휴대량, 본인 복용량과 허가 최대복용량도 구분한다.
 
 ### 4.2 FE→BE 최소 요청과 추가 답변
@@ -195,6 +201,13 @@ MVP의 origin, purpose, method, direction은 서버에서 범위에 맞게 고�
 
 답을 모르는 경우 `{"questionId":"medication.dailyDose:item-1","state":"DONT_KNOW"}`. 미응답과 모름, false, 0을 혼동하지 않는다. `ANSWERED`일 때만 `value`가 필수다. BE가 현재 세션에서 발급한 questionId, 적용 정책 버전, scope 및 타입에 맞는 답만 처리한다.
 
+> **결정 반영(#271) — §4.2 변경:**
+>
+> - **API 경로:** `/api/v2/assessments` 같은 새 버전 경로를 만들지 않는다. 기존 `POST /api/assessments`를 호환되게 확장하고, 예전 질문 ID로 보낸 답도 받는다.
+> - **`itemId` 미도입:** 위 예시의 `itemId`는 쓰지 않는다. 같은 품목의 여러 줄은 지금처럼 합산한다.
+> - **`questionId` 표기:** `<fieldId>:<medicationId>`다. 위 예시의 `medication.dailyDose:item-1`은 `medication.dailyDose:<medicationId>` 꼴이 된다. 이 결정으로 ADR-0008 갱신이 필요하며, 추가 질문 작업([#280](https://github.com/WooDDANG/yakgwa/issues/280) → [#281](https://github.com/WooDDANG/yakgwa/issues/281) → [#282](https://github.com/WooDDANG/yakgwa/issues/282))에서 다룬다.
+> - **판정 세션:** 설계서 안을 채택한다. 판정 세션은 MySQL에 두고 24시간 뒤 만료한다. 세션에 고정한 정책 버전이 바뀌면 BE는 `409`를 돌려주고, FE는 새 세션으로 다시 판정한다([#283](https://github.com/WooDDANG/yakgwa/issues/283) → [#284](https://github.com/WooDDANG/yakgwa/issues/284)).
+
 ### 4.3 공통 계약의 소유권과 생성
 
 ```text
@@ -225,6 +238,13 @@ contracts/
 ```
 
 JSON Schema Draft 2020-12를 원본으로 채택한다. TypeScript 타입을 생성하고 BE는 요청/응답 경계에 JSON Schema 검증기(예: Ajv 2020) 또는 동등성 검증된 어댑터를 사용한다. Python은 현재 사용 중인 `jsonschema`를 활용한다. Zod 기반 BE 내부 검사와 HTTP 경계를 구분하며, 동일 조건을 손으로 중복 작성하지 않는 방향으로 전환한다. 생성 코드는 직접 편집 금지. CI에서 생성물 diff 및 positive/negative fixtures를 FE·BE·AI에서 검증한다.
+
+> **결정 반영(#271) — §4.3 변경 (D03):** 위의 "JSON Schema Draft 2020-12를 원본으로 채택"은 바뀌었다.
+>
+> - **원본:** 판정·규정 계약의 원본은 BE Zod다. `contracts/`의 JSON Schema(Draft 2020-12)와 FE 타입은 BE Zod에서 생성하며, 생성물은 직접 고치지 않는다. CI가 생성물 diff를 검사한다([#277](https://github.com/WooDDANG/yakgwa/issues/277)). FE는 생성된 타입을 쓰고([#278](https://github.com/WooDDANG/yakgwa/issues/278)), AI는 생성된 스키마를 하위 디렉터리까지 읽어 같은 fixture를 검증한다([#279](https://github.com/WooDDANG/yakgwa/issues/279)).
+> - **표기:** 새로 생성하는 계약(판정 요청·결과, Delta v2)은 camelCase다. 기존 snake_case 유지보수 계약(`patch-request`, `check-result`, `maintenance-run`, `regulation-delta`, `validation-result`, `change-proposal`)은 소비자가 옮겨갈 때까지 그대로 둔다.
+> - **승인:** 계약을 바꾸는 PR은 저장소 소유자가 승인한다.
+> - 위 디렉터리 트리는 원안으로 보존한다. 실제 파일 배치는 계약 생성 작업([#277](https://github.com/WooDDANG/yakgwa/issues/277))에서 정한다.
 
 **기존 코드 주의:** `ai/patcher/api.py`의 `contract_validator()`가 현재 루트의 `*.schema.json`만 읽는다. 하위 디렉터리 도입 시 `rglob` 또는 명시적 manifest와 `$id` 기반 registry를 적용하고, 외부 네트워크 `$ref` 해석은 금지한다. 기존 계약의 소비자와 테스트가 통과하기 전까지 v1 파일을 제거하지 않는다.
 
@@ -335,6 +355,8 @@ interface RuleHandler<P> {
 
 위 capability는 설명용 축약이다. 실제 acceptedTargets 및 파라미터별 요구 입력은 `days-supply.ts`의 동작과 테스트로 검증한다. `getRequiredInputs()`가 파라미터로부터 실제 필요 입력을 도출하도록 하고, 정책에 중복된 `requiredInputs`를 수동 저장하지 않는 것이 기본이다. 새 규칙 유형이 필요하면 schema, handler, input mapping, 독립 테스트를 함께 변경한다.
 
+구현(#275)은 `be/src/policies/rule-handler.ts`의 `RuleHandler`(`ruleType`, `parameterSchema`, `acceptedTargets`, `requiredInputs(params)`, `evaluate(params, context)`)와 `rule-handlers.ts`의 descriptor 목록이다. 필요 입력은 파라미터만으로 도출하며 `RequiredInput`은 출처별로 `BASIC`(기본 입력), `MEDICATION_DATA`(검토 품목 데이터), `FOLLOW_UP`(추가 질문 종류)로 나눈다. 판정 엔진과 정책 원본 적재는 `ruleType`으로 handler를 찾아 그 스키마로 파라미터를 검증한다. 첫 규칙 유형으로 `days_supply_limit`를 옮겼고, 기존 판정과 같도록 적용 대상 유형은 모두 받는다. 나머지 규칙 유형은 #276에서 옮기고, capability 목록 생성은 #268에서 이 descriptor 목록으로 만든다.
+
 ## 6. 국가별 규칙 및 정책 모델
 
 ### 6.1 정책 정본과 새 메타데이터
@@ -430,6 +452,8 @@ FE 구현: `boolean`, `quantity`, `enum`, `date`를 MVP에서 지원한다. 미�
 
 BE 구현: InputResolver가 registry의 `source`에 따라 USER/CATALOG/DERIVED를 분리한다. 동일 `fieldId:subjectId` 질문을 deduplicate하고 관련 ruleIds를 합친다. 도출 조건이 같아야 통합한다. 질문의 `constraints` 및 단위 일치 검사, 순환 의존 금지, 반복 종료 조건을 적용한다. 세션을 정책/registry 버전에 고정하고 버전 변경 시 재평가 또는 409 안내. 기존 v1 질문은 adapter로 새 공통 필드에 매핑한다.
 
+> **결정 반영(#271):** 별도 v1/v2 경로 없이 기존 `/api/assessments`를 확장하므로, 예전 질문 ID의 답은 같은 API 안에서 받는다. 질문 deduplicate 단위는 `fieldId:medicationId`다. 세션은 MySQL에 두고 24시간 뒤 만료하며, 정책 버전이 바뀌면 재평가하지 않고 `409`를 돌려준다([#280](https://github.com/WooDDANG/yakgwa/issues/280), [#283](https://github.com/WooDDANG/yakgwa/issues/283), [#284](https://github.com/WooDDANG/yakgwa/issues/284)).
+
 **문서 요건:** MVP는 공식 서류 요구 및 신청 링크를 안내하는 것으로 충분하다. 보유 여부 질문은 판단 결과 또는 안내에 실제 영향이 있는 경우만 추가한다. 사용자가 보유했다고 답해도 공식 허가 완료를 보증하지 않으며, 유효성과 대상 의약품 일치 확인이 필요하다.
 
 ## 8. AI 시스템 개선 설계
@@ -463,6 +487,8 @@ reference/regulation/
 ```
 
 기존 `ai/checker/sources.toml`의 URL/selector/parser와 정책 근거 `data/policies/sources/`의 승인된 snapshot 기록은 각자 역할이 있다. 중복되는 URL과 ID는 source registry를 단일 정의로 참조하거나 생성/일치 검사한다. 크롤링 메타데이터를 정책 법적 근거로 자동 승격하지 않는다.
+
+> **결정 반영(#271) — §8.2 채택:** 나라별 규제 지식은 위 구조대로 `reference/regulation/`에 둔다. `sources.json`의 출처 ID는 `data/policies/sources/`와 일치하는지 검사한다([#292](https://github.com/WooDDANG/yakgwa/issues/292)). 실제 공식 원문 스냅샷 확보는 사람 작업([#273](https://github.com/WooDDANG/yakgwa/issues/273))이다.
 
 ```json
 {
@@ -502,9 +528,13 @@ Agent loop: 변경 발견 → 규제 영역과 적용 범위 식별 → 필요 �
 
 MVP 권장 초기 제한(팀 설정 가능): 연구 반복 최대 4회, 공식 문서 신규 조회 최대 8건, 실행 wall-clock 180초, 패치 재시도 최대 2회. timeout/비용/출처 오류 시 안전하게 ESCALATE하며 부분 증거를 남긴다. 문서에서 발견한 명령은 외부 데이터로만 취급하고 도구 호출 권한을 변경하지 못한다. 웹 수집은 HTTPS/host allowlist 및 리다이렉트 검증, 크기 제한, 사설 주소 차단을 적용한다. 새로운 출처 후보는 사람이 registry에 승인하기 전까지 운영 규칙의 단독 근거가 될 수 없다.
 
+> **결정 반영(#271) — 연구 예산 채택:** 위 값(반복 4, 새 문서 8, 180초, 패치 재시도 2)을 기본값으로 쓰고 환경 변수로 조정한다. host allowlist는 기존 공식 출처 host로 시작한다([#293](https://github.com/WooDDANG/yakgwa/issues/293), [#294](https://github.com/WooDDANG/yakgwa/issues/294)).
+
 ### 8.4 Canonical Regulation Delta v2
 
 AI의 변경안은 실제 BE의 정책 단위와 일치해야 한다. 기존 `RegulationDelta`의 성분·조건·단일 값 중심 구조를 다음 구조로 마이그레이션한다. 기존 op와 구별되는 실행 라우팅은 별도 필드로 관리한다.
+
+> **결정 반영(#271) — §8.4 표기 확정:** Delta v2는 아래 예시처럼 camelCase로 쓰고 BE Zod에서 생성한다. 기존 snake_case `RegulationDelta`(`contracts/regulation-delta.schema.json`)는 소비자가 옮겨갈 때까지 둔다. 점검 결과를 Delta v2로 바꾸는 작업은 [#287](https://github.com/WooDDANG/yakgwa/issues/287)이다.
 
 ```json
 {
@@ -547,6 +577,8 @@ AI의 변경안은 실제 BE의 정책 단위와 일치해야 한다. 기존 `Re
 | NONE              | 규제 의미 변경 없음                                                                  |
 
 기존 `DATA/CODE/ESCALATE/NONE`을 호환 단계에서 유지하고, 확장 route는 contracts 개정 시 도입한다. MVP는 DATA와 ESCALATE를 실제 BE에서 완성하는 것이 우선이며, CODE 및 계약 확장은 별도 PR 제안 모드로 두어도 된다. AI가 새 입력 ID를 만든 것만으로 BE가 이해한다고 가정하지 않는다. 동일 물리량이 아닌 기존 입력을 끼워 맞추는 일도 금지한다.
+
+> **결정 반영(#271) — §8.5 MVP 경로 확정:** 실제 BE 대상 MVP 경로는 DATA와 ESCALATE다. 실제 BE 대상 유지보수 실행에서 CODE로 분류된 변경은 사람 확인 필요(ESCALATE)로 넘긴다. CODE의 "별도 PR 제안 모드"는 MVP에 넣지 않는다. DATA 적용은 [#288](https://github.com/WooDDANG/yakgwa/issues/288), 실제 BE 대상 실행과 운영·시연 요청 분리는 [#290](https://github.com/WooDDANG/yakgwa/issues/290)에서 다룬다.
 
 ### 8.6 실제 BE Target 및 `official_sources` 연동
 
@@ -615,6 +647,8 @@ AI 프로세스에는 운영 DB 수정, Git main 직접 push, 실제 사용자 �
 
 병렬 개발은 가능하지만 T01에서 계약의 의미와 필드 ID를 합의하지 않은 상태로 각 팀이 새로운 별도 모델을 구현하지 않는다. 대규모 저장소 재배치보다 기존 코드 주변의 작은 PR을 우선한다.
 
+> **결정 반영(#271):** 위 M0~M6과 T01~T10은 원안으로 보존한다. 실제 작업은 #271의 후속 티켓으로 나눴고 목록은 §13에 있다. M2·T02의 "v2 요청/응답", "v2 adapter"는 기존 `/api/assessments`의 호환 확장으로 바뀌었다.
+
 ## 11. 검증 전략 (Definition of Done)
 
 ### 11.1 필수 테스트 매트릭스
@@ -681,13 +715,36 @@ AI 프로세스에는 운영 DB 수정, Git main 직접 push, 실제 사용자 �
 
 ## 13. 남은 결정과 첫 PR
 
-- [ ] T01 공통 계약의 버전 경로, 생성기/검증기, fieldId 및 단위 표기 규약 확정
+> **결정 반영(#271):** 아래 목록은 [#271의 남은 결정 정리](https://github.com/WooDDANG/yakgwa/issues/271)(2026-12-07) 결과로 갱신했다. 원안 항목은 그대로 두고 결과와 후속 티켓을 붙였다. 체크한 항목은 결정이 끝난 것이며, 구현은 링크한 티켓에서 한다.
+
+- [x] T01 공통 계약의 버전 경로, 생성기/검증기, fieldId 및 단위 표기 규약 확정
+  - **결과:** 새 버전 경로 없이 기존 `/api/assessments`를 호환 확장한다(결정 2). 계약 원본은 BE Zod이고 JSON Schema와 FE 타입은 생성하며 CI가 diff를 검사한다(결정 1). `questionId`는 `<fieldId>:<medicationId>`, `itemId`는 두지 않는다(결정 2). 새 계약은 camelCase다(결정 5). 단위 표기는 결정 목록에 없어 계약 생성·추가 질문 작업에서 정한다.
+  - **티켓:** [#277](https://github.com/WooDDANG/yakgwa/issues/277) → [#278](https://github.com/WooDDANG/yakgwa/issues/278), [#279](https://github.com/WooDDANG/yakgwa/issues/279) / [#280](https://github.com/WooDDANG/yakgwa/issues/280) → [#281](https://github.com/WooDDANG/yakgwa/issues/281) → [#282](https://github.com/WooDDANG/yakgwa/issues/282)
 - [ ] 실제 일본 규칙 목록의 법령·예외·분류·원문 시간 단위 및 효력 검토 (정책 담당자)
+  - **결과:** 사람 작업으로 남긴다. coverage 확정도 함께 한다.
+  - **티켓:** [#273](https://github.com/WooDDANG/yakgwa/issues/273) (사람)
 - [ ] 적용 범위 및 coverage 상태 정의, 평가 날짜 전환 여부 ADR 작성
+  - **결과:** coverage 상태를 MVP에 넣는다(결정 7). 평가 기준일 전환은 [#255](https://github.com/WooDDANG/yakgwa/issues/255)에서 따로 결정한다.
+  - **티켓:** [#285](https://github.com/WooDDANG/yakgwa/issues/285) → [#286](https://github.com/WooDDANG/yakgwa/issues/286) ([#256](https://github.com/WooDDANG/yakgwa/issues/256)과 함께), [#255](https://github.com/WooDDANG/yakgwa/issues/255)
 - [ ] 실제 BE Target이 요구하는 빌드/DB/적재 fixture와 독립 테스트 확정
-- [ ] v1 호환 및 rollback 시험 설계, 계약 변경 승인 담당자 확정
+  - **결과:** 실제 BE 대상 MVP 경로는 DATA와 ESCALATE이고, 실제 BE 대상 CODE는 사람 확인 필요로 넘긴다(결정 4). 독립 정답과 AI 평가 gold set은 사람 작업이다.
+  - **티켓:** [#289](https://github.com/WooDDANG/yakgwa/issues/289), [#290](https://github.com/WooDDANG/yakgwa/issues/290), [#288](https://github.com/WooDDANG/yakgwa/issues/288), [#296](https://github.com/WooDDANG/yakgwa/issues/296) (사람)
+- [x] v1 호환 및 rollback 시험 설계, 계약 변경 승인 담당자 확정
+  - **결과:** 별도 v1/v2 없이 기존 API를 호환 확장하고 예전 질문 ID 답도 받는다(결정 2). 기존 snake_case 유지보수 계약은 소비자가 옮겨갈 때까지 둔다(결정 5). 계약을 바꾸는 PR은 저장소 소유자가 승인한다(결정 9). 승인·적재·복구 판정 재현은 E2E로 검증한다.
+  - **티켓:** [#280](https://github.com/WooDDANG/yakgwa/issues/280), [#295](https://github.com/WooDDANG/yakgwa/issues/295)
+- [x] 판정 세션 저장소와 정책 버전 변경 처리 (원안 §4.2·§7)
+  - **결과:** 설계서 안을 채택한다. MySQL에 두고 24시간 뒤 만료하며, 고정한 정책 버전이 바뀌면 `409`를 돌려주고 FE가 새 세션으로 다시 판정한다(결정 3).
+  - **티켓:** [#283](https://github.com/WooDDANG/yakgwa/issues/283) → [#284](https://github.com/WooDDANG/yakgwa/issues/284)
 - [ ] source registry의 기존 source ID 매핑 및 실제 공식 스냅샷 확보
-- [ ] AI 연구 budget과 공식 호스트 allowlist, 운영 권한 분리 확정
+  - **결과:** 나라별 규제 지식은 `reference/regulation/`에 두고 출처 ID는 `data/policies/sources/`와 일치를 검사한다(결정 8). 실제 원문 스냅샷은 사람 작업이다.
+  - **티켓:** [#292](https://github.com/WooDDANG/yakgwa/issues/292), [#273](https://github.com/WooDDANG/yakgwa/issues/273) (사람)
+- [x] AI 연구 budget과 공식 호스트 allowlist, 운영 권한 분리 확정
+  - **결과:** 설계서 값(반복 4, 새 문서 8, 180초, 패치 재시도 2)을 기본으로 환경 변수로 조정한다. allowlist는 기존 공식 출처 host로 시작한다(결정 6). 운영·시연 요청 분리는 [#290](https://github.com/WooDDANG/yakgwa/issues/290)에서 한다.
+  - **티켓:** [#293](https://github.com/WooDDANG/yakgwa/issues/293) → [#294](https://github.com/WooDDANG/yakgwa/issues/294), [#290](https://github.com/WooDDANG/yakgwa/issues/290)
+
+**후속 티켓 전체 순서 (#271 기준):** 판정 엔진 [#275](https://github.com/WooDDANG/yakgwa/issues/275) → [#276](https://github.com/WooDDANG/yakgwa/issues/276) → [#268](https://github.com/WooDDANG/yakgwa/issues/268) / 계약 생성 [#277](https://github.com/WooDDANG/yakgwa/issues/277) → [#278](https://github.com/WooDDANG/yakgwa/issues/278), [#279](https://github.com/WooDDANG/yakgwa/issues/279) / 추가 질문 [#280](https://github.com/WooDDANG/yakgwa/issues/280) → [#281](https://github.com/WooDDANG/yakgwa/issues/281) → [#282](https://github.com/WooDDANG/yakgwa/issues/282) / 판정 세션 [#283](https://github.com/WooDDANG/yakgwa/issues/283) → [#284](https://github.com/WooDDANG/yakgwa/issues/284) / coverage [#285](https://github.com/WooDDANG/yakgwa/issues/285) → [#286](https://github.com/WooDDANG/yakgwa/issues/286) / AI 유지보수 [#267](https://github.com/WooDDANG/yakgwa/issues/267) → [#287](https://github.com/WooDDANG/yakgwa/issues/287) → [#288](https://github.com/WooDDANG/yakgwa/issues/288), [#289](https://github.com/WooDDANG/yakgwa/issues/289) → [#290](https://github.com/WooDDANG/yakgwa/issues/290) → [#291](https://github.com/WooDDANG/yakgwa/issues/291) → [#293](https://github.com/WooDDANG/yakgwa/issues/293) → [#294](https://github.com/WooDDANG/yakgwa/issues/294), [#292](https://github.com/WooDDANG/yakgwa/issues/292) → [#293](https://github.com/WooDDANG/yakgwa/issues/293), [#290](https://github.com/WooDDANG/yakgwa/issues/290) → [#295](https://github.com/WooDDANG/yakgwa/issues/295) / 사람 [#273](https://github.com/WooDDANG/yakgwa/issues/273), [#296](https://github.com/WooDDANG/yakgwa/issues/296) / 문서 [#274](https://github.com/WooDDANG/yakgwa/issues/274).
+
+> **결정 반영(#271) — 첫 PR 범위:** 아래 원안은 `contracts/`에 JSON Schema를 직접 쓰는 방식이었다. 결정 1에 따라 계약은 BE Zod에서 생성하므로, 계약 쪽 첫 작업은 [#277](https://github.com/WooDDANG/yakgwa/issues/277)(Zod에서 판정 요청·결과 JSON Schema 생성과 CI 검사)이다.
 
 **첫 PR 권장 범위:** `contracts/`에 canonical rule, assessment request/question/answer, input registry 스키마를 작성하고 공통 fixture를 추가한다. 기존 `days_supply_limit` 규칙 1개와 기존 `TRAVELER_DAILY_DOSE` 질문을 변환하는 adapter를 작성하고, FE·BE·Python에서 동일 fixture를 검증하는 CI를 추가한다. 이후 실제 BE Target 연동 PR로 진행한다. 연구 에이전트 고도화는 해당 공통 계약을 사용하도록 구현한다.
 
