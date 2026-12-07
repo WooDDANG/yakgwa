@@ -193,6 +193,7 @@ uv run python -m patcher evaluate --repeat 3           # 시나리오 평가(계
   - 하네스가 끝날 때(`close`)는 기다리지 않고 곧바로 SIGKILL로 멈춘다.
 - 하네스는 단계가 바뀔 때마다 이벤트(`on_stage`)를 내고, 샌드박스가 없거나 수정 전 엔진의 검증이 실패하면 `run_error`(실행 오류)를 남긴다. 실행 API는 실행을 `ERROR`로 끝내고, 명령줄은 수정안을 쓰지 않고 종료 코드 2로 알린다. 둘 다 검증 실패(`FAILED`)로 적지 않는다.
 - `tests/test_api.py`가 가짜 LLM·가짜 샌드박스로 인증(모든 라우트), 유지보수 실행, 409·422(필드 경로), 가상 시나리오의 승인 불가(평가 명령 포함), 수정안이 없는 실행 결과, 제한 시간과 마감 시각, 종료·재시작 때의 정리(실제 프로세스로), 실행 오류를 검사한다. `tests/test_official_sources.py`는 가짜 공식 사이트(보관본 원문)·가짜 모델·샌드박스 대역으로 공식 출처 점검 입력을 수집부터 변경 보고서까지 실행해 레이아웃만 바뀐 스냅샷 쌍의 변경 없음(AI01), 문구만 바뀐 변경, 재시도 뒤 수집 실패의 사람 확인 필요, 전체 수집 실패의 실행 오류, 중단 이벤트를 검사한다. `tests/test_run_stop.py`는 실제 실행 프로세스와 임시 SQLite 키 풀·슬롯 스케줄러로 시간 초과 때의 lease 해제와 강제 종료를 검사한다.
+- `tests/test_release_fixture.py`는 실제 BE 대상 운영 요청 수정안을 다시 만들어 BE의 승인·적재·복구 E2E(`be/tests/policy-deployment-mysql.test.ts`, #295)가 읽는 고정본(`be/tests/fixtures/real-be-proposals.json`)과 같은지 본다. 정책 원본이 바뀌어 어긋나면 `UPDATE_RELEASE_FIXTURE=1 uv run pytest tests/test_release_fixture.py`로 다시 만든다.
 
 ## 한계
 

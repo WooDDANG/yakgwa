@@ -252,14 +252,20 @@ const activeRelease = {
 } as const satisfies Prisma.PolicyReleaseSelect;
 
 /**
- * 한 커밋의 정책 원본을 `INITIAL_SEED` 정책 버전으로 적재하고 서비스 환경에서 활성화한다.
+ * 한 커밋의 정책 원본을 정책 버전으로 적재한다.
+ *
+ * - 서비스 환경을 주면 `INITIAL_SEED` 정책 버전으로 적재하고 그 환경에서 활성화한다.
+ * - 수정안 버전을 주면 그 수정안을 원본으로 기록한 `CHANGE_PROPOSAL` 정책 버전을 준비만 한다.
+ *   활성 전환은 반영 작업이 이전 정책 버전과 세대를 확인하며 한다(ADR-0005, `policy-operations.ts`).
+ *
  * 모든 쓰기와 활성 전환은 한 트랜잭션이라, 실패하면 기존 활성 버전이 그대로 남는다.
- * 같은 커밋을 다시 적재하면 기존 정책 버전을 돌려준다(ADR-0006).
+ * 같은 커밋을 다시 적재하면 기존 정책 버전을 돌려준다(ADR-0006). 서비스 환경을 주면 그 정책 버전을
+ * 다시 활성화하므로 이전 커밋을 다시 적재하는 것이 롤백이다.
  */
 export function createPolicyReleaseStore(
   prisma: PrismaClient
 ): StorePolicyRelease {
-  return ({ commitSha, policy, environment }) =>
+  return ({ commitSha, policy, environment, changeProposalVersionId }) =>
     prisma.$transaction(
       async (db) => {
         const existing = await db.policyRelease.findUnique({
@@ -267,7 +273,8 @@ export function createPolicyReleaseStore(
           select: activeRelease,
         });
         if (existing) {
-          await activate(db, environment, existing.id);
+          if (environment !== undefined)
+            await activate(db, environment, existing.id);
           return existing;
         }
         const context: LoadContext = {
@@ -298,7 +305,12 @@ export function createPolicyReleaseStore(
           data: {
             policyCommitSha: commitSha,
             reviewedOn: new Date(policy.reviewedOn),
-            creationPath: "INITIAL_SEED",
+            ...(changeProposalVersionId === undefined
+              ? { creationPath: "INITIAL_SEED" }
+              : {
+                  creationPath: "CHANGE_PROPOSAL",
+                  originChangeProposalVersionId: changeProposalVersionId,
+                }),
             medications: { create: medications },
             regulations: {
               create: regulationVersionIds.map((regulationVersionId) => ({
@@ -318,7 +330,8 @@ export function createPolicyReleaseStore(
           },
           select: activeRelease,
         });
-        await activate(db, environment, release.id);
+        if (environment !== undefined)
+          await activate(db, environment, release.id);
         return release;
       },
       { timeout: 120_000 }

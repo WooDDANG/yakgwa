@@ -532,6 +532,10 @@ model DeploymentAttempt {
   status             DeploymentStatus     @default(RUNNING)
   failureReason      String?              @map("failure_reason") @db.Text
   recovery           DeploymentRecovery?
+  /// 이 시도가 대상 정책 버전을 활성화한 시각(감사 기록, #295)
+  activatedAt        DateTime?            @map("activated_at")
+  /// 이 시도가 이전 정책 버전을 다시 활성화한 시각(복구 성공, #295)
+  restoredAt         DateTime?            @map("restored_at")
   startedAt          DateTime             @default(now()) @map("started_at")
   finishedAt         DateTime?            @map("finished_at")
   reviewDecision     ReviewDecision       @relation(fields: [reviewDecisionId], references: [id], onDelete: Restrict, onUpdate: Restrict)

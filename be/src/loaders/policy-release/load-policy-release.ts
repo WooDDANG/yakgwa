@@ -1,4 +1,7 @@
-import type { StorePolicyRelease } from "../../entity/policy-source.js";
+import type {
+  PolicyReleaseTarget,
+  StorePolicyRelease,
+} from "../../entity/policy-source.js";
 import { parsePolicyFiles } from "./policy-files.js";
 
 export async function loadPolicyRelease(
@@ -6,12 +9,11 @@ export async function loadPolicyRelease(
   {
     commitSha,
     files,
-    environment,
+    ...target
   }: {
     commitSha: string;
     files: ReadonlyMap<string, string>;
-    environment: string;
-  }
+  } & PolicyReleaseTarget
 ) {
-  return store({ commitSha, environment, policy: parsePolicyFiles(files) });
+  return store({ commitSha, policy: parsePolicyFiles(files), ...target });
 }
