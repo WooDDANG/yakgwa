@@ -15,6 +15,9 @@
     "check:push": "pnpm --dir be run db:generate && pnpm --dir fe run typecheck && pnpm --dir be run typecheck && pnpm run contracts:check && pnpm run test:policy",
     "test:policy": "pnpm --dir be exec vitest run tests --exclude 'tests/**/*-mysql.test.ts' --exclude 'tests/evaluation/**'",
     "db:check:local": "node --env-file-if-exists=.env scripts/check-local-db.mjs",
+    "dev:be": "node scripts/run-app.mjs be",
+    "dev:fe": "node scripts/run-app.mjs fe",
+    "app": "node scripts/run-app.mjs",
     "test:scripts": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {

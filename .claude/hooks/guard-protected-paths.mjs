@@ -13,6 +13,8 @@ const RULES = [
   },
   {
     // .env, .env.local, .env.production 등 실제 값 파일만 막고 .env.example은 허용한다(check-secrets.mjs와 같은 기준)
+    // 앱 실행은 파일 이름을 명령에 쓰지 않는 `pnpm dev:be`·`pnpm app <대상>`(scripts/run-app.mjs)으로 하므로 이 규칙에 걸리지 않는다.
+    // 그 스크립트는 정해진 대상만 실행하고 값을 출력하지 않으므로 여기에 따로 예외를 두지 않는다.
     pattern: /(^|[^\w.-])\.env(?!\.example(?![\w.-]))(\.[\w-]+)?(?![\w.-])/,
     reason:
       ".env 파일에는 API 키가 있다. 값을 읽지 말고 .env.example을 참고한다.",

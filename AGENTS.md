@@ -12,6 +12,10 @@
 
 에이전트 세션은 각자 `.claude/worktrees/<이름>`(이름은 작업 브랜치의 `/`를 `-`로 바꾼 값, 예: `ticket-152-worktree-guide`)에 전용 worktree를 만들어 시작하고, 브랜치 전환은 자기 worktree 안에서만 한다. 다른 세션이 쓰는 worktree의 브랜치는 그 세션의 것으로 둔다. 이는 작업 공간만 나누는 규칙이며, 이슈는 여전히 하나씩 차례로 진행한다.
 
+## 앱 실행
+
+worktree에서 BE·FE를 띄울 때는 환경 변수 파일을 읽지 말고 `pnpm dev:be`·`pnpm dev:fe`·`pnpm app <대상>`을 쓴다. [docs/agents/run-app.md](docs/agents/run-app.md)를 참고한다.
+
 ## Agent skills
 
 ### Issue tracker
