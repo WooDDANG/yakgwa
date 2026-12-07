@@ -98,11 +98,11 @@
     "purpose": {
       "enum": ["operation", "demo"],
       "default": "demo",
-      "description": "요청 종류(#290). operation 운영 요청: 실제 BE 대상(target backend)의 점검 결과·Delta v2 입력만 받고, 데모 대상이나 시험 시나리오를 가리키면 422다. demo 시연 요청: 수정안이 검증을 통과해도 승인 가능이 되지 않는다. 없으면 demo"
+      "description": "요청 종류(#290). operation 운영 요청: 실제 BE 대상(target backend)의 공식 출처 점검·점검 결과·Delta v2 입력만 받고, 데모 대상이나 시험 시나리오를 가리키면 422다. demo 시연 요청: 수정안이 검증을 통과해도 승인 가능이 되지 않는다. 없으면 demo"
     },
     "target": {
       "enum": ["backend", "demo"],
-      "description": "수정안을 만들 대상(#290). backend 실제 BE(저장소의 정책 원본 data/policies와 그것을 적재·판정하는 BE. Delta v2로 DATA 수정안만 만든다), demo 데모 판단 엔진(ai/demo-target, 시연·평가 재현용. 수정안은 승인 가능이 되지 않는다). 없으면 check_result·deltas_v2는 backend, scenario·deltas는 demo. scenario·deltas는 demo에서만, deltas_v2는 backend에서만 실행한다"
+      "description": "수정안을 만들 대상(#290). backend 실제 BE(저장소의 정책 원본 data/policies와 그것을 적재·판정하는 BE. Delta v2로 DATA 수정안만 만든다), demo 데모 판단 엔진(ai/demo-target, 시연·평가 재현용. 수정안은 승인 가능이 되지 않는다). 없으면 official_sources·check_result·deltas_v2는 backend, scenario·deltas는 demo. scenario·deltas는 demo에서만, official_sources·deltas_v2는 backend에서만 실행한다"
     },
     "base_commit": {
       "type": ["string", "null"],
@@ -161,7 +161,7 @@
           "items": {
             "type": "string"
           },
-          "description": "점검할 공식 출처(없으면 전부). 변경 점검기가 점검 결과를 만든 뒤 이어서 수정안을 만든다(3단계)"
+          "description": "점검할 공식 출처(점검기 목록 ai/checker/sources.toml의 ID, 없으면 전부. 모르는 ID는 422). 한 실행이 수집·점검으로 점검 결과를 만든 뒤 실제 BE 대상에 이어서 수정안을 만든다(#291)"
         }
       }
     },

@@ -25,7 +25,7 @@ from patcher.contracts import contract_validator
 from patcher.proposal import HAS_PROPOSAL, STATUS_KO
 from patcher.runs import Busy, Duplicate, RunManager, UnknownRun
 from patcher.truth import truth_for
-from patcher.worker import SCENARIOS, UNSUPPORTED, InputError, plan_request
+from patcher.worker import SCENARIOS, InputError, plan_request
 
 TOKEN_HEADER = "x-internal-token"  # BE가 하네스를 부를 때 쓰는 헤더(be/src/clients)
 WATCH_SECONDS = 5  # 제한 시간 감시 주기
@@ -124,11 +124,9 @@ def create_app(
         if errors:
             detail = {"detail": "요청이 계약(PatchRequest)에 맞지 않는다", "errors": errors[:20]}
             return JSONResponse(detail, status_code=422)
-        kind = body["input"]["kind"]
-        if kind in UNSUPPORTED:
-            raise HTTPException(501, UNSUPPORTED[kind])
         try:
-            # 없는 시나리오, 형식이 틀린 변경 목록, 데모 대상을 가리키는 운영 요청을 미리 막는다
+            # 없는 시나리오·공식 출처, 형식이 틀린 변경 목록, 데모 대상을 가리키는 운영 요청을
+            # 미리 막는다
             plan_request(body)
         except (InputError, ValueError, KeyError, TypeError, AttributeError) as exc:
             raise HTTPException(422, str(exc)) from exc

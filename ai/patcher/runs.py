@@ -62,7 +62,11 @@ STAGES = (
 )
 
 
-BACKEND_KINDS = ("check_result", "deltas_v2")  # 대상이 없으면 실제 BE 대상으로 실행하는 입력
+BACKEND_KINDS = (
+    "official_sources",
+    "check_result",
+    "deltas_v2",
+)  # 대상이 없으면 실제 BE 대상으로 실행하는 입력
 
 
 def request_target(request: dict) -> tuple[str, str]:

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
@@ -43,6 +44,7 @@ class Outcome:
     row_changes: dict | None = None  # 이전 판과의 행 단위 차이
     edition: str | None = None  # 표에 적힌 판 날짜
     table_problems: list[str] = field(default_factory=list)
+    attempts: int = 1  # 내려받기를 요청한 횟수(재시도했으면 2 이상)
 
 
 def now_utc() -> str:
@@ -183,20 +185,21 @@ def check_source(
             fetched_url=url,
             rows=previous_rows,
             edition=state.edition,
+            attempts=result.attempts,
         )
     if result.status in (404, 410):
         outcome = _error(source, "SOURCE_MISSING", f"HTTP {result.status}: {url}")
-        outcome.fetched_url = url
+        outcome.fetched_url, outcome.attempts = url, result.attempts
         return outcome
     if not result.ok:
         outcome = _error(source, "FETCH_FAILED", result.error or f"HTTP {result.status}")
-        outcome.fetched_url = url
+        outcome.fetched_url, outcome.attempts = url, result.attempts
         return outcome
 
     outcome = analyze(
         source, result.content, previous_lines, state.raw_sha256 if state else "", previous_rows
     )
-    outcome.fetched_url = url
+    outcome.fetched_url, outcome.attempts = url, result.attempts
     if _moved(url, result.final_url):
         outcome.alerts.append(_alert("SOURCE_MOVED", source, f"→ {result.final_url}"))
     if outcome.lines is None:  # 본문이나 표를 못 읽었으면 이전 스냅샷을 그대로 둔다
@@ -255,8 +258,12 @@ def run(
     client: httpx.Client,
     store: SnapshotStore,
     delay: float = 1.0,
+    on_outcome: Callable[[Outcome], None] | None = None,
 ) -> tuple[str, list[Outcome]]:
-    """모든 출처를 한 번씩 점검한다. 같은 사이트에 연달아 요청하지 않도록 잠시 쉰다."""
+    """모든 출처를 한 번씩 점검한다. 같은 사이트에 연달아 요청하지 않도록 잠시 쉰다.
+
+    on_outcome은 출처 하나를 점검할 때마다 그 결과로 부른다(유지보수 실행의 단계 이벤트).
+    """
     checked_at = now_utc()
     outcomes = []
     for index, source in enumerate(sources):
@@ -266,4 +273,6 @@ def run(
         outcome = check_source(source, client, store, checked_at, url=url)
         outcome.alerts[:0] = alerts
         outcomes.append(outcome)
+        if on_outcome is not None:
+            on_outcome(outcome)
     return checked_at, outcomes
