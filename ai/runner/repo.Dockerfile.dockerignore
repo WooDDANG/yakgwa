@@ -1,0 +1,15 @@
+# repo.Dockerfile의 빌드 맥락(저장소 루트)에서 의존성 정의 파일과 검증 스크립트만 들인다.
+# 환경 변수 파일, 정책 데이터, 소스, 독립 정답 평가 시험은 이미지에 넣지 않는다.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!fe/package.json
+!be/package.json
+!be/prisma-env.ts
+!be/prisma7.config.ts
+!be/prisma-debug.config.ts
+!be/prisma
+!ai/runner/repo-validate.sh
+!ai/runner/policy-load.mts

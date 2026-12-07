@@ -212,6 +212,7 @@ model PolicyRelease {
   creationPath        ReleaseCreationPath  @map("creation_path")
   medications         ReleaseMedication[]
   regulations         ReleaseRegulation[]
+  coverage            ReleaseCoverage[]
   environments        ServiceEnvironment[]
   assessmentHistories AssessmentHistory[]
   maintenanceRuns     MaintenanceRun[]
@@ -245,6 +246,31 @@ model ReleaseRegulation {
 
   @@id([policyReleaseId, regulationVersionId])
   @@map("release_regulation")
+}
+
+enum RegulatoryArea {
+  CUSTOMS
+  PHARMACEUTICAL
+  CONTROLLED_SUBSTANCE
+}
+
+enum CoverageStatus {
+  REVIEWED
+  PARTIAL
+  UNSUPPORTED
+  STALE
+}
+
+/// 정책 버전의 나라·규제 영역별 coverage(#285). 적지 않은 나라·영역은 UNSUPPORTED로 본다.
+model ReleaseCoverage {
+  policyReleaseId String         @map("policy_release_id") @db.Char(36)
+  countryCode     String         @map("country_code") @db.Char(2)
+  area            RegulatoryArea
+  status          CoverageStatus
+  policyRelease   PolicyRelease  @relation(fields: [policyReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([policyReleaseId, countryCode, area])
+  @@map("release_coverage")
 }
 
 model ServiceEnvironment {

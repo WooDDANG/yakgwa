@@ -65,7 +65,42 @@
     },
     "error": {
       "type": ["string", "null"],
-      "description": "검증 자체를 하지 못한 까닭(Docker 없음, 시간 초과 등)"
+      "description": "검증 자체를 하지 못한 까닭(Docker 없음, 시간 초과, 의존성 정의가 검증 이미지와 다름, Prisma Client 생성 실패 등)"
+    },
+    "policy_load": {
+      "description": "실제 저장소 검증(RepoRunner)에서만: 수정안이 적용된 정책 원본(data/policies/)을 BE 정책 적재 검증(parsePolicyFiles, DB에 쓰지 않음)으로 읽은 결과. 데모 판단 엔진 검증에는 없다",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok", "files", "counts", "errors"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "files": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "읽은 정책 원본 파일 수"
+        },
+        "counts": {
+          "description": "적재할 항목 수. 검증에 실패하면 null",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["medications", "sources", "regulations"],
+              "properties": {
+                "medications": { "type": "integer", "minimum": 0 },
+                "sources": { "type": "integer", "minimum": 0 },
+                "regulations": { "type": "integer", "minimum": 0 }
+              }
+            }
+          ]
+        },
+        "errors": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "\"<data/policies/ 기준 경로>: <까닭>\" 한 줄씩"
+        }
+      }
     }
   },
   "$defs": {

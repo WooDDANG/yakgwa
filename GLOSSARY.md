@@ -24,6 +24,8 @@ Yakgwa 저장소 전반(이슈, 설계 문서, 코드, 테스트)에서 공통�
 
 판단 보류는 `UNKNOWN` 판정에만 쓴다. **유지보수 실행**이 자동으로 고치지 않고 사람에게 넘긴 규정 변경은 **사람 확인 필요**라고 부른다.
 
+- **coverage (Coverage):** **정책 버전**이 목적지 나라의 규제 영역(세관 `CUSTOMS`, 의약품 `PHARMACEUTICAL`, 통제 성분 `CONTROLLED_SUBSTANCE`)을 어디까지 검토했는지 나타내는 상태. 검토함(`REVIEWED`), 일부 검토(`PARTIAL`), 검토 안 함(`UNSUPPORTED`), 최신 아님(`STALE`) 중 하나이며, 정책 원본에 적지 않은 나라·영역은 검토 안 함으로 본다. 판정 상태가 아니다. _피할 말: 지원 국가, 커버리지 점수_
+- **판정 한계 (Judgement Limit):** **coverage**가 `REVIEWED`가 아닌 영역 때문에 판정 결과가 말할 수 없는 범위를 알리는 문구. 판정 결과에 영역별로 담으며, 판정 한계가 있으면 `NO_RESTRICTION_FOUND`도 전체 허용을 뜻하지 않는다.
 - **다음 행동 (Next Action):** 판정 결과를 받은 여행자가 할 일을 알려 주는 안내 문구(예: 수입확인증 신청, 마약취체부 사전 허가). 규정이 판정 상태별로 정하고(정책 원본 `nextActions`), 그 규정이 해당 상태로 판정될 때 규정별로 보여 준다. 판정 상태는 4단계 그대로 두고 목적지별 절차의 차이는 **다음 행동**으로 나타낸다.
 - **대표 다음 행동 (Representative Next Action):** 품목에 보여 주는 **다음 행동** 하나. 품목의 판정 상태(품목에 적용된 규정별 판정 중 `PROHIBITED` → `UNKNOWN` → `APPROVAL_REQUIRED` → `NO_RESTRICTION_FOUND` 순으로 가장 앞선 상태)와 같은 상태로 판정된 규정 가운데 **다음 행동**을 정한 첫 규정의 문구를 쓰고, 그런 규정이 없으면 판정 상태별 기본 문구를 쓴다.
 
@@ -43,7 +45,7 @@ Yakgwa 저장소 전반(이슈, 설계 문서, 코드, 테스트)에서 공통�
 - **결정론적 판단 엔진 (Deterministic Policy Engine):** `be/src/policies/`에 위치한 순수 함수 기반 판단 모듈. 사용자 요청 시 LLM을 호출하지 않고 승인된 정책 데이터와 코드만으로 일관된 결과를 산출한다.
 - **Agentic 유지보수 하네스 (Maintenance Harness):** `ai/`의 Python/FastAPI 서비스. 공식 문서 수집·변경 감지, 법령 의미 및 영향 분석, 데이터(JSON) 또는 정책 코드(TS) **수정안** 생성, Evaluator-Optimizer 검증 루프를 담당한다. 보안 경계상 운영 MySQL 쓰기 및 무승인 배포 권한을 갖지 않는다.
 - **AI 수정 허용 경로 (Allowed Patch Boundary):** 에이전트가 격리 환경에서 **수정안**을 제안할 수 있는 화이트리스트 경로(`be/src/policies/`, `be/tests/policies/`, `data/policies/`).
-- **격리 검증 샌드박스 (Isolated Sandbox):** **수정안**을 반영한 판단 엔진 사본을 검사하는 일회용 격리 환경으로, 네트워크와 비밀값이 없다. 서식·타입 검사, **대표 입력** 판정, 정책 테스트를 실행해 구조화된 피드백을 돌려준다(ADR-0007).
+- **격리 검증 샌드박스 (Isolated Sandbox):** **수정안**을 반영한 판단 엔진 사본을 검사하는 일회용 격리 환경으로, 네트워크와 비밀값이 없다. 서식·타입 검사, **대표 입력** 판정, 정책 테스트를 실행해 구조화된 피드백을 돌려준다(ADR-0007). 실제 저장소 사본을 검사할 때는 저장소 lockfile로 설치한 BE 의존성으로 정책 적재 검증과 BE 정책 테스트를 실행한다.
 - **독립 정답 평가 테스트 (Independent Evaluation Suite):** 사람이 미리 적은 기대 판정으로 판단 엔진을 검사하는 평가 묶음으로, 에이전트에게 보여 주지 않는다. Baseline(규칙 기반·단일 LLM) 대비 Agentic AI의 수정 성공률과 회귀·**과소판정** 비율을 재고, 기대 판정이 있는 **수정안**에는 승인 전 마지막 관문으로도 쓴다(ADR-0007).
 - **HITL 승인 게이트 (Human-in-the-Loop Review Gate):** `be/src/review/`에서 관리자가 **유지보수 실행**의 **변경 보고서**(원문 출처, 근거 문장, diff, 격리 테스트 결과)를 검토하고 **수정안**을 승인 또는 반려하는 절차.
 - **정책 원본 동기화 (Git-to-MySQL Sync):** Git으로 버전 관리되는 `data/policies/` JSON을 단일 진실 원천(SSOT)으로 두고, 반영 작업이 머지 커밋의 JSON을 Prisma 트랜잭션으로 MySQL에 적재해 `PolicyRelease`를 만드는 과정. 내용 해시가 같은 항목은 기존 버전 행을 다시 쓰고, 롤백은 이전 `PolicyRelease`를 다시 활성화한다.
@@ -51,6 +53,8 @@ Yakgwa 저장소 전반(이슈, 설계 문서, 코드, 테스트)에서 공통�
 - **검토 품목 데이터 (Reviewed Medication Data):** `data/policies/medications/`에 두는, 사람이 검토한 품목별 판정 기준 데이터. 품목기준코드, WHO INN 매핑, 함량, 함유 비율, 전문/일반 구분, 1일 최대 복용량을 담고 대조한 식약처 원본 행을 기록한다. **카탈로그 적재본**의 품목 행은 검색과 검토 자료로만 쓰고, 판정은 이 데이터에서 적재한 `MedicationVersion`만 사용한다.
 - **카탈로그 적재본 (Catalog Import):** 식약처 의약품 카탈로그 원본 파일 하나를 MySQL에 적재한 기록(`CatalogImport`). 원본 위치, 원본 해시, 출처 기관, 적재 시각을 담고, 같은 원본 해시의 적재본은 다시 쓴다. 원본의 각 행(**원본 품목 행**, `CatalogItem`)은 적재본에 품목기준코드별 품목 행(`CatalogEntry`)으로 저장된다. 데모용 가상 시드도 같은 방식으로 적재한다.
 - **규정 적용 대상 (Regulation Target):** 규정 버전이 적용되는 범위. 전체(`ALL`), 전문/일반 구분(`MEDICATION_CLASS`), 지정 성분 목록(`INGREDIENTS`), **목적지 분류**(`DESTINATION_CLASS`, 검토 안 됨 포함) 중 하나다.
+- **규제 영역 (Regulatory Area):** 약과가 나라별 규제를 나누는 분류. 국경 확인과 신고 절차(`CUSTOMS`), 일반 의약품 반입 규제(`PHARMACEUTICAL`), 특별 통제 성분 규제(`CONTROLLED_SUBSTANCE`) 중 하나다. 약과의 분류 체계이며 실제 관리 주체인 **기관**과 따로 모델링한다. 정의는 `reference/regulation/`에 있다. _피할 말: 정책 영역_
+- **기관 (Authority):** 나라별 규제를 실제로 관리하는 정부 조직(예: 일본 세관, 후생노동성, 마약단속부). 한 기관이 여러 **규제 영역**을 맡을 수 있고 한 규정에 여러 기관이 관련될 수 있다. 기관과 담당 영역, 그 근거는 `reference/regulation/jurisdictions/<나라>/authorities.json`에 둔다.
 - **성분군 (Ingredient Group):** 향정신성의약품, 마약류, 각성제 원료처럼 여러 규정이 같이 쓰는 성분 묶음. Git JSON에서 재사용할 정의로만 쓰며, 적재할 때 규정 버전의 대상 성분 목록으로 펼친다. 구성원이 바뀌면 그 성분군을 쓰는 규정의 새 버전이 생긴다.
 
 ## 유지보수 실행과 수정안

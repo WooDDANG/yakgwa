@@ -85,6 +85,26 @@
       "prompt": "이 약을 하루에 몇 tablet 복용하나요?"
     }
   ],
+  "coverage": {
+    "complete": false,
+    "areas": [
+      {
+        "area": "CUSTOMS",
+        "status": "PARTIAL",
+        "limitation": "세관 규정은 일부만 검토했습니다. 이 영역에서 제한을 찾지 못했어도 반입이 허용된다는 뜻은 아닙니다."
+      },
+      {
+        "area": "PHARMACEUTICAL",
+        "status": "PARTIAL",
+        "limitation": "의약품 규정은 일부만 검토했습니다. 이 영역에서 제한을 찾지 못했어도 반입이 허용된다는 뜻은 아닙니다."
+      },
+      {
+        "area": "CONTROLLED_SUBSTANCE",
+        "status": "PARTIAL",
+        "limitation": "통제 성분 규정은 일부만 검토했습니다. 이 영역에서 제한을 찾지 못했어도 반입이 허용된다는 뜻은 아닙니다."
+      }
+    ]
+  },
   "disclaimer": "이 결과는 여행 준비를 위한 참고 정보이며 공식 반입 허가를 대신하지 않습니다.",
   "historyId": "00000000-0000-4000-8000-0000000000aa",
   "origin": "KR",

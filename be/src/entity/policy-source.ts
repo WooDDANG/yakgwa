@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { decimal } from "./decimal.js";
+import { coverageStatuses, type CountryCoverage } from "./coverage.js";
 import { decisionStatuses } from "./decision-status.js";
 import {
   countryCodePattern,
@@ -21,7 +22,21 @@ const nextActions = z.partialRecord(
   nonEmptyText
 ) satisfies z.ZodType<NonNullable<NextActions>>;
 
-export const releaseFile = z.strictObject({ reviewedOn: calendarDate });
+/** 한 나라의 영역별 coverage. 세 영역을 모두 적어야 한다. */
+const coverageStatus = z.enum(coverageStatuses);
+const countryCoverage = z.strictObject({
+  CUSTOMS: coverageStatus,
+  PHARMACEUTICAL: coverageStatus,
+  CONTROLLED_SUBSTANCE: coverageStatus,
+}) satisfies z.ZodType<CountryCoverage>;
+
+export const releaseFile = z.strictObject({
+  reviewedOn: calendarDate,
+  /** 나라 코드 → 영역별 coverage. 적지 않은 나라는 모든 영역이 UNSUPPORTED다. */
+  coverage: z
+    .record(z.string().regex(countryCodePattern), countryCoverage)
+    .optional(),
+});
 
 export const medicationFile = z.strictObject({
   catalogSha256: sha256,
@@ -113,6 +128,8 @@ export type PolicyRegulation = Omit<
 };
 export type PolicySourceSet = {
   reviewedOn: string;
+  /** 나라 코드 → 영역별 coverage */
+  coverage: Record<string, CountryCoverage>;
   medications: PolicyMedication[];
   sources: PolicySource[];
   regulations: PolicyRegulation[];

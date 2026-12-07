@@ -17,9 +17,52 @@ describe("규칙 handler descriptor", () => {
     }
   });
 
-  test("descriptor로 옮기지 않은 규칙 유형은 handler가 없다", () => {
-    expect(ruleHandlerFor("quantity_limit")).toBeUndefined();
+  test("모든 규칙 유형이 handler로 평가되고, 파라미터 스키마는 handler 목록에서만 만든다", () => {
+    expect([...ruleParameterSchemas.keys()].sort()).toEqual([
+      "approval_required",
+      "concentration_limit",
+      "days_supply_limit",
+      "no_restriction_found",
+      "prohibited",
+      "quantity_limit",
+      "requires_review",
+    ]);
     expect(ruleHandlerFor("unknown_rule")).toBeUndefined();
+  });
+
+  test("수량 상한은 성분 대상만 받고, 나머지 규칙 유형은 적용 대상 유형을 모두 받는다", () => {
+    for (const handler of ruleHandlers) {
+      expect([...handler.acceptedTargets].sort()).toEqual(
+        handler.ruleType === "quantity_limit"
+          ? ["INGREDIENTS"]
+          : ["ALL", "DESTINATION_CLASS", "INGREDIENTS", "MEDICATION_CLASS"]
+      );
+    }
+  });
+
+  test("필요 입력은 파라미터에서 도출한다", () => {
+    const inputs = (ruleType: string, parameters: unknown) => {
+      const handler = ruleHandlerFor(ruleType)!;
+      return handler.requiredInputs(handler.parameterSchema.parse(parameters));
+    };
+    expect(inputs("prohibited", {})).toEqual([]);
+    expect(inputs("requires_review", {})).toEqual([]);
+    expect(
+      inputs("quantity_limit", {
+        maximum: "100",
+        unit: "mg",
+        onExceed: "APPROVAL_REQUIRED",
+      })
+    ).toEqual([
+      { source: "BASIC", field: "quantity" },
+      { source: "MEDICATION_DATA", field: "ingredientAmount" },
+    ]);
+    expect(
+      inputs("concentration_limit", {
+        maximum: 10,
+        onExceed: "APPROVAL_REQUIRED",
+      })
+    ).toEqual([{ source: "MEDICATION_DATA", field: "ingredientPercentage" }]);
   });
 
   describe("며칠분 기준(days_supply_limit)", () => {

@@ -246,7 +246,7 @@ JSON Schema Draft 2020-12를 원본으로 채택한다. TypeScript 타입을 생
 > - **승인:** 계약을 바꾸는 PR은 저장소 소유자가 승인한다.
 > - 위 디렉터리 트리는 원안으로 보존한다. 실제 파일 배치는 계약 생성 작업([#277](https://github.com/WooDDANG/yakgwa/issues/277))에서 정한다.
 
-**기존 코드 주의:** `ai/patcher/api.py`의 `contract_validator()`가 현재 루트의 `*.schema.json`만 읽는다. 하위 디렉터리 도입 시 `rglob` 또는 명시적 manifest와 `$id` 기반 registry를 적용하고, 외부 네트워크 `$ref` 해석은 금지한다. 기존 계약의 소비자와 테스트가 통과하기 전까지 v1 파일을 제거하지 않는다.
+**기존 코드 주의:** AI의 계약 검증기(`ai/patcher/contracts.py`의 `contract_validator()`)는 `contracts/` 아래의 `*.schema.json`을 하위 디렉터리까지 읽어 `$id`로 등록하고, 같은 스키마 안이나 등록한 `$id`가 아닌 `$ref`(외부 URL 등)는 풀지 않고 실패한다([#279](https://github.com/WooDDANG/yakgwa/issues/279)). 기존 계약의 소비자와 테스트가 통과하기 전까지 v1 파일을 제거하지 않는다.
 
 ## 5. Input Registry와 국가별 JSON 확장
 
@@ -353,9 +353,9 @@ interface RuleHandler<P> {
 }
 ```
 
-위 capability는 설명용 축약이다. 실제 acceptedTargets 및 파라미터별 요구 입력은 `days-supply.ts`의 동작과 테스트로 검증한다. `getRequiredInputs()`가 파라미터로부터 실제 필요 입력을 도출하도록 하고, 정책에 중복된 `requiredInputs`를 수동 저장하지 않는 것이 기본이다. 새 규칙 유형이 필요하면 schema, handler, input mapping, 독립 테스트를 함께 변경한다.
+위 capability는 설명용 축약이다. 실제 acceptedTargets 및 파라미터별 요구 입력은 `be/src/policies/rule-handlers.ts`의 descriptor와 테스트로 검증한다. `getRequiredInputs()`가 파라미터로부터 실제 필요 입력을 도출하도록 하고, 정책에 중복된 `requiredInputs`를 수동 저장하지 않는 것이 기본이다. 새 규칙 유형이 필요하면 schema, handler, input mapping, 독립 테스트를 함께 변경한다.
 
-구현(#275)은 `be/src/policies/rule-handler.ts`의 `RuleHandler`(`ruleType`, `parameterSchema`, `acceptedTargets`, `requiredInputs(params)`, `evaluate(params, context)`)와 `rule-handlers.ts`의 descriptor 목록이다. 필요 입력은 파라미터만으로 도출하며 `RequiredInput`은 출처별로 `BASIC`(기본 입력), `MEDICATION_DATA`(검토 품목 데이터), `FOLLOW_UP`(추가 질문 종류)로 나눈다. 판정 엔진과 정책 원본 적재는 `ruleType`으로 handler를 찾아 그 스키마로 파라미터를 검증한다. 첫 규칙 유형으로 `days_supply_limit`를 옮겼고, 기존 판정과 같도록 적용 대상 유형은 모두 받는다. 나머지 규칙 유형은 #276에서 옮기고, capability 목록 생성은 #268에서 이 descriptor 목록으로 만든다.
+구현(#275)은 `be/src/policies/rule-handler.ts`의 `RuleHandler`(`ruleType`, `parameterSchema`, `acceptedTargets`, `requiredInputs(params)`, `evaluate(params, context)`)와 `rule-handlers.ts`의 descriptor 목록이다. 필요 입력은 파라미터만으로 도출하며 `RequiredInput`은 출처별로 `BASIC`(기본 입력), `MEDICATION_DATA`(검토 품목 데이터), `FOLLOW_UP`(추가 질문 종류)로 나눈다. 판정 엔진과 정책 원본 적재는 `ruleType`으로 handler를 찾아 그 스키마로 파라미터를 검증한다. #276에서 모든 규칙 유형(`prohibited`, `approval_required`, `no_restriction_found`, `requires_review`, `quantity_limit`, `concentration_limit`, `days_supply_limit`)을 descriptor로 옮겨 판정 엔진에 규칙 유형별 분기가 남지 않고, `ruleParameterSchemas`도 descriptor 목록만으로 만든다. 기존 판정과 같도록 `quantity_limit`은 성분 대상(`INGREDIENTS`)만, 나머지는 적용 대상 유형을 모두 받는다. 정책 원본 적재는 descriptor 목록에 없는 `ruleType`과 handler가 받지 않는 적용 대상 유형을 거부한다. `MEDICATION_DATA` 입력은 `maxDaily`, `ingredientAmount`(성분 함량), `ingredientPercentage`(함유 비율)로 나눈다. capability 목록 생성은 #268에서 이 descriptor 목록으로 만든다.
 
 ## 6. 국가별 규칙 및 정책 모델
 
@@ -505,6 +505,8 @@ reference/regulation/
 }
 ```
 
+> **구현(#292):** 위 구조대로 `reference/regulation/`에 일본 파일과 스키마(`schemas/`)를 두었다. 예시와 달리 출처 ID는 정책 원본의 출처 ID를 그대로 쓰고(`policySourceId`), 기관은 `authorityIds` 배열, 점검 목록은 `collectionRefs` 배열로 잇는다. 근거 등급(`basis`)은 정책 원본에 있는 출처만 `APPROVED_POLICY_SOURCE`다. `ai/tests/test_regulation_reference.py`가 스키마와 두 목록과의 일치를 검사한다.
+
 관계는 RELATED / CITES / IMPLEMENTS / SUPERSEDES 등으로 표현할 수 있다. SUPERSEDES는 원문에서 확인할 때만 부여한다. 일본어 법령 및 행정 통지와 영어 여행객 안내의 충돌은 최신성만으로 자동 해결하지 말고 법적 적용 범위와 권한을 검토한다. PDF/HTML 원본, 원문 위치, 캡처시각, 해시를 immutable snapshot으로 보관한다.
 
 ### 8.3 Regulatory Research Agent
@@ -587,7 +589,7 @@ AI의 변경안은 실제 BE의 정책 단위와 일치해야 한다. 기존 `Re
 - `target.py`: `DemoTarget`은 기존 평가 재현용으로 유지. `BackendTarget`이 Git 정본의 파일별 규칙, source, release, 실제 BE 의존성 및 검증 manifest를 제공하도록 분리한다.
 - `worker.py`: 운영 요청과 시연 요청을 명시적으로 분리한다. 운영 입력은 actual BE target이 아니면 실패해야 한다. 시연 결과는 승인 불가.
 - `api.py`: `official_sources` 요청 스키마를 검증하고 비동기 worker에 수집·연구·패치 전체 실행을 연결한다. 부분 수집 실패/재시도/중단 및 오류 상태를 이벤트로 반환한다. 기존 `check_result` 입력도 같은 canonical 변환 경계를 사용한다.
-- `runner`: 현재 데모의 package/tsconfig만 가정하는 검증 대신 실제 모노레포의 lockfile, BE entity/import 의존성, 검증 스크립트와 fixture DB/적재 검증을 포함한다. 개발팀이 승인한 고정 runner 이미지 및 독립 테스트를 사용한다.
+- `runner`: 현재 데모의 package/tsconfig만 가정하는 검증 대신 실제 모노레포의 lockfile, BE entity/import 의존성, 검증 스크립트와 fixture DB/적재 검증을 포함한다. 개발팀이 승인한 고정 runner 이미지 및 독립 테스트를 사용한다. 1차 구현(#289)은 `RepoRunner`와 `ai/runner/repo.Dockerfile`이다. 저장소 lockfile로 BE 의존성을 설치한 이미지에서 Prisma Client 생성, BE 타입 검사, DB 없는 정책 적재 검증(`parsePolicyFiles`), BE 정책 시험을 실행하고 실패를 `ValidationResult`(`policy_load` 포함)로 돌려준다. fixture DB 적재와 실제 BE 대상의 대표 입력 판정·독립 정답 평가는 아직 없다.
 - 코드 수정 허용 경로는 명시적 allowlist로 운영한다. 계약 변경, Prisma migration, FE renderer 변경은 초기 자동 적용 대상에서 제외하고 별도 개발자 검토 제안으로만 제공한다.
 
 ## 9. 승인·배포·롤백 및 보안
@@ -726,7 +728,7 @@ AI 프로세스에는 운영 DB 수정, Git main 직접 push, 실제 사용자 �
   - **결과:** 사람 작업으로 남긴다. coverage 확정도 함께 한다.
   - **티켓:** [#273](https://github.com/WooDDANG/yakgwa/issues/273) (사람)
 - [ ] 적용 범위 및 coverage 상태 정의, 평가 날짜 전환 여부 ADR 작성
-  - **결과:** coverage 상태를 MVP에 넣는다(결정 7). 평가 기준일 전환은 [#255](https://github.com/WooDDANG/yakgwa/issues/255)에서 따로 결정한다.
+  - **결과:** coverage 상태를 MVP에 넣는다(결정 7). coverage 정의는 [ADR-0006 보충](../adr/0006-git-policy-source-and-release-loading.md)에 적었다(#285). 평가 기준일 전환은 [#255](https://github.com/WooDDANG/yakgwa/issues/255)에서 따로 결정한다.
   - **티켓:** [#285](https://github.com/WooDDANG/yakgwa/issues/285) → [#286](https://github.com/WooDDANG/yakgwa/issues/286) ([#256](https://github.com/WooDDANG/yakgwa/issues/256)과 함께), [#255](https://github.com/WooDDANG/yakgwa/issues/255)
 - [ ] 실제 BE Target이 요구하는 빌드/DB/적재 fixture와 독립 테스트 확정
   - **결과:** 실제 BE 대상 MVP 경로는 DATA와 ESCALATE이고, 실제 BE 대상 CODE는 사람 확인 필요로 넘긴다(결정 4). 독립 정답과 AI 평가 gold set은 사람 작업이다.

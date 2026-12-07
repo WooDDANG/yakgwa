@@ -28,4 +28,4 @@ FE는 판정 요청·결과 타입을 따로 손으로 정의하고, BE는 같�
 
 - 판정 계약을 바꾸려면 Zod 정의를 고치고 `pnpm run contracts:generate`로 생성물을 다시 만들어 함께 커밋한다. 계약을 바꾸는 PR은 저장소 소유자가 승인한다(#271 결정 9).
 - JSON Schema로 표현하지 못하는 Zod 검사는 생성물에 빠진다. 지금은 `unit`의 앞뒤 공백 제거(`.trim()`) 뒤 길이 검사가 그렇다. 생성물은 공백만 있는 `unit`을 통과시키지만 BE는 거부한다. 공통 fixture는 두 검증기가 같은 결과를 내는 사례만 둔다. 표현할 수 없는 변환(`transform` 등)을 계약에 넣으면 생성이 실패한다(`unrepresentable: "throw"`).
-- FE 타입 생성(#278)과 AI의 하위 폴더 계약 검증(#279)은 이 생성물을 입력으로 쓴다.
+- FE 타입 생성(#278)과 AI의 하위 폴더 계약 검증(#279)은 이 생성물을 입력으로 쓴다. FE 타입은 커밋한 JSON Schema에서 `json-schema-to-typescript`로 `fe/src/contracts/assessment.generated.ts`에 만들고(`pnpm run contracts:generate`가 JSON Schema 다음에 만든다), `pnpm run contracts:check`와 Frontend CI가 다시 만든 결과와 같은지 검사한다. JSON Schema의 `minItems`·`maxItems`는 FE 타입에 옮기지 않는다(튜플 타입이 되면 FE가 배열로 요청을 만들 수 없다).

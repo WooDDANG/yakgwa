@@ -3,6 +3,11 @@
 파일을 임시 폴더에 복사하고, 네트워크 없이(--network=none) 읽기 전용 루트·비특권 사용자·메모리와
 프로세스 한도로 컨테이너를 띄워 ai/runner/validate.sh를 돌린 뒤 결과만 읽고 지운다. 환경 변수와
 비밀값은 넘기지 않는다.
+
+두 가지 검증 컨테이너가 있다.
+- DockerRunner: 데모 판단 엔진(ai/demo-target)의 package/tsconfig를 가정한다(시험 시나리오 재현).
+- RepoRunner: 수정안이 적용된 실제 저장소 사본을, 저장소 lockfile로 설치한 BE 의존성으로 검증한다
+  (정책 적재 검증과 BE 정책 시험, #289). 같은 컨테이너 격리 조건을 쓴다(ADR-0007).
 """
 
 from __future__ import annotations
@@ -17,10 +22,12 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from patcher.target import AI
+from patcher.target import AI, REPO
 
 IMAGE = "yakgwa-runner:0.2"
+REPO_IMAGE = "yakgwa-repo-runner:0.1"
 RUNNER_DIR = AI / "runner"
+REPO_DOCKERFILE = RUNNER_DIR / "repo.Dockerfile"
 PRETTIERRC = AI.parent / ".prettierrc"
 WORKDIR = "/opt/runner/work"
 SCRIPTS = "/opt/runner/scripts"
@@ -42,10 +49,14 @@ class ValidationResult:
     seconds: float = 0.0
     error: str | None = None  # 검증 자체를 하지 못함(도커 없음, 시간 초과 등)
     output: dict[str, str] = field(default_factory=dict)  # 도구 출력 끝부분(검증 로그 파일에만)
+    # 실제 저장소 검증(RepoRunner)의 정책 적재 검증: {"ok", "files", "counts", "errors"}
+    policy_load: dict | None = None
 
     def as_dict(self) -> dict:
         data = asdict(self)
         data.pop("output")
+        if data["policy_load"] is None:
+            data.pop("policy_load")  # 데모 판단 엔진 검증 결과의 모양은 그대로 둔다
         return data
 
     def feedback(self) -> str:
@@ -56,6 +67,8 @@ class ValidationResult:
         if not self.format_ok:
             lines.append("- prettier could not parse a file (syntax error)")
         lines += [f"- tsc: {e}" for e in self.typecheck_errors]
+        if self.policy_load is not None:
+            lines += [f"- policy load: {e}" for e in self.policy_load.get("errors") or []]
         lines += [f"- test failed: {f['test']}: {f['message']}" for f in self.failures]
         if self.tests_total == 0 and not self.error:
             lines.append("- no tests ran")
@@ -92,6 +105,13 @@ def stop_containers(prefix: str, docker: str = "docker") -> bool:
 
 
 class DockerRunner:
+    # 컨테이너 한도(ADR-0007): 메모리(스왑 없음), CPU, 프로세스 수, 쓰기 가능한 /tmp 크기
+    memory = "1g"
+    cpus = "2"
+    pids = "256"
+    tmpfs = "128m"
+    build_command = "build-runner"  # 이미지를 만드는 하위 명령(검증 이미지가 없을 때 안내)
+
     def __init__(
         self,
         image: str = IMAGE,
@@ -113,7 +133,7 @@ class DockerRunner:
             [self.docker, "image", "inspect", self.image], capture_output=True, check=False
         )
         if found.returncode != 0:
-            return f"검증 이미지 {self.image}가 없다(uv run python -m patcher build-runner)"
+            return f"검증 이미지 {self.image}가 없다(uv run python -m patcher {self.build_command})"
         return None
 
     def validate(
@@ -213,19 +233,19 @@ class DockerRunner:
             "none",
             "--read-only",
             "--tmpfs",
-            "/tmp:rw,size=128m",
+            f"/tmp:rw,size={self.tmpfs}",
             "--cap-drop",
             "ALL",
             "--security-opt",
             "no-new-privileges",
             "--pids-limit",
-            "256",
+            self.pids,
             "--memory",
-            "1g",
+            self.memory,
             "--memory-swap",
-            "1g",
+            self.memory,
             "--cpus",
-            "2",
+            self.cpus,
             "--user",
             f"{os.getuid()}:{os.getgid()}",
             "-v",
@@ -246,18 +266,15 @@ def _read(path: Path, default: str = "") -> str:
     return path.read_text(encoding="utf-8", errors="replace") if path.exists() else default
 
 
-def parse_results(results: Path) -> ValidationResult:
-    codes = {
-        name: _read(results / f"{name}.code", "").strip()
-        for name in ("prettier", "tsc", "vitest", "impact")
-    }
-    format_ok = codes["prettier"] in ("", "0")
-    tsc_lines = [
-        line.strip() for line in _read(results / "tsc.txt").splitlines() if "error TS" in line
-    ]
-    typecheck_ok = codes["tsc"] == "0"
-    if not typecheck_ok and not tsc_lines:
-        tsc_lines = [_read(results / "tsc.txt")[-300:] or "tsc가 실패했다"]
+def _tsc_errors(results: Path, typecheck_ok: bool) -> list[str]:
+    lines = [line.strip() for line in _read(results / "tsc.txt").splitlines() if "error TS" in line]
+    if not typecheck_ok and not lines:
+        lines = [_read(results / "tsc.txt")[-300:] or "tsc가 실패했다"]
+    return lines
+
+
+def _vitest(results: Path) -> tuple[int, int, list[dict]]:
+    """Vitest JSON 보고서 → (시험 수, 실패 수, 실패 목록)."""
     total = failed = 0
     failures = []
     try:
@@ -277,6 +294,18 @@ def parse_results(results: Path) -> ValidationResult:
                 failures.append({"test": case.get("fullName", ""), "message": message})
     if not report:
         failures.append({"test": "vitest", "message": _read(results / "vitest.log")[-400:]})
+    return total, failed, failures
+
+
+def parse_results(results: Path) -> ValidationResult:
+    codes = {
+        name: _read(results / f"{name}.code", "").strip()
+        for name in ("prettier", "tsc", "vitest", "impact")
+    }
+    format_ok = codes["prettier"] in ("", "0")
+    typecheck_ok = codes["tsc"] == "0"
+    tsc_lines = _tsc_errors(results, typecheck_ok)
+    total, failed, failures = _vitest(results)
     impact = None
     impact_error = None
     if codes["impact"] == "0":
@@ -320,3 +349,212 @@ def parse_results(results: Path) -> ValidationResult:
 def build_image(image: str = IMAGE) -> int:
     """검증 이미지를 만든다(node:24-slim을 받고 고정한 도구를 설치한다)."""
     return subprocess.run(["docker", "build", "-t", image, str(RUNNER_DIR)], check=False).returncode
+
+
+# 실제 저장소 사본에 넣는 경로(기준 커밋에 있는 파일만): 의존성 정의, 서식 설정, BE, 정책 원본.
+# 독립 정답 평가 시험과 환경 변수 파일은 넣지 않는다(protected).
+REPO_SNAPSHOT = (
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".prettierrc",
+    "be",
+    "data/policies",
+)
+EVALUATION_DIR = "be/tests/evaluation/"
+
+
+def protected(path: str) -> bool:
+    """실제 저장소 사본에 넣을 수 없는 경로: 독립 정답 평가 시험과 .env(예시 파일 제외)."""
+    name = path.rsplit("/", 1)[-1]
+    env = name == ".env" or (name.startswith(".env.") and name != ".env.example")
+    return path.startswith(EVALUATION_DIR) or env
+
+
+def repo_snapshot(
+    root: Path = REPO, revision: str = "HEAD", paths: tuple[str, ...] = REPO_SNAPSHOT
+) -> dict[str, bytes]:
+    """기준 커밋(revision)의 실제 저장소에서 검증에 필요한 파일만 읽는다(작업 트리는 보지 않는다).
+
+    수정안은 이 사본에 바뀐 파일을 덮어써 만든다: {**repo_snapshot(), **수정안 파일}.
+    보호 경로는 내용을 읽지 않고 건너뛴다.
+    """
+
+    def git(*args: str, data: bytes | None = None) -> bytes:
+        return subprocess.run(
+            ["git", "-C", str(root), *args],
+            input=data,
+            capture_output=True,
+            check=True,
+            timeout=60,
+        ).stdout
+
+    commit = git("rev-parse", "--verify", f"{revision}^{{commit}}").decode().strip()
+    listed = git("ls-tree", "-r", "-z", "--name-only", commit, "--", *paths)
+    names = [name for name in listed.decode().split("\0") if name and not protected(name)]
+    if not names:
+        return {}
+    # cat-file --batch: 한 프로세스로 모든 파일 내용을 읽는다("<sha> blob <크기>\n<내용>\n")
+    out = git("cat-file", "--batch", data="".join(f"{commit}:{n}\n" for n in names).encode())
+    files: dict[str, bytes] = {}
+    at = 0
+    for name in names:
+        header_end = out.index(b"\n", at)
+        size = int(out[at:header_end].split()[2])
+        files[name] = out[header_end + 1 : header_end + 1 + size]
+        at = header_end + 1 + size + 1
+    return files
+
+
+class RepoRunner(DockerRunner):
+    """수정안이 적용된 실제 저장소 사본을 일회용 컨테이너에서 검증한다(#289).
+
+    이미지(ai/runner/repo.Dockerfile)에 저장소 lockfile로 루트와 BE 의존성을 설치해 두고, 사본의
+    lockfile·package.json이 그것과 같은지 먼저 대조한다. 그다음 Prisma Client 생성, BE 타입 검사,
+    정책 적재 검증(DB에 쓰지 않는 parsePolicyFiles), BE 정책 시험(루트 test:policy와 같은 범위)을
+    돌린다. 격리 조건은 DockerRunner와 같고(ADR-0007), BE 전체를 다루므로 한도만 조금 넉넉하다.
+    대표 입력 판정은 하지 않는다(impact는 None).
+    """
+
+    memory = "2g"
+    pids = "512"
+    tmpfs = "256m"
+    build_command = "build-repo-runner"
+
+    def __init__(
+        self,
+        image: str = REPO_IMAGE,
+        timeout: float = 300,
+        docker: str = "docker",
+        name_prefix: str = "yakgwa-runner-",
+    ) -> None:
+        super().__init__(image=image, timeout=timeout, docker=docker, name_prefix=name_prefix)
+
+    def validate(
+        self,
+        files: dict[str, bytes],
+        format_paths: list[str] | tuple[str, ...] = (),
+        cases: list[dict] | tuple[dict, ...] = (),
+    ) -> tuple[ValidationResult, dict[str, bytes]]:
+        """files(수정안이 적용된 저장소 사본)를 검증한다. (결과, 서식을 맞춘 format_paths 파일들)
+
+        cases는 DockerRunner와 호출 모양을 맞추려고 받을 뿐 쓰지 않는다.
+        """
+        started = time.monotonic()
+        self.runs += 1
+        blocked = sorted(path for path in files if protected(path))
+        if blocked:
+            message = f"보호 경로는 사본에 넣을 수 없다: {', '.join(blocked)}"
+            return self._failed(message, started), {}
+        with tempfile.TemporaryDirectory(prefix="yakgwa-repo-runner-") as tmp:
+            work = Path(tmp)
+            for path, content in files.items():
+                out = work / path
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_bytes(content)
+            harness = work / ".harness"
+            harness.mkdir()
+            (harness / "format-files.txt").write_text("\n".join(format_paths), encoding="utf-8")
+            name = f"{self.name_prefix}repo-{uuid.uuid4().hex[:10]}"
+            command = self._command(name, f"{work}:{WORKDIR}:rw")
+            try:
+                done = subprocess.run(
+                    command, capture_output=True, timeout=self.timeout, check=False
+                )
+            except subprocess.TimeoutExpired:
+                subprocess.run([self.docker, "kill", name], capture_output=True, check=False)
+                return self._failed(f"{self.timeout:.0f}초 안에 끝나지 않음", started), {}
+            if done.returncode != 0:
+                tail = done.stderr.decode(errors="replace")[-300:]
+                return self._failed(f"컨테이너 오류({done.returncode}): {tail}", started), {}
+            result = parse_repo_results(work / ".results")
+            result.seconds = round(time.monotonic() - started, 1)
+            formatted = {
+                path: (work / path).read_bytes() for path in format_paths if (work / path).is_file()
+            }
+            return result, formatted
+
+    def evaluate(self, files: dict[str, bytes], cases: list[dict]) -> ValidationResult:
+        """실제 BE의 독립 정답 평가는 아직 없다(데모 판단 엔진 전용)."""
+        raise NotImplementedError("실제 저장소 대상의 독립 정답 평가는 RepoRunner에 없다")
+
+
+REPO_OUTPUT_FILES = (
+    "deps.txt",
+    "prettier.txt",
+    "generate.txt",
+    "tsc.txt",
+    "policy-load.err",
+    "vitest.log",
+)
+
+
+def _policy_load(results: Path, code: str) -> dict:
+    """정책 적재 검증 결과: {"ok", "files", "counts", "errors"}."""
+    try:
+        report = json.loads(_read(results / "policy-load.json", "null"))
+    except ValueError:
+        report = None
+    if code == "0" and isinstance(report, dict) and "ok" in report:
+        return {
+            "ok": bool(report["ok"]),
+            "files": int(report.get("files") or 0),
+            "counts": report.get("counts"),
+            "errors": [str(e)[:400] for e in report.get("errors") or []][:20],
+        }
+    message = _read(results / "policy-load.err")[:400].strip() or "정책 적재 검증을 실행하지 못함"
+    return {"ok": False, "files": 0, "counts": None, "errors": [message]}
+
+
+def parse_repo_results(results: Path) -> ValidationResult:
+    """repo-validate.sh가 남긴 .results/ → 검증 결과. 실패는 단계별로 구조화한다."""
+    codes = {
+        name: _read(results / f"{name}.code", "").strip()
+        for name in ("deps", "prettier", "generate", "tsc", "policy-load", "vitest")
+    }
+    errors = []
+    if codes["deps"] != "0":
+        changed = ", ".join(_read(results / "deps.txt").split()) or "대조하지 못함"
+        errors.append(
+            f"의존성 정의가 검증 이미지와 다르다({changed}): 이미지를 다시 만들거나 "
+            "의존성 변경은 사람이 검토한다"
+        )
+    if codes["generate"] != "0":
+        errors.append("Prisma Client 생성 실패: " + _read(results / "generate.txt")[-300:])
+    format_ok = codes["prettier"] in ("", "0")
+    typecheck_ok = codes["tsc"] == "0"
+    policy_load = _policy_load(results, codes["policy-load"])
+    total, failed, failures = _vitest(results)
+    ok = (
+        not errors
+        and format_ok
+        and typecheck_ok
+        and policy_load["ok"]
+        and codes["vitest"] == "0"
+        and total > 0
+        and failed == 0
+    )
+    return ValidationResult(
+        ok=ok,
+        typecheck_ok=typecheck_ok,
+        format_ok=format_ok,
+        tests_total=total,
+        tests_failed=failed,
+        typecheck_errors=_tsc_errors(results, typecheck_ok)[:20],
+        failures=failures[:20],
+        impact=None,
+        error="; ".join(errors) or None,
+        policy_load=policy_load,
+        output={
+            name: _read(results / name)[-OUTPUT_TAIL:]
+            for name in REPO_OUTPUT_FILES
+            if (results / name).exists()
+        },
+    )
+
+
+def build_repo_image(image: str = REPO_IMAGE, root: Path = REPO) -> int:
+    """실제 저장소 검증 이미지를 만든다(빌드 맥락은 저장소 루트, lockfile로 의존성을 설치한다)."""
+    return subprocess.run(
+        ["docker", "build", "-f", str(REPO_DOCKERFILE), "-t", image, str(root)], check=False
+    ).returncode

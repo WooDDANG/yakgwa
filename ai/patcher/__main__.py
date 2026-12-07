@@ -8,6 +8,7 @@ uv run python -m patcher evaluate --repeat 3            # 시나리오 평가(�
 uv run python -m patcher examples                       # 계약 예시(contracts/examples) 다시 만들기
 uv run python -m patcher serve                          # 실행 API(.env의 AI_INTERNAL_TOKEN)
 uv run python -m patcher build-runner                   # 검증 컨테이너 이미지 만들기(한 번)
+uv run python -m patcher build-repo-runner              # 실제 저장소 검증 이미지
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ from patcher.delta import load_deltas
 from patcher.evaluate import judge, markdown, summarize
 from patcher.harness import MAX_ATTEMPTS, Harness, now_utc
 from patcher.proposal import HAS_PROPOSAL, REPORTS, STATUS_KO, check_proposal, write_outputs
-from patcher.runner import DockerRunner, build_image
+from patcher.runner import DockerRunner, build_image, build_repo_image
 from patcher.runs import DEFAULT_TIMEOUT, RunManager
 from patcher.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from patcher.truth import load_truth, passed, truth_for
@@ -354,6 +355,10 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("scenarios", help="시나리오 목록")
     sub.add_parser("build-runner", help="검증 컨테이너 이미지를 만든다")
+    sub.add_parser(
+        "build-repo-runner",
+        help="실제 저장소 검증 이미지를 만든다(저장소 lockfile로 BE 의존성 설치)",
+    )
 
     propose = sub.add_parser("propose", help="수정안을 만들고 샌드박스에서 검증한다")
     source = propose.add_mutually_exclusive_group(required=True)
@@ -399,6 +404,7 @@ def main(argv: list[str] | None = None) -> int:
         "examples": cmd_examples,
         "serve": cmd_serve,
         "build-runner": lambda _args: build_image(),
+        "build-repo-runner": lambda _args: build_repo_image(),
     }
     try:
         return commands[args.command](args)
