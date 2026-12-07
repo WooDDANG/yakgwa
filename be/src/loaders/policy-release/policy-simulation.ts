@@ -12,6 +12,11 @@ import {
   type DecisionStatus,
 } from "../../entity/decision-status.js";
 import { destinationClassFor } from "../../entity/destination-class.js";
+import {
+  inEvidenceOrder,
+  inIngredientOrder,
+  inRegulationOrder,
+} from "../../entity/regulation.js";
 import type {
   PolicyMedication,
   PolicyRegulation,
@@ -93,17 +98,19 @@ function toAssessmentRule(
     targetMedicationClass: regulation.targetMedicationClass,
     targetDestinationClass: regulation.targetDestinationClass,
     // 적재기는 성분을 WHO INN을 ID로 저장한다
-    targetIngredientIds: regulation.targetIngredients,
-    evidence: regulation.evidence.map(({ sourceId, locator }) => {
-      // parsePolicyFiles가 출처 참조를 검증했다
-      const source = sources.get(sourceId)!;
-      return {
-        locator,
-        url: source.url,
-        authority: source.authority,
-        checkedOn: policy.reviewedOn,
-      };
-    }),
+    targetIngredientIds: inIngredientOrder(regulation.targetIngredients),
+    evidence: inEvidenceOrder(regulation.evidence, (item) => item).map(
+      ({ sourceId, locator }) => {
+        // parsePolicyFiles가 출처 참조를 검증했다
+        const source = sources.get(sourceId)!;
+        return {
+          locator,
+          url: source.url,
+          authority: source.authority,
+          checkedOn: policy.reviewedOn,
+        };
+      }
+    ),
     nextActions: regulation.nextActions ?? null,
   };
 }
@@ -154,12 +161,14 @@ export function policyAssessmentBatch(
       policyCommitSha,
       reviewedOn: policy.reviewedOn,
       coverage: policy.coverage[destination] ?? {},
-      rules: policy.regulations
-        .filter(
+      // 적재본 조회와 같은 순서(규정 ID 순)로 읽는다. 규정 버전이 없으니 규정 ID로 대신한다.
+      rules: inRegulationOrder(
+        policy.regulations.filter(
           ({ countryCode, direction }) =>
             countryCode === destination && direction === "IMPORT"
-        )
-        .map((regulation) => toAssessmentRule(regulation, policy)),
+        ),
+        ({ id }) => ({ regulationId: id, versionId: id })
+      ).map((regulation) => toAssessmentRule(regulation, policy)),
     },
     medications: new Map(
       policy.medications.map((medication) => [
