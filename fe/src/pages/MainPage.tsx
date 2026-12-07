@@ -12,7 +12,10 @@ import { useCountries } from "../features/countries/useCountries";
 import { useHistoryList } from "../features/history/useHistoryList";
 import { useMedicationSearch } from "../features/medication-search/useMedicationSearch";
 import type { Medication } from "../features/medication-search/types";
-import type { FollowUpAnswer } from "../features/assessment/types";
+import type {
+  FollowUpAnswer,
+  FollowUpQuestion,
+} from "../features/assessment/types";
 import { fetchHistoryRequest } from "../features/history/historyDetail";
 import { showComingSoon } from "../utils/showComingSoon";
 
@@ -31,8 +34,12 @@ function MainPage() {
   );
   const recent = useHistoryList(2);
   const [details, setDetails] = useState<Medication | null>(null);
-  // 추가 질문마다 마지막으로 보낸 답. 다시 조회할 때도 함께 보내고, BE는 지금 필요 없는 답을 무시한다.
-  const [answers, setAnswers] = useState<FollowUpAnswer[]>([]);
+  // 추가 질문마다 마지막으로 보낸 답과 그 질문의 품목. 다시 조회할 때도 함께 보내고, BE는 지금 필요
+  // 없는 답을 무시한다. 답하지 않은 질문은 여기 없고, 모름은 dontKnow 답으로 남아 둘을 구분해 보낸다.
+  const [answered, setAnswered] = useState<
+    { medicationId: string; answer: FollowUpAnswer }[]
+  >([]);
+  const answers = answered.map(({ answer }) => answer);
   const pending = assessment.state.status === "pending";
 
   function lookup() {
@@ -50,23 +57,47 @@ function MainPage() {
   }
 
   // 약 목록을 다시 입력하지 않고, 현재 목적지·약 목록·수량과 모든 답으로 결과를 갱신한다.
-  function answerFollowUp(answer: FollowUpAnswer) {
+  // answer가 null이면 그 질문의 답을 거둬 답변 대기로 되돌린다(모름 취소).
+  function answerFollowUp(
+    question: FollowUpQuestion,
+    answer: FollowUpAnswer | null
+  ) {
     const items = search.prepareLookup();
     if (!items || !search.destination) return;
     const next = [
-      ...answers.filter(({ questionId }) => questionId !== answer.questionId),
-      answer,
+      ...answered.filter(
+        ({ answer: previous }) => previous.questionId !== question.questionId
+      ),
+      ...(answer ? [{ medicationId: question.medicationId, answer }] : []),
     ];
-    setAnswers(next);
+    setAnswered(next);
     void assessment
-      .answer(search.destination, items, next)
+      .answer(
+        search.destination,
+        items,
+        next.map(({ answer: sent }) => sent)
+      )
       .then(reloadRecentOnSuccess);
   }
 
   // 새로 입력을 시작하면 이전 답은 쓰지 않는다.
   function reset() {
-    setAnswers([]);
+    setAnswered([]);
     search.reset();
+  }
+
+  // 목적지가 바뀌면 답이 다른 나라 기준의 질문에 대한 것이므로 모두 버린다.
+  function changeDestination(code: string) {
+    if (code !== search.destination) setAnswered([]);
+    search.setDestination(code);
+  }
+
+  // 약을 빼면 그 약의 질문에 보낸 답을 버린다. 다시 담으면 새로 답한다.
+  function removeMedication(medicationId: string) {
+    setAnswered((previous) =>
+      previous.filter((entry) => entry.medicationId !== medicationId)
+    );
+    search.removeMedication(medicationId);
   }
 
   return (
@@ -116,9 +147,9 @@ function MainPage() {
               recent.list.status === "success" ? recent.list.histories : []
             }
             restoring={search.restoring}
-            onDestinationChange={search.setDestination}
+            onDestinationChange={changeDestination}
             onRestore={(history) => {
-              setAnswers([]);
+              setAnswered([]);
               void search.restoreSearch(fetchHistoryRequest(history.historyId));
             }}
           />
@@ -135,7 +166,7 @@ function MainPage() {
             medications={search.selectedMedications}
             quantityOf={search.quantityOf}
             onQuantityChange={search.changeQuantity}
-            onRemove={search.removeMedication}
+            onRemove={removeMedication}
             onDetails={setDetails}
           />
           <div className="mt-7">

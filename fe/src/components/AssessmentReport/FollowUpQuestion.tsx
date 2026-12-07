@@ -1,6 +1,6 @@
-import { useId, useState } from "react";
-import type { FormEvent } from "react";
+import { useId } from "react";
 import StatusBadge from "../StatusBadge/StatusBadge";
+import { FollowUpField, FollowUpState } from "./followUpFields";
 import type {
   AssessmentResult,
   FollowUpAnswer,
@@ -17,30 +17,14 @@ type FollowUpQuestionProps = {
   /** 이 질문에 마지막으로 보낸 답 */
   answer: FollowUpAnswer | undefined;
   submitting: boolean;
-  onAnswer: (answer: FollowUpAnswer) => void;
+  /** 답을 보낸다. null이면 보낸 답(모름 포함)을 거둔다. */
+  onAnswer: (answer: FollowUpAnswer | null) => void;
 };
 
-// 0보다 큰 수(소수 허용)만 답으로 받는다.
-function parseAmount(text: string) {
-  const trimmed = text.trim();
-  if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
-  const amount = Number(trimmed);
-  return amount > 0 ? amount : null;
-}
-
-function answeredAmount(answer: FollowUpAnswer | undefined) {
-  return answer && "value" in answer ? String(answer.value.amount) : "";
-}
-
-// 질문의 상태를 보여 준다. 판정 상태(displayLabel)와 다른, 질문 자체의 상태다.
-function stateText(question: Question, answer: FollowUpAnswer | undefined) {
-  if (question.state === "AWAITING_ANSWER") return "답변 대기";
-  if (question.state === "DONT_KNOW") return "모름으로 답함";
-  const amount = answeredAmount(answer);
-  return amount ? `입력한 값 ${amount} ${question.unit}` : "답변함";
-}
-
-// BE가 요청한 추가 질문 하나. 질문 문구는 BE의 prompt를 그대로 쓰고 FE가 만들지 않는다.
+/**
+ * BE가 요청한 추가 질문 하나. 질문 문구는 BE의 prompt를 글자 그대로 보여 주고 FE가 만들지 않는다.
+ * 입력은 질문의 `kind`로 고르고, 나라별로 나누지 않는다.
+ */
 function FollowUpQuestion({
   question,
   productName,
@@ -49,74 +33,28 @@ function FollowUpQuestion({
   submitting,
   onAnswer,
 }: FollowUpQuestionProps) {
-  const inputId = useId();
-  const [amountText, setAmountText] = useState(() => answeredAmount(answer));
-  const [error, setError] = useState("");
+  const labelId = useId();
   const questionRules = rules.filter(({ id }) => question.ruleIds.includes(id));
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    const amount = parseAmount(amountText);
-    if (amount === null) {
-      setError("0보다 큰 수를 입력하세요.");
-      return;
-    }
-    setError("");
-    onAnswer({ questionId: question.questionId, value: { amount } });
-  }
-
-  function dontKnow() {
-    setError("");
-    onAnswer({ questionId: question.questionId, dontKnow: true });
-  }
-
   return (
-    <form
+    <div
       role="group"
       aria-label={`${productName} 추가 질문`}
-      noValidate
-      onSubmit={submit}
       className="mt-3 grid gap-2 rounded-2xl bg-soft px-4 py-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor={inputId} className="text-sm/normal font-semibold">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <span id={labelId} className="text-sm/normal font-semibold">
           {question.prompt}
-        </label>
-        <span className="text-xs/normal text-secondary">
-          {stateText(question, answer)}
         </span>
+        <FollowUpState question={question} answer={answer} />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          id={inputId}
-          type="text"
-          inputMode="decimal"
-          value={amountText}
-          onChange={(event) => setAmountText(event.target.value)}
-          className="w-28 rounded-xl border border-solid border-border bg-white px-3 py-2 text-sm/normal"
-        />
-        <span className="text-sm/normal text-secondary">{question.unit}</span>
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-full border border-solid border-teal bg-teal px-4 py-2 text-sm/normal font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          답변 제출
-        </button>
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={dontKnow}
-          className="rounded-full border border-solid border-border bg-white px-4 py-2 text-sm/normal font-semibold text-teal disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          모름
-        </button>
-      </div>
-      {error && (
-        <p className="m-0 text-sm/normal text-danger" role="alert">
-          {error}
-        </p>
-      )}
+      <FollowUpField
+        question={question}
+        answer={answer}
+        labelId={labelId}
+        submitting={submitting}
+        onAnswer={onAnswer}
+      />
       <ul className="m-0 grid list-none gap-1 p-0">
         {questionRules.map((rule) => (
           <li key={rule.id} className="flex flex-wrap items-center gap-2">
@@ -125,7 +63,7 @@ function FollowUpQuestion({
           </li>
         ))}
       </ul>
-    </form>
+    </div>
   );
 }
 
