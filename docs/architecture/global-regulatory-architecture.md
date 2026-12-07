@@ -511,6 +511,8 @@ reference/regulation/
 
 > **구현(#292):** 위 구조대로 `reference/regulation/`에 일본 파일과 스키마(`schemas/`)를 두었다. 예시와 달리 출처 ID는 정책 원본의 출처 ID를 그대로 쓰고(`policySourceId`), 기관은 `authorityIds` 배열, 점검 목록은 `collectionRefs` 배열로 잇는다. 근거 등급(`basis`)은 정책 원본에 있는 출처만 `APPROVED_POLICY_SOURCE`다. `ai/tests/test_regulation_reference.py`가 스키마와 두 목록과의 일치를 검사한다.
 
+> **결정 반영(#324) — 출처 레코드의 원본은 BE:** 2026-12-07 결정("모든 자료와 출처는 BE가 관리한다")에 따라 위 문단의 "source registry를 단일 정의로" 대신 BE 출처 레코드(`data/policies/sources/<출처 ID>.json`)를 단일 원본으로 둔다([ADR-0011](../adr/0011-be-owns-source-records.md)). 출처 ID·주소·관할·형식·언어·기관·원문 스냅샷은 여기에만 있고, BE Zod로 검증해 `contracts/source/catalog.json`을 생성한다. 점검기 `sources.toml`은 BE 출처 ID에 수집 설정(selector·parser·`category_rules`)만 더하고, `sources.json`과 국제 참조 자료는 BE 출처 ID로 성격·관계만 적는다. 위 예시의 `collectionRef`와 #292의 `policySourceId`·`collectionRefs`·`basis`는 없앴다(근거 등급은 원문 스냅샷 유무). Delta v2 근거도 같은 ID를 쓰며 주소 대조를 하지 않는다. 예전 점검기 출처 ID는 `sources.toml`의 `[former_ids]`로만 옮긴다.
+
 관계는 RELATED / CITES / IMPLEMENTS / SUPERSEDES 등으로 표현할 수 있다. SUPERSEDES는 원문에서 확인할 때만 부여한다. 일본어 법령 및 행정 통지와 영어 여행객 안내의 충돌은 최신성만으로 자동 해결하지 말고 법적 적용 범위와 권한을 검토한다. PDF/HTML 원본, 원문 위치, 캡처시각, 해시를 immutable snapshot으로 보관한다.
 
 ### 8.3 Regulatory Research Agent
@@ -754,7 +756,7 @@ AI 프로세스에는 운영 DB 수정, Git main 직접 push, 실제 사용자 �
   - **결과:** 설계서 안을 채택한다. MySQL에 두고 24시간 뒤 만료하며, 고정한 정책 버전이 바뀌면 `409`를 돌려주고 FE가 새 세션으로 다시 판정한다(결정 3).
   - **티켓:** [#283](https://github.com/WooDDANG/yakgwa/issues/283) → [#284](https://github.com/WooDDANG/yakgwa/issues/284)
 - [ ] source registry의 기존 source ID 매핑 및 실제 공식 스냅샷 확보
-  - **결과:** 나라별 규제 지식은 `reference/regulation/`에 두고 출처 ID는 `data/policies/sources/`와 일치를 검사한다(결정 8). 실제 원문 스냅샷은 사람 작업이다.
+  - **결과:** 나라별 규제 지식은 `reference/regulation/`에 두고 출처 ID는 `data/policies/sources/`와 일치를 검사한다(결정 8). 실제 원문 스냅샷은 사람 작업이다. #324부터 출처 ID의 원본은 BE 출처 레코드이고 점검기·레지스트리·Delta v2가 모두 그 ID를 쓴다(ADR-0011).
   - **티켓:** [#292](https://github.com/WooDDANG/yakgwa/issues/292), [#273](https://github.com/WooDDANG/yakgwa/issues/273) (사람)
 - [x] AI 연구 budget과 공식 호스트 allowlist, 운영 권한 분리 확정
   - **결과:** 설계서 값(반복 4, 새 문서 8, 180초, 패치 재시도 2)을 기본으로 환경 변수로 조정한다. allowlist는 기존 공식 출처 host로 시작한다(결정 6). 운영·시연 요청 분리는 [#290](https://github.com/WooDDANG/yakgwa/issues/290)에서 한다.

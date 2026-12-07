@@ -21,7 +21,7 @@ def test_replay_writes_report_into_a_new_folder(tmp_path, monkeypatch, capsys):
         [
             "replay",
             "--source",
-            "ncd-application-en",
+            "ncd-application",
             str(PAGES / "ncd_en_2025-03-13.html"),
             str(PAGES / "ncd_en_2025-05-11.html"),
             "--state-dir",

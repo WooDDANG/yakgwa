@@ -11,9 +11,8 @@
 
 규정 하나를 대상 성분마다 규칙 행 하나로 펼친다(성분군은 성분군 파일의 성분으로 펼친다).
 행의 rule_id는 `<규정 ID>:<성분>`이고, 성분이 아닌 대상(ALL·MEDICATION_CLASS·DESTINATION_CLASS)은
-성분을 `*`로 둔다. 규정의 근거 출처는 evidence[].sourceId와 sources/<ID>.json의 URL로
-source_ids·source_urls에 남긴다. 형식을 알 수 없는 파일이나 값이 있으면 조용히 넘기지 않고
-이유를 모아 ValueError로 실패한다.
+성분을 `*`로 둔다. 규정의 근거 출처는 evidence[].sourceId(BE 출처 ID)를 source_ids에 남긴다.
+형식을 알 수 없는 파일이나 값이 있으면 조용히 넘기지 않고 이유를 모아 ValueError로 실패한다.
 """
 
 from __future__ import annotations
@@ -157,7 +156,7 @@ class _Adapter:
         if rule_type not in CONDITION_OF:
             fail(f"알 수 없는 ruleType {rule_type!r}")
         ingredients, applies_to = self.targets(data["target"], fail)
-        source_ids, source_urls = self.evidence(data["evidence"], fail)
+        source_ids = self.evidence(data["evidence"], fail)
         params = data["parameters"] if isinstance(data["parameters"], dict) else {}
         value, unit = (
             self.value(rule_type, params, fail) if rule_type in CONDITION_OF else (None, None)
@@ -177,7 +176,6 @@ class _Adapter:
             "effective_from": data.get("effectiveFrom"),
             "effective_until": data.get("effectiveTo"),
             "source_ids": source_ids,
-            "source_urls": source_urls,
         }
         return [
             {"rule_id": f"{regulation_id}:{ingredient}", "ingredient_inn": ingredient, **base}
@@ -205,10 +203,10 @@ class _Adapter:
             return [], None
         return list(dict.fromkeys(names)), None
 
-    def evidence(self, evidence, fail) -> tuple[list[str], list[str]]:
+    def evidence(self, evidence, fail) -> list[str]:
         if not isinstance(evidence, list) or not evidence:
             fail("evidence가 비었다")
-            return [], []
+            return []
         ids = []
         for item in evidence:
             source_id = item.get("sourceId") if isinstance(item, dict) else None
@@ -218,8 +216,7 @@ class _Adapter:
                 fail(f"출처 {source_id!r}의 파일(sources/{source_id}.json)이 없다")
             else:
                 ids.append(source_id)
-        ids = list(dict.fromkeys(ids))
-        return ids, list(dict.fromkeys(self.sources[i]["url"] for i in ids))
+        return list(dict.fromkeys(ids))
 
     def value(self, rule_type: str, params: dict, fail) -> tuple[int | float | None, str | None]:
         if rule_type in VERDICT_OF:

@@ -1,6 +1,9 @@
 {
   "authority": "일본 관동신에쓰 후생국",
   "url": "https://kouseikyoku.mhlw.go.jp/kantoshinetsu/shinsei/matori/keitai2.html",
+  "jurisdiction": "JP",
+  "kind": "HTML",
+  "language": "ja",
   "snapshot": {
     "sha256": "a547fc3dd2836455f7899f44640e1b619e78ba1b9e495cad24f52091d10c3b17",
     "capturedAt": "2026-12-07T00:00:00.000Z",

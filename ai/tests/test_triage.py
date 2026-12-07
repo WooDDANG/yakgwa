@@ -41,9 +41,9 @@ from llm.client import (
     ResponseCache,
 )
 
-EN = "ncd-application-en"
-JP = "ncd-application-jp"
-LIST_ID = "ncd-controlled-substances-list"
+EN = "ncd-application"
+JP = "ncd-application-ja"
+LIST_ID = "ncd-controlled-list"
 NOW = "2026-12-02T00:00:00Z"
 
 

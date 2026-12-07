@@ -49,8 +49,8 @@ def save(store: SnapshotStore, source_id: str, url: str, lines, rows=None) -> st
 @pytest.fixture
 def store(tmp_path) -> SnapshotStore:
     store = SnapshotStore(tmp_path / "state")
-    save(store, "ncd-psychotropic-limits", LIMITS_URL, ["표 밖의 글"], TABLE_ROWS)
-    save(store, "ncd-application-en", PAGE_URL, PAGE_LINES)
+    save(store, "ncd-psychotropics-list", LIMITS_URL, ["표 밖의 글"], TABLE_ROWS)
+    save(store, "ncd-application", PAGE_URL, PAGE_LINES)
     return store
 
 
@@ -72,10 +72,10 @@ def test_invalid_fixtures_fail_the_generated_schema(path):
 # 의미 검사 -----------------------------------------------------------------------
 def with_evidence(store: SnapshotStore, locator: str, excerpt: str) -> dict:
     delta = load(FIXTURES / "valid" / "add-candidate.json")
-    state, _ = store.load("ncd-application-en")
+    state, _ = store.load("ncd-application")
     delta["evidence"] = [
         {
-            "sourceId": "ncd-application-en",
+            "sourceId": "ncd-application",
             "snapshotSha256": state.raw_sha256,
             "locator": locator,
             "excerpt": excerpt,
@@ -110,19 +110,19 @@ def test_unknown_snapshot_is_invalid(store):
     delta = with_evidence(store, "line:1", "시험용 원문 첫 줄")
     delta["evidence"][0]["snapshotSha256"] = "f" * 64
     (error,) = check_delta(delta, store).errors
-    assert "원문 스냅샷 ncd-application-en@ffffffffffff이 없다" in error
+    assert "원문 스냅샷 ncd-application@ffffffffffff이 없다" in error
 
 
 def test_older_snapshot_in_history_is_found(store):
     delta = with_evidence(store, "line:1", "시험용 원문 첫 줄")
-    save(store, "ncd-application-en", PAGE_URL, ["바뀐 원문"])
+    save(store, "ncd-application", PAGE_URL, ["바뀐 원문"])
     assert check_delta(delta, store).errors == []
 
 
 def test_table_row_locator(store):
     delta = with_evidence(store, "row:zolpidem", "Zolpidem 150mg")
-    delta["evidence"][0]["sourceId"] = "ncd-psychotropic-limits"
-    delta["evidence"][0]["snapshotSha256"] = store.load("ncd-psychotropic-limits")[0].raw_sha256
+    delta["evidence"][0]["sourceId"] = "ncd-psychotropics-list"
+    delta["evidence"][0]["snapshotSha256"] = store.load("ncd-psychotropics-list")[0].raw_sha256
     assert check_delta(delta, store).errors == []
     delta["evidence"][0]["locator"] = "row:codeine"
     assert check_delta(delta, store).errors != []
@@ -169,7 +169,7 @@ def table_update(rule_id: str, field: str, old, new, quote: str, **extra) -> dic
         "old": old,
         "new": new,
         "effective_from": None,
-        "source_id": "ncd-psychotropic-limits",
+        "source_id": "ncd-psychotropics-list",
         "source_url": LIMITS_URL,
         "source_quote": quote,
         **extra,
@@ -191,7 +191,7 @@ def new_rule(**rule) -> dict:
             "effective_from": "2027-04-01",
             **rule,
         },
-        "source_id": "ncd-application-en",
+        "source_id": "ncd-application",
         "source_url": PAGE_URL,
         "source_quote": "새 성분 testamine은 최대 200mg까지",
         "note": "ingredient_inn은 목록 표기를 옮긴 것이라 WHO INN 확인이 필요하다",
@@ -226,7 +226,7 @@ def test_update_maps_the_rule_row_back_to_the_regulation_file(store):
     ]
     (evidence,) = delta["evidence"]
     assert evidence["locator"] == "row:zolpidem"
-    assert evidence["snapshotSha256"] == store.load("ncd-psychotropic-limits")[0].raw_sha256
+    assert evidence["snapshotSha256"] == store.load("ncd-psychotropics-list")[0].raw_sha256
     assert (delta["effectiveDateStatus"], delta["effectiveDate"]) == ("UNKNOWN", None)
     check = result.checks[delta["id"]]
     assert check.valid
@@ -291,7 +291,7 @@ def test_add_builds_a_complete_candidate_regulation(store):
             {
                 "op": "REMOVE",
                 "rule_id": "jp-psychotropic-zolpidem:zolpidem",
-                "source_id": "ncd-psychotropic-limits",
+                "source_id": "ncd-psychotropics-list",
                 "source_quote": "Zolpidem 150mg",
             },
             "폐지·대체 근거가 없다",
@@ -305,7 +305,7 @@ def test_add_builds_a_complete_candidate_regulation(store):
         ),
         (
             table_update("jp-psychotropic-zolpidem:zolpidem", "value", 300, 150, "원문에 없는 글"),
-            "인용을 원문 스냅샷(ncd-psychotropic-limits)에서 찾지 못했다",
+            "인용을 원문 스냅샷(ncd-psychotropics-list)에서 찾지 못했다",
         ),
         (
             table_update(

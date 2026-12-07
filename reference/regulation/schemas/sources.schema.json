@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:yakgwa:regulation:sources",
   "title": "JurisdictionSources",
-  "description": "나라별 출처 레지스트리(jurisdictions/<나라>/sources.json). 문서 성격, 관할권, 적용 범위, 언어, 주소, 출처 간 관계를 적는다. 정책 원본의 승인된 근거(data/policies/sources/)와 점검 목록(ai/checker/sources.toml)을 ID로 잇되, 점검 목록에만 있는 출처를 법적 근거로 올리지 않는다.",
+  "description": "나라별 출처 레지스트리(jurisdictions/<나라>/sources.json). BE 출처 ID로 문서 성격, 적용 범위, 출처 간 관계와 그 근거를 적는다. 출처 ID·주소·관할·형식·언어·기관과 원문 스냅샷(근거 등급)은 BE 출처 레코드(data/policies/sources/<출처 ID>.json, 생성물 contracts/source/catalog.json)가 원본이라 여기 적지 않는다(ADR-0011). 원문 스냅샷이 있는 BE 출처만 규정의 근거가 된다.",
   "type": "object",
   "required": ["jurisdiction", "sources"],
   "additionalProperties": false,
@@ -27,17 +27,10 @@
       "required": [
         "id",
         "title",
-        "jurisdiction",
-        "publisher",
         "authorityIds",
         "documentType",
         "areas",
         "scope",
-        "language",
-        "url",
-        "basis",
-        "policySourceId",
-        "collectionRefs",
         "relations",
         "evidence",
         "review"
@@ -45,18 +38,11 @@
       "additionalProperties": false,
       "properties": {
         "id": {
+          "description": "BE 출처 ID. BE 출처 목록(contracts/source/catalog.json)에 있어야 한다.",
           "$ref": "urn:yakgwa:regulation:common#/$defs/sourceId"
         },
         "title": {
           "description": "문서 제목. 원어 제목을 그대로 둔다. 저장소에서 원문 제목을 확인하지 못했으면 저장소 문서의 표기를 쓰고 review에 그 사실을 적는다.",
-          "type": "string",
-          "minLength": 1
-        },
-        "jurisdiction": {
-          "$ref": "urn:yakgwa:regulation:common#/$defs/jurisdiction"
-        },
-        "publisher": {
-          "description": "문서를 낸 곳. 정책 원본 출처가 있으면 그 authority 값과 같아야 한다.",
           "type": "string",
           "minLength": 1
         },
@@ -102,37 +88,6 @@
             ]
           }
         },
-        "language": {
-          "$ref": "urn:yakgwa:regulation:common#/$defs/language"
-        },
-        "url": {
-          "type": "string",
-          "pattern": "^https://"
-        },
-        "basis": {
-          "description": "근거 등급. APPROVED_POLICY_SOURCE: 정책 원본(data/policies/sources/)에 원문 스냅샷과 함께 승인된 근거, REFERENCE_ONLY: 저장소 조사에만 있는 참조 자료. 점검 목록에 올랐다는 이유만으로 APPROVED_POLICY_SOURCE가 되지 않는다.",
-          "enum": ["APPROVED_POLICY_SOURCE", "REFERENCE_ONLY"]
-        },
-        "policySourceId": {
-          "description": "같은 문서의 정책 원본 출처 ID(data/policies/sources/<ID>.json). 없으면 null.",
-          "anyOf": [
-            {
-              "$ref": "urn:yakgwa:regulation:common#/$defs/sourceId"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "collectionRefs": {
-          "description": "같은 주소를 점검하는 점검 목록(ai/checker/sources.toml)의 출처 id. 수집 설정을 가리킬 뿐 근거 등급을 바꾸지 않는다.",
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
         "relations": {
           "type": "array",
           "items": {
@@ -146,32 +101,7 @@
         "review": {
           "$ref": "urn:yakgwa:regulation:common#/$defs/review"
         }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "basis": {
-                "const": "APPROVED_POLICY_SOURCE"
-              }
-            }
-          },
-          "then": {
-            "properties": {
-              "policySourceId": {
-                "$ref": "urn:yakgwa:regulation:common#/$defs/sourceId"
-              }
-            }
-          },
-          "else": {
-            "properties": {
-              "policySourceId": {
-                "type": "null"
-              }
-            }
-          }
-        }
-      ]
+      }
     },
     "relation": {
       "description": "이 출처에서 다른 출처로 가는 방향 있는 관계. RELATED: 같은 주제를 다룬다, CITES: 이 출처가 대상을 인용하거나 가리킨다, IMPLEMENTS: 이 출처가 대상의 위임을 받아 세부를 정한다, SUPERSEDES: 이 출처가 대상을 대체한다(원문 인용이 있을 때만).",

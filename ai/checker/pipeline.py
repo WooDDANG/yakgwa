@@ -248,7 +248,8 @@ def discover_url(source: Source, store: SnapshotStore) -> tuple[str, list[dict]]
         detail = f"출처 페이지({source.discover.page})에서 링크를 찾지 못해 설정 주소로 점검"
         return source.url, [_alert("LAYOUT_CHANGED", source, detail)]
     if _moved(source.url, found):
-        detail = f"출처 페이지의 링크가 새 파일을 가리킨다 → {found} (sources.toml의 url 갱신 필요)"
+        record = f"data/policies/sources/{source.id}.json"
+        detail = f"출처 페이지의 링크가 새 파일을 가리킨다 → {found} ({record}의 url 갱신 필요)"
         return found, [_alert("SOURCE_MOVED", source, detail)]
     return source.url, []
 

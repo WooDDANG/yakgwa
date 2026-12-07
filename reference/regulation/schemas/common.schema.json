@@ -5,7 +5,7 @@
   "description": "규제 지식 파일(reference/regulation/)이 함께 쓰는 정의. 규제 영역, 근거, 다국어 이름, 검토 표시를 정한다.",
   "$defs": {
     "sourceId": {
-      "description": "출처 ID. 정책 원본의 출처 ID와 같은 규칙(영문 소문자, 숫자, -)을 따른다.",
+      "description": "BE 출처 ID(data/policies/sources/<출처 ID>.json). 영문 소문자, 숫자, -만 쓴다.",
       "type": "string",
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
     },

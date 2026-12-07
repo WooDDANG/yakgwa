@@ -11,9 +11,8 @@ DATA 수정안·변경 보고서)를 탄다. 점검기(`checker`)의 수집·대
 - 출처마다 점검 결과(변경 없음·바뀜·수집 실패)와 재시도를 `CHECKING_SOURCES` 단계 이벤트로 남긴다.
 - 일부 출처의 수집 실패는 점검 결과의 출처 알림(`source_alerts`)이 되고, 실제 BE 대상 실행이
   사람 확인 필요 항목으로 넘긴다. 요청한 출처를 하나도 수집하지 못하면 실행 오류다.
-- 점검기 출처 ID(`ai/checker/sources.toml`)와 정책 원본 출처 ID(`data/policies/sources/`)는 아직
-  다르다. 둘을 잇는 것은 지금처럼 주소다(`patcher.delta_v2`). 이 모듈은 둘 중 어느 쪽도 기준으로
-  정하지 않는다.
+- 출처 ID는 BE 출처 ID다(ADR-0011). 점검기는 BE 출처 목록에 있는 출처만 점검하고, 요청의
+  `source_ids`에 예전 점검기 출처 ID가 있으면 `checker.config.current_source_id`로 지금 ID로 옮긴다.
 """
 
 from __future__ import annotations
@@ -25,7 +24,7 @@ from typing import NamedTuple
 import httpx
 
 from checker.compare import compare
-from checker.config import Source
+from checker.config import Source, current_source_id
 from checker.pipeline import Outcome, run
 from checker.report import build_report
 from checker.rules import load_rules
@@ -59,10 +58,11 @@ def select_sources(sources: list[Source], source_ids: list[str] | None) -> list[
     if not source_ids:
         return list(sources)
     known = {source.id: source for source in sources}
-    unknown = [source_id for source_id in source_ids if source_id not in known]
+    current = [current_source_id(source_id) for source_id in source_ids]
+    unknown = [source_id for source_id in current if source_id not in known]
     if unknown:
         raise ValueError(f"점검기 공식 출처 목록(sources.toml)에 없는 출처: {', '.join(unknown)}")
-    chosen = dict.fromkeys(source_ids)  # 순서를 지키고 겹친 ID를 하나로
+    chosen = dict.fromkeys(current)  # 순서를 지키고 겹친 ID를 하나로
     return [known[source_id] for source_id in chosen]
 
 

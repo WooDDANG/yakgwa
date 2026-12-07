@@ -7,7 +7,7 @@ data/policies/
 ├── release.json                            # 정책 버전의 검토일과 coverage
 ├── medications/<품목기준코드 9자리>.json     # 검토 품목 데이터
 ├── regulations/<나라 코드>/<규정 ID>.json    # 규정
-├── sources/<출처 ID>.json                  # 원문 근거
+├── sources/<출처 ID>.json                  # 출처 레코드(원문 근거와 참조 출처)
 └── ingredient-groups/<이름>.json           # 성분군
 ```
 
@@ -75,6 +75,9 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫
 {
   "authority": "후생노동성",
   "url": "https://www.mhlw.go.jp/...",
+  "jurisdiction": "JP",
+  "kind": "HTML",
+  "language": "en",
   "snapshot": {
     "sha256": "<원문 스냅샷의 SHA-256>",
     "capturedAt": "2026-12-04T00:00:00.000Z",
@@ -82,6 +85,13 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫
   }
 }
 ```
+
+모든 출처 레코드의 원본은 이 폴더입니다([ADR-0011](../../docs/adr/0011-be-owns-source-records.md)). AI의 변경 점검기, 규제 지식 레지스트리(`reference/regulation/`), Delta v2, 연구 에이전트는 여기 있는 출처 ID만 씁니다.
+
+- `jurisdiction`은 관할 나라 코드이고, 특정 나라의 자료가 아닌 국제 참조 자료(INCB, WCO 등)는 `null`입니다. `kind`는 `HTML`이나 `PDF`, `language`는 `ja`·`en`·`ko` 중 하나입니다. 한 주소에는 출처 ID가 하나입니다.
+- `snapshot`이 있으면 규정이 근거로 쓸 수 있는 승인된 출처이고, `null`이면 참조 출처입니다. 규정의 `evidence`가 참조 출처를 가리키면 적재가 실패합니다. 참조 출처는 출처 문서 행만 적재합니다.
+- 출처 레코드를 더하거나 고치면 `pnpm run contracts:generate`로 출처 목록(`contracts/source/catalog.json`)을 다시 만들어 함께 커밋합니다. `contracts:check`가 어긋남을 잡습니다.
+- 이미 적재한 예전 커밋을 다시 적재할 수 있도록, 적재는 `jurisdiction`·`kind`·`language`가 없는 예전 형식도 받습니다.
 
 원문 스냅샷 파일(HTML·PDF)은 Git 밖에 둡니다. 적재는 해시와 위치만 기록하고 파일이 있는지는 확인하지 않습니다. 출처 문서는 ID마다 한 행이라, 기관·URL을 고치면 적재할 때 그 행이 새 값으로 갱신됩니다. 스냅샷은 해시·위치·확인 시각이 모두 같을 때만 기존 행을 다시 씁니다.
 

@@ -13,8 +13,8 @@ from checker.rowdiff import diff_rows
 from checker.rules import RuleSet, load_rules, validate_rule
 from checker.tables import parse_psychotropic_limits
 
-LIST_ID = "ncd-controlled-substances-list"
-LIMITS_ID = "ncd-psychotropic-limits"
+LIST_ID = "ncd-controlled-list"
+LIMITS_ID = "ncd-psychotropics-list"
 
 
 @pytest.fixture(scope="module")

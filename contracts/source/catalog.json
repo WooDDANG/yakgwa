@@ -1,0 +1,310 @@
+{
+  "$comment": "생성물: 출처 레코드(data/policies/sources/<출처 ID>.json)를 BE Zod(be/src/dto/source-record.dto.ts)로 검증해 `pnpm run contracts:generate`로 만든다. 직접 고치지 말고 출처 레코드를 고친 뒤 다시 생성한다.",
+  "sources": [
+    {
+      "id": "incb-jpn-2014",
+      "authority": "INCB",
+      "url": "https://www.incb.org/documents/Travellers/files/JPN_ENG_2014.pdf",
+      "jurisdiction": null,
+      "kind": "PDF",
+      "language": "en",
+      "snapshot": null
+    },
+    {
+      "id": "incb-travellers",
+      "authority": "INCB",
+      "url": "https://www.incb.org/incb/en/travellers/index.html",
+      "jurisdiction": null,
+      "kind": "HTML",
+      "language": "en",
+      "snapshot": null
+    },
+    {
+      "id": "incb-yellow-list-65",
+      "authority": "INCB",
+      "url": "https://www.incb.org/incb/uploads/documents/Narcotic-Drugs/Yellow_List/65th_Edition/YL_65th_EN_unedited.pdf",
+      "jurisdiction": null,
+      "kind": "PDF",
+      "language": "en",
+      "snapshot": null
+    },
+    {
+      "id": "jp-customs-act",
+      "authority": "일본 e-Gov 법령검색",
+      "url": "https://laws.e-gov.go.jp/law/329AC0000000061",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": null
+    },
+    {
+      "id": "jp-customs-answer-9005-en",
+      "authority": "일본 세관",
+      "url": "https://www.customs.go.jp/english/c-answer_e/sonota/9005_e.htm",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "en",
+      "snapshot": null
+    },
+    {
+      "id": "jp-customs-answer-9005-ja",
+      "authority": "일본 세관",
+      "url": "https://www.customs.go.jp/tetsuzuki/c-answer/sonota/9005_jr.htm",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": null
+    },
+    {
+      "id": "jp-customs-faq-1805",
+      "authority": "일본 세관",
+      "url": "https://www.customs.go.jp/english/c-answer_e/imtsukan/1805_e.htm",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "en",
+      "snapshot": null
+    },
+    {
+      "id": "jp-customs-faq-1806",
+      "authority": "일본 세관",
+      "url": "https://www.customs.go.jp/english/c-answer_e/imtsukan/1806_e.htm",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "en",
+      "snapshot": null
+    },
+    {
+      "id": "jp-customs-passenger-clearance",
+      "authority": "일본 세관",
+      "url": "https://www.customs.go.jp/english/summary/passenger.htm",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "en",
+      "snapshot": null
+    },
+    {
+      "id": "jp-customs-prohibited-items",
+      "authority": "일본 세관",
+      "url": "https://www.customs.go.jp/mizugiwa/kinshi.htm",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": null
+    },
+    {
+      "id": "jp-impconf-about",
+      "authority": "일본 후생노동성",
+      "url": "https://impconf.mhlw.go.jp/about_en.htm",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "en",
+      "snapshot": null
+    },
+    {
+      "id": "jp-narcotics-act",
+      "authority": "일본 e-Gov 법령검색",
+      "url": "https://laws.e-gov.go.jp/law/328AC0000000014",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": {
+        "sha256": "0f15159929466996228b91d090708ff3073a002d6afa552b3660fb5952dacfba",
+        "capturedAt": "2026-12-06T10:05:00.000Z",
+        "location": "https://laws.e-gov.go.jp/api/2/law_file/xml/328AC0000000014_20261001_507AC0000000087"
+      }
+    },
+    {
+      "id": "jp-narcotics-act-rules",
+      "authority": "일본 e-Gov 법령검색",
+      "url": "https://laws.e-gov.go.jp/law/328M50000100014",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": {
+        "sha256": "904b44b6f3191c97ef5019277a087d6476aba15e34db230c6f249d973c082973",
+        "capturedAt": "2026-12-06T10:05:00.000Z",
+        "location": "https://laws.e-gov.go.jp/api/2/law_file/xml/328M50000100014_20250601_507M60000100062"
+      }
+    },
+    {
+      "id": "jp-narcotics-designation-order",
+      "authority": "일본 e-Gov 법령검색",
+      "url": "https://laws.e-gov.go.jp/law/402CO0000000238",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": {
+        "sha256": "ff3c9fa177e9ee3900c80c3cce24c6628c356c16683551ecc0a59d181c5bfcf0",
+        "capturedAt": "2026-12-06T10:05:00.000Z",
+        "location": "https://laws.e-gov.go.jp/api/2/law_file/xml/402CO0000000238_20260906_508CO0000000258"
+      }
+    },
+    {
+      "id": "jp-pmd-act",
+      "authority": "일본 e-Gov 법령검색",
+      "url": "https://laws.e-gov.go.jp/law/335AC0000000145",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": null
+    },
+    {
+      "id": "jp-pmd-act-rules",
+      "authority": "일본 e-Gov 법령검색",
+      "url": "https://laws.e-gov.go.jp/law/336M50000100001",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": {
+        "sha256": "0e9645e544bb40c6e0f4a5813ffe6e1b246b517f5c1cd325b55163df2c98cf18",
+        "capturedAt": "2026-12-07T00:00:00.000Z",
+        "location": "https://laws.e-gov.go.jp/api/2/law_file/xml/336M50000100001_20261116_508M60000100156"
+      }
+    },
+    {
+      "id": "jp-stimulant-raw-materials-order",
+      "authority": "일본 e-Gov 법령검색",
+      "url": "https://laws.e-gov.go.jp/law/408CO0000000023",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": {
+        "sha256": "0aa81ad60a02528c3eed75db87d126e0001b836221e836f1c39cdc869236dbf3",
+        "capturedAt": "2026-12-07T00:00:00.000Z",
+        "location": "https://laws.e-gov.go.jp/api/2/law_file/xml/408CO0000000023_20240830_506CO0000000258"
+      }
+    },
+    {
+      "id": "jp-stimulants-act",
+      "authority": "일본 e-Gov 법령검색",
+      "url": "https://laws.e-gov.go.jp/law/326AC0100000252",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": {
+        "sha256": "4b97b4cbc64dbd799bf88c27a8a175126ee0d3025a28738ef9de6dcd4934da33",
+        "capturedAt": "2026-12-06T10:05:00.000Z",
+        "location": "https://laws.e-gov.go.jp/api/2/law_file/xml/326AC0100000252_20250601_504AC0000000068"
+      }
+    },
+    {
+      "id": "kantoshinetsu-psychotropics-total",
+      "authority": "일본 관동신에쓰 후생국",
+      "url": "https://kouseikyoku.mhlw.go.jp/kantoshinetsu/shinsei/matori/keitai2.html",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": {
+        "sha256": "a547fc3dd2836455f7899f44640e1b619e78ba1b9e495cad24f52091d10c3b17",
+        "capturedAt": "2026-12-07T00:00:00.000Z",
+        "location": "sha256:a547fc3dd2836455f7899f44640e1b619e78ba1b9e495cad24f52091d10c3b17"
+      }
+    },
+    {
+      "id": "mhlw-import-qa",
+      "authority": "일본 후생노동성",
+      "url": "https://www.mhlw.go.jp/content/001686827.pdf",
+      "jurisdiction": "JP",
+      "kind": "PDF",
+      "language": "en",
+      "snapshot": null
+    },
+    {
+      "id": "mhlw-personal-import",
+      "authority": "일본 후생노동성",
+      "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "en",
+      "snapshot": {
+        "sha256": "0833f4f7f514717095b749aa086c7768f4fabe2b2a6a16eeaa241a0867c519be",
+        "capturedAt": "2026-12-06T04:11:00.000Z",
+        "location": "sha256:0833f4f7f514717095b749aa086c7768f4fabe2b2a6a16eeaa241a0867c519be"
+      }
+    },
+    {
+      "id": "mhlw-personal-import-faq",
+      "authority": "일본 후생노동성",
+      "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryou/topics/bukyoku/iyaku/kojinyunyu/faq.html",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": null
+    },
+    {
+      "id": "mhlw-personal-import-ja",
+      "authority": "일본 후생노동성",
+      "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": null
+    },
+    {
+      "id": "ncd-application",
+      "authority": "일본 후생노동성 마약단속부",
+      "url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "en",
+      "snapshot": {
+        "sha256": "b79208ced2e3a323ec9e859c7a3e77eb0836053db9dd01456dc816ee8a2790ff",
+        "capturedAt": "2026-12-06T04:11:00.000Z",
+        "location": "sha256:b79208ced2e3a323ec9e859c7a3e77eb0836053db9dd01456dc816ee8a2790ff"
+      }
+    },
+    {
+      "id": "ncd-application-ja",
+      "authority": "일본 후생노동성 마약단속부",
+      "url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+      "jurisdiction": "JP",
+      "kind": "HTML",
+      "language": "ja",
+      "snapshot": null
+    },
+    {
+      "id": "ncd-controlled-list",
+      "authority": "일본 후생노동성 마약단속부",
+      "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/cotrolled_substances_list20241212%20.pdf",
+      "jurisdiction": "JP",
+      "kind": "PDF",
+      "language": "en",
+      "snapshot": {
+        "sha256": "707fbe09b331b54d9499240aa12b06941dc1a375ff40713f707a2a6d99642952",
+        "capturedAt": "2026-12-06T04:11:00.000Z",
+        "location": "sha256:707fbe09b331b54d9499240aa12b06941dc1a375ff40713f707a2a6d99642952"
+      }
+    },
+    {
+      "id": "ncd-psychotropics-list",
+      "authority": "일본 후생노동성 마약단속부",
+      "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/total.pdf",
+      "jurisdiction": "JP",
+      "kind": "PDF",
+      "language": "en",
+      "snapshot": {
+        "sha256": "bccaef32e05c535f022e5b1956a9869b409be39f6d5cb15cf233df15724857c3",
+        "capturedAt": "2026-12-06T04:11:00.000Z",
+        "location": "sha256:bccaef32e05c535f022e5b1956a9869b409be39f6d5cb15cf233df15724857c3"
+      }
+    },
+    {
+      "id": "un-travellers-guidelines-2003",
+      "authority": "UN",
+      "url": "https://www.incb.org/incb/uploads/documents/Psychotropics/guidelines/travel-regulations/Intl_guidelines_travell_study/12-57111_ENG_Ebook.pdf",
+      "jurisdiction": null,
+      "kind": "PDF",
+      "language": "en",
+      "snapshot": null
+    },
+    {
+      "id": "wco-rkc-annex-j",
+      "authority": "WCO",
+      "url": "https://www.wcoomd.org/en/topics/facilitation/instrument-and-tools/conventions/pf_revised_kyoto_conv/kyoto_new/spanj.aspx",
+      "jurisdiction": null,
+      "kind": "HTML",
+      "language": "en",
+      "snapshot": null
+    }
+  ]
+}

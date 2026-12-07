@@ -6,6 +6,7 @@ import {
   followUpQuestion,
 } from "../dto/assessment.dto.js";
 import { regulationDelta } from "../dto/regulation-delta.dto.js";
+import { sourceRecord, type SourceRecord } from "../dto/source-record.dto.js";
 import { ruleHandlers } from "../policies/rule-handlers.js";
 
 /**
@@ -22,6 +23,9 @@ const contractGroups = {
   },
   regulation: {
     delta: regulationDelta,
+  },
+  source: {
+    record: sourceRecord,
   },
 } satisfies Record<string, Record<string, z.ZodType>>;
 
@@ -96,11 +100,34 @@ export function buildRuleCapabilities() {
   };
 }
 
-/** `contracts:generate`가 쓰는 파일 전체(계약 JSON Schema와 capability 목록). 키는 `contracts/` 기준 상대 경로다. */
-export function buildGeneratedFiles(): Record<string, unknown> {
+/** 출처 목록의 `contracts/` 기준 경로 */
+export const sourceCatalogPath = "source/catalog.json";
+
+export const sourceCatalogNotice =
+  "생성물: 출처 레코드(data/policies/sources/<출처 ID>.json)를 BE Zod(be/src/dto/source-record.dto.ts)로 검증해 `pnpm run contracts:generate`로 만든다. 직접 고치지 말고 출처 레코드를 고친 뒤 다시 생성한다.";
+
+/**
+ * 모든 공식 출처의 목록(#324, ADR-0011). 항목은 `urn:yakgwa:contract:source:record`를 따른다.
+ * AI는 출처 ID·주소·관할·형식을 이 목록에서만 얻고, 여기 없는 출처 ID를 쓰지 않는다.
+ */
+export function buildSourceCatalog(records: readonly SourceRecord[]) {
+  return {
+    $comment: sourceCatalogNotice,
+    sources: [...records].sort((a, b) => a.id.localeCompare(b.id)),
+  };
+}
+
+/**
+ * `contracts:generate`가 쓰는 파일 전체(계약 JSON Schema, capability 목록, 출처 목록).
+ * 키는 `contracts/` 기준 상대 경로다.
+ */
+export function buildGeneratedFiles(
+  sourceRecords: readonly SourceRecord[]
+): Record<string, unknown> {
   return {
     ...buildContracts(),
     [ruleCapabilitiesPath]: buildRuleCapabilities(),
+    [sourceCatalogPath]: buildSourceCatalog(sourceRecords),
   };
 }
 

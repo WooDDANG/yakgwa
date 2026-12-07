@@ -1,0 +1,13 @@
+{
+  "id": "example-approved-guidance",
+  "authority": "가상 기관",
+  "url": "https://example.test/guidance.html",
+  "jurisdiction": "JP",
+  "kind": "HTML",
+  "language": "en",
+  "snapshot": {
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "capturedAt": "2026-12-06T00:00:00.000Z",
+    "location": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

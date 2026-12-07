@@ -122,7 +122,14 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
       }
     }
     for (const { sourceId } of rule.evidence) {
-      if (!sources.has(sourceId)) errors.add(path, `출처 ${sourceId}가 없음`);
+      const source = sources.get(sourceId);
+      if (!source) errors.add(path, `출처 ${sourceId}가 없음`);
+      else if (!source.snapshot) {
+        errors.add(
+          path,
+          `출처 ${sourceId}는 원문 스냅샷이 없는 참조 출처라 근거가 될 수 없음`
+        );
+      }
     }
     let targetIngredients: string[] = [];
     let ingredientGroupName: string | null = null;
