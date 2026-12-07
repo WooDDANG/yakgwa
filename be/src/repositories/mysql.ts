@@ -208,14 +208,13 @@ export function createMysqlRepository(
       });
       if (!release) return null;
       return {
-        reviewedOn: release.reviewedOn.toISOString().slice(0, 10),
+        reviewedOn: toUtcDate(release.reviewedOn),
         regulations: release.regulations.map(({ regulationVersion }) => ({
           countryCode: regulationVersion.countryCode,
-          effectiveFrom: regulationVersion.effectiveFrom
-            .toISOString()
-            .slice(0, 10),
+          effectiveFrom: toUtcDate(regulationVersion.effectiveFrom),
           effectiveTo:
-            regulationVersion.effectiveTo?.toISOString().slice(0, 10) ?? null,
+            regulationVersion.effectiveTo &&
+            toUtcDate(regulationVersion.effectiveTo),
         })),
       };
     },
