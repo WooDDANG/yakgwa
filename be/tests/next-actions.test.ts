@@ -1,12 +1,8 @@
-import { assessmentBatch } from "./support/assessment-batch.js";
 import request from "supertest";
 import { expect, test } from "vitest";
-import { createApp } from "../src/app.js";
-import { assessmentResult } from "../src/dto/assessment.dto.js";
-import type {
-  AssessmentRule,
-  AssessmentData,
-} from "../src/entity/assessment.js";
+import { historySnapshot } from "../src/dto/assessment-history.dto.js";
+import type { AssessmentRule } from "../src/entity/assessment.js";
+import { createTestApp } from "./support/test-app.js";
 
 /** 규정의 판정 상태별 다음 행동(#206). 기준별 항목과 품목의 대표 다음 행동에 나온다. */
 const medicationId = "11111111-1111-4111-8111-111111111111";
@@ -31,39 +27,38 @@ const rule = (
 });
 
 async function assess(rules: Rule[]) {
-  const data: AssessmentData = {
-    policyVersion: "release-1",
-    policyCommitSha: "a".repeat(40),
-    medicationDataVersion: "version-1",
-    reviewedOn: "2026-12-06",
-    productName: "가상 각성제정",
-    medicationClass: "PRESCRIPTION",
-    destinationClass: "UNREVIEWED",
-    maxDaily: null,
-    ingredients: [
-      {
-        ingredientId: "metamfetamine",
-        whoInn: "metamfetamine",
-        amount: "5",
-        amountUnit: "mg",
-        basisQuantity: "1",
-        basisUnit: "tablet",
-      },
-    ],
-    rules,
-  };
-  const app = createApp({
-    internalToken: "test-token",
-    checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
-    searchMedications: async () => [],
-    loadAssessments: async () =>
-      assessmentBatch(new Map([[medicationId, data]])),
+  const app = createTestApp({
+    fixture: {
+      reviewedOn: "2026-12-06",
+      medications: [
+        {
+          medicationId,
+          data: {
+            medicationDataVersion: "version-1",
+            productName: "가상 각성제정",
+            medicationClass: "PRESCRIPTION",
+            maxDaily: null,
+            ingredients: [
+              {
+                ingredientId: "metamfetamine",
+                whoInn: "metamfetamine",
+                amount: "5",
+                amountUnit: "mg",
+                basisQuantity: "1",
+                basisUnit: "tablet",
+              },
+            ],
+          },
+        },
+      ],
+      regulations: rules.map((rule) => ({ countryCode: "JP", rule })),
+    },
   });
   const response = await request(app)
     .post("/api/assessments")
     .send({ destination: "JP", medications: [{ medicationId }] })
     .expect(200);
-  return assessmentResult.parse(response.body).medications[0];
+  return historySnapshot.parse(response.body).medications[0];
 }
 
 test("기준별 항목에 그 기준이 판정된 상태의 다음 행동이 나온다", async () => {

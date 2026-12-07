@@ -1,11 +1,10 @@
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { expect, test } from "vitest";
-import { createApp } from "../src/app.js";
+import { createTestApp } from "./support/test-app.js";
 
 test("공개 헬스체크는 Express 기동 상태를 반환한다", async () => {
-  const server = createApp({
-    internalToken: "test-token",
+  const server = createTestApp({
     checkConnections: async () => {
       throw new Error("공개 헬스체크에서 의존 서비스에 접근했다");
     },
@@ -22,8 +21,7 @@ test("공개 헬스체크는 Express 기동 상태를 반환한다", async () =>
 });
 
 test("내부 점검은 토큰을 확인하고 의존 서비스 상태를 각각 표시한다", async () => {
-  const server = createApp({
-    internalToken: "test-token",
+  const server = createTestApp({
     checkConnections: async () => ({ mysql: "ok", harness: "unavailable" }),
   }).listen(0, "127.0.0.1");
   try {

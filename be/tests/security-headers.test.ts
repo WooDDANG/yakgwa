@@ -1,13 +1,6 @@
 import request from "supertest";
 import { expect, test } from "vitest";
-import { createApp } from "../src/app.js";
-
-function createTestApp() {
-  return createApp({
-    internalToken: "test-token",
-    checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
-  });
-}
+import { createTestApp } from "./support/test-app.js";
 
 test("API 응답에 기본 보안 헤더가 붙는다", async () => {
   const response = await request(createTestApp()).get("/health").expect(200);

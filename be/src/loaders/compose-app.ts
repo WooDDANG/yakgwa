@@ -8,9 +8,10 @@ import {
   createMysqlRepository,
   type MysqlRepository,
 } from "../repositories/mysql.js";
+import { createAssessment } from "../services/assessment.js";
 import { createAssessmentHistory } from "../services/assessment-history.js";
 import { checkConnections } from "../services/connection-health.js";
-import { createPolicyReleaseQueries } from "../services/policy-release.js";
+import { createPolicyCatalog } from "../services/policy-catalog.js";
 
 interface ComposeOptions {
   repository?: MysqlRepository;
@@ -25,13 +26,13 @@ export function composeApp(
     repository: mysql = createMysqlRepository(config.DATABASE_URL, logger),
   }: ComposeOptions = {}
 ) {
-  const queries = createPolicyReleaseQueries(
+  const catalog = createPolicyCatalog(
     mysql,
     config.SERVICE_ENVIRONMENT,
     config.POLICY_COMMIT_SHA,
     logger
   );
-  void queries.checkPolicyRelease();
+  void catalog.checkPolicyRelease();
   const checkHarness = createHarnessCheck(
     config.AI_SERVICE_URL,
     config.AI_INTERNAL_TOKEN
@@ -50,7 +51,8 @@ export function composeApp(
     logger,
     internalToken: config.AI_INTERNAL_TOKEN,
     checkConnections: () => checkConnections(mysql.check, checkHarness),
-    ...queries,
+    catalog,
+    assess: createAssessment(catalog, history, logger),
   });
 
   return {

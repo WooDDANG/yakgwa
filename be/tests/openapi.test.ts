@@ -1,11 +1,11 @@
 import request from "supertest";
 import { expect, test } from "vitest";
-import { createApp } from "../src/app.js";
+import { createTestApp } from "./support/test-app.js";
 
 test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 수 있다", async () => {
-  const app = createApp({
-    internalToken: "test-token",
-    checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
+  const app = createTestApp({
+    // 활성 정책 버전이 없어 유효한 예시 요청은 503으로 끝난다.
+    fixture: { release: null },
   });
 
   await request(app)
@@ -127,10 +127,7 @@ test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 �
 });
 
 test("OpenAPI 문서가 공통 JSON 오류 코드를 드러낸다", async () => {
-  const app = createApp({
-    internalToken: "test-token",
-    checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
-  });
+  const app = createTestApp();
   const { body } = await request(app).get("/openapi.json").expect(200);
   const codeOf = (response: {
     content: { "application/json": { schema: unknown } };
@@ -169,10 +166,7 @@ test("OpenAPI 문서가 공통 JSON 오류 코드를 드러낸다", async () => 
 });
 
 test("판정 경로의 OpenAPI 오류 응답이 실제로 내는 상태와 오류 코드를 모두 드러낸다", async () => {
-  const app = createApp({
-    internalToken: "test-token",
-    checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
-  });
+  const app = createTestApp();
   const { body } = await request(app).get("/openapi.json").expect(200);
   const responses = body.paths["/api/assessments"].post.responses;
   const codes = (status: string) =>
@@ -205,10 +199,7 @@ test("판정 경로의 OpenAPI 오류 응답이 실제로 내는 상태와 오�
 });
 
 test("조회 경로의 OpenAPI 오류 응답이 실제로 내는 상태와 오류 코드를 드러낸다", async () => {
-  const app = createApp({
-    internalToken: "test-token",
-    checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
-  });
+  const app = createTestApp();
   const { body } = await request(app).get("/openapi.json").expect(200);
   const errorCodes = (responses: Record<string, { content?: unknown }>) =>
     Object.fromEntries(
@@ -264,10 +255,7 @@ test("조회 경로의 OpenAPI 오류 응답이 실제로 내는 상태와 오�
 });
 
 test("판정 요청의 기존 오류 본문과 413 상태를 유지한다", async () => {
-  const app = createApp({
-    internalToken: "test-token",
-    checkConnections: async () => ({ mysql: "ok", harness: "ok" }),
-  });
+  const app = createTestApp();
   await request(app)
     .post("/api/assessments")
     .send({ destination: "JP", medications: null })

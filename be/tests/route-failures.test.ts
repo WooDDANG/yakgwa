@@ -1,19 +1,12 @@
 import type { RequestHandler } from "express";
 import request from "supertest";
 import { expect, test } from "vitest";
-import { createApp } from "../src/app.js";
 import {
   createAssessmentHistory,
   type AssessmentHistoryRepository,
 } from "../src/services/assessment-history.js";
-
-const base = {
-  internalToken: "test-token",
-  checkConnections: async () => ({
-    mysql: "ok" as const,
-    harness: "ok" as const,
-  }),
-};
+import { inMemoryPolicyCatalog } from "./support/policy-catalog.js";
+import { createTestApp, testInternalToken } from "./support/test-app.js";
 
 const medicationId = "11111111-1111-4111-8111-111111111111";
 
@@ -22,7 +15,7 @@ function throwing(): never {
 }
 
 test.each([
-  ["/api/countries", { listDestinations: async () => throwing() }],
+  ["/api/countries", { loadDestinationRegulations: async () => throwing() }],
   ["/api/medications?q=test", { searchMedications: async () => throwing() }],
   [
     `/api/medications/${medicationId}`,
@@ -30,8 +23,9 @@ test.each([
   ],
 ])(
   "%s 조회 중 예상하지 못한 오류는 정책 버전 장애로 감추지 않고 500 INTERNAL_ERROR로 답한다",
-  async (path, dependencies) => {
-    const response = await request(createApp({ ...base, ...dependencies }))
+  async (path, repository) => {
+    const catalog = inMemoryPolicyCatalog({}, { repository });
+    const response = await request(createTestApp({ catalog }))
       .get(path)
       .expect("Cache-Control", "no-store")
       .expect(500, { code: "INTERNAL_ERROR" });
@@ -50,9 +44,8 @@ function historyApp(
   repository: Partial<AssessmentHistoryRepository> = {},
   session: RequestHandler = fakeSession
 ) {
-  return createApp({
-    ...base,
-    assessmentHistory: {
+  return createTestApp({
+    history: {
       useCase: createAssessmentHistory({
         save: async () => {},
         list: async () => [],
@@ -124,20 +117,26 @@ test("조회 기록 경로는 기존 400·404 오류 본문을 유지한다", as
 });
 
 test("내부 경로의 응답은 성공·실패와 관계없이 캐시하지 않는다", async () => {
-  const app = createApp({
-    ...base,
-    checkPolicyRelease: async () => throwing(),
+  // 정책 버전 확인은 오류를 unavailable로 바꾸므로, 처리되지 않은 오류는 연결 점검에서 낸다.
+  const app = createTestApp({
+    fixture: { release: null },
+    checkConnections: async () => throwing(),
   });
   await request(app)
     .get("/internal/health/policy-release")
-    .set("x-internal-token", "test-token")
+    .set("x-internal-token", testInternalToken)
     .expect("Cache-Control", "no-store")
-    .expect(500, { code: "INTERNAL_ERROR" });
+    .expect(503, { status: "no_active_release" });
   await request(app)
     .get("/internal/health")
-    .set("x-internal-token", "test-token")
+    .set("x-internal-token", testInternalToken)
     .expect("Cache-Control", "no-store")
-    .expect(200, { mysql: "ok", harness: "ok" });
+    .expect(500, { code: "INTERNAL_ERROR" });
+  await request(createTestApp())
+    .get("/internal/health/policy-release")
+    .set("x-internal-token", testInternalToken)
+    .expect("Cache-Control", "no-store")
+    .expect(200);
   await request(app)
     .get("/internal/unknown")
     .expect("Cache-Control", "no-store")
@@ -145,10 +144,8 @@ test("내부 경로의 응답은 성공·실패와 관계없이 캐시하지 않
 });
 
 test("의약품 경로는 기존 400·404 오류 본문을 유지한다", async () => {
-  const app = createApp({
-    ...base,
-    loadMedicationDetail: async () => "medication_not_found",
-  });
+  // 빈 fixture에는 품목이 없어 상세 조회가 medication_not_found가 된다.
+  const app = createTestApp();
   await request(app)
     .get("/api/medications")
     .query({ q: " " })

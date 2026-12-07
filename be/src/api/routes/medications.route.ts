@@ -7,11 +7,8 @@ import {
   searchQuery,
   type MedicationSearchResponse,
 } from "../../dto/medication-search.dto.js";
-import type {
-  LoadMedicationDetail,
-  SearchMedications,
-} from "../../services/policy-release.js";
-import { fail, ok } from "../../services/result.js";
+import type { PolicyCatalog } from "../../services/policy-catalog.js";
+import { ok } from "../../services/result.js";
 import type { FailureName } from "../failures.js";
 import { parseOr, resultSender } from "../result-response.js";
 
@@ -31,8 +28,7 @@ export const medicationDetailFailures = [
 const sendDetail = resultSender(medicationDetailFailures);
 
 export function createMedicationsRouter(
-  searchMedications: SearchMedications,
-  loadMedicationDetail: LoadMedicationDetail
+  catalog: Pick<PolicyCatalog, "searchMedications" | "loadMedicationDetail">
 ) {
   const router = Router();
   router.get("/api/medications", async (request, response) => {
@@ -41,12 +37,10 @@ export function createMedicationsRouter(
       sendSearch(response, query);
       return;
     }
-    const medications = await searchMedications(query.value.q);
+    const medications = await catalog.searchMedications(query.value.q);
     sendSearch<MedicationSearchResponse>(
       response,
-      medications === null
-        ? fail("policy_release_unavailable")
-        : ok({ medications })
+      medications.ok ? ok({ medications: medications.value }) : medications
     );
   });
   router.get("/api/medications/:medicationId", async (request, response) => {
@@ -59,14 +53,9 @@ export function createMedicationsRouter(
       sendDetail(response, params);
       return;
     }
-    const detail = await loadMedicationDetail(params.value.medicationId);
-    if (detail === null) {
-      sendDetail(response, fail("policy_release_unavailable"));
-      return;
-    }
     sendDetail<MedicationDetailResponse>(
       response,
-      detail === "medication_not_found" ? fail(detail) : ok(detail)
+      await catalog.loadMedicationDetail(params.value.medicationId)
     );
   });
   return router;

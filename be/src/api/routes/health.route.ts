@@ -9,12 +9,12 @@ import {
   isReady,
   type ConnectionHealth,
 } from "../../services/connection-health.js";
-import type { CheckPolicyRelease } from "../../services/policy-release.js";
+import type { PolicyCatalog } from "../../services/policy-catalog.js";
 
 export function createHealthRouter(
   internalToken: string,
   checkConnections: () => Promise<ConnectionHealth>,
-  checkPolicyRelease: CheckPolicyRelease
+  catalog: Pick<PolicyCatalog, "checkPolicyRelease">
 ) {
   const router = Router();
   router.get("/health", (_request, response) => {
@@ -25,7 +25,7 @@ export function createHealthRouter(
     "/internal/health/policy-release",
     requireInternalToken(internalToken),
     async (_request, response) => {
-      const release = await checkPolicyRelease();
+      const release = await catalog.checkPolicyRelease();
       response
         .status(release.status === "ready" ? 200 : 503)
         .json(release satisfies PolicyReleaseHealthResponse);
