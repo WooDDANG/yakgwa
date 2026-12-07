@@ -52,6 +52,19 @@
 
 [현재 결과 화면](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/components/AssessmentReport/AssessmentReport.tsx)
 
+## 추가 질문
+
+응답의 `questions`는 품목 판정 카드 안에서 바로 답한다(#271 화면 결정 변형 A, #281). FE는 나라별로 질문을 나누지 않고, 질문의 `kind`로 입력을 고르며 `constraints`만 읽는다. 질문 문구는 BE `prompt`를 글자 그대로(HTML로 해석하지 않고) 보여 준다.
+
+- **질문 상태:** 질문 오른쪽 위에 `답변 대기`·`모름`·입력한 값(예: `1.5 tablet`)을 표시한다. 질문 상태이며 판정 상태가 아니다. 아래에는 질문이 걸린 기준의 판정과 이유를 함께 보여 준다.
+- **quantity:** 작은 숫자 입력 + `constraints.unit` + `답변`. `constraints.exclusiveMinimum`보다 큰 수만 보내고, 답의 `value.unit`에 `constraints.unit`을 붙인다.
+- **모름:** 모든 종류에 `모름` 버튼이 있다. 누르면 `dontKnow: true`를 보내고, 모름으로 답한 질문에서 한 번 더 누르면 그 답을 거둬 답변 대기로 되돌린다. 답하지 않은 질문은 답을 보내지 않으므로 미응답과 모름이 구분된다.
+- **지원하지 않는 kind:** boolean·enum·date(#282)와 조회 기록에 남은 예전 질문(`kind: TRAVELER_DAILY_DOSE`)은 입력 없이 `확인 필요: 이 질문은 아직 화면에서 답할 수 없어요.`를 표시한다.
+- **다시 판정:** 답할 때마다 현재 목적지·약 목록·수량과 지금까지 보낸 모든 답으로 다시 판정한다. `약 목록으로 돌아가기` 후 다시 조회해도 답을 함께 보낸다. 목적지를 바꾸면 모든 답을, 약을 빼면 그 약의 질문에 보낸 답을 버린다. `초기화`와 최근 검색 불러오기도 답을 버린다.
+- **여행 전체 질문:** 품목 목록 위에 한 줄로 두기로 했지만, 지금 추가 질문 계약은 `medicationId`가 항상 있어 여행 전체 질문이 없다. 계약에 생기면 그때 더한다.
+
+[추가 질문 화면](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/components/AssessmentReport/FollowUpQuestion.tsx) · [종류별 입력](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/components/AssessmentReport/followUpFields.tsx)
+
 ## 검증 기준
 
 1. 약을 담기 전 조회 버튼 근처에 안내가 보인다. 빈 약 목록으로는 판정 요청이 전송되지 않는다.
@@ -59,5 +72,6 @@
 3. 키보드로 요약 항목을 누르면 해당 카드 제목에 포커스가 간다. 같은 카드에서 원문 근거를 열 수 있다.
 4. 결과에서 약 목록으로 돌아와도 도착국과 입력 수량이 유지된다. 모든 품목에서 확인 범위 내 제한을 발견하지 못한 응답은 요약 없이 기존 결과를 표시한다.
 5. 결과 제목 아래 배너에 적용 범위 문장, 제외 범위 문장, 영역별 coverage 칩이 보이고, 판정 한계가 있는 칩을 누르면 응답의 판정 한계 문구가 보인다. 적용 범위·coverage가 없는 예전 조회 기록에서도 결과 화면이 열린다.
+6. 추가 질문에 값이나 모름으로 답하면 그 답으로 다시 판정하고, 모름을 다시 누르면 답 없이 다시 판정한다. 목적지를 바꾸거나 약을 빼면 관련 답이 다음 조회에 실리지 않는다.
 
-[기존 메인 조회 테스트](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/pages/MainPage.assessment.test.tsx)
+[기존 메인 조회 테스트](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/pages/MainPage.assessment.test.tsx) · [추가 질문 테스트](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/pages/MainPage.followUp.test.tsx)

@@ -71,7 +71,7 @@ describe("판정 계약 공통 fixture", () => {
     }
   );
 
-  it("추가 질문에 답하면 답 fixture와 같은 모양으로 보낸다", () => {
+  it("추가 질문에 답하면 질문의 constraints 단위를 붙여 답 fixture와 같은 모양으로 보낸다", () => {
     const result = Object.values(resultFixtures).find(
       ({ questions }) => questions.length > 0
     );
@@ -87,16 +87,19 @@ describe("판정 계약 공통 fixture", () => {
       />
     );
 
-    const amount = answerFixture("amount");
+    const amount = answerFixture("amount-with-unit");
     fireEvent.change(screen.getByLabelText(question.prompt), {
       target: { value: "value" in amount ? String(amount.value.amount) : "" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "답변 제출" }));
+    fireEvent.click(screen.getByRole("button", { name: "답변" }));
     fireEvent.click(screen.getByRole("button", { name: "모름" }));
 
     expect(onAnswer.mock.calls).toEqual([
-      [{ ...amount, questionId: question.questionId }],
-      [{ ...answerFixture("dont-know"), questionId: question.questionId }],
+      [question, { ...amount, questionId: question.questionId }],
+      [
+        question,
+        { ...answerFixture("dont-know"), questionId: question.questionId },
+      ],
     ]);
   });
 });
