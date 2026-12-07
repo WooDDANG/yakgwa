@@ -129,12 +129,12 @@ uv run python -m patcher examples
 
 - **생성:** 저장소 루트에서 `pnpm run contracts:generate`. BE Zod에서 JSON Schema를 만든 뒤, 그 JSON Schema에서 FE 타입 `fe/src/contracts/assessment.generated.ts`(`json-schema-to-typescript`, #278)를 만든다. 생성물은 직접 고치지 않는다(JSON Schema는 `$comment`, FE 타입은 파일 머리 주석으로 표시). Zod 정의를 고친 뒤 다시 생성해 함께 커밋한다.
 - **검사:** `pnpm run contracts:check`가 Zod 정의에서 다시 만든 JSON Schema와, 그 JSON Schema에서 다시 만든 FE 타입을 커밋한 파일과 비교한다. Backend CI(JSON Schema), Frontend CI(FE 타입)와 `pnpm run check:push`(둘 다)가 이 검사를 하므로, 생성물을 갱신하지 않으면 실패한다.
-- **FE 타입:** FE는 `fe/src/features/assessment/types.ts`에서 생성된 타입을 다시 내보내고, 판정 상태 코드·근거 등은 생성된 타입에서 뽑은 별칭만 둔다. 계약 필드가 바뀌면 FE 타입 검사(`pnpm --dir fe run typecheck`)가 쓰는 곳에서 실패한다. 조회 기록 API(조회 기록 ID 등)와 판정 응답의 판정 세션 ID(`sessionId`)는 아직 생성 계약이 아니라 FE가 판정 결과 계약에 더해 정한다(`AssessmentResponse`).
+- **FE 타입:** FE는 `fe/src/features/assessment/types.ts`에서 생성된 타입을 다시 내보내고, 판정 상태 코드·근거 등은 생성된 타입에서 뽑은 별칭만 둔다. 계약 필드가 바뀌면 FE 타입 검사(`pnpm --dir fe run typecheck`)가 쓰는 곳에서 실패한다. 조회 기록 API(조회 기록 ID 등)는 아직 생성 계약이 아니라 FE가 판정 결과 계약에 더해 정한다(`AssessmentResponse`).
 - **참조:** 판정 요청은 답 계약을, 판정 결과는 추가 질문 계약을 `$id`로 참조한다. 검증기에 네 스키마를 함께 등록하고, 외부 네트워크로 `$ref`를 풀지 않는다. AI의 검증기(`ai/patcher/contracts.py`)는 이 폴더 아래의 `*.schema.json`을 하위 폴더까지 모두 `$id`로 등록하며(`contract_validator("assessment:request")` 등), 같은 스키마 안이나 등록한 `$id`가 아닌 `$ref`가 있으면 읽을 때 실패한다.
 - **다른 필드:** 판정 요청과 답은 정의하지 않은 필드를 막는다. 판정 결과와 추가 질문은 다른 필드를 허용하므로(Zod가 버리고 통과시킨다), 조회 기록 ID 등이 더해진 `POST /api/assessments` 응답도 판정 결과 계약으로 검증할 수 있다.
 - **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 fixture마다 Zod와 생성한 JSON Schema(Ajv 2020)의 결과가 기대와 같은지 확인한다. FE 시험(`fe/src/contracts/assessment.fixtures.test.tsx`)은 판정 결과 valid fixture를 생성된 타입으로 받아 결과 화면에 보여 주고, 추가 질문에 답한 값이 답 valid fixture와 같은 모양인지 확인한다. AI 시험(`ai/tests/test_contracts.py`)도 같은 fixture를 생성한 JSON Schema로 검증해 같은 유효·무효 결과를 확인한다(#279). JSON Schema로 표현하지 못하는 Zod 검사(`unit`의 앞뒤 공백 제거 뒤 길이)는 생성물에 없으므로, 그런 사례는 fixture에 두지 않는다.
-- **추가 질문(#280):** 질문은 Input Registry 필드에서 만들고 `questionId`(`<fieldId>:<medicationId>`), `fieldId`, `kind`(`quantity`·`boolean`·`enum`·`date`), `constraints`(quantity면 `unit`, `exclusiveMinimum`)를 담는다. 기존 FE를 위해 quantity 질문은 `unit`도 함께 준다(ADR-0008).
-- **판정 세션(#283):** 판정 요청은 선택 필드 `sessionId`(UUID)로 앞선 판정 응답의 판정 세션을 이어 간다(fixture `request/valid/session-answers.json`). 세션을 이어 가면 그 세션이 발급한 추가 질문의 답만 쓰고, 정책 버전이 바뀌었거나 세션이 만료되면 `409`다([ADR-0010](../docs/adr/0010-judgement-session-pins-policy-version.md)). 판정 응답의 `sessionId`는 판정 결과 계약에 없는 더한 필드다(fixture `result/valid/assessment-response.json`).
+- **추가 질문(#280):** 질문은 Input Registry 필드에서 만들고 `questionId`(`<fieldId>:<medicationId>`), `fieldId`, `kind`(`quantity`·`boolean`·`enum`·`date`), `constraints`(quantity면 `unit`, `exclusiveMinimum`)를 담는다. quantity 질문은 예전 클라이언트 호환을 위해 `unit`도 함께 주지만, FE는 `kind`와 `constraints`만 읽는다(ADR-0008, #281).
+- **판정 세션(#283):** 판정 요청은 선택 필드 `sessionId`(UUID)로 앞선 판정 응답의 판정 세션을 이어 간다(fixture `request/valid/session-answers.json`). 세션을 이어 가면 그 세션이 발급한 추가 질문의 답만 쓰고, 정책 버전이 바뀌었거나 세션이 만료되면 `409`다([ADR-0010](../docs/adr/0010-judgement-session-pins-policy-version.md)). 판정 결과 계약의 `sessionId`는 선택 필드이며 판정 응답(`POST /api/assessments`)에만 있고 조회 기록 스냅샷에는 없다(fixture `result/valid/assessment-response.json`).
 - **답(#280):** 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)의 답도 받는다(fixture `answer/valid/legacy-question-id.json`). quantity 답은 `value.unit`을 줄 수 있고, 질문의 `constraints.unit`과 다르면 그 기준만 판단 보류가 된다. 예전 질문 종류(`kind: TRAVELER_DAILY_DOSE`)는 지금의 추가 질문 계약에 맞지 않지만, 조회 기록 상세(`GET /api/assessments/history/{historyId}`)는 저장된 예전 질문을 그대로 돌려준다.
 
 ## 규정 변경 계약 (`regulation/`, #287)
@@ -153,6 +153,21 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 - **JSON Schema 밖의 검사:** AI(`ai/patcher/delta_v2.py`의 `check_delta`)가 더 본다. 근거 발췌가 가리킨 원문 스냅샷의 위치에서 찾아지지 않거나(점검기 저장소의 지금 판과 `history/`에서 해시로 찾는다), `beforeRuleRef`가 `<jurisdiction>`·`<targetRuleId>`와 맞지 않거나, `UPDATE`가 같은 경로를 두 번 바꾸면 무효다. 시행일이 `CONFIRMED`가 아니거나, 미해결 질문(`unresolvedQuestions`)이 있거나, 가상(`hypothetical`)이면 승인 가능이 될 수 없다(`blockers`).
 - **점검 결과에서 만들기:** `deltas_from_check_result`가 점검 결과의 `changes`를 규칙 행 ID `<규정 ID>:<성분>`으로 규정 파일에 되짚어 Delta v2로 바꾸고, 같은 규정의 변경은 하나로 묶는다. 규정 파일로 옮길 수 없는 변경(정책 원본에 없는 규정, 원문 스냅샷에서 찾지 못한 인용, 폐지 근거 없는 `REMOVE`, 시행일이 없거나 값이 모자란 `ADD` 등)은 사람 확인 필요로 넘긴다. 정책 파일에 적용하는 일은 [#288](https://github.com/WooDDANG/yakgwa/issues/288)에서 한다.
 - **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 Zod와 생성한 JSON Schema로, AI 시험(`ai/tests/test_delta_v2.py`)이 생성한 JSON Schema로 같은 fixture를 검증한다.
+
+## 판정 엔진 capability 목록 (`capabilities/`, #268)
+
+판정 엔진이 지원하는 규칙 유형(`ruleType`)의 목록이다. 원본은 BE 규칙 handler 목록(`be/src/policies/rule-handlers.ts`)이고, `capabilities/rule-types.json`은 판정 계약과 같은 명령(`pnpm run contracts:generate`)으로 만드는 생성물이다. JSON Schema가 아니라 데이터 파일이라 `$id`가 없다.
+
+| 필드              | 내용                                                                                                                       |
+| :---------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| `ruleType`        | 규칙 유형 이름(정책 원본의 `ruleType`과 같다)                                                                              |
+| `description`     | 무엇을 판정하는지 한두 문장(한국어). handler descriptor의 `description`                                                    |
+| `acceptedTargets` | 받는 규정 적용 대상 유형(`ALL`, `INGREDIENTS`, `MEDICATION_CLASS`, `DESTINATION_CLASS`)                                    |
+| `parameters`      | 파라미터 JSON Schema(Draft 2020-12). handler의 Zod 파라미터 스키마에서 만든다                                              |
+| `possibleInputs`  | 파라미터에 따라 요구할 수 있는 입력 전체(Input Registry의 필드 ID, 예: `medication.quantity`). 실제 필요 입력은 이 중 일부 |
+
+- **검사:** `pnpm run contracts:check`가 handler 목록에서 다시 만든 결과와 비교한다. BE 시험(`be/tests/contracts.test.ts`)은 파라미터 JSON Schema가 Zod 스키마와 같은 값을 받는지, `be/tests/rule-handlers.test.ts`는 필요 입력이 `possibleInputs` 안에 있는지 본다.
+- **소비자:** AI 변경 점검기(`ai/checker/capabilities.py`)가 분류 프롬프트의 조건 유형과 설명, 규칙 행 검사의 조건 유형 목록을 이 파일에서 만든다. 점검기의 조건 유형은 `ruleType` 그대로이고, 어느 `ruleType`으로도 나타낼 수 없는 조건(서류·제형 조건 등)은 엔진에 없는 유형(`NOT_IN_ENGINE`)으로 분류해 사람 확인 필요로 보낸다. 규칙 유형이 더해지거나 빠지면 점검기 시험(`ai/tests/test_capabilities.py`)이 실패하므로 점검기도 함께 고친다.
 
 ## 아직 없는 것
 

@@ -33,7 +33,7 @@
 
 ## 결과
 
-- 판정 응답 DTO(`assessmentResponse`)는 조회 기록 스냅샷(`historySnapshot`)에 `sessionId`를 더한 것이다. 요청 계약(`contracts/assessment/request.schema.json`)에 `sessionId`가 생기고, 판정 결과 계약은 바뀌지 않는다. 판정 결과 계약은 다른 필드를 허용하므로 `sessionId`가 더해진 응답도 판정 결과 계약으로 검증된다.
+- 판정 응답 DTO(`assessmentResponse`)는 조회 기록 스냅샷(`historySnapshot`)에 `sessionId`를 필수로 더한 것이다. 계약은 BE Zod에서 생성하므로(ADR-0009), 요청 계약에 선택 필드 `sessionId`가 생기고 판정 결과 계약에도 선택 필드 `sessionId`가 생겨 FE 타입이 생성된다. 조회 기록에 저장한 스냅샷에는 `sessionId`가 없다.
 - 실패 결과 표에 상세 필드를 싣는 실패(`policy_version_changed`의 `activePolicyVersion`)가 생겼다. Service는 `failWith`로 상세를 돌려주고, 표가 정한 필드만 오류 본문과 OpenAPI 응답에 나온다.
 - BE는 활성 정책 버전을 프로세스 수명 동안 고정하므로, 정책 버전 변경은 새 정책 버전으로 다시 띄운 BE가 앞 버전의 세션을 받을 때 드러난다.
 - `judgement_session`은 `policy_release`를 참조하므로, 정책 버전 행을 지우려면 그 버전의 판정 세션을 먼저 지워야 한다.

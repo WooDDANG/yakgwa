@@ -9,6 +9,7 @@
     }
 
 폴더를 주면 그 아래 *.json을 모두 합친다. 이 데모 형식은 시연용 대상(ai/demo-target)이 쓴다.
+데모 형식의 예전 조건 유형 이름(PERMIT_REQUIRED 등)은 읽을 때 판정 엔진의 ruleType으로 옮긴다.
 실제 정책 원본 폴더(data/policies/, regulations/가 있는 폴더)를 주면 checker.policy_source의
 어댑터가 규정·출처·성분군을 같은 규칙 행으로 옮긴다. 점검기는 규칙을 읽기만 한다.
 
@@ -21,21 +22,14 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from checker.capabilities import LEGACY_CONDITIONS, RULE_TYPES, VALUE_TYPES
 from checker.policy_source import is_policy_source, load_policy_source
 from checker.tables import term_key
 
-CONDITION_TYPES = (
-    "PROHIBITED",
-    "PERMIT_REQUIRED",
-    "CONCENTRATION_MAX",
-    "TOTAL_AMOUNT_MAX",
-    "SUPPLY_DAYS_MAX",
-    "PRODUCT_FORM_LIMIT",
-    "DOCUMENT_REQUIRED",
-)
-# 실제 정책 원본에만 있는 조건(requires_review·no_restriction_found).
-# 표 대조가 값을 고치자고 하지 않는다.
-SOURCE_ONLY_CONDITIONS = ("REVIEW_REQUIRED", "NO_RESTRICTION")
+# 조건 유형은 판정 엔진의 ruleType이다(capability 목록에서 읽는다, #268).
+CONDITION_TYPES = RULE_TYPES
+# 표 대조가 값을 고치자고 하지 않는 조건(판단 보류·제한 미발견 규정은 사람이 정한 값이다).
+SOURCE_ONLY_CONDITIONS = ("requires_review", "no_restriction_found")
 # 엄격한 순서(제안서 3.1절, AI 계획서 5.3절).
 VERDICTS = ("PROHIBITED", "UNKNOWN", "APPROVAL_REQUIRED", "NO_RESTRICTION_FOUND")
 REQUIRED_FIELDS = (
@@ -46,7 +40,7 @@ REQUIRED_FIELDS = (
     "condition_type",
     "verdict_if_triggered",
 )
-NEEDS_VALUE = ("CONCENTRATION_MAX", "TOTAL_AMOUNT_MAX", "SUPPLY_DAYS_MAX")
+NEEDS_VALUE = VALUE_TYPES
 
 
 @dataclass
@@ -86,9 +80,11 @@ def validate_rule(rule: dict) -> list[str]:
         or rule.get("source_urls")
     ):
         errors.append(f"{rule_id}: source_id나 source_url이 필요하다")
-    known = CONDITION_TYPES + (SOURCE_ONLY_CONDITIONS if rule.get("regulation_id") else ())
-    if rule.get("condition_type") and rule["condition_type"] not in known:
-        errors.append(f"{rule_id}: 알 수 없는 condition_type {rule['condition_type']!r}")
+    if rule.get("condition_type") and rule["condition_type"] not in CONDITION_TYPES:
+        errors.append(
+            f"{rule_id}: 판정 엔진에 없는 condition_type {rule['condition_type']!r}"
+            f"(엔진의 ruleType: {', '.join(CONDITION_TYPES)})"
+        )
     verdict = rule.get("verdict_if_triggered")
     if verdict and verdict not in VERDICTS:
         errors.append(f"{rule_id}: 알 수 없는 verdict_if_triggered {verdict!r}")
@@ -120,7 +116,7 @@ def load_rules(path: Path) -> RuleSet:
             continue
         if data.get("release"):
             releases.append(str(data["release"]))
-        ruleset.rules.extend(data.get("rules", []))
+        ruleset.rules.extend(_with_engine_condition(rule) for rule in data.get("rules", []))
         for inn, names in data.get("ingredient_aliases", {}).items():
             ruleset.aliases.setdefault(inn, []).extend(names)
     if unknown:
@@ -130,6 +126,19 @@ def load_rules(path: Path) -> RuleSet:
     _check(ruleset)
     ruleset.release = ", ".join(dict.fromkeys(releases)) or None
     return ruleset
+
+
+def _with_engine_condition(rule) -> dict:
+    """데모 형식 규칙의 예전 조건 유형 이름(예: PERMIT_REQUIRED)을 판정 엔진의 ruleType으로 옮긴다.
+
+    엔진에 없는 조건(예: DOCUMENT_REQUIRED)은 옮기지 않고 그대로 두어 검사에서 실패하게 한다.
+    """
+    if not isinstance(rule, dict):
+        return rule
+    condition = LEGACY_CONDITIONS.get(rule.get("condition_type"))
+    if condition in CONDITION_TYPES:
+        return {**rule, "condition_type": condition}
+    return rule
 
 
 def _check(ruleset: RuleSet) -> None:

@@ -10,7 +10,26 @@ import json
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
+from checker.capabilities import LEGACY_CONDITIONS, NOT_IN_ENGINE
 from checker.config import load_sources
+
+# 점검 결과의 조건 유형(판정 엔진의 ruleType) → 데모 판단 엔진(ai/demo-target)의 조건 유형 이름.
+# 하네스는 아직 데모 판단 엔진을 고치므로 점검 결과를 읽을 때 옮긴다. 데모 엔진에 없는
+# ruleType(requires_review·no_restriction_found)은 그대로 두어 정책 코드 수정 경로가 판단하게 한다.
+DEMO_CONDITION_OF = {
+    rule_type: legacy
+    for legacy, rule_type in LEGACY_CONDITIONS.items()
+    if legacy
+    in ("PROHIBITED", "PERMIT_REQUIRED", "CONCENTRATION_MAX", "TOTAL_AMOUNT_MAX", "SUPPLY_DAYS_MAX")
+}
+
+
+def demo_condition(condition_type: str) -> str:
+    """점검 결과의 조건 유형을 데모 판단 엔진의 이름으로. 엔진에 없는 유형은 ""(정해지지 않음)."""
+    if condition_type in ("", "NONE", NOT_IN_ENGINE):
+        return ""
+    return DEMO_CONDITION_OF.get(condition_type, condition_type)
+
 
 OPS = ("ADD", "UPDATE", "REMOVE", "NONE", "UNCLASSIFIED", "SOURCE_ERROR")
 KIND_TO_OP = {"NEW_RULE": "ADD", "VALUE_CHANGED": "UPDATE", "RULE_REMOVED": "REMOVE"}
@@ -97,7 +116,7 @@ def deltas_from_check_result(report: dict) -> list[Delta]:
                 country=rule["country"],
                 direction=rule["direction"],
                 ingredient_inn=rule["ingredient_inn"],
-                condition_type=rule["condition_type"],
+                condition_type=demo_condition(rule["condition_type"]),
                 value=rule.get("value"),
                 unit=rule.get("unit"),
                 product_form=rule.get("product_form"),
@@ -150,9 +169,9 @@ def deltas_from_check_result(report: dict) -> list[Delta]:
             op=KIND_TO_OP.get(llm["kind"], "NONE"),
             **where(item),
             ingredient_inn=(llm.get("ingredient") or "").strip().lower(),
-            condition_type=""
-            if llm["condition_type"] in ("NONE", "OTHER")
-            else llm["condition_type"],
+            condition_type=demo_condition(
+                "" if llm["condition_type"] == "OTHER" else llm["condition_type"]
+            ),
             value=number_or_text(llm.get("new_value")),
             unit=llm.get("unit") or None,
             effective_from=llm.get("effective_from") or None,

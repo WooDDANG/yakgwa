@@ -10,6 +10,7 @@ import type {
   DecisionStatus,
   DisplayedAssessment,
   FollowUpAnswer,
+  FollowUpQuestion as Question,
 } from "../../features/assessment/types";
 
 /** 추가 질문에 답해 결과를 갱신하는 데 필요한 값. 없으면 질문을 보여 주지 않는다. */
@@ -19,7 +20,8 @@ export type FollowUpAnswering = {
   submitting: boolean;
   /** 답변을 반영하지 못했을 때의 안내 */
   error: string;
-  onAnswer: (answer: FollowUpAnswer) => void;
+  /** 질문에 답을 보낸다. answer가 null이면 그 질문에 보낸 답(모름 포함)을 거둔다. */
+  onAnswer: (question: Question, answer: FollowUpAnswer | null) => void;
 };
 
 type AssessmentReportProps = {
@@ -151,7 +153,7 @@ function AssessmentReport({
                         ({ questionId }) => questionId === question.questionId
                       )}
                       submitting={followUp.submitting}
-                      onAnswer={followUp.onAnswer}
+                      onAnswer={(answer) => followUp.onAnswer(question, answer)}
                     />
                   ))}
             </div>

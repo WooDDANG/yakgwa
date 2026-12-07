@@ -148,6 +148,10 @@ export interface AssessmentResult {
     excluded: string;
   };
   disclaimer: string;
+  /**
+   * 판정 세션 ID(ADR-0010). 판정 응답(POST /api/assessments)에만 있고 조회 기록 스냅샷에는 없습니다. 추가 질문에 답해 다시 판정할 때 요청의 sessionId로 보냅니다.
+   */
+  sessionId?: string;
 }
 
 export interface FollowUpQuestion {
