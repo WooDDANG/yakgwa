@@ -1,4 +1,4 @@
-import type { RequestHandler, Response } from "express";
+import type { Response } from "express";
 import type { z } from "zod";
 import type { Result } from "../services/result.js";
 import {
@@ -7,6 +7,7 @@ import {
   type FailureName,
 } from "./failures.js";
 
+/** Service 결과 또는 요청 검증 실패. 검증 실패만 필드별 상세(issues)를 가진다. */
 type HttpResult<T> =
   | Result<T, FailureName>
   | { ok: false; failure: FailureName; issues: FailureIssue[] };
@@ -31,7 +32,7 @@ export function parseOr<T>(
 }
 
 /** 성공 값은 JSON으로, 실패는 실패 결과 표의 상태와 오류 본문으로 보낸다. */
-export function send<T>(response: Response, result: HttpResult<T>) {
+export function sendResult<T>(response: Response, result: HttpResult<T>) {
   if (result.ok) {
     response.json(result.value);
     return;
@@ -42,9 +43,3 @@ export function send<T>(response: Response, result: HttpResult<T>) {
   );
   response.status(status).json(body);
 }
-
-/** 사용자별 응답이 중간 캐시에 남지 않게 한다. */
-export const noStore: RequestHandler = (_request, response, next) => {
-  response.set("Cache-Control", "no-store");
-  next();
-};

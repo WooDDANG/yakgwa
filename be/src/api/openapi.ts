@@ -30,6 +30,7 @@ import {
   internalError,
 } from "./errors.js";
 import { failureResponses } from "./failures.js";
+import { assessmentFailures } from "./routes/assessments.route.js";
 
 const registry = new OpenAPIRegistry();
 
@@ -182,15 +183,7 @@ registerPath({
   },
   responses: {
     200: json("판정 결과와 조회 기록 ID", historySnapshot),
-    ...failureResponses([
-      "invalid_assessment_request",
-      "unsupported_medication",
-      "invalid_request",
-      "payload_too_large",
-      "unsupported_media_type",
-      "policy_release_unavailable",
-      "assessment_history_unavailable",
-    ]),
+    ...failureResponses(assessmentFailures),
   },
 });
 

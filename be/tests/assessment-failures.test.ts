@@ -68,6 +68,7 @@ test("판정 품목 조회 중 예상하지 못한 오류는 정책 버전 장�
   )
     .post("/api/assessments")
     .send(body)
+    .expect("Cache-Control", "no-store")
     .expect(500, { code: "INTERNAL_ERROR" });
 
   expect(response.text).not.toContain("내부 비밀 메시지");
@@ -119,6 +120,23 @@ test.each([
       .expect(503, { code: "ASSESSMENT_HISTORY_UNAVAILABLE" });
   }
 );
+
+test("세션 저장소에 연결하지 못하면 판정 전에 503 ASSESSMENT_HISTORY_UNAVAILABLE로 답한다", async () => {
+  await request(
+    createApp({
+      ...base,
+      assessmentHistory: {
+        useCase: historyWith(async () => {}),
+        session: (_request, _response, next) =>
+          next(new Error("session store")),
+      },
+    })
+  )
+    .post("/api/assessments")
+    .send(body)
+    .expect("Cache-Control", "no-store")
+    .expect(503, { code: "ASSESSMENT_HISTORY_UNAVAILABLE" });
+});
 
 test("판정 본문 JSON 파싱 오류 응답도 캐시하지 않는다", async () => {
   await request(createApp(base))

@@ -48,15 +48,18 @@ const parsed = parseOr(
   "invalid_assessment_request"
 );
 if (!parsed.ok) {
-  send(res, parsed);
+  sendResult(res, parsed);
   return;
 }
 
 const input: AssessmentInput = parsed.value;
-send<AssessmentResponse>(res, await assess(input, prepareSession));
+sendResult<AssessmentResponse>(
+  res,
+  await assess(input, () => prepareSession(req))
+);
 ```
 
-**실패 결과 표**. Service는 예상한 실패를 `fail("unsupported_medication")`처럼 이름으로 반환하고 HTTP 상태를 모른다. 실패 이름마다 HTTP 상태, 오류 본문, OpenAPI 응답 설명은 [실패 결과 표](../../be/src/api/failures.ts) 한곳에서 정한다. `send`는 이 표로 실패 응답을 보내고, OpenAPI는 `failureResponses([...])`로 같은 표에서 경로의 오류 응답을 만든다. 실패를 추가하면 표에 한 줄을 넣고 Service에서 그 이름을 반환한다.
+**실패 결과 표**. Service는 예상한 실패의 이름을 타입(`AssessmentFailure`)으로 선언하고, `unsupported_medication`처럼 이름으로 반환한다. HTTP 상태는 모른다. 실패 이름마다 HTTP 상태, 오류 본문, OpenAPI 응답 설명은 [실패 결과 표](../../be/src/api/failures.ts) 한곳에서 정한다. `sendResult`는 이 표로 실패 응답을 보낸다. 라우트는 경로가 낼 수 있는 실패 목록(`assessmentFailures`)을 두고, OpenAPI는 `failureResponses(assessmentFailures)`로 같은 표에서 오류 응답을 만든다. 실패를 추가하면 표에 한 줄을 넣고 Service의 실패 타입에서 그 이름을 반환한다. 라우트의 실패 목록에 빠뜨리면 타입 검사가 실패한다.
 
 예상하지 못한 오류(DB 장애, 판정 엔진 예외)는 실패 이름으로 감싸지 않고 던진다. 공통 오류 처리기가 `500 INTERNAL_ERROR`로 응답한다. `/api` 아래 응답은 앱에서 한 번에 `Cache-Control: no-store`를 붙인다.
 

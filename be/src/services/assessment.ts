@@ -13,6 +13,14 @@ export type LoadAssessments = (
   destination: string
 ) => Promise<AssessmentBatch | null>;
 
+/** 판정이 예상하는 실패. HTTP 응답은 실패 결과 표가 정한다. */
+export type AssessmentFailure =
+  | "policy_release_unavailable"
+  | "unsupported_medication"
+  | "assessment_history_unavailable";
+
+const failAssessment = (failure: AssessmentFailure) => fail(failure);
+
 async function assess(
   load: LoadAssessments,
   { destination, medications, answers }: AssessmentInput
@@ -23,12 +31,12 @@ async function assess(
     ),
   ];
   const batch = await load(medicationIds, destination);
-  if (!batch) return fail("policy_release_unavailable");
+  if (!batch) return failAssessment("policy_release_unavailable");
 
   const selection: AssessmentSelection[] = [];
   for (const input of medications) {
     const data = batch.medications.get(input.medicationId.toLowerCase());
-    if (!data) return fail("unsupported_medication");
+    if (!data) return failAssessment("unsupported_medication");
     selection.push({ input, data: { ...data, ...batch.policy } });
   }
   const [first, ...rest] = selection;
@@ -66,7 +74,7 @@ export function createAssessment(
         await history.record(await prepareSession(), input, result.value, trace)
       );
     } catch {
-      return fail("assessment_history_unavailable");
+      return failAssessment("assessment_history_unavailable");
     }
   };
 }
