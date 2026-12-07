@@ -6,6 +6,7 @@ import type {
 import { assessSelection } from "../policies/assessment.js";
 import { representativeStatus } from "../entity/decision-status.js";
 import type { AssessmentHistory } from "./assessment-history.js";
+import { silentLogger, type Logger } from "../config/logger.js";
 import { fail, ok } from "./result.js";
 
 export type LoadAssessments = (
@@ -47,7 +48,8 @@ async function assess(
 
 export function createAssessment(
   load: LoadAssessments,
-  history?: Pick<AssessmentHistory, "record">
+  history?: Pick<AssessmentHistory, "record">,
+  logger: Logger = silentLogger
 ) {
   return async (
     input: AssessmentInput,
@@ -73,7 +75,8 @@ export function createAssessment(
       return ok(
         await history.record(await prepareSession(), input, result.value, trace)
       );
-    } catch {
+    } catch (error) {
+      logger.error({ err: error }, "조회 기록을 저장하지 못했습니다");
       return failAssessment("assessment_history_unavailable");
     }
   };

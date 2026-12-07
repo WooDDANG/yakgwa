@@ -1,3 +1,4 @@
+import { silentLogger, type Logger } from "../config/logger.js";
 import { describeMedication } from "../policies/medication-detail.js";
 import type { AssessmentBatch } from "../entity/assessment.js";
 import type {
@@ -14,11 +15,17 @@ export type CheckPolicyRelease = () => Promise<PolicyReleaseStatus>;
 // 확정된 결과(ready·mismatch·not_configured)만 프로세스 수명 동안 고정한다.
 // 조회 불가(unavailable)와 확인 중 발생한 오류는 고정하지 않고 다음 요청에서
 // 다시 확인하며, 진행 중인 확인은 동시에 들어온 요청이 함께 기다린다.
-function pinPolicyRelease(check: CheckPolicyRelease): CheckPolicyRelease {
+function pinPolicyRelease(
+  check: CheckPolicyRelease,
+  logger: Logger
+): CheckPolicyRelease {
   let pending: Promise<PolicyReleaseStatus> | undefined;
   return () => {
     pending ??= check()
-      .catch((): PolicyReleaseStatus => ({ status: "unavailable" }))
+      .catch((error: unknown): PolicyReleaseStatus => {
+        logger.error({ err: error }, "활성 정책 버전을 확인하지 못했습니다");
+        return { status: "unavailable" };
+      })
       .then((status) => {
         if (status.status === "unavailable") pending = undefined;
         return status;
@@ -51,7 +58,8 @@ interface PolicyQueries {
 export function createPolicyReleaseQueries(
   repository: PolicyQueries,
   environment: string,
-  expectedCommit: string | undefined
+  expectedCommit: string | undefined,
+  logger: Logger = silentLogger
 ) {
   const checkPolicyRelease = pinPolicyRelease(async () => {
     if (!expectedCommit) return { status: "not_configured" };
@@ -66,11 +74,16 @@ export function createPolicyReleaseQueries(
           policyCommitSha: release.policyCommitSha,
         }
       : { status: "mismatch" };
-  });
+  }, logger);
 
   async function withReadyRelease<T>(load: (releaseId: string) => Promise<T>) {
     const release = await checkPolicyRelease();
-    return release.status === "ready" ? load(release.releaseId) : null;
+    if (release.status === "ready") return load(release.releaseId);
+    logger.warn(
+      { policyRelease: release.status },
+      "활성 정책 버전을 쓸 수 없어 요청을 거절합니다"
+    );
+    return null;
   }
 
   return {

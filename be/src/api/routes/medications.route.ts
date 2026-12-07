@@ -27,7 +27,12 @@ export function createMedicationsRouter(
       return;
     }
 
-    const medications = await searchMedications(query.data.q).catch(() => null);
+    const medications = await searchMedications(query.data.q).catch(
+      (error: unknown) => {
+        request.log.error({ err: error }, "의약품을 검색하지 못했습니다");
+        return null;
+      }
+    );
     if (medications === null) {
       response.status(503).json(policyReleaseUnavailable);
       return;
@@ -43,7 +48,10 @@ export function createMedicationsRouter(
       return;
     }
     const detail = await loadMedicationDetail(params.data.medicationId).catch(
-      () => null
+      (error: unknown) => {
+        request.log.error({ err: error }, "의약품 상세를 조회하지 못했습니다");
+        return null;
+      }
     );
     if (detail === null) {
       response.status(503).json(policyReleaseUnavailable);

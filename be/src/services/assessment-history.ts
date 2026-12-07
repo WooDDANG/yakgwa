@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { silentLogger, type Logger } from "../config/logger.js";
 import type { AssessmentInput } from "../entity/assessment.js";
 import {
   historyPosition,
@@ -95,7 +96,8 @@ function summarizeHistory(snapshot: StoredAssessmentSnapshot) {
 
 export function createAssessmentHistory(
   repository: AssessmentHistoryRepository,
-  debug?: DebugTraceWriter
+  debug?: DebugTraceWriter,
+  logger: Logger = silentLogger
 ) {
   const pendingDebugWrites = new Set<Promise<void>>();
   return {
@@ -121,7 +123,7 @@ export function createAssessmentHistory(
           trace
         ).then(({ status }) => {
           if (status === "unavailable")
-            console.warn("판정 실행 추적 저장 실패", traceId);
+            logger.warn({ traceId }, "판정 실행 추적을 저장하지 못했습니다");
         });
         pendingDebugWrites.add(write);
         void write.then(() => pendingDebugWrites.delete(write));
