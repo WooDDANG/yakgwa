@@ -1,15 +1,15 @@
-"""Delta v2를 정책 원본의 규정 파일이나 성분군 파일에 적용해 DATA 수정안을 만든다
-(#288·#326, 설계서 §8.4·§8.5).
+"""승인 판정을 받은 Delta v2를 검증해 DATA 수정안을 만든다(#288·#326·#340, 설계서 §8.4·§8.5).
 
-실제 저장소 작업 트리에는 쓰지 않는다. 기준 커밋(`basePolicyCommit`)에서 읽은 저장소 사본
-(`runner.repo_snapshot`)에 delta를 적용하고, 사본을 격리 검증 샌드박스(`RepoRunner`)에서 정책 적재
-검증(`parsePolicyFiles`: 규정 스키마, 규칙 유형별 `parameters` 모양, 출처·성분군 참조)과 BE 정책
-시험으로 검증한 뒤, 바뀐 파일과 diff를 HITL 승인 게이트에 올릴 수정안으로 돌려준다(ADR-0001:
-AI는 수정안만 제안한다).
+실제 저장소 작업 트리에는 쓰지 않는다. 승인 판정(`patcher.admission.admit`)이 기준 커밋
+(`basePolicyCommit`)의 저장소 사본(`runner.repo_snapshot`)에 delta를 적용해 둔 파일을 받아, 사본을
+격리 검증 샌드박스(`RepoRunner`)에서 정책 적재 검증(`parsePolicyFiles`: 규정 스키마, 규칙 유형별
+`parameters` 모양, 출처·성분군 참조)과 BE 정책 시험으로 검증한 뒤, 바뀐 파일과 diff를 HITL 승인
+게이트에 올릴 수정안으로 돌려준다(ADR-0001: AI는 수정안만 제안한다).
 
-적용하지 않고 사람 확인 필요(ESCALATED)로 넘기는 경우:
-- 승인 가능이 아닌 delta(`delta_v2.check_delta`의 errors·blockers: 계약 위반, 근거 발췌 불일치,
-  시행일 미확인, 미해결 질문, 가상 규칙)
+승인 가능이 아닌 판정은 적용하지 않고 사람 확인 필요(ESCALATED)로 넘긴다. 다만 capability 목록에
+맞지 않는 판정(`UNSUPPORTED`)은 샌드박스를 돌리지 않고 검증 실패(FAILED)다.
+
+이 module에는 기준 커밋 사본에 delta를 적용하는 규칙(`changed_files`)이 있다. 적용하지 않는 경우:
 - 기준 커밋의 값과 `before`가 다른 delta(낡은 delta). ADD는 기준 커밋에 그 파일이 없어야 하고,
   REMOVE는 기준 커밋의 파일 전체가 `before`와 같아야 한다. 성분군 구성원 변경(`/ingredients`)은
   기준 커밋의 구성원 목록 전체가 `before`와 같아야 한다.
@@ -21,10 +21,6 @@ AI는 수정안만 제안한다).
 성분군의 구성원이 바뀌면 그 성분군을 쓰는 모든 규정이 적재 때 새 버전이 되므로, 정책 적재 검증과
 BE 정책 시험이 그 규정들을 함께 검증한다. 같은 구성원이 두 번 들어간 성분군은 적용하지 않는다.
 
-바뀐 규정 파일은 샌드박스에 넣기 전에 기준 커밋의 판정 엔진 capability 목록
-(`contracts/capabilities/rule-types.json`, #268)으로 규칙 유형·적용 대상 유형·`parameters` 모양을
-먼저 본다. 맞지 않으면 샌드박스를 돌리지 않고 검증 실패(FAILED)다.
-
 REMOVE는 delta 계약이 폐지·대체 근거를 요구하므로, 웹페이지에서 글이 사라진 것만으로는 여기까지 오지
 않는다(`deltas_from_check_result`가 사람 확인 필요로 넘긴다).
 """
@@ -35,22 +31,14 @@ import copy
 import difflib
 import json
 import re
-import subprocess
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
-from checker.capabilities import Capabilities
-from checker.store import SnapshotStore
-from patcher.delta_v2 import (
-    INGREDIENT_GROUPS_REF,
-    REGULATIONS_REF,
-    check_delta,
-    is_group_delta,
-    target_path,
-)
-from patcher.runner import RepoRunner, ValidationResult, repo_snapshot
-from patcher.target import REPO
+from patcher.delta_v2 import INGREDIENT_GROUPS_REF, REGULATIONS_REF, is_group_delta, target_path
+from patcher.runner import RepoRunner, ValidationResult
+
+if TYPE_CHECKING:
+    from patcher.admission import Admission
 
 # UPDATE가 DATA로 바꿀 수 있는 규정 파일 위치(JSON Pointer)와 그 아래.
 # 이미 지원되는 규칙 유형·적용 대상 유형 안에서 값만 바꾼다(설계서 §8.5 DATA).
@@ -100,7 +88,7 @@ class DataProposal:
         }
 
 
-class _Escalate(Exception):
+class Escalate(Exception):
     pass
 
 
@@ -177,7 +165,7 @@ def _base_regulation(base: dict[str, bytes], path: str):
     try:
         return json.loads(content)
     except ValueError as exc:
-        raise _Escalate(f"기준 커밋의 {path}를 JSON으로 읽지 못했다: {exc}") from exc
+        raise Escalate(f"기준 커밋의 {path}를 JSON으로 읽지 못했다: {exc}") from exc
 
 
 def _replacement_exists(delta: dict, base: dict[str, bytes], replaced_by: str) -> bool:
@@ -198,42 +186,42 @@ def _duplicate_members(document) -> list[str]:
 
 
 def changed_files(delta: dict, base: dict[str, bytes]) -> dict[str, bytes | None]:
-    """기준 커밋의 저장소 사본(base)에 delta를 적용한 파일들. 적용하면 안 되면 _Escalate."""
+    """기준 커밋의 저장소 사본(base)에 delta를 적용한 파일들. 적용하면 안 되면 Escalate."""
     group = is_group_delta(delta)
     path = target_path(delta)
     current = _base_regulation(base, path)
     op = delta["op"]
     if op == "ADD":
         if current is not None:
-            raise _Escalate(f"기준 커밋에 {path}가 이미 있다")
+            raise Escalate(f"기준 커밋에 {path}가 이미 있다")
         after = delta["proposedChanges"][0]["after"]
         if group and _duplicate_members(after):
-            raise _Escalate(
+            raise Escalate(
                 f"성분군에 같은 구성원이 두 번 있다: {', '.join(_duplicate_members(after))}"
             )
         return {path: dump(after)}
     if current is None:
-        raise _Escalate(f"기준 커밋에 {path}가 없다")
+        raise Escalate(f"기준 커밋에 {path}가 없다")
     if op == "REMOVE":
         if not same_json(current, delta["proposedChanges"][0]["before"]):
-            raise _Escalate(f"before가 기준 커밋의 {path}와 다르다(낡은 delta)")
+            raise Escalate(f"before가 기준 커밋의 {path}와 다르다(낡은 delta)")
         replaced_by = delta["removal"].get("replacedBy")
         if replaced_by is not None and not _replacement_exists(delta, base, replaced_by):
             kind = "성분군" if group else "규정"
-            raise _Escalate(f"대체 {kind} {replaced_by}가 기준 커밋에 없다")
+            raise Escalate(f"대체 {kind} {replaced_by}가 기준 커밋에 없다")
         return {path: None}
     # UPDATE(성분군은 계약이 구성원 목록 밖을 막는다)
     changes = delta["proposedChanges"]
     outside = [] if group else [c["path"] for c in changes if not allowed(c["path"])]
     if outside:
-        raise _Escalate(
+        raise Escalate(
             f"DATA 허용 경로 밖을 바꾼다: {', '.join(outside)} "
             f"(허용: {', '.join(DATA_POINTERS)}와 그 아래)"
         )
     for i, a in enumerate(changes):
         for b in changes[i + 1 :]:
             if _overlaps(a["path"], b["path"]):
-                raise _Escalate(f"변경 경로가 겹친다: {a['path']}, {b['path']}")
+                raise Escalate(f"변경 경로가 겹친다: {a['path']}, {b['path']}")
     stale = []
     for change in changes:
         value = _get(current, change["path"])
@@ -244,39 +232,17 @@ def changed_files(delta: dict, base: dict[str, bytes]) -> dict[str, bytes | None
         elif not same_json(value, change["before"]):
             stale.append(f"{change['path']}(기준 커밋 {json.dumps(value, ensure_ascii=False)})")
     if stale:
-        raise _Escalate(f"before가 기준 커밋의 값과 다르다(낡은 delta): {', '.join(stale)}")
+        raise Escalate(f"before가 기준 커밋의 값과 다르다(낡은 delta): {', '.join(stale)}")
     updated = copy.deepcopy(current)
     for change in changes:
         _set(updated, change["path"], copy.deepcopy(change["after"]))
     if same_json(updated, current):
-        raise _Escalate(f"적용해도 {'성분군' if group else '규정'} 파일이 바뀌지 않는다")
+        raise Escalate(f"적용해도 {'성분군' if group else '규정'} 파일이 바뀌지 않는다")
     if group and _duplicate_members(updated):
-        raise _Escalate(
+        raise Escalate(
             f"성분군에 같은 구성원이 두 번 있다: {', '.join(_duplicate_members(updated))}"
         )
     return {path: dump(updated)}
-
-
-def capability_errors(base: dict[str, bytes], files: dict[str, bytes | None]) -> list[str]:
-    """바뀐 규정 파일이 기준 커밋의 capability 목록에 맞는지(규칙 유형, 적용 대상 유형, parameters).
-
-    정책 적재 검증과 같은 조건을 샌드박스 없이 먼저 본다. 기준 커밋에 목록이 없으면 작업 트리의
-    목록을 쓴다(`Capabilities.from_files`).
-    """
-    capabilities = Capabilities.from_files(base)
-    errors = []
-    for path, content in sorted(files.items()):
-        # 성분군 파일은 규칙 유형이 없다. 그 성분군을 쓰는 규정은 정책 적재 검증이 본다
-        if content is None or not path.startswith(f"{REGULATIONS_REF}/"):
-            continue
-        document = json.loads(content)
-        reasons = capabilities.support(
-            str(document.get("ruleType")),
-            target_type=str((document.get("target") or {}).get("type")),
-            parameters=document.get("parameters"),
-        )
-        errors += [f"{path}: {reason}" for reason in reasons]
-    return errors
 
 
 def unified_diff(base: dict[str, bytes], files: dict[str, bytes | None]) -> str:
@@ -301,36 +267,16 @@ def unified_diff(base: dict[str, bytes], files: dict[str, bytes | None]) -> str:
     return "".join(parts)
 
 
-def apply_delta(
-    delta: dict,
-    *,
-    store: SnapshotStore,
-    root: Path = REPO,
-    validator: Validator | None = None,
-) -> DataProposal:
-    """Delta v2 하나로 DATA 수정안을 만든다. 저장소(root)는 기준 커밋에서 읽기만 한다.
+def apply_delta(admission: Admission, *, validator: Validator | None = None) -> DataProposal:
+    """승인 판정 하나로 DATA 수정안을 만든다.
 
-    store는 점검기가 원문 스냅샷을 저장한 곳(근거 발췌 확인), validator는 기준 커밋의 저장소 사본에
-    수정안을 덮어쓴 것을 검증한다(기본은 RepoRunner).
+    validator는 기준 커밋의 저장소 사본에 수정안을 덮어쓴 것을 검증한다(기본은 RepoRunner).
     """
-    delta_id = str(delta.get("id") if isinstance(delta, dict) else None)
-    check = check_delta(delta, store)
-    if not check.approvable:
-        return DataProposal(delta_id, "ESCALATED", [*check.errors, *check.blockers])
-    try:
-        base = repo_snapshot(root, delta["basePolicyCommit"])
-    except subprocess.CalledProcessError:
-        return DataProposal(
-            delta_id, "ESCALATED", [f"기준 커밋 {delta['basePolicyCommit']}을 찾지 못했다"]
-        )
-    try:
-        files = changed_files(delta, base)
-    except _Escalate as exc:
-        return DataProposal(delta_id, "ESCALATED", [str(exc)])
-
-    errors = capability_errors(base, files)
-    if errors:
-        return DataProposal(delta_id, "FAILED", errors, files, unified_diff(base, files))
+    delta_id, base, files = admission.delta_id, admission.base, admission.files
+    if admission.unsupported:
+        return DataProposal(delta_id, "FAILED", admission.reasons, files, unified_diff(base, files))
+    if not admission.approvable:
+        return DataProposal(delta_id, "ESCALATED", admission.reasons)
     work = {**base, **{p: c for p, c in files.items() if c is not None}}
     for path in [p for p, c in files.items() if c is None]:
         work.pop(path)

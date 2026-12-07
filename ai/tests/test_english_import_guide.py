@@ -39,6 +39,7 @@ from checker.source_directory import default_directory
 from checker.triage import triage
 from patcher import official
 from patcher.delta_v2 import deltas_from_check_result
+from patcher.runner import repo_snapshot
 from researcher.tools import ResearchContext, official_hosts
 
 REPO = Path(__file__).resolve().parents[2]
@@ -116,15 +117,15 @@ def test_value_change_of_the_english_guide_becomes_a_delta_of_the_days_supply_ru
     assert errors("change-proposal", proposal) == []
     assert list(proposal["files"]) == ["data/policies/regulations/JP/jp-days-supply-other.json"]
     conversion = deltas_from_check_result(
-        report, policy_root=root / "data" / "policies", store=snapshots, base_commit=base
+        report, base=repo_snapshot(root, base), store=snapshots, base_commit=base
     )
     assert conversion.escalations == []
     [delta] = conversion.deltas
-    assert conversion.checks[delta["id"]].errors == []
+    assert conversion.admissions[delta["id"]].errors == []
     assert delta["proposedChanges"] == [{"path": "/parameters/maxDays", "before": 60, "after": 30}]
     assert delta["regulatoryArea"] == "PHARMACEUTICAL"
     assert delta["unresolvedQuestions"] == []
-    assert conversion.checks[delta["id"]].approvable
+    assert conversion.admissions[delta["id"]].approvable
     assert delta["beforeRuleRef"] == "data/policies/regulations/JP/jp-days-supply-other.json"
     [evidence] = delta["evidence"]
     assert (evidence["sourceId"], evidence["excerpt"]) == (EN_GUIDE, OTHER_DRUGS)

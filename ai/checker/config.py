@@ -142,13 +142,3 @@ def _check_former_ids(former: dict[str, str], reused: dict[str, str], current: s
             raise ValueError(f"reused_ids.{old}: {old}와 {new}가 모두 sources.toml의 출처여야 한다")
         if old == new or old in former:
             raise ValueError(f"reused_ids.{old}: 같은 ID나 former_ids의 ID는 둘 수 없다")
-
-
-def current_source_id(source_id: str) -> str:
-    """예전 점검기 출처 ID → 지금 ID. `patcher.delta_v2`만 쓴다(#340에서 출처 directory로 옮긴다).
-
-    다른 곳은 `checker.source_directory.SourceDirectory`를 거친다.
-    """
-    from checker.source_directory import default_directory
-
-    return default_directory().current_id(source_id)

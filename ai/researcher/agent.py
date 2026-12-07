@@ -22,10 +22,10 @@
   시스템 메시지에는 넣지 않는다.
 - 모델은 도구 이름과 인자만 고른다. 기준 커밋·저장소·allowlist는 `ResearchContext`가 정하고, 인자는
   도구의 입력 계약으로 검사한다(`call_tool`). 없는 도구는 부르지 못한다.
-- 낸 Delta v2의 근거 발췌는 코드가 원문 스냅샷의 위치에서 다시 찾는다(`check_delta`). 근거 출처는
-  점검기 출처여야 하고, 항목이 정한 규정만 바꿀 수 있으며, 기준 커밋은 실행의 것이어야 한다.
-  모델이 적은 시행일은 상태(`CONFIRMED` 포함)와 관계없이 코드가 근거 출처 문서의 업데이트 일자로
-  덮어쓴다(#325, `delta_v2.resolve_effective_date`).
+- 낸 Delta v2는 코드가 승인 판정(`patcher.admission.admit`, 모델이 쓴 delta로)을 받게 한다. 근거
+  발췌는 원문 스냅샷의 위치에서 다시 찾고, 기준 커밋은 실행의 것이어야 한다. 모델이 적은 시행일은
+  상태(`CONFIRMED` 포함)와 관계없이 근거 출처 문서의 업데이트 일자로 덮어쓴다(#325). 그밖에 근거
+  출처는 점검기 출처여야 하고, 항목이 정한 규정만 바꿀 수 있다.
 - 레지스트리에 없는 웹 문서(`registeredSourceIds`가 빔)는 새 출처 후보로만 남는다. Delta v2 근거는
   원문 스냅샷이 있는 점검기 출처뿐이므로 단독 근거가 될 수 없고, 보조 근거로 쓰면 미해결 질문을 더해
   승인 가능이 되지 않는다.
@@ -47,7 +47,8 @@ from jsonschema import Draft202012Validator
 
 from checker.normalize import squash
 from llm.client import LlmError
-from patcher.delta_v2 import REGULATIONS_REF, check_delta, locate, resolve_effective_date
+from patcher.admission import BLOCKED, STALE, admit
+from patcher.delta_v2 import REGULATIONS_REF, locate
 from researcher.tools import TOOLS, ResearchContext, ToolError, call_tool, tool_specs
 
 MAX_CALLS_PER_TURN = 4
@@ -548,13 +549,12 @@ class _Session:
     # ---- 끝내기 ----
 
     def _submit(self, step: dict) -> ResearchOutcome | None:
-        delta, problems, notes = self._review(step)
+        delta, problems, notes, blockers = self._review(step)
         if delta is not None and not problems:
-            check = check_delta(delta, self.ctx.store)
             self.notes += notes
             outcome = self._outcome("PROPOSED", [])
             outcome.delta = delta
-            outcome.blockers = check.blockers
+            outcome.blockers = blockers
             outcome.evidence = [{**e, "verified": True} for e in delta["evidence"]]
             return outcome
         self.rejected.append({"problems": problems, "proposal": _clip(step["proposalJson"], 4000)})
@@ -581,20 +581,16 @@ class _Session:
         )
         return None
 
-    def _review(self, step: dict) -> tuple[dict | None, list[str], list[str]]:
-        """낸 Delta v2를 코드가 검사한다. (고친 delta, 받지 않는 까닭, 기록)"""
+    def _review(self, step: dict) -> tuple[dict | None, list[str], list[str], list[str]]:
+        """낸 Delta v2를 코드가 검사한다. (고친 delta, 받지 않는 까닭, 기록, 승인을 막는 까닭)"""
         try:
             delta = json.loads(step["proposalJson"])
         except json.JSONDecodeError as exc:
-            return None, [f"proposalJson이 JSON이 아니다: {exc}"], []
+            return None, [f"proposalJson이 JSON이 아니다: {exc}"], [], []
         if not isinstance(delta, dict):
-            return None, ["proposalJson이 JSON 객체가 아니다"], []
+            return None, ["proposalJson이 JSON 객체가 아니다"], [], []
         delta = copy.deepcopy(delta)
-        problems, notes = [], []
-        if delta.get("basePolicyCommit") != self.ctx.base_commit:
-            problems.append(
-                f"basePolicyCommit은 이 실행의 기준 커밋 {self.ctx.base_commit}이어야 한다"
-            )
+        problems: list[str] = []
         if delta.get("hypothetical") is not False:
             problems.append("hypothetical은 false여야 한다(공식 근거로 만든 변경)")
         target = self.item.target_rule_id
@@ -631,10 +627,20 @@ class _Session:
                 if question not in questions:
                     questions.append(question)
         # 모델이 적은 시행일(CONFIRMED 포함)은 근거 출처 문서의 업데이트 일자로 덮어쓴다(#325)
-        notes += resolve_effective_date(delta, self.ctx.store, force=True)
-        check = check_delta(delta, self.ctx.store)
-        problems += check.errors
-        return delta, problems, notes
+        admission = admit(
+            delta,
+            self.ctx.store,
+            self.ctx.base_files,
+            commit=self.ctx.base_commit,
+            model_authored=True,
+        )
+        # 모델이 고칠 것: 기준 커밋과 계약·의미 검사 오류. 미해결 질문 같은 까닭(BLOCKED)은
+        # delta를 받되 승인을 막는 까닭으로 남긴다. capability·CODE 경로는 유지보수 실행이 처리한다
+        if admission.verdict == STALE:
+            problems = [*admission.reasons, *problems]
+        problems += admission.errors
+        blockers = admission.reasons if admission.verdict == BLOCKED else []
+        return admission.delta, problems, admission.notes, blockers
 
     def _escalated_by_model(self, escalation: dict) -> ResearchOutcome:
         reasons = [_clip(r) for r in escalation["reasons"] if r.strip()]

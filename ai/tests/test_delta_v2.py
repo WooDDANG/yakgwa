@@ -1,7 +1,7 @@
-"""Canonical Regulation Delta v2(#287): 공통 fixture, 의미 검사, 점검 결과 변환.
+"""Canonical Regulation Delta v2(#287): 공통 fixture, 승인 판정(#340), 점검 결과 변환.
 
 원문 스냅샷은 임시 폴더의 점검기 저장소에 만든 가상 원문이다. 값은 시험용이며 실제 규정이 아니다.
-정책 원본은 저장소의 data/policies/를 읽기만 한다.
+정책 원본은 저장소의 data/policies/를 읽어 만든 기준 커밋 사본(파일 dict)으로 쓴다.
 """
 
 import copy
@@ -12,12 +12,9 @@ from pathlib import Path
 import pytest
 
 from checker.store import SnapshotStore, SourceState
-from patcher.delta_v2 import (
-    check_delta,
-    deltas_from_check_result,
-    resolve_effective_date,
-    schema_errors,
-)
+from patcher.admission import APPROVABLE, BLOCKED, INVALID, Admission, admit
+from patcher.contracts import contract_validator
+from patcher.delta_v2 import CONTRACT, deltas_from_check_result
 from patcher.target import REPO
 
 FIXTURES = REPO / "contracts" / "regulation" / "fixtures" / "delta"
@@ -34,6 +31,31 @@ PAGE_LINES = [
     "시험용 원문: 새 성분 testamine은",
     "최대 200mg까지 허가 없이 반입한다",
 ]
+
+
+def policy_base(root: Path = POLICIES) -> dict[str, bytes]:
+    """정책 원본 폴더 → 기준 커밋 사본(저장소 기준 경로 → 내용)."""
+    return {
+        f"data/policies/{path.relative_to(root).as_posix()}": path.read_bytes()
+        for path in sorted(root.rglob("*.json"))
+    }
+
+
+# 계약 fixture의 UPDATE 대상(fixture-jp-days-limit, maxDays 60)을 기준 사본에 둔다
+BASE = {
+    **policy_base(),
+    "data/policies/regulations/JP/fixture-jp-days-limit.json": (
+        POLICIES / "regulations" / "JP" / "jp-days-supply-other.json"
+    ).read_bytes(),
+}
+
+
+def admitted(delta, store: SnapshotStore, **options) -> Admission:
+    return admit(delta, store, BASE, commit=BASE_COMMIT, **options)
+
+
+def schema_errors(delta) -> list:
+    return list(contract_validator(CONTRACT).iter_errors(delta))
 
 
 def fixtures(kind: str) -> list[Path]:
@@ -89,7 +111,7 @@ def test_invalid_fixtures_fail_the_generated_schema(path):
     assert schema_errors(load(path)) != []
 
 
-# 의미 검사 -----------------------------------------------------------------------
+# 승인 판정의 계약·의미 검사 ------------------------------------------------------------
 def with_evidence(
     store: SnapshotStore, locator: str, excerpt: str, fixture: str = "add-candidate.json"
 ) -> dict:
@@ -109,9 +131,9 @@ def with_evidence(
 def test_excerpt_found_at_the_locator_is_valid(store):
     delta = with_evidence(store, "line:2-3", "새 성분 testamine은 최대 200mg까지")
     delta["hypothetical"] = False
-    check = check_delta(delta, store)
-    assert check.errors == []
-    assert check.approvable
+    admission = admitted(delta, store)
+    assert admission.errors == []
+    assert admission.verdict == APPROVABLE
 
 
 @pytest.mark.parametrize(
@@ -123,37 +145,38 @@ def test_excerpt_found_at_the_locator_is_valid(store):
     ],
 )
 def test_excerpt_not_at_the_locator_is_invalid(store, locator, excerpt, error):
-    check = check_delta(with_evidence(store, locator, excerpt), store)
-    assert check.errors == [f"evidence/0: {error}"]
-    assert not check.approvable
+    admission = admitted(with_evidence(store, locator, excerpt), store)
+    assert admission.errors == [f"evidence/0: {error}"]
+    assert admission.verdict == INVALID
+    assert admission.reasons[0] == f"evidence/0: {error}"
 
 
 def test_unknown_snapshot_is_invalid(store):
     delta = with_evidence(store, "line:1", "시험용 원문 첫 줄")
     delta["evidence"][0]["snapshotSha256"] = "f" * 64
-    (error,) = check_delta(delta, store).errors
+    (error,) = admitted(delta, store).errors
     assert "원문 스냅샷 ncd-application@ffffffffffff이 없다" in error
 
 
 def test_older_snapshot_in_history_is_found(store):
     delta = with_evidence(store, "line:1", "시험용 원문 첫 줄")
     save(store, "ncd-application", PAGE_URL, ["바뀐 원문"])
-    assert check_delta(delta, store).errors == []
+    assert admitted(delta, store).errors == []
 
 
 def test_table_row_locator(store):
     delta = with_evidence(store, "row:zolpidem", "Zolpidem 150mg")
     delta["evidence"][0]["sourceId"] = "ncd-psychotropics-list"
     delta["evidence"][0]["snapshotSha256"] = store.load("ncd-psychotropics-list")[0].raw_sha256
-    assert check_delta(delta, store).errors == []
+    assert admitted(delta, store).errors == []
     delta["evidence"][0]["locator"] = "row:codeine"
-    assert check_delta(delta, store).errors != []
+    assert admitted(delta, store).errors != []
 
 
 def test_before_rule_ref_must_match_jurisdiction_and_rule(store):
     delta = load(FIXTURES / "valid" / "update-parameter.json")
     delta["beforeRuleRef"] = "data/policies/regulations/JP/other-rule.json"
-    errors = check_delta(delta, store).errors
+    errors = admitted(delta, store).errors
     assert "beforeRuleRef: data/policies/regulations/JP/fixture-jp-days-limit.json이어야 한다" in (
         errors
     )
@@ -169,10 +192,9 @@ def test_before_rule_ref_must_match_jurisdiction_and_rule(store):
 def test_unknown_date_or_open_questions_are_not_approvable(store, change, blocker):
     delta = with_evidence(store, "line:1", "시험용 원문 첫 줄")
     delta.update({"hypothetical": False, **change})
-    check = check_delta(delta, store)
-    assert check.valid
-    assert check.blockers == [blocker]
-    assert not check.approvable
+    admission = admitted(delta, store)
+    assert admission.errors == []
+    assert (admission.verdict, admission.reasons) == (BLOCKED, [blocker])
 
 
 @pytest.mark.parametrize(
@@ -186,15 +208,27 @@ def test_the_effective_date_never_blocks_approval(store, change):
     """시행일 때문에 승인 불가가 되지 않는다(#325)."""
     delta = with_evidence(store, "line:1", "시험용 원문 첫 줄", "update-parameter.json")
     delta.update({"hypothetical": False, "unresolvedQuestions": [], **change})
-    check = check_delta(delta, store)
-    assert check.valid and check.blockers == [] and check.approvable
+    admission = admitted(delta, store)
+    assert admission.verdict == APPROVABLE, admission.reasons
 
 
 @pytest.mark.parametrize(
     "change",
     [
         {"effectiveDate": "2027-02-01"},  # 후보 규정은 2027-01-01
-        {"effectiveDateStatus": "UNKNOWN", "effectiveDate": None},
+        # 근거의 원문 스냅샷이 없어 시행일을 정하지 못한 채 남는다
+        {
+            "effectiveDateStatus": "UNKNOWN",
+            "effectiveDate": None,
+            "evidence": [
+                {
+                    "sourceId": "ncd-application",
+                    "snapshotSha256": "f" * 64,
+                    "locator": "line:1",
+                    "excerpt": "시험용 원문 첫 줄",
+                }
+            ],
+        },
     ],
     ids=["different-date", "unknown-date"],
 )
@@ -202,24 +236,103 @@ def test_add_candidate_effective_from_must_equal_the_delta_effective_date(store,
     """새 규정의 effectiveFrom이 delta의 시행일과 다르면 무효다(#326)."""
     delta = with_evidence(store, "line:1", "시험용 원문 첫 줄")
     delta.update({"hypothetical": False, **change})
-    check = check_delta(delta, store)
-    assert not check.valid
-    assert any(e.startswith("proposedChanges/0/after/effectiveFrom") for e in check.errors)
+    admission = admitted(delta, store)
+    assert admission.verdict == INVALID
+    assert any(e.startswith("proposedChanges/0/after/effectiveFrom") for e in admission.errors)
 
 
 def test_resolving_the_effective_date_also_sets_the_candidate_effective_from(store):
     delta = with_evidence(store, "line:1", "시험용 원문 첫 줄")
     delta.update({"hypothetical": False, "effectiveDateStatus": "UNVERIFIED"})
-    notes = resolve_effective_date(delta, store)
-    assert delta["effectiveDate"] == COLLECTED_AT[:10]
-    assert delta["proposedChanges"][0]["after"]["effectiveFrom"] == COLLECTED_AT[:10]
-    assert any("effectiveFrom" in note for note in notes)
-    assert check_delta(delta, store).approvable
+    admission = admitted(delta, store)
+    resolved = admission.delta
+    assert resolved["effectiveDate"] == COLLECTED_AT[:10]
+    assert resolved["proposedChanges"][0]["after"]["effectiveFrom"] == COLLECTED_AT[:10]
+    assert any("effectiveFrom" in note for note in admission.notes)
+    assert admission.approvable
+    assert delta["effectiveDateStatus"] == "UNVERIFIED"  # 받은 delta는 바꾸지 않는다
 
 
 def test_schema_invalid_delta_is_not_approvable(store):
-    check = check_delta(load(FIXTURES / "invalid" / "remove-without-removal-basis.json"), store)
-    assert not check.valid and not check.approvable
+    admission = admitted(load(FIXTURES / "invalid" / "remove-without-removal-basis.json"), store)
+    assert admission.verdict == INVALID and admission.errors
+
+
+def approvable_add(store) -> dict:
+    delta = with_evidence(store, "line:1", "시험용 원문 첫 줄")
+    delta["hypothetical"] = False
+    return delta
+
+
+def test_a_delta_from_another_base_commit_is_stale(store):
+    """기준 커밋 판단은 승인 판정에 있다. 계약·의미 검사 오류는 판정과 관계없이 함께 센다."""
+    delta = approvable_add(store)
+    delta["evidence"][0]["locator"] = "line:9"
+    admission = admit(delta, store, BASE, commit="1" * 40)
+    assert admission.verdict == "STALE"
+    assert admission.reasons == [
+        f"delta의 기준 커밋({BASE_COMMIT})이 실행의 기준 커밋({'1' * 40})과 다르다"
+    ]
+    assert admission.errors == ["evidence/0: 원문 스냅샷에 위치 'line:9'가 없다"]
+
+
+def test_a_new_regulation_of_a_rule_type_the_engine_lacks_is_code(store):
+    delta = approvable_add(store)
+    delta["proposedChanges"][0]["after"]["ruleType"] = "stay_days_limit"
+    admission = admitted(delta, store)
+    assert admission.verdict == "CODE"
+    assert admission.reasons[1] == "판정 엔진에 없는 ruleType stay_days_limit"
+
+
+def test_a_regulation_the_capability_list_rejects_is_unsupported_with_files(store):
+    """capability 목록에 맞지 않으면 수정안 파일은 있지만 검증 실패(FAILED)할 판정이다."""
+    delta = approvable_add(store)
+    delta["proposedChanges"][0]["after"]["parameters"] = {"note": "x"}
+    admission = admitted(delta, store)
+    assert admission.verdict == "UNSUPPORTED" and admission.unsupported
+    assert list(admission.files) == ["data/policies/regulations/JP/fixture-jp-new-rule.json"]
+    assert admission.reasons and "fixture-jp-new-rule.json" in admission.reasons[0]
+
+
+def test_a_delta_that_does_not_apply_to_the_base_is_blocked(store):
+    delta = approvable_add(store)
+    delta["targetRuleId"] = "jp-codeine"
+    admission = admitted(delta, store)
+    assert admission.verdict == BLOCKED
+    assert admission.reasons == [
+        "기준 커밋에 data/policies/regulations/JP/jp-codeine.json가 이미 있다"
+    ]
+
+
+class CountingStore(SnapshotStore):
+    def __init__(self, root):
+        super().__init__(root)
+        self.reads: list[tuple[str, str]] = []
+
+    def find_version(self, source_id, raw_sha256):
+        self.reads.append((source_id, raw_sha256))
+        return super().find_version(source_id, raw_sha256)
+
+
+def test_each_source_snapshot_is_read_once_per_delta(tmp_path):
+    store = CountingStore(tmp_path / "state")
+    save(store, "ncd-application", PAGE_URL, PAGE_LINES)
+    delta = approvable_add(store)
+    delta["effectiveDateStatus"] = "UNVERIFIED"  # 시행일을 정하고 다시 계산해 본다
+    delta["evidence"].append({**delta["evidence"][0], "locator": "line:2"})
+    delta["evidence"][1]["excerpt"] = "새 성분 testamine은"
+    assert admitted(delta, store).approvable
+    sha = delta["evidence"][0]["snapshotSha256"]
+    assert store.reads == [("ncd-application", sha)]
+
+
+def test_a_model_authored_date_is_always_resolved_from_the_sources(store):
+    delta = approvable_add(store)  # 사람이 확인한 시행일(CONFIRMED) 2027-01-01
+    assert admitted(delta, store).delta["effectiveDate"] == "2027-01-01"
+    admission = admitted(delta, store, model_authored=True)
+    assert admission.delta["effectiveDateStatus"] == "SNAPSHOT_COLLECTED_DATE"
+    assert admission.delta["effectiveDate"] == COLLECTED_AT[:10]
+    assert admission.approvable
 
 
 # 점검 결과 변환 ----------------------------------------------------------------------
@@ -263,7 +376,7 @@ def new_rule(**rule) -> dict:
 def convert(store, *changes, **options):
     return deltas_from_check_result(
         {"changes": list(changes)},
-        policy_root=POLICIES,
+        base=policy_base(),
         store=store,
         base_commit=BASE_COMMIT,
         **options,
@@ -295,9 +408,9 @@ def test_update_maps_the_rule_row_back_to_the_regulation_file(store):
         COLLECTED_AT[:10],
     )
     assert "ncd-psychotropics-list" in delta["effectiveDateReason"]
-    check = result.checks[delta["id"]]
-    assert check.valid
-    assert check.blockers == ["만든 규칙(가상)으로 된 변경"]
+    admission = result.admissions[delta["id"]]
+    assert admission.delta is delta and admission.errors == []
+    assert (admission.verdict, admission.reasons) == (BLOCKED, ["만든 규칙(가상)으로 된 변경"])
 
 
 def test_updates_of_one_regulation_become_one_delta(store):
@@ -322,7 +435,7 @@ def test_update_of_a_shared_regulation_asks_a_question(store):
     (delta,) = result.deltas
     assert delta["proposedChanges"] == [{"path": "/parameters/maximum", "before": 1, "after": 0.5}]
     assert any("codeine 성분 밖에도 적용된다" in q for q in delta["unresolvedQuestions"])
-    assert not result.checks[delta["id"]].approvable
+    assert result.admissions[delta["id"]].verdict == BLOCKED
 
 
 def test_add_builds_a_complete_candidate_regulation(store):
@@ -352,8 +465,8 @@ def test_add_builds_a_complete_candidate_regulation(store):
     assert delta["unresolvedQuestions"] == [
         "ingredient_inn은 목록 표기를 옮긴 것이라 WHO INN 확인이 필요하다"
     ]
-    check = result.checks[delta["id"]]
-    assert check.valid and not check.approvable
+    admission = result.admissions[delta["id"]]
+    assert admission.errors == [] and admission.verdict == BLOCKED
 
 
 def test_add_without_an_effective_date_takes_the_source_update_date(store):
@@ -361,7 +474,7 @@ def test_add_without_an_effective_date_takes_the_source_update_date(store):
     (delta,) = result.deltas
     assert delta["effectiveDate"] == COLLECTED_AT[:10]
     assert delta["proposedChanges"][0]["after"]["effectiveFrom"] == COLLECTED_AT[:10]
-    assert result.checks[delta["id"]].valid
+    assert result.admissions[delta["id"]].errors == []
 
 
 @pytest.mark.parametrize(
@@ -415,6 +528,52 @@ def test_conversion_does_not_touch_policy_files(store):
         ),
     )
     assert {p: p.read_bytes() for p in POLICIES.rglob("*.json")} == before
+
+
+# 규제 영역(#340) ------------------------------------------------------------------
+GUIDE_URL = "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html"
+
+
+@pytest.fixture
+def guide(store) -> SnapshotStore:
+    """영역이 둘(PHARMACEUTICAL, CONTROLLED_SUBSTANCE)인 출처의 가상 원문."""
+    save(
+        store, "mhlw-personal-import", GUIDE_URL, [*PAGE_LINES, "시험용 안내: 그 밖의 약은 30일분"]
+    )
+    return store
+
+
+def test_a_single_area_source_gives_its_area(store):
+    result = convert(store, new_rule())  # ncd-application: CONTROLLED_SUBSTANCE 하나
+    (delta,) = result.deltas
+    assert delta["regulatoryArea"] == "CONTROLLED_SUBSTANCE"
+    assert not any("규제 영역" in q for q in delta["unresolvedQuestions"])
+
+
+def test_a_multi_area_source_takes_the_area_of_the_changed_regulation(guide):
+    """며칠분 규정은 PHARMACEUTICAL 하나뿐인 출처(jp-pmd-act-rules)도 근거로 쓴다."""
+    change = {
+        **table_update("jp-days-supply-other:*", "value", 60, 30, "그 밖의 약은 30일분"),
+        "source_id": "mhlw-personal-import",
+        "source_url": GUIDE_URL,
+    }
+    (delta,) = convert(guide, change).deltas
+    assert delta["regulatoryArea"] == "PHARMACEUTICAL"
+    assert delta["unresolvedQuestions"] == []
+
+
+def test_a_multi_area_source_without_a_regulation_to_decide_asks_for_the_area(guide):
+    """같은 나라·규칙 유형이고 이 출처를 근거로 하는 규정이 없으면 영역을 고르지 못한다."""
+    change = {**new_rule(), "source_id": "mhlw-personal-import", "source_url": GUIDE_URL}
+    result = convert(guide, change)
+    (delta,) = result.deltas
+    question = (
+        "공식 출처 mhlw-personal-import는 규제 영역이 여럿"
+        "(PHARMACEUTICAL, CONTROLLED_SUBSTANCE)이고 바꾸는 규정으로 하나를 고르지 못했다. "
+        "규제 영역을 확인한다"
+    )
+    assert question in delta["unresolvedQuestions"]
+    assert result.admissions[delta["id"]].verdict == BLOCKED
 
 
 # 성분군 변경(#326) -----------------------------------------------------------------
@@ -487,8 +646,8 @@ def test_new_rows_of_a_group_regulation_become_one_member_delta(controlled):
     assert delta["unresolvedQuestions"] == [
         "ingredient_inn은 목록 표기를 옮긴 것이라 WHO INN 확인이 필요하다"
     ]
-    check = result.checks[delta["id"]]
-    assert check.valid and check.blockers == ["미해결 질문 1개"]
+    admission = result.admissions[delta["id"]]
+    assert (admission.verdict, admission.reasons) == (BLOCKED, ["미해결 질문 1개"])
 
 
 def test_prohibited_row_goes_to_the_prohibited_group(controlled):
@@ -503,7 +662,7 @@ def test_member_delta_without_questions_is_approvable(controlled):
     del change["note"]
     result = convert(controlled, change)
     (delta,) = result.deltas
-    assert result.checks[delta["id"]].approvable
+    assert result.admissions[delta["id"]].approvable
 
 
 def test_row_of_a_source_without_a_group_regulation_becomes_a_new_regulation(store):
@@ -542,6 +701,6 @@ def test_member_changes_that_cannot_be_converted_are_escalated(controlled, chang
 def test_group_ref_must_match_the_group(store):
     delta = load(FIXTURES / "valid" / "group-update-add-member.json")
     delta["beforeGroupRef"] = "data/policies/ingredient-groups/other-group.json"
-    errors = check_delta(delta, store).errors
+    errors = admitted(delta, store).errors
     expected = "data/policies/ingredient-groups/fixture-jp-narcotics.json"
     assert f"beforeGroupRef: {expected}이어야 한다" in errors

@@ -20,8 +20,9 @@ from test_research_tools import store as store  # noqa: F401 - pytest fixture
 
 from checker.store import SnapshotStore
 from llm.client import LlmError
+from patcher.admission import admit
 from patcher.backend import RESEARCH_LOG, BackendHarness
-from patcher.delta_v2 import check_delta
+from patcher.runner import repo_snapshot
 from patcher.worker import InputError, default_research, plan_request
 from researcher.agent import (
     STEP_SCHEMA,
@@ -166,8 +167,8 @@ def test_happy_path_yields_a_valid_delta_v2_whose_quotes_code_found(ctx, repo, s
     outcome = Researcher(ctx, model).research(days_item())
 
     assert outcome.status == "PROPOSED" and outcome.reasons == []
-    check = check_delta(outcome.delta, store)
-    assert check.valid and check.errors == []
+    admission = admit(outcome.delta, store, ctx.base_files, commit=repo["base"])
+    assert admission.errors == []
     # 모델이 적은 시행일(CONFIRMED)은 근거 출처 문서의 업데이트 일자로 덮어쓰고 승인을 막지 않는다
     # (#325). 시험용 원문에는 개정 일자도 메타데이터도 없어 수집 시점(2026-02-01)을 쓴다
     assert (outcome.delta["effectiveDateStatus"], outcome.delta["effectiveDate"]) == (
@@ -175,7 +176,7 @@ def test_happy_path_yields_a_valid_delta_v2_whose_quotes_code_found(ctx, repo, s
         "2026-02-01",
     )
     assert "mhlw-personal-import-ja" in outcome.delta["effectiveDateReason"]
-    assert check.approvable and outcome.blockers == []
+    assert outcome.blockers == []
     assert outcome.evidence[0]["locator"] == "line:2" and outcome.evidence[0]["verified"]
     assert outcome.usage["iterations"] == 1 and outcome.usage["modelCalls"] == 2
     # 항목에 있던 출처를 다시 읽은 것은 새 문서가 아니다
@@ -586,7 +587,8 @@ def test_backend_run_researches_delta_v2_that_failed_the_check(be_repo, be_store
         deltas=[broken],
         research=research_factory(root, be_store, model, []),
     )
-    assert check_delta(state.regulation_deltas[0], be_store).valid
+    admission = admit(state.regulation_deltas[0], be_store, repo_snapshot(root, base), commit=base)
+    assert admission.errors == []
     assert json.loads(state.logs[RESEARCH_LOG])[0]["item_id"] == "UPDATE-jp-psychotropic-zolpidem"
 
 
