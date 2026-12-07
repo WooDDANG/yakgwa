@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { createAssessmentHistoryRepository } from "./assessment-history.js";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { silentLogger, type Logger } from "../config/logger.js";
 import { PrismaClient, type Prisma } from "../generated/prisma/client.js";
 import type {
+  AssessmentRule,
   AssessmentBatch,
-  AssessmentData,
   AssessmentMedicationData,
 } from "../entity/assessment.js";
 import type { ActivePolicyRelease } from "../entity/policy-release.js";
@@ -19,10 +20,8 @@ import {
   destinationClassFor,
   type DestinationClassesByCountry,
 } from "../entity/destination-class.js";
-import type {
-  MedicationDetailData,
-  MedicationSearchResult,
-} from "../entity/medication-search.js";
+import type { MedicationSearchResult } from "../entity/medication-search.js";
+import type { MedicationDetailData } from "../entity/medication-detail.js";
 
 // regulation_version.next_actions JSON. 적재기가 검증해 넣지만, 읽을 때도 형식을 확인한 뒤 좁힌다.
 const storedNextActions = z
@@ -65,7 +64,7 @@ type RegulationVersion = Prisma.ReleaseRegulationGetPayload<
 function toAssessmentRule(
   rule: RegulationVersion,
   reviewedOn: string
-): AssessmentData["rules"][number] {
+): AssessmentRule {
   return {
     id: rule.id,
     type: rule.ruleType,
@@ -121,9 +120,25 @@ function toAssessmentMedication(
   };
 }
 
-export function createMysqlRepository(databaseUrl: string) {
+export function createMysqlRepository(
+  databaseUrl: string,
+  logger: Logger = silentLogger
+) {
   const adapter = new PrismaMariaDb(databaseUrl);
-  const prisma = new PrismaClient({ adapter });
+  const prisma = new PrismaClient({
+    adapter,
+    log: [
+      { level: "query", emit: "event" },
+      { level: "warn", emit: "event" },
+    ],
+  });
+  // 파라미터(세션 ID·판정 입력 등)는 남기지 않고, 자리표시자가 든 SQL과 소요 시간만 debug로 남긴다.
+  prisma.$on("query", ({ query, duration }) => {
+    logger.debug({ sql: query, durationMs: duration }, "DB 쿼리 실행");
+  });
+  prisma.$on("warn", ({ message }) => {
+    logger.warn({ prisma: message }, "DB 클라이언트 경고");
+  });
 
   return {
     history: createAssessmentHistoryRepository(prisma),

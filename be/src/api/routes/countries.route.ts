@@ -7,9 +7,12 @@ export type ListDestinations = () => Promise<string[] | null>;
 
 export function createCountriesRouter(listDestinations: ListDestinations) {
   const router = Router();
-  router.get("/api/countries", async (_request, response) => {
+  router.get("/api/countries", async (request, response) => {
     response.set("Cache-Control", "no-store");
-    const codes = await listDestinations().catch(() => null);
+    const codes = await listDestinations().catch((error: unknown) => {
+      request.log.error({ err: error }, "도착 국가 목록을 조회하지 못했습니다");
+      return null;
+    });
     if (codes === null) {
       response.status(503).json(policyReleaseUnavailable);
       return;

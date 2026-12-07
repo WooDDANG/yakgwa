@@ -3,20 +3,23 @@ import { assessmentDisclaimer } from "../entity/assessment.js";
 import { isRegulationEffective } from "../entity/regulation.js";
 import type {
   AssessmentData,
+  AssessmentRule,
   AssessmentSelection,
   FollowUpAnswer,
   FollowUpQuestion,
 } from "../entity/assessment.js";
+import type {
+  AssessedRule,
+  AssessmentResult,
+  IngredientDecision,
+  IngredientTotal,
+} from "../entity/assessment-result.js";
 import {
   decisionLabels,
   representativeStatus,
   type DecisionStatus,
 } from "../entity/decision-status.js";
-import {
-  subtotalForUnit,
-  totalIngredients,
-  type IngredientTotal,
-} from "./ingredient-totals.js";
+import { subtotalForUnit, totalIngredients } from "./ingredient-totals.js";
 import {
   daysSupplyParameters,
   evaluateDaysSupply,
@@ -28,8 +31,6 @@ import {
   evaluateConcentration,
 } from "./concentration.js";
 import type { RuleDecision } from "./rule-decision.js";
-
-type Rule = AssessmentData["rules"][number];
 
 const limitParameters = z.strictObject({
   maximum: z.union([
@@ -76,7 +77,7 @@ const actions: Record<DecisionStatus, string> = {
   NO_RESTRICTION_FOUND: "출국 전에 최신 공식 안내를 확인하세요.",
 };
 
-function applies(rule: Rule, data: AssessmentData) {
+function applies(rule: AssessmentRule, data: AssessmentData) {
   if (!isRegulationEffective(rule, data.reviewedOn)) return false;
   switch (rule.targetType) {
     case "ALL":
@@ -92,7 +93,7 @@ function applies(rule: Rule, data: AssessmentData) {
   }
 }
 
-export function quantityLimit(rule: Rule) {
+export function quantityLimit(rule: AssessmentRule) {
   if (
     rule.type !== "quantity_limit" ||
     rule.targetType !== "INGREDIENTS" ||
@@ -104,10 +105,10 @@ export function quantityLimit(rule: Rule) {
 }
 
 function evaluateLimit(
-  rule: Rule,
+  rule: AssessmentRule,
   data: AssessmentData,
   totals: IngredientTotal[]
-) {
+): IngredientDecision[] {
   const limit = quantityLimit(rule);
   if (!limit) return [];
   const targeted = new Set(
@@ -140,7 +141,7 @@ function evaluateLimit(
     });
 }
 
-function unconditionalStatus(rule: Rule): DecisionStatus {
+function unconditionalStatus(rule: AssessmentRule): DecisionStatus {
   if (!rule.evidence.length || !noParameters.safeParse(rule.parameters).success)
     return "UNKNOWN";
   return unconditionalStatuses.get(rule.type) ?? "UNKNOWN";
@@ -153,11 +154,17 @@ export interface RuleInput {
   answers: ReadonlyMap<string, FollowUpAnswer>;
 }
 
+/** 기준 판정과 함께, 판정 엔진이 질문·성분 판정으로 묶을 중간 결과 */
+export interface RuleEvaluation extends AssessedRule {
+  ingredientDecisions: IngredientDecision[];
+  question?: RuleDecision["question"];
+}
+
 export function assessMedicationRules(
   data: AssessmentData,
   totals: IngredientTotal[],
   input?: RuleInput
-) {
+): RuleEvaluation[] {
   return data.rules
     .filter((rule) => applies(rule, data))
     .map(({ nextActions, ...rule }) => {
@@ -206,7 +213,7 @@ function representativeNextAction(
 
 export function medicationStatus(
   data: AssessmentData,
-  rules: (Pick<Rule, "targetType" | "targetIngredientIds"> & {
+  rules: (Pick<AssessmentRule, "targetType" | "targetIngredientIds"> & {
     status: DecisionStatus;
   })[]
 ) {
@@ -227,7 +234,7 @@ export function medicationStatus(
 export function assessSelection(
   selection: [AssessmentSelection, ...AssessmentSelection[]],
   answers: readonly FollowUpAnswer[] = []
-) {
+): AssessmentResult {
   const answerById = new Map(
     answers.map((answer) => [answer.questionId, answer])
   );
@@ -242,10 +249,7 @@ export function assessSelection(
     APPROVAL_REQUIRED: 0,
     NO_RESTRICTION_FOUND: 0,
   };
-  const ingredientDecisions = new Map<
-    string,
-    ReturnType<typeof evaluateLimit>[number]
-  >();
+  const ingredientDecisions = new Map<string, IngredientDecision>();
   const medications = selection.map(({ input, data }) => {
     const rules = assessMedicationRules(data, ingredientTotals, {
       medicationId: input.medicationId,

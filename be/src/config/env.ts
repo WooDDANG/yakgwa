@@ -23,6 +23,9 @@ const environmentSchema = z
       .catch(undefined),
     ASSESSMENT_SESSION_SECRET: z.string().min(minimumSecretLength).optional(),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+    LOG_LEVEL: z
+      .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+      .default("info"),
     AI_SERVICE_URL: z.url({ protocol: /^https?$/, hostname: /.+/ }),
     AI_INTERNAL_TOKEN: z.string().regex(/^[!-~](?:[ -~]*[!-~])?$/),
   })

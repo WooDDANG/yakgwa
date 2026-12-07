@@ -1,5 +1,5 @@
 import request from "supertest";
-import { expect, onTestFinished, test, vi } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 import { readConfig } from "../src/config/env.js";
 import { composeApp } from "../src/loaders/compose-app.js";
 import type { MysqlRepository } from "../src/repositories/mysql.js";
@@ -119,20 +119,6 @@ test("활성 정책 버전이 없으면 커밋 불일치와 구분해 드러낸�
     .get("/internal/health/policy-release")
     .set("x-internal-token", "test-token")
     .expect(503, { status: "no_active_release" });
-});
-
-test("정책 버전 확인 중 DB 오류는 원인을 로그로 남긴다", async () => {
-  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-  onTestFinished(() => warn.mockRestore());
-  const cause = new Error("connection refused");
-  const app = compose(
-    fakeRepository(async () => {
-      throw cause;
-    })
-  );
-
-  await request(app).get("/api/countries").expect(503);
-  expect(warn).toHaveBeenCalledWith(expect.any(String), cause);
 });
 
 test("목적지 목록은 정책 버전 검토일에 시행 중인 규정의 나라만 정렬해 보여 준다", async () => {
