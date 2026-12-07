@@ -4,15 +4,15 @@ import { createJudgementSessionRepository } from "./judgement-session.js";
 import { silentLogger, type Logger } from "../config/logger.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { createPrisma } from "./prisma.js";
-import type {
-  AssessmentRule,
-  AssessmentBatch,
-  AssessmentMedicationData,
-} from "../entity/assessment.js";
+import type { AssessmentBatch } from "../entity/assessment.js";
+import {
+  toAssessmentMedication,
+  toAssessmentRule,
+  type MedicationView,
+  type RuleView,
+} from "../entity/assessment-input.js";
 import type { ActivePolicyRelease } from "../entity/policy-release.js";
 import {
-  inEvidenceOrder,
-  inIngredientOrder,
   inRegulationOrder,
   type DestinationRegulations,
   type NextActions,
@@ -21,7 +21,6 @@ import { decisionStatuses } from "../entity/decision-status.js";
 import {
   countryCodePattern,
   destinationClasses,
-  destinationClassFor,
   type DestinationClassesByCountry,
 } from "../entity/destination-class.js";
 import type { MedicationSearchResult } from "../entity/medication-search.js";
@@ -118,44 +117,34 @@ function regulationOrder<T extends { regulationVersion: RegulationVersion }>(
   }));
 }
 
-function toAssessmentRule(
-  rule: RegulationVersion,
-  reviewedOn: string
-): AssessmentRule {
+/** 규정 버전 행에서 판정 입력 매핑(`entity/assessment-input.ts`)이 받는 기준 view를 만든다. */
+function toRuleView(rule: RegulationVersion): RuleView {
   return {
     id: rule.id,
-    type: rule.ruleType,
+    ruleType: rule.ruleType,
     parameters: rule.parameters,
     effectiveFrom: toUtcDate(rule.effectiveFrom),
     effectiveTo: rule.effectiveTo ? toUtcDate(rule.effectiveTo) : null,
     targetType: rule.targetType,
     targetMedicationClass: rule.targetMedicationClass,
     targetDestinationClass: rule.targetDestinationClass,
-    targetIngredientIds: inIngredientOrder(
-      rule.targets.map(({ ingredientId }) => ingredientId)
-    ),
-    evidence: inEvidenceOrder(rule.evidence, ({ locator, sourceSnapshot }) => ({
+    targetIngredientIds: rule.targets.map(({ ingredientId }) => ingredientId),
+    evidence: rule.evidence.map(({ locator, sourceSnapshot }) => ({
       sourceId: sourceSnapshot.sourceDocument.id,
-      locator,
-    })).map(({ locator, sourceSnapshot }) => ({
       locator,
       url: sourceSnapshot.sourceDocument.url,
       authority: sourceSnapshot.sourceDocument.authority,
-      checkedOn: reviewedOn,
     })),
     nextActions: storedNextActions.parse(rule.nextActions),
   };
 }
 
-function toAssessmentMedication(
+/** 품목 버전 행에서 판정 입력 매핑이 받는 품목 view를 만든다. */
+function toMedicationView(
   medication: Prisma.MedicationVersionGetPayload<{
     include: { ingredients: typeof assessmentIngredients };
-  }>,
-  destination?: string
-): AssessmentMedicationData {
-  const destinationClasses = storedDestinationClasses.parse(
-    medication.destinationClasses
-  );
+  }>
+): MedicationView {
   return {
     medicationDataVersion: medication.id,
     productName: medication.productName,
@@ -164,16 +153,21 @@ function toAssessmentMedication(
     maxDaily:
       medication.maxDailyQuantity && medication.maxDailyUnit
         ? {
-            quantity: medication.maxDailyQuantity.toString(),
+            quantity: medication.maxDailyQuantity,
             unit: medication.maxDailyUnit,
           }
         : null,
-    destinationClasses,
-    destinationClass: destinationClassFor(destinationClasses, destination),
+    destinationClasses: storedDestinationClasses.parse(
+      medication.destinationClasses
+    ),
     ingredients: medication.ingredients.map((item) => ({
       ingredientId: item.ingredientId,
-      ...toIngredientStrength(item),
-      percentage: item.percentage?.toString() ?? null,
+      whoInn: item.ingredient.whoInn,
+      amount: item.amount,
+      amountUnit: item.amountUnit,
+      basisQuantity: item.basisQuantity,
+      basisUnit: item.basisUnit,
+      percentage: item.percentage,
     })),
   };
 }
@@ -280,14 +274,17 @@ export function createMysqlRepository(
           rules: release.medications.length
             ? regulationOrder(release.regulations).map(
                 ({ regulationVersion }) =>
-                  toAssessmentRule(regulationVersion, reviewedOn)
+                  toAssessmentRule(toRuleView(regulationVersion), reviewedOn)
               )
             : [],
         },
         medications: new Map(
           release.medications.map(({ medicationId, medicationVersion }) => [
             medicationId.toLowerCase(),
-            toAssessmentMedication(medicationVersion, destination),
+            toAssessmentMedication(
+              toMedicationView(medicationVersion),
+              destination
+            ),
           ])
         ),
       };
@@ -326,12 +323,12 @@ export function createMysqlRepository(
         policyVersion: releaseId,
         policyCommitSha: policyRelease.policyCommitSha,
         reviewedOn,
-        ...toAssessmentMedication(medicationVersion),
+        ...toAssessmentMedication(toMedicationView(medicationVersion)),
       };
       const rules = regulationOrder(policyRelease.regulations).map(
         ({ regulationVersion }) => ({
           countryCode: regulationVersion.countryCode,
-          rule: toAssessmentRule(regulationVersion, reviewedOn),
+          rule: toAssessmentRule(toRuleView(regulationVersion), reviewedOn),
         })
       );
       return {
