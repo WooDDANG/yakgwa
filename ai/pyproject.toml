@@ -37,3 +37,5 @@ select = ["E", "F", "I", "UP", "B"]
 "tests/test_triage.py" = ["E501"]
 # 패치 모델에게 주는 지시문은 문단을 한 줄로 쓴다.
 "patcher/codegen.py" = ["E501"]
+# 모델에게 보여 줄 도구 설명도 문장을 이어 쓴다.
+"researcher/tools.py" = ["E501"]

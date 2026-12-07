@@ -91,6 +91,36 @@ class SnapshotStore:
             )
         return None
 
+    def versions(self, source_id: str) -> list[dict]:
+        """저장한 버전 목록(오래된 것부터): 원문 해시, 저장 시각 표시, 지금 판인지.
+
+        읽기만 한다. history/의 원문은 해시를 다시 계산한다.
+        """
+        state, _ = self.load(source_id)
+        if state is None:
+            return []
+        found = []
+        history = self._dir(source_id) / "history"
+        if history.is_dir():
+            for raw_file in sorted(history.iterdir()):
+                if raw_file.name.endswith((".txt", ".rows.json")):
+                    continue
+                found.append(
+                    {
+                        "rawSha256": hashlib.sha256(raw_file.read_bytes()).hexdigest(),
+                        "capturedAt": raw_file.name[: -len(raw_file.suffix)],
+                        "latest": False,
+                    }
+                )
+        found.append(
+            {
+                "rawSha256": state.raw_sha256,
+                "capturedAt": state.changed_at or state.checked_at,
+                "latest": True,
+            }
+        )
+        return found
+
     def save_check(self, source_id: str, state: SourceState) -> None:
         """본문은 그대로이고 확인 정보만 갱신한다."""
         folder = self._dir(source_id)

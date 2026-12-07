@@ -114,6 +114,15 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 
 2단계로 유지보수 실행 API를 열었다(`uv run python -m patcher serve`, 내부망 전용, 포트 `AI_PORT`(기본 8000), 저장소 루트 `.env`에 BE와 같은 `AI_INTERNAL_TOKEN` 필요). 테스트용 FE는 시험 시나리오나 변경 목록으로 작업을 시작하고, 단계별 진행과 변경 보고서를 받고, 수정안이 있는 실행 결과면 수정안과 diff도 받는다.
 
+## 연구 에이전트의 읽기 전용 도구 (`researcher/`, #293)
+
+연구 에이전트(설계서 §8.3)가 쓸 도구가 `researcher/tools.py`에 있다. 연구 루프(#294)는 `ResearchContext`(기준 커밋, 원문 스냅샷 저장소, 웹 allowlist, 판정 실행기)를 실행마다 만들고, 모델의 도구 요청을 `call_tool(context, name, arguments)`로 넘긴다. 입력은 도구마다 JSON Schema(`tool_specs()`)로 검사하고, 출력도 계약과 크기 한도를 지킨다. 실패는 예외가 아니라 `{ok: false, error: {code, message}}`로 돌아온다.
+
+- 규제 지식(`get_regulatory_context`, `find_related_sources`)은 `reference/regulation/`을, 원문(`get_document`, `compare_snapshots`)은 점검기의 원문 스냅샷 저장소를 읽는다. 출처 ID는 등록된 목록과 맞춰 본 뒤에만 경로로 쓴다.
+- 현행 규정(`search_policy_rules`), 성분명 해석(`resolve_substance`), 규칙 지원 여부(`check_rule_support`)는 기준 커밋의 `data/policies/`와 `contracts/capabilities/rule-types.json`만 `git`으로 읽는다(작업 트리는 보지 않는다). 성분명은 정책 원본의 INN이나 원문 스냅샷 저장소에 있는 공식 표(통제 성분 목록 등) 행의 별명과 하나로 맞을 때만 확정하고, 여럿이거나 부분 일치면 후보만 돌려준다.
+- 합성 입력 판정 비교(`simulate_assessment`)는 정책 원본의 검토 품목만 받고 후보 규정은 메모리에서만 덮어쓴다. 실제 BE 판정을 격리 실행하는 실행기는 아직 없어, 실행기를 주입하지 않으면 `UNAVAILABLE`을 돌려준다.
+- 웹 조회(`fetch_official_document`, `researcher/web.py`)는 HTTPS, 공식 host allowlist(점검기 출처와 출처 레지스트리의 host, 하위 도메인 자동 허용 없음), 리다이렉트마다 같은 검사, 5 MiB 한도, 사설·예약 주소 차단을 적용하고 받은 문서를 저장하지 않는다. 레지스트리에 없는 문서는 `registeredSourceIds`가 비어 새 출처 후보로 표시된다.
+
 ## 다음 단계
 
 - ERNIE의 실패한 묶음(N2)을 OpenRouter 한도가 돌아온 뒤 다시 돌린다(1회, `evaluation/README.md`의 '다음').
