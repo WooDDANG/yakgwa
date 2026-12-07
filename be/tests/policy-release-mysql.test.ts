@@ -1,12 +1,12 @@
 import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import request from "supertest";
 import { expect, test } from "vitest";
 import { readConfig } from "../src/config/env.js";
-import { PrismaClient } from "../src/generated/prisma/client.js";
+import type { PrismaClient } from "../src/generated/prisma/client.js";
 import { composeApp } from "../src/loaders/compose-app.js";
 import { loadPolicyRelease } from "../src/loaders/policy-release/load-policy-release.js";
 import { createPolicyReleaseStore } from "../src/repositories/policy-release.js";
+import { withTestPrisma } from "./support/mysql.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const json = (value: unknown) => JSON.stringify(value);
@@ -114,14 +114,10 @@ async function counts(prisma: PrismaClient, key: string, itemCodes: string[]) {
   };
 }
 
-const client = () =>
-  new PrismaClient({ adapter: new PrismaMariaDb(databaseUrl!) });
-
 test.skipIf(!databaseUrl)(
   "정책 원본 커밋을 적재·활성화하면 상태 확인과 검색·판정이 같은 정책 버전을 쓴다",
   async () => {
-    const prisma = client();
-    try {
+    await withTestPrisma(async (prisma) => {
       const { key, itemCodes, files } = await catalogAndFiles(prisma);
       const commitSha = commit();
       const environment = randomUUID();
@@ -194,17 +190,14 @@ test.skipIf(!databaseUrl)(
       } finally {
         await close();
       }
-    } finally {
-      await prisma.$disconnect();
-    }
+    });
   }
 );
 
 test.skipIf(!databaseUrl)(
   "같은 커밋은 행을 늘리지 않고, 바뀐 항목만 새 버전 행을 만든다",
   async () => {
-    const prisma = client();
-    try {
+    await withTestPrisma(async (prisma) => {
       const { key, itemCodes, groupInn, files } = await catalogAndFiles(prisma);
       const environment = randomUUID();
       const firstCommit = commit();
@@ -303,17 +296,14 @@ test.skipIf(!databaseUrl)(
         activeReleaseId: second.id,
         activationGeneration: 2,
       });
-    } finally {
-      await prisma.$disconnect();
-    }
+    });
   }
 );
 
 test.skipIf(!databaseUrl)(
   "원본 대조·참조·형식 검증에 실패하면 먼저 쓴 행까지 되돌리고 기존 활성 버전을 유지한다",
   async () => {
-    const prisma = client();
-    try {
+    await withTestPrisma(async (prisma) => {
       const { key, itemCodes, files } = await catalogAndFiles(prisma);
       const environment = randomUUID();
       const active = await loadPolicyRelease(createPolicyReleaseStore(prisma), {
@@ -376,17 +366,14 @@ test.skipIf(!databaseUrl)(
           activationGeneration: 1,
         });
       }
-    } finally {
-      await prisma.$disconnect();
-    }
+    });
   }
 );
 
 test.skipIf(!databaseUrl)(
   "출처 URL과 스냅샷 위치를 고친 커밋은 적재되고 근거가 새 위치를 가리킨다",
   async () => {
-    const prisma = client();
-    try {
+    await withTestPrisma(async (prisma) => {
       const { key, files } = await catalogAndFiles(prisma);
       const environment = randomUUID();
       await loadPolicyRelease(createPolicyReleaseStore(prisma), {
@@ -431,8 +418,6 @@ test.skipIf(!databaseUrl)(
           `https://example.test/${key}/fixed`
         );
       }
-    } finally {
-      await prisma.$disconnect();
-    }
+    });
   }
 );
