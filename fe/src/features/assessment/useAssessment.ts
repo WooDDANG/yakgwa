@@ -8,6 +8,29 @@ import type {
   FollowUpAnswer,
 } from "./types";
 
+/**
+ * 판정 세션을 이어 가지 못해(`409`, ADR-0010) 새 판정 세션으로 다시 판정하는 까닭.
+ * - policy-version-changed: 판정 세션이 고정한 정책 버전이 더는 활성이 아니다
+ * - session-expired: 판정 세션이 만료됐거나 없다
+ */
+export type Reassessment =
+  | { reason: "policy-version-changed"; activePolicyVersion?: string }
+  | { reason: "session-expired" };
+
+/** 새 판정 세션으로 다시 판정을 마친 결과의 안내 */
+export type Reassessed = {
+  /** 다시 판정하기 전 결과의 정책 버전 */
+  fromPolicyVersion: string;
+  /** 앞 결과에는 없고 다시 판정한 결과에서 새로 생긴 추가 질문의 ID */
+  newQuestionIds: string[];
+};
+
+/** 판정 요청이 반영된 결과. 새 판정 세션으로 다시 판정했으면 reassessed가 있다. */
+export type AssessmentOutcome = {
+  result: AssessmentResponse;
+  reassessed: Reassessed | null;
+};
+
 export type AssessmentState =
   | { status: "idle" }
   | { status: "pending" }
@@ -18,6 +41,10 @@ export type AssessmentState =
       answering: boolean;
       /** 답변을 반영하지 못했을 때의 안내 */
       answerError: string;
+      /** `409`를 받아 새 판정 세션으로 다시 판정하는 중이면 그 까닭 */
+      reassessing: Reassessment | null;
+      /** 이 결과가 새 판정 세션으로 다시 판정한 결과면 그 안내 */
+      reassessed: Reassessed | null;
     }
   | { status: "error"; message: string };
 
@@ -32,6 +59,12 @@ function assessmentErrorMessage(error: unknown) {
   if (error instanceof ApiError && error.code === "UNSUPPORTED_MEDICATION") {
     return "판정을 지원하지 않는 의약품이 포함되어 있어요. 목록에서 빼고 다시 조회해 주세요.";
   }
+  if (
+    error instanceof ApiError &&
+    error.code === "JUDGEMENT_SESSION_UNAVAILABLE"
+  ) {
+    return "지금은 판정을 이어 갈 수 없어요. 입력한 내용은 그대로 있으니 잠시 후 다시 시도해 주세요.";
+  }
   return apiFailureMessage(
     classifyApiFailure(error),
     assessmentFailureOverrides
@@ -41,16 +74,57 @@ function assessmentErrorMessage(error: unknown) {
 function requestBody(
   destination: string,
   medications: AssessmentRequestItem[],
-  answers: FollowUpAnswer[]
+  answers: FollowUpAnswer[],
+  sessionId?: string
 ): AssessmentRequest {
   // 답이 없으면 기존 요청 형태 그대로 보낸다.
-  return answers.length > 0
-    ? { destination, medications, answers }
-    : { destination, medications };
+  return {
+    destination,
+    medications,
+    ...(answers.length > 0 && { answers }),
+    ...(sessionId && { sessionId }),
+  };
 }
 
-function succeeded(result: AssessmentResponse): AssessmentState {
-  return { status: "success", result, answering: false, answerError: "" };
+/** 판정 세션을 이어 가지 못한 `409`면 새 판정 세션으로 다시 판정할 까닭을 돌려준다. */
+function reassessmentOf(error: unknown): Reassessment | null {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  if (error.code === "POLICY_VERSION_CHANGED") {
+    const { activePolicyVersion } = error.details;
+    return {
+      reason: "policy-version-changed",
+      ...(typeof activePolicyVersion === "string" && { activePolicyVersion }),
+    };
+  }
+  if (error.code === "JUDGEMENT_SESSION_EXPIRED") {
+    return { reason: "session-expired" };
+  }
+  return null;
+}
+
+function succeeded(
+  result: AssessmentResponse,
+  reassessed: Reassessed | null = null
+): AssessmentState {
+  return {
+    status: "success",
+    result,
+    answering: false,
+    answerError: "",
+    reassessing: null,
+    reassessed,
+  };
+}
+
+/** 앞 결과에는 없던 추가 질문의 ID */
+function newQuestionIds(
+  previous: AssessmentResponse,
+  next: AssessmentResponse
+) {
+  const known = new Set(previous.questions.map(({ questionId }) => questionId));
+  return next.questions
+    .map(({ questionId }) => questionId)
+    .filter((questionId) => !known.has(questionId));
 }
 
 export function useAssessment() {
@@ -67,8 +141,9 @@ export function useAssessment() {
   async function run(
     body: AssessmentRequest,
     start: () => void,
-    fail: (message: string) => void
-  ) {
+    fail: (message: string) => void,
+    previous?: AssessmentResponse
+  ): Promise<AssessmentOutcome | null> {
     if (inFlight.current === generation.current) return null;
     const current = ++generation.current;
     inFlight.current = current;
@@ -78,29 +153,66 @@ export function useAssessment() {
       const result = await postJson<AssessmentResponse>("/assessments", body);
       if (stale()) return null;
       setState(succeeded(result));
-      return result;
+      return { result, reassessed: null };
     } catch (error) {
-      if (!stale()) fail(assessmentErrorMessage(error));
-      return null;
+      if (stale()) return null;
+      const reassessment = previous && body.sessionId && reassessmentOf(error);
+      if (!reassessment) {
+        fail(assessmentErrorMessage(error));
+        return null;
+      }
+      return reassess(body, previous, reassessment, stale, fail);
     } finally {
       if (inFlight.current === current) inFlight.current = null;
     }
   }
 
-  function assess(
+  /**
+   * 판정 세션을 이어 가지 못한 `409`(ADR-0010)를 받으면, 안내를 띄운 채 같은 입력과 답을
+   * `sessionId` 없이 보내 새 판정 세션으로 한 번만 다시 판정한다. 이 요청은 `sessionId`가 없어
+   * `409`가 다시 나지 않으며, 그래도 실패하면 더 되풀이하지 않고 실패로 안내한다.
+   */
+  async function reassess(
+    body: AssessmentRequest,
+    previous: AssessmentResponse,
+    reassessment: Reassessment,
+    stale: () => boolean,
+    fail: (message: string) => void
+  ) {
+    updateSuccess({ reassessing: reassessment });
+    const fresh = { ...body };
+    delete fresh.sessionId;
+    try {
+      const result = await postJson<AssessmentResponse>("/assessments", fresh);
+      if (stale()) return null;
+      const reassessed = {
+        fromPolicyVersion: previous.policyVersion,
+        newQuestionIds: newQuestionIds(previous, result),
+      };
+      setState(succeeded(result, reassessed));
+      return { result, reassessed };
+    } catch (error) {
+      if (!stale()) fail(assessmentErrorMessage(error));
+      return null;
+    }
+  }
+
+  async function assess(
     destination: string,
     medications: AssessmentRequestItem[],
     answers: FollowUpAnswer[] = []
   ) {
-    return run(
+    const outcome = await run(
       requestBody(destination, medications, answers),
       () => setState({ status: "pending" }),
       (message) => setState({ status: "error", message })
     );
+    return outcome?.result ?? null;
   }
 
   /**
-   * 결과 화면에서 추가 질문의 답과 현재 입력으로 다시 판정한다.
+   * 결과 화면에서 추가 질문의 답과 현재 입력으로 다시 판정한다. 지금 결과의 판정 세션을 이어 가고,
+   * 판정 세션을 이어 가지 못하면(`409`) 새 판정 세션으로 다시 판정한다.
    * 실패하면 이전 결과를 그대로 두고 안내만 띄운다.
    */
   async function answer(
@@ -109,15 +221,25 @@ export function useAssessment() {
     answers: FollowUpAnswer[]
   ) {
     if (state.status !== "success") return null;
+    const previous = state.result;
     return run(
-      requestBody(destination, medications, answers),
+      requestBody(destination, medications, answers, previous.sessionId),
       () => updateSuccess({ answering: true, answerError: "" }),
-      (answerError) => updateSuccess({ answering: false, answerError })
+      (answerError) =>
+        updateSuccess({ answering: false, answerError, reassessing: null }),
+      previous
     );
   }
 
   // 결과 화면의 답변 진행 상태만 바꾼다. 그 사이 결과를 닫았으면 그대로 둔다.
-  function updateSuccess(change: { answering: boolean; answerError: string }) {
+  function updateSuccess(
+    change: Partial<
+      Pick<
+        Extract<AssessmentState, { status: "success" }>,
+        "answering" | "answerError" | "reassessing"
+      >
+    >
+  ) {
     setState((previous) =>
       previous.status === "success" ? { ...previous, ...change } : previous
     );

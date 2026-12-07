@@ -77,6 +77,28 @@ describe("여행 전체 질문", () => {
     ).toBeTruthy();
   });
 
+  it("다시 판정해 새로 생긴 여행 전체 질문은 새 질문으로 표시한다", () => {
+    render(
+      <AssessmentReport
+        result={fixture}
+        title="판정 결과"
+        followUp={{
+          answers: [],
+          submitting: false,
+          error: "",
+          newQuestionIds: [entryDate.questionId],
+          onAnswer: vi.fn(),
+        }}
+      />
+    );
+
+    expect(within(tripStrip()).getByText("새 질문")).toBeTruthy();
+    const card = screen
+      .getByRole("heading", { name: productName })
+      .closest("li") as HTMLElement;
+    expect(within(card).queryByText("새 질문")).toBeNull();
+  });
+
   it("여행 전체 질문이 없으면 줄을 만들지 않는다", () => {
     renderReport([hasPrescription]);
 

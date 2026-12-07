@@ -4,9 +4,14 @@ import Icon from "../components/Icon/Icon";
 import MedicationDetailsModal from "../components/MedicationDetailsModal/MedicationDetailsModal";
 import MedicationList from "../components/MedicationList/MedicationList";
 import MedicationSearch from "../components/MedicationSearch/MedicationSearch";
+import {
+  ReassessedToast,
+  ReassessingWarning,
+} from "../components/AssessmentReport/ReassessmentNotice";
 import TravelTip from "../components/TravelTip/TravelTip";
 import TripTicket from "../components/TripTicket/TripTicket";
 import { useAssessment } from "../features/assessment/useAssessment";
+import type { AssessmentOutcome } from "../features/assessment/useAssessment";
 import { assessmentTitle } from "../features/assessment/format";
 import { useCountries } from "../features/countries/useCountries";
 import { useHistoryList } from "../features/history/useHistoryList";
@@ -78,7 +83,22 @@ function MainPage() {
         items,
         next.map(({ answer: sent }) => sent)
       )
-      .then(reloadRecentOnSuccess);
+      .then((outcome) => {
+        dropUnissuedAnswers(outcome);
+        reloadRecentOnSuccess(outcome);
+      });
+  }
+
+  // 새 판정 세션으로 다시 판정했으면(ADR-0010) 새 결과가 묻지 않는 질문의 답은 버린다.
+  // 새 결과에도 있는 질문의 답은 그대로 두어 다시 묻지 않는다.
+  function dropUnissuedAnswers(outcome: AssessmentOutcome | null) {
+    if (!outcome?.reassessed) return;
+    const issued = new Set(
+      outcome.result.questions.map(({ questionId }) => questionId)
+    );
+    setAnswered((previous) =>
+      previous.filter(({ answer }) => issued.has(answer.questionId))
+    );
   }
 
   // 새로 입력을 시작하면 이전 답은 쓰지 않는다.
@@ -116,12 +136,23 @@ function MainPage() {
       </header>
       {assessment.state.status === "success" ? (
         <div className="rounded-[25px] border border-solid border-border bg-white p-8 shadow-card tablet:p-5 compact:p-4">
+          {assessment.state.reassessing && (
+            <ReassessingWarning reassessment={assessment.state.reassessing} />
+          )}
+          {assessment.state.reassessed && (
+            <ReassessedToast
+              key={assessment.state.result.sessionId}
+              reassessed={assessment.state.reassessed}
+              policyVersion={assessment.state.result.policyVersion}
+            />
+          )}
           <AssessmentReport
             result={assessment.state.result}
             followUp={{
               answers,
               submitting: assessment.state.answering,
               error: assessment.state.answerError,
+              newQuestionIds: assessment.state.reassessed?.newQuestionIds,
               onAnswer: answerFollowUp,
             }}
             title={assessmentTitle(
