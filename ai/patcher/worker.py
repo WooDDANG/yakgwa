@@ -16,6 +16,8 @@
 - 데모 대상의 수정안과 시연 요청의 수정안은 승인 가능이 되지 않는다.
 - 공식 출처 점검 입력(#291)은 공식 출처 수집·점검(`patcher.official`)으로 점검 결과를 만든 뒤
   점검 결과 입력과 같은 실제 BE 대상 경로를 탄다. 실제 BE 대상에서만 실행한다.
+- 실제 BE 대상 요청이 `options.research: true`면 연구 에이전트(#294)가 자동으로 옮기지 못한 항목을
+  연구한다(기본은 끄기).
 - 실행 API가 실행을 멈추면(SIGTERM) 그때의 단계로 중단 이벤트를 남긴다.
 """
 
@@ -33,9 +35,10 @@ import httpx
 from checker.config import Source, load_sources
 from checker.fetch import USER_AGENT, make_client
 from checker.store import SnapshotStore
-from llm.client import LlmSettings, build_llm_client
+from llm.client import LlmError, LlmSettings, build_llm_client
+from llm.env import load_env
 from patcher import official
-from patcher.backend import BackendHarness, Collect, RunError
+from patcher.backend import BackendHarness, Collect, ResearchFactory, RunError
 from patcher.delta import deltas_from_check_result, deltas_from_list, load_deltas
 from patcher.harness import MAX_ATTEMPTS, Harness
 from patcher.proposal import write_outputs
@@ -50,6 +53,9 @@ from patcher.runs import (
 )
 from patcher.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from patcher.truth import truth_for
+from researcher.agent import ResearchBudget, Researcher
+from researcher.tools import ResearchContext
+from researcher.web import make_client as web_client
 
 SCENARIOS = Path(__file__).with_name("scenarios")
 
@@ -61,6 +67,8 @@ BackendFactory = Callable[[str, Callable[[str, str], None]], BackendHarness]
 # (점검할 공식 출처, 실행 옵션, 단계 알림, 리소스) → 공식 출처 수집·점검 함수. 조립 중에 연 것
 # (HTTP·LLM 클라이언트)은 리소스에 넣는다
 CollectorFactory = Callable[[list[Source], dict, Callable[[str, str], None], ExitStack], Collect]
+# (실행 옵션, 리소스) → 연구 에이전트 조립 함수. 요청이 연구를 켜지 않았으면 None
+ResearchMaker = Callable[[dict, ExitStack], ResearchFactory | None]
 SNAPSHOT_STORE = REPO / "data" / "snapshots"  # 점검기가 원문 스냅샷을 저장한 곳
 PURPOSES = ("operation", "demo")
 TARGETS = ("backend", "demo")
@@ -145,6 +153,8 @@ def plan_request(request: dict) -> Plan:
     if target == "demo" and kind in ("deltas_v2", "official_sources"):
         what = "Delta v2" if kind == "deltas_v2" else "공식 출처 점검"
         raise InputError(f"{what} 입력은 실제 BE 대상에서만 실행한다")
+    if (request.get("options") or {}).get("research") and target != "backend":
+        raise InputError("연구 에이전트(options.research)는 실제 BE 대상에서만 쓴다")
     if request.get("base_commit") and target != "backend":
         raise InputError("기준 커밋(base_commit)은 실제 BE 대상에만 쓴다")
     if target == "demo":
@@ -201,6 +211,40 @@ def default_collector(
     return collect
 
 
+class _NoModel:
+    """LLM을 쓸 수 없을 때의 연구 모델. 부르면 항목마다 사람 확인 필요로 끝난다."""
+
+    def __init__(self, why: str) -> None:
+        self.why = why
+
+    def complete_json(self, messages, name, schema, max_tokens=0):
+        raise LlmError(self.why)
+
+
+def default_research(options: dict, resources: ExitStack) -> ResearchFactory | None:
+    """요청이 연구를 켰을 때(`options.research`)만 연구 에이전트를 만든다(#294).
+
+    예산은 환경 변수(`RESEARCH_MAX_*`, 저장소 루트 `.env`)로 조정한다.
+    """
+    if not options.get("research"):
+        return None
+    budget = ResearchBudget.from_env(load_env(REPO))
+    http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
+    web = resources.enter_context(web_client())  # 리다이렉트를 스스로 따라가지 않는다
+    settings = LlmSettings.from_repo(REPO, enabled=options.get("use_llm", True))
+    client, why = build_llm_client(settings, LLM_STATE, http)
+    if client is not None:
+        resources.enter_context(client)
+    model = client if client is not None else _NoModel(why or "LLM을 쓸 수 없다")
+    store = SnapshotStore(SNAPSHOT_STORE)
+
+    def factory(commit: str) -> Researcher:
+        ctx = ResearchContext(commit, store=store, http_client=web)
+        return Researcher(ctx, model, budget)
+
+    return factory
+
+
 def default_harness(
     run_id: str, options: dict, on_stage: Callable[[str, str], None], resources: ExitStack
 ) -> Harness:
@@ -247,12 +291,15 @@ def _run_demo(folder, plan, request, make_harness, events, resources):
     return state, harness.target, None
 
 
-def _run_backend(folder, plan, request, make_backend, make_collector, events, resources):
+def _run_backend(
+    folder, plan, request, make_backend, make_collector, make_research, events, resources
+):
     harness = make_backend(folder.name, events.emit)
+    options = request.get("options") or {}
     collect = None
     if plan.sources is not None:
-        options = request.get("options") or {}
         collect = make_collector(plan.sources, options, events.emit, resources)
+    research = make_research(options, resources)
     state, patch = harness.propose(
         plan.goal,
         run_id=folder.name,
@@ -262,6 +309,7 @@ def _run_backend(folder, plan, request, make_backend, make_collector, events, re
         collect=collect,
         base_commit=request.get("base_commit"),
         base_release=request.get("base_release"),
+        research=research,
     )
     return state, None, patch
 
@@ -271,6 +319,7 @@ def run(
     make_harness: HarnessFactory = default_harness,
     make_backend: BackendFactory = default_backend,
     make_collector: CollectorFactory = default_collector,
+    make_research: ResearchMaker = default_research,
 ) -> None:
     request = read_json(folder / "request.json")
     events = EventLog(folder / "events.jsonl")
@@ -281,7 +330,14 @@ def run(
             state, target, patch = _run_demo(folder, plan, request, make_harness, events, resources)
         else:
             state, target, patch = _run_backend(
-                folder, plan, request, make_backend, make_collector, events, resources
+                folder,
+                plan,
+                request,
+                make_backend,
+                make_collector,
+                make_research,
+                events,
+                resources,
             )
         if state.run_error:
             finish(folder, "ERROR", error=clean(state.run_error))

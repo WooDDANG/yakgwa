@@ -14,6 +14,10 @@
   검증한다. 검증 실패·사람 확인 필요 항목은 까닭과 함께 변경 보고서와 `delta_results`에 남긴다.
 - 실제 BE 대상의 MVP 경로는 DATA와 ESCALATE다(#271 결정). 판정 엔진에 없는 규칙 유형이 필요한
   변경(CODE 경로)은 사람 확인 필요로 끝난다.
+- 연구 에이전트(#294, `researcher.agent`)는 요청이 켤 때만(`options.research`) 쓴다. 점검 결과에서
+  Delta v2로 옮기지 못한 변경(CODE 경로 제외)·모델 분류 확인 항목과 의미 검사를 통과하지 못한
+  Delta v2를 연구해, 코드 검사를 통과한 Delta v2가 나오면 그것을 같은 적용·검증 경로에 넣고, 아니면
+  연구의 이유를 붙여 사람 확인 필요로 남긴다. 연구 기록은 `logs/research.json`에 남는다.
 - 승인 가능은 운영 요청(`purpose: operation`)의 검증 통과 수정안뿐이다. 승인·반려와 반영은 기존
   HITL 승인 게이트가 맡는다(ADR-0001, ADR-0005).
 """
@@ -36,6 +40,7 @@ from patcher.delta_v2 import RULE_TYPE_OF, check_delta, deltas_from_check_result
 from patcher.harness import AgentState, now_utc
 from patcher.runner import ValidationResult, repo_snapshot
 from patcher.target import DATA_DIR, REPO
+from researcher.agent import Researcher, ResearchItem, ResearchOutcome
 
 TARGET_DISPLAY = "."  # 결과에 적는 실제 BE 대상의 위치(저장소 루트)
 CODE_REASON = (
@@ -55,6 +60,9 @@ def fingerprint(files: dict[str, bytes]) -> str:
 # 기준 커밋의 정책 원본 사본(data/policies 폴더) → (점검 결과, 비교한 원문 스냅샷)
 Collect = Callable[[Path], tuple[dict, list[dict]]]
 CHECK_RESULT_LOG = "logs/check-result.json"  # 공식 출처 점검 입력이 만든 점검 결과
+RESEARCH_LOG = "logs/research.json"  # 연구 에이전트의 항목별 기록
+# 기준 커밋 → 그 커밋을 읽는 연구 에이전트(요청이 연구를 켰을 때만)
+ResearchFactory = Callable[[str], Researcher]
 
 
 @contextmanager
@@ -158,6 +166,7 @@ class BackendHarness:
         collect: Collect | None = None,
         base_commit: str | None = None,
         base_release: str | None = None,
+        research: ResearchFactory | None = None,
     ) -> tuple[AgentState, str]:
         """수정안을 만들고 검증한다. (실행 상태, 합친 수정안의 diff)
 
@@ -188,7 +197,13 @@ class BackendHarness:
                     check_result, state.snapshots = collect(policy_root)
                 text = json.dumps(check_result, ensure_ascii=False, indent=1) + "\n"
                 state.logs[CHECK_RESULT_LOG] = text
-            patch = self._run(state, base, commit, counting, check_result, deltas)
+            researcher = _Research(research(commit), self.on_stage) if research else None
+            try:
+                patch = self._run(state, base, commit, counting, check_result, deltas, researcher)
+            finally:
+                if researcher is not None and researcher.records:
+                    text = json.dumps(researcher.records, ensure_ascii=False, indent=1) + "\n"
+                    state.logs[RESEARCH_LOG] = text
         finally:
             state.approvable = state.status == "VALIDATED" and purpose == "operation"
             if state.status == "VALIDATED" and purpose != "operation":
@@ -198,7 +213,12 @@ class BackendHarness:
         return state, patch
 
     def _items_from_check_result(
-        self, report: dict, base: dict[str, bytes], commit: str, state: AgentState
+        self,
+        report: dict,
+        base: dict[str, bytes],
+        commit: str,
+        state: AgentState,
+        researcher: _Research | None = None,
     ) -> list[dict]:
         """점검 결과 → Delta v2. 바꾸지 못한 변경은 사람 확인 필요 항목으로 state에 더한다."""
         with policy_copy(base) as policy_root:
@@ -212,9 +232,19 @@ class BackendHarness:
             condition = (change.get("rule") or {}).get("condition_type")
             code = change.get("op") == "ADD" and condition and condition not in known
             reasons = [CODE_REASON, escalation.reason] if code else [escalation.reason]
+            item_id = f"check_result/changes/{escalation.change}"
+            if researcher is not None and not code:
+                target = (
+                    _regulation_of(escalation.rule_id, base) if change.get("op") != "ADD" else None
+                )
+                found = researcher.run(ResearchItem(item_id, reasons, change, target), conversion)
+                if found is not None:
+                    reasons = found
+                else:
+                    continue
             state.delta_results.append(
                 _item(
-                    f"check_result/changes/{escalation.change}",
+                    item_id,
                     "ESCALATED",
                     "CODE" if code else "ESCALATE",
                     reasons,
@@ -225,12 +255,20 @@ class BackendHarness:
             llm = item.get("llm") or {}
             what = llm.get("summary_ko") or item.get("note") or item.get("reason") or ""
             reason = "모델 분류를 사람이 확인해야 하는 변경 후보"
+            reasons = [f"{reason}: {what}".rstrip(": ")]
+            item_id = f"check_result/needs_review/{i}"
+            if researcher is not None:
+                target = _regulation_of(item.get("rule_id"), base)
+                found = researcher.run(ResearchItem(item_id, reasons, item, target), conversion)
+                if found is None:
+                    continue
+                reasons = found
             state.delta_results.append(
                 _item(
-                    f"check_result/needs_review/{i}",
+                    item_id,
                     "ESCALATED",
                     "ESCALATE",
-                    [f"{reason}: {what}".rstrip(": ")],
+                    reasons,
                     target_rule_id=item.get("rule_id"),
                 )
             )
@@ -263,13 +301,16 @@ class BackendHarness:
         validator: _Counting,
         check_result: dict | None,
         deltas: list[dict] | None,
+        researcher: _Research | None = None,
     ) -> str:
         self.on_stage(
             "ROUTING", f"실제 BE 대상(기준 커밋 {commit[:12]})의 변경을 Delta v2로 정리한다"
         )
         if check_result is not None:
-            deltas = self._items_from_check_result(check_result, base, commit, state)
+            deltas = self._items_from_check_result(check_result, base, commit, state, researcher)
         deltas = list(deltas or [])
+        if researcher is not None:
+            deltas = self._research_invalid(deltas, state, researcher)
         state.regulation_deltas = deltas
         known = engine_rule_types(base)
         applicable = []
@@ -375,6 +416,37 @@ class BackendHarness:
             )
         return unified_diff(base, files) if files else ""
 
+    def _research_invalid(
+        self, deltas: list[dict], state: AgentState, researcher: _Research
+    ) -> list[dict]:
+        """의미 검사를 통과하지 못한 Delta v2를 연구해 연구가 낸 delta로 바꾸거나 사람 확인 필요."""
+        kept = []
+        for delta in deltas:
+            check = check_delta(delta, self.store)
+            if check.valid:
+                kept.append(delta)
+                continue
+            delta_id = str(delta.get("id"))
+            target = delta.get("targetRuleId") if delta.get("op") != "ADD" else None
+            reasons = [f"Delta v2 검사 실패: {error}" for error in check.errors]
+            item = ResearchItem(
+                delta_id, reasons, delta, target if isinstance(target, str) else None
+            )
+            outcome = researcher.research(item)
+            if outcome.status == "PROPOSED":
+                kept.append(researcher.adopt(outcome, {str(d.get("id")) for d in deltas}))
+                continue
+            state.delta_results.append(
+                _item(
+                    delta_id,
+                    "ESCALATED",
+                    "ESCALATE",
+                    [*reasons, *researcher.reasons(outcome)],
+                    target_rule_id=target if isinstance(target, str) else None,
+                )
+            )
+        return kept
+
     def _without_overlaps(self, validated: list[DataProposal], state: AgentState):
         """같은 파일을 바꾸는 검증 통과 항목이 겹치면 뒤의 것을 사람 확인 필요로 돌린다."""
         kept, seen = [], set()
@@ -420,3 +492,50 @@ class BackendHarness:
             return "VALIDATED"
         state.notes.append(f"합친 수정안의 검증 실패:\n{result.feedback()}")
         return "FAILED"
+
+
+def _regulation_of(rule_id: str | None, base: dict[str, bytes]) -> str | None:
+    """점검 결과의 rule_id(`<규정 ID>:<성분>`)가 가리키는 기준 커밋의 규정 ID(없으면 None)."""
+    regulation = str(rule_id or "").partition(":")[0]
+    if not regulation:
+        return None
+    suffix = f"/{regulation}.json"
+    found = any(p.startswith("data/policies/regulations/") and p.endswith(suffix) for p in base)
+    return regulation if found else None
+
+
+class _Research:
+    """유지보수 실행 하나의 연구 에이전트 호출과 기록."""
+
+    def __init__(self, researcher: Researcher, on_stage: Callable[[str, str], None]) -> None:
+        self.researcher = researcher
+        self.on_stage = on_stage
+        self.records: list[dict] = []
+
+    def research(self, item: ResearchItem) -> ResearchOutcome:
+        self.on_stage("ROUTING", f"연구 에이전트가 {item.id}의 근거를 찾는다")
+        outcome = self.researcher.research(item)
+        self.records.append(outcome.as_dict())
+        return outcome
+
+    def adopt(self, outcome: ResearchOutcome, taken: set[str]) -> dict:
+        """연구가 낸 delta를 실행에 넣는다. ID가 겹치면 연구 순번을 붙여 나눈다."""
+        delta = dict(outcome.delta or {})
+        if str(delta.get("id")) in taken:
+            delta["id"] = f"{delta.get('id')}-research-{len(self.records)}"
+        return delta
+
+    @staticmethod
+    def reasons(outcome: ResearchOutcome) -> list[str]:
+        out = [f"연구 에이전트: {reason}" for reason in outcome.reasons]
+        out += [f"필요한 정보: {info}" for info in outcome.missing_info]
+        return out
+
+    def run(self, item: ResearchItem, conversion) -> list[str] | None:
+        """점검 결과 항목을 연구한다. delta가 나오면 conversion에 넣고 None, 아니면 남길 이유."""
+        outcome = self.research(item)
+        if outcome.status == "PROPOSED":
+            taken = {str(d.get("id")) for d in conversion.deltas}
+            conversion.deltas.append(self.adopt(outcome, taken))
+            return None
+        return [*item.reasons, *self.reasons(outcome)]
