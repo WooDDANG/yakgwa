@@ -205,3 +205,21 @@ test("Delta v2의 후보 규정은 정책 원본의 규정 파일 형식으로 �
     }
   }
 });
+
+test("Delta v2의 후보 성분군은 정책 원본의 성분군 파일 형식으로 검증한다", () => {
+  const groupsDir = resolve(contractsDir, "../data/policies/ingredient-groups");
+  const add = fixtures("regulation", "delta", "valid").find(
+    ({ data }) =>
+      (data as { op: string; targetKind?: string }).op === "ADD" &&
+      (data as { targetKind?: string }).targetKind === "INGREDIENT_GROUP"
+  )!;
+  const validate = ajv.getSchema(contractId("regulation", "delta"))!;
+  for (const file of readdirSync(groupsDir)) {
+    const delta = structuredClone(add.data) as {
+      proposedChanges: { after: unknown }[];
+    };
+    delta.proposedChanges[0].after = readJson(join(groupsDir, file));
+    expect(regulationDelta.safeParse(delta).error, file).toBeUndefined();
+    expect(validate(delta), file).toBe(true);
+  }
+});

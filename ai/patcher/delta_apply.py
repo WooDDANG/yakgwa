@@ -1,4 +1,5 @@
-"""Delta v2를 정책 원본의 규정 파일에 적용해 DATA 수정안을 만든다(#288, 설계서 §8.4·§8.5).
+"""Delta v2를 정책 원본의 규정 파일이나 성분군 파일에 적용해 DATA 수정안을 만든다
+(#288·#326, 설계서 §8.4·§8.5).
 
 실제 저장소 작업 트리에는 쓰지 않는다. 기준 커밋(`basePolicyCommit`)에서 읽은 저장소 사본
 (`runner.repo_snapshot`)에 delta를 적용하고, 사본을 격리 검증 샌드박스(`RepoRunner`)에서 정책 적재
@@ -9,11 +10,16 @@ AI는 수정안만 제안한다).
 적용하지 않고 사람 확인 필요(ESCALATED)로 넘기는 경우:
 - 승인 가능이 아닌 delta(`delta_v2.check_delta`의 errors·blockers: 계약 위반, 근거 발췌 불일치,
   시행일 미확인, 미해결 질문, 가상 규칙)
-- 기준 커밋의 값과 `before`가 다른 delta(낡은 delta). ADD는 기준 커밋에 그 규정 파일이 없어야 하고,
-  REMOVE는 기준 커밋의 규정 파일 전체가 `before`와 같아야 한다.
+- 기준 커밋의 값과 `before`가 다른 delta(낡은 delta). ADD는 기준 커밋에 그 파일이 없어야 하고,
+  REMOVE는 기준 커밋의 파일 전체가 `before`와 같아야 한다. 성분군 구성원 변경(`/ingredients`)은
+  기준 커밋의 구성원 목록 전체가 `before`와 같아야 한다.
 - DATA 허용 경로(`DATA_POINTERS`) 밖을 바꾸는 UPDATE. 규칙 유형(`ruleType`)·방향(`direction`)·
   적용 대상 유형을 바꾸는 일은 규정의 의미를 바꾸므로 DATA로 적용하지 않는다.
-- 대체(REPLACED) 근거의 대체 규정이 기준 커밋에 없는 REMOVE
+- 대체(REPLACED) 근거의 대체 규정(성분군 delta면 대체 성분군)이 기준 커밋에 없는 REMOVE
+
+성분군 파일은 계약이 구성원 목록(`/ingredients`)만 바꾸게 하므로 DATA 허용 경로를 따로 두지 않는다.
+성분군의 구성원이 바뀌면 그 성분군을 쓰는 모든 규정이 적재 때 새 버전이 되므로, 정책 적재 검증과
+BE 정책 시험이 그 규정들을 함께 검증한다. 같은 구성원이 두 번 들어간 성분군은 적용하지 않는다.
 
 바뀐 규정 파일은 샌드박스에 넣기 전에 기준 커밋의 판정 엔진 capability 목록
 (`contracts/capabilities/rule-types.json`, #268)으로 규칙 유형·적용 대상 유형·`parameters` 모양을
@@ -37,7 +43,13 @@ from typing import Protocol
 from jsonschema import Draft202012Validator
 
 from checker.store import SnapshotStore
-from patcher.delta_v2 import REGULATIONS_REF, check_delta
+from patcher.delta_v2 import (
+    INGREDIENT_GROUPS_REF,
+    REGULATIONS_REF,
+    check_delta,
+    is_group_delta,
+    target_path,
+)
 from patcher.runner import RepoRunner, ValidationResult, repo_snapshot
 from patcher.target import REPO
 
@@ -171,30 +183,51 @@ def _base_regulation(base: dict[str, bytes], path: str):
         raise _Escalate(f"기준 커밋의 {path}를 JSON으로 읽지 못했다: {exc}") from exc
 
 
+def _replacement_exists(delta: dict, base: dict[str, bytes], replaced_by: str) -> bool:
+    if is_group_delta(delta):
+        return f"{INGREDIENT_GROUPS_REF}/{replaced_by}.json" in base
+    return any(
+        name.startswith(f"{REGULATIONS_REF}/") and name.endswith(f"/{replaced_by}.json")
+        for name in base
+    )
+
+
+def _duplicate_members(document) -> list[str]:
+    members = document.get("ingredients") if isinstance(document, dict) else None
+    if not isinstance(members, list):
+        return []
+    seen: set = set()
+    return [m for m in members if not isinstance(m, str) or m in seen or seen.add(m)]
+
+
 def changed_files(delta: dict, base: dict[str, bytes]) -> dict[str, bytes | None]:
     """기준 커밋의 저장소 사본(base)에 delta를 적용한 파일들. 적용하면 안 되면 _Escalate."""
-    path = f"{REGULATIONS_REF}/{delta['jurisdiction']}/{delta['targetRuleId']}.json"
+    group = is_group_delta(delta)
+    path = target_path(delta)
     current = _base_regulation(base, path)
     op = delta["op"]
     if op == "ADD":
         if current is not None:
             raise _Escalate(f"기준 커밋에 {path}가 이미 있다")
-        return {path: dump(delta["proposedChanges"][0]["after"])}
+        after = delta["proposedChanges"][0]["after"]
+        if group and _duplicate_members(after):
+            raise _Escalate(
+                f"성분군에 같은 구성원이 두 번 있다: {', '.join(_duplicate_members(after))}"
+            )
+        return {path: dump(after)}
     if current is None:
         raise _Escalate(f"기준 커밋에 {path}가 없다")
     if op == "REMOVE":
         if not same_json(current, delta["proposedChanges"][0]["before"]):
             raise _Escalate(f"before가 기준 커밋의 {path}와 다르다(낡은 delta)")
         replaced_by = delta["removal"].get("replacedBy")
-        if replaced_by is not None and not any(
-            name.startswith(f"{REGULATIONS_REF}/") and name.endswith(f"/{replaced_by}.json")
-            for name in base
-        ):
-            raise _Escalate(f"대체 규정 {replaced_by}가 기준 커밋에 없다")
+        if replaced_by is not None and not _replacement_exists(delta, base, replaced_by):
+            kind = "성분군" if group else "규정"
+            raise _Escalate(f"대체 {kind} {replaced_by}가 기준 커밋에 없다")
         return {path: None}
-    # UPDATE
+    # UPDATE(성분군은 계약이 구성원 목록 밖을 막는다)
     changes = delta["proposedChanges"]
-    outside = [c["path"] for c in changes if not allowed(c["path"])]
+    outside = [] if group else [c["path"] for c in changes if not allowed(c["path"])]
     if outside:
         raise _Escalate(
             f"DATA 허용 경로 밖을 바꾼다: {', '.join(outside)} "
@@ -219,7 +252,11 @@ def changed_files(delta: dict, base: dict[str, bytes]) -> dict[str, bytes | None
     for change in changes:
         _set(updated, change["path"], copy.deepcopy(change["after"]))
     if same_json(updated, current):
-        raise _Escalate("적용해도 규정 파일이 바뀌지 않는다")
+        raise _Escalate(f"적용해도 {'성분군' if group else '규정'} 파일이 바뀌지 않는다")
+    if group and _duplicate_members(updated):
+        raise _Escalate(
+            f"성분군에 같은 구성원이 두 번 있다: {', '.join(_duplicate_members(updated))}"
+        )
     return {path: dump(updated)}
 
 
@@ -236,7 +273,8 @@ def capability_errors(base: dict[str, bytes], files: dict[str, bytes | None]) ->
     }
     errors = []
     for path, content in sorted(files.items()):
-        if content is None:
+        # 성분군 파일은 규칙 유형이 없다. 그 성분군을 쓰는 규정은 정책 적재 검증이 본다
+        if content is None or not path.startswith(f"{REGULATIONS_REF}/"):
             continue
         document = json.loads(content)
         rule_type = document.get("ruleType")

@@ -1,0 +1,30 @@
+{
+  "contractVersion": "2.0.0",
+  "jurisdiction": "JP",
+  "regulatoryArea": "CONTROLLED_SUBSTANCE",
+  "basePolicyCommit": "0000000000000000000000000000000000000000",
+  "evidence": [
+    {
+      "sourceId": "fixture-source",
+      "snapshotSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "locator": "row:fixture-ingredient",
+      "excerpt": "가상 원문 발췌: Fixture-ingredient N"
+    }
+  ],
+  "effectiveDateStatus": "UNKNOWN",
+  "effectiveDate": null,
+  "unresolvedQuestions": ["가상 성분의 WHO INN을 확인한다"],
+  "hypothetical": true,
+  "id": "G1",
+  "targetKind": "INGREDIENT_GROUP",
+  "op": "UPDATE",
+  "targetGroupId": "fixture-jp-narcotics",
+  "beforeGroupRef": "data/policies/ingredient-groups/fixture-jp-narcotics.json",
+  "proposedChanges": [
+    {
+      "path": "/ingredients",
+      "before": ["fixture-morphine", "fixture-oxycodone"],
+      "after": ["fixture-morphine", "fixture-oxycodone", "fixture-ingredient"]
+    }
+  ]
+}
