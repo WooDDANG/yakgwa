@@ -98,7 +98,7 @@ curl -s -X POST http://127.0.0.1:8000/runs \
 
 ## 검사
 
-`ai/`에서 다음을 실행하면 스키마 자체, 요청과 결과 예시(해시와 로그 포함), 하네스와 실행 API가 만든 결과가 계약을 지키는지 확인한다. 변경 점검기의 실제 출력이 점검 결과 계약을 지키는지는 점검기 시험(`tests/test_triage.py`, `tests/test_table_pipeline.py`, `tests/test_check_source.py`)이 확인한다.
+`ai/`에서 다음을 실행하면 스키마 자체, 요청과 결과 예시(해시와 로그 포함), 판정 계약의 공통 fixture, 하네스와 실행 API가 만든 결과가 계약을 지키는지 확인한다. 변경 점검기의 실제 출력이 점검 결과 계약을 지키는지는 점검기 시험(`tests/test_triage.py`, `tests/test_table_pipeline.py`, `tests/test_check_source.py`)이 확인한다.
 
 ```bash
 uv run pytest tests/test_contracts.py tests/test_api.py
@@ -129,9 +129,9 @@ uv run python -m patcher examples
 
 - **생성:** 저장소 루트에서 `pnpm run contracts:generate`. 생성물은 직접 고치지 않는다(파일마다 `$comment`로 표시). Zod 정의를 고친 뒤 다시 생성해 함께 커밋한다.
 - **검사:** `pnpm run contracts:check`가 Zod 정의에서 다시 만든 결과와 커밋한 파일을 비교한다. Backend CI와 `pnpm run check:push`가 이 검사를 하므로, 생성물을 갱신하지 않으면 실패한다.
-- **참조:** 판정 요청은 답 계약을, 판정 결과는 추가 질문 계약을 `$id`로 참조한다. 검증기에 네 스키마를 함께 등록하고, 외부 네트워크로 `$ref`를 풀지 않는다.
+- **참조:** 판정 요청은 답 계약을, 판정 결과는 추가 질문 계약을 `$id`로 참조한다. 검증기에 네 스키마를 함께 등록하고, 외부 네트워크로 `$ref`를 풀지 않는다. AI의 검증기(`ai/patcher/contracts.py`)는 이 폴더 아래의 `*.schema.json`을 하위 폴더까지 모두 `$id`로 등록하며(`contract_validator("assessment:request")` 등), 같은 스키마 안이나 등록한 `$id`가 아닌 `$ref`가 있으면 읽을 때 실패한다.
 - **다른 필드:** 판정 요청과 답은 정의하지 않은 필드를 막는다. 판정 결과와 추가 질문은 다른 필드를 허용하므로(Zod가 버리고 통과시킨다), 조회 기록 ID 등이 더해진 `POST /api/assessments` 응답도 판정 결과 계약으로 검증할 수 있다.
-- **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 fixture마다 Zod와 생성한 JSON Schema(Ajv 2020)의 결과가 기대와 같은지 확인한다. FE(#278)와 AI(#279)도 같은 fixture로 검증한다. JSON Schema로 표현하지 못하는 Zod 검사(`unit`의 앞뒤 공백 제거 뒤 길이)는 생성물에 없으므로, 그런 사례는 fixture에 두지 않는다.
+- **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 fixture마다 Zod와 생성한 JSON Schema(Ajv 2020)의 결과가 기대와 같은지 확인한다. AI 시험(`ai/tests/test_contracts.py`)도 같은 fixture를 생성한 JSON Schema로 검증해 같은 유효·무효 결과를 확인한다(#279). FE(#278)도 같은 fixture로 검증한다. JSON Schema로 표현하지 못하는 Zod 검사(`unit`의 앞뒤 공백 제거 뒤 길이)는 생성물에 없으므로, 그런 사례는 fixture에 두지 않는다.
 - `questionId`는 지금 판정 엔진이 내는 `<종류>:<medicationId>`(ADR-0008) 그대로다. `<fieldId>:<medicationId>`로 바꾸는 일은 #280에서 한다.
 
 ## 아직 없는 것
