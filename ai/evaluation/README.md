@@ -126,6 +126,7 @@ uv run python -m evaluation.run --model nemotron --fallback ernie --offline
 - 모델이 '규칙 아님'·'문구만'이라면서 시행일·조건 유형·값을 적으면 사람에게 보낸다(`LLM_INCONSISTENT`).
 - 저장된 답으로 다시 채점하니(요청 0회) 점수는 같았다. B 1은 이제 우연이 아니라 이 규칙으로 사람에게 간다. B 3은 날짜 오경보는 사라졌지만 인용 오기 때문에 여전히 사람에게 간다.
 - 답이 잘리면 그 묶음을 반으로 나눠 다시 부른다(두 번까지: 8곳 → 4곳 → 2곳). 점검기에서는 예비 모델도 답하지 못할 때만 나눈다. 이 변경 뒤에도 저장된 답으로 다시 채점한 점수는 같았다. Nemotron의 B는 다음 실행에서 4곳씩 나눠 답을 받는다.
+- 조건 유형을 판정 엔진의 ruleType으로 바꿨다(#268, 2026-12-07). 정답표(`cases.toml`)의 `PERMIT_REQUIRED`는 `approval_required`, `PROHIBITED`는 `prohibited`, `DOCUMENT_REQUIRED`는 엔진에 없는 유형(`NOT_IN_ENGINE`)이 됐고, 엔진에 없는 유형으로 분류한 변경은 사람 확인 필요(`LLM_NEW_CONDITION`)로 간다. 저장된 답의 예전 이름(`OTHER` 포함)은 채점할 때 같은 규칙으로 옮긴다. 저장된 답으로 다시 채점한 규정 변경 재현율과 조건 유형 추출 점수는 바꾸기 전 코드로 다시 채점한 값과 같았다(예: Nemotron(NVIDIA) 8/8, 조건 6/8). 위 표와 오류 분석의 조건 유형 이름은 실행 당시의 예전 이름이다.
 
 ### 비용
 

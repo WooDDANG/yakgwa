@@ -176,8 +176,8 @@ def test_2024_update_is_sorted_into_rules_and_noise(tmp_path, sources, page):
     assert len(result.dismissed) == 8
     assert reasons(result) == [
         "LLM_CHECK_FAILED",  # 원문에 없는 '6 months' 인용
-        "LLM_RULE_CHANGE",  # 진단서 사유 기재 조건
-        "LLM_RULE_CHANGE",  # 진단서 발행 3개월 이내(사례 E)
+        "LLM_NEW_CONDITION",  # 진단서 사유 기재 조건(서류 조건: 엔진에 없는 유형)
+        "LLM_NEW_CONDITION",  # 진단서 발행 3개월 이내(사례 E)
         "LLM_RULE_REMOVED",  # 금지 목록에서 대마 삭제(사례 D)
         "LLM_RULE_REMOVED",  # 대마 유래 의약품 반입 불가 FAQ 삭제
         "RULE_TERMS_CHANGED",  # 2번: 분류별 성분 예시(마약·에페드린) 추가
@@ -204,12 +204,14 @@ def test_recorded_answer_of_the_real_model(sources, page):
     result = apply_answer(sources[EN], sources[EN].url, build_items(outcome, None), answer)
     routed = {e["llm"]["quote"][:40]: e["reason"] for e in result.needs_review}
     assert sorted(routed.values()) == [
-        "LLM_RULE_CHANGE",
+        "LLM_NEW_CONDITION",
         "LLM_RULE_REMOVED",
         "LLM_RULE_REMOVED",
         "RULE_TERMS_CHANGED",  # 2번: 분류별 성분 예시 추가(#213)
     ]
-    assert routed["The date of issue of medical certificate"] == "LLM_RULE_CHANGE"  # 사례 E
+    assert (
+        routed["The date of issue of medical certificate"] == "LLM_NEW_CONDITION"
+    )  # 사례 E(서류 조건)
     # 9곳은 넘긴다. 그중 4번('personal use'만으로는 안 됨)은 모델이 '문구만'이라 해서 놓친 것으로,
     # 정확도 평가에서 오답으로 센다. 7번('【NOTE】')은 줄 전체 인용이라 근거로 인정한다.
     assert len(result.dismissed) == 9
@@ -404,7 +406,7 @@ def test_value_change_and_new_ingredient_become_changes(tmp_path, sources):
         "country": "JP",
         "direction": "IMPORT",
         "ingredient_inn": "pseudoephedrine",
-        "condition_type": "CONCENTRATION_MAX",
+        "condition_type": "concentration_limit",
         "value": 10,
         "unit": "%",
         "verdict_if_triggered": "APPROVAL_REQUIRED",
@@ -435,13 +437,13 @@ def test_value_change_and_new_ingredient_become_changes(tmp_path, sources):
             1,
             "VALUE_CHANGED",
             new,
-            "CONCENTRATION_MAX",
+            "concentration_limit",
             "Pseudoephedrine",
             old="10",
             new="5",
             unit="%",
         ),
-        item(2, "NEW_RULE", tapentadol, "PERMIT_REQUIRED", "tapentadol"),
+        item(2, "NEW_RULE", tapentadol, "approval_required", "tapentadol"),
     ]
     client, _ = fake_model(tmp_path, {EN: answers})
     result = triage([outcome], None, RuleSet(rules=[rule]), sources, client, NOW)
@@ -457,6 +459,28 @@ def test_value_change_and_new_ingredient_become_changes(tmp_path, sources):
     assert add["op"] == "ADD" and add["rule"]["rule_id"] == "JP-IMPORT-tapentadol-permit"
     assert add["rule"]["verdict_if_triggered"] == "APPROVAL_REQUIRED"
     assert result.needs_review == []
+    assert errors("check-result", build_report(NOW, [outcome], llm=result)) == []
+
+
+def test_condition_not_in_the_engine_goes_to_people_with_the_reason(tmp_path, sources):
+    # 서류 조건은 판정 엔진의 어느 ruleType으로도 나타낼 수 없다(#268)
+    added = "The medical certificate must be issued within 3 months before your arrival."
+    hunk = {
+        "op": "insert",
+        "removed": [],
+        "added": [added],
+        "context_before": [],
+        "context_after": [],
+    }
+    outcome = Outcome(EN, sources[EN].url, "changed", lines=[], hunks=[hunk])
+    answer = item(1, "NEW_RULE", added, "NOT_IN_ENGINE", applies_to="medical certificate")
+    client, _ = fake_model(tmp_path, {EN: [answer]})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert result.changes == [] and result.dismissed == []
+    (review,) = result.needs_review
+    assert (review["type"], review["reason"]) == ("NEW_CONDITION_TYPE", "LLM_NEW_CONDITION")
+    assert "엔진에 없는 유형" in review["note"]
+    assert review["llm"]["condition_type"] == "NOT_IN_ENGINE"
     assert errors("check-result", build_report(NOW, [outcome], llm=result)) == []
 
 
@@ -561,8 +585,8 @@ def test_cut_off_batch_is_split_in_half_and_asked_again(tmp_path, sources, page)
     assert len(result.dismissed) == 8  # 2번은 RULE_TERMS_CHANGED
     assert reasons(result) == [
         "LLM_CHECK_FAILED",
-        "LLM_RULE_CHANGE",
-        "LLM_RULE_CHANGE",
+        "LLM_NEW_CONDITION",
+        "LLM_NEW_CONDITION",
         "LLM_RULE_REMOVED",
         "LLM_RULE_REMOVED",
         "RULE_TERMS_CHANGED",

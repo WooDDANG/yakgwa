@@ -8,9 +8,9 @@
   "noise_parts": 31,
   "noise_dismissed": 30,
   "noise_flagged": 1,
-  "either_flagged": 2,
-  "either_dismissed": 8,
-  "review_load": 0.224,
+  "either_flagged": 4,
+  "either_dismissed": 6,
+  "review_load": 0.265,
   "extraction": {
    "condition": "6/8",
    "effective_from": "1/1",
@@ -63,7 +63,7 @@
    "llm": [
     {
      "kind": "NEW_RULE",
-     "condition_type": "OTHER",
+     "condition_type": "NOT_IN_ENGINE",
      "ingredient": "",
      "applies_to": "narcotics and stimulant raw materials",
      "old_value": "",
@@ -87,7 +87,7 @@
      "quote": "なお申請から出入国までに時間的余裕がない場合は、必ず地方厚生(支)局麻薬取締部に電話等でお問い合わせください。",
      "summary_ko": "출입국 전 시간이 부족할 경우 연락하라는 안내 문구가 삭제되었습니다.",
      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
-     "reason": "DISMISSED"
+     "reason": "RULE_TERMS_CHANGED"
     }
    ],
    "text": "留意事項"
@@ -122,7 +122,7 @@
    "part": 4,
    "label": "EITHER",
    "why": "제목에서 각성제 원료가 빠짐(5번 구간과 같은 변경)",
-   "decision": "DISMISS",
+   "decision": "FLAG",
    "extraction": {},
    "llm": [
     {
@@ -137,7 +137,7 @@
      "quote": "その他の薬物(大麻、覚醒剤等)について",
      "summary_ko": "기타 의약품 항목 제목에서 '각성제 원료'가 '각성제'로 변경되었습니다.",
      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
-     "reason": "DISMISSED"
+     "reason": "RULE_TERMS_CHANGED"
     }
    ],
    "text": "その他の薬物(大麻、覚醒剤等)について"
@@ -155,7 +155,7 @@
    "llm": [
     {
      "kind": "RULE_REMOVED",
-     "condition_type": "PROHIBITED",
+     "condition_type": "prohibited",
      "ingredient": "",
      "applies_to": "stimulant raw materials",
      "old_value": "",
@@ -169,7 +169,7 @@
     },
     {
      "kind": "RULE_REMOVED",
-     "condition_type": "CONCENTRATION_MAX",
+     "condition_type": "concentration_limit",
      "ingredient": "",
      "applies_to": "stimulant raw materials",
      "old_value": "10",
@@ -183,7 +183,7 @@
     },
     {
      "kind": "RULE_REMOVED",
-     "condition_type": "CONCENTRATION_MAX",
+     "condition_type": "concentration_limit",
      "ingredient": "methylephedrine",
      "applies_to": "stimulant raw materials",
      "old_value": "10",
@@ -197,7 +197,7 @@
     },
     {
      "kind": "RULE_REMOVED",
-     "condition_type": "CONCENTRATION_MAX",
+     "condition_type": "concentration_limit",
      "ingredient": "phenylacetic acid",
      "applies_to": "stimulant raw materials",
      "old_value": "10",
@@ -211,7 +211,7 @@
     },
     {
      "kind": "RULE_REMOVED",
-     "condition_type": "CONCENTRATION_MAX",
+     "condition_type": "concentration_limit",
      "ingredient": "",
      "applies_to": "stimulant raw materials",
      "old_value": "50",
@@ -371,7 +371,7 @@
    "llm": [
     {
      "kind": "NEW_RULE",
-     "condition_type": "PROHIBITED",
+     "condition_type": "prohibited",
      "ingredient": "",
      "applies_to": "narcotics, psychotropics and medical stimulant raw materials",
      "old_value": "",
@@ -385,7 +385,7 @@
     },
     {
      "kind": "NEW_RULE",
-     "condition_type": "PERMIT_REQUIRED",
+     "condition_type": "approval_required",
      "ingredient": "",
      "applies_to": "carrying in medical narcotics, psychotropics or medical stimulant raw materials",
      "old_value": "",
@@ -412,8 +412,22 @@
    },
    "llm": [
     {
+     "kind": "WORDING_ONLY",
+     "condition_type": "NONE",
+     "ingredient": "",
+     "applies_to": "",
+     "old_value": "",
+     "new_value": "",
+     "unit": "",
+     "effective_from": "",
+     "quote": "1か月分を超える分量又は注射剤を携帯輸入する場合は、事前に輸入確認証を取得する必要があります。",
+     "summary_ko": "향정신성의약품을 1개월 초과분이나 주사제로 반입할 때 필요한 서류가 수입확인증으로 바뀌었습니다.",
+     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
+     "reason": "RULE_TERMS_CHANGED"
+    },
+    {
      "kind": "RULE_REMOVED",
-     "condition_type": "PROHIBITED",
+     "condition_type": "prohibited",
      "ingredient": "ephedrine",
      "applies_to": "stimulant raw materials",
      "old_value": "",
@@ -428,20 +442,6 @@
     {
      "kind": "WORDING_ONLY",
      "condition_type": "NONE",
-     "ingredient": "",
-     "applies_to": "",
-     "old_value": "",
-     "new_value": "",
-     "unit": "",
-     "effective_from": "",
-     "quote": "1か月分を超える分量又は注射剤を携帯輸入する場合は、事前に輸入確認証を取得する必要があります。",
-     "summary_ko": "향정신성의약품을 1개월 초과분이나 주사제로 반입할 때 필요한 서류가 수입확인증으로 바뀌었습니다.",
-     "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
-     "reason": "DISMISSED"
-    },
-    {
-     "kind": "WORDING_ONLY",
-     "condition_type": "NONE",
      "ingredient": "methamphetamine",
      "applies_to": "stimulants (methamphetamine, amphetamine)",
      "old_value": "",
@@ -451,7 +451,7 @@
      "quote": "「覚醒剤取締法」の規定により、覚せい剤(メタンフェタミン、アンフェタミン)の輸入は禁止されており、違反した場合には処罰されます。",
      "summary_ko": "각성제(메탐페타민, 암페타민) 수입 금지 자체는 유지되고 표기만 '覚醒剤'로 바뀌었습니다.",
      "model": "baidu/ernie-5.5-flash-preview:free @ Baidu",
-     "reason": "DISMISSED"
+     "reason": "RULE_TERMS_CHANGED"
     }
    ],
    "text": "1か月分を超える分量又は注射剤を携帯輸入する場合は、事前に輸入確認証を取得する必要があります。詳しくは、下記「3.お問い合わせ先」の該当する各厚生局のホームページをご確認ください。"
@@ -536,7 +536,7 @@
    "part": 2,
    "label": "EITHER",
    "why": "분류별 성분 예시 추가(규정은 목록 PDF가 정함)",
-   "decision": "DISMISS",
+   "decision": "FLAG",
    "extraction": {},
    "llm": [
     {
@@ -551,7 +551,7 @@
      "quote": "Narcotics:Morphine, Fentanyl, Oxycodone, Codeine, Tapentadol...",
      "summary_ko": "규제 대상 의약품 예시 목록이 참고 정보로 추가되었습니다.",
      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
-     "reason": "DISMISSED"
+     "reason": "RULE_TERMS_CHANGED"
     }
    ],
    "text": "【Reference】"
@@ -591,7 +591,7 @@
    "llm": [
     {
      "kind": "WORDING_ONLY",
-     "condition_type": "DOCUMENT_REQUIRED",
+     "condition_type": "NOT_IN_ENGINE",
      "ingredient": "",
      "applies_to": "medical certificate",
      "old_value": "",
@@ -620,7 +620,7 @@
    "llm": [
     {
      "kind": "VALUE_CHANGED",
-     "condition_type": "DOCUMENT_REQUIRED",
+     "condition_type": "NOT_IN_ENGINE",
      "ingredient": "",
      "applies_to": "medical certificate",
      "old_value": "",
@@ -630,11 +630,11 @@
      "quote": "The date of issue of medical certificate (Issued date within 3 months)",
      "summary_ko": "진단서는 발급일로부터 3개월 이내여야 합니다.",
      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
-     "reason": "LLM_RULE_CHANGE"
+     "reason": "LLM_NEW_CONDITION"
     },
     {
      "kind": "RULE_REMOVED",
-     "condition_type": "OTHER",
+     "condition_type": "NOT_IN_ENGINE",
      "ingredient": "",
      "applies_to": "medical certificate",
      "old_value": "",
@@ -812,7 +812,7 @@
    "llm": [
     {
      "kind": "RULE_REMOVED",
-     "condition_type": "PROHIBITED",
+     "condition_type": "prohibited",
      "ingredient": "cannabis",
      "applies_to": "cannabis",
      "old_value": "",
@@ -840,7 +840,7 @@
    "llm": [
     {
      "kind": "RULE_REMOVED",
-     "condition_type": "PROHIBITED",
+     "condition_type": "prohibited",
      "ingredient": "cannabis",
      "applies_to": "cannabis products",
      "old_value": "",

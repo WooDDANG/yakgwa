@@ -23,17 +23,13 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-# 정책 원본의 ruleType → 점검기 규칙 행의 condition_type.
-# REVIEW_REQUIRED·NO_RESTRICTION은 실제 원본에만 있는 조건이라 표 대조가 값을 고치자고 하지 않는다.
-CONDITION_OF = {
-    "prohibited": "PROHIBITED",
-    "approval_required": "PERMIT_REQUIRED",
-    "concentration_limit": "CONCENTRATION_MAX",
-    "quantity_limit": "TOTAL_AMOUNT_MAX",
-    "days_supply_limit": "SUPPLY_DAYS_MAX",
-    "requires_review": "REVIEW_REQUIRED",
-    "no_restriction_found": "NO_RESTRICTION",
-}
+from checker.capabilities import RULE_TYPES
+
+# 정책 원본의 ruleType → 점검기 규칙 행의 condition_type. 점검기의 조건 유형은 판정 엔진의
+# ruleType 그대로이므로(#268) 같은 이름이다. 판정 엔진의 capability 목록에 없는 ruleType은
+# 적재되지 않으므로 알 수 없는 ruleType으로 실패한다.
+CONDITION_OF = {rule_type: rule_type for rule_type in RULE_TYPES}
+# 기준 값이 없는 ruleType의 판정. 기준 값이 있는 ruleType은 parameters.onExceed를 쓴다.
 VERDICT_OF = {
     "prohibited": "PROHIBITED",
     "approval_required": "APPROVAL_REQUIRED",

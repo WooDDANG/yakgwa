@@ -3,6 +3,7 @@ import type {
   AssessmentSelection,
 } from "../entity/assessment.js";
 import { assessSelection } from "../policies/assessment.js";
+import { assessmentScope } from "../policies/scope.js";
 import { representativeStatus } from "../entity/decision-status.js";
 import type { AssessmentSnapshot } from "../entity/assessment-history.js";
 import type { AssessmentHistory } from "./assessment-history.js";
@@ -42,7 +43,10 @@ async function assess(
   const [first, ...rest] = selection;
   // 요청 DTO가 품목을 한 개 이상 요구하므로 빈 목록은 호출 계약 위반이다.
   if (!first) throw new Error("판정할 품목이 없습니다.");
-  return ok(assessSelection([first, ...rest], answers));
+  return ok({
+    ...assessSelection([first, ...rest], answers),
+    scope: assessmentScope(destination),
+  });
 }
 
 /**

@@ -154,6 +154,21 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 - **정책 원본에 적용하기(#288):** `ai/patcher/delta_apply.py`의 `apply_delta`가 승인 가능한 delta만 기준 커밋(`basePolicyCommit`)의 저장소 사본에 적용해 DATA 수정안(바뀐 규정 파일과 `git apply`로 적용할 수 있는 diff)을 만든다. 실제 저장소 작업 트리에는 쓰지 않는다. 기준 커밋의 값과 `before`가 다르면(ADD면 규정 파일이 이미 있으면, REMOVE면 규정 파일 전체가 다르면) 적용하지 않고 사람 확인 필요(`ESCALATED`)로 넘긴다. UPDATE는 DATA 허용 경로(`/parameters`, `/effectiveFrom`, `/effectiveTo`, `/target/ingredients`, `/target/ingredientGroup`, `/evidence`, `/nextActions`와 그 아래)만 바꿀 수 있고, 규칙 유형·방향·적용 대상 유형을 바꾸는 delta는 거절한다(사람 확인 필요). 적용한 사본은 격리 검증 샌드박스(`RepoRunner`)에서 정책 적재 검증(`parsePolicyFiles`: 규정 스키마, 규칙 유형별 `parameters` 모양, 출처·성분군 참조)과 BE 정책 시험을 거쳐 검증 통과(`VALIDATED`)나 검증 실패(`FAILED`)가 된다.
 - **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 Zod와 생성한 JSON Schema로, AI 시험(`ai/tests/test_delta_v2.py`)이 생성한 JSON Schema로 같은 fixture를 검증한다.
 
+## 판정 엔진 capability 목록 (`capabilities/`, #268)
+
+판정 엔진이 지원하는 규칙 유형(`ruleType`)의 목록이다. 원본은 BE 규칙 handler 목록(`be/src/policies/rule-handlers.ts`)이고, `capabilities/rule-types.json`은 판정 계약과 같은 명령(`pnpm run contracts:generate`)으로 만드는 생성물이다. JSON Schema가 아니라 데이터 파일이라 `$id`가 없다.
+
+| 필드              | 내용                                                                                                                       |
+| :---------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| `ruleType`        | 규칙 유형 이름(정책 원본의 `ruleType`과 같다)                                                                              |
+| `description`     | 무엇을 판정하는지 한두 문장(한국어). handler descriptor의 `description`                                                    |
+| `acceptedTargets` | 받는 규정 적용 대상 유형(`ALL`, `INGREDIENTS`, `MEDICATION_CLASS`, `DESTINATION_CLASS`)                                    |
+| `parameters`      | 파라미터 JSON Schema(Draft 2020-12). handler의 Zod 파라미터 스키마에서 만든다                                              |
+| `possibleInputs`  | 파라미터에 따라 요구할 수 있는 입력 전체(Input Registry의 필드 ID, 예: `medication.quantity`). 실제 필요 입력은 이 중 일부 |
+
+- **검사:** `pnpm run contracts:check`가 handler 목록에서 다시 만든 결과와 비교한다. BE 시험(`be/tests/contracts.test.ts`)은 파라미터 JSON Schema가 Zod 스키마와 같은 값을 받는지, `be/tests/rule-handlers.test.ts`는 필요 입력이 `possibleInputs` 안에 있는지 본다.
+- **소비자:** AI 변경 점검기(`ai/checker/capabilities.py`)가 분류 프롬프트의 조건 유형과 설명, 규칙 행 검사의 조건 유형 목록을 이 파일에서 만든다. 점검기의 조건 유형은 `ruleType` 그대로이고, 어느 `ruleType`으로도 나타낼 수 없는 조건(서류·제형 조건 등)은 엔진에 없는 유형(`NOT_IN_ENGINE`)으로 분류해 사람 확인 필요로 보낸다. 규칙 유형이 더해지거나 빠지면 점검기 시험(`ai/tests/test_capabilities.py`)이 실패하므로 점검기도 함께 고친다.
+
 ## 아직 없는 것
 
 - 공식 출처 점검 입력, AI가 `BE_INTERNAL_URL`로 진행 상황과 결과를 보내기, BE가 보낸 기준 커밋 쓰기, 재검증, 원문 스냅샷 조회: 3단계(#26). 그때 `snapshots`도 채운다. 지금 예시는 빈 배열이다.

@@ -65,7 +65,7 @@ def test_2024_edition_against_2023_rules(sources, sample_rules, edition, limits)
     adds = [c for c in result.changes if c["op"] == "ADD"]
     assert len(result.changes) == len(adds) == 26  # 새 N·SRM 25개는 허가, 아편(O ✔)은 금지
     opium = [c["rule"] for c in adds if c["rule"]["ingredient_inn"] == "opium"]
-    assert opium[0]["condition_type"] == "PROHIBITED"
+    assert opium[0]["condition_type"] == "prohibited"
     assert opium[0]["verdict_if_triggered"] == "PROHIBITED"
     assert all(c["checks"] == {"table_read_cleanly": True} for c in adds)
     assert adds[0]["source_edition"] == "2024-12-12"
@@ -94,7 +94,7 @@ def test_changed_values_become_updates(sources, sample_rules, edition, limits):
     rules = with_rule(
         rules,
         "JP-IMPORT-amfetamine-prohibited",
-        condition_type="PERMIT_REQUIRED",
+        condition_type="approval_required",
         verdict_if_triggered="APPROVAL_REQUIRED",
     )
     f4 = edition("2023-08")

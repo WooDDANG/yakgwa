@@ -90,7 +90,7 @@ uv run ruff check . && uv run ruff format --check .
 
 ## 팀 확인이 필요한 것
 
-- `checker/sources.toml`의 `category_rules`: 목록 분류 → 조건 유형(N·SRM은 `PERMIT_REQUIRED`, P는 `TOTAL_AMOUNT_MAX`, ✔는 `PROHIBITED`)
+- `checker/sources.toml`의 `category_rules`: 목록 분류 → 조건 유형(판정 엔진의 ruleType. N·SRM은 `approval_required`, P는 `quantity_limit`, ✔는 `prohibited`)
 - `checker/compare.py`의 `VERDICT_OF`: 조건 유형 → 판정(금지 외에는 `APPROVAL_REQUIRED`)
 - 성분 하나가 아닌 대상(예: '처방약 전체', '진단서')의 규칙을 규칙 행에 어떻게 적을지. 지금은 LLM이 찾은 이런 규칙을 모두 `needs_review`로 보낸다.
 - 규칙 범위: 목록 전체(356개)를 규칙으로 둘지, 자주 쓰는 의약품만 둘지. 지금은 새 판에서 **새로 생긴** 행만 추가를 제안한다.
