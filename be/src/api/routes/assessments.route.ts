@@ -5,6 +5,7 @@ import express, {
   type RequestHandler,
 } from "express";
 import { assessmentRequest } from "../../dto/assessment.dto.js";
+import { answerValueProblem } from "../../policies/input-registry.js";
 import type { AssessmentResponse } from "../../dto/assessment-history.dto.js";
 import type {
   Assess,
@@ -32,6 +33,24 @@ export const assessmentFailures = [
 ] as const satisfies readonly FailureName[];
 
 const send = resultSender(assessmentFailures);
+
+/**
+ * 판정 요청 계약에 더해, 추가 질문의 답 값이 Input Registry 필드의 kind와 제약에 맞는지 검사한다(#282).
+ * 계약(JSON Schema)은 값의 모양만 정하고, 어떤 질문이 어떤 kind인지는 레지스트리가 안다.
+ */
+const assessmentRequestWithAnswers = assessmentRequest.superRefine(
+  ({ answers = [] }, context) => {
+    answers.forEach((answer, index) => {
+      const problem = answerValueProblem(answer);
+      if (problem)
+        context.addIssue({
+          code: "custom",
+          path: ["answers", index, "value"],
+          message: problem,
+        });
+    });
+  }
+);
 
 const invalidBody: ErrorRequestHandler = (error, _request, response, next) => {
   if (error.type !== "entity.parse.failed") {
@@ -64,7 +83,7 @@ export function createAssessmentsRouter(assess: Assess) {
   const router = Router();
   const postAssessment: RequestHandler = async (request, response) => {
     const parsed = parseOr(
-      assessmentRequest,
+      assessmentRequestWithAnswers,
       request.body,
       "invalid_assessment_request"
     );

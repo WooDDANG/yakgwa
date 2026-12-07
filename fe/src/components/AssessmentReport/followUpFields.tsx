@@ -57,9 +57,26 @@ function DontKnowButton({ question, submitting, onAnswer }: FieldProps) {
   );
 }
 
-function amountOf(answer: FollowUpAnswer | undefined) {
-  return answer && "value" in answer ? answer.value : null;
+type AnswerValue = Extract<FollowUpAnswer, { value: unknown }>["value"];
+
+// 보낸 답의 값. 답하지 않았거나 모름이면 undefined
+function valueOf(answer: FollowUpAnswer | undefined): AnswerValue | undefined {
+  return answer && "value" in answer ? answer.value : undefined;
 }
+
+function amountOf(answer: FollowUpAnswer | undefined) {
+  const value = valueOf(answer);
+  return typeof value === "object" ? value : null;
+}
+
+// 문자열 답(enum 값, date). 다른 kind의 답이면 null
+function textOf(answer: FollowUpAnswer | undefined) {
+  const value = valueOf(answer);
+  return typeof value === "string" ? value : null;
+}
+
+const fieldClassName =
+  "rounded-xl border border-solid border-border bg-white px-3 py-1.5 text-sm/normal";
 
 // 수 하나(소수 허용)를 읽는다. 수가 아니면 null
 function parseNumber(text: string) {
@@ -102,7 +119,7 @@ function QuantityInput(props: FieldProps) {
           aria-labelledby={labelId}
           value={text}
           onChange={(event) => setText(event.target.value)}
-          className="w-24 rounded-xl border border-solid border-border bg-white px-3 py-1.5 text-sm/normal"
+          className={`w-24 ${fieldClassName}`}
         />
         {unit && <span className="text-sm/normal text-secondary">{unit}</span>}
         <button
@@ -123,8 +140,122 @@ function QuantityInput(props: FieldProps) {
   );
 }
 
+const booleanLabels = { true: "예", false: "아니요" } as const;
+
 /**
- * 질문 종류별 입력. 새 종류(boolean·enum·date, #282)는 여기에 항목 하나를 더한다.
+ * boolean 질문: `예`/`아니요` 알약 버튼. 누르면 바로 보낸다. `아니요`(false)는 답이므로
+ * 답변 대기·모름과 구분해 눌림으로 보여 준다.
+ */
+function BooleanInput(props: FieldProps) {
+  const { question, answer, labelId, submitting, onAnswer } = props;
+  const sent = question.state === "ANSWERED" ? valueOf(answer) : undefined;
+  return (
+    <div
+      role="group"
+      aria-labelledby={labelId}
+      className="flex flex-wrap items-center gap-2"
+    >
+      {([true, false] as const).map((value) => {
+        const pressed = sent === value;
+        return (
+          <button
+            key={String(value)}
+            type="button"
+            aria-pressed={pressed}
+            disabled={submitting}
+            onClick={() => onAnswer({ questionId: question.questionId, value })}
+            className={`${pillClassName} ${
+              pressed
+                ? "border-teal bg-teal text-white"
+                : "border-border bg-white text-ink"
+            }`}
+          >
+            {booleanLabels[`${value}`]}
+          </button>
+        );
+      })}
+      <DontKnowButton {...props} />
+    </div>
+  );
+}
+
+/** enum 질문: 질문의 `constraints.values`에서 고르면 바로 보낸다. 값은 BE가 준 그대로 보여 준다. */
+function EnumInput(props: FieldProps) {
+  const { question, answer, labelId, submitting, onAnswer } = props;
+  const values = question.constraints.values ?? [];
+  const sent = question.state === "ANSWERED" ? textOf(answer) : null;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <select
+        aria-labelledby={labelId}
+        value={sent !== null && values.includes(sent) ? sent : ""}
+        disabled={submitting}
+        onChange={(event) => {
+          const value = event.target.value;
+          if (value) onAnswer({ questionId: question.questionId, value });
+        }}
+        className={fieldClassName}
+      >
+        <option value="" disabled>
+          선택하세요
+        </option>
+        {values.map((value) => (
+          <option key={value} value={value}>
+            {value}
+          </option>
+        ))}
+      </select>
+      <DontKnowButton {...props} />
+    </div>
+  );
+}
+
+/** date 질문: 날짜 입력 + `답변`. 답은 `YYYY-MM-DD`로 보낸다. */
+function DateInput(props: FieldProps) {
+  const { question, answer, labelId, submitting, onAnswer } = props;
+  const [text, setText] = useState(() => textOf(answer) ?? "");
+  const [error, setError] = useState("");
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+      setError("날짜를 입력하세요.");
+      return;
+    }
+    setError("");
+    onAnswer({ questionId: question.questionId, value: text });
+  }
+
+  return (
+    <form noValidate onSubmit={submit} className="grid gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="date"
+          aria-labelledby={labelId}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          className={fieldClassName}
+        />
+        <button
+          type="submit"
+          disabled={submitting}
+          className={`${pillClassName} border-teal bg-teal text-white`}
+        >
+          답변
+        </button>
+        <DontKnowButton {...props} />
+      </div>
+      {error && (
+        <p className="m-0 text-sm/normal text-danger" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/**
+ * 질문 종류별 입력. 새 종류는 여기에 항목 하나를 더한다.
  * 항목이 없는 종류는 입력 없이 확인 필요 안내를 보여 준다.
  */
 const fieldRenderers: Partial<Record<string, FieldRenderer>> = {
@@ -137,6 +268,15 @@ const fieldRenderers: Partial<Record<string, FieldRenderer>> = {
       return unit ? `${value.amount} ${unit}` : String(value.amount);
     },
   },
+  boolean: {
+    Input: BooleanInput,
+    answerText: (_question, answer) => {
+      const value = valueOf(answer);
+      return typeof value === "boolean" ? booleanLabels[`${value}`] : null;
+    },
+  },
+  enum: { Input: EnumInput, answerText: (_question, answer) => textOf(answer) },
+  date: { Input: DateInput, answerText: (_question, answer) => textOf(answer) },
 };
 
 // 조회 기록에 남은 예전 질문처럼 계약 밖의 종류가 와도 깨지지 않도록 kind 문자열로 찾는다.

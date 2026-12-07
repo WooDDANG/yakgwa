@@ -26,11 +26,11 @@
 
 ## 사용하는 API
 
-| API                        | 읽거나 보내는 데이터                                                                                                                                                                                                                |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/countries`       | `origin.name`으로 출발국을 표시하고 `destinations[].code`와 `destinations[].name`으로 도착국 선택지를 만든다.                                                                                                                       |
-| `GET /api/medications?q=…` | `medicationId`로 약 목록에 담는다. `productName`, `manufacturer`, `dosageForm`, `strengths`로 이름이 비슷한 품목을 구분한다.                                                                                                        |
-| `POST /api/assessments`    | `destination`과 `medications` 배열을 보낸다. 각 항목은 `medicationId`와 수량을 입력했을 때의 `quantity`, `unit`으로 구성한다. 기존 상태별 개수와 정책 버전·검토일 표시는 응답의 `counts`, `policyVersion`, `reviewedOn`을 사용한다. |
+| API                        | 읽거나 보내는 데이터                                                                                                                                                                                                                                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/countries`       | `origin.name`으로 출발국을 표시하고 `destinations[].code`와 `destinations[].name`으로 도착국 선택지를 만든다.                                                                                                                                                                                                          |
+| `GET /api/medications?q=…` | `medicationId`로 약 목록에 담는다. `productName`, `manufacturer`, `dosageForm`, `strengths`로 이름이 비슷한 품목을 구분한다.                                                                                                                                                                                           |
+| `POST /api/assessments`    | `destination`과 `medications` 배열을 보낸다. 각 항목은 `medicationId`와 수량을 입력했을 때의 `quantity`, `unit`으로 구성한다. 기존 상태별 개수와 정책 버전·검토일 표시는 응답의 `counts`, `policyVersion`, `reviewedOn`을 사용한다. 추가 질문에 답해 다시 판정할 때는 `answers`와 앞 응답의 `sessionId`를 함께 보낸다. |
 
 [국가 조회 코드](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/features/countries/useCountries.ts) · [검색 호출 코드](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/features/medication-search/api.ts) · [판정 요청과 응답 타입](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/features/assessment/types.ts)
 
@@ -61,9 +61,23 @@
 - **모름:** 모든 종류에 `모름` 버튼이 있다. 누르면 `dontKnow: true`를 보내고, 모름으로 답한 질문에서 한 번 더 누르면 그 답을 거둬 답변 대기로 되돌린다. 답하지 않은 질문은 답을 보내지 않으므로 미응답과 모름이 구분된다.
 - **지원하지 않는 kind:** boolean·enum·date(#282)와 조회 기록에 남은 예전 질문(`kind: TRAVELER_DAILY_DOSE`)은 입력 없이 `확인 필요: 이 질문은 아직 화면에서 답할 수 없어요.`를 표시한다.
 - **다시 판정:** 답할 때마다 현재 목적지·약 목록·수량과 지금까지 보낸 모든 답으로 다시 판정한다. `약 목록으로 돌아가기` 후 다시 조회해도 답을 함께 보낸다. 목적지를 바꾸면 모든 답을, 약을 빼면 그 약의 질문에 보낸 답을 버린다. `초기화`와 최근 검색 불러오기도 답을 버린다.
+- **판정 세션(ADR-0010, #284):** 첫 조회는 `sessionId` 없이 보내 새 판정 세션을 시작한다. 결과에서 답해 다시 판정할 때는 지금 결과의 `sessionId`를 함께 보내고, 그 응답의 `sessionId`를 다음 답변에 쓴다. `약 목록으로 돌아가기` 후 다시 조회하거나 조회 기록에서 다시 조회하면 `sessionId` 없이 보내 새 판정 세션을 시작한다.
 - **여행 전체 질문:** 품목 목록 위에 한 줄로 두기로 했지만, 지금 추가 질문 계약은 `medicationId`가 항상 있어 여행 전체 질문이 없다. 계약에 생기면 그때 더한다.
 
 [추가 질문 화면](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/components/AssessmentReport/FollowUpQuestion.tsx) · [종류별 입력](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/components/AssessmentReport/followUpFields.tsx)
+
+## 판단 기준이 바뀌었을 때 다시 판정
+
+답변 재판정이 `409`로 실패하면(판정 세션의 정책 버전이 더는 활성이 아니면 `POLICY_VERSION_CHANGED`, 판정 세션이 만료됐거나 없으면 `JUDGEMENT_SESSION_EXPIRED`) 이전 결과를 그대로 둔 채 새 판정 세션으로 다시 판정한다(#271 화면 결정 변형 A). 화면을 막는 대화상자는 쓰지 않는다.
+
+- **인라인 경고:** 다시 판정하는 동안 결과 위에 경고를 띄운다. 정책 버전이 바뀌었으면 `판단 기준이 갱신됐어요(정책 버전 <activePolicyVersion>). 입력한 답을 그대로 두고 다시 판정할게요…`, 만료됐으면 `판정을 이어 갈 수 있는 시간이 지났어요. 입력한 답을 그대로 두고 다시 판정할게요…`다.
+- **자동 재판정:** 같은 목적지·약 목록·수량과 그때까지 보낸 모든 답을 `sessionId` 없이 한 번만 다시 보낸다. 이 요청은 `sessionId`가 없어 `409`가 나지 않으며, 그래도 실패하면 되풀이하지 않고 이전 결과 아래에 실패 안내를 띄운다.
+- **토스트:** 다시 판정을 마치면 경고를 거두고 `새 기준으로 다시 판정했어요 (이전 정책 버전 → 새 정책 버전)` 토스트를 잠시 띄운다. 만료로 다시 판정해 정책 버전이 같으면 `같은 기준으로 다시 판정했어요 (정책 버전 <버전>)`이다. 결과 제목 아래의 정책 버전도 새 버전으로 바뀐다.
+- **새 질문:** 다시 판정한 결과에서 이전 결과에 없던 질문 ID의 질문은 `새 질문` 표시와 테두리로 강조한다. 다음 답변으로 결과가 갱신되면 강조를 거둔다.
+- **답 정리:** 새 결과에도 있는 질문의 답은 그대로 두어 다시 묻지 않고, 새 결과가 묻지 않는 질문의 답은 버려 다음 답변에 싣지 않는다.
+- **`503` `JUDGEMENT_SESSION_UNAVAILABLE`:** 판정 세션 저장소를 쓸 수 없으면 `지금은 판정을 이어 갈 수 없어요. 입력한 내용은 그대로 있으니 잠시 후 다시 시도해 주세요.`를 보여 준다. 답변 중이면 이전 결과와 답을 그대로 두어 다시 답하면 같은 판정 세션으로 보낸다.
+
+[다시 판정 안내](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/components/AssessmentReport/ReassessmentNotice.tsx) · [판정 요청 흐름](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/features/assessment/useAssessment.ts)
 
 ## 검증 기준
 
@@ -73,5 +87,6 @@
 4. 결과에서 약 목록으로 돌아와도 도착국과 입력 수량이 유지된다. 모든 품목에서 확인 범위 내 제한을 발견하지 못한 응답은 요약 없이 기존 결과를 표시한다.
 5. 결과 제목 아래 배너에 적용 범위 문장, 제외 범위 문장, 영역별 coverage 칩이 보이고, 판정 한계가 있는 칩을 누르면 응답의 판정 한계 문구가 보인다. 적용 범위·coverage가 없는 예전 조회 기록에서도 결과 화면이 열린다.
 6. 추가 질문에 값이나 모름으로 답하면 그 답으로 다시 판정하고, 모름을 다시 누르면 답 없이 다시 판정한다. 목적지를 바꾸거나 약을 빼면 관련 답이 다음 조회에 실리지 않는다.
+7. 답변 재판정에는 앞 응답의 `sessionId`가 실린다. `409`를 받으면 결과 위에 경고가 보이고 같은 입력과 답이 `sessionId` 없이 한 번 다시 전송되며, 끝나면 새 정책 버전이 담긴 토스트와 결과가 보인다. 새로 생긴 질문에는 `새 질문`이 보이고, 더는 묻지 않는 질문의 답은 다음 답변에 실리지 않는다. `503` `JUDGEMENT_SESSION_UNAVAILABLE`이면 다시 시도하라는 안내가 보인다.
 
-[기존 메인 조회 테스트](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/pages/MainPage.assessment.test.tsx) · [추가 질문 테스트](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/pages/MainPage.followUp.test.tsx)
+[기존 메인 조회 테스트](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/pages/MainPage.assessment.test.tsx) · [추가 질문 테스트](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/pages/MainPage.followUp.test.tsx) · [판정 세션 테스트](https://github.com/WooDDANG/yakgwa/blob/main/fe/src/pages/MainPage.session.test.tsx)

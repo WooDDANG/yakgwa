@@ -89,7 +89,12 @@ describe("판정 계약 공통 fixture", () => {
 
     const amount = answerFixture("amount-with-unit");
     fireEvent.change(screen.getByLabelText(question.prompt), {
-      target: { value: "value" in amount ? String(amount.value.amount) : "" },
+      target: {
+        value:
+          "value" in amount && typeof amount.value === "object"
+            ? String(amount.value.amount)
+            : "",
+      },
     });
     fireEvent.click(screen.getByRole("button", { name: "답변" }));
     fireEvent.click(screen.getByRole("button", { name: "모름" }));

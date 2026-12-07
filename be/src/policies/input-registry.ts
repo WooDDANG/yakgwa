@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   inputFieldKinds,
+  type FollowUpAnswer,
   type FollowUpQuestion,
   type FollowUpQuestionConstraints,
 } from "../entity/assessment.js";
@@ -12,8 +13,11 @@ import {
  * 추가 질문으로 받는 필드만 질문으로 만든다. `CATALOG`·`DERIVED` 필드는 질문이 되지 않는다.
  */
 
-/** 필드 값이 무엇에 딸리는가 */
-export const inputFieldScopes = ["MEDICATION", "INGREDIENT"] as const;
+/**
+ * 필드 값이 무엇에 딸리는가. `TRIP`은 여행 전체에 하나인 값(예: 입국 예정일)이고,
+ * 그 추가 질문은 품목 없이(`medicationId: null`) 질문 ID가 필드 ID 그대로다.
+ */
+export const inputFieldScopes = ["MEDICATION", "INGREDIENT", "TRIP"] as const;
 
 /**
  * 필드 값을 어디서 얻는가.
@@ -192,9 +196,12 @@ export type InputFieldId = (typeof commonInputFields)[number]["fieldId"];
 /** 시작할 때 검증한 공통 Input Registry. 형식이 틀리면 모듈을 읽을 때 실패한다. */
 export const inputRegistry = parseInputRegistry(commonInputFields);
 
-/** 추가 질문 ID는 필드 ID와 품목으로 정해진다(`<fieldId>:<medicationId>`). 정책 버전이 바뀌어도 같다. */
-export function questionIdFor(fieldId: string, medicationId: string) {
-  return `${fieldId}:${medicationId}`;
+/**
+ * 추가 질문 ID는 필드 ID와 품목으로 정해진다(`<fieldId>:<medicationId>`). 정책 버전이 바뀌어도 같다.
+ * 여행 전체 질문(품목이 null)은 필드 ID 그대로다.
+ */
+export function questionIdFor(fieldId: string, medicationId: string | null) {
+  return medicationId === null ? fieldId : `${fieldId}:${medicationId}`;
 }
 
 /**
@@ -237,6 +244,7 @@ export function followUpQuestionFor(
   if (!field || field.source !== "USER" || field.collectedAs !== "FOLLOW_UP")
     return undefined;
   const constraints: FollowUpQuestionConstraints = {};
+  const medicationId = field.scope === "TRIP" ? null : subject.medicationId;
   if (field.kind === "quantity") {
     const { unit, exclusiveMinimum } = field.constraints;
     constraints.unit = unit.from === "FIXED" ? unit.value : subject.unit;
@@ -246,10 +254,10 @@ export function followUpQuestionFor(
     constraints.values = [...field.constraints.values];
   }
   return {
-    questionId: questionIdFor(field.fieldId, subject.medicationId),
+    questionId: questionIdFor(field.fieldId, medicationId),
     fieldId: field.fieldId,
     kind: field.kind,
-    medicationId: subject.medicationId,
+    medicationId,
     ...(constraints.unit !== undefined && { unit: constraints.unit }),
     constraints,
     state,
@@ -257,4 +265,61 @@ export function followUpQuestionFor(
       .replaceAll("{productName}", subject.productName)
       .replaceAll("{unit}", constraints.unit ?? subject.unit),
   };
+}
+
+const isoDate = z.iso.date();
+
+/** 질문 ID가 가리키는 추가 질문 필드. 추가 질문으로 받는 `USER` 필드가 아니면 `undefined`다. */
+function followUpFieldOf(
+  questionId: string,
+  registry: ReadonlyMap<string, InputField>
+) {
+  const current = currentQuestionId(questionId, registry);
+  const separator = current.indexOf(":");
+  const field = registry.get(
+    separator < 0 ? current : current.slice(0, separator)
+  );
+  if (!field || field.source !== "USER" || field.collectedAs !== "FOLLOW_UP")
+    return undefined;
+  // 여행 전체 질문에는 품목이 없고, 품목 질문에는 품목이 있어야 한다.
+  if ((field.scope === "TRIP") !== separator < 0) return undefined;
+  return field;
+}
+
+/**
+ * 답 값이 질문 필드의 kind와 제약에 맞지 않으면 그 까닭을 돌려준다(#282).
+ * 모름 답과, 레지스트리의 추가 질문 필드를 가리키지 않는 답(지금 필요 없는 답)은 검사하지 않는다.
+ * quantity 답의 단위가 질문의 단위와 다른 것은 오류가 아니라 그 기준만 판단 보류할 일이므로 여기서 막지 않는다.
+ */
+export function answerValueProblem(
+  answer: FollowUpAnswer,
+  registry: ReadonlyMap<string, InputField> = inputRegistry
+): string | undefined {
+  if (!("value" in answer)) return undefined;
+  const field = followUpFieldOf(answer.questionId, registry);
+  if (!field) return undefined;
+  const { value } = answer;
+  switch (field.kind) {
+    case "quantity": {
+      if (typeof value !== "object")
+        return `${field.fieldId}의 답은 수량({ amount, unit? })이어야 합니다.`;
+      const { exclusiveMinimum } = field.constraints;
+      if (exclusiveMinimum !== undefined && !(value.amount > exclusiveMinimum))
+        return `${field.fieldId}의 답은 ${exclusiveMinimum}보다 커야 합니다.`;
+      return undefined;
+    }
+    case "boolean":
+      return typeof value === "boolean"
+        ? undefined
+        : `${field.fieldId}의 답은 true 또는 false여야 합니다.`;
+    case "enum":
+      return typeof value === "string" &&
+        field.constraints.values.includes(value)
+        ? undefined
+        : `${field.fieldId}의 답은 ${field.constraints.values.join(", ")} 중 하나여야 합니다.`;
+    case "date":
+      return typeof value === "string" && isoDate.safeParse(value).success
+        ? undefined
+        : `${field.fieldId}의 답은 YYYY-MM-DD 날짜여야 합니다.`;
+  }
 }

@@ -223,10 +223,14 @@ export const storedAssessmentInput = z.object({
       z.union([
         z.object({
           questionId,
-          value: z.object({
-            amount: z.number().positive(),
-            unit: z.string().min(1).max(32).optional(),
-          }),
+          value: z.union([
+            z.object({
+              amount: z.number().positive(),
+              unit: z.string().min(1).max(32).optional(),
+            }),
+            z.boolean(),
+            z.string().min(1).max(128),
+          ]),
         }),
         z.object({ questionId, dontKnow: z.literal(true) }),
       ])
