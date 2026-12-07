@@ -1,0 +1,24 @@
+{
+  "direction": "IMPORT",
+  "effectiveFrom": "2026-12-06",
+  "effectiveTo": null,
+  "target": {
+    "type": "INGREDIENTS",
+    "ingredients": ["lisdexamfetamine", "selegiline"]
+  },
+  "ruleType": "approval_required",
+  "parameters": {},
+  "evidence": [
+    {
+      "sourceId": "jp-stimulant-raw-materials-order",
+      "locator": "제4호(리스덱스암페타민)·제6호(Ｎ・α―ジメチル―Ｎ―二―プロピニルフェネチルアミン: 셀레길린), 함량 제외 규정 없음"
+    },
+    {
+      "sourceId": "ncd-application",
+      "locator": "Narcotics/Stimulants’ Raw Materials 첫 문단 · Application Procedure(입국 14일 전, 입국 공항 관할 마약취체부)"
+    }
+  ],
+  "nextActions": {
+    "APPROVAL_REQUIRED": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다."
+  }
+}
