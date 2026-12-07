@@ -1,13 +1,12 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { z } from "zod";
-import { PrismaClient } from "../generated/prisma/client.js";
 import {
   importCatalog,
   type CatalogEntry,
   type CatalogImportData,
 } from "../repositories/catalog.js";
+import { mysqlUrl, withPrisma } from "../repositories/prisma.js";
 
 const rawValue = z.string().nullable();
 const catalogRow = z.strictObject({
@@ -70,21 +69,14 @@ const [inputPath, sourceLocation = inputPath] = process.argv.slice(2);
 if (!inputPath) {
   throw new Error("적재할 카탈로그 JSONL 파일 경로를 지정하세요.");
 }
-const databaseUrl = z
-  .url({ protocol: /^mysql$/ })
-  .safeParse(process.env.DATABASE_URL);
+const databaseUrl = mysqlUrl.safeParse(process.env.DATABASE_URL);
 if (!databaseUrl.success) {
   throw new Error("DATABASE_URL에 MySQL 연결 주소를 설정하세요.");
 }
 
 const catalog = await readCatalog(inputPath);
-const prisma = new PrismaClient({
-  adapter: new PrismaMariaDb(databaseUrl.data),
-});
-try {
+await withPrisma(databaseUrl.data, async (prisma) => {
   const { id, reused } = await importCatalog(prisma, sourceLocation, catalog);
   const status = reused ? "기존 적재본 재사용" : "신규 카탈로그 적재 완료";
   console.info(`${status} (${catalog.entries.size}개 품목, ID ${id})`);
-} finally {
-  await prisma.$disconnect();
-}
+});

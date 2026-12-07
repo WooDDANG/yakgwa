@@ -1,9 +1,7 @@
 import { parseArgs } from "node:util";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
-import { z } from "zod";
-import { PrismaClient } from "../generated/prisma/client.js";
 import { loadPolicyRelease } from "./policy-release/load-policy-release.js";
 import { createPolicyReleaseStore } from "../repositories/policy-release.js";
+import { mysqlUrl, withPrisma } from "../repositories/prisma.js";
 import { readPolicyFilesAtCommit } from "./policy-release/policy-files.js";
 
 // 사용: pnpm --filter @yakgwa/be db:load:policies --environment <이름> [--commit <커밋>]
@@ -13,12 +11,11 @@ const { values } = parseArgs({
     environment: { type: "string" },
   },
 });
-if (!values.environment) {
+const { environment } = values;
+if (!environment) {
   throw new Error("--environment에 서비스 환경 이름을 지정하세요.");
 }
-const databaseUrl = z
-  .url({ protocol: /^mysql$/ })
-  .safeParse(process.env.DATABASE_URL);
+const databaseUrl = mysqlUrl.safeParse(process.env.DATABASE_URL);
 if (!databaseUrl.success) {
   throw new Error("DATABASE_URL에 MySQL 연결 주소를 설정하세요.");
 }
@@ -27,18 +24,13 @@ const { commitSha, files } = await readPolicyFilesAtCommit(
   process.cwd(),
   values.commit
 );
-const prisma = new PrismaClient({
-  adapter: new PrismaMariaDb(databaseUrl.data),
-});
-try {
+await withPrisma(databaseUrl.data, async (prisma) => {
   const release = await loadPolicyRelease(createPolicyReleaseStore(prisma), {
     commitSha,
     files,
-    environment: values.environment,
+    environment,
   });
   console.info(
-    `SERVICE_ENVIRONMENT=${values.environment}\nPOLICY_COMMIT_SHA=${release.policyCommitSha}`
+    `SERVICE_ENVIRONMENT=${environment}\nPOLICY_COMMIT_SHA=${release.policyCommitSha}`
   );
-} finally {
-  await prisma.$disconnect();
-}
+});
