@@ -225,6 +225,10 @@ export function createMysqlRepository(
           policyCommitSha: true,
           reviewedOn: true,
           regulations: releaseRegulations(destination),
+          coverage: {
+            where: { countryCode: destination },
+            select: { area: true, status: true },
+          },
           medications: {
             where: { medicationId: { in: [...medicationIds] } },
             select: {
@@ -243,6 +247,9 @@ export function createMysqlRepository(
           policyVersion: releaseId,
           policyCommitSha: release.policyCommitSha,
           reviewedOn,
+          coverage: Object.fromEntries(
+            release.coverage.map(({ area, status }) => [area, status])
+          ),
           rules: release.medications.length
             ? release.regulations.map(({ regulationVersion }) =>
                 toAssessmentRule(regulationVersion, reviewedOn)
