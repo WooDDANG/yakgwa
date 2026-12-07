@@ -26,7 +26,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 | 갈래                                         | 원본                  | 표기       | 규칙                                                                                                                                                                                                                                                                                                                 |
 | :------------------------------------------- | :-------------------- | :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 판정·규정 계약 (판정 요청·결과, Delta v2 등) | BE Zod                | camelCase  | JSON Schema와 FE 타입을 BE Zod에서 생성한다. 생성물은 직접 고치지 않고, CI가 다시 생성한 결과와 diff가 없는지 검사한다([#277](https://github.com/WooDDANG/yakgwa/issues/277)). FE와 AI는 생성물을 쓴다([#278](https://github.com/WooDDANG/yakgwa/issues/278), [#279](https://github.com/WooDDANG/yakgwa/issues/279)) |
-| 기존 유지보수 계약 (위 표의 여섯 스키마)     | 이 폴더의 JSON Schema | snake_case | 소비자(AI 하네스, 테스트용 FE·BE)가 새 계약으로 옮겨갈 때까지 지금처럼 손으로 관리한다. 옮겨가기 전에는 지우거나 이름을 바꾸지 않는다. `RegulationDelta`는 Delta v2([#287](https://github.com/WooDDANG/yakgwa/issues/287))로 옮겨간다                                                                                |
+| 기존 유지보수 계약 (위 표의 여섯 스키마)     | 이 폴더의 JSON Schema | snake_case | 소비자(AI 하네스, 테스트용 FE·BE)가 새 계약으로 옮겨갈 때까지 지금처럼 손으로 관리한다. 옮겨가기 전에는 지우거나 이름을 바꾸지 않는다. `RegulationDelta`는 Delta v2(`regulation/delta.schema.json`, [#287](https://github.com/WooDDANG/yakgwa/issues/287))로 옮겨가며, 하네스가 Delta v2를 쓰기 전까지 그대로 둔다   |
 
 - 계약을 바꾸는 PR은 저장소 소유자가 승인한다.
 - 판정·규정 계약의 생성 명령과 생성물 위치는 [#277](https://github.com/WooDDANG/yakgwa/issues/277)에서 정하고 이 문서에 적는다.
@@ -135,6 +135,23 @@ uv run python -m patcher examples
 - **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 fixture마다 Zod와 생성한 JSON Schema(Ajv 2020)의 결과가 기대와 같은지 확인한다. FE 시험(`fe/src/contracts/assessment.fixtures.test.tsx`)은 판정 결과 valid fixture를 생성된 타입으로 받아 결과 화면에 보여 주고, 추가 질문에 답한 값이 답 valid fixture와 같은 모양인지 확인한다. AI 시험(`ai/tests/test_contracts.py`)도 같은 fixture를 생성한 JSON Schema로 검증해 같은 유효·무효 결과를 확인한다(#279). JSON Schema로 표현하지 못하는 Zod 검사(`unit`의 앞뒤 공백 제거 뒤 길이)는 생성물에 없으므로, 그런 사례는 fixture에 두지 않는다.
 - **추가 질문(#280):** 질문은 Input Registry 필드에서 만들고 `questionId`(`<fieldId>:<medicationId>`), `fieldId`, `kind`(`quantity`·`boolean`·`enum`·`date`), `constraints`(quantity면 `unit`, `exclusiveMinimum`)를 담는다. 기존 FE를 위해 quantity 질문은 `unit`도 함께 준다(ADR-0008).
 - **답(#280):** 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)의 답도 받는다(fixture `answer/valid/legacy-question-id.json`). quantity 답은 `value.unit`을 줄 수 있고, 질문의 `constraints.unit`과 다르면 그 기준만 판단 보류가 된다. 예전 질문 종류(`kind: TRAVELER_DAILY_DOSE`)는 지금의 추가 질문 계약에 맞지 않지만, 조회 기록 상세(`GET /api/assessments/history/{historyId}`)는 저장된 예전 질문을 그대로 돌려준다.
+
+## 규정 변경 계약 (`regulation/`, #287)
+
+Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정 파일 하나(`data/policies/regulations/<나라 코드>/<규정 ID>.json`)를 어떻게 바꾸자고 하는지 나타낸다. 원본은 BE Zod(`be/src/dto/regulation-delta.dto.ts`)이고 후보·이전 규정은 정책 원본 적재기의 규정 스키마(`regulationFile`)를 그대로 쓴다. 필드 이름은 camelCase다. 설계 배경은 [설계서](../docs/architecture/global-regulatory-architecture.md) §8.4에 있다.
+
+| 파일                                 | `$id`                                  | Zod 원본          |
+| :----------------------------------- | :------------------------------------- | :---------------- |
+| `regulation/delta.schema.json`       | `urn:yakgwa:contract:regulation:delta` | `regulationDelta` |
+| `regulation/fixtures/delta/valid/`   | 계약을 지키는 공통 fixture(가상 변경)  |                   |
+| `regulation/fixtures/delta/invalid/` | 계약을 어기는 공통 fixture             |                   |
+
+- **op별 모양:** `ADD`는 `beforeRuleRef`가 `null`이고 `proposedChanges`가 문서 전체(`path: ""`)를 완전한 후보 규정(`after`)으로 만드는 변경 하나다. `REMOVE`는 이전 규정 참조(`beforeRuleRef`), 이전 규정 전체(`before`), 폐지·대체 근거(`removal.basis`가 `REPEALED`, 또는 `REPLACED`와 대체 규정 `replacedBy`)가 있어야 한다. 원문에서 글이나 행이 사라진 것만으로는 폐지로 보지 않는다. `UPDATE`는 규정 파일 필드 아래의 JSON Pointer(`/parameters/maxDays` 등)마다 `before`·`after`를 둔다.
+- **근거(`evidence`):** 하나 이상. `sourceId`는 변경 점검기의 공식 출처 ID(`ai/checker/sources.toml`), `snapshotSha256`은 내려받은 원문의 SHA-256, `locator`는 `line:<n>`·`line:<n>-<m>`(정규화한 본문 줄, 1부터)이나 `row:<key>`(표 행)다. 후보 규정 안의 `evidence[].sourceId`는 정책 원본의 출처 ID(`data/policies/sources/`)다.
+- **시행일:** `effectiveDateStatus`는 `CONFIRMED`(사람이 원문으로 확인), `UNVERIFIED`(날짜는 있지만 확인 전), `UNKNOWN`(불명, `effectiveDate`가 `null`)이다.
+- **JSON Schema 밖의 검사:** AI(`ai/patcher/delta_v2.py`의 `check_delta`)가 더 본다. 근거 발췌가 가리킨 원문 스냅샷의 위치에서 찾아지지 않거나(점검기 저장소의 지금 판과 `history/`에서 해시로 찾는다), `beforeRuleRef`가 `<jurisdiction>`·`<targetRuleId>`와 맞지 않거나, `UPDATE`가 같은 경로를 두 번 바꾸면 무효다. 시행일이 `CONFIRMED`가 아니거나, 미해결 질문(`unresolvedQuestions`)이 있거나, 가상(`hypothetical`)이면 승인 가능이 될 수 없다(`blockers`).
+- **점검 결과에서 만들기:** `deltas_from_check_result`가 점검 결과의 `changes`를 규칙 행 ID `<규정 ID>:<성분>`으로 규정 파일에 되짚어 Delta v2로 바꾸고, 같은 규정의 변경은 하나로 묶는다. 규정 파일로 옮길 수 없는 변경(정책 원본에 없는 규정, 원문 스냅샷에서 찾지 못한 인용, 폐지 근거 없는 `REMOVE`, 시행일이 없거나 값이 모자란 `ADD` 등)은 사람 확인 필요로 넘긴다. 정책 파일에 적용하는 일은 [#288](https://github.com/WooDDANG/yakgwa/issues/288)에서 한다.
+- **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 Zod와 생성한 JSON Schema로, AI 시험(`ai/tests/test_delta_v2.py`)이 생성한 JSON Schema로 같은 fixture를 검증한다.
 
 ## 아직 없는 것
 
