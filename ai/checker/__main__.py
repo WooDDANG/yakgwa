@@ -21,17 +21,17 @@ import httpx
 from checker.compare import compare
 from checker.config import DEFAULT_SOURCES, load_sources
 from checker.fetch import USER_AGENT, make_client
-from checker.llm import (
-    LlmClient,
-    LlmSettings,
-    add_llm_args,
-    build_llm_client,
-)
 from checker.pipeline import analyze, now_utc, run
 from checker.report import build_report, write_report
 from checker.rules import RuleSet, load_rules
 from checker.store import SnapshotStore
 from checker.triage import triage
+from llm.client import (
+    LlmClient,
+    LlmSettings,
+    add_llm_args,
+    build_llm_client,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RULES = REPO_ROOT / "data" / "policies"
