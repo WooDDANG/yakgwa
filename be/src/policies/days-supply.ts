@@ -1,6 +1,7 @@
 import { Decimal } from "decimal.js";
 import { z } from "zod";
 import {
+  type AssessmentRule,
   travelerDailyDoseKind,
   type AssessmentData,
   type AssessmentSelection,
@@ -78,10 +79,8 @@ export function medicationQuantities(selection: AssessmentSelection[]) {
 
 export type DaysSupplyDecision = RuleDecision;
 
-type Rule = AssessmentData["rules"][number];
-
 /** 판정할 수 있는 며칠분 기준이면 파라미터를, 아니면(근거 없음·형식 오류) null을 돌려준다. */
-export function daysSupplyLimit(rule: Rule) {
+export function daysSupplyLimit(rule: AssessmentRule) {
   if (rule.type !== "days_supply_limit" || !rule.evidence.length) return null;
   const parsed = daysSupplyParameters.safeParse(rule.parameters);
   return parsed.success ? parsed.data : null;
@@ -99,7 +98,7 @@ const unavailableQuantityReasons = {
 };
 
 export function evaluateDaysSupply(
-  rule: Rule,
+  rule: AssessmentRule,
   data: AssessmentData,
   medicationId: string,
   quantity: MedicationQuantity,
