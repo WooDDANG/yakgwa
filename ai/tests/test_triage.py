@@ -14,17 +14,6 @@ from test_contracts import errors
 
 from checker import triage as triage_module
 from checker.compare import compare
-from checker.llm import (
-    BACKUP,
-    DEFAULT_MODELS,
-    PRIMARY,
-    Budget,
-    LlmAnswer,
-    LlmClient,
-    LlmCutOff,
-    LlmError,
-    ResponseCache,
-)
 from checker.pipeline import Outcome, analyze
 from checker.report import build_report
 from checker.rowdiff import diff_rows
@@ -39,6 +28,17 @@ from checker.triage import (
     triage,
     unit_numbers,
     verify,
+)
+from llm.client import (
+    BACKUP,
+    DEFAULT_MODELS,
+    PRIMARY,
+    Budget,
+    LlmAnswer,
+    LlmClient,
+    LlmCutOff,
+    LlmError,
+    ResponseCache,
 )
 
 EN = "ncd-application-en"

@@ -7,7 +7,7 @@ from pathlib import Path
 import httpx
 
 import checker.__main__ as cli
-from checker.llm import ERNIE, NEMOTRON, NEMOTRON_NVIDIA
+from llm.client import ERNIE, NEMOTRON, NEMOTRON_NVIDIA
 
 PAGES = Path(__file__).parent / "fixtures" / "pages"
 

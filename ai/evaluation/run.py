@@ -34,18 +34,6 @@ import httpx
 
 from checker.config import load_sources
 from checker.fetch import USER_AGENT
-from checker.llm import (
-    ERNIE,
-    NEMOTRON,
-    NEMOTRON_NVIDIA,
-    BudgetExhausted,
-    LlmAnswer,
-    LlmClient,
-    LlmCutOff,
-    LlmError,
-    LlmSettings,
-    build_llm_client,
-)
 from checker.pipeline import analyze
 from checker.triage import (
     MAX_CHANGES_PER_CALL,
@@ -57,6 +45,18 @@ from checker.triage import (
     build_messages,
     prompt_too_long,
     squash,
+)
+from llm.client import (
+    ERNIE,
+    NEMOTRON,
+    NEMOTRON_NVIDIA,
+    BudgetExhausted,
+    LlmAnswer,
+    LlmClient,
+    LlmCutOff,
+    LlmError,
+    LlmSettings,
+    build_llm_client,
 )
 
 AI = Path(__file__).resolve().parents[1]

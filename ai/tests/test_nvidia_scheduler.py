@@ -13,7 +13,7 @@ from email.utils import formatdate
 import httpx
 import pytest
 
-from checker.llm import (
+from llm.client import (
     ERNIE,
     NEMOTRON_NVIDIA,
     Budget,
@@ -23,7 +23,7 @@ from checker.llm import (
     ResponseCache,
     build_llm_client,
 )
-from checker.nvidia_scheduler import (
+from llm.nvidia_scheduler import (
     AiCallScheduler,
     KeyPoolGaveUp,
     KeyRejected,
@@ -37,6 +37,7 @@ from checker.nvidia_scheduler import (
     SlotWaitTimeout,
     load_nvidia_credentials,
     parse_retry_after_ms,
+    scheduler_db_path,
 )
 
 SCHEMA = {
@@ -671,7 +672,7 @@ def test_openrouter_fifo_setting_decides_whether_openrouter_calls_wait_for_a_slo
         {"OPENROUTER_API_KEY": "testkey-sk-or-test"}, api="openrouter", openrouter_fifo=fifo
     )
     # 다른 프로세스가 하나뿐인 슬롯을 잡고 있다
-    other = AiCallScheduler(state_dir / "scheduler.sqlite3", limit=1, enable_heartbeat=False)
+    other = AiCallScheduler(scheduler_db_path(), limit=1, enable_heartbeat=False)
     held = other.acquire()
     done = threading.Event()
     with httpx.Client(transport=httpx.MockTransport(lambda _req: ernie_ok())) as http:
