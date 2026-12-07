@@ -1,0 +1,116 @@
+{
+  "$comment": "ai/tests/test_release_fixture.py가 만든 실제 BE 대상 수정안(운영 요청, Delta v2). 바꾸는 값과 원문 스냅샷은 시험용 가상 값이다. 다시 만들기: cd ai && UPDATE_RELEASE_FIXTURE=1 uv run pytest tests/test_release_fixture.py",
+  "baseCommitPlaceholder": "<base_commit>",
+  "validated": {
+    "runResult": "VALIDATED",
+    "status": "VALIDATED",
+    "approvable": true,
+    "purpose": "operation",
+    "targetKind": "backend",
+    "proposalHash": "1193551c7621e07c5be1ac8581096e27dec4b92bac4e8e0b7717d832b30368e0",
+    "validationAttempts": [
+      {
+        "kind": "SANDBOX",
+        "ok": true
+      }
+    ],
+    "regulationDeltas": [
+      {
+        "contractVersion": "2.0.0",
+        "id": "D1",
+        "op": "UPDATE",
+        "jurisdiction": "JP",
+        "regulatoryArea": "CONTROLLED_SUBSTANCE",
+        "basePolicyCommit": "<base_commit>",
+        "evidence": [
+          {
+            "sourceId": "ncd-psychotropic-limits",
+            "snapshotSha256": "fdb324b9918eb15818b436cba85f981a72a6bac8d9a6ff3b14c5ef2e96d37dce",
+            "locator": "row:zolpidem",
+            "excerpt": "Zolpidem 150mg"
+          }
+        ],
+        "effectiveDateStatus": "CONFIRMED",
+        "effectiveDate": "2027-01-01",
+        "unresolvedQuestions": [],
+        "hypothetical": false,
+        "targetRuleId": "jp-psychotropic-zolpidem",
+        "proposedChanges": [
+          {
+            "path": "/parameters/maximum",
+            "before": 300,
+            "after": 150
+          }
+        ],
+        "beforeRuleRef": "data/policies/regulations/JP/jp-psychotropic-zolpidem.json"
+      }
+    ],
+    "sources": [
+      {
+        "id": "ncd-psychotropic-limits",
+        "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/total.pdf",
+        "sha256": "fdb324b9918eb15818b436cba85f981a72a6bac8d9a6ff3b14c5ef2e96d37dce"
+      }
+    ],
+    "files": {
+      "data/policies/regulations/JP/jp-psychotropic-zolpidem.json": "{\n  \"direction\": \"IMPORT\",\n  \"effectiveFrom\": \"2026-12-06\",\n  \"effectiveTo\": null,\n  \"target\": {\n    \"type\": \"INGREDIENTS\",\n    \"ingredients\": [\n      \"zolpidem\"\n    ]\n  },\n  \"ruleType\": \"quantity_limit\",\n  \"parameters\": {\n    \"maximum\": 150,\n    \"unit\": \"mg\",\n    \"onExceed\": \"APPROVAL_REQUIRED\"\n  },\n  \"evidence\": [\n    {\n      \"sourceId\": \"jp-narcotics-act-rules\",\n      \"locator\": \"제27조 제1호(한도 이하·주사제 제외는 절차 없음)·제2호(초과 시 치료에 필요함을 증명하는 서류 소지), 별표 제1 第三種向精神薬 ゾルピデム(その塩類及びこれらを含有する物) 三〇〇ｍｇ\"\n    },\n    {\n      \"sourceId\": \"kantoshinetsu-psychotropics-total\",\n      \"locator\": \"医療用向精神薬を携帯して出入国する際の総量一覧表(更新日 2025年2月28日) · 第3種向精神薬 · ゾルピデム 300mg\"\n    },\n    {\n      \"sourceId\": \"ncd-psychotropics-list\",\n      \"locator\": \"p. 1 · Schedule III · Zolpidem\"\n    },\n    {\n      \"sourceId\": \"ncd-application\",\n      \"locator\": \"#psychotropics 1–2항(표 이하는 의사 증명서·허가 불필요, 초과 시 의사 증명서 지참)과 각주 *2(증명서 기재 사항)\"\n    }\n  ],\n  \"nextActions\": {\n    \"APPROVAL_REQUIRED\": \"입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.\",\n    \"NO_RESTRICTION_FOUND\": \"향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다.\"\n  }\n}\n"
+    },
+    "patch": "diff --git a/data/policies/regulations/JP/jp-psychotropic-zolpidem.json b/data/policies/regulations/JP/jp-psychotropic-zolpidem.json\n--- a/data/policies/regulations/JP/jp-psychotropic-zolpidem.json\n+++ b/data/policies/regulations/JP/jp-psychotropic-zolpidem.json\n@@ -4,11 +4,13 @@\n   \"effectiveTo\": null,\n   \"target\": {\n     \"type\": \"INGREDIENTS\",\n-    \"ingredients\": [\"zolpidem\"]\n+    \"ingredients\": [\n+      \"zolpidem\"\n+    ]\n   },\n   \"ruleType\": \"quantity_limit\",\n   \"parameters\": {\n-    \"maximum\": 300,\n+    \"maximum\": 150,\n     \"unit\": \"mg\",\n     \"onExceed\": \"APPROVAL_REQUIRED\"\n   },\n"
+  },
+  "failed": {
+    "runResult": "FAILED",
+    "status": "FAILED",
+    "approvable": false,
+    "purpose": "operation",
+    "targetKind": "backend",
+    "proposalHash": "1193551c7621e07c5be1ac8581096e27dec4b92bac4e8e0b7717d832b30368e0",
+    "validationAttempts": [
+      {
+        "kind": "SANDBOX",
+        "ok": false
+      }
+    ],
+    "regulationDeltas": [
+      {
+        "contractVersion": "2.0.0",
+        "id": "D1",
+        "op": "UPDATE",
+        "jurisdiction": "JP",
+        "regulatoryArea": "CONTROLLED_SUBSTANCE",
+        "basePolicyCommit": "<base_commit>",
+        "evidence": [
+          {
+            "sourceId": "ncd-psychotropic-limits",
+            "snapshotSha256": "fdb324b9918eb15818b436cba85f981a72a6bac8d9a6ff3b14c5ef2e96d37dce",
+            "locator": "row:zolpidem",
+            "excerpt": "Zolpidem 150mg"
+          }
+        ],
+        "effectiveDateStatus": "CONFIRMED",
+        "effectiveDate": "2027-01-01",
+        "unresolvedQuestions": [],
+        "hypothetical": false,
+        "targetRuleId": "jp-psychotropic-zolpidem",
+        "proposedChanges": [
+          {
+            "path": "/parameters/maximum",
+            "before": 300,
+            "after": 150
+          }
+        ],
+        "beforeRuleRef": "data/policies/regulations/JP/jp-psychotropic-zolpidem.json"
+      }
+    ],
+    "sources": [
+      {
+        "id": "ncd-psychotropic-limits",
+        "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/total.pdf",
+        "sha256": "fdb324b9918eb15818b436cba85f981a72a6bac8d9a6ff3b14c5ef2e96d37dce"
+      }
+    ],
+    "files": {
+      "data/policies/regulations/JP/jp-psychotropic-zolpidem.json": "{\n  \"direction\": \"IMPORT\",\n  \"effectiveFrom\": \"2026-12-06\",\n  \"effectiveTo\": null,\n  \"target\": {\n    \"type\": \"INGREDIENTS\",\n    \"ingredients\": [\n      \"zolpidem\"\n    ]\n  },\n  \"ruleType\": \"quantity_limit\",\n  \"parameters\": {\n    \"maximum\": 150,\n    \"unit\": \"mg\",\n    \"onExceed\": \"APPROVAL_REQUIRED\"\n  },\n  \"evidence\": [\n    {\n      \"sourceId\": \"jp-narcotics-act-rules\",\n      \"locator\": \"제27조 제1호(한도 이하·주사제 제외는 절차 없음)·제2호(초과 시 치료에 필요함을 증명하는 서류 소지), 별표 제1 第三種向精神薬 ゾルピデム(その塩類及びこれらを含有する物) 三〇〇ｍｇ\"\n    },\n    {\n      \"sourceId\": \"kantoshinetsu-psychotropics-total\",\n      \"locator\": \"医療用向精神薬を携帯して出入国する際の総量一覧表(更新日 2025年2月28日) · 第3種向精神薬 · ゾルピデム 300mg\"\n    },\n    {\n      \"sourceId\": \"ncd-psychotropics-list\",\n      \"locator\": \"p. 1 · Schedule III · Zolpidem\"\n    },\n    {\n      \"sourceId\": \"ncd-application\",\n      \"locator\": \"#psychotropics 1–2항(표 이하는 의사 증명서·허가 불필요, 초과 시 의사 증명서 지참)과 각주 *2(증명서 기재 사항)\"\n    }\n  ],\n  \"nextActions\": {\n    \"APPROVAL_REQUIRED\": \"입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.\",\n    \"NO_RESTRICTION_FOUND\": \"향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다.\"\n  }\n}\n"
+    },
+    "patch": "diff --git a/data/policies/regulations/JP/jp-psychotropic-zolpidem.json b/data/policies/regulations/JP/jp-psychotropic-zolpidem.json\n--- a/data/policies/regulations/JP/jp-psychotropic-zolpidem.json\n+++ b/data/policies/regulations/JP/jp-psychotropic-zolpidem.json\n@@ -4,11 +4,13 @@\n   \"effectiveTo\": null,\n   \"target\": {\n     \"type\": \"INGREDIENTS\",\n-    \"ingredients\": [\"zolpidem\"]\n+    \"ingredients\": [\n+      \"zolpidem\"\n+    ]\n   },\n   \"ruleType\": \"quantity_limit\",\n   \"parameters\": {\n-    \"maximum\": 300,\n+    \"maximum\": 150,\n     \"unit\": \"mg\",\n     \"onExceed\": \"APPROVAL_REQUIRED\"\n   },\n"
+  }
+}

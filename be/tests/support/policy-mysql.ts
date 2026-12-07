@@ -81,8 +81,14 @@ export async function readRepositoryPolicyFiles() {
   return files;
 }
 
-/** 파일을 임시 Git 저장소의 `data/policies/`에 커밋하고, 그 커밋에서 다시 읽는다. */
-export async function commitPolicyFiles(files: ReadonlyMap<string, string>) {
+/**
+ * 파일을 임시 Git 저장소의 `data/policies/`에 커밋하고, 그 커밋에서 다시 읽는다.
+ * 같은 내용을 같은 초에 커밋하면 커밋 SHA가 같으므로, 따로 적재할 커밋은 메시지를 다르게 준다.
+ */
+export async function commitPolicyFiles(
+  files: ReadonlyMap<string, string>,
+  message = "policy"
+) {
   const repo = await mkdtemp(join(await realpath(tmpdir()), "yakgwa-policy-"));
   const git = (...args: string[]) =>
     run(
@@ -106,11 +112,44 @@ export async function commitPolicyFiles(files: ReadonlyMap<string, string>) {
       await writeFile(target, contents);
     }
     await git("add", ".");
-    await git("commit", "-q", "-m", "policy");
+    await git("commit", "-q", "-m", message);
     return await readPolicyFilesAtCommit(repo, "HEAD");
   } finally {
     await rm(repo, { recursive: true, force: true });
   }
+}
+
+/**
+ * 서비스 환경과 정책 커밋으로 판정 API를 부르는 앱을 조립한다. 앱은 처음 확인한 활성 정책 버전을
+ * 프로세스 수명 동안 고정하므로, 정책 버전을 바꾼 뒤에는 새 커밋으로 새 앱(실행본)을 조립한다(ADR-0005).
+ */
+export function composePolicyApp(
+  databaseUrl: string,
+  environment: string,
+  commitSha: string
+) {
+  const { app, close } = composeApp(
+    readConfig({
+      DATABASE_URL: databaseUrl,
+      SERVICE_ENVIRONMENT: environment,
+      POLICY_COMMIT_SHA: commitSha,
+      AI_SERVICE_URL: "http://127.0.0.1:8000",
+      AI_INTERNAL_TOKEN: "test-token",
+      ASSESSMENT_SESSION_SECRET: "integration-session-secret".repeat(2),
+    })
+  );
+  return {
+    app,
+    /** `POST /api/assessments`를 부르고 응답을 판정 응답 DTO로 파싱한다. */
+    async assess(body: z.input<typeof assessmentRequest>) {
+      const response = await request(app)
+        .post("/api/assessments")
+        .send(body)
+        .expect(200);
+      return assessmentResult.parse(response.body);
+    },
+    close,
+  };
 }
 
 /** 저장소 정책 원본 + 테스트 품목을 적재·활성화하고, 그 정책 버전으로 판정 API를 부르는 앱을 조립한다. */
@@ -167,37 +206,23 @@ export async function loadRepositoryPolicy(
       files: committed,
       environment,
     });
-    const { app, close } = composeApp(
-      readConfig({
-        DATABASE_URL: databaseUrl,
-        SERVICE_ENVIRONMENT: environment,
-        POLICY_COMMIT_SHA: commitSha,
-        AI_SERVICE_URL: "http://127.0.0.1:8000",
-        AI_INTERNAL_TOKEN: "test-token",
-        ASSESSMENT_SESSION_SECRET: "integration-session-secret".repeat(2),
-      })
-    );
+    const policyApp = composePolicyApp(databaseUrl, environment, commitSha);
 
     return {
-      app,
+      ...policyApp,
       release,
       commitSha,
+      environment,
+      /** 적재한 커밋의 정책 원본(`data/policies/` 기준 경로 → 내용) */
+      files: committed,
       /** 테스트 품목 이름의 의약품 ID */
       medicationId(name: string) {
         const id = medicationIds.get(name);
         if (!id) throw new Error(`테스트 품목 ${name}이 없음`);
         return id;
       },
-      /** `POST /api/assessments`를 부르고 응답을 판정 응답 DTO로 파싱한다. */
-      async assess(body: z.input<typeof assessmentRequest>) {
-        const response = await request(app)
-          .post("/api/assessments")
-          .send(body)
-          .expect(200);
-        return assessmentResult.parse(response.body);
-      },
       async close() {
-        await close();
+        await policyApp.close();
         await prisma.$disconnect();
       },
     };

@@ -150,11 +150,14 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
         )
           return null;
 
+        // 전체 검증은 반드시 통과해야 한다. 독립 정답 평가는 기대 판정이 있는 수정안에만 있으므로,
+        // 시도가 있을 때만 마지막 시도의 통과를 요구한다(ADR-0007).
         for (const kind of ["SANDBOX", "GROUND_TRUTH"] as const) {
           const validation = await tx.validationAttempt.findFirst({
             where: { changeProposalVersionId: proposalId, kind },
             orderBy: [{ startedAt: "desc" }, { id: "desc" }],
           });
+          if (!validation && kind === "GROUND_TRUTH") continue;
           if (!validation?.passed || !validation.finishedAt) return null;
         }
         const environment = await tx.serviceEnvironment.findUnique({
@@ -339,7 +342,10 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
         if (count !== 1) return false;
         await tx.deploymentAttempt.update({
           where: { id },
-          data: { appliedGeneration: attempt.startingGeneration + 1 },
+          data: {
+            appliedGeneration: attempt.startingGeneration + 1,
+            activatedAt: new Date(),
+          },
         });
         return true;
       }),
@@ -373,7 +379,13 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
               ).count === 1;
         await tx.deploymentAttempt.update({
           where: { id },
-          data: { recovery: restored ? "RESTORED" : "STALE" },
+          data: restored
+            ? {
+                recovery: "RESTORED",
+                restoredAt:
+                  attempt.appliedGeneration === null ? undefined : new Date(),
+              }
+            : { recovery: "STALE" },
         });
         return restored;
       }),
@@ -408,6 +420,43 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
           data: { deploymentAttemptId: null },
         });
         return true;
+      }),
+
+    /**
+     * 반영 작업 시도 하나의 감사 기록. 원문 스냅샷(유지보수 실행이 비교한 것), 수정안(diff 위치·해시),
+     * 검증 결과, 승인자와 승인 시각, 기준 커밋과 새 커밋(머지 커밋·대상 정책 버전), 이전 정책 버전,
+     * 활성화·복구 시각을 한 번에 읽는다.
+     */
+    readDeploymentAudit: (id: string) =>
+      db.deploymentAttempt.findUnique({
+        where: { id },
+        include: {
+          previousRelease: { select: { id: true, policyCommitSha: true } },
+          targetRelease: {
+            select: { id: true, policyCommitSha: true, creationPath: true },
+          },
+          reviewDecision: {
+            include: {
+              reviewer: { select: { id: true } },
+              changeProposalVersion: {
+                include: {
+                  validations: {
+                    orderBy: [{ startedAt: "asc" }, { id: "asc" }],
+                  },
+                  maintenanceRun: {
+                    include: {
+                      snapshots: {
+                        include: {
+                          sourceSnapshot: { include: { sourceDocument: true } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
       }),
   };
 }
