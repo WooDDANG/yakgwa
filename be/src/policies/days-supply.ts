@@ -7,7 +7,7 @@ import {
   type FollowUpAnswer,
   type FollowUpQuestion,
 } from "../entity/assessment.js";
-import type { DecisionStatus } from "../entity/decision-status.js";
+import { insufficientRuleReason, type RuleDecision } from "./rule-decision.js";
 
 /**
  * 며칠분 기준(`days_supply_limit`): 반입 수량 ÷ 1일 복용량이 `maxDays`를 넘으면 `onExceed`로 판정한다.
@@ -26,7 +26,7 @@ export function travelerDoseQuestionId(medicationId: string) {
 }
 
 export const daysSupplyReasons = {
-  insufficient: "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
+  insufficient: insufficientRuleReason,
   awaitingAnswer: "본인 1일 복용량에 답하면 며칠분을 확인할 수 있습니다.",
   dontKnow: "본인 1일 복용량을 알 수 없어 며칠분 기준을 판단 보류합니다.",
   noQuantity: "반입 수량이 없어 며칠분을 계산할 수 없습니다.",
@@ -76,12 +76,7 @@ export function medicationQuantities(selection: AssessmentSelection[]) {
   );
 }
 
-export type DaysSupplyDecision = {
-  status: DecisionStatus;
-  reason: string;
-  /** 이 기준이 본인 1일 복용량을 물어야 할 때만 있다. 같은 질문의 기준 ID는 판정 엔진이 묶는다. */
-  question?: Omit<FollowUpQuestion, "ruleIds">;
-};
+export type DaysSupplyDecision = RuleDecision;
 
 type Rule = AssessmentData["rules"][number];
 

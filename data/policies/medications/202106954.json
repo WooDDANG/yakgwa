@@ -24,7 +24,8 @@
       "amount": null,
       "amountUnit": null,
       "basisQuantity": "1",
-      "basisUnit": "tablet"
+      "basisUnit": "tablet",
+      "percentage": "5.20"
     },
     {
       "whoInn": "chlorphenamine",

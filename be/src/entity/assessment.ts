@@ -62,6 +62,8 @@ export interface AssessmentData {
     amountUnit: string | null;
     basisQuantity: string;
     basisUnit: string;
+    /** 성분 함유 비율(%). 검토 품목 데이터에 없으면 없다. */
+    percentage?: string | null;
   }[];
   rules: {
     id: string;

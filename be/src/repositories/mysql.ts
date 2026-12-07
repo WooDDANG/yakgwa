@@ -129,6 +129,7 @@ export function createMysqlRepository(databaseUrl: string) {
         amountUnit: item.amountUnit,
         basisQuantity: item.basisQuantity.toString(),
         basisUnit: item.basisUnit,
+        percentage: item.percentage?.toString() ?? null,
       })),
       rules: rules.map(({ rule }) => rule),
     };
