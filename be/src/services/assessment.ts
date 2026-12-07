@@ -73,7 +73,9 @@ export function createAssessment(
       return ok(
         await history.record(await prepareSession(), input, result.value, trace)
       );
-    } catch {
+    } catch (error) {
+      // 응답은 조회 기록 저장 불가로 보내되, 운영에서 원인을 추적할 수 있게 남긴다.
+      console.warn("조회 기록 저장 실패", error);
       return failAssessment("assessment_history_unavailable");
     }
   };
