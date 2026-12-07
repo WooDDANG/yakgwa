@@ -16,9 +16,11 @@ import type {
 } from "../entity/assessment-result.js";
 import {
   decisionLabels,
+  exceedStatuses,
   representativeStatus,
   type DecisionStatus,
 } from "../entity/decision-status.js";
+import { decimal } from "../entity/decimal.js";
 import { subtotalForUnit, totalIngredients } from "./ingredient-totals.js";
 import {
   daysSupplyParameters,
@@ -30,15 +32,16 @@ import {
   concentrationParameters,
   evaluateConcentration,
 } from "./concentration.js";
-import type { RuleDecision } from "./rule-decision.js";
+import {
+  readRuleParameters,
+  validRuleParameters,
+  type RuleDecision,
+} from "./rule-decision.js";
 
 const limitParameters = z.strictObject({
-  maximum: z.union([
-    z.number().nonnegative(),
-    z.string().regex(/^\d+(?:\.\d+)?$/),
-  ]),
+  maximum: decimal,
   unit: z.string().min(1),
-  onExceed: z.enum(["PROHIBITED", "APPROVAL_REQUIRED"]),
+  onExceed: z.enum(exceedStatuses),
 });
 
 const unconditionalStatuses: ReadonlyMap<string, DecisionStatus> = new Map([
@@ -94,14 +97,12 @@ function applies(rule: AssessmentRule, data: AssessmentData) {
 }
 
 export function quantityLimit(rule: AssessmentRule) {
-  if (
-    rule.type !== "quantity_limit" ||
-    rule.targetType !== "INGREDIENTS" ||
-    !rule.evidence.length
-  )
-    return null;
-  const parsed = limitParameters.safeParse(rule.parameters);
-  return parsed.success ? parsed.data : null;
+  return readRuleParameters(
+    rule,
+    "quantity_limit",
+    limitParameters,
+    ({ targetType }) => targetType === "INGREDIENTS"
+  );
 }
 
 function evaluateLimit(
@@ -133,7 +134,7 @@ function evaluateLimit(
         whoInn: total.whoInn,
         status,
         displayLabel: decisionLabels[status],
-        maximum: String(limit.maximum),
+        maximum: limit.maximum,
         unit: limit.unit,
         knownSubtotal: amount?.toString() ?? null,
         contributions: total.contributions,
@@ -142,9 +143,10 @@ function evaluateLimit(
 }
 
 function unconditionalStatus(rule: AssessmentRule): DecisionStatus {
-  if (!rule.evidence.length || !noParameters.safeParse(rule.parameters).success)
-    return "UNKNOWN";
-  return unconditionalStatuses.get(rule.type) ?? "UNKNOWN";
+  const status = unconditionalStatuses.get(rule.type);
+  return status && validRuleParameters(rule, noParameters) !== null
+    ? status
+    : "UNKNOWN";
 }
 
 /** 판정 요청의 품목 반입 수량과 추가 질문의 답. 의약품 상세처럼 입력이 없으면 생략한다. */

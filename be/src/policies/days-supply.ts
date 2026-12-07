@@ -8,7 +8,12 @@ import {
   type FollowUpAnswer,
   type FollowUpQuestion,
 } from "../entity/assessment.js";
-import { insufficientRuleReason, type RuleDecision } from "./rule-decision.js";
+import { exceedStatuses } from "../entity/decision-status.js";
+import {
+  insufficientRuleReason,
+  readRuleParameters,
+  type RuleDecision,
+} from "./rule-decision.js";
 
 /**
  * 며칠분 기준(`days_supply_limit`): 반입 수량 ÷ 1일 복용량이 `maxDays`를 넘으면 `onExceed`로 판정한다.
@@ -18,7 +23,7 @@ import { insufficientRuleReason, type RuleDecision } from "./rule-decision.js";
 export const daysSupplyParameters = z.strictObject({
   maxDays: z.number().int().positive(),
   doseSource: z.enum(["APPROVED_MAX", "TRAVELER"]),
-  onExceed: z.enum(["PROHIBITED", "APPROVAL_REQUIRED"]),
+  onExceed: z.enum(exceedStatuses),
 });
 
 /** 추가 질문 ID는 질문 종류와 품목으로 정해진다. 정책 버전이 바뀌어도 같다. */
@@ -81,9 +86,7 @@ export type DaysSupplyDecision = RuleDecision;
 
 /** 판정할 수 있는 며칠분 기준이면 파라미터를, 아니면(근거 없음·형식 오류) null을 돌려준다. */
 export function daysSupplyLimit(rule: AssessmentRule) {
-  if (rule.type !== "days_supply_limit" || !rule.evidence.length) return null;
-  const parsed = daysSupplyParameters.safeParse(rule.parameters);
-  return parsed.success ? parsed.data : null;
+  return readRuleParameters(rule, "days_supply_limit", daysSupplyParameters);
 }
 
 const undetermined = (
