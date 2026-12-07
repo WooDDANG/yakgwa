@@ -215,6 +215,7 @@ model PolicyRelease {
   coverage            ReleaseCoverage[]
   environments        ServiceEnvironment[]
   assessmentHistories AssessmentHistory[]
+  judgementSessions   JudgementSession[]
   maintenanceRuns     MaintenanceRun[]
 
   originChangeProposalVersionId String?                @unique @map("origin_change_proposal_version_id") @db.Char(36)
@@ -315,6 +316,22 @@ model AssessmentSession {
 
   @@index([expires])
   @@map("assessment_session")
+}
+
+// 판정 세션(ADR-0010). 조회 기록을 묶는 브라우저 세션(assessment_session)과 다르다.
+// 첫 판정에서 만들어 정책 버전을 고정하고, 발급한 추가 질문 ID와 마지막 판정 입력을 둔다.
+model JudgementSession {
+  id                String        @id @db.Char(36)
+  policyReleaseId   String        @map("policy_release_id") @db.Char(36)
+  issuedQuestionIds Json          @map("issued_question_ids")
+  lastInput         Json          @map("last_input")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  expiresAt         DateTime      @map("expires_at")
+  policyRelease     PolicyRelease @relation(fields: [policyReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([expiresAt])
+  @@index([policyReleaseId])
+  @@map("judgement_session")
 }
 
 enum LoginProvider {

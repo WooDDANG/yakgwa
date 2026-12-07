@@ -1,6 +1,6 @@
 import request from "supertest";
 import { expect, test } from "vitest";
-import { historySnapshot } from "../src/dto/assessment-history.dto.js";
+import { assessmentResponse } from "../src/dto/assessment-history.dto.js";
 import { searchResult } from "../src/dto/medication-search.dto.js";
 import type { MedicationIngredient } from "../src/entity/assessment.js";
 import {
@@ -100,7 +100,7 @@ test("검색에서 선택한 품목을 고정된 정책 버전의 근거와 함�
       ],
     })
     .expect(200);
-  expect(historySnapshot.parse(assessment.body)).toEqual(assessment.body);
+  expect(assessmentResponse.parse(assessment.body)).toEqual(assessment.body);
   expect(assessment.body).toMatchObject({
     policyVersion: "release-1",
     policyCommitSha: testPolicyCommitSha,
