@@ -36,7 +36,9 @@ uv run ruff check . && uv run ruff format --check .
 | 방어 | 표 행이 한꺼번에 많이 사라지면 표를 잘못 읽은 것으로 보고 그 판을 저장하지 않는다. 파일명에 판 날짜가 있는 목록 PDF는 마약단속부 페이지의 링크로 새 판 주소를 찾는다. |
 | 문단 | 바뀐 본문과 표 주석이 있는 출처만 LLM을 **페이지당 한 번** 부른다(바뀐 구간이 8곳을 넘으면 8곳씩 나눠서, 아래 'LLM 단계'). 바뀐 곳이 없으면 호출 0회다.               |
 
-## LLM 단계 (`checker/llm.py`, `checker/triage.py`)
+## LLM 단계 (`llm/client.py`, `checker/triage.py`)
+
+LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네스·평가 실행기가 함께 쓰는 공용 패키지 `ai/llm/`에 있다(`llm/client.py`, `llm/nvidia_scheduler.py`, `.env` 읽기는 `llm/env.py`). 모든 LLM 호출은 `build_llm_client()`가 조립한 클라이언트를 거친다. 공용 패키지 밖의 코드가 LLM API 주소(`chat/completions` 등)를 직접 부르면 `tests/test_llm_harness.py`가 실패한다(#307).
 
 - 모델: 주 모델은 Nemotron 3.5 Super다. `NVIDIA_API_KEY`가 있으면 NVIDIA API 카탈로그(build.nvidia.com)의 `nvidia/nemotron-3.5-super-vl-120b-a12b`를, 없으면 OpenRouter 무료 모델 `nvidia/nemotron-3.5-super-vl:free`를 부른다. 주 모델이 답하지 못하면 OpenRouter의 `baidu/ernie-5.5-flash-preview:free`를 부른다. 요청마다 모델과 제공자를 고정한다(OpenRouter는 `allow_fallbacks: false`).
 - 키: 저장소 루트 `.env`에 `NVIDIA_API_KEY=...`(build.nvidia.com에서 무료로 발급)와 `OPENROUTER_API_KEY=...`를 넣는다. 하나만 있어도 된다(`.env`는 Git에 올라가지 않는다). 키는 출력하지 않는다. 한 API에서 키·계정 오류(401·402·403)가 나면 그 실행에서는 그 API를 다시 부르지 않고 다른 API의 모델만 쓴다.
@@ -44,6 +46,7 @@ uv run ruff check . && uv run ruff format --check .
   - 키: `NVIDIA_API_KEY_1`, `_2`, … (없으면 `NVIDIA_API_KEY`)와 `OPENROUTER_API_KEY`
   - NVIDIA 분당 요청 수: `NVIDIA_REQUESTS_PER_MINUTE`, 1..60000, 기본 40
   - 동시성 슬롯 수: `AI_CALL_CONCURRENCY`, 1..16, 기본은 NVIDIA 키 수 - 1(최소 1). 남는 키 하나는 다른 키가 429·403으로 쉴 때 넘어갈 비상용이다
+  - 스케줄러 DB: 키 풀과 동시성 슬롯은 `data/snapshots/_llm/scheduler.sqlite3` 하나를 모든 프로세스가 함께 쓴다. 점검기의 `--state-dir`을 바꿔도 이 DB는 그대로다(하루 요청 수와 응답 캐시만 상태 폴더를 따른다). 다른 DB를 쓰려면 환경 변수 `AI_SCHEDULER_DB`에 경로를 준다
 - 키 대기와 동시성 슬롯:
   - 여러 프로세스가 동시에 돌아도 AI 호출은 프로세스 간 FIFO 동시성 슬롯을 먼저 받고, 그다음 NVIDIA 키를 예약한다. 슬롯을 기다리는 동안에는 키를 쥐지 않아 다른 프로세스가 그 키를 쓸 수 있다.
   - 키 대기와 슬롯 대기는 각각 기본 120초(`key_wait_s`, `slot_wait_s`)가 상한이다. sleep 시간의 합이 아니라 실제로 흐른 시간(SQLite 잠금 재시도 포함)으로 잰다.

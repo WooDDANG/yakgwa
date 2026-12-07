@@ -4,9 +4,10 @@ from pathlib import Path
 import pytest
 
 from checker.config import load_sources
-from checker.llm import LlmClient
 from checker.rules import load_rules
 from checker.tables import controlled_substances_from_cells, parse_table
+from llm.client import LlmClient
+from llm.nvidia_scheduler import SCHEDULER_DB_ENV
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PAGES = FIXTURES / "pages"
@@ -34,6 +35,17 @@ def _leaks_in_client(client: LlmClient) -> list[str]:
         "막힌 API 사유(blocked)": json.dumps(client.blocked, ensure_ascii=False),
     }
     return [name for name, text in records.items() if TEST_KEY_PREFIX in text]
+
+
+@pytest.fixture(autouse=True)
+def isolated_scheduler_db(tmp_path, monkeypatch):
+    """테스트마다 공용 스케줄러 DB(`data/snapshots/_llm/`) 대신 임시 DB를 쓴다(#307).
+
+    임시 폴더 안에 두어 아래 key_leak_guard가 이 DB에서도 키 원문을 찾는다.
+    """
+    db = tmp_path / "_scheduler" / "scheduler.sqlite3"
+    monkeypatch.setenv(SCHEDULER_DB_ENV, str(db))
+    return db
 
 
 @pytest.fixture(autouse=True)

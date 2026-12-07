@@ -17,8 +17,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from checker.llm import LlmClient, LlmError
 from checker.rules import VERDICTS
+from llm.client import LlmClient, LlmError
 from patcher.checks import check_code, handler_path, test_path
 from patcher.codegen import ask_for_condition
 from patcher.data_patch import apply_data, new_rule
