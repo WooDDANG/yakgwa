@@ -156,7 +156,7 @@ export interface AssessmentResult {
 
 export interface FollowUpQuestion {
   /**
-   * `<fieldId>:<medicationId>`. 정책 버전이 바뀌어도 같습니다.
+   * 품목 질문은 `<fieldId>:<medicationId>`, 여행 전체 질문은 `<fieldId>`. 정책 버전이 바뀌어도 같습니다.
    */
   questionId: string;
   /**
@@ -164,7 +164,10 @@ export interface FollowUpQuestion {
    */
   fieldId: string;
   kind: "quantity" | "boolean" | "enum" | "date";
-  medicationId: string;
+  /**
+   * 질문이 딸린 품목의 ID. 여행 전체 질문(예: 입국 예정일)이면 null입니다.
+   */
+  medicationId: string | null;
   ruleIds: string[];
   /**
    * quantity 질문의 단위(constraints.unit과 같음). 기존 FE 호환을 위해 함께 줍니다.
@@ -191,23 +194,26 @@ export interface FollowUpQuestion {
 export type FollowUpAnswer =
   | {
       /**
-       * 답하는 추가 질문의 ID(`<fieldId>:<medicationId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다.
+       * 답하는 추가 질문의 ID(품목 질문은 `<fieldId>:<medicationId>`, 여행 전체 질문은 `<fieldId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다.
        */
       questionId: string;
-      value: {
-        /**
-         * quantity 질문의 값(예: 본인 1일 복용량). 질문의 constraints.unit 단위이며 소수를 허용합니다.
-         */
-        amount: number;
-        /**
-         * 값의 단위. 생략하면 질문의 constraints.unit으로 봅니다. 다르면 환산하지 않고 그 기준만 판단 보류합니다.
-         */
-        unit?: string;
-      };
+      value:
+        | {
+            /**
+             * quantity 질문의 값(예: 본인 1일 복용량). 질문의 constraints.unit 단위이며 소수를 허용합니다.
+             */
+            amount: number;
+            /**
+             * 값의 단위. 생략하면 질문의 constraints.unit으로 봅니다. 다르면 환산하지 않고 그 기준만 판단 보류합니다.
+             */
+            unit?: string;
+          }
+        | boolean
+        | string;
     }
   | {
       /**
-       * 답하는 추가 질문의 ID(`<fieldId>:<medicationId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다.
+       * 답하는 추가 질문의 ID(품목 질문은 `<fieldId>:<medicationId>`, 여행 전체 질문은 `<fieldId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다.
        */
       questionId: string;
       dontKnow: true;

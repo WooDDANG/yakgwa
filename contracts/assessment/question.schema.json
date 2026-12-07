@@ -6,7 +6,7 @@
   "properties": {
     "questionId": {
       "type": "string",
-      "description": "`<fieldId>:<medicationId>`. 정책 버전이 바뀌어도 같습니다."
+      "description": "품목 질문은 `<fieldId>:<medicationId>`, 여행 전체 질문은 `<fieldId>`. 정책 버전이 바뀌어도 같습니다."
     },
     "fieldId": {
       "type": "string",
@@ -22,9 +22,17 @@
       ]
     },
     "medicationId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "질문이 딸린 품목의 ID. 여행 전체 질문(예: 입국 예정일)이면 null입니다."
     },
     "ruleIds": {
       "type": "array",

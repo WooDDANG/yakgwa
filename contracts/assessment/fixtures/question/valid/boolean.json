@@ -1,0 +1,10 @@
+{
+  "questionId": "example.hasPrescription:00000000-0000-4000-8000-000000000001",
+  "fieldId": "example.hasPrescription",
+  "kind": "boolean",
+  "medicationId": "00000000-0000-4000-8000-000000000001",
+  "ruleIds": ["example-rule"],
+  "constraints": {},
+  "state": "ANSWERED",
+  "prompt": "이 약의 처방전을 함께 가져가나요?"
+}

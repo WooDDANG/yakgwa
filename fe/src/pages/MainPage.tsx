@@ -36,8 +36,9 @@ function MainPage() {
   const [details, setDetails] = useState<Medication | null>(null);
   // 추가 질문마다 마지막으로 보낸 답과 그 질문의 품목. 다시 조회할 때도 함께 보내고, BE는 지금 필요
   // 없는 답을 무시한다. 답하지 않은 질문은 여기 없고, 모름은 dontKnow 답으로 남아 둘을 구분해 보낸다.
+  // 여행 전체 질문의 품목은 null이라 약을 빼도 그 답은 남는다.
   const [answered, setAnswered] = useState<
-    { medicationId: string; answer: FollowUpAnswer }[]
+    { medicationId: FollowUpQuestion["medicationId"]; answer: FollowUpAnswer }[]
   >([]);
   const answers = answered.map(({ answer }) => answer);
   const pending = assessment.state.status === "pending";

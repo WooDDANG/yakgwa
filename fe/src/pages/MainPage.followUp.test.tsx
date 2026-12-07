@@ -444,11 +444,11 @@ test("BE 질문 문구에 HTML이 있어도 실행하지 않고 글자 그대로
 
 test.each([
   [
-    "아직 화면이 없는 종류(boolean)",
+    "화면이 모르는 종류(text)",
     dailyDoseQuestion("AWAITING_ANSWER", {
       questionId: `traveler.example:${tylenol.medicationId}`,
       fieldId: "traveler.example",
-      kind: "boolean",
+      kind: "text",
       unit: undefined,
       constraints: {},
     }),
@@ -488,3 +488,52 @@ test.each([
     expect(group.textContent).toContain(pendingDaysSupply.reason);
   }
 );
+
+test("여행 전체 질문(date)은 품목 목록 위에서 답하고, 답을 약 목록·수량과 함께 보내 다시 판정한다", async () => {
+  const entryDate = {
+    questionId: "example.entryDate",
+    fieldId: "example.entryDate",
+    kind: "date",
+    medicationId: null,
+    ruleIds: ["jp-rx-days-supply"],
+    constraints: {},
+    prompt: "입국 예정일은 언제인가요?",
+  };
+  const resultWith = (state: QuestionState) => ({
+    ...awaiting,
+    questions: [dailyDoseQuestion("AWAITING_ANSWER"), { ...entryDate, state }],
+  });
+  onApi("POST /api/assessments", ({ body }) =>
+    jsonResponse(
+      resultWith(
+        (body as { answers?: unknown[] }).answers
+          ? "ANSWERED"
+          : "AWAITING_ANSWER"
+      )
+    )
+  );
+  await lookupWithQuantity();
+
+  const strip = screen.getByRole("region", { name: "여행 전체 추가 질문" });
+  fireEvent.change(within(strip).getByLabelText(entryDate.prompt), {
+    target: { value: "2027-01-15" },
+  });
+  fireEvent.click(within(strip).getByRole("button", { name: "답변" }));
+
+  await waitFor(() =>
+    expect(
+      within(
+        screen.getByRole("region", { name: "여행 전체 추가 질문" })
+      ).getByRole("status").textContent
+    ).toBe("2027-01-15")
+  );
+  expect(requestsTo("POST /api/assessments")[1].body).toEqual({
+    destination: "JP",
+    medications: [
+      { medicationId: tylenol.medicationId, quantity: 60, unit: "tablet" },
+    ],
+    answers: [{ questionId: entryDate.questionId, value: "2027-01-15" }],
+  });
+  // 품목 질문은 그대로 품목 카드 안에서 답변 대기로 남는다.
+  expect(stateOf(currentQuestion())).toBe("답변 대기");
+});

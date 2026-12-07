@@ -1,0 +1,24 @@
+{
+  "destination": "JP",
+  "medications": [
+    {
+      "medicationId": "00000000-0000-4000-8000-000000000001",
+      "quantity": 60,
+      "unit": "tablet"
+    }
+  ],
+  "answers": [
+    {
+      "questionId": "example.entryDate",
+      "value": "2027-01-15"
+    },
+    {
+      "questionId": "example.hasPrescription:00000000-0000-4000-8000-000000000001",
+      "value": false
+    },
+    {
+      "questionId": "example.carryMethod:00000000-0000-4000-8000-000000000001",
+      "dontKnow": true
+    }
+  ]
+}

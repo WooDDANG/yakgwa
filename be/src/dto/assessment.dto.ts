@@ -10,14 +10,16 @@ import { destinationClassTargets } from "../entity/destination-class.js";
 
 const questionId = z.string().min(1).max(128).meta({
   description:
-    "답하는 추가 질문의 ID(`<fieldId>:<medicationId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다.",
+    "답하는 추가 질문의 ID(품목 질문은 `<fieldId>:<medicationId>`, 여행 전체 질문은 `<fieldId>`). 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)도 받습니다.",
 });
 
-/** 추가 질문의 답 하나. 값을 주거나 모름으로 답한다(ADR-0008). */
-export const followUpAnswer = z.union([
-  z.strictObject({
-    questionId,
-    value: z.strictObject({
+/**
+ * 추가 질문의 답 값. 모양은 질문의 kind를 따른다. kind와 제약(enum 값 목록, 하한 등)에 맞는지는
+ * 판정 요청을 받을 때 Input Registry로 검사한다(#282).
+ */
+const followUpAnswerValue = z.union([
+  z
+    .strictObject({
       amount: z.number().positive().meta({
         description:
           "quantity 질문의 값(예: 본인 1일 복용량). 질문의 constraints.unit 단위이며 소수를 허용합니다.",
@@ -26,7 +28,20 @@ export const followUpAnswer = z.union([
         description:
           "값의 단위. 생략하면 질문의 constraints.unit으로 봅니다. 다르면 환산하지 않고 그 기준만 판단 보류합니다.",
       }),
-    }),
+    })
+    .meta({ description: "quantity 질문의 답" }),
+  z.boolean().meta({ description: "boolean 질문의 답(예·아니요)" }),
+  z.string().min(1).max(128).meta({
+    description:
+      "enum 질문의 답(constraints.values 중 하나) 또는 date 질문의 답(YYYY-MM-DD)",
+  }),
+]);
+
+/** 추가 질문의 답 하나. 값을 주거나 모름으로 답한다(ADR-0008). */
+export const followUpAnswer = z.union([
+  z.strictObject({
+    questionId,
+    value: followUpAnswerValue,
   }),
   z.strictObject({
     questionId,
@@ -186,11 +201,15 @@ export const followUpQuestionConstraints = z.object({
 /** 판정 엔진이 적용 기준과 Input Registry 필드에서 만든 추가 질문 하나(ADR-0008) */
 export const followUpQuestion = z.object({
   questionId: z.string().meta({
-    description: "`<fieldId>:<medicationId>`. 정책 버전이 바뀌어도 같습니다.",
+    description:
+      "품목 질문은 `<fieldId>:<medicationId>`, 여행 전체 질문은 `<fieldId>`. 정책 버전이 바뀌어도 같습니다.",
   }),
   fieldId: z.string().meta({ description: "Input Registry의 필드 ID" }),
   kind: z.enum(inputFieldKinds),
-  medicationId: z.uuid(),
+  medicationId: z.uuid().nullable().meta({
+    description:
+      "질문이 딸린 품목의 ID. 여행 전체 질문(예: 입국 예정일)이면 null입니다.",
+  }),
   ruleIds: z.array(z.string()),
   unit: z.string().optional().meta({
     description:

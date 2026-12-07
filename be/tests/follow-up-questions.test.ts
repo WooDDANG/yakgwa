@@ -387,6 +387,10 @@ describe("답변 요청 형식", () => {
     [{ questionId: rxQuestionId, dontKnow: false }],
     [{ value: { amount: 1 } }],
     [{ questionId: rxQuestionId, value: { amount: 1, unit: "" } }],
+    // quantity 질문(본인 1일 복용량)에 다른 kind의 답을 주면 Input Registry 검사에서 거절한다(#282).
+    [{ questionId: rxQuestionId, value: true }],
+    [{ questionId: rxQuestionId, value: "2027-01-15" }],
+    [{ questionId: legacyRxQuestionId, value: false }],
   ])("형식이 틀린 답 %j는 400으로 거절한다", async (answer) => {
     await request(app)
       .post("/api/assessments")

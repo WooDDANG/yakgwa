@@ -38,12 +38,13 @@ export interface FollowUpQuestionConstraints {
 
 /** 판정 엔진이 적용 기준과 Input Registry 필드에서 만든 추가 질문(ADR-0008) */
 export interface FollowUpQuestion {
-  /** `<fieldId>:<medicationId>` */
+  /** 품목 질문은 `<fieldId>:<medicationId>`, 여행 전체 질문은 `<fieldId>` */
   questionId: string;
   /** Input Registry의 필드 ID */
   fieldId: string;
   kind: (typeof inputFieldKinds)[number];
-  medicationId: string;
+  /** 질문이 딸린 품목. 여행 전체 질문(예: 입국 예정일)이면 null이다. */
+  medicationId: string | null;
   /** 이 답을 요구하는 기준 ID */
   ruleIds: string[];
   /** quantity 질문의 단위(`constraints.unit`과 같다). 기존 FE 호환을 위해 함께 준다. */
@@ -54,12 +55,24 @@ export interface FollowUpQuestion {
   prompt: string;
 }
 
+/** quantity 질문의 답 값. 단위를 주면 질문의 `constraints.unit`과 같아야 쓴다. */
+export interface QuantityAnswerValue {
+  amount: number;
+  unit?: string;
+}
+
 /**
- * 추가 질문에 대한 여행자의 답. 값을 주거나 모름으로 답한다.
- * quantity 답은 단위를 함께 줄 수 있고, 주면 질문의 `constraints.unit`과 같아야 쓴다.
+ * 추가 질문의 답 값. 질문의 kind에 따라 모양이 다르다.
+ * - quantity: `{ amount, unit? }`
+ * - boolean: `true`·`false`
+ * - enum: `constraints.values` 중 하나(문자열)
+ * - date: `YYYY-MM-DD`(문자열)
  */
+export type FollowUpAnswerValue = QuantityAnswerValue | boolean | string;
+
+/** 추가 질문에 대한 여행자의 답. 값을 주거나 모름으로 답한다. */
 export type FollowUpAnswer =
-  | { questionId: string; value: { amount: number; unit?: string } }
+  | { questionId: string; value: FollowUpAnswerValue }
   | { questionId: string; dontKnow: true };
 
 export interface AssessmentInput {

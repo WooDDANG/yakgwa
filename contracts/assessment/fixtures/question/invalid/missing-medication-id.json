@@ -1,0 +1,9 @@
+{
+  "questionId": "example.entryDate",
+  "fieldId": "example.entryDate",
+  "kind": "date",
+  "ruleIds": ["example-rule"],
+  "constraints": {},
+  "state": "AWAITING_ANSWER",
+  "prompt": "입국 예정일은 언제인가요?"
+}
