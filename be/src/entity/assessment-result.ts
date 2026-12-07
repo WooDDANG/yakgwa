@@ -3,9 +3,7 @@ import type {
   FollowUpQuestion,
   RuleEvidence,
 } from "./assessment.js";
-import type { DecisionStatus, decisionLabels } from "./decision-status.js";
-
-type DisplayLabel = (typeof decisionLabels)[DecisionStatus];
+import type { DecisionLabel, DecisionStatus } from "./decision-status.js";
 
 /** 품목 한 줄이 성분 합계에 더한 양. 환산하지 못했으면 원래 단위로 둔다. */
 export interface IngredientContribution {
@@ -29,7 +27,7 @@ export interface IngredientDecision {
   ruleId: string;
   whoInn: string;
   status: DecisionStatus;
-  displayLabel: DisplayLabel;
+  displayLabel: DecisionLabel;
   maximum: string;
   unit: string;
   knownSubtotal: string | null;
@@ -39,7 +37,7 @@ export interface IngredientDecision {
 /** 품목에 적용한 기준 한 건의 판정 */
 export interface AssessedRule extends Omit<AssessmentRule, "nextActions"> {
   status: DecisionStatus;
-  displayLabel: DisplayLabel;
+  displayLabel: DecisionLabel;
   reason: string;
   /** 이 기준이 판정 상태에 대해 정한 다음 행동. 없으면 null이다. */
   nextAction: string | null;
@@ -52,7 +50,7 @@ export interface AssessedMedication {
   productName: string;
   imageUrl: string | null;
   status: DecisionStatus;
-  displayLabel: DisplayLabel;
+  displayLabel: DecisionLabel;
   reason: string;
   rules: AssessedRule[];
   nextAction: string;

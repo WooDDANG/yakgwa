@@ -16,10 +16,8 @@ import {
   destinationClassFor,
   type DestinationClassesByCountry,
 } from "../entity/destination-class.js";
-import type {
-  MedicationDetailData,
-  MedicationSearchResult,
-} from "../entity/medication-search.js";
+import type { MedicationSearchResult } from "../entity/medication-search.js";
+import type { MedicationDetailData } from "../entity/medication-detail.js";
 
 // regulation_version.next_actions JSON. 적재기가 검증해 넣지만, 읽을 때도 형식을 확인한 뒤 좁힌다.
 const storedNextActions = z

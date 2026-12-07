@@ -1,10 +1,10 @@
 import { describeMedication } from "../policies/medication-detail.js";
 import type { AssessmentBatch } from "../entity/assessment.js";
+import type { MedicationSearchResult } from "../entity/medication-search.js";
 import type {
   MedicationDetail,
   MedicationDetailData,
-  MedicationSearchResult,
-} from "../entity/medication-search.js";
+} from "../entity/medication-detail.js";
 
 export type PolicyReleaseStatus =
   | { status: "ready"; releaseId: string; policyCommitSha: string }

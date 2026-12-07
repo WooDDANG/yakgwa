@@ -8,7 +8,7 @@ import { decisionLabels } from "../entity/decision-status.js";
 import type {
   MedicationDetail,
   MedicationDetailData,
-} from "../entity/medication-search.js";
+} from "../entity/medication-detail.js";
 import { destinationClassFor } from "../entity/destination-class.js";
 import { isRegulationEffective } from "../entity/regulation.js";
 import {

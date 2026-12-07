@@ -30,7 +30,7 @@
 - **요청 DTO**는 HTTP 값의 검증과 정규화를 담당한다. Zod가 검증한 값과 `AssessmentInput`의 필드와 의미가 같으면 타입을 확인하고 그대로 넘긴다. HTTP의 문자열·별칭·기본값을 애플리케이션이 쓰는 값으로 바꿀 때는 Controller 쪽에서 변환한다.
 - **Repository → Entity** 변환은 DB 표현을 내부에서 쓰는 값으로 바꿀 때 둔다. 예를 들어 Prisma의 `Decimal`을 정밀도를 유지하는 문자열로 바꾸고, 날짜를 판정에 쓰는 UTC 날짜로 바꾼다. 함량을 확인하지 못한 경우의 `null`도 이 지점에서 명시한다. 변환을 여러 조회·쓰기에서 재사용하거나 규칙에 이름이 필요하면 Repository 안의 함수로 묶는다.
 - **응답 DTO**는 HTTP로 보내는 구조를 정한다. 결과와 구조가 같으면 `satisfies`로 검사하고 바로 전달한다. 필드를 골라 보내거나 이름을 바꿀 때는 응답 객체를 구성한다. `satisfies`는 컴파일 시 타입을 검사하므로 필드 선택은 객체를 만드는 코드에서 이뤄진다.
-- **도메인 결과 타입**은 `entity/`에 이름 있는 타입으로 선언하고, 정책 함수와 Service가 반환 타입으로 명시한다. 판정 결과(`AssessmentResult`), 조회 기록 스냅샷(`AssessmentSnapshot`), 의약품 상세(`MedicationDetail`)가 그 예다. 도메인 계약을 `ReturnType<typeof 함수>`로 추론하지 않는다. 그러면 구현이 바뀔 때 HTTP 응답과 저장 형식이 조용히 따라 바뀐다. Service 계약도 명시적인 타입으로 둔다. 저장 계약 인터페이스는 그것을 쓰는 Service가 소유하고, 그 안에서 쓰는 도메인 타입은 Entity에서 가져온다.
+- **도메인 결과 타입**은 `entity/`에 이름 있는 타입으로 선언하고, 그 결과를 만드는 정책 함수와 Service가 반환 타입으로 명시한다. 판정 엔진 안에서만 쓰는 중간값(파라미터 해석, 소계)은 추론해도 된다. 판정 결과(`AssessmentResult`), 조회 기록 스냅샷(`AssessmentSnapshot`), 의약품 상세(`MedicationDetail`)가 그 예다. 도메인 계약을 `ReturnType<typeof 함수>`로 추론하지 않는다. 그러면 구현이 바뀔 때 HTTP 응답과 저장 형식이 조용히 따라 바뀐다. Service 계약도 명시적인 타입으로 둔다. 저장 계약 인터페이스는 그것을 쓰는 Service가 소유하고, 그 안에서 쓰는 도메인 타입은 Entity에서 가져온다.
 
 간단한 조회도 같은 기준을 적용한다. 의약품 검색은 검증한 `q`만 Service에 넘기고, 결과를 `{ medications } satisfies MedicationSearchResponse`로 감싸 보낸다. [검색 라우트](../../be/src/api/routes/medications.route.ts)
 
