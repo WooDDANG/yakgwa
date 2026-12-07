@@ -19,11 +19,12 @@ from pathlib import Path
 import httpx
 
 from checker.compare import compare
-from checker.config import DEFAULT_SOURCES, current_source_id, load_sources
+from checker.config import DEFAULT_SOURCES, load_sources
 from checker.fetch import USER_AGENT, make_client
 from checker.pipeline import analyze, now_utc, run
 from checker.report import build_report, write_report
 from checker.rules import RuleSet, load_rules
+from checker.source_directory import SourceDirectory
 from checker.store import SnapshotStore
 from checker.triage import triage
 from llm.client import (
@@ -130,8 +131,10 @@ def cmd_run(args) -> int:
 
 
 def cmd_replay(args) -> int:
-    sources = {s.id: s for s in load_sources(args.sources)}
-    source = sources.get(current_source_id(args.source))
+    directory = SourceDirectory.load(args.sources)
+    sources = {s.id: s for s in directory.collected()}
+    entry = directory.resolve(args.source)
+    source = entry.collection if entry else None
     if source is None:
         print(f"알 수 없는 출처 id: {args.source}", file=sys.stderr)
         return 2

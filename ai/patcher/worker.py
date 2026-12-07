@@ -35,8 +35,9 @@ from typing import NamedTuple
 
 import httpx
 
-from checker.config import Source, load_sources
+from checker.config import Source
 from checker.fetch import USER_AGENT, make_client
+from checker.source_directory import default_directory
 from checker.store import SnapshotStore
 from llm.client import LlmError, LlmSettings, build_llm_client
 from llm.env import load_env
@@ -178,7 +179,7 @@ def plan_request(request: dict) -> Plan:
         return Plan(purpose, target, None, goal, deltas=spec["deltas"])
     if kind == "official_sources":
         try:
-            sources = official.select_sources(load_sources(), spec.get("source_ids"))
+            sources = official.select_sources(default_directory(), spec.get("source_ids"))
         except ValueError as exc:
             raise InputError(str(exc)) from exc
         goal = f"공식 출처 점검({', '.join(s.id for s in sources)})"

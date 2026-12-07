@@ -35,6 +35,7 @@ from checker.config import load_sources
 from checker.pipeline import Outcome
 from checker.policy_source import load_policy_source
 from checker.rules import RuleSet
+from checker.source_directory import default_directory
 from checker.triage import triage
 from patcher import official
 from patcher.delta_v2 import deltas_from_check_result
@@ -169,9 +170,9 @@ def test_a_previous_value_no_rule_has_goes_to_people(tmp_path, sources):
 def test_research_and_maintenance_runs_accept_the_english_guide(snapshots):
     sources = load_sources()
     # 유지보수 실행의 source_ids
-    assert [s.id for s in official.select_sources(sources, [EN_GUIDE])] == [EN_GUIDE]
+    assert [s.id for s in official.select_sources(default_directory(), [EN_GUIDE])] == [EN_GUIDE]
     # 연구 도구: 공식 host allowlist와 원문 스냅샷을 모으는 출처
     url = next(s.url for s in sources if s.id == EN_GUIDE)
     assert urlparse(url).hostname in official_hosts()
-    ctx = ResearchContext("0" * 40, store=snapshots, checker_sources=sources)
+    ctx = ResearchContext("0" * 40, store=snapshots)
     assert ctx.checker_source(EN_GUIDE).url == url

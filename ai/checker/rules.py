@@ -9,7 +9,8 @@
     }
 
 폴더를 주면 그 아래 *.json을 모두 합친다. 이 데모 형식은 시연용 대상(ai/demo-target)이 쓴다.
-데모 형식의 예전 조건 유형 이름(PERMIT_REQUIRED 등)은 읽을 때 판정 엔진의 ruleType으로 옮긴다.
+데모 형식의 예전 조건 유형 이름(PERMIT_REQUIRED 등)은 읽을 때 판정 엔진의 ruleType으로, 예전 점검기
+출처 ID는 출처 directory로 지금 BE 출처 ID로 옮긴다.
 실제 정책 원본 폴더(data/policies/, regulations/가 있는 폴더)를 주면 checker.policy_source의
 어댑터가 규정·출처·성분군을 같은 규칙 행으로 옮긴다. 점검기는 규칙을 읽기만 한다.
 
@@ -24,6 +25,7 @@ from pathlib import Path
 
 from checker.capabilities import LEGACY_CONDITIONS, RULE_TYPES, VALUE_TYPES
 from checker.policy_source import is_policy_source, load_policy_source
+from checker.source_directory import default_directory
 from checker.tables import term_key
 
 # 조건 유형은 판정 엔진의 ruleType이다(capability 목록에서 읽는다, #268).
@@ -111,7 +113,9 @@ def load_rules(path: Path) -> RuleSet:
             continue
         if data.get("release"):
             releases.append(str(data["release"]))
-        ruleset.rules.extend(_with_engine_condition(rule) for rule in data.get("rules", []))
+        ruleset.rules.extend(
+            _with_current_source(_with_engine_condition(rule)) for rule in data.get("rules", [])
+        )
         for inn, names in data.get("ingredient_aliases", {}).items():
             ruleset.aliases.setdefault(inn, []).extend(names)
     if unknown:
@@ -134,6 +138,13 @@ def _with_engine_condition(rule) -> dict:
     if condition in CONDITION_TYPES:
         return {**rule, "condition_type": condition}
     return rule
+
+
+def _with_current_source(rule) -> dict:
+    """데모 형식 규칙(ai/demo-target, ai/examples)의 예전 점검기 출처 ID → 지금 ID."""
+    if not isinstance(rule, dict) or not rule.get("source_id"):
+        return rule
+    return {**rule, "source_id": default_directory().current_id(rule["source_id"])}
 
 
 def _check(ruleset: RuleSet) -> None:
