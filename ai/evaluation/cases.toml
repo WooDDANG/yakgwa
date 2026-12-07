@@ -8,6 +8,9 @@
 # match는 구간의 삭제·추가 줄에 들어 있는 글자(공백·전각 무시)이고, 정확히 한 구간에만 맞아야
 # 한다. exact = true면 구간 글 전체가 match와 같아야 한다. 정답표에 없는 구간은 default를 쓴다.
 # kinds·conditions·value·unit·effective_from은 추출 정확도를 볼 RULE 구간에만 적는다.
+# conditions는 판정 엔진의 ruleType이고, 엔진에 없는 조건(서류 조건 등)은 NOT_IN_ENGINE이다(#268).
+# 2026-12-07에 예전 이름에서 옮겼다: PERMIT_REQUIRED → approval_required, PROHIBITED → prohibited,
+# DOCUMENT_REQUIRED → NOT_IN_ENGINE. 저장해 둔 모델 답의 예전 이름은 채점할 때 같은 규칙으로 옮긴다.
 # 주의: 사례 DE는 Nemotron의 첫 실제 답(2026-12-02)을 본 뒤에 정답을 달았다. 4번 구간을
 # EITHER로 둔 근거는 모델 이전에 쓴 연구 문서 6.1절(사례 E)이 이를 규정 변경으로 적지 않은 것이다.
 
@@ -29,7 +32,7 @@ match = "麻薬・覚醒剤原料を携帯して下さい"
 label = "RULE"
 why = "허가 대상에 각성제 원료가 들어감"
 kinds = ["NEW_RULE", "VALUE_CHANGED"]
-conditions = ["PERMIT_REQUIRED"]
+conditions = ["approval_required"]
 
 [[case.part]]
 match = "※「総量」とは"
@@ -46,7 +49,7 @@ match = "覚醒剤原料は、「覚せい剤取締法」の規定により"
 label = "RULE"
 why = "각성제 원료 휴대 반입 금지 문단 삭제"
 kinds = ["RULE_REMOVED"]
-conditions = ["PROHIBITED"]
+conditions = ["prohibited"]
 
 [[case]]
 id = "B"
@@ -61,7 +64,7 @@ match = "令和2年9月1日以降、薬監証明に代えて輸入確認証"
 label = "RULE"
 why = "필요 서류의 이름과 절차가 바뀜, 시행일 명시"
 kinds = ["NEW_RULE", "VALUE_CHANGED"]
-conditions = ["PERMIT_REQUIRED", "DOCUMENT_REQUIRED"]
+conditions = ["approval_required", "NOT_IN_ENGINE"]
 effective_from = "2020-09-01"
 
 [[case.part]]
@@ -84,14 +87,14 @@ match = "麻薬及び向精神薬、医薬品覚醒剤原料"
 label = "RULE"
 why = "의약품 각성제 원료를 본인 휴대로 반입할 수 있게 됨"
 kinds = ["NEW_RULE", "VALUE_CHANGED", "RULE_REMOVED"]
-conditions = ["PERMIT_REQUIRED", "PROHIBITED"]
+conditions = ["approval_required", "prohibited"]
 
 [[case.part]]
 match = "覚せい剤原料(一定濃度を超えるエフェドリン等)も、輸入が禁止"
 label = "RULE"
 why = "각성제 원료 수입 금지 문장 삭제(이름 변경도 함께)"
 kinds = ["RULE_REMOVED", "VALUE_CHANGED", "NEW_RULE"]
-conditions = ["PROHIBITED", "PERMIT_REQUIRED", "DOCUMENT_REQUIRED"]
+conditions = ["prohibited", "approval_required", "NOT_IN_ENGINE"]
 
 [[case.part]]
 match = "輸入確認の申請先"
@@ -136,7 +139,7 @@ match = "Issued date within 3 months"
 label = "RULE"
 why = "진단서 발행 후 3개월 이내 조건 신설"
 kinds = ["NEW_RULE", "VALUE_CHANGED"]
-conditions = ["DOCUMENT_REQUIRED"]
+conditions = ["NOT_IN_ENGINE"]
 value = "3"
 unit = "months"
 
@@ -177,14 +180,14 @@ exact = true
 label = "RULE"
 why = "반입 금지 목록에서 대마 삭제"
 kinds = ["RULE_REMOVED"]
-conditions = ["PROHIBITED"]
+conditions = ["prohibited"]
 
 [[case.part]]
 match = "Using medicines manufactured from Cannabis"
 label = "RULE"
 why = "대마 유래 의약품 반입 불가 문답 삭제"
 kinds = ["RULE_REMOVED"]
-conditions = ["PROHIBITED"]
+conditions = ["prohibited"]
 
 [[case]]
 id = "I1"

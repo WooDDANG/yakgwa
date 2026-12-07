@@ -8,9 +8,9 @@
   "noise_parts": 29,
   "noise_dismissed": 29,
   "noise_flagged": 0,
-  "either_flagged": 1,
-  "either_dismissed": 6,
-  "review_load": 0.146,
+  "either_flagged": 3,
+  "either_dismissed": 4,
+  "review_load": 0.195,
   "extraction": {
    "condition": "3/5",
    "kind": "5/5",
@@ -62,7 +62,7 @@
    "llm": [
     {
      "kind": "NEW_RULE",
-     "condition_type": "OTHER",
+     "condition_type": "NOT_IN_ENGINE",
      "ingredient": "",
      "applies_to": "narcotics and stimulant raw materials",
      "old_value": "",
@@ -107,7 +107,7 @@
    "part": 4,
    "label": "EITHER",
    "why": "제목에서 각성제 원료가 빠짐(5번 구간과 같은 변경)",
-   "decision": "DISMISS",
+   "decision": "FLAG",
    "extraction": {},
    "llm": [
     {
@@ -122,7 +122,7 @@
      "quote": "その他の薬物(大麻、覚醒剤等)について",
      "summary_ko": "기타 의약품 항목 제목에서 '각성제 원료' 표현이 '각성제'로 변경되었습니다.",
      "model": "nvidia/nemotron-3.5-super-vl:free @ Nvidia",
-     "reason": "DISMISSED"
+     "reason": "RULE_TERMS_CHANGED"
     }
    ],
    "text": "その他の薬物(大麻、覚醒剤等)について"
@@ -140,7 +140,7 @@
    "llm": [
     {
      "kind": "RULE_REMOVED",
-     "condition_type": "CONCENTRATION_MAX",
+     "condition_type": "concentration_limit",
      "ingredient": "",
      "applies_to": "stimulant raw materials (ephedrine, pseudoephedrine, etc.)",
      "old_value": "",
@@ -265,7 +265,7 @@
    "part": 2,
    "label": "EITHER",
    "why": "분류별 성분 예시 추가(규정은 목록 PDF가 정함)",
-   "decision": "DISMISS",
+   "decision": "FLAG",
    "extraction": {},
    "llm": [
     {
@@ -280,7 +280,7 @@
      "quote": "Narcotics:Morphine, Fentanyl, Oxycodone, Codeine, Tapentadol...",
      "summary_ko": "마약 등 규제 대상 의약품 예시 목록이 참조 정보로 추가되었습니다.",
      "model": "nvidia/nemotron-3.5-super-vl:free @ Nvidia",
-     "reason": "DISMISSED"
+     "reason": "RULE_TERMS_CHANGED"
     }
    ],
    "text": "【Reference】"
@@ -349,7 +349,7 @@
    "llm": [
     {
      "kind": "NEW_RULE",
-     "condition_type": "DOCUMENT_REQUIRED",
+     "condition_type": "NOT_IN_ENGINE",
      "ingredient": "",
      "applies_to": "medical certificate",
      "old_value": "",
@@ -359,11 +359,11 @@
      "quote": "The date of issue of medical certificate (Issued date within 3 months)",
      "summary_ko": "진단서 발급일이 3개월 이내여야 한다는 요구사항이 추가되었습니다.",
      "model": "nvidia/nemotron-3.5-super-vl:free @ Nvidia",
-     "reason": "LLM_RULE_CHANGE"
+     "reason": "LLM_NEW_CONDITION"
     },
     {
      "kind": "RULE_REMOVED",
-     "condition_type": "DOCUMENT_REQUIRED",
+     "condition_type": "NOT_IN_ENGINE",
      "ingredient": "",
      "applies_to": "medical certificate",
      "old_value": "",
@@ -373,7 +373,7 @@
      "quote": "・Please note that neither Nurse Practitioner’s signature nor Physician Assistant’s signature is valid here.",
      "summary_ko": "간호사·의사조수 서명은 인정되지 않는다는 제한이 삭제되었습니다.",
      "model": "nvidia/nemotron-3.5-super-vl:free @ Nvidia",
-     "reason": "LLM_RULE_REMOVED"
+     "reason": "LLM_NEW_CONDITION"
     }
    ],
    "text": "The date of issue of medical certificate (Issued date within 3 months)"
@@ -541,7 +541,7 @@
    "llm": [
     {
      "kind": "RULE_REMOVED",
-     "condition_type": "PROHIBITED",
+     "condition_type": "prohibited",
      "ingredient": "",
      "applies_to": "cannabis",
      "old_value": "",
@@ -569,7 +569,7 @@
    "llm": [
     {
      "kind": "RULE_REMOVED",
-     "condition_type": "PROHIBITED",
+     "condition_type": "prohibited",
      "ingredient": "",
      "applies_to": "cannabis products",
      "old_value": "",

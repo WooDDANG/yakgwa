@@ -5,6 +5,7 @@ import {
   followUpAnswer,
   followUpQuestion,
 } from "../dto/assessment.dto.js";
+import { ruleHandlers } from "../policies/rule-handlers.js";
 
 /**
  * `contracts/`에 생성하는 계약 묶음. 원본은 BE Zod이고(ADR-0009),
@@ -61,6 +62,42 @@ export function buildContracts(): Record<string, unknown> {
     }
   }
   return files;
+}
+
+/** 판정 엔진 capability 목록의 `contracts/` 기준 경로 */
+export const ruleCapabilitiesPath = "capabilities/rule-types.json";
+
+export const capabilitiesNotice =
+  "생성물: 판정 엔진의 규칙 handler 목록(be/src/policies/rule-handlers.ts)에서 `pnpm run contracts:generate`로 만든다. 직접 고치지 말고 handler 정의를 고친 뒤 다시 생성한다.";
+
+/**
+ * 판정 엔진이 지원하는 규칙 유형(`ruleType`)의 capability 목록(#268).
+ * AI 점검기는 이 목록으로 분류 프롬프트의 조건 유형을 만들고, 목록에 없는 조건은
+ * 엔진에 없는 유형으로 사람 확인 필요에 보낸다. 파라미터는 handler 스키마의 JSON Schema다.
+ */
+export function buildRuleCapabilities() {
+  return {
+    $comment: capabilitiesNotice,
+    ruleTypes: ruleHandlers.map((handler) => ({
+      ruleType: handler.ruleType,
+      description: handler.description,
+      acceptedTargets: [...handler.acceptedTargets],
+      parameters: z.toJSONSchema(handler.parameterSchema, {
+        target: "draft-2020-12",
+        io: "input",
+        unrepresentable: "throw",
+      }),
+      possibleInputs: [...handler.possibleInputs],
+    })),
+  };
+}
+
+/** `contracts:generate`가 쓰는 파일 전체(계약 JSON Schema와 capability 목록). 키는 `contracts/` 기준 상대 경로다. */
+export function buildGeneratedFiles(): Record<string, unknown> {
+  return {
+    ...buildContracts(),
+    [ruleCapabilitiesPath]: buildRuleCapabilities(),
+  };
 }
 
 /** 생성한 계약 파일의 내용. 줄 끝과 들여쓰기를 고정해 생성물 비교가 안정적이도록 한다. */

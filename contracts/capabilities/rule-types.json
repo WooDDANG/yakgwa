@@ -1,0 +1,219 @@
+{
+  "$comment": "생성물: 판정 엔진의 규칙 handler 목록(be/src/policies/rule-handlers.ts)에서 `pnpm run contracts:generate`로 만든다. 직접 고치지 말고 handler 정의를 고친 뒤 다시 생성한다.",
+  "ruleTypes": [
+    {
+      "ruleType": "prohibited",
+      "description": "대상 의약품이나 성분은 양과 관계없이 반입 금지다.",
+      "acceptedTargets": [
+        "ALL",
+        "INGREDIENTS",
+        "MEDICATION_CLASS",
+        "DESTINATION_CLASS"
+      ],
+      "parameters": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "possibleInputs": []
+    },
+    {
+      "ruleType": "approval_required",
+      "description": "대상 의약품이나 성분을 반입하려면 사전 허가나 승인을 받아야 한다.",
+      "acceptedTargets": [
+        "ALL",
+        "INGREDIENTS",
+        "MEDICATION_CLASS",
+        "DESTINATION_CLASS"
+      ],
+      "parameters": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "possibleInputs": []
+    },
+    {
+      "ruleType": "no_restriction_found",
+      "description": "확인한 공식 기준 범위에서 대상에 별도 반입 제한이 없다.",
+      "acceptedTargets": [
+        "ALL",
+        "INGREDIENTS",
+        "MEDICATION_CLASS",
+        "DESTINATION_CLASS"
+      ],
+      "parameters": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "possibleInputs": []
+    },
+    {
+      "ruleType": "requires_review",
+      "description": "공식 근거는 있지만 현재 입력으로 자동 확정할 수 없어 판단 보류로 둔다.",
+      "acceptedTargets": [
+        "ALL",
+        "INGREDIENTS",
+        "MEDICATION_CLASS",
+        "DESTINATION_CLASS"
+      ],
+      "parameters": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "possibleInputs": []
+    },
+    {
+      "ruleType": "quantity_limit",
+      "description": "대상 성분의 합산 함량이 상한(maximum, unit)을 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다.",
+      "acceptedTargets": [
+        "INGREDIENTS"
+      ],
+      "parameters": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^\\d+(?:\\.\\d+)?$"
+              }
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "onExceed": {
+            "type": "string",
+            "enum": [
+              "PROHIBITED",
+              "APPROVAL_REQUIRED"
+            ]
+          }
+        },
+        "required": [
+          "maximum",
+          "unit",
+          "onExceed"
+        ],
+        "additionalProperties": false
+      },
+      "possibleInputs": [
+        {
+          "source": "BASIC",
+          "field": "quantity"
+        },
+        {
+          "source": "MEDICATION_DATA",
+          "field": "ingredientAmount"
+        }
+      ]
+    },
+    {
+      "ruleType": "concentration_limit",
+      "description": "대상 성분의 함유 비율(%) 합계가 상한(maximum)을 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다.",
+      "acceptedTargets": [
+        "ALL",
+        "INGREDIENTS",
+        "MEDICATION_CLASS",
+        "DESTINATION_CLASS"
+      ],
+      "parameters": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "maximum": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          },
+          "onExceed": {
+            "type": "string",
+            "enum": [
+              "PROHIBITED",
+              "APPROVAL_REQUIRED"
+            ]
+          }
+        },
+        "required": [
+          "maximum",
+          "onExceed"
+        ],
+        "additionalProperties": false
+      },
+      "possibleInputs": [
+        {
+          "source": "MEDICATION_DATA",
+          "field": "ingredientPercentage"
+        }
+      ]
+    },
+    {
+      "ruleType": "days_supply_limit",
+      "description": "반입 수량이 며칠분인지(반입 수량 ÷ 1일 복용량) 보고 maxDays를 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다.",
+      "acceptedTargets": [
+        "ALL",
+        "INGREDIENTS",
+        "MEDICATION_CLASS",
+        "DESTINATION_CLASS"
+      ],
+      "parameters": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "maxDays": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "doseSource": {
+            "type": "string",
+            "enum": [
+              "APPROVED_MAX",
+              "TRAVELER"
+            ]
+          },
+          "onExceed": {
+            "type": "string",
+            "enum": [
+              "PROHIBITED",
+              "APPROVAL_REQUIRED"
+            ]
+          }
+        },
+        "required": [
+          "maxDays",
+          "doseSource",
+          "onExceed"
+        ],
+        "additionalProperties": false
+      },
+      "possibleInputs": [
+        {
+          "source": "BASIC",
+          "field": "quantity"
+        },
+        {
+          "source": "MEDICATION_DATA",
+          "field": "maxDaily"
+        },
+        {
+          "source": "FOLLOW_UP",
+          "kind": "TRAVELER_DAILY_DOSE"
+        }
+      ]
+    }
+  ]
+}

@@ -177,6 +177,8 @@ function evaluateDaysSupply(
  */
 export const daysSupplyHandler = defineRuleHandler({
   ruleType: "days_supply_limit",
+  description:
+    "반입 수량이 며칠분인지(반입 수량 ÷ 1일 복용량) 보고 maxDays를 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다.",
   parameterSchema: daysSupplyParameters,
   acceptedTargets: ruleTargetTypes,
   requiredInputs: ({ doseSource }) => [
@@ -184,6 +186,11 @@ export const daysSupplyHandler = defineRuleHandler({
     doseSource === "APPROVED_MAX"
       ? { source: "MEDICATION_DATA", field: "maxDaily" }
       : { source: "FOLLOW_UP", kind: travelerDailyDoseKind },
+  ],
+  possibleInputs: [
+    { source: "BASIC", field: "quantity" },
+    { source: "MEDICATION_DATA", field: "maxDaily" },
+    { source: "FOLLOW_UP", kind: travelerDailyDoseKind },
   ],
   // 반입 수량이 없는 의약품 상세에서는 평가하지 않는다.
   evaluate: (limit, { data, request }) =>

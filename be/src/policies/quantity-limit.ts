@@ -32,9 +32,15 @@ export function quantityLimit(rule: RuleParameterSource) {
  */
 export const quantityLimitHandler = defineRuleHandler({
   ruleType: "quantity_limit",
+  description:
+    "대상 성분의 합산 함량이 상한(maximum, unit)을 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다.",
   parameterSchema: quantityLimitParameters,
   acceptedTargets: ["INGREDIENTS"],
   requiredInputs: () => [
+    { source: "BASIC", field: "quantity" },
+    { source: "MEDICATION_DATA", field: "ingredientAmount" },
+  ],
+  possibleInputs: [
     { source: "BASIC", field: "quantity" },
     { source: "MEDICATION_DATA", field: "ingredientAmount" },
   ],
