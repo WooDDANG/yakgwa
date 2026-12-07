@@ -1,4 +1,3 @@
-import type { AssessmentInput } from "../../entity/assessment.js";
 import express, {
   Router,
   type ErrorRequestHandler,
@@ -6,8 +5,11 @@ import express, {
   type RequestHandler,
 } from "express";
 import { assessmentRequest } from "../../dto/assessment.dto.js";
-import type { HistorySnapshotResponse } from "../../dto/assessment-history.dto.js";
-import type { Assess } from "../../services/assessment.js";
+import type { AssessmentResponse } from "../../dto/assessment-history.dto.js";
+import type {
+  Assess,
+  AssessmentRequestInput,
+} from "../../services/assessment.js";
 import { fail } from "../../services/result.js";
 import type { FailureName } from "../failures.js";
 import { parseOr, resultSender } from "../result-response.js";
@@ -22,7 +24,10 @@ export const assessmentFailures = [
   "invalid_request",
   "payload_too_large",
   "unsupported_media_type",
+  "judgement_session_expired",
+  "policy_version_changed",
   "policy_release_unavailable",
+  "judgement_session_unavailable",
   "assessment_history_unavailable",
 ] as const satisfies readonly FailureName[];
 
@@ -67,8 +72,8 @@ export function createAssessmentsRouter(assess: Assess) {
       send(response, parsed);
       return;
     }
-    const input: AssessmentInput = parsed.value;
-    send<HistorySnapshotResponse>(
+    const input: AssessmentRequestInput = parsed.value;
+    send<AssessmentResponse>(
       response,
       await assess(input, () => prepareSession(request))
     );

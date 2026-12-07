@@ -1,6 +1,6 @@
 import request from "supertest";
 import { describe, expect, test } from "vitest";
-import { historySnapshot } from "../src/dto/assessment-history.dto.js";
+import { assessmentResponse } from "../src/dto/assessment-history.dto.js";
 import type {
   AssessmentData,
   AssessmentRule,
@@ -116,7 +116,7 @@ async function assess(body: object) {
     .send({ destination: "JP", ...body })
     .expect(200);
   // 응답이 OpenAPI 계약(판정 응답 DTO)을 그대로 지키는지 함께 확인한다.
-  expect(historySnapshot.parse(response.body)).toEqual(response.body);
+  expect(assessmentResponse.parse(response.body)).toEqual(response.body);
   return response.body as Result;
 }
 

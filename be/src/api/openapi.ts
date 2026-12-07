@@ -14,7 +14,7 @@ import {
   historyParams,
   historyQuery,
   historyDetail,
-  historySnapshot,
+  assessmentResponse,
 } from "../dto/assessment-history.dto.js";
 import { searchQuery, searchResult } from "../dto/medication-search.dto.js";
 import { healthResult } from "../dto/health.dto.js";
@@ -127,7 +127,8 @@ registerPath({
   description: [
     "검색 응답의 medicationId와 반입 수량·단위를 넣어 판정합니다.",
     "판정에 여행자 정보가 더 필요하면 응답 questions에 추가 질문이 답변 대기(AWAITING_ANSWER)로 나옵니다. 질문 ID는 `<fieldId>:<medicationId>`이고, 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)의 답도 받습니다.",
-    "같은 약 목록에 answers를 붙여 다시 보내면 판정이 갱신됩니다. 데모의 가상 전문 정제로 이 흐름을 재현할 수 있습니다.",
+    "같은 약 목록에 answers와 응답의 sessionId를 붙여 다시 보내면 판정이 갱신됩니다. 데모의 가상 전문 정제로 이 흐름을 재현할 수 있습니다.",
+    "응답의 sessionId는 판정 세션입니다. 세션은 첫 판정의 정책 버전을 고정하고 24시간 뒤 만료합니다. sessionId를 주면 세션이 발급한 추가 질문의 답만 쓰고, 정책 버전이 바뀌었으면 409 `POLICY_VERSION_CHANGED`와 활성 정책 버전(activePolicyVersion)을, 세션이 만료됐거나 없으면 409 `JUDGEMENT_SESSION_EXPIRED`를 돌려줍니다. 이때 sessionId 없이 같은 입력으로 다시 판정하면 새 세션이 시작됩니다. sessionId를 생략한 요청은 예전처럼 답을 받고 새 세션을 시작합니다.",
   ].join("\n\n"),
   request: {
     body: {
@@ -193,7 +194,7 @@ registerPath({
     },
   },
   responses: {
-    200: json("판정 결과와 조회 기록 ID", historySnapshot),
+    200: json("판정 결과, 조회 기록 ID, 판정 세션 ID", assessmentResponse),
   },
   failures: assessmentFailures,
 });

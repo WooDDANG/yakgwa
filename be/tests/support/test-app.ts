@@ -9,6 +9,8 @@ import {
   type AssessmentHistoryRepository,
 } from "../../src/services/assessment-history.js";
 import type { ConnectionHealth } from "../../src/services/connection-health.js";
+import type { JudgementSession } from "../../src/entity/judgement-session.js";
+import type { JudgementSessionRepository } from "../../src/services/judgement-session.js";
 import type { PolicyCatalog } from "../../src/services/policy-catalog.js";
 import { inMemoryPolicyCatalog, type PolicyFixture } from "./policy-catalog.js";
 
@@ -32,6 +34,43 @@ export function saveOnlyHistoryRepository(): AssessmentHistoryRepository {
   };
 }
 
+/**
+ * 판정 세션 저장소의 in-memory 구현. 여러 테스트 앱에 같은 저장소를 넘기면
+ * 정책 버전이 바뀐 서버로 세션을 이어 가는 상황을 재현할 수 있다.
+ */
+export function inMemoryJudgementSessions(): JudgementSessionRepository & {
+  sessions: Map<string, JudgementSession>;
+} {
+  const sessions = new Map<string, JudgementSession>();
+  const copy = (session: JudgementSession): JudgementSession =>
+    structuredClone(session);
+  return {
+    sessions,
+    async find(id) {
+      const session = sessions.get(id);
+      return session ? copy(session) : null;
+    },
+    async create(session) {
+      sessions.set(session.id, copy(session));
+    },
+    async update(id, change) {
+      const session = sessions.get(id);
+      if (!session) throw new Error(`판정 세션이 없습니다: ${id}`);
+      sessions.set(id, copy({ ...session, ...change }));
+    },
+    async deleteExpired(now) {
+      let removed = 0;
+      for (const [id, { expiresAt }] of sessions) {
+        if (expiresAt.getTime() <= now.getTime()) {
+          sessions.delete(id);
+          removed++;
+        }
+      }
+      return removed;
+    },
+  };
+}
+
 /** 메모리 세션 저장소를 쓰는 조회 기록 세션 미들웨어 */
 export function memorySession(): RequestHandler {
   return session({
@@ -51,6 +90,10 @@ export interface TestAppOptions {
   history?: Partial<{ useCase: AssessmentHistory; session: RequestHandler }>;
   checkConnections?: () => Promise<ConnectionHealth>;
   logger?: Logger;
+  /** 판정 세션 저장소. 생략하면 앱마다 새 in-memory 저장소를 쓴다. */
+  sessions?: JudgementSessionRepository;
+  /** 판정 세션의 만료를 판단할 현재 시각 */
+  now?: () => Date;
 }
 
 /** HTTP 테스트용 앱. 운영 조립과 같은 Service를 in-memory 저장소로 조립한다. */
@@ -60,6 +103,8 @@ export function createTestApp({
   catalog = inMemoryPolicyCatalog(fixture, { logger }),
   history = {},
   checkConnections = async () => ({ mysql: "ok", harness: "ok" }),
+  sessions = inMemoryJudgementSessions(),
+  now,
 }: TestAppOptions = {}) {
   const useCase =
     history.useCase ??
@@ -68,7 +113,13 @@ export function createTestApp({
     internalToken: testInternalToken,
     checkConnections,
     catalog,
-    assess: createAssessment(catalog, useCase, logger),
+    assess: createAssessment({
+      catalog,
+      history: useCase,
+      sessions,
+      logger,
+      now,
+    }),
     assessmentHistory: {
       useCase,
       session: history.session ?? memorySession(),

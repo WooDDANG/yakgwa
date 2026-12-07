@@ -1,4 +1,5 @@
 import { createAssessmentSession } from "./assessment-session.js";
+import { scheduleJudgementSessionCleanup } from "./judgement-session-cleanup.js";
 import { createApp } from "../app.js";
 import { createHarnessCheck } from "../clients/maintenance-harness.js";
 import type { ServerConfig } from "../config/env.js";
@@ -42,6 +43,10 @@ export function composeApp(
     ? createDebugRepository(config.DEBUG_DATABASE_URL)
     : undefined;
   const history = createAssessmentHistory(mysql.history, debug, logger);
+  const stopSessionCleanup = scheduleJudgementSessionCleanup(
+    mysql.judgementSessions,
+    logger
+  );
   const app = createApp({
     assessmentHistory: {
       useCase: history,
@@ -52,12 +57,19 @@ export function composeApp(
     internalToken: config.AI_INTERNAL_TOKEN,
     checkConnections: () => checkConnections(mysql.check, checkHarness),
     catalog,
-    assess: createAssessment(catalog, history, logger),
+    assess: createAssessment({
+      catalog,
+      history,
+      sessions: mysql.judgementSessions,
+      logger,
+    }),
   });
 
   return {
     app,
     async close() {
+      // 진행 중인 판정 세션 정리가 끝난 뒤 DB 연결을 닫는다.
+      await stopSessionCleanup();
       await Promise.all([
         mysql.close(),
         session.close(),

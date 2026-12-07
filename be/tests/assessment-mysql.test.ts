@@ -212,6 +212,29 @@ test.skipIf(!databaseUrl)(
           expect(answered.body.questions).toMatchObject([
             { state: "ANSWERED" },
           ]);
+          // 판정 세션을 이어 가면 세션이 발급한 질문의 답으로 같은 판정을 내고 같은 세션을 돌려준다(ADR-0010).
+          const continued = await request(app)
+            .post("/api/assessments")
+            .send({
+              ...prescriptionInput,
+              sessionId: asked.body.sessionId,
+              answers: [
+                {
+                  questionId: `TRAVELER_DAILY_DOSE:${prescriptionId}`,
+                  value: { amount: 1 },
+                },
+              ],
+            })
+            .expect(200);
+          expect(continued.body).toMatchObject({
+            sessionId: asked.body.sessionId,
+            policyVersion: asked.body.policyVersion,
+            medications: [{ status: "APPROVAL_REQUIRED" }],
+          });
+          await request(app)
+            .post("/api/assessments")
+            .send({ ...prescriptionInput, sessionId: randomUUID() })
+            .expect(409, { code: "JUDGEMENT_SESSION_EXPIRED" });
           expect(answered.body.medications[0]).toMatchObject({
             status: "APPROVAL_REQUIRED",
             rules: [
@@ -231,8 +254,12 @@ test.skipIf(!databaseUrl)(
             nextCursor: null,
           });
           // 상세는 당시 판정 스냅샷과 함께, 재조회에 쓸 당시 요청 입력을 돌려준다.
+          // 판정 세션 ID는 판정 응답에만 있고 조회 기록에는 저장하지 않는다(ADR-0010).
+          const { sessionId: judgementSessionId, ...savedSnapshot } =
+            result.body;
+          expect(judgementSessionId).toMatch(/^[a-f0-9-]{36}$/);
           const savedDetail = {
-            ...result.body,
+            ...savedSnapshot,
             input: {
               medications: [{ medicationId, quantity: 6, unit: "tablet" }],
             },
@@ -299,7 +326,7 @@ test.skipIf(!databaseUrl)(
           await prisma.assessmentHistory.update({
             where: { id: historyId },
             data: {
-              result: result.body,
+              result: savedSnapshot,
               input: { destination: "JP", medications: "깨진 형식" },
             },
           });
@@ -322,7 +349,7 @@ test.skipIf(!databaseUrl)(
           await prisma.assessmentHistory.update({
             where: { id: historyId },
             data: {
-              result: result.body,
+              result: savedSnapshot,
               input: {
                 destination: "JP",
                 medications: [{ medicationId, quantity: 6, unit: "tablet" }],
@@ -621,6 +648,7 @@ test.skipIf(!databaseUrl)(
           await db.serviceEnvironment.deleteMany({ where: { id: key } });
           const release = { policyRelease: { policyCommitSha } };
           await db.assessmentHistory.deleteMany({ where: release });
+          await db.judgementSession.deleteMany({ where: release });
           await db.releaseRegulation.deleteMany({ where: release });
           await db.releaseMedication.deleteMany({ where: release });
           await db.policyRelease.deleteMany({ where: { policyCommitSha } });
