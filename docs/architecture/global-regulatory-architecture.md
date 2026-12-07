@@ -585,7 +585,7 @@ AI의 변경안은 실제 BE의 정책 단위와 일치해야 한다. 기존 `Re
 - `target.py`: `DemoTarget`은 기존 평가 재현용으로 유지. `BackendTarget`이 Git 정본의 파일별 규칙, source, release, 실제 BE 의존성 및 검증 manifest를 제공하도록 분리한다.
 - `worker.py`: 운영 요청과 시연 요청을 명시적으로 분리한다. 운영 입력은 actual BE target이 아니면 실패해야 한다. 시연 결과는 승인 불가.
 - `api.py`: `official_sources` 요청 스키마를 검증하고 비동기 worker에 수집·연구·패치 전체 실행을 연결한다. 부분 수집 실패/재시도/중단 및 오류 상태를 이벤트로 반환한다. 기존 `check_result` 입력도 같은 canonical 변환 경계를 사용한다.
-- `runner`: 현재 데모의 package/tsconfig만 가정하는 검증 대신 실제 모노레포의 lockfile, BE entity/import 의존성, 검증 스크립트와 fixture DB/적재 검증을 포함한다. 개발팀이 승인한 고정 runner 이미지 및 독립 테스트를 사용한다.
+- `runner`: 현재 데모의 package/tsconfig만 가정하는 검증 대신 실제 모노레포의 lockfile, BE entity/import 의존성, 검증 스크립트와 fixture DB/적재 검증을 포함한다. 개발팀이 승인한 고정 runner 이미지 및 독립 테스트를 사용한다. 1차 구현(#289)은 `RepoRunner`와 `ai/runner/repo.Dockerfile`이다. 저장소 lockfile로 BE 의존성을 설치한 이미지에서 Prisma Client 생성, BE 타입 검사, DB 없는 정책 적재 검증(`parsePolicyFiles`), BE 정책 시험을 실행하고 실패를 `ValidationResult`(`policy_load` 포함)로 돌려준다. fixture DB 적재와 실제 BE 대상의 대표 입력 판정·독립 정답 평가는 아직 없다.
 - 코드 수정 허용 경로는 명시적 allowlist로 운영한다. 계약 변경, Prisma migration, FE renderer 변경은 초기 자동 적용 대상에서 제외하고 별도 개발자 검토 제안으로만 제공한다.
 
 ## 9. 승인·배포·롤백 및 보안
