@@ -70,3 +70,13 @@ test("기존 Prettier와 Ruff 검사는 그대로 실행한다", async () => {
   );
   assert.ok(commands.includes("sh scripts/ai-ruff.sh /repo/ai/app/main.py"));
 });
+
+test("ADR 파일이 바뀌면 docs/adr/ 전체의 번호와 이름을 검사한다", async () => {
+  const commands = await commandsFor(["docs/adr/0013-new-decision.md"]);
+  assert.ok(commands.includes("pnpm run check:adr"));
+});
+
+test("ADR이 아닌 문서만 바뀐 커밋에서는 ADR 검사를 실행하지 않는다", async () => {
+  const commands = await commandsFor(["docs/agents/domain.md", "README.md"]);
+  assert.ok(!commands.includes("pnpm run check:adr"));
+});

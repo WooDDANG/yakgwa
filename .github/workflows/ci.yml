@@ -46,6 +46,9 @@ jobs:
       - name: Test repository guard scripts
         run: pnpm run test:scripts
 
+      - name: Check ADR numbers and file names
+        run: pnpm run check:adr
+
       - name: Validate policy JSON syntax
         run: |
           node -e '
