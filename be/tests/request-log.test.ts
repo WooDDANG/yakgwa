@@ -98,7 +98,12 @@ function readyQueries(logger: Logger) {
   return createPolicyReleaseQueries(
     {
       findActiveRelease: async () => ({ id: "release-1", policyCommitSha }),
-      listDestinations: async () => ["JP"],
+      loadDestinationRegulations: async () => ({
+        reviewedOn: "2026-12-04",
+        regulations: [
+          { countryCode: "JP", effectiveFrom: "2026-01-01", effectiveTo: null },
+        ],
+      }),
       loadAssessments,
       loadMedicationDetail: async () => "medication_not_found",
       searchMedications: async () => [],
@@ -206,16 +211,29 @@ test("검색 중 DB 오류는 같은 요청 ID로 오류 객체를 남기고 응
 });
 
 test.each([
-  ["mismatch", "b".repeat(40)],
-  ["not_configured", undefined],
+  ["no_active_release", policyCommitSha, null],
+  ["mismatch", "b".repeat(40), policyCommitSha],
+  ["not_configured", undefined, policyCommitSha],
 ] as const)(
   "정책 버전 상태 %s로 거절한 요청은 그 상태를 원인으로 남긴다",
-  async (status, expectedCommit) => {
+  async (status, expectedCommit, activeCommit) => {
     const { logger, lines } = captureLogs();
     const queries = createPolicyReleaseQueries(
       {
-        findActiveRelease: async () => null,
-        listDestinations: async () => ["JP"],
+        findActiveRelease: async () =>
+          activeCommit === null
+            ? null
+            : { id: "release-1", policyCommitSha: activeCommit },
+        loadDestinationRegulations: async () => ({
+          reviewedOn: "2026-12-04",
+          regulations: [
+            {
+              countryCode: "JP",
+              effectiveFrom: "2026-01-01",
+              effectiveTo: null,
+            },
+          ],
+        }),
         loadAssessments: async () => null,
         loadMedicationDetail: async () => "medication_not_found",
         searchMedications: async () => [],

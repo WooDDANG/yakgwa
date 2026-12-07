@@ -1,4 +1,3 @@
-import { isRegulationEffective } from "../entity/regulation.js";
 import { z } from "zod";
 import { createAssessmentHistoryRepository } from "./assessment-history.js";
 import { silentLogger, type Logger } from "../config/logger.js";
@@ -9,7 +8,11 @@ import type {
   AssessmentBatch,
   AssessmentMedicationData,
 } from "../entity/assessment.js";
-import type { NextActions } from "../entity/regulation.js";
+import type { ActivePolicyRelease } from "../entity/policy-release.js";
+import type {
+  DestinationRegulations,
+  NextActions,
+} from "../entity/regulation.js";
 import { decisionStatuses } from "../entity/decision-status.js";
 import {
   countryCodePattern,
@@ -135,17 +138,20 @@ export function createMysqlRepository(
 
   return {
     history: createAssessmentHistoryRepository(prisma),
-    async findActiveRelease(environment: string, expectedCommit: string) {
+    async findActiveRelease(
+      environment: string
+    ): Promise<ActivePolicyRelease | null> {
       const service = await prisma.serviceEnvironment.findUnique({
         where: { id: environment },
         select: {
           activeRelease: { select: { id: true, policyCommitSha: true } },
         },
       });
-      const release = service?.activeRelease;
-      return release?.policyCommitSha === expectedCommit ? release : null;
+      return service?.activeRelease ?? null;
     },
-    async listDestinations(releaseId: string): Promise<string[] | null> {
+    async loadDestinationRegulations(
+      releaseId: string
+    ): Promise<DestinationRegulations | null> {
       const release = await prisma.policyRelease.findUnique({
         where: { id: releaseId },
         select: {
@@ -165,11 +171,17 @@ export function createMysqlRepository(
         },
       });
       if (!release) return null;
-      const codes = release.regulations
-        .map(({ regulationVersion }) => regulationVersion)
-        .filter((rule) => isRegulationEffective(rule, release.reviewedOn))
-        .map(({ countryCode }) => countryCode);
-      return [...new Set(codes)].sort();
+      return {
+        reviewedOn: release.reviewedOn.toISOString().slice(0, 10),
+        regulations: release.regulations.map(({ regulationVersion }) => ({
+          countryCode: regulationVersion.countryCode,
+          effectiveFrom: regulationVersion.effectiveFrom
+            .toISOString()
+            .slice(0, 10),
+          effectiveTo:
+            regulationVersion.effectiveTo?.toISOString().slice(0, 10) ?? null,
+        })),
+      };
     },
     async loadAssessments(
       releaseId: string,

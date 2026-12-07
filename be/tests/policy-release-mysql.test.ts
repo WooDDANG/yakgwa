@@ -129,10 +129,13 @@ test.skipIf(!databaseUrl)(
           environment,
         }
       );
-      expect(release).toMatchObject({
-        policyCommitSha: commitSha,
-        creationPath: "INITIAL_SEED",
-      });
+      expect(release.policyCommitSha).toBe(commitSha);
+      expect(
+        await prisma.policyRelease.findUniqueOrThrow({
+          where: { id: release.id },
+          select: { creationPath: true },
+        })
+      ).toEqual({ creationPath: "INITIAL_SEED" });
 
       const { app, close } = composeApp(
         readConfig({
