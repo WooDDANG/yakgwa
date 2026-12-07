@@ -26,6 +26,7 @@ from functools import partial
 from checker.capabilities import CAPABILITIES, NOT_IN_ENGINE, VALUE_TYPES, engine_condition
 from checker.compare import RULE_SUFFIX, VERDICT_OF, cites, rule_slug
 from checker.config import Source
+from checker.normalize import squash
 from checker.rules import CONDITION_TYPES, RuleSet
 from checker.tables import _GREEK, clean, term_key
 from llm.client import BudgetExhausted, LlmAnswer, LlmClient, LlmCutOff, LlmError
@@ -178,19 +179,11 @@ SYSTEM_PROMPT = SYSTEM_PROMPT.replace(
     "{conditions}", condition_lines().replace("{", "{{").replace("}", "}}")
 )
 
-_SPACES = re.compile(r"\s+")
-_QUOTES = str.maketrans({"“": '"', "”": '"', "„": '"', "‘": "'", "’": "'", "＂": '"'})
 # 규칙에 쓰이는 단위가 붙은 숫자(기간·함량·양). "January 6th", "10MB"는 해당하지 않는다.
 _UNIT_NUMBER = re.compile(
     r"(\d+(?:\.\d+)?)\s*(%|ppm|mg|μg|µg|ml|g(?![a-z])|days?(?![a-z])|weeks?(?![a-z])|"
     r"months?(?![a-z])|years?(?![a-z])|日分|日|週間|か月|年分|錠|カプセル|包)"
 )
-
-
-def squash(text: str) -> str:
-    """인용 대조용: 전각·따옴표 모양·공백·대소문자를 무시한다."""
-    text = unicodedata.normalize("NFKC", text).translate(_QUOTES)
-    return _SPACES.sub("", text).casefold()
 
 
 # 날짜는 기간이 아니다: "令和2年9月1日", "平成31年1月1日", "9月1日", "2020年4月"의

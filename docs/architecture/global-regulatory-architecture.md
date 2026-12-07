@@ -585,6 +585,8 @@ AI의 변경안은 실제 BE의 정책 단위와 일치해야 한다. 기존 `Re
 
 > **결정 반영(#271) — #288 구현:** DATA 적용은 `ai/patcher/delta_apply.py`의 `apply_delta`다. 승인 가능한 delta만 기준 커밋의 저장소 사본에 적용하고(실제 저장소 작업 트리에는 쓰지 않는다), `before`가 기준 커밋과 다르거나 UPDATE가 DATA 허용 경로(`/parameters`, `/effectiveFrom`, `/effectiveTo`, `/target/ingredients`, `/target/ingredientGroup`, `/evidence`, `/nextActions`) 밖을 바꾸면 사람 확인 필요로 넘긴다. 적용 결과는 판정 엔진 capability 목록(`contracts/capabilities/rule-types.json`)의 `parameters` 스키마로 먼저 보고 `RepoRunner`의 정책 적재 검증과 BE 정책 시험으로 검증하고, 바뀐 파일과 diff를 HITL 승인 게이트에 올릴 수정안으로 돌려준다. 유지보수 실행에 연결하는 일은 [#290](https://github.com/WooDDANG/yakgwa/issues/290)이다.
 
+> **결정 반영(#271) — #326 성분군 변경:** Delta v2는 대상 종류(`targetKind`)로 규정 파일(`REGULATION`, 기본값)과 성분군 파일(`INGREDIENT_GROUP`: `targetGroupId`, `beforeGroupRef` `data/policies/ingredient-groups/<성분군 ID>.json`)을 구별한다. 별도 계약을 두지 않고 같은 계약(`urn:yakgwa:contract:regulation:delta`, `contractVersion` `2.0.0`)에 더했다. 성분군 delta도 ADD·REMOVE(폐지·대체 근거 필수)·UPDATE를 쓰고, UPDATE는 구성원 목록(`/ingredients`, `/ingredients/<순번>`)만 바꾼다. `apply_delta`는 같은 낡은 delta 검사(기준 커밋의 구성원 목록 전체와 `before` 비교)를 거쳐 작업 사본에 적용하고, 정책 적재 검증과 BE 정책 시험이 그 성분군을 쓰는 규정들까지 검증한다. 공식 표의 새 행이 같은 출처를 근거로 하는 성분군 규정(같은 규칙 유형)에 해당하면 `deltas_from_check_result`가 새 규정 대신 성분군 구성원 추가 delta를 만든다. 표에서 행이 사라진 것만으로는 구성원을 빼지 않고 사람 확인 필요로 넘긴다. 새 규정(ADD) 후보의 `effectiveFrom`은 delta의 시행일(근거 출처 문서의 최신 업데이트 일자)과 같아야 하며 다르면 무효다. 자세한 규칙은 [`contracts/README.md`](../../contracts/README.md)의 "규정 변경 계약"을 본다.
+
 ### 8.5 Patcher routing
 
 | Route             | 처리                                                                                 |

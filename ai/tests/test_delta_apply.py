@@ -93,9 +93,15 @@ def approvable(store, base, op="UPDATE", **fields) -> dict:
         "hypothetical": False,
         **fields,
     }
-    if op == "UPDATE":
+    if op == "UPDATE" and "targetRuleId" in delta:
         rule_id = delta["targetRuleId"]
         delta["beforeRuleRef"] = f"data/policies/regulations/JP/{rule_id}.json"
+    if op == "ADD" and "targetRuleId" in delta:
+        # 후보 규정의 시행일은 delta의 시행일과 같다(#326)
+        delta["proposedChanges"][0]["after"] = {
+            **delta["proposedChanges"][0]["after"],
+            "effectiveFrom": delta["effectiveDate"],
+        }
     return delta
 
 
@@ -173,7 +179,7 @@ def test_add_creates_the_whole_candidate_regulation(repo, store):
     proposal = apply_delta(delta, store=store, root=root, validator=Recorder())
     assert proposal.status == "VALIDATED"
     path = "data/policies/regulations/JP/jp-psychotropic-testamine.json"
-    assert json.loads(proposal.files[path]) == candidate
+    assert json.loads(proposal.files[path]) == {**candidate, "effectiveFrom": "2027-01-01"}
     assert "new file mode 100644" in proposal.diff
     applies(root, proposal)
 
@@ -367,7 +373,8 @@ def test_proposal_that_fails_the_sandbox_is_a_failed_proposal(repo, store):
             ],
         },
     )
-    delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, "많이"))
+    # capability 목록은 통과하고 샌드박스(대역)가 실패시키는 변경
+    delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
     proposal = apply_delta(delta, store=store, root=root, validator=Recorder(failed))
     assert proposal.status == "FAILED"
     assert any("parameters가 quantity_limit 형식과 맞지 않음" in r for r in proposal.reasons)
@@ -391,17 +398,17 @@ def repo_with_capabilities(repo):
         (
             ZOLPIDEM,
             ("/parameters/onExceed", "APPROVAL_REQUIRED", "MAYBE"),
-            "parameters/onExceed가 quantity_limit 형식과 맞지 않음",
+            "parameters/onExceed가 quantity_limit 형식과 맞지 않는다",
         ),
         (
             PRESCRIPTION_DAYS,
             ("/parameters/maxDays", 30, 14.5),
-            "parameters/maxDays가 days_supply_limit 형식과 맞지 않음",
+            "parameters/maxDays가 days_supply_limit 형식과 맞지 않는다",
         ),
         (
             ZOLPIDEM,
             ("/parameters/note", None, "x"),
-            "parameters가 quantity_limit 형식과 맞지 않음",
+            "parameters가 quantity_limit 형식과 맞지 않는다",
         ),
     ],
     ids=["onExceed", "maxDays", "extra-key"],
@@ -478,3 +485,167 @@ def test_real_proposal_that_breaks_the_regulation_schema_fails_policy_load(
     proposal = apply_delta(update(store, head, rule_id, change), store=store)
     assert proposal.status == "FAILED"
     assert any(e.startswith(error) for e in proposal.validation.policy_load["errors"])
+
+
+# 성분군 파일 변경(#326) ----------------------------------------------------------------
+NARCOTICS_GROUP = "data/policies/ingredient-groups/jp-narcotics.json"
+
+
+def group_delta(store, base, op="UPDATE", group="jp-narcotics", **fields) -> dict:
+    return approvable(
+        store,
+        base,
+        op=op,
+        targetKind="INGREDIENT_GROUP",
+        targetGroupId=group,
+        beforeGroupRef=None if op == "ADD" else f"data/policies/ingredient-groups/{group}.json",
+        **fields,
+    )
+
+
+def members(root, group="jp-narcotics") -> list[str]:
+    return regulation(root, f"data/policies/ingredient-groups/{group}.json")["ingredients"]
+
+
+def member_update(store, base, before, after, group="jp-narcotics") -> dict:
+    return group_delta(
+        store,
+        base,
+        group=group,
+        proposedChanges=[{"path": "/ingredients", "before": before, "after": after}],
+    )
+
+
+def test_adding_a_member_changes_only_the_group_file(repo_with_capabilities, store):
+    """구성원 추가는 성분군 파일만 바꾸고, capability 목록 검사 없이 샌드박스로 검증한다."""
+    root, base = repo_with_capabilities
+    before = members(root)
+    sandbox = Recorder()
+    delta = member_update(store, base, before, [*before, "testamine"])
+    proposal = apply_delta(delta, store=store, root=root, validator=sandbox)
+    assert proposal.status == "VALIDATED", proposal.reasons
+    assert sorted(proposal.files) == [NARCOTICS_GROUP]
+    assert json.loads(proposal.files[NARCOTICS_GROUP]) == {"ingredients": [*before, "testamine"]}
+    ((files, format_paths),) = sandbox.calls
+    assert json.loads(files[NARCOTICS_GROUP])["ingredients"][-1] == "testamine"
+    assert format_paths == [NARCOTICS_GROUP]
+    applies(root, proposal)
+
+
+def test_removing_and_renaming_members_are_applied(repo, store):
+    root, base = repo
+    before = members(root)
+    proposal = apply_delta(
+        member_update(store, base, before, before[1:]), store=store, root=root, validator=Recorder()
+    )
+    assert json.loads(proposal.files[NARCOTICS_GROUP])["ingredients"] == before[1:]
+
+    rename = group_delta(
+        store,
+        base,
+        proposedChanges=[{"path": "/ingredients/0", "before": before[0], "after": "renamed"}],
+    )
+    proposal = apply_delta(rename, store=store, root=root, validator=Recorder())
+    assert json.loads(proposal.files[NARCOTICS_GROUP])["ingredients"] == ["renamed", *before[1:]]
+
+
+def test_stale_member_list_is_escalated(repo, store):
+    """기준 커밋의 구성원 목록이 before와 다르면(다른 변경이 먼저 들어감) 적용하지 않는다."""
+    root, base = repo
+    stale = members(root)[:-1]
+    delta = member_update(store, base, stale, [*stale, "testamine"])
+    proposal = apply_delta(delta, store=store, root=root, validator=Recorder())
+    assert proposal.status == "ESCALATED"
+    assert proposal.reasons[0].startswith("before가 기준 커밋의 값과 다르다(낡은 delta)")
+
+
+def test_duplicate_member_is_escalated(repo, store):
+    root, base = repo
+    before = members(root)
+    delta = member_update(store, base, before, [*before, before[0]])
+    proposal = apply_delta(delta, store=store, root=root, validator=Recorder())
+    assert proposal.status == "ESCALATED"
+    assert proposal.reasons == [f"성분군에 같은 구성원이 두 번 있다: {before[0]}"]
+
+
+@pytest.mark.parametrize(
+    ("op", "group", "reason"),
+    [
+        (
+            "ADD",
+            "jp-narcotics",
+            "기준 커밋에 data/policies/ingredient-groups/jp-narcotics.json가 이미 있다",
+        ),
+        ("REMOVE", "jp-narcotics", "대체 성분군 jp-unknown-group가 기준 커밋에 없다"),
+        (
+            "UPDATE",
+            "jp-unknown-group",
+            "기준 커밋에 data/policies/ingredient-groups/jp-unknown-group.json가 없다",
+        ),
+    ],
+    ids=["add-existing", "remove-replaced-missing", "update-missing"],
+)
+def test_group_delta_that_cannot_be_applied_is_escalated(repo, store, op, group, reason):
+    root, base = repo
+    before = members(root)
+    if op == "ADD":
+        changes = [{"path": "", "before": None, "after": {"ingredients": ["testamine"]}}]
+        delta = group_delta(store, base, op=op, group=group, proposedChanges=changes)
+    elif op == "REMOVE":
+        changes = [{"path": "", "before": {"ingredients": before}, "after": None}]
+        removal = {"basis": "REPLACED", "replacedBy": "jp-unknown-group"}
+        delta = group_delta(store, base, op=op, removal=removal, proposedChanges=changes)
+    else:
+        delta = member_update(store, base, before, [*before, "testamine"], group=group)
+    proposal = apply_delta(delta, store=store, root=root, validator=Recorder())
+    assert proposal.status == "ESCALATED"
+    assert proposal.reasons[0].startswith(reason)
+
+
+def test_new_group_and_repealed_group_are_applied(repo, store):
+    root, base = repo
+    add = group_delta(
+        store,
+        base,
+        op="ADD",
+        group="jp-test-group",
+        proposedChanges=[{"path": "", "before": None, "after": {"ingredients": ["testamine"]}}],
+    )
+    proposal = apply_delta(add, store=store, root=root, validator=Recorder())
+    assert proposal.status == "VALIDATED"
+    assert "new file mode 100644" in proposal.diff
+
+    remove = group_delta(
+        store,
+        base,
+        op="REMOVE",
+        removal={"basis": "REPEALED"},
+        proposedChanges=[{"path": "", "before": {"ingredients": members(root)}, "after": None}],
+    )
+    sandbox = Recorder()
+    proposal = apply_delta(remove, store=store, root=root, validator=sandbox)
+    assert proposal.files == {NARCOTICS_GROUP: None}
+    # 그 성분군을 쓰는 규정이 남아 있으면 정책 적재 검증이 실패시킨다(여기서는 대역이 통과시킨다)
+    assert NARCOTICS_GROUP not in sandbox.calls[0][0]
+
+
+@repo_runner
+def test_real_group_member_change_passes_policy_load_and_be_policy_tests(store, head):
+    before = members(REPO)
+    proposal = apply_delta(member_update(store, head, before, before[:-1]), store=store)
+    assert proposal.status == "VALIDATED", proposal.reasons
+    assert proposal.validation.policy_load["ok"]
+
+
+@repo_runner
+def test_real_removal_of_a_group_in_use_fails_policy_load(store, head):
+    delta = group_delta(
+        store,
+        head,
+        op="REMOVE",
+        removal={"basis": "REPEALED"},
+        proposedChanges=[{"path": "", "before": {"ingredients": members(REPO)}, "after": None}],
+    )
+    proposal = apply_delta(delta, store=store)
+    assert proposal.status == "FAILED"
+    assert not proposal.validation.policy_load["ok"]

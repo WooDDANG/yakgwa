@@ -33,6 +33,7 @@ from pathlib import Path
 import httpx
 
 from checker.fetch import USER_AGENT
+from checker.normalize import squash
 from checker.pipeline import analyze
 from checker.source_directory import default_directory
 from checker.triage import (
@@ -44,7 +45,6 @@ from checker.triage import (
     build_items,
     build_messages,
     prompt_too_long,
-    squash,
 )
 from llm.client import (
     ERNIE,

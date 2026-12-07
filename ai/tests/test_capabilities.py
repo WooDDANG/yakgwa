@@ -12,10 +12,12 @@ import pytest
 from checker import compare, policy_source
 from checker.capabilities import (
     CAPABILITIES,
+    CAPABILITIES_REF,
     LEGACY_CONDITIONS,
     NOT_IN_ENGINE,
     RULE_TYPES,
     VALUE_TYPES,
+    Capabilities,
     load_capabilities,
 )
 from checker.rules import CONDITION_TYPES, SOURCE_ONLY_CONDITIONS
@@ -91,3 +93,81 @@ def test_a_broken_capability_file_fails_with_the_reason(tmp_path):
         load_capabilities(path)
     with pytest.raises(ValueError, match="contracts:generate"):
         load_capabilities(tmp_path / "missing.json")
+
+
+# Capabilities 모듈(기준 커밋의 파일 묶음으로 하는 규칙 지원 검사) --------------------------
+# 시험용 capability 목록(가상 규칙 유형). 실제 판정 엔진의 목록이 아니다.
+FIXTURE_LIST = json.dumps(
+    {
+        "ruleTypes": [
+            {
+                "ruleType": "fixture_limit",
+                "description": "시험용 상한",
+                "acceptedTargets": ["INGREDIENTS"],
+                "parameters": {
+                    "type": "object",
+                    "properties": {"maximum": {"type": "number"}},
+                    "required": ["maximum"],
+                    "additionalProperties": False,
+                },
+                "possibleInputs": ["medication.quantity"],
+            },
+            {
+                "ruleType": "prohibited",
+                "description": "시험용 금지",
+                "acceptedTargets": ["INGREDIENTS", "ALL"],
+                "parameters": {"type": "object", "additionalProperties": False},
+                "possibleInputs": [],
+            },
+        ]
+    }
+).encode()
+
+
+@pytest.fixture
+def listed() -> Capabilities:
+    return Capabilities.from_files({CAPABILITIES_REF: FIXTURE_LIST})
+
+
+def test_the_base_commit_list_is_used_when_present(listed):
+    assert listed.rule_types == ("fixture_limit", "prohibited")
+    assert listed.value_types == ("fixture_limit",)
+
+
+def test_a_base_commit_without_a_list_uses_the_working_tree_list():
+    """목록 없을 때 정책: #268 전 커밋은 작업 트리의 목록을 쓴다."""
+    assert Capabilities.from_files({}).rule_types == RULE_TYPES
+
+
+def test_a_broken_list_in_the_base_commit_fails_with_the_reason():
+    with pytest.raises(ValueError, match="contracts:generate"):
+        Capabilities.from_files({CAPABILITIES_REF: b'{"ruleTypes": [{}]}'})
+    with pytest.raises(ValueError, match="규칙 유형이 없다"):
+        Capabilities.from_files({CAPABILITIES_REF: b'{"ruleTypes": []}'})
+
+
+def test_supported_rule_has_no_reasons(listed):
+    assert (
+        listed.support("fixture_limit", "INGREDIENTS", {"maximum": 3}, ["medication.quantity"])
+        == []
+    )
+    # 적용 대상·파라미터를 주지 않으면 그 부분은 보지 않는다
+    assert listed.support("fixture_limit") == []
+
+
+def test_unsupported_rule_lists_every_reason(listed):
+    assert listed.support("fixture_limit", "ALL", {"maximum": "x"}, ["trip.entryDate"]) == [
+        "target.type ALL은 fixture_limit의 적용 대상 유형이 아니다",
+        "parameters/maximum가 fixture_limit 형식과 맞지 않는다('x' is not of type 'number')",
+        "fixture_limit이 요구할 수 없는 입력이다: trip.entryDate"
+        " (새 입력은 판정 엔진이 이해한다고 가정하지 않는다)",
+    ]
+    assert listed.support("document_required") == [
+        "판정 엔진에 없는 규칙 유형이다: document_required"
+    ]
+
+
+def test_legacy_condition_names_are_read_only_when_asked(listed):
+    assert listed.support("PROHIBITED") == ["판정 엔진에 없는 규칙 유형이다: PROHIBITED"]
+    assert listed.support("PROHIBITED", "ALL", legacy=True) == []
+    assert listed.get("PROHIBITED", legacy=True).rule_type == "prohibited"

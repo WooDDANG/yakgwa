@@ -32,4 +32,4 @@ Delta v2(설계서 §8.4)의 `effectiveDateStatus`는 `CONFIRMED`·`UNVERIFIED`�
 
 - Delta v2 계약(`be/src/dto/regulation-delta.dto.ts` → `contracts/regulation/delta.schema.json`)의 `effectiveDateStatus`에 세 상태를 더하고 선택 필드 `effectiveDateReason`을 더했다. 더하기만 한 변경이라 `contractVersion`은 `2.0.0` 그대로이고 예전 delta도 계약을 지킨다.
 - 시행일은 실제 규정의 시행일이 아니라 근거 문서가 마지막으로 바뀐 날이다. 문서가 바뀌지 않은 채 나중에 시행되는 개정은 그 일자를 원문에서 찾지 못하면 수집 시점이나 메타데이터 일자가 된다. 승인 전에 사람이 변경 보고서의 시행일과 사유를 본다.
-- ADD 후보 규정의 `effectiveFrom`은 지금처럼 점검 결과의 값을 쓴다. Delta v2의 시행일과 다를 수 있다.
+- ADD 후보 규정의 `effectiveFrom`은 Delta v2의 시행일과 같다(#326, #271 결정). `resolve_effective_date`가 시행일을 정하면 후보 규정의 `effectiveFrom`도 같은 일자로 맞추고, 다르면 `check_delta`가 무효로 본다. 점검 결과에 시행일이 없는 새 규칙도 근거 출처 문서의 업데이트 일자로 후보 규정을 만든다. 성분군 파일에는 시행일이 없으므로 성분군 delta에는 해당하지 않는다.

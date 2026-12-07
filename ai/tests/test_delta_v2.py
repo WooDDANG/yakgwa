@@ -12,7 +12,12 @@ from pathlib import Path
 import pytest
 
 from checker.store import SnapshotStore, SourceState
-from patcher.delta_v2 import check_delta, deltas_from_check_result, schema_errors
+from patcher.delta_v2 import (
+    check_delta,
+    deltas_from_check_result,
+    resolve_effective_date,
+    schema_errors,
+)
 from patcher.target import REPO
 
 FIXTURES = REPO / "contracts" / "regulation" / "fixtures" / "delta"
@@ -85,8 +90,10 @@ def test_invalid_fixtures_fail_the_generated_schema(path):
 
 
 # 의미 검사 -----------------------------------------------------------------------
-def with_evidence(store: SnapshotStore, locator: str, excerpt: str) -> dict:
-    delta = load(FIXTURES / "valid" / "add-candidate.json")
+def with_evidence(
+    store: SnapshotStore, locator: str, excerpt: str, fixture: str = "add-candidate.json"
+) -> dict:
+    delta = load(FIXTURES / "valid" / fixture)
     state, _ = store.load("ncd-application")
     delta["evidence"] = [
         {
@@ -177,10 +184,37 @@ def test_unknown_date_or_open_questions_are_not_approvable(store, change, blocke
 )
 def test_the_effective_date_never_blocks_approval(store, change):
     """시행일 때문에 승인 불가가 되지 않는다(#325)."""
+    delta = with_evidence(store, "line:1", "시험용 원문 첫 줄", "update-parameter.json")
+    delta.update({"hypothetical": False, "unresolvedQuestions": [], **change})
+    check = check_delta(delta, store)
+    assert check.valid and check.blockers == [] and check.approvable
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"effectiveDate": "2027-02-01"},  # 후보 규정은 2027-01-01
+        {"effectiveDateStatus": "UNKNOWN", "effectiveDate": None},
+    ],
+    ids=["different-date", "unknown-date"],
+)
+def test_add_candidate_effective_from_must_equal_the_delta_effective_date(store, change):
+    """새 규정의 effectiveFrom이 delta의 시행일과 다르면 무효다(#326)."""
     delta = with_evidence(store, "line:1", "시험용 원문 첫 줄")
     delta.update({"hypothetical": False, **change})
     check = check_delta(delta, store)
-    assert check.valid and check.blockers == [] and check.approvable
+    assert not check.valid
+    assert any(e.startswith("proposedChanges/0/after/effectiveFrom") for e in check.errors)
+
+
+def test_resolving_the_effective_date_also_sets_the_candidate_effective_from(store):
+    delta = with_evidence(store, "line:1", "시험용 원문 첫 줄")
+    delta.update({"hypothetical": False, "effectiveDateStatus": "UNVERIFIED"})
+    notes = resolve_effective_date(delta, store)
+    assert delta["effectiveDate"] == COLLECTED_AT[:10]
+    assert delta["proposedChanges"][0]["after"]["effectiveFrom"] == COLLECTED_AT[:10]
+    assert any("effectiveFrom" in note for note in notes)
+    assert check_delta(delta, store).approvable
 
 
 def test_schema_invalid_delta_is_not_approvable(store):
@@ -302,7 +336,8 @@ def test_add_builds_a_complete_candidate_regulation(store):
     assert change["path"] == "" and change["before"] is None
     assert change["after"] == {
         "direction": "IMPORT",
-        "effectiveFrom": "2027-04-01",
+        # 후보 규정의 시행일은 delta의 시행일(근거 출처의 업데이트 일자)과 같다(#326)
+        "effectiveFrom": COLLECTED_AT[:10],
         "effectiveTo": None,
         "target": {"type": "INGREDIENTS", "ingredients": ["testamine"]},
         "ruleType": "quantity_limit",
@@ -321,6 +356,14 @@ def test_add_builds_a_complete_candidate_regulation(store):
     assert check.valid and not check.approvable
 
 
+def test_add_without_an_effective_date_takes_the_source_update_date(store):
+    result = convert(store, new_rule(effective_from=None))
+    (delta,) = result.deltas
+    assert delta["effectiveDate"] == COLLECTED_AT[:10]
+    assert delta["proposedChanges"][0]["after"]["effectiveFrom"] == COLLECTED_AT[:10]
+    assert result.checks[delta["id"]].valid
+
+
 @pytest.mark.parametrize(
     ("change", "reason"),
     [
@@ -333,7 +376,6 @@ def test_add_builds_a_complete_candidate_regulation(store):
             },
             "폐지·대체 근거가 없다",
         ),
-        (new_rule(effective_from=None), "시행일이 없어 완전한 후보 규정을 만들 수 없다"),
         (new_rule(condition_type="days_supply_limit"), "doseSource"),
         (new_rule(rule_id="jp-codeine"), "규정 jp-codeine가 이미 있다"),
         (
@@ -373,3 +415,133 @@ def test_conversion_does_not_touch_policy_files(store):
         ),
     )
     assert {p: p.read_bytes() for p in POLICIES.rglob("*.json")} == before
+
+
+# 성분군 변경(#326) -----------------------------------------------------------------
+CONTROLLED_URL = "https://www.ncd.mhlw.go.jp/dl_data/keitai/list.pdf"
+CONTROLLED_ROWS = [
+    {"key": "testamine", "aliases": ["testamine"], "text": "시험용 행: Testamine N"},
+    {"key": "testorphine", "aliases": ["testorphine"], "text": "시험용 행: Testorphine N"},
+    {"key": "banamine", "aliases": ["banamine"], "text": "시험용 행: Banamine ✔"},
+]
+
+
+def new_row(name: str, condition_type: str, quote: str) -> dict:
+    """표에 새로 생긴 행으로 점검기가 제안한 새 규칙(checker.compare.propose_new_rows)."""
+    return {
+        "op": "ADD",
+        "rule": {
+            "rule_id": f"JP-IMPORT-{name}-{condition_type}",
+            "country": "JP",
+            "direction": "IMPORT",
+            "ingredient_inn": name,
+            "condition_type": condition_type,
+            "value": None,
+            "unit": None,
+            "verdict_if_triggered": "APPROVAL_REQUIRED",
+            "effective_from": None,
+        },
+        "source_id": "ncd-controlled-list",
+        "source_url": CONTROLLED_URL,
+        "source_quote": quote,
+        "note": "ingredient_inn은 목록 표기를 옮긴 것이라 WHO INN 확인이 필요하다",
+    }
+
+
+@pytest.fixture
+def controlled(store) -> SnapshotStore:
+    save(store, "ncd-controlled-list", CONTROLLED_URL, ["표 밖의 글"], CONTROLLED_ROWS)
+    return store
+
+
+def group_members(name: str) -> list[str]:
+    return load(POLICIES / "ingredient-groups" / f"{name}.json")["ingredients"]
+
+
+def test_new_rows_of_a_group_regulation_become_one_member_delta(controlled):
+    """N 행(사전 허가)의 새 성분은 같은 출처를 근거로 하는 성분군 규정의 성분군에 들어간다."""
+    result = convert(
+        controlled,
+        new_row("testamine", "approval_required", "Testamine N"),
+        new_row("testorphine", "approval_required", "Testorphine N"),
+    )
+    assert result.escalations == []
+    (delta,) = result.deltas
+    before = group_members("jp-narcotics")
+    assert delta["targetKind"] == "INGREDIENT_GROUP"
+    assert delta["op"] == "UPDATE"
+    assert delta["targetGroupId"] == "jp-narcotics"
+    assert delta["beforeGroupRef"] == "data/policies/ingredient-groups/jp-narcotics.json"
+    assert "targetRuleId" not in delta
+    assert delta["regulatoryArea"] == "CONTROLLED_SUBSTANCE"
+    assert delta["proposedChanges"] == [
+        {"path": "/ingredients", "before": before, "after": [*before, "testamine", "testorphine"]}
+    ]
+    assert [e["locator"] for e in delta["evidence"]] == ["row:testamine", "row:testorphine"]
+    # 시행일은 근거 출처 문서의 업데이트 일자다(#325)
+    assert (delta["effectiveDateStatus"], delta["effectiveDate"]) == (
+        "SNAPSHOT_COLLECTED_DATE",
+        COLLECTED_AT[:10],
+    )
+    assert "ncd-controlled-list" in delta["effectiveDateReason"]
+    assert delta["unresolvedQuestions"] == [
+        "ingredient_inn은 목록 표기를 옮긴 것이라 WHO INN 확인이 필요하다"
+    ]
+    check = result.checks[delta["id"]]
+    assert check.valid and check.blockers == ["미해결 질문 1개"]
+
+
+def test_prohibited_row_goes_to_the_prohibited_group(controlled):
+    result = convert(controlled, new_row("banamine", "prohibited", "Banamine ✔"))
+    (delta,) = result.deltas
+    assert delta["targetGroupId"] == "jp-prohibited"
+    assert delta["proposedChanges"][0]["after"][-1] == "banamine"
+
+
+def test_member_delta_without_questions_is_approvable(controlled):
+    change = new_row("testamine", "approval_required", "Testamine N")
+    del change["note"]
+    result = convert(controlled, change)
+    (delta,) = result.deltas
+    assert result.checks[delta["id"]].approvable
+
+
+def test_row_of_a_source_without_a_group_regulation_becomes_a_new_regulation(store):
+    """같은 출처를 근거로 하는 성분군 규정이 없으면 지금처럼 새 규정을 만든다."""
+    result = convert(store, new_rule(condition_type="approval_required", value=None, unit=None))
+    (delta,) = result.deltas
+    assert "targetKind" not in delta and delta["op"] == "ADD"
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        (
+            new_row("morphine", "approval_required", "Testamine N"),
+            "성분 morphine는 이미 성분군 jp-narcotics의 구성원이다",
+        ),
+        (
+            {
+                "op": "REMOVE",
+                "rule_id": "jp-narcotics:morphine",
+                "source_id": "ncd-controlled-list",
+                "source_quote": "Morphine N",
+            },
+            "성분군 jp-narcotics에서 morphine를 뺄 폐지·대체 근거가 없다",
+        ),
+    ],
+    ids=["already-member", "row-removed"],
+)
+def test_member_changes_that_cannot_be_converted_are_escalated(controlled, change, reason):
+    result = convert(controlled, change)
+    assert result.deltas == []
+    (escalation,) = result.escalations
+    assert reason in escalation.reason
+
+
+def test_group_ref_must_match_the_group(store):
+    delta = load(FIXTURES / "valid" / "group-update-add-member.json")
+    delta["beforeGroupRef"] = "data/policies/ingredient-groups/other-group.json"
+    errors = check_delta(delta, store).errors
+    expected = "data/policies/ingredient-groups/fixture-jp-narcotics.json"
+    assert f"beforeGroupRef: {expected}이어야 한다" in errors

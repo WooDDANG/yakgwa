@@ -169,7 +169,12 @@ def test_the_latest_date_among_evidence_is_the_effective_date(store):
     reason = delta["effectiveDateReason"]
     assert "ncd-psychotropics-list" in reason and "最終更新日" in reason
     assert f"ncd-application {COLLECTED_AT[:10]}(수집 시점)" in reason
-    assert notes == ["시행일 UNKNOWN을 근거 출처 문서의 업데이트 일자 2027-01-15로 정했다"]
+    assert notes == [
+        "시행일 UNKNOWN을 근거 출처 문서의 업데이트 일자 2027-01-15로 정했다",
+        # 새 규정의 후보 effectiveFrom도 같은 일자로 맞춘다(#326)
+        "후보 규정의 effectiveFrom 2027-01-01을 시행일 2027-01-15로 맞췄다",
+    ]
+    assert delta["proposedChanges"][0]["after"]["effectiveFrom"] == "2027-01-15"
     check = check_delta(delta, store)
     assert check.errors == [] and check.approvable
 

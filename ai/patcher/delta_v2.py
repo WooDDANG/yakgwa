@@ -9,18 +9,25 @@ Delta v2의 계약은 BE Zod에서 생성한 `contracts/regulation/delta.schema.
   (정규화한 본문 줄, 1부터)이나 `row:<key>`(표 행)이고, 발췌는 점검기의 인용 대조와 같이
   전각·공백·대소문자를 무시하고 비교한다.
 - `beforeRuleRef`는 `data/policies/regulations/<jurisdiction>/<targetRuleId>.json`이어야 하고,
-  UPDATE의 변경 경로는 겹치지 않아야 한다.
+  성분군 변경(`targetKind` `INGREDIENT_GROUP`, #326)의 `beforeGroupRef`는
+  `data/policies/ingredient-groups/<targetGroupId>.json`이어야 한다. UPDATE의 변경 경로는 겹치지
+  않아야 한다.
 - 시행일은 근거 출처 문서의 업데이트 일자로 정한다(#325, ADR-0012, `resolve_effective_date`).
   근거마다 원문 일자 → 문서 메타데이터 → 수집 시점 순으로 처음 있는 일자를 찾고
   (`checker.revision.source_date`), 근거가 여럿이면 가장 늦은 일자를 쓴다. 고른 근거는
   `effectiveDateStatus`(`SOURCE_TEXT_DATE`·`SOURCE_METADATA_DATE`·`SNAPSHOT_COLLECTED_DATE`)와
   `effectiveDateReason`에 남는다. 그런 상태로 적은 시행일은 다시 계산한 값과 같아야 한다.
+  새 규정(ADD)의 후보 규정 `effectiveFrom`은 delta의 시행일과 같아야 한다(#326). 시행일을 정하면
+  후보 규정의 `effectiveFrom`도 같은 일자로 맞춘다. 성분군 파일에는 시행일이 없다.
 - 미해결 질문이 있거나 만든 규칙(가상)이면 승인 가능이 될 수 없다(blockers). 시행일은 승인을 막지
   않는다.
 
 변환은 점검 결과의 `changes`만 읽는다. 규칙 행의 rule_id `<규정 ID>:<성분>`
 (checker.policy_source)으로 정책 원본의 규정 파일을 찾아, 같은 규정의 변경을 delta 하나로 묶는다.
-규정 파일로 옮길 수 없는 변경은 사람 확인 필요(escalations)로 넘긴다.
+공식 표에 새로 생긴 행의 성분이 같은 출처를 근거로 하는 성분군 규정(대상이 성분군이고 규칙
+유형이 같은 규정)에 해당하면, 새 규정 대신 그 성분군 파일에 구성원을 더하는 delta를 만든다(#326).
+규정 파일이나 성분군 파일로 옮길 수 없는 변경은 사람 확인 필요(escalations)로 넘긴다. 표에서 행이
+사라진 것만으로는 규정을 지우지도, 성분군에서 구성원을 빼지도 않는다.
 정책 원본에 적용하는 일은 `patcher.delta_apply`가 한다(#288).
 """
 
@@ -32,15 +39,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from checker.config import current_source_id
+from checker.normalize import squash
 from checker.policy_source import CONDITION_OF
 from checker.revision import BASIS_KO, RANK, SourceDate, source_date
 from checker.store import SnapshotStore, SnapshotVersion
-from checker.triage import squash
 from patcher.contracts import contract_validator
 
 CONTRACT_VERSION = "2.0.0"
 CONTRACT = "regulation:delta"
 REGULATIONS_REF = "data/policies/regulations"
+INGREDIENT_GROUPS_REF = "data/policies/ingredient-groups"
+INGREDIENT_GROUP = "INGREDIENT_GROUP"  # 성분군 파일을 바꾸는 delta의 targetKind
 
 RULE_TYPE_OF = {condition: rule_type for rule_type, condition in CONDITION_OF.items()}
 LIMIT_TYPES = ("days_supply_limit", "concentration_limit", "quantity_limit")
@@ -82,6 +91,18 @@ class DeltaCheck:
     @property
     def approvable(self) -> bool:
         return not self.errors and not self.blockers
+
+
+def is_group_delta(delta: dict) -> bool:
+    """성분군 파일을 바꾸는 delta인가(targetKind가 없으면 규정 파일이다)."""
+    return delta.get("targetKind") == INGREDIENT_GROUP
+
+
+def target_path(delta: dict) -> str:
+    """delta가 바꾸는 정책 원본 파일의 저장소 기준 경로."""
+    if is_group_delta(delta):
+        return f"{INGREDIENT_GROUPS_REF}/{delta['targetGroupId']}.json"
+    return f"{REGULATIONS_REF}/{delta['jurisdiction']}/{delta['targetRuleId']}.json"
 
 
 def schema_errors(delta) -> list[str]:
@@ -170,6 +191,17 @@ def effective_date_of(evidence: list[dict], store: SnapshotStore) -> tuple[Sourc
     return chosen, reason
 
 
+def candidate_regulation(delta: dict) -> dict | None:
+    """새 규정(ADD) delta의 후보 규정. 성분군 delta나 다른 op면 None."""
+    if delta.get("op") != "ADD" or is_group_delta(delta):
+        return None
+    changes = delta.get("proposedChanges")
+    if not isinstance(changes, list) or not changes or not isinstance(changes[0], dict):
+        return None
+    after = changes[0].get("after")
+    return after if isinstance(after, dict) else None
+
+
 def resolve_effective_date(delta: dict, store: SnapshotStore, *, force: bool = False) -> list[str]:
     """시행일을 근거 출처 문서의 업데이트 일자로 정한다(delta를 바꾼다). 바꾼 기록을 돌려준다.
 
@@ -191,10 +223,16 @@ def resolve_effective_date(delta: dict, store: SnapshotStore, *, force: bool = F
     delta["effectiveDateStatus"] = chosen.basis
     delta["effectiveDate"] = chosen.date
     delta["effectiveDateReason"] = reason
-    if before == (chosen.basis, chosen.date):
-        return []
-    was = f"{before[1]}({before[0]})" if before[1] else str(before[0])
-    return [f"시행일 {was}을 근거 출처 문서의 업데이트 일자 {chosen.date}로 정했다"]
+    notes = []
+    if before != (chosen.basis, chosen.date):
+        was = f"{before[1]}({before[0]})" if before[1] else str(before[0])
+        notes.append(f"시행일 {was}을 근거 출처 문서의 업데이트 일자 {chosen.date}로 정했다")
+    candidate = candidate_regulation(delta)
+    if candidate is not None and candidate.get("effectiveFrom") != chosen.date:
+        was = candidate.get("effectiveFrom")
+        candidate["effectiveFrom"] = chosen.date
+        notes.append(f"후보 규정의 effectiveFrom {was}을 시행일 {chosen.date}로 맞췄다")
+    return notes
 
 
 def check_delta(delta, store: SnapshotStore) -> DeltaCheck:
@@ -203,16 +241,25 @@ def check_delta(delta, store: SnapshotStore) -> DeltaCheck:
     if result.errors:
         result.blockers.append("계약에 맞지 않는다")
         return result
-    expected_ref = f"{REGULATIONS_REF}/{delta['jurisdiction']}/{delta['targetRuleId']}.json"
-    if delta["beforeRuleRef"] not in (None, expected_ref):
-        result.errors.append(f"beforeRuleRef: {expected_ref}이어야 한다")
+    expected_ref = target_path(delta)
+    ref_field = "beforeGroupRef" if is_group_delta(delta) else "beforeRuleRef"
+    if delta[ref_field] not in (None, expected_ref):
+        result.errors.append(f"{ref_field}: {expected_ref}이어야 한다")
     paths = [change["path"] for change in delta["proposedChanges"]]
     if len(paths) != len(set(paths)):
         result.errors.append("proposedChanges: 같은 경로를 두 번 바꾼다")
     if (delta["effectiveDateStatus"] == "UNKNOWN") != (delta["effectiveDate"] is None):
         result.errors.append("effectiveDate: 시행일 불명(UNKNOWN)일 때만 비운다")
-    result.errors += evidence_errors(delta["evidence"], store)
-    if delta["effectiveDateStatus"] in SOURCE_DATE_STATUSES and not result.errors:
+    candidate = candidate_regulation(delta)
+    if candidate is not None and candidate["effectiveFrom"] != delta["effectiveDate"]:
+        result.errors.append(
+            "proposedChanges/0/after/effectiveFrom: 후보 규정의 시행일은 delta의 시행일"
+            f"({delta['effectiveDate']})과 같아야 한다"
+        )
+    found = evidence_errors(delta["evidence"], store)
+    result.errors += found
+    # 근거를 찾을 수 있어야 근거 출처 문서의 업데이트 일자를 다시 계산할 수 있다
+    if delta["effectiveDateStatus"] in SOURCE_DATE_STATUSES and not found:
         result.errors += _source_date_errors(delta, store)
 
     if result.errors:
@@ -289,6 +336,7 @@ class _Converter:
             file.stem: (file.parent.name, file)
             for file in sorted((policy_root / "regulations").glob("*/*.json"))
         }
+        self.documents: dict[str, dict] = {}
         # 규정이 근거로 쓸 수 있는 출처: 원문 스냅샷이 있는 BE 출처 레코드(ADR-0011)
         self.approved_sources = {
             file.stem
@@ -315,7 +363,53 @@ class _Converter:
             "excerpt": quote,
         }
 
-    def common(self, change: dict, jurisdiction: str, rule_id: str) -> dict:
+    def regulation(self, regulation_id: str) -> dict:
+        if regulation_id not in self.documents:
+            file = self.regulations[regulation_id][1]
+            self.documents[regulation_id] = json.loads(file.read_text(encoding="utf-8"))
+        return self.documents[regulation_id]
+
+    def group_of(self, regulation_id: str) -> str | None:
+        """규정의 대상이 성분군이면 그 성분군 ID."""
+        if regulation_id not in self.regulations:
+            return None
+        group = self.regulation(regulation_id).get("target", {}).get("ingredientGroup")
+        return group if isinstance(group, str) else None
+
+    def group_regulation(self, change: dict) -> str | None:
+        """표의 새 행(ADD)이 들어갈 성분군 규정. 없으면 None(새 규정을 만든다).
+
+        공식 표의 행(`row:` 근거)에서 나온 새 성분만 성분군에 넣는다. 안내문 본문에서 나온 새 규칙은
+        새 규정으로 만든다.
+
+        같은 나라·방향·규칙 유형이고, 대상이 성분군이며, 변경의 공식 출처를 근거로 하는 규정이다.
+        기준 값이 있는 규칙 유형은 성분마다 값이 다를 수 있으므로 성분군에 넣지 않는다.
+        """
+        rule = change.get("rule") or {}
+        rule_type = RULE_TYPE_OF.get(rule.get("condition_type"))
+        if rule_type is None or rule_type in LIMIT_TYPES:
+            return None
+        source_id = current_source_id(change.get("source_id") or "")
+        found = []
+        for regulation_id, (country, _) in self.regulations.items():
+            if country != rule.get("country") or self.group_of(regulation_id) is None:
+                continue
+            document = self.regulation(regulation_id)
+            cited = {e.get("sourceId") for e in document.get("evidence", [])}
+            if (
+                document.get("ruleType") == rule_type
+                and document.get("direction") == (rule.get("direction") or "IMPORT")
+                and source_id in cited
+            ):
+                found.append(regulation_id)
+        if len(found) > 1:
+            raise _Unconvertible(
+                f"새 성분이 들어갈 성분군 규정이 여럿이다({', '.join(found)}). "
+                "어느 성분군인지 확인한다"
+            )
+        return found[0] if found else None
+
+    def common(self, change: dict, jurisdiction: str, rule_id: str | None = None) -> dict:
         questions = []
         area = REGULATORY_AREA_OF.get(current_source_id(change.get("source_id") or ""))
         if area is None:
@@ -326,7 +420,7 @@ class _Converter:
             "contractVersion": CONTRACT_VERSION,
             "jurisdiction": jurisdiction,
             "regulatoryArea": area,
-            "targetRuleId": rule_id,
+            **({"targetRuleId": rule_id} if rule_id is not None else {}),
             "basePolicyCommit": self.base_commit,
             "evidence": [],
             # 점검 결과의 시행일은 모델이나 표에서 옮긴 값이라 확인되지 않은 값이다.
@@ -403,8 +497,6 @@ class _Converter:
             raise _Unconvertible(
                 "며칠분 기준의 1일 복용량 기준(doseSource)을 점검 결과에서 알 수 없다"
             )
-        if not rule.get("effective_from"):
-            raise _Unconvertible("시행일이 없어 완전한 후보 규정을 만들 수 없다")
         policy_source = current_source_id(change.get("source_id") or "")
         if policy_source not in self.approved_sources:
             raise _Unconvertible(
@@ -426,7 +518,8 @@ class _Converter:
                 }
         candidate = {
             "direction": rule.get("direction") or "IMPORT",
-            "effectiveFrom": rule["effective_from"],
+            # 근거 출처 문서의 업데이트 일자로 시행일을 정할 때 같은 일자로 바꾼다(run)
+            "effectiveFrom": rule.get("effective_from"),
             "effectiveTo": None,
             "target": {"type": "INGREDIENTS", "ingredients": [rule.get("ingredient_inn")]},
             "ruleType": rule_type,
@@ -444,14 +537,61 @@ class _Converter:
             delta["unresolvedQuestions"].append(change["note"])
         return delta
 
+    def add_member(self, change: dict, regulation_id: str, draft: dict | None) -> dict:
+        """성분군 규정의 성분군 파일에 표의 새 성분을 더한다(#326)."""
+        group = self.group_of(regulation_id)
+        file = self.policy_root / "ingredient-groups" / f"{group}.json"
+        if not file.is_file():
+            raise _Unconvertible(f"정책 원본에 성분군 파일 {group}.json이 없다")
+        members = json.loads(file.read_text(encoding="utf-8"))["ingredients"]
+        rule = change.get("rule") or {}
+        ingredient = rule.get("ingredient_inn")
+        if not ingredient:
+            raise _Unconvertible("새 성분의 이름이 없다")
+        if ingredient in members:
+            raise _Unconvertible(f"성분 {ingredient}는 이미 성분군 {group}의 구성원이다")
+        delta = draft or {
+            "id": f"UPDATE-GROUP-{group}",
+            "targetKind": INGREDIENT_GROUP,
+            "op": "UPDATE",
+            **self.common(change, self.regulations[regulation_id][0]),
+            "targetGroupId": group,
+            "beforeGroupRef": f"{INGREDIENT_GROUPS_REF}/{group}.json",
+            "proposedChanges": [{"path": "/ingredients", "before": members, "after": [*members]}],
+        }
+        after = delta["proposedChanges"][0]["after"]
+        if ingredient not in after:
+            after.append(ingredient)
+        questions = delta["unresolvedQuestions"]
+        users = sorted(r for r in self.regulations if self.group_of(r) == group)
+        if len(users) > 1:
+            question = (
+                f"성분군 {group}은 규정 {', '.join(users)}가 함께 쓴다. "
+                "새 성분을 이 규정 모두에 적용할지 확인한다"
+            )
+            if question not in questions:
+                questions.append(question)
+        if change.get("note") and change["note"] not in questions:
+            questions.append(change["note"])
+        return delta
+
     def run(self, report: dict) -> Conversion:
         result = Conversion()
         by_regulation: dict[str, dict] = {}
+        by_group: dict[str, dict] = {}
+        added: dict[str, tuple[int, str | None]] = {}  # 새 규정 delta id → (변경 순번, rule_id)
         for index, change in enumerate(report.get("changes", [])):
             op = change.get("op")
             rule_id = change.get("rule_id") or (change.get("rule") or {}).get("rule_id")
             try:
                 if op == "REMOVE":
+                    regulation_id, _, ingredient = str(rule_id).partition(":")
+                    group = self.group_of(regulation_id)
+                    if group is not None:
+                        raise _Unconvertible(
+                            f"성분군 {group}에서 {ingredient}를 뺄 폐지·대체 근거가 없다"
+                            "(표에서 행이 사라진 것만으로는 성분군에서 빼지 않는다)"
+                        )
                     raise _Unconvertible(
                         "폐지·대체 근거가 없다"
                         "(원문에서 글이나 행이 사라진 것만으로는 폐지로 보지 않는다)"
@@ -463,8 +603,19 @@ class _Converter:
                     if key not in by_regulation:
                         by_regulation[key] = delta
                         result.deltas.append(delta)
+                elif (
+                    op == "ADD"
+                    and evidence["locator"].startswith("row:")
+                    and (regulation_id := self.group_regulation(change))
+                ):
+                    group = self.group_of(regulation_id)
+                    delta = self.add_member(change, regulation_id, by_group.get(group))
+                    if group not in by_group:
+                        by_group[group] = delta
+                        result.deltas.append(delta)
                 elif op == "ADD":
                     delta = self.add(change, evidence)
+                    added[delta["id"]] = (index, rule_id)
                     result.deltas.append(delta)
                 else:
                     raise _Unconvertible(f"알 수 없는 op {op!r}")
@@ -472,8 +623,17 @@ class _Converter:
                     delta["evidence"].append(evidence)
             except _Unconvertible as exc:
                 result.escalations.append(Escalation(index, rule_id, str(exc)))
-        for delta in result.deltas:
+        for delta in list(result.deltas):
             resolve_effective_date(delta, self.store)
+            candidate = candidate_regulation(delta)
+            if candidate is not None and candidate.get("effectiveFrom") is None:
+                # 시행일을 근거로도 점검 결과로도 정하지 못하면 완전한 후보 규정이 아니다
+                result.deltas.remove(delta)
+                index, rule_id = added[delta["id"]]
+                result.escalations.append(
+                    Escalation(index, rule_id, "시행일이 없어 완전한 후보 규정을 만들 수 없다")
+                )
+                continue
             result.checks[delta["id"]] = check_delta(delta, self.store)
         return result
 
