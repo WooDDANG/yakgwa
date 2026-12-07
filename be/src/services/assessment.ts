@@ -8,6 +8,7 @@ import { representativeStatus } from "../entity/decision-status.js";
 import type { AssessmentSnapshot } from "../entity/assessment-history.js";
 import type { AssessmentResult } from "../entity/assessment-result.js";
 import type { AssessmentHistory } from "./assessment-history.js";
+import { silentLogger, type Logger } from "../config/logger.js";
 import { fail, ok, type Result } from "./result.js";
 
 export type LoadAssessments = (
@@ -58,21 +59,35 @@ export type Assess = (
 
 export function createAssessment(
   load: LoadAssessments,
-  history?: Pick<AssessmentHistory, "record">
+  history?: Pick<AssessmentHistory, "record">,
+  logger: Logger = silentLogger
 ): Assess {
   return async (input, prepareSession) => {
     const startedAt = new Date();
     const start = performance.now();
     const result = await assess(load, input);
+    const durationMs = Math.round(performance.now() - start);
+    // 품목·수량·답변은 건강 관련 입력이라 남기지 않고, 개수와 결과만 남긴다.
+    const outcome = result.ok
+      ? representativeStatus(
+          result.value.medications.map(({ status }) => status)
+        )
+      : undefined;
+    logger.debug(
+      {
+        destination: input.destination,
+        medicationCount: input.medications.length,
+        durationMs,
+        ...(result.ok ? { outcome } : { failure: result.failure }),
+      },
+      "판정 완료"
+    );
     if (!result.ok || !history) return result;
 
-    const durationMs = Math.round(performance.now() - start);
     const trace = {
       startedAt,
       durationMs,
-      outcome: representativeStatus(
-        result.value.medications.map(({ status }) => status)
-      ),
+      outcome: outcome!,
       events: [
         { stage: "decision" as const, occurredAt: startedAt, durationMs },
       ],
@@ -81,7 +96,8 @@ export function createAssessment(
       return ok(
         await history.record(await prepareSession(), input, result.value, trace)
       );
-    } catch {
+    } catch (error) {
+      logger.error({ err: error }, "조회 기록을 저장하지 못했습니다");
       return failAssessment("assessment_history_unavailable");
     }
   };

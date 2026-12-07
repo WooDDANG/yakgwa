@@ -25,6 +25,8 @@ import type {
 import { createMedicationsRouter } from "./api/routes/medications.route.js";
 import type { ConnectionHealth } from "./services/connection-health.js";
 import { noStore } from "./middlewares/no-store.js";
+import { silentLogger, type Logger } from "./config/logger.js";
+import { requestLog, resumeRequestContext } from "./middlewares/request-log.js";
 import {
   errorResponse,
   notFoundResponse,
@@ -32,6 +34,8 @@ import {
 
 interface AppDependencies {
   internalToken: string;
+  /** 요청·오류 로그를 남길 로거. 주지 않으면 아무것도 남기지 않는다. */
+  logger?: Logger;
   assessmentHistory?: {
     useCase: AssessmentHistory;
     session: RequestHandler;
@@ -55,9 +59,11 @@ export function createApp({
   searchMedications = async () => null,
   loadAssessments = async () => null,
   checkPolicyRelease = async () => ({ status: "not_configured" }),
+  logger = silentLogger,
 }: AppDependencies) {
   const app = express();
   app.set("trust proxy", trustProxyHops);
+  app.use(requestLog(logger));
   app.use(helmet());
   app.get("/openapi.json", (_request, response) => {
     response.json(openApiDocument);
@@ -84,7 +90,12 @@ export function createApp({
   app.use(createCountriesRouter(listDestinations));
   app.use(createMedicationsRouter(searchMedications, loadMedicationDetail));
   if (assessmentHistory) {
-    app.use("/api/assessments", assessmentHistory.session, historyError);
+    app.use(
+      "/api/assessments",
+      assessmentHistory.session,
+      resumeRequestContext,
+      historyError
+    );
     app.use(
       "/api/assessments/history",
       createAssessmentHistoryRouter(assessmentHistory.useCase)
@@ -92,7 +103,7 @@ export function createApp({
   }
   app.use(
     createAssessmentsRouter(
-      createAssessment(loadAssessments, assessmentHistory?.useCase)
+      createAssessment(loadAssessments, assessmentHistory?.useCase, logger)
     )
   );
   app.use(notFoundResponse);

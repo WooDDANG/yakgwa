@@ -21,16 +21,17 @@ function decodeCursor(cursor: string): unknown {
 }
 
 export const historyError: ErrorRequestHandler = (
-  _error,
-  _request,
+  error,
+  request,
   response,
   next
 ) => {
   if (response.headersSent) {
-    next(_error);
+    next(error);
     return;
   }
   // 세션 저장소 장애. 판정 경로 앞단의 세션 미들웨어에서도 같은 실패로 응답한다.
+  request.log.error({ err: error }, "조회 기록 저장소를 쓸 수 없습니다");
   sendResult(response, fail("assessment_history_unavailable"));
 };
 

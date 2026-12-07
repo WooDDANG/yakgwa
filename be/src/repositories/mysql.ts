@@ -2,6 +2,7 @@ import { isRegulationEffective } from "../entity/regulation.js";
 import { z } from "zod";
 import { createAssessmentHistoryRepository } from "./assessment-history.js";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { silentLogger, type Logger } from "../config/logger.js";
 import { PrismaClient, type Prisma } from "../generated/prisma/client.js";
 import type {
   AssessmentRule,
@@ -116,9 +117,25 @@ function toAssessmentMedication(
   };
 }
 
-export function createMysqlRepository(databaseUrl: string) {
+export function createMysqlRepository(
+  databaseUrl: string,
+  logger: Logger = silentLogger
+) {
   const adapter = new PrismaMariaDb(databaseUrl);
-  const prisma = new PrismaClient({ adapter });
+  const prisma = new PrismaClient({
+    adapter,
+    log: [
+      { level: "query", emit: "event" },
+      { level: "warn", emit: "event" },
+    ],
+  });
+  // 파라미터(세션 ID·판정 입력 등)는 남기지 않고, 자리표시자가 든 SQL과 소요 시간만 debug로 남긴다.
+  prisma.$on("query", ({ query, duration }) => {
+    logger.debug({ sql: query, durationMs: duration }, "DB 쿼리 실행");
+  });
+  prisma.$on("warn", ({ message }) => {
+    logger.warn({ prisma: message }, "DB 클라이언트 경고");
+  });
 
   return {
     history: createAssessmentHistoryRepository(prisma),
