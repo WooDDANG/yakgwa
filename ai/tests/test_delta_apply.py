@@ -334,7 +334,6 @@ def test_new_key_is_written_only_when_before_is_null_and_the_parent_exists(repo,
 @pytest.mark.parametrize(
     ("fields", "blocker"),
     [
-        ({"effectiveDateStatus": "UNVERIFIED"}, "시행일 확인되지 않음"),
         ({"unresolvedQuestions": ["단위를 확인한다"]}, "미해결 질문 1개"),
         ({"hypothetical": True}, "만든 규칙(가상)으로 된 변경"),
     ],

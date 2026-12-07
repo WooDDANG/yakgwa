@@ -16,6 +16,7 @@
 from pathlib import Path
 from urllib.parse import urlparse
 
+from test_api import HEADERS
 from test_contracts import errors
 from test_delta_apply import repo as repo  # noqa: F401 - pytest fixture
 from test_official_sources import (
@@ -84,7 +85,7 @@ def test_value_change_of_the_english_guide_becomes_a_delta_of_the_days_supply_ru
         unit="months",
     )
     llm, asked = fake_model(tmp_path, {EN_GUIDE: [answer]})
-    client, _ = client_for(tmp_path, root, snapshots, site, llm)
+    client, sandbox = client_for(tmp_path, root, snapshots, site, llm)
 
     start(client, EN_GUIDE)
     run = start(client, EN_GUIDE)
@@ -102,11 +103,17 @@ def test_value_change_of_the_english_guide_becomes_a_delta_of_the_days_supply_ru
     assert (change["old"], change["new"], change["effect"]) == (60, 30, "stricter")
     assert change["source_id"] == EN_GUIDE and report["needs_review"] == []
 
-    # Delta v2로 이어진다. 시행일을 사람이 확인하지 않았으므로 승인 가능은 아니다
+    # Delta v2로 이어지고 검증 샌드박스(대역)를 통과해 승인 가능한 수정안이 된다. 며칠분 규정은
+    # 목적지 분류 대상이라 성분 `*` 행의 변경이 곧 규정 전체의 변경이므로 미해결 질문이 없다
     items = {i["id"]: i for i in run["delta_results"]}
     assert list(items) == ["UPDATE-jp-days-supply-other"]
-    assert items["UPDATE-jp-days-supply-other"]["target_rule_id"] == "jp-days-supply-other"
-    assert (run["result"], run["approvable"]) == ("ESCALATED", False)
+    item_ = items["UPDATE-jp-days-supply-other"]
+    assert (item_["target_rule_id"], item_["status"]) == ("jp-days-supply-other", "VALIDATED")
+    assert (run["result"], run["approvable"]) == ("VALIDATED", True)
+    assert len(sandbox.calls) == 1
+    proposal = client.get(f"/runs/{run['run_id']}/proposal", headers=HEADERS).json()
+    assert errors("change-proposal", proposal) == []
+    assert list(proposal["files"]) == ["data/policies/regulations/JP/jp-days-supply-other.json"]
     conversion = deltas_from_check_result(
         report, policy_root=root / "data" / "policies", store=snapshots, base_commit=base
     )
@@ -115,7 +122,8 @@ def test_value_change_of_the_english_guide_becomes_a_delta_of_the_days_supply_ru
     assert conversion.checks[delta["id"]].errors == []
     assert delta["proposedChanges"] == [{"path": "/parameters/maxDays", "before": 60, "after": 30}]
     assert delta["regulatoryArea"] == "PHARMACEUTICAL"
-    assert not any("규제 영역" in q for q in delta["unresolvedQuestions"])
+    assert delta["unresolvedQuestions"] == []
+    assert conversion.checks[delta["id"]].approvable
     assert delta["beforeRuleRef"] == "data/policies/regulations/JP/jp-days-supply-other.json"
     [evidence] = delta["evidence"]
     assert (evidence["sourceId"], evidence["excerpt"]) == (EN_GUIDE, OTHER_DRUGS)

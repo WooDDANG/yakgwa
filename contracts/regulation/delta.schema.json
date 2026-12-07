@@ -76,10 +76,13 @@
           "type": "string",
           "enum": [
             "CONFIRMED",
+            "SOURCE_TEXT_DATE",
+            "SOURCE_METADATA_DATE",
+            "SNAPSHOT_COLLECTED_DATE",
             "UNVERIFIED",
             "UNKNOWN"
           ],
-          "description": "CONFIRMED: 사람이 원문으로 시행일을 확인함, UNVERIFIED: 시행일은 있지만 확인하지 않음, UNKNOWN: 시행일 불명. CONFIRMED가 아니면 승인 가능이 될 수 없다"
+          "description": "시행일을 정한 근거(#325, ADR-0012). 시행일은 근거 출처 문서의 업데이트 일자 중 가장 늦은 것이다. SOURCE_TEXT_DATE: 원문에 적힌 개정·갱신 일자, SOURCE_METADATA_DATE: 문서 메타데이터(HTTP Last-Modified 등), SNAPSHOT_COLLECTED_DATE: 원문 스냅샷 수집 시점, CONFIRMED: 사람이 원문으로 확인함. UNVERIFIED(확인하지 않은 시행일)와 UNKNOWN(시행일 불명)은 근거로 정하기 전 값이며, 유지보수 실행이 근거 출처 문서의 업데이트 일자로 덮어쓴다. 시행일은 승인 가능을 막지 않는다"
         },
         "effectiveDate": {
           "anyOf": [
@@ -92,6 +95,11 @@
               "type": "null"
             }
           ]
+        },
+        "effectiveDateReason": {
+          "description": "시행일을 고른 사유: 어느 근거 출처의 어떤 일자(원문 발췌, 메타데이터 값, 수집 시각)를 골랐는지. 근거로 정한 시행일에는 반드시 적는다",
+          "type": "string",
+          "minLength": 1
         },
         "unresolvedQuestions": {
           "type": "array",
@@ -417,10 +425,13 @@
           "type": "string",
           "enum": [
             "CONFIRMED",
+            "SOURCE_TEXT_DATE",
+            "SOURCE_METADATA_DATE",
+            "SNAPSHOT_COLLECTED_DATE",
             "UNVERIFIED",
             "UNKNOWN"
           ],
-          "description": "CONFIRMED: 사람이 원문으로 시행일을 확인함, UNVERIFIED: 시행일은 있지만 확인하지 않음, UNKNOWN: 시행일 불명. CONFIRMED가 아니면 승인 가능이 될 수 없다"
+          "description": "시행일을 정한 근거(#325, ADR-0012). 시행일은 근거 출처 문서의 업데이트 일자 중 가장 늦은 것이다. SOURCE_TEXT_DATE: 원문에 적힌 개정·갱신 일자, SOURCE_METADATA_DATE: 문서 메타데이터(HTTP Last-Modified 등), SNAPSHOT_COLLECTED_DATE: 원문 스냅샷 수집 시점, CONFIRMED: 사람이 원문으로 확인함. UNVERIFIED(확인하지 않은 시행일)와 UNKNOWN(시행일 불명)은 근거로 정하기 전 값이며, 유지보수 실행이 근거 출처 문서의 업데이트 일자로 덮어쓴다. 시행일은 승인 가능을 막지 않는다"
         },
         "effectiveDate": {
           "anyOf": [
@@ -433,6 +444,11 @@
               "type": "null"
             }
           ]
+        },
+        "effectiveDateReason": {
+          "description": "시행일을 고른 사유: 어느 근거 출처의 어떤 일자(원문 발췌, 메타데이터 값, 수집 시각)를 골랐는지. 근거로 정한 시행일에는 반드시 적는다",
+          "type": "string",
+          "minLength": 1
         },
         "unresolvedQuestions": {
           "type": "array",
@@ -619,10 +635,13 @@
           "type": "string",
           "enum": [
             "CONFIRMED",
+            "SOURCE_TEXT_DATE",
+            "SOURCE_METADATA_DATE",
+            "SNAPSHOT_COLLECTED_DATE",
             "UNVERIFIED",
             "UNKNOWN"
           ],
-          "description": "CONFIRMED: 사람이 원문으로 시행일을 확인함, UNVERIFIED: 시행일은 있지만 확인하지 않음, UNKNOWN: 시행일 불명. CONFIRMED가 아니면 승인 가능이 될 수 없다"
+          "description": "시행일을 정한 근거(#325, ADR-0012). 시행일은 근거 출처 문서의 업데이트 일자 중 가장 늦은 것이다. SOURCE_TEXT_DATE: 원문에 적힌 개정·갱신 일자, SOURCE_METADATA_DATE: 문서 메타데이터(HTTP Last-Modified 등), SNAPSHOT_COLLECTED_DATE: 원문 스냅샷 수집 시점, CONFIRMED: 사람이 원문으로 확인함. UNVERIFIED(확인하지 않은 시행일)와 UNKNOWN(시행일 불명)은 근거로 정하기 전 값이며, 유지보수 실행이 근거 출처 문서의 업데이트 일자로 덮어쓴다. 시행일은 승인 가능을 막지 않는다"
         },
         "effectiveDate": {
           "anyOf": [
@@ -635,6 +654,11 @@
               "type": "null"
             }
           ]
+        },
+        "effectiveDateReason": {
+          "description": "시행일을 고른 사유: 어느 근거 출처의 어떤 일자(원문 발췌, 메타데이터 값, 수집 시각)를 골랐는지. 근거로 정한 시행일에는 반드시 적는다",
+          "type": "string",
+          "minLength": 1
         },
         "unresolvedQuestions": {
           "type": "array",

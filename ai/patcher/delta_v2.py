@@ -10,8 +10,13 @@ Delta v2의 계약은 BE Zod에서 생성한 `contracts/regulation/delta.schema.
   전각·공백·대소문자를 무시하고 비교한다.
 - `beforeRuleRef`는 `data/policies/regulations/<jurisdiction>/<targetRuleId>.json`이어야 하고,
   UPDATE의 변경 경로는 겹치지 않아야 한다.
-- 시행일을 사람이 확인하지 않았거나(`effectiveDateStatus`가 CONFIRMED가 아님), 미해결 질문이 있거나,
-  만든 규칙(가상)이면 승인 가능이 될 수 없다(blockers).
+- 시행일은 근거 출처 문서의 업데이트 일자로 정한다(#325, ADR-0012, `resolve_effective_date`).
+  근거마다 원문 일자 → 문서 메타데이터 → 수집 시점 순으로 처음 있는 일자를 찾고
+  (`checker.revision.source_date`), 근거가 여럿이면 가장 늦은 일자를 쓴다. 고른 근거는
+  `effectiveDateStatus`(`SOURCE_TEXT_DATE`·`SOURCE_METADATA_DATE`·`SNAPSHOT_COLLECTED_DATE`)와
+  `effectiveDateReason`에 남는다. 그런 상태로 적은 시행일은 다시 계산한 값과 같아야 한다.
+- 미해결 질문이 있거나 만든 규칙(가상)이면 승인 가능이 될 수 없다(blockers). 시행일은 승인을 막지
+  않는다.
 
 변환은 점검 결과의 `changes`만 읽는다. 규칙 행의 rule_id `<규정 ID>:<성분>`
 (checker.policy_source)으로 정책 원본의 규정 파일을 찾아, 같은 규정의 변경을 delta 하나로 묶는다.
@@ -28,6 +33,7 @@ from pathlib import Path
 
 from checker.config import current_source_id
 from checker.policy_source import CONDITION_OF
+from checker.revision import BASIS_KO, RANK, SourceDate, source_date
 from checker.store import SnapshotStore, SnapshotVersion
 from checker.triage import squash
 from patcher.contracts import contract_validator
@@ -136,6 +142,61 @@ def evidence_errors(evidence: list[dict], store: SnapshotStore) -> list[str]:
     return errors
 
 
+# 시행일 ------------------------------------------------------------------------
+# 근거 출처 문서의 업데이트 일자로 정했다는 상태(checker.revision의 근거)
+SOURCE_DATE_STATUSES = tuple(RANK)
+
+
+def effective_date_of(evidence: list[dict], store: SnapshotStore) -> tuple[SourceDate, str] | None:
+    """근거들의 업데이트 일자 중 가장 늦은 것과 그 사유. 근거의 원문 스냅샷이 하나도 없으면 None."""
+    found: list[tuple[SourceDate, dict]] = []
+    for item in evidence:
+        version = store.find_version(item.get("sourceId", ""), item.get("snapshotSha256", ""))
+        dated = source_date(version) if version else None
+        if dated is not None:
+            found.append((dated, item))
+    if not found:
+        return None
+    chosen, item = max(found, key=lambda pair: (pair[0].date, -RANK[pair[0].basis]))
+    reason = (
+        f"근거 출처 {item['sourceId']}(원문 스냅샷 {item['snapshotSha256'][:12]})의 "
+        f"{BASIS_KO[chosen.basis]} {chosen.date}: {chosen.detail}"
+    )
+    label = "{} {}({})".format
+    picked = label(item["sourceId"], chosen.date, BASIS_KO[chosen.basis])
+    others = sorted({label(i["sourceId"], d.date, BASIS_KO[d.basis]) for d, i in found} - {picked})
+    if others:
+        reason += f". 다른 근거의 업데이트 일자: {', '.join(others)}. 가장 늦은 일자를 쓴다"
+    return chosen, reason
+
+
+def resolve_effective_date(delta: dict, store: SnapshotStore, *, force: bool = False) -> list[str]:
+    """시행일을 근거 출처 문서의 업데이트 일자로 정한다(delta를 바꾼다). 바꾼 기록을 돌려준다.
+
+    사람이 확인한 시행일(CONFIRMED)과 이미 근거로 정한 시행일은 그대로 두고, 시행일이 확인되지
+    않았거나(UNVERIFIED) 불명(UNKNOWN)이면 덮어쓴다. force면(모델이 적은 시행일) 상태와 관계없이
+    덮어쓴다. 근거의 원문 스냅샷을 찾지 못하면 바꾸지 않는다(의미 검사가 근거 오류로 잡는다).
+    """
+    if not isinstance(delta, dict) or not isinstance(delta.get("evidence"), list):
+        return []
+    status = delta.get("effectiveDateStatus")
+    if not force and status not in ("UNVERIFIED", "UNKNOWN"):
+        return []
+    evidence = [e for e in delta["evidence"] if isinstance(e, dict)]
+    resolved = effective_date_of(evidence, store)
+    if resolved is None:
+        return []
+    chosen, reason = resolved
+    before = (status, delta.get("effectiveDate"))
+    delta["effectiveDateStatus"] = chosen.basis
+    delta["effectiveDate"] = chosen.date
+    delta["effectiveDateReason"] = reason
+    if before == (chosen.basis, chosen.date):
+        return []
+    was = f"{before[1]}({before[0]})" if before[1] else str(before[0])
+    return [f"시행일 {was}을 근거 출처 문서의 업데이트 일자 {chosen.date}로 정했다"]
+
+
 def check_delta(delta, store: SnapshotStore) -> DeltaCheck:
     """Delta v2 하나를 계약과 의미 검사로 검사하고 승인 가능 여부를 정한다."""
     result = DeltaCheck(errors=schema_errors(delta))
@@ -151,17 +212,31 @@ def check_delta(delta, store: SnapshotStore) -> DeltaCheck:
     if (delta["effectiveDateStatus"] == "UNKNOWN") != (delta["effectiveDate"] is None):
         result.errors.append("effectiveDate: 시행일 불명(UNKNOWN)일 때만 비운다")
     result.errors += evidence_errors(delta["evidence"], store)
+    if delta["effectiveDateStatus"] in SOURCE_DATE_STATUSES and not result.errors:
+        result.errors += _source_date_errors(delta, store)
 
     if result.errors:
         result.blockers.append("의미 검사를 통과하지 못했다")
-    if delta["effectiveDateStatus"] != "CONFIRMED":
-        status = "불명" if delta["effectiveDateStatus"] == "UNKNOWN" else "확인되지 않음"
-        result.blockers.append(f"시행일 {status}")
     if delta["unresolvedQuestions"]:
         result.blockers.append(f"미해결 질문 {len(delta['unresolvedQuestions'])}개")
     if delta["hypothetical"]:
         result.blockers.append("만든 규칙(가상)으로 된 변경")
     return result
+
+
+def _source_date_errors(delta: dict, store: SnapshotStore) -> list[str]:
+    """근거로 정했다는 시행일이 근거 출처 문서의 업데이트 일자와 같은지 본다."""
+    errors = []
+    if not delta.get("effectiveDateReason"):
+        errors.append("effectiveDateReason: 근거로 정한 시행일에는 사유를 적는다")
+    resolved = effective_date_of(delta["evidence"], store)
+    expected = (resolved[0].basis, resolved[0].date) if resolved else None
+    if expected != (delta["effectiveDateStatus"], delta["effectiveDate"]):
+        errors.append(
+            f"effectiveDate: 근거 출처 문서의 업데이트 일자는 "
+            f"{expected[1] + '(' + expected[0] + ')' if expected else '없다'}이다"
+        )
+    return errors
 
 
 # 변환 ---------------------------------------------------------------------------
@@ -254,8 +329,8 @@ class _Converter:
             "targetRuleId": rule_id,
             "basePolicyCommit": self.base_commit,
             "evidence": [],
-            # 점검 결과의 시행일은 모델이나 표에서 옮긴 값이라
-            # 사람이 확인하기 전에는 CONFIRMED가 아니다.
+            # 점검 결과의 시행일은 모델이나 표에서 옮긴 값이라 확인되지 않은 값이다.
+            # 근거를 모은 뒤 근거 출처 문서의 업데이트 일자로 덮어쓴다(run).
             "effectiveDateStatus": "UNVERIFIED" if effective else "UNKNOWN",
             "effectiveDate": effective or None,
             "unresolvedQuestions": questions,
@@ -297,8 +372,11 @@ class _Converter:
                 f"점검 결과의 이전 값({old})이 규정 파일의 {pointer} 값({before})과 다르다"
             )
         target = regulation["target"]
+        # 성분이 아닌 대상(ALL·MEDICATION_CLASS·DESTINATION_CLASS)의 규칙 행은 성분 `*` 하나라
+        # 그 행의 변경이 곧 규정 전체의 변경이다(checker.policy_source)
+        whole = target.get("type") != "INGREDIENTS" and ingredient == "*"
         shared = target.get("type") != "INGREDIENTS" or "ingredientGroup" in target
-        shared = shared or len(target.get("ingredients", [])) > 1
+        shared = not whole and (shared or len(target.get("ingredients", [])) > 1)
         if shared:
             question = (
                 f"규정 {regulation_id}는 {ingredient or '여러'} 성분 밖에도 적용된다. "
@@ -395,6 +473,7 @@ class _Converter:
             except _Unconvertible as exc:
                 result.escalations.append(Escalation(index, rule_id, str(exc)))
         for delta in result.deltas:
+            resolve_effective_date(delta, self.store)
             result.checks[delta["id"]] = check_delta(delta, self.store)
         return result
 
