@@ -56,7 +56,19 @@ async function catalogAndFiles(prisma: PrismaClient) {
       ],
     });
   const files = new Map([
-    ["release.json", json({ reviewedOn: "2026-12-04" })],
+    [
+      "release.json",
+      json({
+        reviewedOn: "2026-12-04",
+        coverage: {
+          JP: {
+            CUSTOMS: "PARTIAL",
+            PHARMACEUTICAL: "REVIEWED",
+            CONTROLLED_SUBSTANCE: "REVIEWED",
+          },
+        },
+      }),
+    ],
     [`medications/${itemCodes[0]}.json`, medication(itemCodes[0], inn)],
     [`medications/${itemCodes[1]}.json`, medication(itemCodes[1], otherInn)],
     [
@@ -189,7 +201,22 @@ test.skipIf(!databaseUrl)(
               ],
             },
           ],
+          coverage: {
+            complete: false,
+            areas: [
+              { area: "CUSTOMS", status: "PARTIAL" },
+              { area: "PHARMACEUTICAL", status: "REVIEWED", limitation: null },
+              {
+                area: "CONTROLLED_SUBSTANCE",
+                status: "REVIEWED",
+                limitation: null,
+              },
+            ],
+          },
         });
+        expect(assessment.body.coverage.areas[0].limitation).toEqual(
+          expect.any(String)
+        );
       } finally {
         await close();
       }
@@ -241,6 +268,19 @@ test.skipIf(!databaseUrl)(
           ],
         })
       );
+      changed.set(
+        "release.json",
+        json({
+          ...JSON.parse(files.get("release.json")!),
+          coverage: {
+            JP: {
+              CUSTOMS: "REVIEWED",
+              PHARMACEUTICAL: "STALE",
+              CONTROLLED_SUBSTANCE: "REVIEWED",
+            },
+          },
+        })
+      );
       const second = await loadPolicyRelease(createPolicyReleaseStore(prisma), {
         commitSha: commit(),
         files: changed,
@@ -280,6 +320,28 @@ test.skipIf(!databaseUrl)(
       };
       const before = await linked(first.id);
       const after = await linked(second.id);
+      // coverage는 정책 버전마다 적재해, 다음 버전이 바꿔도 이전 버전의 값이 그대로 재현된다.
+      const coverageOf = async (policyReleaseId: string) =>
+        Object.fromEntries(
+          (
+            await prisma.releaseCoverage.findMany({
+              where: { policyReleaseId },
+            })
+          ).map(({ countryCode, area, status }) => [
+            `${countryCode}:${area}`,
+            status,
+          ])
+        );
+      expect(await coverageOf(first.id)).toEqual({
+        "JP:CUSTOMS": "PARTIAL",
+        "JP:PHARMACEUTICAL": "REVIEWED",
+        "JP:CONTROLLED_SUBSTANCE": "REVIEWED",
+      });
+      expect(await coverageOf(second.id)).toEqual({
+        "JP:CUSTOMS": "REVIEWED",
+        "JP:PHARMACEUTICAL": "STALE",
+        "JP:CONTROLLED_SUBSTANCE": "REVIEWED",
+      });
       const unchangedName = `${key} 검토 ${itemCodes[1]}`;
       expect(after.medications.get(unchangedName)).toBe(
         before.medications.get(unchangedName)

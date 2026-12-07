@@ -4,6 +4,7 @@ import {
   inputFieldKinds,
   travelerDailyDoseKind,
 } from "../entity/assessment.js";
+import { coverageStatuses, regulatoryAreas } from "../entity/coverage.js";
 import { decisionStatuses } from "../entity/decision-status.js";
 import { destinationClassTargets } from "../entity/destination-class.js";
 
@@ -128,6 +129,28 @@ export const assessedMedication = z.object({
   }),
 });
 
+/** 판정 목적지의 영역별 coverage와 판정 한계 */
+export const assessmentCoverage = z
+  .object({
+    complete: z.boolean().meta({
+      description:
+        "모든 영역이 REVIEWED일 때만 true입니다. false이면 제한 미발견도 전체 허용을 뜻하지 않습니다.",
+    }),
+    areas: z.array(
+      z.object({
+        area: z.enum(regulatoryAreas),
+        status: z.enum(coverageStatuses),
+        limitation: z.string().nullable().meta({
+          description: "판정 한계 문구. REVIEWED이면 null입니다.",
+        }),
+      })
+    ),
+  })
+  .meta({
+    description:
+      "정책 버전이 판정 목적지의 규제 영역(세관·의약품·통제 성분)을 어디까지 검토했는지와 판정 한계",
+  });
+
 /** 추가 질문의 답이 지켜야 하는 제약. Input Registry 필드의 제약을 품목에 맞게 채운 값이다. */
 export const followUpQuestionConstraints = z.object({
   unit: z.string().optional().meta({ description: "quantity 답의 단위" }),
@@ -204,5 +227,6 @@ export const assessmentResult = z.object({
     })
   ),
   questions: z.array(followUpQuestion),
+  coverage: assessmentCoverage,
   disclaimer: z.string(),
 });

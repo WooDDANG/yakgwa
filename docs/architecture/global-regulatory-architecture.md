@@ -730,7 +730,7 @@ AI 프로세스에는 운영 DB 수정, Git main 직접 push, 실제 사용자 �
   - **결과:** 사람 작업으로 남긴다. coverage 확정도 함께 한다.
   - **티켓:** [#273](https://github.com/WooDDANG/yakgwa/issues/273) (사람)
 - [ ] 적용 범위 및 coverage 상태 정의, 평가 날짜 전환 여부 ADR 작성
-  - **결과:** coverage 상태를 MVP에 넣는다(결정 7). 평가 기준일 전환은 [#255](https://github.com/WooDDANG/yakgwa/issues/255)에서 따로 결정한다.
+  - **결과:** coverage 상태를 MVP에 넣는다(결정 7). coverage 정의는 [ADR-0006 보충](../adr/0006-git-policy-source-and-release-loading.md)에 적었다(#285). 평가 기준일 전환은 [#255](https://github.com/WooDDANG/yakgwa/issues/255)에서 따로 결정한다.
   - **티켓:** [#285](https://github.com/WooDDANG/yakgwa/issues/285) → [#286](https://github.com/WooDDANG/yakgwa/issues/286) ([#256](https://github.com/WooDDANG/yakgwa/issues/256)과 함께), [#255](https://github.com/WooDDANG/yakgwa/issues/255)
 - [ ] 실제 BE Target이 요구하는 빌드/DB/적재 fixture와 독립 테스트 확정
   - **결과:** 실제 BE 대상 MVP 경로는 DATA와 ESCALATE이고, 실제 BE 대상 CODE는 사람 확인 필요로 넘긴다(결정 4). 독립 정답과 AI 평가 gold set은 사람 작업이다.

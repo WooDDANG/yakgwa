@@ -12,6 +12,11 @@ import type {
   AssessmentResult,
   IngredientDecision,
 } from "./assessment-result.js";
+import {
+  coverageStatuses,
+  regulatoryAreas,
+  type AssessmentCoverage,
+} from "./coverage.js";
 import { decisionStatuses } from "./decision-status.js";
 import { destinationClassTargets } from "./destination-class.js";
 
@@ -45,11 +50,6 @@ type StoredMedication = Omit<AssessedMedication, "rules" | "displayLabel"> &
   StoredLabel & { rules: StoredRule[] };
 
 /**
- * 저장된 조회 기록의 판정 스냅샷. 저장 당시 응답을 그대로 돌려주므로,
- * 기준별 다음 행동이 생기기 전에 저장된 기록에는 rules[].nextAction이 없을 수 있고
- * 표시 문구는 저장 당시 문구다.
- */
-/**
  * 저장된 추가 질문. Input Registry 이전(#280)에 저장된 기록의 질문은
  * `kind`가 `TRAVELER_DAILY_DOSE`이고 `fieldId`·`constraints`가 없다.
  */
@@ -61,10 +61,16 @@ export type StoredFollowUpQuestion = Omit<
     kind: FollowUpQuestion["kind"] | typeof travelerDailyDoseKind;
   };
 
+/**
+ * 저장된 조회 기록의 판정 스냅샷. 저장 당시 응답을 그대로 돌려주므로,
+ * 기준별 다음 행동이나 coverage가 생기기 전에 저장된 기록에는 rules[].nextAction이나
+ * coverage가 없을 수 있고, 표시 문구는 저장 당시 문구다.
+ */
 export interface StoredAssessmentSnapshot extends Omit<
   AssessmentSnapshot,
-  "medications" | "ingredientDecisions" | "questions"
+  "medications" | "ingredientDecisions" | "questions" | "coverage"
 > {
+  coverage?: AssessmentCoverage;
   medications: StoredMedication[];
   questions: StoredFollowUpQuestion[];
   ingredientDecisions: (Omit<IngredientDecision, "displayLabel"> &
@@ -175,6 +181,18 @@ export const storedAssessmentSnapshot = z.looseObject({
       prompt: z.string(),
     })
   ),
+  coverage: z
+    .looseObject({
+      complete: z.boolean(),
+      areas: z.array(
+        z.looseObject({
+          area: z.enum(regulatoryAreas),
+          status: z.enum(coverageStatuses),
+          limitation: z.string().nullable(),
+        })
+      ),
+    })
+    .optional(),
   disclaimer: z.string(),
 }) satisfies z.ZodType<StoredAssessmentSnapshot>;
 

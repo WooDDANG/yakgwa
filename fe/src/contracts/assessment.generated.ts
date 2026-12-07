@@ -113,6 +113,23 @@ export interface AssessmentResult {
     }[];
   }[];
   questions: FollowUpQuestion[];
+  /**
+   * 정책 버전이 판정 목적지의 규제 영역(세관·의약품·통제 성분)을 어디까지 검토했는지와 판정 한계
+   */
+  coverage: {
+    /**
+     * 모든 영역이 REVIEWED일 때만 true입니다. false이면 제한 미발견도 전체 허용을 뜻하지 않습니다.
+     */
+    complete: boolean;
+    areas: {
+      area: "CUSTOMS" | "PHARMACEUTICAL" | "CONTROLLED_SUBSTANCE";
+      status: "REVIEWED" | "PARTIAL" | "UNSUPPORTED" | "STALE";
+      /**
+       * 판정 한계 문구. REVIEWED이면 null입니다.
+       */
+      limitation: string | null;
+    }[];
+  };
   disclaimer: string;
 }
 

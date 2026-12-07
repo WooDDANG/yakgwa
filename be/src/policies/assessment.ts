@@ -19,6 +19,7 @@ import {
   type DecisionStatus,
 } from "../entity/decision-status.js";
 import { totalIngredients } from "./ingredient-totals.js";
+import { assessCoverage } from "./coverage.js";
 import { currentQuestionId } from "./input-registry.js";
 import { medicationQuantities } from "./days-supply.js";
 import { statusReasons, type RuleDecision } from "./rule-decision.js";
@@ -199,7 +200,7 @@ export function assessSelection(
     ingredientTotals,
     ingredientDecisions: [...ingredientDecisions.values()],
     questions: [...questions.values()],
-
+    coverage: assessCoverage(data.coverage),
     disclaimer: assessmentDisclaimer,
   };
 }

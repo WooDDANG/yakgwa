@@ -3,6 +3,7 @@ import type {
   FollowUpQuestion,
   RuleEvidence,
 } from "./assessment.js";
+import type { AssessmentCoverage } from "./coverage.js";
 import type { DecisionLabel, DecisionStatus } from "./decision-status.js";
 
 /** 품목 한 줄이 성분 합계에 더한 양. 환산하지 못했으면 원래 단위로 둔다. */
@@ -68,5 +69,7 @@ export interface AssessmentResult {
   ingredientTotals: IngredientTotal[];
   ingredientDecisions: IngredientDecision[];
   questions: FollowUpQuestion[];
+  /** 판정 목적지의 영역별 coverage와 판정 한계 */
+  coverage: AssessmentCoverage;
   disclaimer: string;
 }
