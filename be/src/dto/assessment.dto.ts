@@ -8,6 +8,23 @@ import { destinationClassTargets } from "../entity/destination-class.js";
 
 const questionId = z.string().min(1).max(128);
 
+/** 추가 질문의 답 하나. 값을 주거나 모름으로 답한다(ADR-0008). */
+export const followUpAnswer = z.union([
+  z.strictObject({
+    questionId,
+    value: z.strictObject({
+      amount: z.number().positive().meta({
+        description:
+          "본인 1일 복용량. 반입 수량과 같은 단위이며 소수를 허용합니다.",
+      }),
+    }),
+  }),
+  z.strictObject({
+    questionId,
+    dontKnow: z.literal(true),
+  }),
+]);
+
 export const assessmentRequest = z.strictObject({
   destination: z.string().regex(/^[A-Z]{2}$/),
   medications: z
@@ -35,29 +52,9 @@ export const assessmentRequest = z.strictObject({
       })
     )
     .min(1),
-  answers: z
-    .array(
-      z.union([
-        z.strictObject({
-          questionId,
-          value: z.strictObject({
-            amount: z.number().positive().meta({
-              description:
-                "본인 1일 복용량. 반입 수량과 같은 단위이며 소수를 허용합니다.",
-            }),
-          }),
-        }),
-        z.strictObject({
-          questionId,
-          dontKnow: z.literal(true),
-        }),
-      ])
-    )
-    .max(100)
-    .optional()
-    .meta({
-      description: "추가 질문의 답. 지금 필요하지 않은 질문의 답은 무시합니다.",
-    }),
+  answers: z.array(followUpAnswer).max(100).optional().meta({
+    description: "추가 질문의 답. 지금 필요하지 않은 질문의 답은 무시합니다.",
+  }),
 });
 
 export const decisionStatus = z.enum(decisionStatuses);
@@ -123,6 +120,17 @@ export const assessedMedication = z.object({
   }),
 });
 
+/** 판정 엔진이 적용 기준에서 만든 추가 질문 하나(ADR-0008) */
+export const followUpQuestion = z.object({
+  questionId: z.string(),
+  kind: z.literal(travelerDailyDoseKind),
+  medicationId: z.uuid(),
+  ruleIds: z.array(z.string()),
+  unit: z.string(),
+  state: z.enum(followUpQuestionStates),
+  prompt: z.string(),
+});
+
 export const assessmentResult = z.object({
   policyVersion: z.string(),
   policyCommitSha: z.string(),
@@ -157,16 +165,6 @@ export const assessmentResult = z.object({
       contributions: z.array(contribution),
     })
   ),
-  questions: z.array(
-    z.object({
-      questionId: z.string(),
-      kind: z.literal(travelerDailyDoseKind),
-      medicationId: z.uuid(),
-      ruleIds: z.array(z.string()),
-      unit: z.string(),
-      state: z.enum(followUpQuestionStates),
-      prompt: z.string(),
-    })
-  ),
+  questions: z.array(followUpQuestion),
   disclaimer: z.string(),
 });

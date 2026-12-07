@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:contract:assessment:request",
+  "$comment": "생성물: BE Zod 정의(be/src/dto/)에서 `pnpm run contracts:generate`로 만든다. 직접 고치지 말고 Zod 정의를 고친 뒤 다시 생성한다.",
+  "type": "object",
+  "properties": {
+    "destination": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "medications": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "medicationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "quantity": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "앞뒤 공백을 제거한 뒤 길이가 1~32여야 합니다."
+          }
+        },
+        "required": [
+          "medicationId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "answers": {
+      "description": "추가 질문의 답. 지금 필요하지 않은 질문의 답은 무시합니다.",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "$ref": "urn:yakgwa:contract:assessment:answer"
+      }
+    }
+  },
+  "required": [
+    "destination",
+    "medications"
+  ],
+  "additionalProperties": false
+}

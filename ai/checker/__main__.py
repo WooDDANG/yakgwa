@@ -44,7 +44,8 @@ def _common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--rules",
         type=Path,
-        help="규칙 데이터 JSON 파일이나 폴더(기본: data/policies/에 JSON이 있으면 그것)",
+        help="규칙 데이터 JSON 파일이나 폴더(기본: data/policies/의 실제 정책 원본, "
+        "데모 형식은 ai/demo-target/data/policies)",
     )
     add_llm_args(parser)
 
@@ -53,6 +54,25 @@ def _load_rules(path: Path | None) -> RuleSet | None:
     if path is None and DEFAULT_RULES.is_dir() and any(DEFAULT_RULES.rglob("*.json")):
         path = DEFAULT_RULES
     return load_rules(path) if path else None
+
+
+def _report(checked_at, outcomes, comparison, ruleset: RuleSet | None, llm) -> dict:
+    return build_report(
+        checked_at,
+        outcomes,
+        comparison,
+        ruleset.release if ruleset else None,
+        llm,
+        ruleset.loaded() if ruleset else None,
+    )
+
+
+def _print_rules(ruleset: RuleSet | None, file=None) -> None:
+    if ruleset is None:
+        return
+    loaded = ruleset.loaded()
+    regulations = "" if loaded["regulations"] is None else f"규정 {loaded['regulations']}개, "
+    print(f"규칙 데이터({loaded['format']}): {regulations}규칙 행 {loaded['rules']}개", file=file)
 
 
 def _llm_client(args, http: httpx.Client) -> tuple[LlmClient | None, str]:
@@ -86,9 +106,7 @@ def cmd_run(args) -> int:
         client, reason = _llm_client(args, http)
         with client or nullcontext():
             llm = triage(outcomes, comparison, ruleset, by_id, client, checked_at, reason)
-    report = build_report(
-        checked_at, outcomes, comparison, ruleset.release if ruleset else None, llm
-    )
+    report = _report(checked_at, outcomes, comparison, ruleset, llm)
     path = write_report(report, args.reports_dir)
 
     for o in outcomes:
@@ -101,6 +119,7 @@ def cmd_run(args) -> int:
         print(f"ALERT {alert['type']:15s} {alert['source_id']}: {alert['detail']}")
     if ruleset is None:
         print("규칙 데이터 없음: 규칙 대조를 건너뜀(--rules로 지정)")
+    _print_rules(ruleset)
     _print_llm(llm)
     print(
         f"규칙 변경 제안 {len(report['changes'])}건, 검토 필요 {len(report['needs_review'])}건, "
@@ -130,15 +149,14 @@ def cmd_replay(args) -> int:
         client, reason = _llm_client(args, http)
         with client or nullcontext():
             llm = triage([outcome], comparison, ruleset, sources, client, checked_at, reason)
-    report = build_report(
-        checked_at, [outcome], comparison, ruleset.release if ruleset else None, llm
-    )
+    report = _report(checked_at, [outcome], comparison, ruleset, llm)
     text = json.dumps(report, ensure_ascii=False, indent=2)
     if args.out:
         args.out.write_text(text, encoding="utf-8")
         print(f"보고서: {args.out}", file=sys.stderr)
     else:
         print(text)
+    _print_rules(ruleset, file=sys.stderr)
     _print_llm(llm, file=sys.stderr)
     return 0
 
