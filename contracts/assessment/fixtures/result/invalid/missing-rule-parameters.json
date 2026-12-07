@@ -71,11 +71,16 @@
   "ingredientDecisions": [],
   "questions": [
     {
-      "questionId": "TRAVELER_DAILY_DOSE:00000000-0000-4000-8000-000000000001",
-      "kind": "TRAVELER_DAILY_DOSE",
+      "questionId": "medication.dailyDose:00000000-0000-4000-8000-000000000001",
+      "fieldId": "medication.dailyDose",
+      "kind": "quantity",
       "medicationId": "00000000-0000-4000-8000-000000000001",
       "ruleIds": ["example-days-supply"],
       "unit": "tablet",
+      "constraints": {
+        "unit": "tablet",
+        "exclusiveMinimum": 0
+      },
       "state": "AWAITING_ANSWER",
       "prompt": "이 약을 하루에 몇 tablet 복용하나요?"
     }

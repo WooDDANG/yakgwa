@@ -6,6 +6,7 @@ import {
   assessmentRequest,
   assessmentResult,
   decisionStatus,
+  storedFollowUpQuestion,
 } from "./assessment.dto.js";
 
 export const historyParams = historyPosition.pick({ historyId: true });
@@ -41,6 +42,7 @@ const storedSnapshot = historySnapshot.extend({
   medications: z.array(
     assessedMedication.extend({ rules: z.array(storedRule) })
   ),
+  questions: z.array(storedFollowUpQuestion),
 });
 /** 재조회에 쓰는 당시 요청 입력. 판정 요청에서 목적지를 뺀 나머지와 같다. */
 export const historyInput = assessmentRequest.omit({ destination: true });

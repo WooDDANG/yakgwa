@@ -53,16 +53,13 @@ describe("규칙 handler descriptor", () => {
         unit: "mg",
         onExceed: "APPROVAL_REQUIRED",
       })
-    ).toEqual([
-      { source: "BASIC", field: "quantity" },
-      { source: "MEDICATION_DATA", field: "ingredientAmount" },
-    ]);
+    ).toEqual(["medication.quantity", "ingredient.amount"]);
     expect(
       inputs("concentration_limit", {
         maximum: 10,
         onExceed: "APPROVAL_REQUIRED",
       })
-    ).toEqual([{ source: "MEDICATION_DATA", field: "ingredientPercentage" }]);
+    ).toEqual(["ingredient.percentage"]);
   });
 
   describe("며칠분 기준(days_supply_limit)", () => {
@@ -100,8 +97,8 @@ describe("규칙 handler descriptor", () => {
         onExceed: "APPROVAL_REQUIRED",
       }).data;
       expect(handler.requiredInputs(params)).toEqual([
-        { source: "BASIC", field: "quantity" },
-        { source: "MEDICATION_DATA", field: "maxDaily" },
+        "medication.quantity",
+        "medication.maxDaily",
       ]);
     });
 
@@ -112,8 +109,8 @@ describe("규칙 handler descriptor", () => {
         onExceed: "APPROVAL_REQUIRED",
       }).data;
       expect(handler.requiredInputs(params)).toEqual([
-        { source: "BASIC", field: "quantity" },
-        { source: "FOLLOW_UP", kind: "TRAVELER_DAILY_DOSE" },
+        "medication.quantity",
+        "medication.dailyDose",
       ]);
     });
 

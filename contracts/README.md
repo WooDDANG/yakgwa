@@ -132,7 +132,8 @@ uv run python -m patcher examples
 - **참조:** 판정 요청은 답 계약을, 판정 결과는 추가 질문 계약을 `$id`로 참조한다. 검증기에 네 스키마를 함께 등록하고, 외부 네트워크로 `$ref`를 풀지 않는다.
 - **다른 필드:** 판정 요청과 답은 정의하지 않은 필드를 막는다. 판정 결과와 추가 질문은 다른 필드를 허용하므로(Zod가 버리고 통과시킨다), 조회 기록 ID 등이 더해진 `POST /api/assessments` 응답도 판정 결과 계약으로 검증할 수 있다.
 - **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 fixture마다 Zod와 생성한 JSON Schema(Ajv 2020)의 결과가 기대와 같은지 확인한다. FE(#278)와 AI(#279)도 같은 fixture로 검증한다. JSON Schema로 표현하지 못하는 Zod 검사(`unit`의 앞뒤 공백 제거 뒤 길이)는 생성물에 없으므로, 그런 사례는 fixture에 두지 않는다.
-- `questionId`는 지금 판정 엔진이 내는 `<종류>:<medicationId>`(ADR-0008) 그대로다. `<fieldId>:<medicationId>`로 바꾸는 일은 #280에서 한다.
+- **추가 질문(#280):** 질문은 Input Registry 필드에서 만들고 `questionId`(`<fieldId>:<medicationId>`), `fieldId`, `kind`(`quantity`·`boolean`·`enum`·`date`), `constraints`(quantity면 `unit`, `exclusiveMinimum`)를 담는다. 기존 FE를 위해 quantity 질문은 `unit`도 함께 준다(ADR-0008).
+- **답(#280):** 예전 조회 기록을 재조회할 수 있도록 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)의 답도 받는다(fixture `answer/valid/legacy-question-id.json`). quantity 답은 `value.unit`을 줄 수 있고, 질문의 `constraints.unit`과 다르면 그 기준만 판단 보류가 된다. 예전 질문 종류(`kind: TRAVELER_DAILY_DOSE`)는 지금의 추가 질문 계약에 맞지 않지만, 조회 기록 상세(`GET /api/assessments/history/{historyId}`)는 저장된 예전 질문을 그대로 돌려준다.
 
 ## 아직 없는 것
 
