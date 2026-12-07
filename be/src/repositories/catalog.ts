@@ -1,26 +1,22 @@
+import type { CatalogImportInput } from "../entity/catalog.js";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
 
-export type CatalogEntry = {
-  itemCode: string;
-  productName: string;
-  manufacturer: string | null;
-  permitStatus: string | null;
-  prescriptionClassRaw: string | null;
-  ingredientText: string | null;
-};
-
-export type CatalogImportData = {
-  sourceSha256: string;
-  entries: ReadonlyMap<string, CatalogEntry>;
-};
-
+/**
+ * 카탈로그 적재본과 품목 행을 한 트랜잭션으로 적재한다. 같은 원본 해시의 적재본이 있으면
+ * 다시 쓰지 않고 그 ID를 돌려준다. 실제 카탈로그 적재와 가상 시드가 함께 쓴다.
+ */
 export async function importCatalog(
   prisma: PrismaClient,
-  sourceLocation: string,
-  { sourceSha256, entries }: CatalogImportData
+  {
+    sourceLocation,
+    sourceSha256,
+    provider,
+    importedAt,
+    items,
+  }: CatalogImportInput
 ) {
   const where = { sourceSha256 };
-  const itemCodes = [...entries.keys()].sort();
+  const itemCodes = [...items.keys()].sort();
   const batchSize = 500;
 
   for (let attempt = 1; ; attempt += 1) {
@@ -34,8 +30,8 @@ export async function importCatalog(
             data: {
               sourceLocation,
               sourceSha256,
-              importedAt: new Date(),
-              provider: "식품의약품안전처",
+              importedAt,
+              provider,
             },
           });
           for (let offset = 0; offset < itemCodes.length; offset += batchSize) {
@@ -55,7 +51,7 @@ export async function importCatalog(
             }
             await db.catalogEntry.createMany({
               data: medications.map(({ id, itemCode }) => ({
-                ...entries.get(itemCode)!,
+                ...items.get(itemCode)!,
                 medicationId: id,
                 catalogImportId: catalog.id,
               })),

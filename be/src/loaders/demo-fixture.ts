@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { loadPolicyRelease } from "./policy-release/load-policy-release.js";
+import { importCatalog } from "../repositories/catalog.js";
 import { createPolicyReleaseStore } from "../repositories/policy-release.js";
 
 const sha256 = (text: string) =>
@@ -119,7 +120,7 @@ export function demoPolicyFiles(key: string) {
   ]);
 }
 
-/** 가상 카탈로그 행을 넣고, 정책 원본 적재 경로로 가상 정책 버전을 적재·활성화한다. */
+/** 가상 카탈로그를 카탈로그 적재 경로로 넣고, 정책 원본 적재 경로로 가상 정책 버전을 적재·활성화한다. */
 export async function seedDemoFixture(prisma: PrismaClient, key: string) {
   const {
     hash,
@@ -134,39 +135,25 @@ export async function seedDemoFixture(prisma: PrismaClient, key: string) {
     where: { policyCommitSha },
   });
   if (!released) {
-    await prisma.$transaction(async (db) => {
-      const catalogImport = await db.catalogImport.upsert({
-        where: { sourceSha256: hash },
-        create: {
-          sourceLocation: url,
-          sourceSha256: hash,
-          importedAt: reviewedOn,
-          provider: "통합 테스트",
-        },
-        update: {},
-      });
-      for (const product of [{ itemCode, productName }, prescription]) {
-        const medication = await db.medication.upsert({
-          where: { itemCode: product.itemCode },
-          create: { itemCode: product.itemCode },
-          update: {},
-        });
-        await db.catalogEntry.upsert({
-          where: {
-            catalogImportId_itemCode: {
-              catalogImportId: catalogImport.id,
-              itemCode: product.itemCode,
-            },
-          },
-          create: {
-            catalogImportId: catalogImport.id,
-            medicationId: medication.id,
+    const products = [{ itemCode, productName }, prescription];
+    await importCatalog(prisma, {
+      sourceLocation: url,
+      sourceSha256: hash,
+      provider: "통합 테스트",
+      importedAt: reviewedOn,
+      items: new Map(
+        products.map((product) => [
+          product.itemCode,
+          {
             itemCode: product.itemCode,
             productName: product.productName,
+            manufacturer: null,
+            permitStatus: null,
+            prescriptionClassRaw: null,
+            ingredientText: null,
           },
-          update: {},
-        });
-      }
+        ])
+      ),
     });
   }
   return loadPolicyRelease(createPolicyReleaseStore(prisma), {

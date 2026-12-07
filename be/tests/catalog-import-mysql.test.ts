@@ -52,6 +52,10 @@ test.skipIf(!databaseUrl)(
         await loadCatalog();
         const catalog = await findImports();
         expect(catalog).toHaveLength(1);
+        expect(catalog[0]).toMatchObject({
+          sourceLocation: input,
+          provider: "식품의약품안전처",
+        });
         const [{ entries }] = catalog;
         await loadCatalog();
         expect(await findImports()).toEqual(catalog);
