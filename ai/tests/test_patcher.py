@@ -10,7 +10,7 @@ import pytest
 
 from core.runner import DockerRunner, ValidationResult
 from core.target import DEMO_TARGET, MANIFEST, REGISTRY, Target, render_registry
-from llm.client import LlmAnswer, LlmUsage
+from llm.client import CostLimitReached, LlmAnswer, LlmUsage
 from patcher.checks import check_code
 from patcher.data_patch import apply_data
 from patcher.delta import Delta, deltas_from_check_result, deltas_from_list, load_deltas
@@ -374,6 +374,21 @@ def test_attempts_have_a_limit(target):
     assert state.status == "FAILED" and len(state.attempts) == 3 and not state.approvable
     assert "3번 시도" in state.escalations[0]["reason"]
     assert any("3번 시도했지만" in note for note in state.notes)
+
+
+def test_cost_limit_hands_the_code_change_to_people(target):
+    class OverLimit(FakeClient):
+        def complete_json(self, messages, name, schema, max_tokens=24_000):
+            raise CostLimitReached("실행당 비용 한도($1)에 닿아 남은 모델 호출을 하지 않는다")
+
+    client = OverLimit([])
+    client.usage.cost_limit_reached = True
+    state = Harness(target, FakeRunner(), client, log=lambda _: None).propose(
+        scenario("S3"), "S3", hypothetical=False
+    )
+    assert state.status == "ESCALATED" and state.files == {} and not state.approvable
+    assert "비용 한도" in state.escalations[0]["reason"] and state.escalations[0]["retryable"]
+    assert state.llm_usage["cost_limit_reached"] is True and len(state.attempts) == 1
 
 
 def test_without_a_model_new_conditions_go_to_people(target):

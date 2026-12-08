@@ -34,6 +34,7 @@ from llm.client import (
     DEFAULT_MODELS,
     PRIMARY,
     Budget,
+    CostLimitReached,
     LlmAnswer,
     LlmClient,
     LlmCutOff,
@@ -544,6 +545,24 @@ def test_daily_limit_skips_the_remaining_pages(tmp_path, sources, page):
     result = triage([en, jp], None, None, sources, client, NOW)
     assert pages == [EN]
     assert "한도" in result.skipped[JP]
+
+
+def test_cost_limit_skips_the_remaining_pages_and_goes_to_people(
+    tmp_path, sources, page, monkeypatch
+):
+    en = page_change(sources, page, EN, "ncd_en_2025-03-13", "ncd_en_2025-05-11")
+    jp = page_change(sources, page, JP, "ncd_jp_shinsei5_2019-12-23", "ncd_jp_shinsei5_2020-03-30")
+    client, pages = fake_model(tmp_path, {EN: [], JP: []})
+
+    def over_limit(messages, name, schema, max_tokens=24_000):
+        pages.append("called")
+        raise CostLimitReached("실행당 비용 한도($1)에 닿아 남은 모델 호출을 하지 않는다")
+
+    monkeypatch.setattr(client, "complete_json", over_limit)
+    result = triage([en, jp], None, None, sources, client, NOW)
+    assert pages == ["called"]  # 첫 묶음에서 막히면 남은 출처는 부르지 않는다
+    assert "비용 한도" in result.skipped[EN] and "비용 한도" in result.skipped[JP]
+    assert all(e["type"] == "TEXT_CHANGED" for e in result.needs_review)
 
 
 def test_change_too_long_even_after_splitting_is_not_sent(tmp_path, sources, page, monkeypatch):
