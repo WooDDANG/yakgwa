@@ -62,6 +62,8 @@ export interface ProposalImpact {
   /** 판정이 완화됨(승인 전에 꼭 확인) */
   looser: boolean;
   rulesAfter: string[];
+  /** 변경 전후 판정을 BE가 고정 문구로 풀어 쓴 문장 */
+  description: string;
 }
 
 export type HumanCheckKind = "ESCALATION" | "UNRESOLVED_QUESTION" | "RISK";
@@ -156,6 +158,83 @@ export interface RunSnapshotView {
   capturedAt: Date;
 }
 
+/** 출처 문서와 BE에 저장된 그 원문 스냅샷(확보 시각이 오래된 것부터). 버전 번호를 매기는 데 쓴다. */
+export interface SourceDocumentView {
+  id: string;
+  authority: string;
+  url: string;
+  snapshots: { sha256: string; capturedAt: Date }[];
+}
+
+/** 출처 점검 상태(contracts/source-check-summary.schema.json의 status) */
+export const sourceCheckStatuses = [
+  "changed",
+  "unchanged",
+  "not_modified",
+  "noise_only",
+  "baseline",
+  "error",
+] as const;
+export type SourceCheckStatus = (typeof sourceCheckStatuses)[number];
+
+/** 바뀐 구간의 분류(contracts/source-check-summary.schema.json의 kind) */
+export const findingKinds = [
+  "NEW_RULE",
+  "VALUE_CHANGED",
+  "RULE_REMOVED",
+  "WORDING_ONLY",
+  "NOT_A_RULE",
+  "NEEDS_REVIEW",
+] as const;
+export type FindingKind = (typeof findingKinds)[number];
+
+/** 바뀐 구간을 정책에 반영하는 방식 */
+export const applyModes = ["DATA", "CODE_REQUIRED", "CODE_PATCH"] as const;
+export type ApplyMode = (typeof applyModes)[number];
+
+/** 원문 스냅샷 하나를 출처 안의 버전 번호로 가리킨 것 */
+export interface SourceVersionView {
+  /** 출처 안에서 확보 시각 순서로 센 번호(1부터). BE에 없는 스냅샷이면 null */
+  number: number | null;
+  sha256: string;
+  capturedAt: Date | null;
+  /** 예: `v4 (1a2b3c4d)` */
+  label: string;
+}
+
+/** 바뀐 구간 하나 */
+export interface SourceCheckFinding {
+  kind: FindingKind;
+  kindLabel: string;
+  /** AI가 규정의 뜻이 바뀌었다고 보았는가. 사람에게 넘긴 구간은 null */
+  meaningChanged: boolean | null;
+  locator: string | null;
+  previousText: string | null;
+  currentText: string | null;
+  /** 현재 문장의 한국어 번역 */
+  currentTextKo: string | null;
+  reason: string | null;
+  applyMode: ApplyMode | null;
+  applyModeLabel: string | null;
+  changeId: string | null;
+}
+
+/** 실행이 공식 출처 하나를 점검한 내역 */
+export interface SourceCheckView {
+  sourceId: string;
+  authority: string | null;
+  sourceUrl: string | null;
+  /** 하네스가 점검 내역을 주지 않은 실행은 스냅샷 비교로 정하고, 그것도 없으면 null */
+  status: SourceCheckStatus | null;
+  statusLabel: string;
+  previousVersion: SourceVersionView | null;
+  currentVersion: SourceVersionView | null;
+  /** 예: `v3 → v4`, `v4 그대로` */
+  versionLabel: string;
+  summary: string | null;
+  findings: SourceCheckFinding[];
+}
+
 /** 이 실행이 다시 검증하는 원래 수정안 */
 export interface RevalidatedProposalRef {
   runId: string;
@@ -170,11 +249,16 @@ export interface StoredMaintenanceRun extends MaintenanceRunSummary {
   proposals: StoredProposalVersion[];
   snapshots: RunSnapshotView[];
   revalidates: RevalidatedProposalRef | null;
+  /** AI의 출처 점검 내역 원문(아직 읽지 않았다). 없으면 null */
+  sourceChecksJson: unknown;
+  /** 이 실행의 스냅샷과 점검 내역에 나온 출처 문서 */
+  sourceDocuments: SourceDocumentView[];
 }
 
 export interface MaintenanceRunDetail extends Omit<
   StoredMaintenanceRun,
-  "proposals"
+  "proposals" | "sourceChecksJson" | "sourceDocuments"
 > {
   proposals: ProposalVersionView[];
+  sourceChecks: SourceCheckView[];
 }

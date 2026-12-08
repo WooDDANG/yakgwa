@@ -1,0 +1,60 @@
+{
+  "run_id": "example-run-source-checks",
+  "sources": [
+    {
+      "source_id": "mhlw-personal-import",
+      "status": "changed",
+      "previous_hash": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809",
+      "current_hash": "9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0",
+      "summary_ko": "처방약 범주의 반입 허용 기간이 1개월분에서 2개월분으로 늘었고, 처방전 사본을 지니라는 조건이 새로 생겼습니다.",
+      "findings": [
+        {
+          "kind": "VALUE_CHANGED",
+          "locator": "line:42",
+          "previous_text": "Poison, Deadly poison, Prescription drug: Up to 1 month supply",
+          "current_text": "Poison, Deadly poison, Prescription drug: Up to 2 month supply",
+          "current_text_ko": "독약·극약·처방약: 최대 2개월분",
+          "reason_ko": "처방약 범주의 반입 허용 기간이 1개월분에서 2개월분으로 늘어 며칠분 규정의 값이 바뀌었습니다.",
+          "apply_mode": "DATA",
+          "change_id": "D1"
+        },
+        {
+          "kind": "NEEDS_REVIEW",
+          "locator": "line:57",
+          "previous_text": null,
+          "current_text": "A copy of the prescription must be carried together with the medicine.",
+          "current_text_ko": "처방전 사본을 약과 함께 지녀야 합니다.",
+          "reason_ko": "서류를 지녀야 하는 조건은 판단 엔진에 없는 유형이라 사람이 규칙 유형을 더해야 합니다.",
+          "apply_mode": "CODE_REQUIRED",
+          "change_id": null
+        },
+        {
+          "kind": "WORDING_ONLY",
+          "locator": "line:12",
+          "previous_text": "Please refer to the following.",
+          "current_text": "Please see below.",
+          "current_text_ko": "아래를 참고하세요.",
+          "reason_ko": "안내 문구만 바뀌었고 규정 내용은 같습니다.",
+          "apply_mode": null,
+          "change_id": null
+        }
+      ]
+    },
+    {
+      "source_id": "mhlw-personal-import-ja",
+      "status": "noise_only",
+      "previous_hash": "2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a",
+      "current_hash": "8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a09f",
+      "summary_ko": "페이지 머리말과 갱신 날짜 표기만 달라지고 본문은 그대로입니다.",
+      "findings": []
+    },
+    {
+      "source_id": "ncd-psychotropics-list",
+      "status": "unchanged",
+      "previous_hash": "bccaef32e05c535f022e5b1956a9869b409be39f6d5cb15cf233df15724857c3",
+      "current_hash": "bccaef32e05c535f022e5b1956a9869b409be39f6d5cb15cf233df15724857c3",
+      "summary_ko": "향정신성의약품 목록 PDF가 이전 판과 같습니다.",
+      "findings": []
+    }
+  ]
+}

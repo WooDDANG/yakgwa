@@ -66,6 +66,25 @@ const detailInclude = {
   },
 } satisfies Prisma.MaintenanceRunInclude;
 
+/**
+ * 출처 점검 내역 원문에 적힌 출처 ID. 모양은 서비스가 검사하므로 여기서는 버전 번호를 매길 출처 문서를
+ * 고르는 데만 느슨하게 읽는다.
+ */
+function sourceIdsInChecks(json: unknown): string[] {
+  const sources =
+    json && typeof json === "object"
+      ? (json as { sources?: unknown }).sources
+      : undefined;
+  if (!Array.isArray(sources)) return [];
+  return sources.flatMap((item) => {
+    const id =
+      item && typeof item === "object"
+        ? (item as { source_id?: unknown }).source_id
+        : undefined;
+    return typeof id === "string" ? [id] : [];
+  });
+}
+
 /** 시연 화면용 유지보수 실행 조회. 읽기만 한다(#400). */
 export function createMaintenanceRunViewRepository(
   db: PrismaClient
@@ -92,6 +111,24 @@ export function createMaintenanceRunViewRepository(
         stage: event.stage as MaintenanceStage,
         message: event.message,
       }));
+      const sourceIds = [
+        ...new Set([
+          ...run.snapshots.map((snapshot) => snapshot.sourceDocumentId),
+          ...sourceIdsInChecks(run.sourceChecksJson),
+        ]),
+      ];
+      const documents = sourceIds.length
+        ? await db.sourceDocument.findMany({
+            where: { id: { in: sourceIds } },
+            orderBy: { id: "asc" },
+            include: {
+              snapshots: {
+                orderBy: [{ capturedAt: "asc" }, { id: "asc" }],
+                select: { sourceSha256: true, capturedAt: true },
+              },
+            },
+          })
+        : [];
       const proposals: StoredProposalVersion[] = run.proposals.map(
         (proposal) => ({
           version: proposal.version,
@@ -138,6 +175,16 @@ export function createMaintenanceRunViewRepository(
               version: run.revalidatesProposal.version,
             }
           : null,
+        sourceChecksJson: run.sourceChecksJson,
+        sourceDocuments: documents.map((document) => ({
+          id: document.id,
+          authority: document.authority,
+          url: document.url,
+          snapshots: document.snapshots.map((snapshot) => ({
+            sha256: snapshot.sourceSha256,
+            capturedAt: snapshot.capturedAt,
+          })),
+        })),
       };
     },
   };

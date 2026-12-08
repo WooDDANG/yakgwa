@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  decisionLabels,
+  type DecisionStatus,
+} from "../entity/decision-status.js";
 import type {
   NotApprovableCode,
   ProposalChange,
@@ -54,6 +58,33 @@ const impactRow = z.object({
   looser: z.boolean(),
   rules_after: z.array(text),
 });
+
+/** 판정 상태 코드를 표시 문구로. AI가 준 값이라 모르는 코드는 그대로 쓴다. */
+function decisionText(code: string | null) {
+  if (code === null) return "판정 없음";
+  return Object.hasOwn(decisionLabels, code)
+    ? decisionLabels[code as DecisionStatus]
+    : code;
+}
+
+/** 받침이 있으면(ㄹ 제외) `으로`, 아니면 `로`. 한글이 아닌 글자로 끝나면 `로`를 쓴다. */
+function toParticle(word: string) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  if (code < 0 || code > 11171) return "로";
+  const final = code % 28;
+  return final === 0 || final === 8 ? "로" : "으로";
+}
+
+/** 대표 입력의 변경 전후 판정을 고정 문구로 풀어 쓴다. 예: `… 판정이 '반입 금지'에서 '판단 보류'로 바뀌어요.` */
+function describeImpact(row: z.infer<typeof impactRow>) {
+  const before = decisionText(row.before);
+  const after = decisionText(row.after);
+  if (!row.changed) return `${row.label_ko}: 판정이 '${after}' 그대로예요.`;
+  const sentence = `${row.label_ko}: 판정이 '${before}'에서 '${after}'${toParticle(after)} 바뀌어요.`;
+  return row.looser
+    ? `${sentence} 이전보다 느슨해지니 승인 전에 꼭 확인하세요.`
+    : sentence;
+}
 
 const groundTruth = z.object({
   source: text,
@@ -187,6 +218,7 @@ export function summarizeProposal(
       changed: row.changed,
       looser: row.looser,
       rulesAfter: row.rules_after,
+      description: describeImpact(row),
     })
   );
 

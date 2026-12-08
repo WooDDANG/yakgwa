@@ -9,9 +9,16 @@ import {
   type SnapshotRef,
   type StoreProposalOutcome,
 } from "../entity/maintenance-run.js";
-import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
+import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
 
 const lockId = 1;
+
+/** 선택 JSON 열에 넣을 값. 없으면 SQL NULL로 둔다. */
+function jsonOrNull(value: unknown) {
+  return value === null || value === undefined
+    ? Prisma.DbNull
+    : (value as Prisma.InputJsonValue);
+}
 
 type Review = {
   reviewerId: string;
@@ -347,16 +354,19 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
         // 실행의 승인 가능 표시는 수정안 버전의 값과 맞춘다(수정안 쪽이 원천이다).
         await tx.maintenanceRun.update({
           where: { id: run.id },
-          data: { approvable: output.approvable },
+          data: {
+            approvable: output.approvable,
+            sourceChecksJson: jsonOrNull(output.sourceChecksJson),
+          },
         });
         return "stored";
       }),
 
-    storeReport: (id: string, reportText: string) =>
+    storeReport: (id: string, reportText: string, sourceChecksJson: unknown) =>
       withLock(async (tx) => {
         const { count } = await tx.maintenanceRun.updateMany({
           where: { id, reportText: null },
-          data: { reportText },
+          data: { reportText, sourceChecksJson: jsonOrNull(sourceChecksJson) },
         });
         return (
           count > 0 || (await tx.maintenanceRun.count({ where: { id } })) > 0

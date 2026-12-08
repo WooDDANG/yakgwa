@@ -48,6 +48,8 @@ function detail(
     proposals: [],
     snapshots: [],
     revalidates: null,
+    sourceChecksJson: null,
+    sourceDocuments: [],
     ...change,
     events,
   };
@@ -349,6 +351,7 @@ test("검증 통과한 수정안은 근거 문장·정책 diff·변경 전후 �
     changed: false,
     looser: false,
     rulesAfter: ["JP-IMPORT-amfetamine-prohibited"],
+    description: "암페타민(별칭), 30일분: 판정이 '반입 금지' 그대로예요.",
   });
   expect(version.groundTruth).toMatchObject({
     source: "S3.json",
@@ -747,4 +750,339 @@ test("AI에 원문이 없으면 404, AI에 닿지 못하면 503이다", async ()
   await request(down.app)
     .get(`/api/maintenance-runs/${runId}/snapshots/${hashA}`)
     .expect(503, { code: "MAINTENANCE_HARNESS_UNAVAILABLE" });
+});
+
+const hash = (digit: string) => digit.repeat(64);
+
+/** 출처 문서에 스냅샷이 시각 순서로 쌓여 있는 실행(출처 점검 내역 시험용) */
+function sourceCheckRun(
+  sourceChecksJson: unknown,
+  change: Partial<StoredMaintenanceRun> = {}
+) {
+  return detail(runId, {
+    sourceChecksJson,
+    sourceDocuments: [
+      {
+        id: "mhlw-personal-import-ja",
+        authority: "일본 후생노동성",
+        url: "https://www.mhlw.go.jp/example.html",
+        snapshots: [
+          { sha256: hash("1"), capturedAt: new Date("2026-11-01T00:00:00Z") },
+          { sha256: hash("2"), capturedAt: new Date("2026-11-20T00:00:00Z") },
+          { sha256: hash("3"), capturedAt: new Date("2026-12-01T00:00:00Z") },
+          { sha256: hash("4"), capturedAt: new Date("2026-12-08T00:00:00Z") },
+        ],
+      },
+      {
+        id: "ncd-psychotropics-list",
+        authority: "일본 후생노동성 마약단속부",
+        url: "https://www.ncd.mhlw.go.jp/total.pdf",
+        snapshots: [
+          { sha256: hash("a"), capturedAt: new Date("2026-12-06T04:11:00Z") },
+        ],
+      },
+    ],
+    ...change,
+  });
+}
+
+const checkedSources = {
+  run_id: runId,
+  sources: [
+    {
+      source_id: "mhlw-personal-import-ja",
+      status: "changed",
+      previous_hash: hash("3"),
+      current_hash: hash("4"),
+      summary_ko: "처방약 반입 허용 기간이 1개월분에서 2개월분으로 늘었습니다.",
+      findings: [
+        {
+          kind: "VALUE_CHANGED",
+          locator: "line:42",
+          previous_text: "処方箋医薬品：1か月分以内",
+          current_text: "処方箋医薬品：2か月分以内",
+          current_text_ko: "처방전 의약품: 2개월분 이내",
+          reason_ko: "며칠분 규정의 값이 바뀌었습니다.",
+          apply_mode: "DATA",
+          change_id: "D1",
+        },
+        {
+          kind: "NEEDS_REVIEW",
+          locator: "line:57",
+          previous_text: null,
+          current_text: "処方箋の写しを携帯してください。",
+          current_text_ko: "처방전 사본을 휴대하세요.",
+          reason_ko: "서류 조건은 엔진에 없는 유형입니다.",
+          apply_mode: "CODE_REQUIRED",
+        },
+        {
+          kind: "WORDING_ONLY",
+          locator: "line:12",
+          previous_text: "詳しくは下記を。",
+          current_text: "詳細は以下を。",
+          reason_ko: "문구만 바뀌었습니다.",
+        },
+      ],
+    },
+    {
+      source_id: "ncd-psychotropics-list",
+      status: "unchanged",
+      previous_hash: hash("a"),
+      current_hash: hash("a"),
+      summary_ko: "목록 PDF가 이전 판과 같습니다.",
+      findings: [],
+    },
+  ],
+};
+
+test("출처 점검 내역은 출처마다 버전 번호와 상태 문장을 돌려주고, 변경 없던 출처도 함께 보여 준다", async () => {
+  const { app } = viewApp([sourceCheckRun(checkedSources)]);
+
+  const { body } = await request(app)
+    .get(`/api/maintenance-runs/${runId}`)
+    .expect(200);
+
+  expect(body.sourceChecks).toHaveLength(2);
+  const [changed, same] = body.sourceChecks;
+  expect(changed).toMatchObject({
+    sourceId: "mhlw-personal-import-ja",
+    authority: "일본 후생노동성",
+    status: "changed",
+    statusLabel: "원문 본문이 바뀌었어요",
+    versionLabel: "v3 → v4",
+    previousVersion: { number: 3, label: "v3 (33333333)" },
+    currentVersion: { number: 4, label: "v4 (44444444)" },
+    summary: "처방약 반입 허용 기간이 1개월분에서 2개월분으로 늘었습니다.",
+  });
+  expect(same).toMatchObject({
+    sourceId: "ncd-psychotropics-list",
+    status: "unchanged",
+    statusLabel: "원문이 이전 판과 같아요",
+    versionLabel: "v1 그대로",
+    findings: [],
+  });
+});
+
+test("바뀐 구간은 분류·AI 판단·반영 방식을 고정 문구로 풀어 주고 번역과 이유는 그대로 옮긴다", async () => {
+  const { app } = viewApp([sourceCheckRun(checkedSources)]);
+
+  const { body } = await request(app)
+    .get(`/api/maintenance-runs/${runId}`)
+    .expect(200);
+
+  const [value, review, wording] = body.sourceChecks[0].findings;
+  expect(value).toMatchObject({
+    kind: "VALUE_CHANGED",
+    kindLabel: "규칙의 기준값이 바뀌었어요",
+    meaningChanged: true,
+    locator: "line:42",
+    previousText: "処方箋医薬品：1か月分以内",
+    currentText: "処方箋医薬品：2か月分以内",
+    currentTextKo: "처방전 의약품: 2개월분 이내",
+    reason: "며칠분 규정의 값이 바뀌었습니다.",
+    applyMode: "DATA",
+    applyModeLabel: "기존 규칙 유형 그대로 정책 데이터만 고치면 돼요",
+    changeId: "D1",
+  });
+  // 엔진에 없는 조건은 AI가 뜻의 변경을 판단하지 않고 사람에게 넘긴다
+  expect(review).toMatchObject({
+    kind: "NEEDS_REVIEW",
+    meaningChanged: null,
+    previousText: null,
+    applyMode: "CODE_REQUIRED",
+    applyModeLabel:
+      "판단 엔진에 없는 조건이라 사람이 엔진에 새 규칙 유형(코드)을 더해야 해요",
+  });
+  expect(wording).toMatchObject({
+    kind: "WORDING_ONLY",
+    kindLabel: "문구만 바뀌고 규정의 뜻은 같아요",
+    meaningChanged: false,
+    currentTextKo: null,
+    applyMode: null,
+    applyModeLabel: null,
+  });
+});
+
+test("출처 점검 내역이 없는 예전 실행은 비교한 스냅샷만으로 버전 변화를 보여 준다", async () => {
+  const { app } = viewApp([
+    sourceCheckRun(null, {
+      snapshots: [
+        {
+          sourceId: "mhlw-personal-import-ja",
+          sourceUrl: "https://www.mhlw.go.jp/example.html",
+          role: "PREVIOUS",
+          sha256: hash("3"),
+          capturedAt: new Date("2026-12-01T00:00:00Z"),
+        },
+        {
+          sourceId: "mhlw-personal-import-ja",
+          sourceUrl: "https://www.mhlw.go.jp/example.html",
+          role: "CURRENT",
+          sha256: hash("4"),
+          capturedAt: new Date("2026-12-08T00:00:00Z"),
+        },
+      ],
+    }),
+  ]);
+
+  const { body } = await request(app)
+    .get(`/api/maintenance-runs/${runId}`)
+    .expect(200);
+
+  expect(body.sourceChecks).toEqual([
+    expect.objectContaining({
+      sourceId: "mhlw-personal-import-ja",
+      status: "changed",
+      versionLabel: "v3 → v4",
+      statusLabel:
+        "원문 파일이 이전 판과 달라요. 어느 부분이 바뀌었는지는 기록되지 않았어요",
+      summary: null,
+      findings: [],
+    }),
+  ]);
+  // 스냅샷도 내역도 없는 실행은 빈 목록이다
+  const none = viewApp([detail("empty")]);
+  const empty = await request(none.app)
+    .get("/api/maintenance-runs/empty")
+    .expect(200);
+  expect(empty.body.sourceChecks).toEqual([]);
+});
+
+test("모양이 맞지 않는 출처 항목은 읽지 못했다고 표시해 목록에서 빠뜨리지 않고, 구간은 건너뛴다", async () => {
+  const { app } = viewApp([
+    sourceCheckRun({
+      sources: [
+        "not-an-object",
+        { source_id: "mhlw-personal-import-ja", status: "처음 보는 상태" },
+        {
+          source_id: "ncd-psychotropics-list",
+          status: "noise_only",
+          previous_hash: hash("a"),
+          current_hash: hash("b"),
+          findings: [{ kind: "알 수 없는 분류" }, { kind: "NOT_A_RULE" }],
+        },
+        { source_id: "ncd-psychotropics-list", status: "unchanged" },
+      ],
+    }),
+  ]);
+
+  const { body } = await request(app)
+    .get(`/api/maintenance-runs/${runId}`)
+    .expect(200);
+
+  expect(body.sourceChecks).toHaveLength(2);
+  // 상태를 읽지 못한 출처가 사라지지 않는다
+  expect(body.sourceChecks[0]).toMatchObject({
+    sourceId: "mhlw-personal-import-ja",
+    status: null,
+    statusLabel: "이 출처의 점검 내역을 읽지 못했어요",
+    versionLabel: "버전을 알 수 없어요",
+    findings: [],
+  });
+  expect(body.sourceChecks[1]).toMatchObject({
+    sourceId: "ncd-psychotropics-list",
+    status: "noise_only",
+    statusLabel: "서식이나 날짜 표기만 달라지고 본문은 같아요",
+    // BE에 없는 스냅샷은 번호 없이 해시 앞자리만 보여 준다
+    currentVersion: { number: null, label: "원문 bbbbbbbb" },
+  });
+  expect(body.sourceChecks[1].findings).toHaveLength(1);
+  expect(body.sourceChecks[1].findings[0]).toMatchObject({
+    kind: "NOT_A_RULE",
+    meaningChanged: false,
+  });
+});
+
+test("같은 내용이 다시 확보돼도 버전 번호와 확보 시각은 처음 것을 쓴다", async () => {
+  const { app } = viewApp([
+    sourceCheckRun(
+      {
+        sources: [
+          {
+            source_id: "mhlw-personal-import-ja",
+            status: "changed",
+            previous_hash: hash("2"),
+            current_hash: hash("1"),
+            findings: [],
+          },
+        ],
+      },
+      {
+        sourceDocuments: [
+          {
+            id: "mhlw-personal-import-ja",
+            authority: "일본 후생노동성",
+            url: "https://www.mhlw.go.jp/example.html",
+            // 내용 A(1) → B(2) → 다시 A(1)
+            snapshots: [
+              {
+                sha256: hash("1"),
+                capturedAt: new Date("2026-11-01T00:00:00Z"),
+              },
+              {
+                sha256: hash("2"),
+                capturedAt: new Date("2026-11-20T00:00:00Z"),
+              },
+              {
+                sha256: hash("1"),
+                capturedAt: new Date("2026-12-08T00:00:00Z"),
+              },
+            ],
+          },
+        ],
+      }
+    ),
+  ]);
+
+  const { body } = await request(app)
+    .get(`/api/maintenance-runs/${runId}`)
+    .expect(200);
+
+  expect(body.sourceChecks[0]).toMatchObject({
+    versionLabel: "v2 → v1",
+    currentVersion: { number: 1, capturedAt: "2026-11-01T00:00:00.000Z" },
+  });
+});
+
+test("출처 점검 내역이 가리키는 원문 해시도 그 실행의 원문으로 열 수 있다", async () => {
+  const { app } = viewApp([sourceCheckRun(checkedSources)], async () => ({
+    ok: true,
+    bytes: new TextEncoder().encode("원문"),
+  }));
+
+  await request(app)
+    .get(`/api/maintenance-runs/${runId}/snapshots/${hash("3")}`)
+    .expect(200);
+  await request(app)
+    .get(`/api/maintenance-runs/${runId}/snapshots/${hash("1")}`)
+    .expect(404, { code: "MAINTENANCE_SNAPSHOT_NOT_FOUND" });
+});
+
+test("출처 점검 내역이 BE에 저장되지 않은 해시를 가리켜도 원문을 열어 주지 않는다", async () => {
+  let calls = 0;
+  const { app } = viewApp(
+    [
+      sourceCheckRun({
+        sources: [
+          {
+            source_id: "mhlw-personal-import-ja",
+            status: "changed",
+            previous_hash: hash("3"),
+            // 이 출처의 BE 스냅샷에 없는 해시(다른 실행·다른 출처의 것일 수 있다)
+            current_hash: hash("f"),
+            findings: [],
+          },
+        ],
+      }),
+    ],
+    async () => {
+      calls += 1;
+      return { ok: true, bytes: new TextEncoder().encode("남의 원문") };
+    }
+  );
+
+  await request(app)
+    .get(`/api/maintenance-runs/${runId}/snapshots/${hash("f")}`)
+    .expect(404, { code: "MAINTENANCE_SNAPSHOT_NOT_FOUND" });
+  expect(calls).toBe(0);
 });

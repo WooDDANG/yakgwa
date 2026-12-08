@@ -12,10 +12,12 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 - `regulation-delta.schema.json`: 규정 변경 하나(`RegulationDelta`)와 판정 상태 코드(`DecisionStatus`)
 - `validation-result.schema.json`: 격리 검증 샌드박스에서 한 번 검증한 결과(`ValidationResult`). 실제 저장소 검증(`RepoRunner`)은 정책 적재 검증 결과(`policy_load`)를 더한다
 - `change-proposal.schema.json`: 유지보수 실행의 수정안(`ChangeProposal`). 실행 결과가 검증 통과나 검증 실패일 때만 있다
+- `source-check-summary.schema.json`: 출처 점검 내역(`SourceCheckSummary`). 끝난 유지보수 실행이 공식 출처마다 원문을 어떻게 비교했고(변경이 없던 출처 포함) 바뀐 구간을 어떻게 분류했는지, 근거 문장의 한국어 번역과 분류 이유를 담는다. BE는 저장해 운영자 화면에 보여 줄 뿐 판정·승인에 쓰지 않는다
+- `examples/source-checks/`: 출처 점검 내역 예시. 실제 실행 결과가 아니라 화면과 BE 시험용으로 만든 값이며, 해시도 예시 값이다
 - `examples/requests/`: 요청 예시 4개(시험 시나리오, 변경 목록, 공식 출처 점검, 점검 결과). 점검 결과 예시의 `llm_dismissed`에는 확인용 표본(`sample: true`, #369) 항목과 아닌 항목이 하나씩 있다. 실행 ID는 예시 값이다. 점검 결과 입력은 공식 출처를 하나 이상 확인한 것이어야 하고, 변경 ID는 겹치면 안 된다
 - `examples/<시나리오>/`: 시나리오마다 실제로 한 번 실행한 결과: `run.json`(유지보수 실행 상태와 단계 이벤트), `report.md`(변경 보고서), `logs/`(검증 시도의 로그). 수정안이 있는 실행 결과(S1, S2, S3)에만 `proposal.json`(수정안)과 `patch.diff`가 있다
 
-스키마는 JSON Schema 2020-12이고, 서로 `$id`(`urn:yakgwa:contract:…`)로 참조하므로 검증기에 여섯 스키마를 함께 등록해야 한다. 위 유지보수 계약의 필드 이름은 snake_case다.
+스키마는 JSON Schema 2020-12이고, 서로 `$id`(`urn:yakgwa:contract:…`)로 참조하므로 검증기에 스키마를 함께 등록해야 한다. 위 유지보수 계약의 필드 이름은 snake_case다.
 
 ## 계약 원본 규칙 (#271)
 
@@ -25,7 +27,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
   - 원본: BE Zod
   - 표기: camelCase
   - 규칙: JSON Schema와 FE 타입을 BE Zod에서 생성한다. 생성물은 직접 고치지 않고, CI가 다시 생성한 결과와 diff가 없는지 검사한다([#277](https://github.com/WooDDANG/yakgwa/issues/277)). FE와 AI는 생성물을 쓴다([#278](https://github.com/WooDDANG/yakgwa/issues/278), [#279](https://github.com/WooDDANG/yakgwa/issues/279))
-- **기존 유지보수 계약 (위 목록의 여섯 스키마)**
+- **기존 유지보수 계약 (위 목록의 유지보수 스키마)**
   - 원본: 이 폴더의 JSON Schema
   - 표기: snake_case
   - 규칙: 소비자(AI 하네스, 테스트용 FE·BE)가 새 계약으로 옮겨갈 때까지 지금처럼 손으로 관리한다. 옮겨가기 전에는 지우거나 이름을 바꾸지 않는다. 실제 BE 대상은 이미 Delta v2(`regulation/delta.schema.json`, [#287](https://github.com/WooDDANG/yakgwa/issues/287))를 쓰며, 구 `RegulationDelta`(`regulation-delta.schema.json`)는 데모 대상(`ai/demo-target`) 호환용으로 유지한다
@@ -44,6 +46,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 - `GET /runs/{run_id}/proposal`: `ChangeProposal`. 실행 결과가 검증 통과나 검증 실패일 때만 있다. 실행이 아직 끝나지 않았으면 `409`, 실행 오류이거나 수정안이 없는 실행 결과(변경 없음, 사람 확인 필요)면 `404`
 - `GET /runs/{run_id}/diff`: `patch.diff`(텍스트). 응답 코드는 `/proposal`과 같다
 - `GET /runs/{run_id}/report`: 변경 보고서(Markdown). 끝난 실행(`DONE`)마다 있다. 아직 끝나지 않았으면 `409`, 실행 오류면 `404`
+- `GET /runs/{run_id}/source-checks`: `SourceCheckSummary`(출처 점검 내역). 끝난 실행(`DONE`)이면 수정안이 있든 없든 있을 수 있다. 아직 끝나지 않았으면 `409`, 없으면 `404`이며, BE는 `404`를 "내역 없음"으로 받아 실행 산출물 저장을 막지 않는다. 하네스 쪽 구현은 아직 없다(BE가 먼저 받을 준비를 했다)
 - `GET /snapshots/{sha256}`: 보관된 원문 스냅샷(ADR-0006)을 읽기 전용으로 돌려준다. 해시는 수정안의 `snapshots[].new_hash`·`previous_hash`나 Delta v2 근거의 `snapshotSha256` 같은 내려받은 원문의 SHA-256(소문자 16진수 64자)이다. 원래 형식의 Content-Type(`text/html`, `application/pdf`)으로 원문 바이트를 내주고, 브라우저가 형식을 추측하거나 실행하지 못하게 `X-Content-Type-Options: nosniff`를 붙이고 HTML에는 `Content-Security-Policy: sandbox`도 붙인다. 해시 형식이 아니면 저장소를 읽지 않고 `422`, 없는 해시나 저장된 파일이 해시와 어긋난 경우는 `404`다. 스냅샷 폴더는 서버 설정(`YAKGWA_SNAPSHOT_DIR`)이 정한다
 
 - **내부 토큰:** BE의 내부 HTTP 계약을 따른다. 모든 요청(`/health` 포함)은 `x-internal-token` 헤더에 BE와 같은 내부 토큰(`AI_INTERNAL_TOKEN`)을 담는다. 하네스는 환경 변수나 저장소 루트 `.env`에서 읽고, 없거나 다르면 `401`로 답한다. `.env.example`의 예시 값 그대로면 하네스를 띄우지 않는다. 토큰 검사는 앱의 모든 라우트에 걸린다. 테스트용 FE도 같은 값을 쓴다.

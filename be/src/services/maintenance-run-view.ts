@@ -7,6 +7,7 @@ import type {
 } from "../entity/maintenance-run-view.js";
 import type { HarnessBytesResult } from "../clients/maintenance-harness.js";
 import { summarizeProposal } from "./proposal-summary.js";
+import { summarizeSourceChecks } from "./source-check-summary.js";
 import { fail, ok, type Result } from "./result.js";
 
 /** 시연 화면에 보여 줄 실행을 읽는 저장 동작. 읽기만 하며 잠금이나 AI와 무관하다. */
@@ -48,9 +49,18 @@ function compareAttempts(a: ProposalValidationView, b: ProposalValidationView) {
   );
 }
 
-function toDetail(run: StoredMaintenanceRun): MaintenanceRunDetail {
+function toDetail({
+  sourceChecksJson,
+  sourceDocuments,
+  ...run
+}: StoredMaintenanceRun): MaintenanceRunDetail {
   return {
     ...run,
+    sourceChecks: summarizeSourceChecks(
+      sourceChecksJson,
+      run.snapshots,
+      sourceDocuments
+    ),
     proposals: run.proposals.map(({ proposalJson, ...proposal }) => ({
       ...proposal,
       validationAttempts: proposal.validationAttempts.toSorted(compareAttempts),
@@ -85,6 +95,12 @@ export function createMaintenanceRunViews(
       const { snapshots, proposals } = found.value;
       const allowed =
         snapshots.some((snapshot) => snapshot.sha256 === sha256) ||
+        // 점검 내역이 가리킨 해시는 BE에 저장된 그 출처의 스냅샷일 때만(버전 번호가 있을 때만) 연다.
+        found.value.sourceChecks.some(({ previousVersion, currentVersion }) =>
+          [previousVersion, currentVersion].some(
+            (version) => version?.number != null && version.sha256 === sha256
+          )
+        ) ||
         proposals.some(({ summary }) =>
           summary.evidence.some((item) => item.snapshotSha256 === sha256)
         );

@@ -4,6 +4,7 @@ import { silentLogger } from "../config/logger.js";
 import type {
   HarnessBytesResult,
   HarnessProposalResult,
+  HarnessSourceChecksResult,
   HarnessTextResult,
 } from "../clients/maintenance-harness.js";
 import type {
@@ -56,8 +57,12 @@ export interface MaintenanceRunRepository {
     output: ProposalOutput,
     fetched: SnapshotRef[]
   ): Promise<StoreProposalOutcome>;
-  /** 수정안이 없는 실행 결과의 변경 보고서를 실행에 남긴다 */
-  storeReport(id: string, reportText: string): Promise<boolean>;
+  /** 수정안이 없는 실행 결과의 변경 보고서(와 출처 점검 내역)를 실행에 남긴다 */
+  storeReport(
+    id: string,
+    reportText: string,
+    sourceChecksJson: unknown
+  ): Promise<boolean>;
   /** 끝난 실행의 산출물이 계약에 맞지 않으면 아무것도 저장하지 않고 실행 오류로 바꾼다 */
   failMaintenanceOutput(
     id: string,
@@ -83,6 +88,7 @@ export type HarnessClient = {
   proposal(runId: string): Promise<HarnessProposalResult>;
   diff(runId: string): Promise<HarnessTextResult>;
   report(runId: string): Promise<HarnessTextResult>;
+  sourceChecks(runId: string): Promise<HarnessSourceChecksResult>;
   snapshot(sha256: string): Promise<HarnessBytesResult>;
 };
 
@@ -168,9 +174,10 @@ export function createMaintenanceRuns({
     state: MaintenanceRunState
   ): Promise<Result<MaintenanceRunState, SyncFailure>> {
     if (state.status !== "DONE" || state.outputsStored) return ok(state);
+    const sourceChecks = await collectSourceChecks(state.id);
     const outcome = hasProposal(state.result)
-      ? await collectProposal(state)
-      : await collectReport(state);
+      ? await collectProposal(state, sourceChecks)
+      : await collectReport(state, sourceChecks);
     if (outcome === "unavailable")
       return fail("maintenance_harness_unavailable");
     if (outcome !== "stored") {
@@ -187,20 +194,48 @@ export function createMaintenanceRuns({
     return latest ? ok(latest) : fail("maintenance_run_not_found");
   }
 
-  async function collectReport(state: MaintenanceRunState): Promise<Collected> {
+  /**
+   * 출처 점검 내역은 화면에만 쓰는 선택 산출물이다. 없거나(예전 하네스 포함) JSON이 아니거나 읽지
+   * 못하면 null로 두고 실행 산출물 저장은 그대로 진행한다. 일시적 오류에 대비해 한 번만 다시 읽는다.
+   * AI에 아예 닿지 못하면 필수 산출물(수정안·보고서)을 읽는 쪽이 실패해 다음 동기화로 미뤄진다.
+   */
+  async function collectSourceChecks(id: string): Promise<unknown> {
+    let fetched = await harness.sourceChecks(id);
+    if (!fetched.ok && fetched.failure === "unavailable") {
+      fetched = await harness.sourceChecks(id);
+    }
+    if (fetched.ok) return fetched.json;
+    if (fetched.failure !== "not_found") {
+      logger.warn(
+        { runId: id, failure: fetched.failure },
+        "AI의 출처 점검 내역을 받지 못해 비워 둔다"
+      );
+    }
+    return null;
+  }
+
+  async function collectReport(
+    state: MaintenanceRunState,
+    sourceChecksJson: unknown
+  ): Promise<Collected> {
     const report = await harness.report(state.id);
     if (!report.ok) {
       return report.failure === "unavailable"
         ? "unavailable"
         : invalid("REPORT_MISSING", "AI에 변경 보고서가 없다");
     }
-    return (await repository.storeReport(state.id, report.text))
+    return (await repository.storeReport(
+      state.id,
+      report.text,
+      sourceChecksJson
+    ))
       ? "stored"
       : invalid("REPORT_NOT_STORED", "변경 보고서를 저장하지 못했다");
   }
 
   async function collectProposal(
-    state: MaintenanceRunState
+    state: MaintenanceRunState,
+    sourceChecksJson: unknown
   ): Promise<Collected> {
     const id = state.id;
     const fetched = await harness.proposal(id);
@@ -307,6 +342,7 @@ export function createMaintenanceRuns({
         approvable,
         snapshots: proposal.snapshots,
         validationAttempts: proposal.validationAttempts,
+        sourceChecksJson,
       },
       received
     );

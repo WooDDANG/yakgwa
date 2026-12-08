@@ -322,3 +322,93 @@ test.each([
   expect(fixture.store.proposals.size).toBe(0);
   expect(fixture.store.snapshots.size).toBe(0);
 });
+
+const sourceChecks = {
+  run_id: "ignored",
+  sources: [
+    {
+      source_id: "src-a",
+      status: "changed",
+      previous_hash: sha(oldPage),
+      current_hash: sha(rawPage),
+      findings: [],
+    },
+  ],
+};
+
+test("AI가 준 출처 점검 내역은 수정안과 함께 저장한다", async () => {
+  const { runs, store, harness, id } = await finishedRun();
+  harness.artifacts.get(id)!.sourceChecks = sourceChecks;
+
+  await runs.sync(id);
+
+  expect(store.proposals.get(id)!.sourceChecksJson).toEqual(sourceChecks);
+});
+
+test("수정안이 없는 실행 결과도 출처 점검 내역을 변경 보고서와 함께 저장한다", async () => {
+  const { runs, store, harness, id } = await finishedRun(
+    { result: "NO_CHANGE", approvable: false },
+    "report-only"
+  );
+  harness.artifacts.get(id)!.sourceChecks = sourceChecks;
+
+  await runs.sync(id);
+
+  expect(store.reports.get(id)).toBe(report);
+  expect(store.reportSourceChecks.get(id)).toEqual(sourceChecks);
+});
+
+test("AI에 출처 점검 내역이 없거나 JSON이 아니어도 산출물은 저장하고 내역만 비워 둔다", async () => {
+  const missing = await finishedRun();
+  await missing.runs.sync(missing.id);
+  expect(missing.store.states.get(missing.id)).toMatchObject({
+    outputsStored: true,
+  });
+  expect(missing.store.proposals.get(missing.id)!.sourceChecksJson).toBeNull();
+
+  const broken = await finishedRun();
+  broken.harness.artifacts.get(broken.id)!.sourceChecks = "{ 깨진 JSON";
+  await broken.runs.sync(broken.id);
+  expect(broken.store.proposals.get(broken.id)).toBeDefined();
+  expect(broken.store.proposals.get(broken.id)!.sourceChecksJson).toBeNull();
+
+  const scalar = await finishedRun(
+    { result: "NO_CHANGE", approvable: false },
+    "report-only"
+  );
+  scalar.harness.artifacts.get(scalar.id)!.sourceChecks = "42";
+  await scalar.runs.sync(scalar.id);
+  expect(scalar.store.reports.has(scalar.id)).toBe(true);
+  expect(scalar.store.reportSourceChecks.get(scalar.id)).toBeNull();
+});
+
+test("AI에 닿지 못하면 출처 점검 내역도 빼놓지 않도록 저장하지 않고 다음 동기화로 미룬다", async () => {
+  const { runs, store, harness, id } = await finishedRun();
+  harness.artifacts.get(id)!.sourceChecks = sourceChecks;
+  harness.breakArtifacts(true);
+  expect(await runs.sync(id)).toMatchObject({
+    ok: false,
+    failure: "maintenance_harness_unavailable",
+  });
+  expect(store.proposals.size).toBe(0);
+
+  harness.breakArtifacts(false);
+  await runs.sync(id);
+  expect(store.proposals.get(id)!.sourceChecksJson).toEqual(sourceChecks);
+});
+
+test("출처 점검 내역 경로가 서버 오류여도 수정안 저장은 막히지 않고, 한 번 다시 읽은 뒤 내역만 비워 둔다", async () => {
+  const { runs, store, harness, id } = await finishedRun();
+  harness.artifacts.get(id)!.sourceChecks = sourceChecks;
+  harness.breakSourceChecks(true);
+
+  expect(await runs.sync(id)).toMatchObject({
+    ok: true,
+    value: { outputsStored: true },
+  });
+
+  expect(store.proposals.get(id)!.sourceChecksJson).toBeNull();
+  expect(
+    paths(harness.requests).filter((url) => url.endsWith("/source-checks"))
+  ).toHaveLength(2);
+});

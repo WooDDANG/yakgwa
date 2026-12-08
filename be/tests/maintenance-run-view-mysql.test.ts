@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { createMaintenanceRunViewRepository } from "../src/repositories/maintenance-run-view.js";
+import { createPolicyOperationsRepository } from "../src/repositories/policy-operations.js";
 import { withTestPrisma } from "./support/mysql.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -204,6 +205,116 @@ test.skipIf(!databaseUrl)(
         proposals: [],
         revalidates: { runId: original.id, version: 1 },
       });
+    });
+  }
+);
+
+test.skipIf(!databaseUrl)(
+  "출처 점검 내역은 수정안이 있든 없든 저장하고, 조회는 출처 문서의 스냅샷을 확보 시각 순서로 돌려준다",
+  async () => {
+    await withTestPrisma(async (db) => {
+      const operations = createPolicyOperationsRepository(db);
+      const views = createMaintenanceRunViewRepository(db);
+      const baseline = await db.policyRelease.create({
+        data: {
+          policyCommitSha: crypto.randomUUID(),
+          reviewedOn: new Date(),
+          creationPath: "INITIAL_SEED",
+        },
+      });
+      const sourceId = `src-${crypto.randomUUID()}`;
+      const hashes = ["1", "2", "3"].map((digit) => digit.repeat(64));
+      await db.sourceDocument.create({
+        data: { id: sourceId, authority: "기관", url: "https://example.test/" },
+      });
+      // 확보 시각과 반대 순서로 넣어도 조회는 시각 순서(오래된 것부터)로 돌려준다
+      for (const [index, sha] of [...hashes.entries()].reverse()) {
+        await db.sourceSnapshot.create({
+          data: {
+            sourceDocumentId: sourceId,
+            sourceSha256: sha,
+            sourceLocation: `sha256:${sha}`,
+            capturedAt: new Date(`2026-12-0${index + 1}T00:00:00Z`),
+          },
+        });
+      }
+      const checks = {
+        run_id: "x",
+        sources: [{ source_id: sourceId, status: "changed", findings: [] }],
+      };
+
+      // 수정안이 없는 실행 결과: 변경 보고서와 함께
+      const reported = await db.maintenanceRun.create({
+        data: {
+          baselineReleaseId: baseline.id,
+          status: "DONE",
+          result: "NO_CHANGE",
+        },
+      });
+      expect(
+        await operations.storeReport(reported.id, "변경 없음", checks)
+      ).toBe(true);
+      const readReport = await views.find(reported.id);
+      expect(readReport?.sourceChecksJson).toEqual(checks);
+      expect(readReport?.sourceDocuments).toEqual([
+        {
+          id: sourceId,
+          authority: "기관",
+          url: "https://example.test/",
+          snapshots: hashes.map((sha, index) => ({
+            sha256: sha,
+            capturedAt: new Date(`2026-12-0${index + 1}T00:00:00Z`),
+          })),
+        },
+      ]);
+
+      // 내역을 주지 않은 실행은 null이다
+      const bare = await db.maintenanceRun.create({
+        data: {
+          baselineReleaseId: baseline.id,
+          status: "DONE",
+          result: "NO_CHANGE",
+        },
+      });
+      expect(await operations.storeReport(bare.id, "변경 없음", null)).toBe(
+        true
+      );
+      expect((await views.find(bare.id))?.sourceChecksJson).toBeNull();
+
+      // 수정안이 있는 실행: 수정안과 함께
+      const proposed = await db.maintenanceRun.create({
+        data: {
+          baselineReleaseId: baseline.id,
+          status: "DONE",
+          result: "VALIDATED",
+        },
+      });
+      expect(
+        await operations.storeProposal(
+          {
+            runId: proposed.id,
+            baseCommit: null,
+            proposalJson: { run_id: proposed.id },
+            patchText: "diff",
+            patchSha256: "a".repeat(64),
+            reportText: "보고서",
+            reportSha256: "b".repeat(64),
+            approvable: false,
+            snapshots: [
+              {
+                sourceId,
+                fetchedAt: new Date("2026-12-03T00:00:00Z"),
+                previousHash: hashes[1]!,
+                newHash: hashes[2]!,
+              },
+            ],
+            validationAttempts: [],
+            sourceChecksJson: checks,
+          },
+          []
+        )
+      ).toBe("stored");
+      expect((await views.find(proposed.id))?.sourceChecksJson).toEqual(checks);
     });
   }
 );

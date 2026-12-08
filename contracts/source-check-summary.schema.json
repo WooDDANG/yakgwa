@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:contract:source-check-summary",
+  "title": "SourceCheckSummary",
+  "description": "출처 점검 내역. 유지보수 실행이 공식 출처마다 원문을 어떻게 비교했고 바뀐 구간을 어떻게 분류했는지 사람이 보기 좋게 정리한 기록이다. 끝난 실행(DONE)이면 수정안이 있든 없든 만들 수 있고, BE는 이 내용을 저장해 화면에 보여 줄 뿐 판정이나 수정안 승인에 쓰지 않는다. 문장 필드(summary_ko, reason_ko, current_text_ko)는 하네스의 모델이 쓰고, 분류(status, kind, apply_mode)는 점검기의 기존 분류를 그대로 옮긴다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "sources"],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "실행 ID"
+    },
+    "sources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/SourceCheck" },
+      "description": "이 실행이 확인한 공식 출처. 변경이 없던 출처도 넣는다"
+    }
+  },
+  "$defs": {
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "SourceCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "status", "findings"],
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "BE 출처 레코드의 출처 ID(data/policies/sources/)"
+        },
+        "status": {
+          "enum": [
+            "changed",
+            "unchanged",
+            "not_modified",
+            "noise_only",
+            "baseline",
+            "error"
+          ],
+          "description": "점검기 출처 상태(ai/checker/pipeline.py). changed 본문이 바뀜, unchanged 본문이 같음, not_modified 서버가 변경 없음(HTTP 304)으로 답함, noise_only 서식만 달라짐, baseline 처음 저장해 비교할 이전 판이 없음, error 원문을 가져오지 못함"
+        },
+        "previous_hash": {
+          "oneOf": [{ "$ref": "#/$defs/Sha256" }, { "type": "null" }],
+          "description": "비교한 이전 원문 스냅샷의 SHA-256. 없으면 null"
+        },
+        "current_hash": {
+          "oneOf": [{ "$ref": "#/$defs/Sha256" }, { "type": "null" }],
+          "description": "이번에 받은 원문 스냅샷의 SHA-256. 받지 못했으면 null"
+        },
+        "summary_ko": {
+          "type": ["string", "null"],
+          "description": "이 출처에서 무엇이 바뀌었는지(또는 바뀌지 않았는지) 한국어 한두 문장"
+        },
+        "findings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Finding" },
+          "description": "바뀐 구간마다 하나. 변경이 없으면 빈 배열"
+        }
+      }
+    },
+    "Finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "enum": [
+            "NEW_RULE",
+            "VALUE_CHANGED",
+            "RULE_REMOVED",
+            "WORDING_ONLY",
+            "NOT_A_RULE",
+            "NEEDS_REVIEW"
+          ],
+          "description": "바뀐 구간의 분류. 앞의 다섯은 점검기 LLM 분류(ai/checker/triage.py)이고, NEEDS_REVIEW는 needs_review로 사람에게 넘긴 구간이다(숫자·금지·허가 표현이 바뀐 구간, 엔진에 없는 유형 포함)"
+        },
+        "locator": {
+          "type": ["string", "null"],
+          "description": "원문 안의 위치(line:<n>, row:<key>). 모르면 null"
+        },
+        "previous_text": {
+          "type": ["string", "null"],
+          "description": "이전 원문의 해당 문장(점검기 diff의 removed). 새로 생긴 구간이면 null"
+        },
+        "current_text": {
+          "type": ["string", "null"],
+          "description": "현재 원문의 해당 문장(점검기 diff의 added). 없어진 구간이면 null"
+        },
+        "current_text_ko": {
+          "type": ["string", "null"],
+          "description": "current_text의 한국어 번역. 원문이 한국어거나 번역하지 않았으면 null"
+        },
+        "reason_ko": {
+          "type": ["string", "null"],
+          "description": "kind로 분류한 이유 한 문장"
+        },
+        "apply_mode": {
+          "enum": ["DATA", "CODE_REQUIRED", "CODE_PATCH", null],
+          "description": "반영 방식. DATA 기존 규칙 유형의 데이터 수정으로 반영, CODE_REQUIRED 엔진에 없는 유형이라 사람이 판단 엔진에 규칙 유형을 더해야 함(NOT_IN_ENGINE), CODE_PATCH 데모 대상에서 정책 코드 수정안을 만듦. 규칙이 바뀌지 않은 구간이면 null"
+        },
+        "change_id": {
+          "type": ["string", "null"],
+          "description": "이 구간에서 나온 수정안 변경 ID(proposal.json의 deltas[].id). 없으면 null"
+        }
+      }
+    }
+  }
+}

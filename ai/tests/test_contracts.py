@@ -21,7 +21,11 @@ SCHEMAS = {
     schema_id.removeprefix(ID_PREFIX): schema for schema_id, schema in load_schemas().items()
 }
 FIXTURES = CONTRACTS / "assessment" / "fixtures"
-EXAMPLE_FOLDERS = sorted(p for p in EXAMPLES.iterdir() if p.is_dir() and p.name != "requests")
+# 시나리오 실행 결과 폴더만. 요청 예시(requests)와 출처 점검 내역 예시(source-checks)는 아니다.
+NOT_SCENARIOS = {"requests", "source-checks"}
+EXAMPLE_FOLDERS = sorted(
+    p for p in EXAMPLES.iterdir() if p.is_dir() and p.name not in NOT_SCENARIOS
+)
 
 
 def errors(name: str, data) -> list[str]:
@@ -52,6 +56,8 @@ def test_the_schemas_are_valid_json_schema():
         "regulation-delta",
         # BE Zod에서 생성한 Delta v2(#287). fixture는 tests/test_delta_v2.py가 검증한다
         "regulation:delta",
+        # 손으로 관리하는 출처 점검 내역 계약. 예시는 아래 시험이 검증한다
+        "source-check-summary",
         # BE Zod에서 생성한 출처 레코드(#324). 출처 목록은 tests/test_source_catalog.py가 검증한다
         "source:record",
         "validation-result",
@@ -225,3 +231,32 @@ def test_model_holds_cannot_be_fixed_by_rerunning(target):
 
 def test_the_demo_engine_is_named_by_its_path_in_the_repository():
     assert Target(DEMO_TARGET).display == "ai/demo-target"
+
+
+def test_source_check_summary_example_matches_the_contract():
+    example = json.loads(
+        (EXAMPLES / "source-checks" / "source-check-summary.json").read_text(encoding="utf-8")
+    )
+    assert errors("source-check-summary", example) == []
+    # 변경 없던 출처와 서식만 달라진 출처도 같은 목록에 있고, 바뀐 구간은 분류와 반영 방식을 가진다
+    statuses = {source["source_id"]: source["status"] for source in example["sources"]}
+    assert set(statuses.values()) == {"changed", "noise_only", "unchanged"}
+    findings = [f for source in example["sources"] for f in source["findings"]]
+    assert {f["apply_mode"] for f in findings} == {"DATA", "CODE_REQUIRED", None}
+
+
+def test_source_check_summary_rejects_unknown_status_kind_and_apply_mode():
+    source = {"source_id": "a", "status": "changed", "findings": [{"kind": "VALUE_CHANGED"}]}
+    ok = {"run_id": "r", "sources": [source]}
+    assert errors("source-check-summary", ok) == []
+    for broken in (
+        {"run_id": "r", "sources": [{**source, "status": "새 상태"}]},
+        {"run_id": "r", "sources": [{**source, "findings": [{"kind": "NEW_KIND"}]}]},
+        {
+            "run_id": "r",
+            "sources": [{**source, "findings": [{"kind": "NEW_RULE", "apply_mode": "X"}]}],
+        },
+        {"run_id": "r", "sources": [{**source, "previous_hash": "not-a-hash"}]},
+        {"sources": [source]},
+    ):
+        assert errors("source-check-summary", broken) != []
