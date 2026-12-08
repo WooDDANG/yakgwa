@@ -261,4 +261,6 @@ export interface MaintenanceRunDetail extends Omit<
 > {
   proposals: ProposalVersionView[];
   sourceChecks: SourceCheckView[];
+  /** 출처 점검을 "어디를 점검했고 무엇이 바뀌었는지" 문장으로 요약한 것. 점검한 출처가 없으면 null */
+  sourceChecksOverview: string | null;
 }

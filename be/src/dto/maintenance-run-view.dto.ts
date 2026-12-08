@@ -242,6 +242,10 @@ export const maintenanceRunDetailResult = z.object({
       })
     )
     .meta({ description: "공식 출처 확인에서 비교한 원문 스냅샷" }),
+  sourceChecksOverview: z.string().nullable().meta({
+    description:
+      "출처 점검을 어디를 점검했고 무엇이 바뀌었는지 문장으로 요약한 것(BE가 고정 문구로 만든다). 점검한 출처가 없으면 null",
+  }),
   sourceChecks: z.array(sourceCheck).meta({
     description:
       "공식 출처마다의 점검 내역(변경이 없던 출처 포함). 하네스가 내역을 주지 않은 실행은 비교한 스냅샷만으로 채운다",
@@ -335,6 +339,7 @@ export function toRunDetailResponse(
       ...snapshot,
       capturedAt: snapshot.capturedAt.toISOString(),
     })),
+    sourceChecksOverview: run.sourceChecksOverview,
     sourceChecks: run.sourceChecks.map((check) => ({
       ...check,
       previousVersion: toVersionResponse(check.previousVersion),

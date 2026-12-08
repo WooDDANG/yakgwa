@@ -7,7 +7,10 @@ import type {
 } from "../entity/maintenance-run-view.js";
 import type { HarnessBytesResult } from "../clients/maintenance-harness.js";
 import { summarizeProposal } from "./proposal-summary.js";
-import { summarizeSourceChecks } from "./source-check-summary.js";
+import {
+  describeSourceChecks,
+  summarizeSourceChecks,
+} from "./source-check-summary.js";
 import { fail, ok, type Result } from "./result.js";
 
 /** 시연 화면에 보여 줄 실행을 읽는 저장 동작. 읽기만 하며 잠금이나 AI와 무관하다. */
@@ -54,13 +57,15 @@ function toDetail({
   sourceDocuments,
   ...run
 }: StoredMaintenanceRun): MaintenanceRunDetail {
+  const sourceChecks = summarizeSourceChecks(
+    sourceChecksJson,
+    run.snapshots,
+    sourceDocuments
+  );
   return {
     ...run,
-    sourceChecks: summarizeSourceChecks(
-      sourceChecksJson,
-      run.snapshots,
-      sourceDocuments
-    ),
+    sourceChecks,
+    sourceChecksOverview: describeSourceChecks(sourceChecks),
     proposals: run.proposals.map(({ proposalJson, ...proposal }) => ({
       ...proposal,
       validationAttempts: proposal.validationAttempts.toSorted(compareAttempts),

@@ -203,6 +203,8 @@ export type MaintenanceRunDetail = MaintenanceRunSummary & {
   snapshots: RunSnapshot[];
   /** 공식 출처마다의 점검 내역(변경이 없던 출처 포함) */
   sourceChecks: SourceCheck[];
+  /** 어디를 점검했고 무엇이 바뀌었는지 요약한 문장. 점검한 출처가 없으면 null */
+  sourceChecksOverview: string | null;
   revalidates: { runId: string; version: number } | null;
 };
 

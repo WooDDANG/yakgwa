@@ -52,6 +52,7 @@ function detail(
     proposals: [],
     snapshots: [],
     sourceChecks: [],
+    sourceChecksOverview: null,
     revalidates: null,
     ...change,
   };
