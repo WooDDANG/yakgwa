@@ -292,6 +292,15 @@ class BackendHarness:
         """
         started = time.monotonic()
         commit = resolve_commit(self.root, base_commit)
+        trusted_head = resolve_commit(self.root, "HEAD")
+        ancestry = subprocess.run(
+            ["git", "-C", str(self.root), "merge-base", "--is-ancestor", commit, trusted_head],
+            capture_output=True,
+            check=False,
+            timeout=30,
+        )
+        if ancestry.returncode != 0:
+            raise RunError("재검증 기준 커밋은 서비스가 체크아웃한 커밋의 이력에 있어야 한다")
         base = repo_snapshot(self.root, commit)
         state = self._state(goal, run_id, purpose, commit, base, base_release)
         counting = _Counting(self.validator)
