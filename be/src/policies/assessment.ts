@@ -211,7 +211,10 @@ export function assessSelection(
       status,
       displayLabel: decisionLabels[status],
       reason:
-        status === "UNKNOWN" && unclassified.length
+        // 분류 때문에 보류된 경우에만 이유에 적는다(기준이 이미 UNKNOWN이면 그쪽이 원인이다).
+        status === "UNKNOWN" &&
+        unclassified.length &&
+        !rules.some((rule) => rule.status === "UNKNOWN")
           ? `${reasons[status]} 분류할 수 없는 성분: ${unclassified.join(", ")}`
           : reasons[status],
       rules,
