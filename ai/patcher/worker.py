@@ -37,6 +37,7 @@ import httpx
 
 from checker.config import Source
 from checker.fetch import USER_AGENT, make_client
+from checker.replay import replay_client
 from checker.source_directory import default_directory
 from checker.store import SnapshotStore
 from llm.client import LlmError, LlmSettings, build_llm_client
@@ -46,6 +47,7 @@ from patcher.backend import BackendHarness, Collect, ResearchFactory, RunError
 from patcher.delta import deltas_from_check_result, deltas_from_list, load_deltas
 from patcher.harness import MAX_ATTEMPTS, Harness
 from patcher.proposal import write_outputs
+from patcher.runconfig import REPLAY, RunConfig
 from patcher.runner import DockerRunner, RepoRunner
 from patcher.runs import (
     EventLog,
@@ -74,7 +76,6 @@ BackendFactory = Callable[[str, Callable[[str, str], None]], BackendHarness]
 CollectorFactory = Callable[[list[Source], dict, Callable[[str, str], None], ExitStack], Collect]
 # (실행 옵션, 리소스) → 연구 에이전트 조립 함수. 요청이 연구를 켜지 않았으면 None
 ResearchMaker = Callable[[dict, ExitStack], ResearchFactory | None]
-SNAPSHOT_STORE = REPO / "data" / "snapshots"  # 점검기가 원문 스냅샷을 저장한 곳
 PURPOSES = ("operation", "demo")
 TARGETS = ("backend", "demo")
 DEMO_KINDS = ("scenario", "deltas")  # 데모 대상에서만 실행하는 입력
@@ -187,11 +188,16 @@ def plan_request(request: dict) -> Plan:
     raise InputError(f"모르는 입력: {kind}")
 
 
+def run_config() -> RunConfig:
+    """서버 환경의 스냅샷 폴더·수집 방식 설정(#370). 요청 본문으로는 바꿀 수 없다."""
+    return RunConfig.from_env(load_env(REPO), REPO)
+
+
 def default_backend(run_id: str, on_stage: Callable[[str, str], None]) -> BackendHarness:
     runner = RepoRunner(name_prefix=container_prefix(run_id))
     return BackendHarness(
         runner,
-        SnapshotStore(SNAPSHOT_STORE),
+        SnapshotStore(run_config().snapshot_dir),
         REPO,
         on_stage=on_stage,
         simulator_for=lambda base: RepoSimulator(runner, base),
@@ -201,13 +207,17 @@ def default_backend(run_id: str, on_stage: Callable[[str, str], None]) -> Backen
 def default_collector(
     sources: list[Source], options: dict, emit: Callable[[str, str], None], resources: ExitStack
 ) -> Collect:
-    fetch_client = resources.enter_context(make_client())
+    config = run_config()
+    if config.collect_mode == REPLAY:
+        fetch_client = resources.enter_context(replay_client(config.replay_dir, sources))
+    else:
+        fetch_client = resources.enter_context(make_client())
     http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
     settings = LlmSettings.from_repo(REPO, enabled=options.get("use_llm", True))
     client, why = build_llm_client(settings, LLM_STATE, http)
     if client is not None:
         resources.enter_context(client)
-    store = SnapshotStore(SNAPSHOT_STORE)
+    store = SnapshotStore(config.snapshot_dir)
 
     def collect(policy_root: Path) -> tuple[dict, list[dict]]:
         collected = official.collect(
@@ -249,7 +259,7 @@ def default_research(options: dict, resources: ExitStack) -> ResearchFactory | N
     if client is not None:
         resources.enter_context(client)
     model = client if client is not None else _NoModel(why or "LLM을 쓸 수 없다")
-    store = SnapshotStore(SNAPSHOT_STORE)
+    store = SnapshotStore(run_config().snapshot_dir)
 
     def factory(commit: str) -> Researcher:
         ctx = ResearchContext(commit, store=store, http_client=web)
