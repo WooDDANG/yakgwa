@@ -8,7 +8,8 @@
     ├── regulations/<나라 코드>/<규정 ID>.json
     ├── sources/<출처 ID>.json
     ├── ingredient-groups/<이름>.json
-    └── ingredient-classifications/<나라 코드>.json  # 점검기는 쓰지 않는다
+    ├── ingredient-classifications/<나라 코드>.json  # 점검기는 쓰지 않는다
+    └── ingredient-links/<나라 코드>.json            # 점검기는 쓰지 않는다
 
 규정 하나를 대상 성분마다 규칙 행 하나로 펼친다(성분군은 성분군 파일의 성분으로 펼친다).
 행의 rule_id는 `<규정 ID>:<성분>`이고, 성분이 아닌 대상(ALL·MEDICATION_CLASS·DESTINATION_CLASS)은
@@ -39,6 +40,7 @@ KNOWN_DIRS = (
     "sources",
     "ingredient-groups",
     "ingredient-classifications",  # 점검기는 쓰지 않는다
+    "ingredient-links",  # 점검기는 쓰지 않는다
 )
 KNOWN_FILES = ("release.json",)
 

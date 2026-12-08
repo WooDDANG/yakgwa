@@ -299,6 +299,8 @@ export function storePolicyRelease(
           coverageJson: policy.coverage as Prisma.InputJsonValue,
           classificationJson:
             policy.classifications as unknown as Prisma.InputJsonValue,
+          ingredientLinkJson:
+            policy.ingredientLinks as unknown as Prisma.InputJsonValue,
           medications: { create: medications },
           regulations: {
             create: regulationVersionIds.map((regulationVersionId) => ({
