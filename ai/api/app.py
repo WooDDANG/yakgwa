@@ -32,7 +32,7 @@ from api.runs import (
     RunNotFinished,
     UnknownRun,
 )
-from api.worker import run_config
+from api.worker import replay_snapshot_dir, run_config
 from checker.store import SnapshotStore, is_sha256
 from core.contracts import contract_validator
 
@@ -116,7 +116,7 @@ def create_app(
             return JSONResponse(detail, status_code=422)
         try:
             # 실행 전에 실제 BE 대상과 입력별 조건을 확인한다.
-            plan_request(body)
+            plan_request(body, allow_replay=run_config().allow_replay)
         except (InputError, ValueError, KeyError, TypeError, AttributeError) as exc:
             raise HTTPException(422, str(exc)) from exc
         try:
@@ -177,8 +177,15 @@ def create_app(
         if not is_sha256(sha256):
             raise HTTPException(422, "해시는 소문자 16진수 64자(SHA-256)여야 한다")
         # 설정은 요청마다 읽는다(서버 설정의 스냅샷 폴더, 요청 본문으로는 바꿀 수 없다)
-        store = snapshots or SnapshotStore(run_config().snapshot_dir)
+        config = run_config()
+        store = snapshots or SnapshotStore(config.snapshot_dir)
         found = store.find_raw(sha256)
+        if found is None and config.allow_replay:
+            # 보관본 재생 사례 실행은 실행 폴더 안의 스냅샷 폴더를 쓴다(재생을 허용한 서버만 찾는다)
+            for folder in sorted(manager.root.iterdir()) if manager.root.is_dir() else []:
+                found = SnapshotStore(replay_snapshot_dir(folder)).find_raw(sha256)
+                if found is not None:
+                    break
         if found is None:
             raise HTTPException(404, "그 해시의 원문 스냅샷이 없다")
         raw, ext = found

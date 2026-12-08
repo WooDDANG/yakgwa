@@ -1,0 +1,44 @@
+# 보관본 재생 사례: 요청의 `input.replay_case`로 고르는 "기준 판 → 새 판" 한 쌍(#370 후속).
+#
+# 재생 요청을 받도록 띄운 서버(`YAKGWA_ALLOW_REPLAY=1`)만 이 사례를 쓴다. 요청은 사례 ID만 고르고,
+# 파일 경로는 이 목록에만 있다(요청으로 서버의 임의 파일을 읽게 할 수 없다).
+#
+# - id: 요청에 쓰는 사례 ID(영문 소문자·숫자·-)
+# - source: 점검할 공식 출처(BE 출처 ID, sources.toml에 있는 것)
+# - before / after: 그 출처의 "공식 페이지"로 쓸 기준 판과 새 판. ai/ 기준 상대 경로
+# - note: 사례 설명(무엇이 바뀌는지, 실제 개정인지)
+
+[[case]]
+id = "mhlw-other-1-month"
+source = "mhlw-personal-import"
+before = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+after = "tests/fixtures/pages/mhlw_en_hypothetical_other-1-month.html"
+note = "영문 개인 수입 안내의 Other Drugs 며칠분 기준을 2개월에서 1개월로 바꾼 가상 판(실제 개정이 아니다). 모델 분류 → Delta v2 → 수정안 → 검증까지 간다"
+
+[[case]]
+id = "mhlw-layout-only"
+source = "mhlw-personal-import"
+before = "tests/fixtures/pages/mhlw_en_2026-03-17.html"
+after = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+note = "영문 개인 수입 안내의 실제 보관본 두 판. 원문은 다르지만 정규화한 본문이 같아 모델을 부르지 않고 NO_CHANGE로 끝난다"
+
+[[case]]
+id = "mhlw-ja-2023-02"
+source = "mhlw-personal-import-ja"
+before = "tests/fixtures/pages/mhlw_tp_2022-12-03.html"
+after = "tests/fixtures/pages/mhlw_tp_2023-02-18.html"
+note = "일문 개인 수입 안내의 실제 보관본 두 판(2022-12-03 → 2023-02-18)"
+
+[[case]]
+id = "ncd-en-2024-12"
+source = "ncd-application"
+before = "tests/fixtures/pages/ncd_en_2024-07-12.html"
+after = "tests/fixtures/pages/ncd_en_2024-12-14.html"
+note = "마약단속부 영문 신청 안내의 실제 보관본 두 판(2024-07-12 → 2024-12-14)"
+
+[[case]]
+id = "ncd-ja-2020-03"
+source = "ncd-application-ja"
+before = "tests/fixtures/pages/ncd_jp_shinsei5_2019-12-23.html"
+after = "tests/fixtures/pages/ncd_jp_shinsei5_2020-03-30.html"
+note = "마약단속부 일문 신청 안내의 실제 보관본 두 판(2019-12-23 → 2020-03-30)"

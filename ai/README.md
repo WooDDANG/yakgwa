@@ -48,6 +48,8 @@ uv run ruff check . && uv run ruff format --check .
 2. 보관본 폴더에 사례의 **이전 판**을 `<출처 ID>.html`로 두고 `POST /runs`(`purpose: operation`, `input: {kind: official_sources, source_ids: [<출처 ID>]}`)를 보낸다. 이전 판이 기준 스냅샷으로 저장된다.
 3. 같은 파일을 사례의 **새 판**으로 바꾸고 같은 요청을 다시 보낸다. 이번에는 바뀐 구간을 모델로 분류하고 Delta v2 → 수정안 → 검증으로 이어진다.
 
+**요청으로 사례 고르기.** 서버를 `YAKGWA_ALLOW_REPLAY=1`로 띄우면, 시연 요청(`purpose: demo`)이 `input.replay_case`로 보관본 재생 사례(`checker/replay_cases.toml`)를 고를 수 있다. 한 실행이 사례의 기준 판을 기준 스냅샷으로 심은 뒤 새 판을 비교하므로, 위 절차처럼 파일을 바꿔 가며 두 번 보낼 필요가 없다. 서버의 수집 방식(`YAKGWA_COLLECT_MODE`)과 상관없이 돌고, 스냅샷은 실행 폴더 안(`<실행 폴더>/snapshots/`)에만 쓴다. 그래서 같은 서버로 실제 수집 실행과 재생 실행을 섞어 보낼 수 있다. 요청에는 사례 ID만 실리고 파일 경로는 실리지 않는다. 운영 요청, 모르는 사례, 허용하지 않은 서버는 422다. 시연 요청이라 수정안은 승인할 수 없다. BE에서는 `pnpm --dir be run run:start --replay mhlw-other-1-month`로 보낸다. 사례마다 결과가 다르다: `mhlw-other-1-month`는 모델 분류 → 수정안 → 검증까지 가고, `mhlw-layout-only`는 모델을 부르지 않고 `NO_CHANGE`다.
+
 한 사례를 가짜 모델(응답 캐시 없음)로 끝까지 도는 시험이 `tests/test_replay_run.py`다. 공용 스냅샷 폴더와 저장소 작업 트리가 그대로이고 캐시에서 온 답이 0건임도 확인한다. 이 시험의 검증 샌드박스는 대역이라 실제 저장소 검증(Docker)은 `repo_runner` 시험이 맡는다.
 
 **BE 구간(#389).** `be/tests/maintenance-e2e.test.ts`(메모리 저장소 판)와 `be/tests/maintenance-e2e-mysql.test.ts`(MySQL 판, `TEST_DATABASE_URL`이 있을 때 실행)가 `tests/replay_server.py`(같은 장치를 시험 전용 폴더에 만들어 실제 HTTP 서버로 여는 스크립트)를 자식 프로세스로 띄우고, BE가 실행을 시작해 AI 알림을 받아 저장하고 승인 가능한 수정안(버전 1번, `approvable`)을 남기는지 확인한다. 알림을 끊은 판은 BE가 `GET /runs/{id}` 조회로 따라잡아 같은 결과를 저장하는지 본다. 모델·사이트·Docker는 쓰지 않는다. 정답표(#371)는 아직 없어 기대값은 시험 코드에 적어 두었다.

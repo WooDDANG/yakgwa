@@ -76,10 +76,15 @@ export interface MaintenanceRunState {
   outputsStored: boolean;
 }
 
-/** 실행 시작 요청에 실을 입력. 지금은 공식 출처 점검만 받고, 출처를 주지 않으면 전부 점검한다. */
+/**
+ * 실행 시작 요청에 실을 입력. 지금은 공식 출처 점검만 받고, 출처를 주지 않으면 전부 점검한다.
+ * `replayCase`를 주면 공식 URL 대신 AI의 보관본 재생 사례(`ai/checker/replay_cases.toml`)를 재생하는
+ * 시연 요청이 된다. 재생을 허용한 AI 서버(`YAKGWA_ALLOW_REPLAY=1`)만 받고, 수정안은 승인할 수 없다.
+ */
 export interface MaintenanceInput {
   kind: "official_sources";
   sourceIds?: string[];
+  replayCase?: string;
 }
 
 /** AI에 보내는 실행 시작 요청(`PatchRequest`) 중 BE가 채우는 부분 */

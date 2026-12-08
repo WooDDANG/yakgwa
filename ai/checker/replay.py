@@ -25,12 +25,28 @@ def _archive(folder: Path, source_id: str) -> bytes | None:
 
 def replay_client(folder: Path, sources: list[Source]) -> httpx.Client:
     """출처 주소로 온 요청에 보관본을 답하는 클라이언트(네트워크를 쓰지 않는다)."""
+    return _client(lambda source_id: _archive(folder, source_id), sources)
+
+
+def pages_client(pages: dict[str, Path], sources: list[Source]) -> httpx.Client:
+    """출처 ID → 보관본 파일로 정한 판을 답하는 클라이언트(보관본 재생 사례, 네트워크 없음).
+
+    목록에 없는 출처의 주소는 404다.
+    """
+
+    def content_of(source_id: str) -> bytes | None:
+        return pages[source_id].read_bytes() if source_id in pages else None
+
+    return _client(content_of, sources)
+
+
+def _client(content_of, sources: list[Source]) -> httpx.Client:
     # httpx는 요청 주소의 비ASCII 글자와 공백을 퍼센트 인코딩하므로 양쪽을 같은 모양으로 맞춘다
     by_url = {str(httpx.URL(source.url)): source.id for source in sources}
 
     def handler(request: httpx.Request) -> httpx.Response:
         source_id = by_url.get(str(request.url))
-        content = _archive(folder, source_id) if source_id else None
+        content = content_of(source_id) if source_id else None
         if content is None:
             return httpx.Response(404)
         return httpx.Response(200, content=content)

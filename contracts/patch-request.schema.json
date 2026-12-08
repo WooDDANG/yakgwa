@@ -156,6 +156,11 @@
             "type": "string"
           },
           "description": "점검할 공식 출처(BE 출처 ID 중 점검기 목록 ai/checker/sources.toml에 있는 것, 없으면 전부. 예전 점검기 출처 ID는 sources.toml의 former_ids로 옮겨 받는다. 모르는 ID는 422). 한 실행이 수집·점검으로 점검 결과를 만든 뒤 실제 BE 대상에 이어서 수정안을 만든다(#291)"
+        },
+        "replay_case": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "description": "보관본 재생 사례 ID(ai/checker/replay_cases.toml). 공식 URL 대신 그 사례의 기준 판 → 새 판을 차례로 재생하고, 실행마다 따로 둔 스냅샷 폴더를 쓴다. YAKGWA_ALLOW_REPLAY=1로 띄운 서버의 시연 요청(purpose: demo)만 받는다. 모르는 사례, 허용하지 않은 서버, 운영 요청, 사례와 다른 source_ids는 422"
         }
       }
     },
