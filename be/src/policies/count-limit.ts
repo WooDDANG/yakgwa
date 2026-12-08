@@ -22,12 +22,12 @@ export const defaultCountUnit = "개";
  */
 export const countLimitParameters = z.strictObject({
   maxCount: z.number().int().positive(),
-  dosageForms: z.array(z.string().min(1)).min(1),
+  dosageForms: z.array(z.string().trim().min(1)).min(1),
   onExceed: z.enum(exceedStatuses),
   requiredProcedure: z.enum(requiredProcedureTypes).optional(),
   countUnit: z.string().min(1).optional(),
   /** 제형이 적용 제형이어도 적용하지 않는 제형(예: 외용제 규칙의 좌제·트로키제). 글자 그대로 같을 때 제외한다. */
-  excludedDosageForms: z.array(z.string().min(1)).min(1).optional(),
+  excludedDosageForms: z.array(z.string().trim().min(1)).min(1).optional(),
   /** 적용하지 않는 품목 구분(예: 외용제 규칙의 전문의약품). 엔진이 아는 품목 속성(`medicationClass`)으로 제외한다. */
   excludedMedicationClasses: z
     .array(z.enum(["OTC", "PRESCRIPTION"]))
