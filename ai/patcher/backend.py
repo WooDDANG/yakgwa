@@ -49,7 +49,13 @@ from checker.store import SnapshotStore
 from core.admission import CODE, CODE_REASON, STALE, Admission, admit
 from core.delta_apply import DataProposal, Validator, apply_delta, unified_diff
 from core.delta_v2 import deltas_from_check_result
-from core.patch_apply import PatchConflict, PatchError, apply_patch
+from core.patch_apply import (
+    PatchConflict,
+    PatchError,
+    apply_patch,
+    data_patch_paths,
+    validate_data_patch,
+)
 from core.runner import SimulationError, ValidationResult, repo_snapshot
 from core.target import DATA_DIR, REPO
 from patcher.simulation import (
@@ -295,7 +301,19 @@ class BackendHarness:
                 "DATA_PATCH", f"이전 수정안의 diff를 새 기준 커밋 {commit[:12]}에 적용한다"
             )
             try:
+                paths = data_patch_paths(patch)
+                entries = subprocess.run(
+                    ["git", "-C", str(self.root), "ls-tree", "-r", "-z", commit, "--", *paths],
+                    capture_output=True,
+                    check=True,
+                    timeout=30,
+                ).stdout
+                if any(
+                    not entry.startswith(b"100644 blob ") for entry in entries.split(b"\0") if entry
+                ):
+                    raise PatchError("기준 커밋의 일반 정책 파일만 재검증할 수 있다")
                 files = apply_patch(base, patch)
+                validate_data_patch(base, files)
             except PatchError as exc:
                 raise RunError(str(exc)) from exc
             except PatchConflict as exc:
@@ -306,6 +324,8 @@ class BackendHarness:
                     state.notes.append(exc.detail)
                 self._escalate_revalidation(state, reason)
                 return state, ""
+            previous_hash = hashlib.sha256(patch.encode("utf-8")).hexdigest()
+            state.notes.append(f"재검증한 이전 diff의 SHA-256: {previous_hash}")
             new_patch = self._validate_revalidated(state, base, files, counting)
             if assessment_impact and state.status == "VALIDATED":
                 simulator = self._simulator(base, state, True)
