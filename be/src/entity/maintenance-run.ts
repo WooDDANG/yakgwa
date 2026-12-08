@@ -8,6 +8,7 @@ export const maintenanceInputKinds = [
   "check_result",
   "deltas",
   "deltas_v2",
+  "revalidation",
 ] as const;
 export type MaintenanceInputKind = (typeof maintenanceInputKinds)[number];
 

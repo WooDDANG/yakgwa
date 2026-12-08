@@ -11,7 +11,12 @@ export type RunStage =
   | "VALIDATING"
   | "EVALUATING";
 export type RunInputKind =
-  "scenario" | "official_sources" | "check_result" | "deltas" | "deltas_v2";
+  | "scenario"
+  | "official_sources"
+  | "check_result"
+  | "deltas"
+  | "deltas_v2"
+  | "revalidation";
 export type RunTarget = "backend" | "demo";
 
 export type MaintenanceRunSummary = {
