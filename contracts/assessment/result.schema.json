@@ -39,27 +39,81 @@
           },
           "quote": {
             "description": "원문 인용문. 연결된 원문 스냅샷에 실제로 있는 문장입니다. 인용이 없는 근거에는 없습니다.",
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "quoteLocation": {
-            "description": "인용문의 원문 위치(파일·줄 또는 조문 locator)",
-            "type": "string"
+            "description": "인용문의 원문 위치(조문 표기, 파일, 줄)",
+            "type": "object",
+            "properties": {
+              "locator": {
+                "description": "조문 표기(예: 関税法 第六十九条の十一第一項第一号)",
+                "type": "string",
+                "minLength": 1
+              },
+              "file": {
+                "description": "원문 파일 경로",
+                "type": "string",
+                "minLength": 1
+              },
+              "lineStart": {
+                "description": "원문 파일의 시작 줄(1부터)",
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "lineEnd": {
+                "description": "원문 파일의 끝 줄",
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "additionalProperties": false
           },
           "grade": {
-            "description": "근거 등급. 법률(LAW) > 정령(CABINET_ORDER) > 성령(MINISTERIAL_ORDINANCE) > 告示·통지(NOTICE) > 안내문(GUIDANCE) > 참고(REFERENCE)",
+            "description": "근거 등급. 법률(law) > 정령(cabinet_order) > 성령(ministerial_ordinance) > 告示·통지(notice, official_list) > 안내문(guidance, official_guidance) > FAQ(official_faq) > 영문 안내(official_guidance_en) > 참고(reference)",
             "type": "string",
             "enum": [
-              "LAW",
-              "CABINET_ORDER",
-              "MINISTERIAL_ORDINANCE",
-              "NOTICE",
-              "GUIDANCE",
-              "REFERENCE"
+              "law",
+              "cabinet_order",
+              "ministerial_ordinance",
+              "notice",
+              "official_list",
+              "guidance",
+              "official_guidance",
+              "official_faq",
+              "official_guidance_en",
+              "reference"
             ]
           },
           "translation": {
             "description": "인용문의 한국어 번역",
-            "type": "string"
+            "type": "string",
+            "minLength": 1
+          },
+          "quoteVerification": {
+            "description": "인용문의 원문 대조 결과(verified, 찾은 줄, 메모)",
+            "type": "object",
+            "properties": {
+              "verified": {
+                "type": "boolean"
+              },
+              "foundLine": {
+                "description": "원문에서 인용문을 찾은 줄",
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "verified"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -200,27 +254,81 @@
                       },
                       "quote": {
                         "description": "원문 인용문. 연결된 원문 스냅샷에 실제로 있는 문장입니다. 인용이 없는 근거에는 없습니다.",
-                        "type": "string"
+                        "type": "string",
+                        "minLength": 1
                       },
                       "quoteLocation": {
-                        "description": "인용문의 원문 위치(파일·줄 또는 조문 locator)",
-                        "type": "string"
+                        "description": "인용문의 원문 위치(조문 표기, 파일, 줄)",
+                        "type": "object",
+                        "properties": {
+                          "locator": {
+                            "description": "조문 표기(예: 関税法 第六十九条の十一第一項第一号)",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "file": {
+                            "description": "원문 파일 경로",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "lineStart": {
+                            "description": "원문 파일의 시작 줄(1부터)",
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "lineEnd": {
+                            "description": "원문 파일의 끝 줄",
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "additionalProperties": false
                       },
                       "grade": {
-                        "description": "근거 등급. 법률(LAW) > 정령(CABINET_ORDER) > 성령(MINISTERIAL_ORDINANCE) > 告示·통지(NOTICE) > 안내문(GUIDANCE) > 참고(REFERENCE)",
+                        "description": "근거 등급. 법률(law) > 정령(cabinet_order) > 성령(ministerial_ordinance) > 告示·통지(notice, official_list) > 안내문(guidance, official_guidance) > FAQ(official_faq) > 영문 안내(official_guidance_en) > 참고(reference)",
                         "type": "string",
                         "enum": [
-                          "LAW",
-                          "CABINET_ORDER",
-                          "MINISTERIAL_ORDINANCE",
-                          "NOTICE",
-                          "GUIDANCE",
-                          "REFERENCE"
+                          "law",
+                          "cabinet_order",
+                          "ministerial_ordinance",
+                          "notice",
+                          "official_list",
+                          "guidance",
+                          "official_guidance",
+                          "official_faq",
+                          "official_guidance_en",
+                          "reference"
                         ]
                       },
                       "translation": {
                         "description": "인용문의 한국어 번역",
-                        "type": "string"
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "quoteVerification": {
+                        "description": "인용문의 원문 대조 결과(verified, 찾은 줄, 메모)",
+                        "type": "object",
+                        "properties": {
+                          "verified": {
+                            "type": "boolean"
+                          },
+                          "foundLine": {
+                            "description": "원문에서 인용문을 찾은 줄",
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "note": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "verified"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -313,27 +421,81 @@
                             },
                             "quote": {
                               "description": "원문 인용문. 연결된 원문 스냅샷에 실제로 있는 문장입니다. 인용이 없는 근거에는 없습니다.",
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1
                             },
                             "quoteLocation": {
-                              "description": "인용문의 원문 위치(파일·줄 또는 조문 locator)",
-                              "type": "string"
+                              "description": "인용문의 원문 위치(조문 표기, 파일, 줄)",
+                              "type": "object",
+                              "properties": {
+                                "locator": {
+                                  "description": "조문 표기(예: 関税法 第六十九条の十一第一項第一号)",
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "file": {
+                                  "description": "원문 파일 경로",
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "lineStart": {
+                                  "description": "원문 파일의 시작 줄(1부터)",
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "lineEnd": {
+                                  "description": "원문 파일의 끝 줄",
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "additionalProperties": false
                             },
                             "grade": {
-                              "description": "근거 등급. 법률(LAW) > 정령(CABINET_ORDER) > 성령(MINISTERIAL_ORDINANCE) > 告示·통지(NOTICE) > 안내문(GUIDANCE) > 참고(REFERENCE)",
+                              "description": "근거 등급. 법률(law) > 정령(cabinet_order) > 성령(ministerial_ordinance) > 告示·통지(notice, official_list) > 안내문(guidance, official_guidance) > FAQ(official_faq) > 영문 안내(official_guidance_en) > 참고(reference)",
                               "type": "string",
                               "enum": [
-                                "LAW",
-                                "CABINET_ORDER",
-                                "MINISTERIAL_ORDINANCE",
-                                "NOTICE",
-                                "GUIDANCE",
-                                "REFERENCE"
+                                "law",
+                                "cabinet_order",
+                                "ministerial_ordinance",
+                                "notice",
+                                "official_list",
+                                "guidance",
+                                "official_guidance",
+                                "official_faq",
+                                "official_guidance_en",
+                                "reference"
                               ]
                             },
                             "translation": {
                               "description": "인용문의 한국어 번역",
-                              "type": "string"
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "quoteVerification": {
+                              "description": "인용문의 원문 대조 결과(verified, 찾은 줄, 메모)",
+                              "type": "object",
+                              "properties": {
+                                "verified": {
+                                  "type": "boolean"
+                                },
+                                "foundLine": {
+                                  "description": "원문에서 인용문을 찾은 줄",
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "note": {
+                                  "type": "string",
+                                  "minLength": 1
+                                }
+                              },
+                              "required": [
+                                "verified"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [

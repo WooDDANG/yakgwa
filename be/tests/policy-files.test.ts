@@ -17,6 +17,7 @@ import {
   readPolicyFilesAtCommit,
 } from "../src/loaders/policy-release/policy-files.js";
 import { snapshotTextFromDirectory } from "../src/loaders/policy-release/snapshot-text.js";
+import { evidenceGrades } from "../src/entity/evidence-quote.js";
 import { createHash } from "node:crypto";
 
 const run = promisify(execFile);
@@ -457,9 +458,10 @@ describe("근거 인용문 검사(#450)", () => {
   test("인용문·위치·등급·번역을 적재할 정책 원본에 담는다", () => {
     const evidence = {
       quote: "千分中十分以下の",
-      quoteLocation: "line:1",
-      grade: "LAW",
+      quoteLocation: { file: "laws/a.md", lineStart: 1 },
+      grade: "law",
       translation: "천분의 십 이하의",
+      quoteVerification: { verified: true, foundLine: 1, note: "원문 대조" },
     };
     const policy = parsePolicyFiles(withQuote(evidence), {
       snapshotText: lookup(sourceText),
@@ -506,9 +508,63 @@ describe("근거 인용문 검사(#450)", () => {
     expect(() => parsePolicyFiles(withQuote({ translation: "번역" }))).toThrow(
       /quote와 함께/
     );
+    expect(() =>
+      parsePolicyFiles(withQuote({ quoteVerification: { verified: true } }))
+    ).toThrow(/quote와 함께/);
     expect(() => parsePolicyFiles(withQuote({ grade: "법률" }))).toThrow(
       /evidence\.0\.grade/
     );
+  });
+
+  test.each([
+    ["공백뿐인 번역", { translation: "  " }, /translation/],
+    [
+      "공백뿐인 검증 메모",
+      { quoteVerification: { verified: true, note: " " } },
+      /note/,
+    ],
+    [
+      "검증 여부가 없는 검증 결과",
+      { quoteVerification: { foundLine: 1 } },
+      /verified/,
+    ],
+    [
+      "0줄",
+      { quoteVerification: { verified: true, foundLine: 0 } },
+      /foundLine/,
+    ],
+    ["빈 위치", { quoteLocation: {} }, /하나는 있어야/],
+    ["공백뿐인 파일", { quoteLocation: { file: " " } }, /file/],
+    [
+      "끝 줄이 시작 줄보다 앞",
+      { quoteLocation: { file: "a", lineStart: 5, lineEnd: 2 } },
+      /lineEnd/,
+    ],
+    [
+      "시작 줄 없는 끝 줄",
+      { quoteLocation: { file: "a", lineEnd: 2 } },
+      /lineEnd/,
+    ],
+    ["문자열 위치", { quoteLocation: "line:1" }, /quoteLocation/],
+    ["DB에 없는 등급", { grade: "LAW" }, /grade/],
+    [
+      "알 수 없는 검증 필드",
+      { quoteVerification: { verified: true, by: "x" } },
+      /quoteVerification/,
+    ],
+  ])("%s는 거절한다", (_name, extra, message) => {
+    expect(() =>
+      parsePolicyFiles(withQuote({ quote: "千分中十分以下の", ...extra }))
+    ).toThrow(message);
+  });
+
+  test("DB 등급 어휘를 모두 받는다", () => {
+    for (const grade of evidenceGrades) {
+      expect(() =>
+        parsePolicyFiles(withQuote({ quote: "x", grade }))
+      ).not.toThrow();
+    }
+    expect(evidenceGrades).toHaveLength(10);
   });
 
   test("인용이 없는 근거는 스냅샷 본문을 찾지 않는다", () => {

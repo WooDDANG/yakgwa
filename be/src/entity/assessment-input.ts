@@ -1,6 +1,10 @@
 import { Decimal } from "decimal.js";
 import type { AssessmentMedicationData, AssessmentRule } from "./assessment.js";
-import type { EvidenceGrade } from "./evidence-grade.js";
+import type {
+  EvidenceGrade,
+  QuoteLocation,
+  QuoteVerification,
+} from "./evidence-quote.js";
 import {
   destinationClassFor,
   type DestinationClassesByCountry,
@@ -51,11 +55,26 @@ export interface RuleView {
     url: string;
     authority: string;
     quote?: string;
-    quoteLocation?: string;
+    quoteLocation?: QuoteLocation;
     grade?: EvidenceGrade;
     translation?: string;
+    quoteVerification?: QuoteVerification;
   }[];
   nextActions: NextActions;
+}
+
+/** 근거의 원문 인용 필드 중 값이 있는 것만 고른다. */
+function quoteFieldsOf(item: RuleView["evidence"][number]) {
+  const { quote, quoteLocation, grade, translation, quoteVerification } = item;
+  return Object.fromEntries(
+    Object.entries({
+      quote,
+      quoteLocation,
+      grade,
+      translation,
+      quoteVerification,
+    }).filter(([, value]) => value !== undefined)
+  );
 }
 
 /** 기준 view를 판정 엔진이 읽는 기준으로 바꾼다. 근거의 확인일은 정책 버전의 검토일이다. */
@@ -73,31 +92,14 @@ export function toAssessmentRule(
     targetMedicationClass: rule.targetMedicationClass,
     targetDestinationClass: rule.targetDestinationClass,
     targetIngredientIds: inIngredientOrder(rule.targetIngredientIds),
-    evidence: inEvidenceOrder(rule.evidence, (item) => item).map(
-      ({
-        locator,
-        url,
-        authority,
-        quote,
-        quoteLocation,
-        grade,
-        translation,
-      }) => ({
-        locator,
-        url,
-        authority,
-        checkedOn: reviewedOn,
-        // 인용이 없는 근거는 필드를 만들지 않아 기존 응답과 같다
-        ...(quote === undefined
-          ? {}
-          : {
-              quote,
-              ...(quoteLocation === undefined ? {} : { quoteLocation }),
-              ...(grade === undefined ? {} : { grade }),
-              ...(translation === undefined ? {} : { translation }),
-            }),
-      })
-    ),
+    evidence: inEvidenceOrder(rule.evidence, (item) => item).map((item) => ({
+      locator: item.locator,
+      url: item.url,
+      authority: item.authority,
+      checkedOn: reviewedOn,
+      // 인용이 없는 근거는 필드를 만들지 않아 기존 응답과 같다
+      ...(item.quote === undefined ? {} : quoteFieldsOf(item)),
+    })),
     nextActions: rule.nextActions,
   };
 }

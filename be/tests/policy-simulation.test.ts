@@ -234,9 +234,14 @@ test("인용이 있는 근거는 판정 결과의 규칙별 근거에 인용문�
     checkedOn: expect.any(String),
     locator: expect.stringContaining("Other Drugs, Quasi drugs"),
     quote: "Other Drugs, Quasi drugs : Up to 2 month supply",
-    quoteLocation: "mhlw-personal-import 본문 line:29",
-    grade: "GUIDANCE",
+    quoteLocation: {
+      locator: "1. Drugs, Quasi drugs",
+      file: "mhlw-personal-import/latest.txt",
+      lineStart: 29,
+    },
+    grade: "official_guidance_en",
     translation: "그 밖의 의약품·의약부외품: 2개월분까지",
+    quoteVerification: { verified: true, foundLine: 29 },
   });
   // 인용이 없는 근거는 기존 응답 모양 그대로다
   const plain = rule?.evidence.find(({ quote }) => quote === undefined);

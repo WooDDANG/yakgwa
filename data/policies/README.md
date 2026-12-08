@@ -135,8 +135,14 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
     - 대상 성분의 함유 비율(`percentage`, %) 합계가 `maximum`을 넘으면 `onExceed`, 이하면 제한 미발견입니다. 비율을 모르는 성분이 있으면 확인된 합계가 이미 넘을 때만 초과이고 아니면 판단 보류입니다.
     - 법령이 한 호에 묶어 합쳐 재는 성분만 한 규정에 넣고, 따로 재는 성분은 규정을 나눕니다(예: 일본 에페드린·슈도에페드린은 별표 제1호, 메틸에페드린은 제3호).
 - `evidence`는 하나 이상이어야 하고, 없는 출처를 가리키면 적재가 실패합니다.
-  - 근거 한 건은 `sourceId`와 사람이 읽는 위치 설명 `locator` 외에 원문 인용(선택, #450)을 담을 수 있습니다: `quote`(원문 인용문), `quoteLocation`(원문 위치. 파일·줄 또는 조문 locator), `grade`(근거 등급 `LAW` 법률 > `CABINET_ORDER` 정령 > `MINISTERIAL_ORDINANCE` 성령 > `NOTICE` 告示·통지 > `GUIDANCE` 안내문 > `REFERENCE` 참고), `translation`(한국어 번역). `quoteLocation`·`grade`·`translation`은 `quote`와 함께만 적습니다.
-  - `pnpm --filter @yakgwa/be db:load:policies`는 `quote`가 근거 출처의 원문 스냅샷에 실제로 있는지 검사합니다. 변경 점검기가 저장한 원문 스냅샷 폴더(`data/snapshots/`, 바꾸려면 `YAKGWA_SNAPSHOT_DIR`)에서 출처의 `snapshot.sha256`과 같은 원문의 본문(`.txt`)을 찾아 NFKC 정규화·공백 무시로 정확히 일치하는지 봅니다. 없거나 원문 스냅샷을 찾지 못하면 적재가 실패합니다. 인용문은 규정 버전의 내용이라 바뀌면 새 규정 버전이 되고, 정책 버전에 묶여 고정됩니다. 판정 응답과 의약품 상세의 근거(`evidence`)에 `quote`·`quoteLocation`·`grade`·`translation`이 함께 나갑니다(인용이 없는 근거는 필드가 없습니다).
+  - 근거 한 건은 `sourceId`와 사람이 읽는 위치 설명 `locator` 외에 원문 인용(선택, #450, D24)을 담을 수 있습니다. 이름과 값은 규제 지식 DB(`legal_basis`)와 호환됩니다.
+    - `quote`: 원문 인용문(`quote`).
+    - `quoteLocation`: 원문 위치 객체. `locator`(조문 표기, DB `locator`), `file`(DB `file`), `lineStart`·`lineEnd`(DB `line_start`·`line_end`) 중 하나 이상이고, `lineEnd`는 `lineStart` 이상입니다.
+    - `grade`: 근거 등급(DB `authority`). `law` > `cabinet_order` > `ministerial_ordinance` > `notice`·`official_list` > `guidance`·`official_guidance` > `official_faq` > `official_guidance_en` > `reference`.
+    - `translation`: 한국어 번역(DB `translation_ko`).
+    - `quoteVerification`: 검증 결과 `{ verified, foundLine?, note? }`(DB `quote_verified`·`quote_found_line`·`verify_note`). 원문 대조를 마친 기록이고, 적재가 하는 스냅샷 대조와는 따로 검사합니다.
+    - `quote` 외의 필드는 `quote`와 함께만 적습니다. 값은 공백뿐일 수 없습니다.
+  - `pnpm --filter @yakgwa/be db:load:policies`는 `quote`가 근거 출처의 원문 스냅샷에 실제로 있는지 검사합니다. 변경 점검기가 저장한 원문 스냅샷 폴더(`data/snapshots/`, 바꾸려면 `YAKGWA_SNAPSHOT_DIR`)에서 출처의 `snapshot.sha256`과 같은 원문의 본문(`.txt`)을 찾아 NFKC 정규화·공백 무시로 정확히 일치하는지 봅니다. 없거나 원문 스냅샷을 찾지 못하면 적재가 실패합니다. 인용문은 규정 버전의 내용이라 바뀌면 새 규정 버전이 되고, 정책 버전에 묶여 고정됩니다. 판정 응답과 의약품 상세의 근거(`evidence`)에 `quote`·`quoteLocation`·`grade`·`translation`·`quoteVerification`이 함께 나갑니다(인용이 없는 근거는 필드가 없습니다).
 - `nextActions`(선택)는 판정 상태별 다음 행동 문구입니다. 키는 `PROHIBITED`, `UNKNOWN`, `APPROVAL_REQUIRED`, `NO_RESTRICTION_FOUND` 중 필요한 것만 두고, 값은 빈 문자열이 아니어야 합니다. 다른 키나 값이 있으면 적재가 실패합니다.
   - 판정 응답의 기준별 항목에는 그 기준이 판정된 상태의 문구가 나오고, 문구가 없으면 `null`입니다.
   - 품목의 대표 다음 행동은 대표 판정과 같은 상태로 판정된 기준의 문구를 쓰고, 그런 문구가 없으면 상태별 기본 문구를 씁니다.

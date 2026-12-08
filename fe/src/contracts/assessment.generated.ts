@@ -44,23 +44,55 @@ export interface AssessmentResult {
      */
     quote?: string;
     /**
-     * 인용문의 원문 위치(파일·줄 또는 조문 locator)
+     * 인용문의 원문 위치(조문 표기, 파일, 줄)
      */
-    quoteLocation?: string;
+    quoteLocation?: {
+      /**
+       * 조문 표기(예: 関税法 第六十九条の十一第一項第一号)
+       */
+      locator?: string;
+      /**
+       * 원문 파일 경로
+       */
+      file?: string;
+      /**
+       * 원문 파일의 시작 줄(1부터)
+       */
+      lineStart?: number;
+      /**
+       * 원문 파일의 끝 줄
+       */
+      lineEnd?: number;
+    };
     /**
-     * 근거 등급. 법률(LAW) > 정령(CABINET_ORDER) > 성령(MINISTERIAL_ORDINANCE) > 告示·통지(NOTICE) > 안내문(GUIDANCE) > 참고(REFERENCE)
+     * 근거 등급. 법률(law) > 정령(cabinet_order) > 성령(ministerial_ordinance) > 告示·통지(notice, official_list) > 안내문(guidance, official_guidance) > FAQ(official_faq) > 영문 안내(official_guidance_en) > 참고(reference)
      */
     grade?:
-      | "LAW"
-      | "CABINET_ORDER"
-      | "MINISTERIAL_ORDINANCE"
-      | "NOTICE"
-      | "GUIDANCE"
-      | "REFERENCE";
+      | "law"
+      | "cabinet_order"
+      | "ministerial_ordinance"
+      | "notice"
+      | "official_list"
+      | "guidance"
+      | "official_guidance"
+      | "official_faq"
+      | "official_guidance_en"
+      | "reference";
     /**
      * 인용문의 한국어 번역
      */
     translation?: string;
+    /**
+     * 인용문의 원문 대조 결과(verified, 찾은 줄, 메모)
+     */
+    quoteVerification?: {
+      verified: boolean;
+      /**
+       * 원문에서 인용문을 찾은 줄
+       */
+      foundLine?: number;
+      note?: string;
+    };
   }[];
   medications: {
     medicationId: string;
@@ -96,23 +128,55 @@ export interface AssessmentResult {
          */
         quote?: string;
         /**
-         * 인용문의 원문 위치(파일·줄 또는 조문 locator)
+         * 인용문의 원문 위치(조문 표기, 파일, 줄)
          */
-        quoteLocation?: string;
+        quoteLocation?: {
+          /**
+           * 조문 표기(예: 関税法 第六十九条の十一第一項第一号)
+           */
+          locator?: string;
+          /**
+           * 원문 파일 경로
+           */
+          file?: string;
+          /**
+           * 원문 파일의 시작 줄(1부터)
+           */
+          lineStart?: number;
+          /**
+           * 원문 파일의 끝 줄
+           */
+          lineEnd?: number;
+        };
         /**
-         * 근거 등급. 법률(LAW) > 정령(CABINET_ORDER) > 성령(MINISTERIAL_ORDINANCE) > 告示·통지(NOTICE) > 안내문(GUIDANCE) > 참고(REFERENCE)
+         * 근거 등급. 법률(law) > 정령(cabinet_order) > 성령(ministerial_ordinance) > 告示·통지(notice, official_list) > 안내문(guidance, official_guidance) > FAQ(official_faq) > 영문 안내(official_guidance_en) > 참고(reference)
          */
         grade?:
-          | "LAW"
-          | "CABINET_ORDER"
-          | "MINISTERIAL_ORDINANCE"
-          | "NOTICE"
-          | "GUIDANCE"
-          | "REFERENCE";
+          | "law"
+          | "cabinet_order"
+          | "ministerial_ordinance"
+          | "notice"
+          | "official_list"
+          | "guidance"
+          | "official_guidance"
+          | "official_faq"
+          | "official_guidance_en"
+          | "reference";
         /**
          * 인용문의 한국어 번역
          */
         translation?: string;
+        /**
+         * 인용문의 원문 대조 결과(verified, 찾은 줄, 메모)
+         */
+        quoteVerification?: {
+          verified: boolean;
+          /**
+           * 원문에서 인용문을 찾은 줄
+           */
+          foundLine?: number;
+          note?: string;
+        };
       }[];
       status:
         "PROHIBITED" | "UNKNOWN" | "APPROVAL_REQUIRED" | "NO_RESTRICTION_FOUND";
@@ -142,23 +206,55 @@ export interface AssessmentResult {
            */
           quote?: string;
           /**
-           * 인용문의 원문 위치(파일·줄 또는 조문 locator)
+           * 인용문의 원문 위치(조문 표기, 파일, 줄)
            */
-          quoteLocation?: string;
+          quoteLocation?: {
+            /**
+             * 조문 표기(예: 関税法 第六十九条の十一第一項第一号)
+             */
+            locator?: string;
+            /**
+             * 원문 파일 경로
+             */
+            file?: string;
+            /**
+             * 원문 파일의 시작 줄(1부터)
+             */
+            lineStart?: number;
+            /**
+             * 원문 파일의 끝 줄
+             */
+            lineEnd?: number;
+          };
           /**
-           * 근거 등급. 법률(LAW) > 정령(CABINET_ORDER) > 성령(MINISTERIAL_ORDINANCE) > 告示·통지(NOTICE) > 안내문(GUIDANCE) > 참고(REFERENCE)
+           * 근거 등급. 법률(law) > 정령(cabinet_order) > 성령(ministerial_ordinance) > 告示·통지(notice, official_list) > 안내문(guidance, official_guidance) > FAQ(official_faq) > 영문 안내(official_guidance_en) > 참고(reference)
            */
           grade?:
-            | "LAW"
-            | "CABINET_ORDER"
-            | "MINISTERIAL_ORDINANCE"
-            | "NOTICE"
-            | "GUIDANCE"
-            | "REFERENCE";
+            | "law"
+            | "cabinet_order"
+            | "ministerial_ordinance"
+            | "notice"
+            | "official_list"
+            | "guidance"
+            | "official_guidance"
+            | "official_faq"
+            | "official_guidance_en"
+            | "reference";
           /**
            * 인용문의 한국어 번역
            */
           translation?: string;
+          /**
+           * 인용문의 원문 대조 결과(verified, 찾은 줄, 메모)
+           */
+          quoteVerification?: {
+            verified: boolean;
+            /**
+             * 원문에서 인용문을 찾은 줄
+             */
+            foundLine?: number;
+            note?: string;
+          };
         }[];
       }[];
     }[];

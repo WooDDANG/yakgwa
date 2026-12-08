@@ -2,7 +2,10 @@ import { z } from "zod";
 import { decimal } from "./decimal.js";
 import { coverageStatuses, type CountryCoverage } from "./coverage.js";
 import { decisionStatuses } from "./decision-status.js";
-import { evidenceGrades } from "./evidence-grade.js";
+import {
+  evidenceQuoteFields,
+  hasQuoteFieldsWithoutQuote,
+} from "./evidence-quote.js";
 import {
   countryCodePattern,
   destinationClasses,
@@ -124,19 +127,12 @@ const regulationEvidence = z
   .strictObject({
     sourceId: nonEmptyText,
     locator: nonEmptyText,
-    quote: nonEmptyText.optional(),
-    quoteLocation: nonEmptyText.optional(),
-    grade: z.enum(evidenceGrades).optional(),
-    translation: nonEmptyText.optional(),
+    ...evidenceQuoteFields,
   })
-  .refine(
-    ({ quote, quoteLocation, grade, translation }) =>
-      quote !== undefined ||
-      (quoteLocation === undefined &&
-        grade === undefined &&
-        translation === undefined),
-    { message: "quoteLocation·grade·translation은 quote와 함께 적어야 함" }
-  );
+  .refine((evidence) => !hasQuoteFieldsWithoutQuote(evidence), {
+    message:
+      "quoteLocation·grade·translation·quoteVerification은 quote와 함께 적어야 함",
+  });
 
 export const regulationFile = z.strictObject({
   direction: z.enum(["IMPORT", "EXPORT"]),

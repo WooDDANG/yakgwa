@@ -505,9 +505,10 @@ test.skipIf(!databaseUrl)(
                 sourceId: key,
                 locator: "제1조",
                 quote,
-                quoteLocation: "line:1",
-                grade: "LAW",
+                quoteLocation: { file: "laws/a.md", lineStart: 1 },
+                grade: "law",
                 translation: "번역",
+                quoteVerification: { verified: true, foundLine: 1 },
               },
             ],
           })
@@ -536,9 +537,10 @@ test.skipIf(!databaseUrl)(
         expect.objectContaining({
           sourceId: key,
           quote: "원문 첫 문장",
-          quoteLocation: "line:1",
-          grade: "LAW",
+          quoteLocation: { file: "laws/a.md", lineStart: 1 },
+          grade: "law",
           translation: "번역",
+          quoteVerification: { verified: true, foundLine: 1 },
         }),
       ]);
     });

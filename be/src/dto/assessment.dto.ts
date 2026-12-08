@@ -8,7 +8,7 @@ import {
 import { coverageStatuses, regulatoryAreas } from "../entity/coverage.js";
 import { decisionStatuses } from "../entity/decision-status.js";
 import { destinationClassTargets } from "../entity/destination-class.js";
-import { evidenceGrades } from "../entity/evidence-grade.js";
+import { evidenceQuoteFields } from "../entity/evidence-quote.js";
 
 const questionId = z.string().min(1).max(128).meta({
   description:
@@ -94,20 +94,7 @@ export const evidence = z.object({
   locator: z.string(),
   authority: z.string().optional(),
   checkedOn: z.iso.date().optional(),
-  quote: z.string().optional().meta({
-    description:
-      "원문 인용문. 연결된 원문 스냅샷에 실제로 있는 문장입니다. 인용이 없는 근거에는 없습니다.",
-  }),
-  quoteLocation: z.string().optional().meta({
-    description: "인용문의 원문 위치(파일·줄 또는 조문 locator)",
-  }),
-  grade: z.enum(evidenceGrades).optional().meta({
-    description:
-      "근거 등급. 법률(LAW) > 정령(CABINET_ORDER) > 성령(MINISTERIAL_ORDINANCE) > 告示·통지(NOTICE) > 안내문(GUIDANCE) > 참고(REFERENCE)",
-  }),
-  translation: z.string().optional().meta({
-    description: "인용문의 한국어 번역",
-  }),
+  ...evidenceQuoteFields,
 });
 
 const contribution = z.object({
