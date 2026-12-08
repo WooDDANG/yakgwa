@@ -219,6 +219,72 @@
               ]
             }
           },
+          "requiredProcedures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "IMPORT_CONFIRMATION",
+                    "NARCOTICS_IMPORT_PERMIT",
+                    "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+                    "DOCTOR_CERTIFICATE"
+                  ]
+                },
+                "guidance": {
+                  "type": "string"
+                },
+                "basis": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "ruleId": {
+                        "type": "string"
+                      },
+                      "evidence": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string"
+                            },
+                            "locator": {
+                              "type": "string"
+                            },
+                            "authority": {
+                              "type": "string"
+                            },
+                            "checkedOn": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "locator"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "ruleId",
+                      "evidence"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "type",
+                "guidance",
+                "basis"
+              ]
+            }
+          },
           "nextAction": {
             "type": "string",
             "description": "품목의 대표 다음 행동. 대표 판정을 만든 기준의 다음 행동을 쓰고, 없으면 판정 상태별 기본 문구입니다."
@@ -233,6 +299,7 @@
           "displayLabel",
           "reason",
           "rules",
+          "requiredProcedures",
           "nextAction"
         ]
       }

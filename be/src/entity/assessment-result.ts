@@ -44,6 +44,19 @@ export interface AssessedRule extends Omit<AssessmentRule, "nextActions"> {
   nextAction: string | null;
 }
 
+export const requiredProcedureTypes = [
+  "IMPORT_CONFIRMATION",
+  "NARCOTICS_IMPORT_PERMIT",
+  "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+  "DOCTOR_CERTIFICATE",
+] as const;
+
+export interface RequiredProcedure {
+  type: (typeof requiredProcedureTypes)[number];
+  guidance: string;
+  basis: { ruleId: string; evidence: RuleEvidence[] }[];
+}
+
 /** 품목 한 줄의 판정 */
 export interface AssessedMedication {
   medicationId: string;
@@ -55,6 +68,7 @@ export interface AssessedMedication {
   reason: string;
   rules: AssessedRule[];
   nextAction: string;
+  requiredProcedures: RequiredProcedure[];
 }
 
 /**

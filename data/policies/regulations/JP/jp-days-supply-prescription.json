@@ -10,7 +10,9 @@
   "parameters": {
     "maxDays": 30,
     "doseSource": "TRAVELER",
-    "onExceed": "APPROVAL_REQUIRED"
+    "onExceed": "APPROVAL_REQUIRED",
+    "requiredProcedure": "IMPORT_CONFIRMATION",
+    "reviewAtMaximumForIngredients": ["modafinil"]
   },
   "evidence": [
     {

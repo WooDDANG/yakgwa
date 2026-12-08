@@ -12,6 +12,7 @@ import type {
   AssessmentResult,
   AssessmentScope,
   IngredientDecision,
+  RequiredProcedure,
 } from "./assessment-result.js";
 import {
   coverageStatuses,
@@ -47,8 +48,14 @@ type StoredRule = Omit<AssessedRule, "nextAction" | "displayLabel"> &
     nextAction?: string | null;
   };
 
-type StoredMedication = Omit<AssessedMedication, "rules" | "displayLabel"> &
-  StoredLabel & { rules: StoredRule[] };
+type StoredMedication = Omit<
+  AssessedMedication,
+  "rules" | "displayLabel" | "requiredProcedures"
+> &
+  StoredLabel & {
+    rules: StoredRule[];
+    requiredProcedures?: RequiredProcedure[];
+  };
 
 /**
  * 저장된 추가 질문. Input Registry 이전(#280)에 저장된 기록의 질문은

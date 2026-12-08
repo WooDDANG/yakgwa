@@ -10,7 +10,8 @@
   "parameters": {
     "maximum": 6000,
     "unit": "mg",
-    "onExceed": "APPROVAL_REQUIRED"
+    "onExceed": "APPROVAL_REQUIRED",
+    "requiredProcedure": "DOCTOR_CERTIFICATE"
   },
   "evidence": [
     {

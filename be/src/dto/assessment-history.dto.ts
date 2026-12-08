@@ -49,7 +49,11 @@ const storedRule = assessedRule.extend({
 });
 const storedSnapshot = historySnapshot.extend({
   medications: z.array(
-    assessedMedication.extend({ rules: z.array(storedRule) })
+    assessedMedication.extend({
+      rules: z.array(storedRule),
+      requiredProcedures:
+        assessedMedication.shape.requiredProcedures.optional(),
+    })
   ),
   questions: z.array(storedFollowUpQuestion),
   coverage: assessmentCoverage.optional().meta({

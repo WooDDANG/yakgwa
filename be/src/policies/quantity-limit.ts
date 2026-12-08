@@ -1,5 +1,8 @@
 import { z } from "zod";
-import type { IngredientDecision } from "../entity/assessment-result.js";
+import {
+  requiredProcedureTypes,
+  type IngredientDecision,
+} from "../entity/assessment-result.js";
 import {
   decisionLabels,
   exceedStatuses,
@@ -19,6 +22,7 @@ export const quantityLimitParameters = z.strictObject({
   maximum: decimal,
   unit: z.string().min(1),
   onExceed: z.enum(exceedStatuses),
+  requiredProcedure: z.enum(requiredProcedureTypes).optional(),
 });
 
 /** 판정할 수 있는 수량 상한 기준이면 파라미터를, 아니면(근거 없음·형식 오류·성분 대상 아님) null을 돌려준다. */
@@ -72,6 +76,14 @@ export const quantityLimitHandler = defineRuleHandler({
     const status = representativeStatus(
       ingredientDecisions.map(({ status }) => status)
     );
-    return { status, reason: statusReasons[status], ingredientDecisions };
+    return {
+      status,
+      reason:
+        status === "UNKNOWN"
+          ? "대상 성분의 함량과 단위를 확인해야 휴대 총량을 기준과 비교할 수 있습니다."
+          : statusReasons[status],
+      ingredientDecisions,
+      requiredProcedure: limit.requiredProcedure,
+    };
   },
 });

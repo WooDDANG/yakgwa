@@ -79,6 +79,23 @@ export interface AssessmentResult {
        */
       nextAction: string | null;
     }[];
+    requiredProcedures: {
+      type:
+        | "IMPORT_CONFIRMATION"
+        | "NARCOTICS_IMPORT_PERMIT"
+        | "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT"
+        | "DOCTOR_CERTIFICATE";
+      guidance: string;
+      basis: {
+        ruleId: string;
+        evidence: {
+          url: string;
+          locator: string;
+          authority?: string;
+          checkedOn?: string;
+        }[];
+      }[];
+    }[];
     /**
      * 품목의 대표 다음 행동. 대표 판정을 만든 기준의 다음 행동을 쓰고, 없으면 판정 상태별 기본 문구입니다.
      */
