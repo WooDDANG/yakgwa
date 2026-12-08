@@ -52,7 +52,7 @@ from checker.config import Source
 from checker.fetch import USER_AGENT, make_client
 from checker.replay import replay_client
 from checker.store import SnapshotStore
-from core.runner import RepoRunner
+from core.runner import DockerRunner, RepoRunner
 from core.target import DEMO_TARGET, LLM_STATE, REPO, Target, TargetError, prepare_target
 from llm.client import LlmError, LlmSettings, build_llm_client
 from llm.env import load_env
@@ -176,7 +176,6 @@ def default_research(options: dict, resources: ExitStack) -> ResearchFactory | N
 def default_harness(
     run_id: str, options: dict, on_stage: Callable[[str, str], None], resources: ExitStack
 ) -> Harness:
-    from core.runner import DockerRunner
     from patcher.harness import Harness
 
     http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
