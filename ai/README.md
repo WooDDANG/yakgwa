@@ -50,6 +50,8 @@ uv run ruff check . && uv run ruff format --check .
 
 한 사례를 가짜 모델(응답 캐시 없음)로 끝까지 도는 시험이 `tests/test_replay_run.py`다. 공용 스냅샷 폴더와 저장소 작업 트리가 그대로이고 캐시에서 온 답이 0건임도 확인한다. 이 시험의 검증 샌드박스는 대역이라 실제 저장소 검증(Docker)은 `repo_runner` 시험이 맡는다.
 
+**BE 구간(#389).** `be/tests/maintenance-e2e.test.ts`가 `tests/replay_server.py`(같은 장치를 시험 전용 폴더에 만들어 실제 HTTP 서버로 여는 스크립트)를 자식 프로세스로 띄우고, BE가 실행을 시작해 AI 알림을 받아 저장하고 승인 가능한 수정안(버전 1번, `approvable`)을 남기는지 확인한다. 알림을 끊은 판은 BE가 `GET /runs/{id}` 조회로 따라잡아 같은 결과를 저장하는지 본다. 모델·사이트·Docker는 쓰지 않고, 저장소는 메모리 판과(`TEST_DATABASE_URL`이 있으면) MySQL 판이다. 정답표(#371)는 아직 없어 기대값은 시험 코드에 적어 두었다.
+
 ## 동작
 
 - **수집:** ETag·Last-Modified 조건부 요청이라 바뀌지 않은 출처는 다시 받지 않는다. User-Agent에 점검기임을 밝히고, 차단되면 우회하지 않고 `FETCH_FAILED`로 알린다.
