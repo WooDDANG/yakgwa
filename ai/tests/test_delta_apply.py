@@ -15,10 +15,10 @@ import pytest
 from test_delta_v2 import FIXTURES, LIMITS_URL, POLICIES, load, save
 
 from checker.store import SnapshotStore
-from patcher.admission import admit
-from patcher.delta_apply import DATA_POINTERS, DataProposal, apply_delta
-from patcher.runner import ValidationResult, repo_snapshot
-from patcher.target import REPO
+from core.admission import admit
+from core.delta_apply import DATA_POINTERS, DataProposal, apply_delta
+from core.runner import ValidationResult, repo_snapshot
+from core.target import REPO
 
 ZOLPIDEM = "data/policies/regulations/JP/jp-psychotropic-zolpidem.json"
 PSYCHOTROPICS_REVIEW = "data/policies/regulations/JP/jp-psychotropics-review.json"

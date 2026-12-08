@@ -11,6 +11,7 @@ import time
 
 import pytest
 
+from core.target import AI
 from llm.nvidia_scheduler import (
     AiCallScheduler,
     NvidiaCredential,
@@ -19,7 +20,6 @@ from llm.nvidia_scheduler import (
     SlotWaitTimeout,
 )
 from patcher.runs import stop_process_group
-from patcher.target import AI
 
 # 키 모양이 아닌 가짜 값(키 원문 노출 검사에 걸리지 않게)
 CREDENTIALS = [

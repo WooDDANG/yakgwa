@@ -91,7 +91,7 @@ National jurisdiction (JP, KR, SG ...)
 | 우선순위 | 기존 코드 / 사실                                                                                  | 해결 방향                                                  |
 | -------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | P0       | `ai/patcher/worker.py`의 기본 실행 대상이 `DEMO_TARGET`                                           | 실제 BE용 Target 및 검증 어댑터 구축                       |
-| P0       | `ai/patcher/target.py`는 `conditions.json`, `registry.ts`, 국가별 단일 JSON을 전제                | 실제 Git 정책 파일 구조 및 BE 의존성에 맞게 변경           |
+| P0       | `ai/core/target.py`는 `conditions.json`, `registry.ts`, 국가별 단일 JSON을 전제                   | 실제 Git 정책 파일 구조 및 BE 의존성에 맞게 변경           |
 | P0       | AI `ingredient_inn`, `condition_type`, `value` 중심 모델 vs BE `target`, `ruleType`, `parameters` | BE 모델 기반 canonical rule 및 delta 계약 통일             |
 | P0       | `official_sources` 요청은 `worker.py` 및 `api.py`에서 미지원/501                                  | Checker → Research → Patcher의 실제 실행 연결              |
 | P0       | FE의 `AssessmentRequest`/`FollowUpQuestion`와 BE DTO가 별도 정의                                  | 공통 요청·응답 스키마와 자동 계약 검사                     |
@@ -246,7 +246,7 @@ JSON Schema Draft 2020-12를 원본으로 채택한다. TypeScript 타입을 생
 > - **승인:** 계약을 바꾸는 PR은 저장소 소유자가 승인한다.
 > - 위 디렉터리 트리는 원안으로 보존한다. 실제 파일 배치는 계약 생성 작업([#277](https://github.com/WooDDANG/yakgwa/issues/277))에서 정한다.
 
-**기존 코드 주의:** AI의 계약 검증기(`ai/patcher/contracts.py`의 `contract_validator()`)는 `contracts/` 아래의 `*.schema.json`을 하위 디렉터리까지 읽어 `$id`로 등록하고, 같은 스키마 안이나 등록한 `$id`가 아닌 `$ref`(외부 URL 등)는 풀지 않고 실패한다([#279](https://github.com/WooDDANG/yakgwa/issues/279)). 기존 계약의 소비자와 테스트가 통과하기 전까지 v1 파일을 제거하지 않는다.
+**기존 코드 주의:** AI의 계약 검증기(`ai/core/contracts.py`의 `contract_validator()`)는 `contracts/` 아래의 `*.schema.json`을 하위 디렉터리까지 읽어 `$id`로 등록하고, 같은 스키마 안이나 등록한 `$id`가 아닌 `$ref`(외부 URL 등)는 풀지 않고 실패한다([#279](https://github.com/WooDDANG/yakgwa/issues/279)). 기존 계약의 소비자와 테스트가 통과하기 전까지 v1 파일을 제거하지 않는다.
 
 ## 5. Input Registry와 국가별 JSON 확장
 
@@ -577,13 +577,13 @@ AI의 변경안은 실제 BE의 정책 단위와 일치해야 한다. 기존 `Re
 }
 ```
 
-> **결정 반영(#271) — #287 구현:** Delta v2는 `be/src/dto/regulation-delta.dto.ts`(Zod)에서 `contracts/regulation/delta.schema.json`(`urn:yakgwa:contract:regulation:delta`)으로 생성한다. 위 예시와 달라진 점: `effectiveDateStatus`는 `CONFIRMED`·`UNVERIFIED`·`UNKNOWN`이고 `effectiveDate`(불명이면 `null`)를 더했다. ADD와 REMOVE는 문서 전체(`path: ""`)를 바꾸는 변경 하나로 후보 규정·이전 규정 전체를 담고, REMOVE는 `removal`(폐지 `REPEALED` 또는 대체 `REPLACED`와 `replacedBy`)을 요구한다. `basePolicyCommit`은 40자리 커밋 SHA다. 근거 발췌 확인과 승인 가능 판단은 AI의 `ai/patcher/delta_v2.py`가 한다. 자세한 규칙은 [`contracts/README.md`](../../contracts/README.md)의 "규정 변경 계약"을 본다.
+> **결정 반영(#271) — #287 구현:** Delta v2는 `be/src/dto/regulation-delta.dto.ts`(Zod)에서 `contracts/regulation/delta.schema.json`(`urn:yakgwa:contract:regulation:delta`)으로 생성한다. 위 예시와 달라진 점: `effectiveDateStatus`는 `CONFIRMED`·`UNVERIFIED`·`UNKNOWN`이고 `effectiveDate`(불명이면 `null`)를 더했다. ADD와 REMOVE는 문서 전체(`path: ""`)를 바꾸는 변경 하나로 후보 규정·이전 규정 전체를 담고, REMOVE는 `removal`(폐지 `REPEALED` 또는 대체 `REPLACED`와 `replacedBy`)을 요구한다. `basePolicyCommit`은 40자리 커밋 SHA다. 근거 발췌 확인과 승인 가능 판단은 AI의 `ai/core/delta_v2.py`가 한다. 자세한 규칙은 [`contracts/README.md`](../../contracts/README.md)의 "규정 변경 계약"을 본다.
 
 이 예시는 가상 변경으로 승인 불가다. ADD는 완전한 후보 규칙, REMOVE는 폐지/대체 근거 및 이전 규칙 참조를 요구한다. 단순 웹페이지 삭제는 규칙 폐지로 해석하지 않는다. 실제 후보 전체를 canonical rule schema로 검증하고 `before`를 지정 commit과 비교하며, 허용된 변경 경로만 수정한다. 원문 증거는 캡처 해시와 locator에서 정확히 찾을 수 있어야 한다. 번역 불확실, 예외 미해결, 근거 충돌은 운영 승인 가능 상태로 가지 않는다. 시행일은 근거 출처 문서의 업데이트 일자로 정하며 승인을 막지 않는다(아래 #325 결정).
 
-> **결정 반영(#271) — #325 시행일:** 시행일은 근거 출처 문서의 업데이트 일자 중 가장 늦은 것이다([ADR-0012](../adr/0012-effective-date-from-source-update-date.md)). 근거마다 원문에 적힌 개정·갱신 일자(`SOURCE_TEXT_DATE`) → 문서 메타데이터(HTTP `Last-Modified`, HTML `<meta>` 수정 일자, PDF `ModDate`, `SOURCE_METADATA_DATE`) → 원문 스냅샷 수집 시점(`SNAPSHOT_COLLECTED_DATE`) 순으로 처음 있는 일자를 정해진 규칙으로 찾는다(`ai/checker/revision.py`). `UNVERIFIED`·`UNKNOWN`과 모델이 적은 시행일은 이 일자로 덮어쓰고, 고른 근거는 `effectiveDateStatus`와 `effectiveDateReason`에 남는다. 이 상태의 시행일은 승인 판정(`ai/patcher/admission.py`의 `admit`, #340)이 원문 스냅샷으로 다시 계산해 같아야 한다. 시행일은 승인을 막지 않으므로 다른 조건을 만족하는 점검 결과의 delta는 승인 가능한 실제 BE DATA 수정안까지 간다. 시행일과 근거는 수정안의 `regulation_deltas`·`delta_results[].effective_date`와 변경 보고서에 남는다. 사람이 확인한 `CONFIRMED`는 그대로 쓴다.
+> **결정 반영(#271) — #325 시행일:** 시행일은 근거 출처 문서의 업데이트 일자 중 가장 늦은 것이다([ADR-0012](../adr/0012-effective-date-from-source-update-date.md)). 근거마다 원문에 적힌 개정·갱신 일자(`SOURCE_TEXT_DATE`) → 문서 메타데이터(HTTP `Last-Modified`, HTML `<meta>` 수정 일자, PDF `ModDate`, `SOURCE_METADATA_DATE`) → 원문 스냅샷 수집 시점(`SNAPSHOT_COLLECTED_DATE`) 순으로 처음 있는 일자를 정해진 규칙으로 찾는다(`ai/checker/revision.py`). `UNVERIFIED`·`UNKNOWN`과 모델이 적은 시행일은 이 일자로 덮어쓰고, 고른 근거는 `effectiveDateStatus`와 `effectiveDateReason`에 남는다. 이 상태의 시행일은 승인 판정(`ai/core/admission.py`의 `admit`, #340)이 원문 스냅샷으로 다시 계산해 같아야 한다. 시행일은 승인을 막지 않으므로 다른 조건을 만족하는 점검 결과의 delta는 승인 가능한 실제 BE DATA 수정안까지 간다. 시행일과 근거는 수정안의 `regulation_deltas`·`delta_results[].effective_date`와 변경 보고서에 남는다. 사람이 확인한 `CONFIRMED`는 그대로 쓴다.
 
-> **결정 반영(#271) — #288 구현:** DATA 적용은 `ai/patcher/delta_apply.py`의 `apply_delta`다. 승인 가능한 delta만 기준 커밋의 저장소 사본에 적용하고(실제 저장소 작업 트리에는 쓰지 않는다), `before`가 기준 커밋과 다르거나 UPDATE가 DATA 허용 경로(`/parameters`, `/effectiveFrom`, `/effectiveTo`, `/target/ingredients`, `/target/ingredientGroup`, `/evidence`, `/nextActions`) 밖을 바꾸면 사람 확인 필요로 넘긴다. 적용 결과는 판정 엔진 capability 목록(`contracts/capabilities/rule-types.json`)의 `parameters` 스키마로 먼저 보고 `RepoRunner`의 정책 적재 검증과 BE 정책 시험으로 검증하고, 바뀐 파일과 diff를 HITL 승인 게이트에 올릴 수정안으로 돌려준다. 유지보수 실행에 연결하는 일은 [#290](https://github.com/WooDDANG/yakgwa/issues/290)이다.
+> **결정 반영(#271) — #288 구현:** DATA 적용은 `ai/core/delta_apply.py`의 `apply_delta`다. 승인 가능한 delta만 기준 커밋의 저장소 사본에 적용하고(실제 저장소 작업 트리에는 쓰지 않는다), `before`가 기준 커밋과 다르거나 UPDATE가 DATA 허용 경로(`/parameters`, `/effectiveFrom`, `/effectiveTo`, `/target/ingredients`, `/target/ingredientGroup`, `/evidence`, `/nextActions`) 밖을 바꾸면 사람 확인 필요로 넘긴다. 적용 결과는 판정 엔진 capability 목록(`contracts/capabilities/rule-types.json`)의 `parameters` 스키마로 먼저 보고 `RepoRunner`의 정책 적재 검증과 BE 정책 시험으로 검증하고, 바뀐 파일과 diff를 HITL 승인 게이트에 올릴 수정안으로 돌려준다. 유지보수 실행에 연결하는 일은 [#290](https://github.com/WooDDANG/yakgwa/issues/290)이다.
 
 > **결정 반영(#271) — #326 성분군 변경:** Delta v2는 대상 종류(`targetKind`)로 규정 파일(`REGULATION`, 기본값)과 성분군 파일(`INGREDIENT_GROUP`: `targetGroupId`, `beforeGroupRef` `data/policies/ingredient-groups/<성분군 ID>.json`)을 구별한다. 별도 계약을 두지 않고 같은 계약(`urn:yakgwa:contract:regulation:delta`, `contractVersion` `2.0.0`)에 더했다. 성분군 delta도 ADD·REMOVE(폐지·대체 근거 필수)·UPDATE를 쓰고, UPDATE는 구성원 목록(`/ingredients`, `/ingredients/<순번>`)만 바꾼다. `apply_delta`는 같은 낡은 delta 검사(기준 커밋의 구성원 목록 전체와 `before` 비교)를 거쳐 작업 사본에 적용하고, 정책 적재 검증과 BE 정책 시험이 그 성분군을 쓰는 규정들까지 검증한다. 공식 표의 새 행이 같은 출처를 근거로 하는 성분군 규정(같은 규칙 유형)에 해당하면 `deltas_from_check_result`가 새 규정 대신 성분군 구성원 추가 delta를 만든다. 표에서 행이 사라진 것만으로는 구성원을 빼지 않고 사람 확인 필요로 넘긴다. 새 규정(ADD) 후보의 `effectiveFrom`은 delta의 시행일(근거 출처 문서의 최신 업데이트 일자)과 같아야 하며 다르면 무효다. 자세한 규칙은 [`contracts/README.md`](../../contracts/README.md)의 "규정 변경 계약"을 본다.
 
@@ -667,7 +667,7 @@ AI 프로세스에는 운영 DB 수정, Git main 직접 push, 실제 사용자 �
 | T03 | BE      | `policies/assessment.ts`, `rule-decision.ts` handler registry 및 InputResolver           | T01           |
 | T04 | FE      | `features/assessment/types.ts`, `useAssessment.ts` 생성 타입/질문 renderer               | T02           |
 | T05 | AI      | `checker/rules.py`, `triage.py`, `patcher/delta.py`, `data_patch.py` canonical 모델 전환 | T01           |
-| T06 | AI+BE   | `patcher/target.py`, `runner/`, 실제 정책 적재 및 평가 검증                              | T03, T05      |
+| T06 | AI+BE   | `core/target.py`, `runner/`, 실제 정책 적재 및 평가 검증                                 | T03, T05      |
 | T07 | AI      | `patcher/worker.py`, `api.py` official_sources worker 연결                               | T06           |
 | T08 | AI+정책 | 국제/일본 공식 자료 registry, source snapshot 및 research tools                          | T01           |
 | T09 | AI      | 연구 loop 및 source-grounded proposal, ESCALATE 기준                                     | T07, T08      |

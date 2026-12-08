@@ -17,15 +17,10 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from checker.pipeline import now_utc
 from checker.rules import VERDICTS
-from llm.client import LlmClient, LlmError
-from patcher.checks import check_code, handler_path, test_path
-from patcher.codegen import ask_for_condition
-from patcher.data_patch import apply_data, new_rule
-from patcher.delta import Delta, number_or_text
-from patcher.route import LIMIT_FIELDS, Route, route_all
-from patcher.runner import DockerRunner
-from patcher.target import (
+from core.runner import DockerRunner
+from core.target import (
     DATA_DIR,
     MANIFEST,
     REGISTRY,
@@ -35,6 +30,12 @@ from patcher.target import (
     render_manifest,
     render_registry,
 )
+from llm.client import LlmClient, LlmError
+from patcher.checks import check_code, handler_path, test_path
+from patcher.codegen import ask_for_condition
+from patcher.data_patch import apply_data, new_rule
+from patcher.delta import Delta, number_or_text
+from patcher.route import LIMIT_FIELDS, Route, route_all
 from patcher.truth import check_truth, failure_note, passed
 
 MAX_ATTEMPTS = 3  # 계획서: 재시도 2~3회
@@ -97,10 +98,6 @@ class AgentState:
         )
         self.logs[path] = text
         self.validation_attempts.append({**record, **extra})
-
-
-def now_utc() -> str:
-    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def validation_record(

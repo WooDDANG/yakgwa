@@ -1,9 +1,9 @@
 """Delta v2 승인 판정(admission, #340).
 
 `admit(delta, store, base, commit=...)` 하나가 Delta v2 하나를 기준 커밋에 올려도 되는지 정한다.
-호출자(유지보수 실행 `patcher.backend`, 점검 결과 변환기 `patcher.delta_v2`, 연구 에이전트
+호출자(유지보수 실행 `patcher.backend`, 점검 결과 변환기 `core.delta_v2`, 연구 에이전트
 `researcher.agent`)는 시행일을 언제 어떻게 정하는지, 검사를 어떤 순서로 하는지 몰라도 된다.
-적용·검증(`patcher.delta_apply.apply_delta`)은 이 판정(`Admission`)을 받는다.
+적용·검증(`core.delta_apply.apply_delta`)은 이 판정(`Admission`)을 받는다.
 
 판정은 정해진 순서로 하고 처음 걸린 것이 판정이 된다.
 
@@ -42,9 +42,9 @@ from checker.capabilities import Capabilities
 from checker.normalize import squash
 from checker.revision import BASIS_KO, RANK, SourceDate, source_date
 from checker.store import SnapshotStore, SnapshotVersion
-from patcher.contracts import contract_validator
-from patcher.delta_apply import Escalate, changed_files
-from patcher.delta_v2 import (
+from core.contracts import contract_validator
+from core.delta_apply import Escalate, changed_files
+from core.delta_v2 import (
     CONTRACT,
     REGULATIONS_REF,
     candidate_regulation,

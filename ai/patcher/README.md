@@ -29,7 +29,7 @@
   - 하는 일: 새 조건의 처리기와 시험을 모델이 쓴다 → 정적 검사 → 컨테이너 검증. 실패하면 오류를 구조화해 모델에게 돌려주고 다시 쓰게 한다(최대 3번). 모델은 사람 확인 필요(ESCALATE)로 넘길 수 있다. 3번 모두 실패하면 수정안은 `FAILED`다.
   - LLM: 시도마다 1회
 - **6. 전체 검증**
-  - 하는 일: 서식(Prettier) → 타입(`tsc`) → 대표 입력의 판정 → 시험(Vitest) 순서다(`runner.py`). 판정을 시험보다 먼저 내 모델이 쓴 시험이 판정 결과에 닿지 않게 한다.
+  - 하는 일: 서식(Prettier) → 타입(`tsc`) → 대표 입력의 판정 → 시험(Vitest) 순서다(`core/runner.py`). 판정을 시험보다 먼저 내 모델이 쓴 시험이 판정 결과에 닿지 않게 한다.
   - LLM: 없음
 - **6b. 독립 정답**
   - 하는 일: 정답이 있으면(시나리오는 `be/tests/evaluation/ground_truth/`, 실제 수정안은 검토자가 적은 기대 판정) 검증을 통과한 수정안을 따로 띄운 컨테이너에서 평가한다. 시험 파일을 뺀 엔진을 읽기 전용으로 붙이고 판정만 표준 출력으로 받는다. 하나라도 틀리면 수정안은 `FAILED`이고 `approvable`은 `false`다. 모델에게는 정답을 보여 주지 않는다(아래).
@@ -73,7 +73,7 @@
 - 정적 검사(`checks.py`): import 허용 목록, 입출력·네트워크·현재 시각·난수·console·동적 실행 금지, enum 등 형식만 지울 수 없는 문법 금지, `.only`·`.skip` 금지, 시험 4개 이상.
 - 컨테이너: `--network=none`, 읽기 전용 루트, 모든 권한 제거, `no-new-privileges`, 메모리 1GB·프로세스 256개·CPU 2개, root가 아닌 사용자, 180초 제한, 끝나면 삭제. 환경 변수와 비밀값은 넘기지 않는다. 도구 버전은 고정한다(Node 24, TypeScript 7.0.2, Vitest 5.1.2, Prettier 3.10.1, `ai/runner/`).
 - 실제 저장소 검증(`RepoRunner`, `ai/runner/repo.Dockerfile`, #289): 데모 판단 엔진 대신 수정안이 적용된 실제 저장소 사본(`repo_snapshot()`이 기준 커밋에서 의존성 정의·`.prettierrc`·`be/`·`contracts/`·`data/policies/`만 읽고, 독립 정답 평가 시험과 환경 변수 파일은 넣지 않는다)을 검증한다. 이미지는 저장소 루트를 빌드 맥락으로 저장소 `pnpm-lock.yaml`로 루트와 BE 의존성을 설치해 두고(Node 22, pnpm 12, git), 컨테이너 안에서 의존성 정의 대조 → 서식 → Prisma Client 생성 → BE 타입 검사 → 정책 적재 검증(`parsePolicyFiles`, DB에 쓰지 않음) → BE 정책 시험(루트 `test:policy`와 같은 범위) 순서로 돈다(`repo-validate.sh`). 격리 조건은 같고 한도만 메모리 2GB·프로세스 512개·300초다. 사본의 lockfile이나 `package.json`이 이미지와 다르면 검증하지 않고 오류로 돌려준다. 이미지에는 이미지 정의 해시(`repo_image_digest()`: `REPO_IMAGE_INPUTS`, 곧 루트·FE·BE 의존성 정의와 `pnpm-lock.yaml`, BE Prisma 설정, `ai/runner/repo.*`·검증 스크립트의 경로와 내용 해시)를 라벨 `org.yakgwa.repo-runner.inputs`로 붙이고(#348), `RepoRunner.problem()`은 라벨이 없거나 지금 작업 트리의 해시와 다르면 "다시 빌드하라(`uv run python -m patcher build-repo-runner`)"는 까닭을 돌려준다. 그래서 오래된 이미지로는 검증하지 않고, 이 이미지가 필요한 시험은 건너뛴다. CI는 `AI repo runner` job에서 같은 라벨(`build-repo-runner --print-label`)로 이미지를 빌드해 그 시험을 돌린다. 정책 적재 실패는 `policy_load.errors`에 파일 경로별로 담긴다. 실제 BE 대상 유지보수 실행이 쓴다(#290). 같은 이미지·격리 조건으로 MySQL 없이 대표 입력을 판정하는 `RepoRunner.assess`(격리 판정 실행, #323, `simulation.py`)도 있다.
-- DATA 수정안 적용(`delta_apply.py`, #288): Delta v2(`delta_v2.py`) 중 승인 가능한 것만 기준 커밋의 저장소 사본에 적용한다. `before`가 기준 커밋과 다르거나 DATA 허용 경로 밖을 바꾸면 적용하지 않고 사람 확인 필요로 넘기고, 바뀐 규정 파일을 capability 목록의 `parameters` 스키마로 먼저 본 뒤 적용한 사본을 `RepoRunner`로 검증해 바뀐 파일과 diff를 돌려준다. 실제 저장소 작업 트리에는 쓰지 않는다. 실제 BE 대상 유지보수 실행이 쓴다(#290).
+- DATA 수정안 적용(`core/delta_apply.py`, #288): Delta v2(`core/delta_v2.py`) 중 승인 가능한 것만 기준 커밋의 저장소 사본에 적용한다. `before`가 기준 커밋과 다르거나 DATA 허용 경로 밖을 바꾸면 적용하지 않고 사람 확인 필요로 넘기고, 바뀐 규정 파일을 capability 목록의 `parameters` 스키마로 먼저 본 뒤 적용한 사본을 `RepoRunner`로 검증해 바뀐 파일과 diff를 돌려준다. 실제 저장소 작업 트리에는 쓰지 않는다. 실제 BE 대상 유지보수 실행이 쓴다(#290).
 - 하네스는 대상 파일을 쓰거나 Git 커밋을 만들지 않는다. 승인·반려와 반영은 #8의 BE와 별도 반영 작업이 맡는다(ADR-0005).
 - 판정을 완화하는 변경(기준 상향, 판정 하향)은 보고서에 '완화'로 표시한다. 완화 여부는 변경에 적힌 `effect`가 아니라 옛 값과 새 값으로 계산하고, 둘이 다르면 그것도 표시한다. 규칙 삭제는 자동으로 하지 않는다.
 - 공식 문서의 글은 믿을 수 없는 입력이다. 변경 분류와 코드 생성 프롬프트는 원문 속 지시를 따르지 말라고 적고, 정책 변경의 근거(인용·값)는 점검기가 원문과 코드로 대조해 통과하지 못하면 사람 확인 필요로 넘긴다.

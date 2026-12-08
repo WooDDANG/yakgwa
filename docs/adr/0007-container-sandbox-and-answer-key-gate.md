@@ -21,4 +21,4 @@ ADR-0003은 에이전트가 `be/src/sandbox/`의 격리 `Git Worktree`에서 수
 ## 결과
 
 - 하네스를 실행하는 곳에 Docker가 필요하다. 하네스를 컨테이너로 배포하면 호스트의 Docker 데몬에 접근해야 하므로 그 권한은 따로 검토한다.
-- `be/src/sandbox/`는 만들지 않는다. ADR-0003의 보호 경로 목록에서 이 경로는 `ai/runner/`(검증 컨테이너 이미지와 스크립트), `ai/patcher/runner.py`(컨테이너 실행 조건), `ai/patcher/target.py`(샌드박스로 복사하는 허용 경로)로 바꾼다(#28).
+- `be/src/sandbox/`는 만들지 않는다. ADR-0003의 보호 경로 목록에서 이 경로는 `ai/runner/`(검증 컨테이너 이미지와 스크립트), `ai/core/runner.py`(컨테이너 실행 조건), `ai/core/target.py`(샌드박스로 복사하는 허용 경로)로 바꾼다(#28).

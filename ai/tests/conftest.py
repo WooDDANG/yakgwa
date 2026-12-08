@@ -7,9 +7,9 @@ import pytest
 from checker.config import load_sources
 from checker.rules import load_rules
 from checker.tables import controlled_substances_from_cells, parse_table
+from core.runner import RepoRunner
 from llm.client import LlmClient
 from llm.nvidia_scheduler import SCHEDULER_DB_ENV
-from patcher.runner import RepoRunner
 
 # 이 환경 변수가 "1"이면 실제 저장소 검증 이미지가 필요한 시험(repo_runner 표시)을 건너뛰지 않는다.
 # 이미지가 없거나 오래됐거나 시험이 스스로 건너뛰면 실패한다(CI의 runner 이미지 job, #348).

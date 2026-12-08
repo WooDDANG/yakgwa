@@ -82,11 +82,11 @@ pnpm --filter @yakgwa/be db:load:policies --environment demo --commit HEAD
 
 명령이 출력한 `SERVICE_ENVIRONMENT`와 `POLICY_COMMIT_SHA`를 `.env`에 넣고 BE를 시작합니다. 검토 품목이 카탈로그 원본과 대조되지 않거나 형식이 틀리면 적재 전체가 실패하고 기존 활성 버전이 유지됩니다. 실제 품목 없이 화면만 확인할 때는 `pnpm --filter @yakgwa/be db:seed:demo`로 같은 적재 경로에 가상 품목과 가상 정책을 넣습니다.
 
-| 구분           | 대상 경로 / 자원                                                                                     | AI 권한                                        |
-| -------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| 패치 제안 허용 | `be/src/policies/`, `be/tests/policies/`, `data/policies/`                                           | 수정안 생성 가능 (격리 검증 샌드박스에서 검증) |
-| 접근·수정 차단 | `be/tests/evaluation/`                                                                               | 읽기·수정 모두 차단 (독립 평가 무결성 유지)    |
-| 운영·보안 경계 | `be/src/review/`, `ai/runner/`, `ai/patcher/runner.py`, `ai/patcher/target.py`, `infra/`, 운영 MySQL | 직접 쓰기 및 무승인 배포 금지                  |
+| 구분           | 대상 경로 / 자원                                                                               | AI 권한                                        |
+| -------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 패치 제안 허용 | `be/src/policies/`, `be/tests/policies/`, `data/policies/`                                     | 수정안 생성 가능 (격리 검증 샌드박스에서 검증) |
+| 접근·수정 차단 | `be/tests/evaluation/`                                                                         | 읽기·수정 모두 차단 (독립 평가 무결성 유지)    |
+| 운영·보안 경계 | `be/src/review/`, `ai/runner/`, `ai/core/runner.py`, `ai/core/target.py`, `infra/`, 운영 MySQL | 직접 쓰기 및 무승인 배포 금지                  |
 
 ## 실험 및 평가 개요
 

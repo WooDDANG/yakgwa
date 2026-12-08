@@ -1,7 +1,7 @@
 # 실제 모노레포 검증용 일회용 컨테이너(#289). 빌드 맥락은 저장소 루트다.
 #   uv run python -m patcher build-repo-runner(ai/에서; 이미지 정의 해시 라벨을 붙여 docker build를 부른다)
 # 저장소의 pnpm-lock.yaml로 루트와 BE 의존성만 설치해 둔다(빌드할 때만 네트워크를 쓴다).
-# ai/patcher/runner.py의 RepoRunner가 --network=none, 읽기 전용 루트, 비특권 사용자, 메모리·CPU·프로세스
+# ai/core/runner.py의 RepoRunner가 --network=none, 읽기 전용 루트, 비특권 사용자, 메모리·CPU·프로세스
 # 한도로 띄우고 끝나면 지운다(--rm). 수정안이 적용된 저장소 사본은 /opt/runner/work에 붙인다.
 # 비밀값은 넣지 않는다(repo.Dockerfile.dockerignore가 의존성 정의 파일과 검증 스크립트만 들인다).
 FROM node:22-slim

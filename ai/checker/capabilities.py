@@ -66,7 +66,7 @@ class RuleCapability:
 class Capabilities:
     """판정 엔진의 capability 목록 하나와 그 목록으로 하는 규칙 지원 검사.
 
-    점검기(분류 프롬프트·규칙 행 검사), DATA 적용(`patcher.delta_apply`), 유지보수 실행
+    점검기(분류 프롬프트·규칙 행 검사), DATA 적용(`core.delta_apply`), 유지보수 실행
     (`patcher.backend`), 연구 에이전트 도구(`researcher.tools.policy.check_rule_support`)가
     모두 이 모듈로 capability 목록을 읽고 검사한다.
 

@@ -17,7 +17,7 @@ import {
  *
  * JSON Schema로 표현할 수 있는 조건만 둔다. 근거 발췌가 원문 스냅샷의 위치에서 찾아지는지,
  * `beforeRuleRef`가 나라 코드·규정 ID와, `beforeGroupRef`가 성분군 ID와 맞는지, 근거로 정한 시행일이 근거 출처 문서의 업데이트 일자와 같은지,
- * 승인 가능인지는 AI 쪽 검사(`ai/patcher/delta_v2.py`)가 본다.
+ * 승인 가능인지는 AI 쪽 검사(`ai/core/delta_v2.py`)가 본다.
  */
 export const regulationDeltaContractVersion = "2.0.0";
 

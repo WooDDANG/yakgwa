@@ -2,7 +2,7 @@
 
 Delta v2의 계약은 BE Zod에서 생성한 `contracts/regulation/delta.schema.json`이다
 (`urn:yakgwa:contract:regulation:delta`, ADR-0009). Delta v2를 기준 커밋에 올려도 되는지(시행일
-확정, 계약·의미 검사, 기준 커밋과 capability 판단)는 승인 판정 `patcher.admission.admit`이 정한다.
+확정, 계약·의미 검사, 기준 커밋과 capability 판단)는 승인 판정 `core.admission.admit`이 정한다.
 여기에는 delta 대상 파일의 경로 규칙과 점검 결과 변환기가 있다.
 
 - `beforeRuleRef`는 `data/policies/regulations/<jurisdiction>/<targetRuleId>.json`이고, 성분군
@@ -25,7 +25,7 @@ ID는 여기서 지금 ID로 바꾼다. delta의 규제 영역은 근거 출처�
 영역이 모두 겹치는 하나로 고른다. 바꾸는 규정은 UPDATE면 그 규정, 성분군 구성원 추가면 그 성분군을
 쓰는 규정들, 새 규정(ADD)이면 같은 나라·규칙 유형이고 같은 출처를 근거로 하는 기존 규정들이다.
 하나로 고를 수 없거나 영역을 모르는 출처면 미해결 질문을 더해 사람 확인 필요로 넘긴다.
-정책 원본에 적용하는 일은 `patcher.delta_apply`가 한다(#288).
+정책 원본에 적용하는 일은 `core.delta_apply`가 한다(#288).
 """
 
 from __future__ import annotations
@@ -39,10 +39,10 @@ from checker.normalize import squash
 from checker.policy_source import CONDITION_OF
 from checker.source_directory import SourceDirectory, default_directory
 from checker.store import SnapshotStore, SnapshotVersion
-from patcher.target import DATA_DIR
+from core.target import DATA_DIR
 
 if TYPE_CHECKING:
-    from patcher.admission import Admission
+    from core.admission import Admission
 
 CONTRACT_VERSION = "2.0.0"
 CONTRACT = "regulation:delta"
@@ -529,7 +529,7 @@ class _Converter:
             except _Unconvertible as exc:
                 result.escalations.append(Escalation(index, rule_id, str(exc)))
         # 변환기와 승인 판정은 서로를 쓴다. #341에서 변환기를 따로 떼면 위로 올린다
-        from patcher.admission import admit
+        from core.admission import admit
 
         converted, result.deltas = result.deltas, []
         for draft in converted:

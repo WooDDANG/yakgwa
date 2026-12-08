@@ -37,9 +37,9 @@ from checker.policy_source import load_policy_source
 from checker.rules import RuleSet
 from checker.source_directory import default_directory
 from checker.triage import triage
+from core.delta_v2 import deltas_from_check_result
+from core.runner import repo_snapshot
 from patcher import official
-from patcher.delta_v2 import deltas_from_check_result
-from patcher.runner import repo_snapshot
 from researcher.tools import ResearchContext, official_hosts
 
 REPO = Path(__file__).resolve().parents[2]

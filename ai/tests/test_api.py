@@ -16,11 +16,11 @@ from test_contracts import EXAMPLES, errors
 from test_patcher import FakeRunner
 
 import patcher.__main__ as cli
+from core.target import DEMO_TARGET, Target
 from patcher import worker
 from patcher.api import create_app
 from patcher.harness import Harness
 from patcher.runs import RunManager, parse_time, stop_worker_group, write_result
-from patcher.target import DEMO_TARGET, Target
 from patcher.truth import truth_for
 
 TOKEN = "test-token"

@@ -21,8 +21,8 @@ from collections.abc import Callable
 from typing import Protocol
 
 from checker.rules import VERDICTS
-from patcher.runner import SimulationError
-from patcher.target import DATA_DIR
+from core.runner import SimulationError
+from core.target import DATA_DIR
 
 POLICY_PREFIX = f"{DATA_DIR}/"
 MEDICATION_PREFIX = f"{DATA_DIR}/medications/"

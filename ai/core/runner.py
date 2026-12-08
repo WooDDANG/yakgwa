@@ -24,7 +24,7 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from patcher.target import AI, REPO
+from core.target import AI, REPO
 
 IMAGE = "yakgwa-runner:0.2"
 REPO_IMAGE = "yakgwa-repo-runner:0.1"

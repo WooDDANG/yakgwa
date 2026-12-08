@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from checker.diff import line_diff
 from checker.rowdiff import diff_rows
-from patcher.delta_v2 import locate, text_at
+from core.delta_v2 import locate, text_at
 from researcher.tools._common import (
     LINE_ITEM,
     MAX_LINES,

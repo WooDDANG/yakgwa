@@ -27,6 +27,15 @@ from pathlib import Path
 import httpx
 
 from checker.fetch import USER_AGENT
+from checker.pipeline import now_utc
+from core.runner import (
+    REPO_IMAGE_LABEL,
+    DockerRunner,
+    build_image,
+    build_repo_image,
+    repo_image_digest,
+)
+from core.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from llm.client import (
     LlmSettings,
     ResponseCache,
@@ -37,17 +46,9 @@ from llm.env import env_value, read_env_file
 from patcher.api import create_app
 from patcher.delta import load_deltas
 from patcher.evaluate import judge, markdown, summarize
-from patcher.harness import MAX_ATTEMPTS, Harness, now_utc
+from patcher.harness import MAX_ATTEMPTS, Harness
 from patcher.proposal import HAS_PROPOSAL, REPORTS, STATUS_KO, check_proposal, write_outputs
-from patcher.runner import (
-    REPO_IMAGE_LABEL,
-    DockerRunner,
-    build_image,
-    build_repo_image,
-    repo_image_digest,
-)
 from patcher.runs import DEFAULT_TIMEOUT, RunManager
-from patcher.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from patcher.truth import load_truth, passed, truth_for
 
 SCENARIOS = Path(__file__).with_name("scenarios")
