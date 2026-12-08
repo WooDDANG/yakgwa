@@ -12,7 +12,7 @@ pnpm setup:git
 ```
 
 - 기준은 로컬 `main`이 아니라 `origin/main`이다. 낡은 `main`에서 따면 합칠 때 충돌이 난다.
-- `pnpm setup:git`은 훅 폴더(`.husky/_`)를 만든다. 이 폴더는 생성물이라 새 worktree에는 없고, 없으면 git이 `commit-msg`·`pre-commit`·`pre-push` 훅을 **조용히 하나도 실행하지 않는다**. `pnpm check:git`이 이 상태를 알려 준다.
+- `pnpm setup:git`은 훅 폴더(`.husky/_`)를 만든다. 이 폴더는 생성물이라 새 worktree에는 없고, 없으면 git이 `commit-msg`·`pre-commit`·`pre-merge-commit`·`post-merge`·`pre-push` 훅을 **조용히 하나도 실행하지 않는다**. `pnpm check:git`이 이 상태를 알려 준다.
 - Python은 `cd ai && uv sync --locked`로 환경을 만든다.
 
 ## 커밋

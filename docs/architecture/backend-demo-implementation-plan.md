@@ -1,5 +1,7 @@
 # 약과 데모 백엔드 구현 계획서
 
+> **문서 성격 및 현황:** 이 문서는 초기 일본 입국 데모 구현을 위해 작성한 계획서이며, 아래 1~5단계의 핵심 구현은 완료되었다. 이후 추가된 API·판정 세션·조회 기록·유지보수 조회 현황과 남은 후속 범위를 현행 코드 기준으로 보완했다. 상세 HTTP 계약은 [API 명세서](../api-spec.md)를 본다.
+
 교수님이 모바일 웹에서 일본 입국 기준의 의약품 판정을 직접 확인할 수 있도록, **TypeScript BE에서 검색 → 약 목록 판정 → 근거와 추가 질문 반환**을 연결한다. 데모는 검토한 정제·캡슐 5~8개와 `PolicyRelease` 한 버전으로 실행한다. 앱 기반과 HTTP 규약은 기존 이슈를 사용한다. [데모 범위 #11](https://github.com/WooDDANG/yakgwa/issues/11) · [앱 기반 #1](https://github.com/WooDDANG/yakgwa/issues/1) · [BE 구조 #9](https://github.com/WooDDANG/yakgwa/issues/9)
 
 ## 구현 순서
@@ -31,14 +33,14 @@
 
 로컬 MySQL에 마이그레이션을 적용하고 BE를 빌드한 뒤 `pnpm --filter @yakgwa/be db:seed:demo`로 가상 품목과 가상 정책을 적재한다. 시드는 정책 원본 적재(`db:load:policies`)와 같은 경로를 쓴다. 명령이 출력한 `SERVICE_ENVIRONMENT`와 `POLICY_COMMIT_SHA`로 BE를 시작한다. `GET /api/medications?q=가상`에서 선택한 `medicationId`를 `POST /api/assessments`의 `medications` 목록에 넣는다. 요청의 목적지는 `destination: "JP"`이며, 가상 정제 6정은 `quantity: 6`, `unit: "tablet"`로 제출한다.
 
-구현 계획상의 경로는 `GET /api/medications`, `POST /api/assessments`다. FE 연동 전에 이름과 응답 예시를 확정한다.
+초기 계획의 `GET /api/medications`, `POST /api/assessments`에 더해 현재는 `GET /api/countries`, `GET /api/medications/{medicationId}`, 조회 기록(`GET`·`DELETE /api/assessments/history`), 시연용 유지보수 실행·원문 스냅샷 조회(`GET /api/maintenance-runs*`), 내부 점검·알림(`/internal/health*`, `POST /internal/maintenance-runs/notifications`), OpenAPI(`/openapi.json`, `/api-docs`)까지 확정·구현되었다([API 명세서](../api-spec.md)).
 
 - **검색**은 상품명을 받아 릴리스에 포함된 품목 ID, 상품명, 함량, 제형, 업체명을 반환한다. 결과가 없으면 빈 목록을 반환한다.
-- **판정**은 목적지 `JP`, 약별 품목 ID와 소지 수량·단위, 필요한 추가 답변을 받는다. 약 한 개도 목록으로 받으며, 제품별 답변은 품목 ID에 연결한다. FE는 추가 답변과 기존 목록을 함께 다시 제출한다.
+- **판정**은 목적지 `JP`, 약별 품목 ID와 소지 수량·단위, 필요한 추가 답변, 이어 갈 판정 세션 `sessionId`(선택)를 받는다. 약 한 개도 목록으로 받으며, 추가 질문 ID는 `<fieldId>:<medicationId>`(여행 전체 질문은 `<fieldId>`)로 연결한다. 첫 판정 응답은 정책 버전을 고정한 `sessionId`(24시간 만료, ADR-0010)를 돌려주고, FE는 추가 답변을 보낼 때 기존 목록과 `sessionId`를 함께 다시 제출한다.
 - **계산**은 저장된 단위당 함량에 소지 수량을 적용한 뒤, 확인된 환산 근거로 단위를 통일해 동일 WHO INN 성분을 합산한다. 함량이나 환산 근거가 누락된 경우 확인된 소계와 확정 총량을 구분한다. 소계만으로 기준 충족 여부가 확정되는 경우는 합산 명세를 따른다. [성분 합산 #4](https://github.com/WooDDANG/yakgwa/issues/4)
 - **추가 질문**은 적용 기준이 요구할 때만 반환한다. 미응답에는 질문을 제공하고, `모름`에는 해당 기준의 `UNKNOWN`과 사유를 표시한다. 다른 기준의 확인된 결과와 성분량을 유지한다. [추가 질문 #5](https://github.com/WooDDANG/yakgwa/issues/5)
-- **결과**는 약별 대표 판정과 이유, 상태별 개수, 기준별 상세, 성분별 총량과 제품별 기여량, 질문, 다음 행동을 제공한다. 적용 조건, 공식 원문 링크, 확인일, 정책·의약품 데이터 버전, 면책 고지를 포함한다. 대표 판정은 금지 확정, 판단 보류, 사전 승인·서류 필요, 확인 범위 내 제한 미발견 순으로 적용하고 확인된 조건은 상세에 남긴다. [일괄 판정 #6](https://github.com/WooDDANG/yakgwa/issues/6)
-- **오류**는 요청 형식 위반에 `400`, 정책 데이터 조회 장애에 `503`을 반환한다. 유효한 요청에서 근거가 부족한 경우에는 정상 판정 응답 안에 `UNKNOWN`을 담는다.
+- **결과**는 약별 대표 판정과 이유, 상태별 개수, 기준별 상세, 성분별 총량과 제품별 기여량, 질문, 다음 행동을 제공한다. 적용 조건, 공식 원문 링크, 확인일, 정책·의약품 데이터 버전, coverage·적용 범위(`scope`), 면책 고지를 포함한다. 대표 판정은 금지 확정, 판단 보류, 사전 승인·서류 필요, 확인 범위 내 제한 미발견 순으로 적용하고 확인된 조건은 상세에 남긴다. [일괄 판정 #6](https://github.com/WooDDANG/yakgwa/issues/6)
+- **오류**는 요청 형식 위반·미지원 품목에 `400`, 판정 세션 만료(`JUDGEMENT_SESSION_EXPIRED`) 또는 세션 고정 정책 버전 변경(`POLICY_VERSION_CHANGED`)에 `409`, 활성 정책 버전·판정 세션·조회 기록 저장소 장애에 `503`(`POLICY_RELEASE_UNAVAILABLE`, `JUDGEMENT_SESSION_UNAVAILABLE`, `ASSESSMENT_HISTORY_UNAVAILABLE`)을 반환한다. 유효한 요청에서 근거가 부족한 경우에는 정상 판정 응답 안에 `UNKNOWN`을 담는다.
 
 ## 검증 및 공개 조건
 
@@ -46,4 +48,4 @@
 - **실제 MySQL을 연결한 HTTP 통합 테스트**에서 검색과 판정, `400`·`503`, 부분 보류, 응답 버전과 조회 데이터의 일치, 준비되지 않은 릴리스의 요청 차단을 확인한다.
 - **모바일 공유 링크**에서 가입 없이 단일 약 판정, 두 약의 동일 성분 합산, `모름`에 따른 부분 보류를 직접 재현한다. 판정별 다음 행동과 원문 링크도 확인한다.
 
-이번 배포의 후속 범위는 여행 예정일별 규정 적용, 국가 확대, 전체 의약품 DB 동기화, AI 유지보수와 관리자 승인·자동 배포다. [식약처 동기화 #7](https://github.com/WooDDANG/yakgwa/issues/7) · [AI 유지보수 #8](https://github.com/WooDDANG/yakgwa/issues/8)
+초기 배포 이후 이미 완료된 항목은 익명 조회 기록·판정 세션·디버깅 DB, 식약처 카탈로그 원본 적재 CLI(`be/src/loaders/import-catalog.ts`), AI 유지보수 실행 상태·수정안 동기화(`POST /internal/maintenance-runs/notifications`) 및 시연용 읽기 전용 실행·스냅샷 조회(`GET /api/maintenance-runs*`)다. 남은 후속 범위는 여행 예정일별 규정 적용([#255](https://github.com/WooDDANG/yakgwa/issues/255)), 국가 확대, 식약처 카탈로그 변경을 유지보수 실행 입력으로 연동([식약처 동기화 #7](https://github.com/WooDDANG/yakgwa/issues/7)), 카카오 로그인 및 익명 기록 이관, 관리자 인증 기반 유지보수 실행 시작·승인·반려 및 자동 배포 HTTP 경로([AI 유지보수 #8](https://github.com/WooDDANG/yakgwa/issues/8))다.

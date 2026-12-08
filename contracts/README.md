@@ -28,10 +28,10 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 - **기존 유지보수 계약 (위 목록의 여섯 스키마)**
   - 원본: 이 폴더의 JSON Schema
   - 표기: snake_case
-  - 규칙: 소비자(AI 하네스, 테스트용 FE·BE)가 새 계약으로 옮겨갈 때까지 지금처럼 손으로 관리한다. 옮겨가기 전에는 지우거나 이름을 바꾸지 않는다. `RegulationDelta`는 Delta v2(`regulation/delta.schema.json`, [#287](https://github.com/WooDDANG/yakgwa/issues/287))로 옮겨가며, 하네스가 Delta v2를 쓰기 전까지 그대로 둔다
+  - 규칙: 소비자(AI 하네스, 테스트용 FE·BE)가 새 계약으로 옮겨갈 때까지 지금처럼 손으로 관리한다. 옮겨가기 전에는 지우거나 이름을 바꾸지 않는다. 실제 BE 대상은 이미 Delta v2(`regulation/delta.schema.json`, [#287](https://github.com/WooDDANG/yakgwa/issues/287))를 쓰며, 구 `RegulationDelta`(`regulation-delta.schema.json`)는 데모 대상(`ai/demo-target`) 호환용으로 유지한다
 
 - 계약을 바꾸는 PR은 저장소 소유자가 승인한다.
-- 판정·규정 계약의 생성 명령과 생성물 위치는 [#277](https://github.com/WooDDANG/yakgwa/issues/277)에서 정하고 이 문서에 적는다.
+- 판정·규정·capability·출처 계약의 생성 명령(`pnpm run contracts:generate`)과 생성물 위치는 아래 각 절([판정 계약](#판정-계약-assessment-277), [규정 변경 계약](#규정-변경-계약-regulation-287), [판정 엔진 capability 목록](#판정-엔진-capability-목록-capabilities-268), [출처 레코드와 출처 목록](#출처-레코드와-출처-목록-source-324))에 정리했다.
 - 설계 배경과 원안(JSON Schema를 원본으로 두는 안)은 [글로벌 규제 설계서](../docs/architecture/global-regulatory-architecture.md) §4.3에 있다.
 
 ## 유지보수 실행 API (2단계)
@@ -51,9 +51,8 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 - **종료와 재시작:** 하네스가 끝날 때 진행 중인 실행은 실행 프로세스와 검증 컨테이너를 멈추고 `ERROR`로 닫는다. 다시 시작하면 끝나지 않은 채 남은 실행의 프로세스와 컨테이너를 찾아 멈춘 뒤 `ERROR`로 닫는다. 남은 것이 없음을 확인하지 못하면(`ps`나 `docker`에 묻지 못함) 확인될 때까지 새 실행 요청에 `409`로 답하고, `running_run_id`는 그 이전 실행이다.
 - **운영·시연 요청과 대상:** `purpose`가 `operation`이면 운영 요청이고, 생략하거나 `demo`를 주면 시연 요청이다. 두 요청 모두 실제 BE 대상에서 실행하며 대상은 생략하거나 `backend`를 쓴다. `base_commit`으로 기준 커밋을 지정할 수 있고, 재검증에는 반드시 지정한다. 검증을 통과한 운영 요청의 수정안만 승인할 수 있다. 데모 엔진의 과거 실행은 기존 상태와 결과 형식으로 조회할 수 있다.
 - **구형 변경 목록:** `kind: deltas` 요청은 제거했다. 신규 변경 목록 요청에는 `deltas_v2`를 사용한다. 기존 실행 결과에 저장된 `input_kind: deltas`는 조회할 수 있다.
-- **입력 검사:** 계약에 맞지 않거나 없는 시나리오를 요청하면 `422`와 `errors` 목록을 돌려준다. 오류마다 필드 경로가 붙는다(예: `input/check_result/changes/0: 'rule' is a required property`). 점검 결과 입력은 `check-result.schema.json`으로 항목의 모양까지 검사한다. 공식 출처 점검 입력의 `source_ids`는 점검기 공식 출처 목록(`ai/checker/sources.toml`)의 ID여야 하고, 모르는 ID는 `422`다(없으면 전부). 요청마다 콜백 주소를 받지 않는다(AI가 `BE_INTERNAL_URL`의 내부 알림 경로로 보낸다. 아래 "BE 내부 알림 경로"). 없는 실행은 `404`다.
-- **제한 시간:** 실행마다 15분이다(`AI_RUN_TIMEOUT`, 초). 넘기면 실행 프로세스와 그 실행의 검증 컨테이너를 멈추고 `ERROR`로 끝낸다. 마감 시각(`run.json`의 `deadline_at`)을 넘겨 끝난 실행도 결과를 버리고 `ERROR`로 적는다(감시 주기 사이에 끝났더라도).
-- **공식 출처 점검 입력(#291):** 한 실행이 공식 출처 수집 → 원문 스냅샷 → 규칙 대조·LLM 분류로 점검 결과를 만든 뒤, 점검 결과 입력과 같은 실제 BE 대상 경로(Delta v2 → 적용·검증 → 수정안·변경 보고서)로 이어진다. 규칙 대조는 기준 커밋의 정책 원본 사본으로 한다. 출처마다 점검 결과와 재시도, 일부 출처 수집 실패는 `CHECKING_SOURCES` 단계 이벤트로 남는다. 수집하지 못한 출처는 `delta_results`에 사람 확인 필요 항목(`check_result/source_alerts/<n>`)이 되고, 요청한 출처를 하나도 수집하지 못하면 실행 오류(`ERROR`)다. 실행 API가 실행을 멈추면 그때 단계로 중단 이벤트를 남긴다. 만든 점검 결과는 결과 폴더의 `logs/check-result.json`, 비교한 원문 스냅샷은 수정안의 `snapshots`와 변경 보고서의 "공식 출처 점검"에 남는다.
+- **입력 검사:** 요청 본문이 `PatchRequest` JSON Schema에 맞지 않으면 `422`와 `detail`·`errors` 목록을 돌려주며, 오류마다 필드 경로가 붙는다(예: `input/check_result/changes/0: 'rule' is a required property`). 본문이 JSON이 아니거나 없는 출처·대상 불일치 같은 입력 해석 실패는 `422`와 `detail`만 돌려준다. 점검 결과 입력은 `check-result.schema.json`으로 항목의 모양까지 검사한다. 공식 출처 점검 입력의 `source_ids`는 점검기 공식 출처 목록(`ai/checker/sources.toml`)의 ID여야 하고, 모르는 ID는 `422`다(없으면 전부). 요청마다 콜백 주소를 받지 않는다(AI가 `BE_INTERNAL_URL`의 내부 알림 경로로 보낸다. 아래 "BE 내부 알림 경로"). 없는 실행은 `404`다.
+- **제한 시간:** 실행마다 15분이다(`AI_RUN_TIMEOUT`, 초; `.env`가 아니라 프로세스 환경 변수에서 읽는다). 넘기면 실행 프로세스와 그 실행의 검증 컨테이너를 멈추고 `ERROR`로 끝낸다. 마감 시각(`run.json`의 `deadline_at`)을 넘겨 끝난 실행도 결과를 버리고 `ERROR`로 적는다(감시 주기 사이에 끝났더라도).
 - **공식 출처 점검 입력(#291):** 한 실행이 공식 출처 수집 → 원문 스냅샷 → 규칙 대조·LLM 분류로 점검 결과를 만든 뒤, 점검 결과 입력과 같은 실제 BE 대상 경로(Delta v2 → 적용·검증 → 수정안·변경 보고서)로 이어진다. 규칙 대조는 기준 커밋의 정책 원본 사본으로 한다. 출처마다 점검 결과와 재시도, 일부 출처 수집 실패는 `CHECKING_SOURCES` 단계 이벤트로 남는다. 수집하지 못한 출처는 `delta_results`에 사람 확인 필요 항목(`check_result/source_alerts/<n>`)이 되고, 요청한 출처를 하나도 수집하지 못하면 실행 오류(`ERROR`)다. 실행 API가 실행을 멈추면 그때 단계로 중단 이벤트를 남긴다. 만든 점검 결과는 결과 폴더의 `logs/check-result.json`, 비교한 원문 스냅샷은 수정안의 `snapshots`와 변경 보고서의 "공식 출처 점검"에 남는다.
 - **CORS:** 브라우저의 테스트용 FE는 개발 환경에서만 `AI_CORS_ORIGINS`(쉼표로 구분한 주소)에 적은 곳에서 부를 수 있다.
 
@@ -76,7 +75,7 @@ AI는 실행 상태가 바뀔 때(단계가 넘어갈 때, 끝났을 때) `BE_IN
   - `run_id`(필수): 하네스 실행 ID. `PatchRequest.run_id`와 같은 형식이다. BE가 시작한 실행이면 BE가 정한 ID다
   - `status`(선택): 알리는 쪽이 본 `MaintenanceRun.status`. 사람이 읽는 힌트일 뿐 BE는 저장하지 않는다
 
-- **BE의 처리:** 알림을 받으면 AI `GET /runs/{run_id}`로 전체를 다시 읽어 상태·결과·`approvable`·`input_kind`·`target`·`error`와 `events`를 저장한다. 이벤트는 `events` 배열의 위치(0부터)를 순번으로 한 번씩만 더하고, 끝난 실행(`DONE`·`ERROR`)은 종료 시각을 남기며 이후 알림에 바뀌지 않는다. 같은 알림을 다시 받아도 한 번 받은 것과 결과가 같다.
+- **BE의 처리:** 알림을 받으면 AI `GET /runs/{run_id}`로 전체를 다시 읽어 상태·결과·`approvable`·`input_kind`·`target`·`error`와 `events`를 저장한다. 이벤트는 `events` 배열의 위치(0부터)를 순번으로 한 번씩만 더하고, 끝난 실행(`DONE`·`ERROR`)은 종료 시각을 남기며 이후 상태는 바뀌지 않는다. 완료 실행(`DONE`)은 산출물도 이어서 저장한다(#388): 수정안이 있는 결과(`VALIDATED`·`FAILED`)면 `/proposal`·`/diff`·`/report`와 BE에 없는 원문 스냅샷(`/snapshots/{sha256}`)을 받아 해시·계약을 확인한 뒤 수정안 버전(1번)·검증 시도·스냅샷을 저장하고, 수정안이 없는 결과(`NO_CHANGE`·`ESCALATED`)면 `/report`만 실행에 남긴다. 산출물이 계약·해시와 어긋나면 아무것도 저장하지 않고 `ERROR`로 바꾼다. 같은 알림을 다시 받아도 한 번 받은 것과 결과가 같다.
 - **응답:** `200`과 BE가 저장한 상태 `{ "run_id": "…", "status": "DONE" }`. 실패는 `{ "code": "…" }` 본문이다.
   - `400 INVALID_MAINTENANCE_NOTIFICATION`: 본문 형식이 틀림(`issues`에 필드별 상세)
   - `404 MAINTENANCE_RUN_NOT_FOUND`: BE가 모르는 실행 ID. 다시 보내도 같다
@@ -256,10 +255,4 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 
 - **소비자:** 변경 점검기(`ai/checker/config.py`)가 `sources.toml`의 BE 출처 ID에 주소·관할·형식을 채운다. AI는 출처 directory(`ai/checker/source_directory.py`)로 출처 레코드·수집 설정·레지스트리의 규제 영역을 출처 ID 하나로 찾는다. `sources.toml`에는 수집 설정만 있고, 출처 목록에 없는 ID나 BE가 정하는 필드를 적으면 읽기가 실패한다. 연구 에이전트의 공식 host allowlist는 관할이 있는 출처의 주소 host다. 규제 지식 레지스트리(`reference/regulation/`)는 이 ID로 문서의 성격·관계만 적는다.
 - **검사:** `pnpm run contracts:check`가 출처 레코드에서 다시 만든 결과와 비교한다. BE 시험(`be/tests/contracts.test.ts`)은 출처 목록의 항목과 fixture를 Zod와 JSON Schema로 검증하고, AI 시험(`ai/tests/test_source_catalog.py`, `ai/tests/test_regulation_reference.py`)은 AI가 쓰는 출처 ID가 모두 출처 목록에 있는지 본다.
-- **예전 점검기 출처 ID:** `ai/checker/sources.toml`의 `[former_ids]` 한 곳에서 지금 BE 출처 ID로 옮긴다. 원문 스냅샷 폴더(`data/snapshots/<예전 ID>/`), 점검 결과, Delta v2 근거, 유지보수 요청의 `source_ids`, `examples/`의 예전 결과는 예전 ID 그대로 읽힌다.
-
-## 아직 없는 것
-
-- AI가 `BE_INTERNAL_URL`로 진행 상황과 결과를 보내기, 원문 스냅샷 조회: 3단계(#26). `snapshots`는 공식 출처 점검 입력(#291)에서만 채우고, 계약 예시(시험 시나리오)는 빈 배열이다.
-- `base_commit`: 대상이 Git에 커밋된 그대로일 때만 채운다. 데모 판단 엔진은 아직 커밋되지 않아 `null`이고, 기준은 `base_fingerprint`다.
-- `base_release`: BE가 기준 `PolicyRelease`를 알려 줄 때 채운다. 지금은 `null`이다.
+- **예전 점검기 출처 ID:** `ai/checker/sources.toml`의 `[former_ids]`에서 예전 ID를 지금 BE 출처 ID로 옮기고, 예전에는 다른 문서를 가리켰던 ID(예: `mhlw-personal-import` → 일문 안내 `mhlw-personal-import-ja`)는 `[reused_ids]`에서 스냅샷 폴더의 저장 주소로 문서를 구분한다(#334). 원문 스냅샷 폴더(`data/snapshots/<예전 ID>/`), 점검 결과, Delta v2 근거, 유지보수 요청의 `source_ids`, `examples/`의 예전 결과는 예전 ID 그대로 읽힌다.

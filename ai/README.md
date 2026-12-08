@@ -22,13 +22,13 @@ uv run ruff check . && uv run ruff format --check .
   - 점검 출처는 `checker/sources.toml`에서 BE 출처 ID로 고른다(ADR-0011). 일본 후생노동성 개인 수입 안내는 영문(`mhlw-personal-import`, 며칠분 규정의 근거)과 일문(`mhlw-personal-import-ja`, 참조 출처)을 모두 모은다(#334).
   - `mhlw-personal-import`는 #324 전 점검기에서 일문 안내의 ID였다(`[reused_ids]`). 그래서 `data/snapshots/mhlw-personal-import/`는 `state.json`의 `url`이 일문 안내의 주소면 일문 안내의 폴더로 읽고, 영문 안내는 그 폴더를 읽지 않는다. 영문 안내를 처음 저장할 때 그 폴더를 `mhlw-personal-import-ja/`로 옮긴다. 두 폴더가 모두 있으면 옮기지 않고 실패하므로 사람이 정리한다. 이 ID를 담은 점검 결과·유지보수 요청은 영문 안내로 읽고, 원문 해시로 찾는 근거는 일문 안내의 스냅샷에서도 찾는다.
 - `--rules`가 없으면 `data/policies/`(실제 정책 원본)를 쓰고, 그곳에 JSON이 없으면 규칙 대조를 건너뛴다.
-  - 실제 정책 원본(`regulations/` 폴더가 있는 폴더)은 `checker/policy_source.py`가 규정·출처·성분군을 읽어 규칙 행으로 옮긴다. 규정 하나를 대상 성분마다 한 행(`rule_id`는 `<규정 ID>:<성분>`)으로 펼치고, 성분군 대상은 `ingredient-groups/`의 성분으로, 성분이 아닌 대상(`DESTINATION_CLASS` 등)은 성분 `*`로 둔다. 출처별 관련 규칙은 `evidence[].sourceId`와 그 `sources/<ID>.json`의 URL로 고른다.
+  - 실제 정책 원본(`regulations/` 폴더가 있는 폴더)은 `checker/policy_source.py`가 규정·출처·성분군을 읽어 규칙 행으로 옮긴다. 규정 하나를 대상 성분마다 한 행(`rule_id`는 `<규정 ID>:<성분>`)으로 펼치고, 성분군 대상은 `ingredient-groups/`의 성분으로, 성분이 아닌 대상(`DESTINATION_CLASS` 등)은 성분 `*`로 둔다. 출처별 관련 규칙은 `evidence[].sourceId`(BE 출처 ID)로만 고른다(URL 대조 없음, ADR-0011).
   - 그 밖의 JSON 파일·폴더는 데모 형식(`{"rules": [...]}`, 예: `demo-target/data/policies/`, `examples/rules-jp-sample.json`)으로 읽는다.
   - 규정이 0개이거나 형식을 알 수 없는 파일·값이 있으면 이유를 적고 실패한다(종료 코드 2). 읽은 수는 점검 결과의 `rules_loaded`(`format`, `regulations`, `rules`)에 남는다.
 - `--only <출처 id>`로 일부 출처만 점검할 수 있다.
 - `replay`는 저장해 둔 두 판(예: 보관본)을 한 출처로 비교해 보고서를 출력한다. 정확도 평가에 쓴다.
-- `--no-llm`은 LLM 단계를 건너뛴다. 키(`NVIDIA_API_KEY`, `OPENROUTER_API_KEY`)가 하나도 없으면 저절로 건너뛴다.
-- `--llm-api nvidia|openrouter`로 주 모델을 부를 곳을 고정한다(기본 `auto`: NVIDIA 키가 있으면 NVIDIA).
+- `--no-llm`은 LLM 단계를 건너뛴다. 선택한 공급자(또는 `auto`의 NVIDIA·OpenRouter)에 맞는 키(`NVIDIA_API_KEY_1..N` 또는 `NVIDIA_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY`)가 없으면 저절로 건너뛴다.
+- `--llm-api auto|nvidia|openrouter|openai`로 주 모델을 부를 곳을 고정한다(기본 `auto`: 환경 변수 `LLM_PROVIDER`를 따르며, 비어 있으면 NVIDIA 키가 있을 때 NVIDIA, 없으면 OpenRouter. `openai`는 유료라 `auto`에는 끼지 않고 명시적으로 골라야 한다).
 
 ## 보관본을 운영 흐름에 재생하기(#370, #376)
 
@@ -50,7 +50,7 @@ uv run ruff check . && uv run ruff format --check .
 
 한 사례를 가짜 모델(응답 캐시 없음)로 끝까지 도는 시험이 `tests/test_replay_run.py`다. 공용 스냅샷 폴더와 저장소 작업 트리가 그대로이고 캐시에서 온 답이 0건임도 확인한다. 이 시험의 검증 샌드박스는 대역이라 실제 저장소 검증(Docker)은 `repo_runner` 시험이 맡는다.
 
-**BE 구간(#389).** `be/tests/maintenance-e2e.test.ts`가 `tests/replay_server.py`(같은 장치를 시험 전용 폴더에 만들어 실제 HTTP 서버로 여는 스크립트)를 자식 프로세스로 띄우고, BE가 실행을 시작해 AI 알림을 받아 저장하고 승인 가능한 수정안(버전 1번, `approvable`)을 남기는지 확인한다. 알림을 끊은 판은 BE가 `GET /runs/{id}` 조회로 따라잡아 같은 결과를 저장하는지 본다. 모델·사이트·Docker는 쓰지 않고, 저장소는 메모리 판과(`TEST_DATABASE_URL`이 있으면) MySQL 판이다. 정답표(#371)는 아직 없어 기대값은 시험 코드에 적어 두었다.
+**BE 구간(#389).** `be/tests/maintenance-e2e.test.ts`(메모리 저장소 판)와 `be/tests/maintenance-e2e-mysql.test.ts`(MySQL 판, `TEST_DATABASE_URL`이 있을 때 실행)가 `tests/replay_server.py`(같은 장치를 시험 전용 폴더에 만들어 실제 HTTP 서버로 여는 스크립트)를 자식 프로세스로 띄우고, BE가 실행을 시작해 AI 알림을 받아 저장하고 승인 가능한 수정안(버전 1번, `approvable`)을 남기는지 확인한다. 알림을 끊은 판은 BE가 `GET /runs/{id}` 조회로 따라잡아 같은 결과를 저장하는지 본다. 모델·사이트·Docker는 쓰지 않는다. 정답표(#371)는 아직 없어 기대값은 시험 코드에 적어 두었다.
 
 ## 동작
 
@@ -124,7 +124,7 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
   - 확인용 표본(#369): 실행마다 걸러진 구간 중 일부에 `sample: true`를 붙인다(표본이 아닌 항목에는 필드가 없다). 개수는 환경 변수 `AI_DISMISSED_SAMPLE_SIZE`(0 이상 정수, 0이면 표시 안 함)로 정하고 기본값은 **3개**다. 걸러진 구간이 그보다 적으면 모두 표본이다. 실행 ID(점검기를 직접 돌릴 때는 점검 결과 `report_id`)를 시드로 항목 내용의 해시 순으로 골라, 같은 실행 ID와 같은 입력이면 항목 순서와 상관없이 같은 표본이 나온다. 표시만 하므로 `needs_review`와 실행 결과(변경 없음 등)는 바뀌지 않는다. 고르는 코드는 `checker/sampling.py`다. 화면 표시는 #142 범위다.
 - `noise_ignored`: 원문은 바뀌었지만 정규화한 내용은 같은 출처 수
 - `llm_calls`: 이번 실행의 실제 API 요청 수(실패 포함)
-- `llm_usage`: 요청 수, 캐시에서 온 답 수(기본 0), 토큰 수, 모델별 요청 수, 실패 내용, 오늘 남은 요청 수(API별)
+- `llm_usage`: 요청 수, 캐시에서 온 답 수(기본 0), 토큰 수(`prompt_tokens`·`completion_tokens`·`reasoning_tokens`), 모델·공급자별 응답 수(`models`·`providers`), 추정 비용(`estimated_cost_usd`), 실행당 비용 한도(`max_cost_usd`)와 한도 도달 여부(`cost_limit_reached`), 실패 내용, 오늘 남은 요청 수(API별)
 
 ## 예시 규칙 (`examples/rules-jp-sample.json`)
 
@@ -142,20 +142,20 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 
 ## 평가 (`evaluation/`)
 
-실제 보관본 11쌍(바뀐 구간 49곳, 규정 변경 8곳)으로 탐지·추출 정확도를 잰다. 2026-12-02 첫 실행에서 주 모델과 예비 모델을 함께 쓰는 구성은 규정 변경 8곳을 모두 사람에게 보내고 잡음 31곳 중 30곳을 넘겼다(사람이 볼 구간 20%). 2026-12-03에 NVIDIA에서 직접 부른 Nemotron은 49곳을 모두 채점해 규정 변경 8곳을 모두 사람에게 보내고 잡음 31곳을 모두 넘겼다(사람이 볼 구간 20%, 요청 14회, 약 23분). 방법·결과·한계는 `evaluation/README.md`에 있다.
+실제 보관본 11쌍(바뀐 구간 49곳, 규정 변경 8곳)으로 탐지·추출 정확도를 잰다. 2026-12-02 첫 실행 당시 기준 주 모델과 예비 모델을 함께 쓰는 구성은 규정 변경 8곳을 모두 사람에게 보내고 잡음 31곳 중 30곳을 넘겼고(사람이 볼 구간 20%), 2026-12-03에 NVIDIA에서 직접 부른 Nemotron은 49곳을 모두 채점해 규정 변경 8곳을 모두 사람에게 보내고 잡음 31곳을 모두 넘겼다(사람이 볼 구간 20%, 요청 14회, 약 23분). 이후 규제 표현 보호 규칙(#213)과 판정 엔진 `ruleType` 기준(#268)을 반영해 저장된 답을 다시 채점한 결과(`evaluation/results/*.md`)에서도 규정 변경 재현율(8/8)과 잡음 제거율은 유지되었고, 사람이 볼 구간 비율은 약 24.5%(`nemotron+ernie`·`nemotron-nvidia` 각각 0.245, `nemotron-nvidia+ernie` 0.265)다. 방법·결과·한계는 `evaluation/README.md`에 있다.
 
 - 평가 1회가 쓰는 요청 수: 사례 11쌍의 바뀐 구간 49곳을 8곳씩 묶어 부르므로 기본 11회이고, 답이 잘려 묶음을 반으로 나누면 늘어 보통 12~14회다(NVIDIA 실측 14회). 일시적 오류 재시도도 요청으로 센다. 평가는 저장된 답을 쓰지 않고 항상 새로 부르므로 실행할 때마다 이만큼 쓴다.
 - 하루 한도와 여유: OpenRouter는 하루 40회까지만 부르게 해 두어(무료 50회) 평가 2회를 돌리면 한도에 가깝다. 한 번 더 돌리려면 다음 날을 기다린다. NVIDIA는 점검기 한도 300회(`--nvidia-daily-limit`)라 하루 20회 넘게 돌릴 수 있지만, 실제 제약은 분당 약 40회와 느린 답(1회 약 23분)이다. NVIDIA 키 풀의 키는 429·403으로 쉬는 키를 건너뛰기 위한 것이라 평가의 요청 수 자체는 키 수와 무관하다(요청 수 상한은 위 '요청 수 상한'). 평가는 항상 새로 부르니 반복 실행 전에 `usage*.json`의 남은 요청 수를 확인한다.
 
 ## 두 번째 버전: 데이터와 코드까지 고치는 패치 에이전트 (`patcher/`)
 
-팀 AI 계획서의 원래 구조를 따른 두 번째 버전이다. 이 점검기의 점검 결과를 받아 값 변경·성분 추가는 규칙 데이터(JSON)를 코드로 고치고, 엔진이 표현하지 못하는 새 조건은 LLM이 조건 처리기와 시험을 쓴다. 수정안은 네트워크 없는 일회용 Docker 컨테이너에서 서식·타입·시험·대표 입력 판정으로 검증하고, 사람이 승인해야 반영된다. 모델이 쓴 코드는 모델에게 보여 주지 않은 독립 정답(기대 판정)으로 한 번 더 검사하고, 틀리면 승인할 수 없다. 팀 백엔드가 아직 없어 시연용 판단 엔진(`demo-target/`)을 고친다. 자세한 내용과 시나리오 결과는 `patcher/README.md`에 있다.
+팀 AI 계획서의 원래 구조를 따른 두 번째 버전이다. **실제 BE 대상**(`target: backend`, `patcher/backend.py`)과 **데모 대상**(`target: demo`, `demo-target/`)을 함께 지원한다. 실제 BE 대상은 저장소 정책 원본(`data/policies/`)에 규정·성분군 단위의 DATA 수정안만 만들고 엔진에 없는 유형(CODE 경로)은 사람 확인 필요로 넘기며(`RepoRunner`로 정책 적재·BE 정책 시험·격리 판정 비교 검증), 데모 대상은 시연용 판단 엔진(`demo-target/`)에서 DATA·CODE 패치와 독립 정답 평가까지 시험 시나리오를 재현한다. 수정안은 네트워크 없는 일회용 Docker 컨테이너에서 검증하고, 사람이 승인해야 반영된다. 자세한 내용과 시나리오 결과는 `patcher/README.md`에 있다.
 
 ## 공유 계약과 유지보수 실행 API (1·2단계, #26)
 
-패치 에이전트의 요청과 결과 형식은 저장소 루트 `contracts/`의 JSON Schema(`PatchRequest`, `RegulationDelta`, `ValidationResult`, `ChangeProposal`)가 정한다. 시나리오마다 실제로 실행한 결과 예시가 `contracts/examples/`에 있어, 테스트용 FE는 AI를 실행하지 않고도 화면을 만들 수 있다. 설명은 `contracts/README.md`에 있다.
+유지보수 실행과 판정·규정·출처의 공유 계약은 저장소 루트 `contracts/`가 정한다. 기존 유지보수 JSON Schema 6종(`PatchRequest`, `CheckResult`, `MaintenanceRun`, `RegulationDelta`, `ValidationResult`, `ChangeProposal`)과 시나리오 실행 예시(`contracts/examples/`)에 더해, BE Zod에서 생성하는 판정 계약(`assessment/`), Delta v2(`regulation/delta.schema.json`), 판정 엔진 capability 목록(`capabilities/rule-types.json`), 출처 레코드·목록(`source/`)을 포함한다. 설명은 `contracts/README.md`에 있다.
 
-2단계로 유지보수 실행 API를 열었다(`uv run python -m api`, 내부망 전용, 포트 `AI_PORT`(기본 8000), 저장소 루트 `.env`에 BE와 같은 `AI_INTERNAL_TOKEN` 필요). 테스트용 FE는 시험 시나리오나 변경 목록으로 작업을 시작하고, 단계별 진행과 변경 보고서를 받고, 수정안이 있는 실행 결과면 수정안과 diff도 받는다.
+유지보수 실행 API(`uv run python -m api`, 내부망 전용, 포트 `AI_PORT`(기본 8000), 저장소 루트 `.env`에 BE와 같은 `AI_INTERNAL_TOKEN` 필요)는 BE 및 테스트용 FE와 연동한다. BE는 운영 요청으로 공식 출처 점검(`official_sources`)이나 재검증(`revalidation`) 실행을 시작하고, 단계별 진행과 변경 보고서·수정안·diff, 그리고 보관된 원문 스냅샷(`GET /snapshots/{sha256}`)을 조회한다.
 
 BE 알림(#187): 환경 변수 `BE_INTERNAL_URL`(예: `http://127.0.0.1:3000`)이 있으면, 실행 API(`api/notify.py`의 `RunNotifier`)가 실행을 받았을 때, 단계가 넘어갈 때, 끝났을 때(실행 오류·제한 시간·하네스 종료 포함) BE의 `POST /internal/maintenance-runs/notifications`에 `{run_id, status}`를 `x-internal-token`(`AI_INTERNAL_TOKEN`)과 함께 보낸다. 요청마다 콜백 주소를 받지 않는다. 상태·단계·실행 결과·`approvable`은 알림에 싣지 않고 BE가 `GET /runs/{run_id}`로 읽는다(계약: `contracts/README.md`). 실행 관리가 감시 주기(5초)와 상태 조회마다 마지막으로 알린 때와 달라졌는지 보고 알리므로 단계 알림은 몇 초 늦을 수 있다. 전송은 별도 스레드가 하고 실행은 기다리지 않는다. 5xx·연결 실패·시간 초과는 1·2·5·10·20·30·60·60·60초 간격으로 다시 보내다 약 4분 반 뒤 멈추고, 404(BE가 아직 실행을 저장하기 전일 수 있다)·408·429도 다시 보내고 그 밖의 4xx는 다시 보내지 않는다. 다시 보내기를 기다리는 동안 다른 알림은 막히지 않는다. `BE_INTERNAL_URL`이 http(s) 주소가 아니면 서버를 띄우지 않는다. 같은 실행의 새 알림이 오면 못 보낸 이전 알림은 보내지 않는다. 어느 쪽이든 실행 결과에는 영향이 없다(BE가 실행 ID로 조회해 따라잡는다). `BE_INTERNAL_URL`이 없으면 보내지 않고 실행은 그대로 돈다.
 
@@ -163,9 +163,9 @@ BE 알림(#187): 환경 변수 `BE_INTERNAL_URL`(예: `http://127.0.0.1:3000`)�
 
 패키지는 아래에서 위로만 기댄다: `api → patcher → researcher → core → checker → llm`(`evaluation`은 `checker`·`llm`을 쓴다). 아래 층이 위 층을 import하면(함수 안, `TYPE_CHECKING` 안 포함) `tests/test_dependency_direction.py`가 실패한다.
 
-`api/`는 유지보수 실행 API다(#359): HTTP 앱(`app.py`), 실행 관리와 산출물 접근 규칙(`runs.py`의 RunManager), 요청 입력 해석(`planning.py`), 실행마다 따로 뜨는 프로세스(`worker.py`, `python -m api.worker <실행 폴더>`), 서버 실행(`python -m api`). `patcher`는 `api`를 import하지 않는다.
+`api/`는 유지보수 실행 API다(#359): HTTP 앱(`app.py`), 실행 관리와 산출물 접근 규칙(`runs.py`의 RunManager), 요청 입력 해석(`planning.py`), BE 내부 알림 전송(`notify.py`의 `RunNotifier`), 실행마다 따로 뜨는 프로세스(`worker.py`, `python -m api.worker <실행 폴더>`), 서버 실행(`python -m api`). `patcher`는 `api`를 import하지 않는다.
 
-`core/`는 패치 하네스와 연구 에이전트가 함께 쓰는 것이다: 저장소 대상과 허용 경로(`target.py`), 격리 검증 실행과 기준 커밋 저장소 사본 읽기(`runner.py`), 계약 검사(`contracts.py`), Delta v2(`delta_v2.py`), Delta 적용(`delta_apply.py`), 승인 판정(`admission.py`), 글 자르기(`text.py`). `CODEOWNERS`와 PR 경계 검사가 `ai/core/runner.py`·`ai/core/target.py`를 지킨다. 점검기와 패치 하네스가 함께 쓰는 현재 시각 문자열(`now_utc`)은 `checker/pipeline.py`에 하나만 둔다.
+`core/`는 패치 하네스와 연구 에이전트가 함께 쓰는 것이다: 저장소 대상과 허용 경로(`target.py`), 격리 검증 실행과 기준 커밋 저장소 사본 읽기(`runner.py`), 계약 검사(`contracts.py`), Delta v2(`delta_v2.py`), Delta 적용(`delta_apply.py`), 재검증 diff 적용(`patch_apply.py`), 승인 판정(`admission.py`), 글 자르기(`text.py`). `CODEOWNERS`와 PR 경계 검사가 `ai/core/runner.py`·`ai/core/target.py`를 지킨다. 점검기와 패치 하네스가 함께 쓰는 현재 시각 문자열(`now_utc`)은 `checker/pipeline.py`에 하나만 둔다.
 
 ## 연구 에이전트의 읽기 전용 도구 (`researcher/`, #293)
 

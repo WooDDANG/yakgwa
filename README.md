@@ -80,17 +80,17 @@ python3 data-pipeline/korea_catalog.py load
 pnpm --filter @yakgwa/be db:load:policies --environment demo --commit HEAD
 ```
 
-명령이 출력한 `SERVICE_ENVIRONMENT`와 `POLICY_COMMIT_SHA`를 `.env`에 넣고 BE를 시작합니다. 검토 품목이 카탈로그 원본과 대조되지 않거나 형식이 틀리면 적재 전체가 실패하고 기존 활성 버전이 유지됩니다. 실제 품목 없이 화면만 확인할 때는 `pnpm --filter @yakgwa/be db:seed:demo`로 같은 적재 경로에 가상 품목과 가상 정책을 넣습니다.
+명령이 출력한 `SERVICE_ENVIRONMENT`와 `POLICY_COMMIT_SHA`를 `.env`에 넣고 BE를 시작합니다. 검토 품목이 카탈로그 원본과 대조되지 않거나 형식이 틀리면 적재 전체가 실패하고 기존 활성 버전이 유지됩니다. 실제 품목 없이 화면만 확인할 때는 먼저 `pnpm --filter @yakgwa/be build`로 `dist/`를 빌드한 뒤 `pnpm --filter @yakgwa/be db:seed:demo`로 같은 적재 경로에 가상 품목과 가상 정책을 넣습니다.
 
-| 구분           | 대상 경로 / 자원                                                                               | AI 권한                                        |
-| -------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| 패치 제안 허용 | `be/src/policies/`, `be/tests/policies/`, `data/policies/`                                     | 수정안 생성 가능 (격리 검증 샌드박스에서 검증) |
-| 접근·수정 차단 | `be/tests/evaluation/`                                                                         | 읽기·수정 모두 차단 (독립 평가 무결성 유지)    |
-| 운영·보안 경계 | `be/src/review/`, `ai/runner/`, `ai/core/runner.py`, `ai/core/target.py`, `infra/`, 운영 MySQL | 직접 쓰기 및 무승인 배포 금지                  |
+| 구분           | 대상 경로 / 자원                                                                                                                                       | AI 권한                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| 패치 제안 허용 | `data/policies/` (실제 BE 대상은 DATA 수정안만 생성; `be/src/policies/`, `be/tests/policies/` 정책 코드·테스트 수정안은 시연용 `ai/demo-target/` 전용) | 수정안 생성 가능 (격리 검증 샌드박스에서 검증) |
+| 접근·수정 차단 | `be/tests/evaluation/`                                                                                                                                 | 읽기·수정 모두 차단 (독립 평가 무결성 유지)    |
+| 운영·보안 경계 | `be/src/api/routes/` (유지보수 라우트, 승인·반려 게이트는 예정), `ai/runner/`, `ai/core/runner.py`, `ai/core/target.py`, `infra/`, 운영 MySQL          | 직접 쓰기 및 무승인 배포 금지                  |
 
 ## 실험 및 평가 개요
 
-외부 규정 변화 시나리오(`fixtures/`, S1~S7: 신규 의약품 추가, 허용 기준 변경, 새로운 판단 조건 등장, 정보 부족, 테스트 실패 후 재시도, 공식 자료 충돌, 의미 없는 문서 변경)를 대상으로 아래 방식을 동일 조건에서 비교·평가합니다.
+외부 규정 변화 시나리오(`ai/patcher/scenarios/`: S1, S2, S3, S3b, S4, S6, S7 — S5는 단위 테스트; 신규 의약품 추가, 허용 기준 변경, 새로운 판단 조건 등장, 입력 부족, 정보 부족, 테스트 실패 후 재시도, 공식 자료 충돌, 의미 없는 문서 변경)를 대상으로 아래 방식을 동일 조건에서 비교·평가합니다.
 
 - **Baseline A:** 규칙 기반 자동화
 - **Baseline B:** 단일 LLM 호출(추가 탐색·재시도 없음)
@@ -99,13 +99,13 @@ pnpm --filter @yakgwa/be db:load:policies --environment demo --commit HEAD
 
 ## 기술 스택
 
-| 영역                   | 기술                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| Frontend (`fe/`)       | React, TypeScript, Vite (`pnpm`)                                             |
-| Backend (`be/`)        | Node.js, TypeScript, Express, Zod, Prisma, Vitest (`pnpm`)                   |
-| AI Harness (`ai/`)     | Python, FastAPI, Pydantic, LLM Tool Calling, `httpx`, `BeautifulSoup` (`uv`) |
-| Database & Policy SSOT | MySQL 8.4 + Git 추적 정책 JSON(`data/policies/`)                             |
-| Infra (`infra/`)       | Docker Compose, Nginx Reverse Proxy, AWS EC2 단일 호스트                     |
+| 영역                   | 기술                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
+| Frontend (`fe/`)       | React, TypeScript, Vite (`pnpm`)                                                               |
+| Backend (`be/`)        | Node.js, TypeScript, Express, Zod, Prisma, Vitest (`pnpm`)                                     |
+| AI Harness (`ai/`)     | Python, FastAPI, `jsonschema`, `pdfplumber`, LLM Tool Calling, `httpx`, `BeautifulSoup` (`uv`) |
+| Database & Policy SSOT | MySQL 8.4 + Git 추적 정책 JSON(`data/policies/`)                                               |
+| Infra (`infra/`)       | Docker Compose, Nginx Reverse Proxy, AWS EC2 단일 호스트                                       |
 
 ## 저장소 구조
 
@@ -115,31 +115,40 @@ yakgwa/
 ├── be/                         # Node.js + TypeScript + Express + Prisma + Vitest 백엔드
 │   ├── src/
 │   │   ├── config/             # BE 환경변수 검증
-│   │   ├── loaders/            # 서버 의존성 조립
+│   │   ├── loaders/            # 서버 의존성 조립 · 정책 적재 · 계약 생성
 │   │   ├── clients/            # 하네스 HTTP 연결
 │   │   ├── app.ts              # Express 앱 생성 및 라우터 등록
-│   │   ├── api/                # HTTP 라우트와 컨트롤러
+│   │   ├── api/                # HTTP 라우트와 컨트롤러 (유지보수 알림·읽기 전용 조회 포함, 승인 게이트 예정)
+│   │   ├── dto/                # HTTP 입출력 Zod 스키마 · OpenAPI 및 공유 계약 원본
+│   │   ├── entity/             # 도메인 엔티티 · 표준 판단 입력 · 공통 값 타입
 │   │   ├── middlewares/        # 내부 요청 인증
-│   │   ├── services/           # 의약품 판단·정책 버전 반영 유스케이스
+│   │   ├── services/           # 의약품 판단 · 유지보수 실행 · 정책 버전 반영 유스케이스
 │   │   ├── repositories/       # Prisma 기반 MySQL 접근 계층
-│   │   ├── policies/           # [AI 패치 허용] 순수 결정론적 정책 함수
-│   │   └── review/             # 관리자 웹의 유지보수·승인 API
+│   │   └── policies/           # 순수 결정론적 판단 엔진 · 규칙 handler · Input Registry
 │   └── tests/
-│       ├── policies/           # [AI 패치 허용] 정책 단위 테스트
+│       ├── *.test.ts           # API · 정책 · 판정 단위 및 MySQL 통합 테스트
 │       └── evaluation/         # [AI 접근 차단] 독립 정답 평가 테스트
 ├── ai/                         # Python + FastAPI (Agentic 유지보수 하네스 전담)
-│   ├── ingestion/              # 공식 문서 수집 · 스냅샷 · Hash Diff
-│   ├── harness/                # Workflow 상태 머신 및 Evaluator-Optimizer 루프
-│   ├── tools/                  # 문서 비교 · 정책 탐색 · 패치 생성 도구
-│   ├── prompts/                # 해석 · 패치 · 원문 대조 Evaluator 프롬프트
-│   └── runner/                 # 격리 검증 샌드박스 컨테이너 이미지와 검증 스크립트 (ADR-0007)
+│   ├── api/                    # 유지보수 실행 API(FastAPI) · 실행 프로세스 관리
+│   ├── checker/                # 공식 문서 수집 · 스냅샷 · 비교 · 점검 결과 생성
+│   ├── core/                   # 공유 계약 검증 · Delta v2 승인 판정·적용 · 샌드박스 러너
+│   ├── demo-target/            # 시연·평가 전용 판단 엔진 및 정책 데이터
+│   ├── evaluation/             # 변경 점검기 정확도 평가 데이터와 실행기
+│   ├── llm/                    # 공용 LLM 클라이언트 · 키 풀 스케줄러 · 비용·프롬프트 로더
+│   ├── patcher/                # 패치 하네스 · 시험 시나리오(`scenarios/`: S1, S2, S3, S3b, S4, S6, S7)
+│   ├── prompts/                # 분류 · 코드 생성 · 연구 에이전트 시스템 프롬프트
+│   ├── researcher/             # 공식 근거 탐색 연구 에이전트
+│   ├── runner/                 # 격리 검증 샌드박스 컨테이너 이미지와 검증 스크립트 (ADR-0007)
+│   └── tests/                  # AI 하네스 · 점검기 · API 테스트 (S5 재시도 단위 테스트 포함)
+├── contracts/                  # FE·BE·AI 공유 계약 JSON Schema · capability 목록 · 출처 목록 · 예시
 ├── data/
 │   └── policies/               # [AI 패치 허용] Git 추적 선언적 정책 JSON 원본 (승인 시 MySQL 동기화)
 ├── data-pipeline/              # 의약품 참고 CSV 검증 및 변환
 ├── datasets/
 │   └── medication-reference/   # 의약품 참고 데이터 (승인된 정책 원본 아님)
-├── fixtures/                   # 과거·신규 규정 비교 실험 자료 (S1~S7)
+├── reference/                  # 국가별 규제 영역 · 기관 · 규제 용어집 참조 데이터
 ├── reports/                    # 변경 보고서, 실행 Trace 및 Baseline 비교 평가 기록
+├── scripts/                    # Git 설정, 시크릿·ADR 검사, 계약 병합, 앱 실행·worktree 관리 스크립트
 ├── infra/                      # Docker Compose (로컬 MySQL / 배포 구성) 및 Nginx 설정
 ├── docs/                       # 서비스 문서, 에이전트 작업 규칙 및 ADR
 └── GLOSSARY.md                 # 단일 컨텍스트 도메인 용어집
@@ -150,7 +159,7 @@ yakgwa/
 ### 사전 요구사항
 
 - Node.js 22.12+ (22.x) 및 `pnpm`
-- Python 3.11+ 및 `uv`
+- Python 3.13+ 및 `uv`
 - Docker 및 Docker Compose
 
 ### 1. 설치 및 환경변수 설정
@@ -201,17 +210,19 @@ pnpm run format:check
 
 `pnpm install` 시 husky가 아래 훅을 설치합니다.
 
-- **`pre-commit`:** 시크릿 스캔 후 `lint-staged`(`lint-staged.config.mjs`)로 스테이징된 파일만 검사합니다. 위반이 있으면 커밋을 막습니다.
+- **`pre-commit`:** 병합 중 충돌한 계약 생성물이 있으면 `node scripts/merge-contracts.mjs --regenerate`로 다시 생성해 스테이징한 뒤, 시크릿 스캔과 `lint-staged`(`lint-staged.config.mjs`)로 스테이징된 파일만 검사합니다. 위반이 있으면 커밋을 막습니다.
   - 모든 파일: Prettier
   - `ai/**/*.py`: Ruff
   - `fe/**/*.{ts,tsx,js,jsx}`: FE 설정(`fe/.oxlintrc.json`)의 `oxlint`(경고도 위반으로 봄)
   - `be/**/*.{ts,js,mjs}`: BE flat config(`be/eslint.config.mjs`)의 ESLint
   - `be/prisma/**/*.prisma`: 본 스키마와 디버깅 스키마의 `prisma validate`(DB 연결 불필요)
-  - 실패 재현: `pnpm run check:secrets`, `pnpm --filter @yakgwa/fe exec oxlint --deny-warnings`, `pnpm --filter @yakgwa/be lint`, `pnpm --filter @yakgwa/be db:validate`
+  - `docs/adr/**`: `pnpm run check:adr`(ADR 번호 중복 검사)
+  - 실패 재현: `pnpm run check:secrets`, `pnpm --filter @yakgwa/fe exec oxlint --deny-warnings`, `pnpm --filter @yakgwa/be lint`, `pnpm --filter @yakgwa/be db:validate`, `pnpm run check:adr`
 - **`commit-msg`:** commitlint로 Conventional Commits 형식을 검사합니다.
   - 브랜치 이름의 이슈 번호(예: `fix/125-…`의 `125`)와 다른 이슈를 닫는 커밋(`Closes #N`, `Fixes #N` 등)을 거부합니다(`scripts/check-closing-issue.mjs`, #163).
-- **`pre-push`:** `pnpm run check:push`를 실행하고, 실패하면 push를 막습니다. Prisma 클라이언트를 생성한 뒤 FE·BE `typecheck`와 DB 없이 도는 BE 정책·판정 단위 테스트(`pnpm run test:policy`)를 돌립니다. `be/tests`에서 이름이 `-mysql.test.ts`로 끝나는 MySQL 테스트와 독립 정답 평가 테스트만 빼고 모두 고르므로, MySQL이 필요한 테스트는 반드시 이 이름 규칙을 따릅니다. MySQL 없이 몇 초 안에 끝나며, MySQL 통합 테스트와 AI 전체 테스트는 CI가 맡습니다.
-  - 실패 재현: `pnpm run check:push`, 또는 단계별로 `pnpm --filter @yakgwa/fe typecheck`, `pnpm --filter @yakgwa/be typecheck`, `pnpm run test:policy`
+- **`pre-merge-commit` · `post-merge`:** 병합 커밋 직전·직후에 `node scripts/merge-contracts.mjs --regenerate`를 실행해 충돌로 보류된 공유 계약 생성물을 최신 원본 기준으로 다시 생성합니다.
+- **`pre-push`:** `pnpm run check:push`를 실행하고, 실패하면 push를 막습니다. Prisma 클라이언트를 생성한 뒤 FE·BE `typecheck`, 공유 계약 생성물 일치 검사(`pnpm run contracts:check`), DB 없이 도는 BE 정책·판정 단위 테스트(`pnpm run test:policy`)를 돌립니다. `be/tests`에서 이름이 `-mysql.test.ts`로 끝나는 MySQL 테스트와 독립 정답 평가 테스트만 빼고 모두 고르므로, MySQL이 필요한 테스트는 반드시 이 이름 규칙을 따릅니다. MySQL 없이 몇 초 안에 끝나며, MySQL 통합 테스트와 AI 전체 테스트는 CI가 맡습니다.
+  - 실패 재현: `pnpm run check:push`, 또는 단계별로 `pnpm --filter @yakgwa/fe typecheck`, `pnpm --filter @yakgwa/be typecheck`, `pnpm run contracts:check`, `pnpm run test:policy`
 
 ## 법적 면책 고지
 
@@ -219,7 +230,7 @@ pnpm run format:check
 
 ## 문서 및 참고 자료
 
-- **서비스 문서 (기획·설계·조사):** [docs/service/README.md](docs/service/README.md)
+- **서비스 문서 (기획·설계·조사):** [docs/README.md](docs/README.md)
 - **AI 유지보수 하네스 상세:** [ai/README.md](ai/README.md)
 - **도메인 용어집:** [GLOSSARY.md](GLOSSARY.md)
 - **아키텍처 결정 기록(ADR):** `docs/adr/`
