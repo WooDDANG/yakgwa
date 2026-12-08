@@ -211,7 +211,11 @@ test.skipIf(!databaseUrl)(
       expect(await operations.storeProposal(output, [])).toBe(
         "snapshot_unverified"
       );
-      expect(await db.changeProposalVersion.count()).toBe(0);
+      expect(
+        await db.changeProposalVersion.count({
+          where: { maintenanceRunId: run.id },
+        })
+      ).toBe(0);
 
       expect(
         await operations.storeProposal(
@@ -310,7 +314,11 @@ test.skipIf(!databaseUrl)(
         approvable: false,
         errorMessage: "해시가 다르다",
       });
-      expect(await db.changeProposalVersion.count()).toBe(0);
+      expect(
+        await db.changeProposalVersion.count({
+          where: { maintenanceRunId: broken.id },
+        })
+      ).toBe(0);
     });
   }
 );
