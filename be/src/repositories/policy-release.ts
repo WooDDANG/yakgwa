@@ -190,10 +190,10 @@ async function loadRegulation(
       ruleType: regulation.ruleType,
       parameters: regulation.parameters as Prisma.InputJsonObject,
       nextActions: regulation.nextActions ?? Prisma.DbNull,
-      evidenceJson: regulation.evidence.map(({ sourceId, locator }) => ({
+      evidenceJson: regulation.evidence.map(({ sourceId, ...evidence }) => ({
         sourceId,
         sourceSnapshotId: lookupId(snapshotIds, sourceId),
-        locator,
+        ...evidence,
       })) as Prisma.InputJsonValue,
     },
     select: { id: true },

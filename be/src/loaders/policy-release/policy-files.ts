@@ -15,6 +15,7 @@ import {
   type PolicySourceSet,
 } from "../../entity/policy-source.js";
 import { ruleHandlerFor } from "../../policies/rule-handlers.js";
+import type { SnapshotTextLookup } from "./snapshot-text.js";
 
 /**
  * Git 정책 원본(`data/policies/`)의 항목별 JSON 파일 형식(ADR-0006 보충).
@@ -59,8 +60,25 @@ class PolicyFileErrors {
   }
 }
 
+/** 원문 인용문을 비교할 때 쓰는 정규화: NFKC로 바꾸고 모든 공백을 지운다. */
+export function normalizeQuote(text: string) {
+  return text.normalize("NFKC").replace(/\s+/gu, "");
+}
+
+export interface ParsePolicyOptions {
+  /**
+   * 원문 스냅샷 해시로 본문을 찾는 함수. 주면 근거의 인용문(`quote`)이 연결된 원문 스냅샷에 실제로
+   * 있는지(NFKC 정규화, 공백 무시 정확 일치) 검사하고, 없거나 본문을 찾지 못하면 실패한다(#450).
+   * 주지 않으면 인용문의 모양만 검사한다(적재 전 점검처럼 원문 스냅샷 폴더가 없는 곳).
+   */
+  snapshotText?: SnapshotTextLookup;
+}
+
 /** `data/policies/` 기준 경로 → 내용 목록을 검증해 적재할 정책 원본으로 바꾼다. */
-export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
+export function parsePolicyFiles(
+  files: ReadonlyMap<string, string>,
+  { snapshotText }: ParsePolicyOptions = {}
+) {
   const errors = new PolicyFileErrors();
   let reviewedOn: string | null = null;
   let coverage: PolicySourceSet["coverage"] = {};
@@ -123,7 +141,7 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
         );
       }
     }
-    for (const { sourceId } of rule.evidence) {
+    for (const { sourceId, quote } of rule.evidence) {
       const source = sources.get(sourceId);
       if (!source) errors.add(path, `출처 ${sourceId}가 없음`);
       else if (!source.snapshot) {
@@ -131,6 +149,22 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
           path,
           `출처 ${sourceId}는 원문 스냅샷이 없는 참조 출처라 근거가 될 수 없음`
         );
+      } else if (quote !== undefined && snapshotText) {
+        const text = snapshotText(source.snapshot.sha256);
+        if (text === undefined) {
+          errors.add(
+            path,
+            `출처 ${sourceId}의 원문 스냅샷(${source.snapshot.sha256})을 찾지 못해 인용문을 확인할 수 없음`
+          );
+        } else if (
+          !normalizeQuote(quote) ||
+          !normalizeQuote(text).includes(normalizeQuote(quote))
+        ) {
+          errors.add(
+            path,
+            `출처 ${sourceId}의 원문 스냅샷에 인용문이 없음: ${quote.slice(0, 60)}`
+          );
+        }
       }
     }
     let targetIngredients: string[] = [];
