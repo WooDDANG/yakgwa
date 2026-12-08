@@ -1,6 +1,6 @@
 # 약과 데모 백엔드 구현 계획서
 
-> **문서 성격 및 현황:** 이 문서는 초기 일본 입국 데모 구현을 위해 작성한 계획서이며, 아래 1~5단계의 핵심 구현은 완료되었다. 이후 추가된 API·판정 세션·조회 기록·유지보수 조회 현황과 남은 후속 범위를 현행 코드 기준으로 보완했다. 상세 HTTP 계약은 [API 명세서](../api-spec.md)를 본다.
+> **문서 성격 및 현황:** 이 문서는 초기 일본 입국 데모 구현을 위해 작성한 계획서이며, 아래 1~5단계의 핵심 구현은 완료되었다. 이후 추가된 API·판정 세션·조회 기록·유지보수 조회 현황과 남은 후속 범위를 현행 코드 기준으로 보완했다. 상세 HTTP 계약은 [API 명세서](../../api-spec.md)를 본다.
 
 교수님이 모바일 웹에서 일본 입국 기준의 의약품 판정을 직접 확인할 수 있도록, **TypeScript BE에서 검색 → 약 목록 판정 → 근거와 추가 질문 반환**을 연결한다. 데모는 검토한 정제·캡슐 5~8개와 `PolicyRelease` 한 버전으로 실행한다. 앱 기반과 HTTP 규약은 기존 이슈를 사용한다. [데모 범위 #11](https://github.com/WooDDANG/yakgwa/issues/11) · [앱 기반 #1](https://github.com/WooDDANG/yakgwa/issues/1) · [BE 구조 #9](https://github.com/WooDDANG/yakgwa/issues/9)
 
@@ -19,21 +19,21 @@
 - **표현**은 검색·판정 HTTP 라우팅, Zod 입력 검증, 오류와 결과 응답 변환을 맡는다.
 - **애플리케이션**은 검색과 사용자 판단 유스케이스를 실행한다. 시작 시 고정한 `PolicyRelease`의 제품·성분·규정 데이터를 조회해 판단 엔진에 전달한다.
 - **도메인**은 표준 판단 입력과 정책 데이터를 받아 성분량, 적용 기준, 판정 상태와 근거를 계산한다. 사용자 API와 정책 테스트가 같은 순수 함수를 호출한다.
-- **데이터 접근**은 Prisma 조회·적재와 트랜잭션을 맡는다. Prisma 모델은 애플리케이션이 쓰는 데이터로 변환한다. [ADR-0004](../adr/0004-layered-backend-architecture.md)
+- **데이터 접근**은 Prisma 조회·적재와 트랜잭션을 맡는다. Prisma 모델은 애플리케이션이 쓰는 데이터로 변환한다. [ADR-0004](../../adr/0004-layered-backend-architecture.md)
 
 ## 데모 데이터와 릴리스
 
-테이블 관계는 [약과 전체 백엔드 ERD](./backend-erd.md)를 따르며, 첫 배포에 필요한 개체는 [데모 적용 범위](./backend-demo-erd.md)에 정리한다.
+테이블 관계는 [약과 전체 백엔드 ERD](../../architecture/backend-erd.md)를 따르며, 첫 배포에 필요한 개체는 [데모 적용 범위](./backend-demo-erd.md)에 정리한다.
 
 다운로드한 의약품 DB의 원본 출처와 버전을 기록한다. 실제 품목 5~8개에서 품목 ID, 상품명, 업체명, 제형, WHO INN 성분, 기준 수량과 함량 단위를 검토한다. 단일 약 판정과 같은 성분을 가진 두 품목의 조합을 선정한다. 추가 질문이 발생하는 조합도 확인해 세 가지 시연 입력과 기대 결과를 남긴다.
 
-각 정책에는 적용 조건, 공식 문서 URL, 근거 위치, 확인일을 기록한다. 릴리스에 정책 코드 버전, 정책 데이터, 판정에 사용한 의약품 데이터 버전을 연결한다. 버전별 적재 후 조회에는 릴리스 ID를 명시한다. 테스트용 가상 기준은 테스트 데이터에서 사용하고, 공개 데모의 초기 데이터는 원문 검토를 통과한 자료로 준비한다. [정책 원본 동기화 ADR](../adr/0002-git-policy-ssot-and-mysql-sync.md)
+각 정책에는 적용 조건, 공식 문서 URL, 근거 위치, 확인일을 기록한다. 릴리스에 정책 코드 버전, 정책 데이터, 판정에 사용한 의약품 데이터 버전을 연결한다. 버전별 적재 후 조회에는 릴리스 ID를 명시한다. 테스트용 가상 기준은 테스트 데이터에서 사용하고, 공개 데모의 초기 데이터는 원문 검토를 통과한 자료로 준비한다. [정책 원본 동기화 ADR](../../adr/0002-git-policy-ssot-and-mysql-sync.md)
 
 ## HTTP 계약과 판정 흐름
 
 로컬 MySQL에 마이그레이션을 적용하고 BE를 빌드한 뒤 `pnpm --filter @yakgwa/be db:seed:demo`로 가상 품목과 가상 정책을 적재한다. 시드는 정책 원본 적재(`db:load:policies`)와 같은 경로를 쓴다. 명령이 출력한 `SERVICE_ENVIRONMENT`와 `POLICY_COMMIT_SHA`로 BE를 시작한다. `GET /api/medications?q=가상`에서 선택한 `medicationId`를 `POST /api/assessments`의 `medications` 목록에 넣는다. 요청의 목적지는 `destination: "JP"`이며, 가상 정제 6정은 `quantity: 6`, `unit: "tablet"`로 제출한다.
 
-초기 계획의 `GET /api/medications`, `POST /api/assessments`에 더해 현재는 `GET /api/countries`, `GET /api/medications/{medicationId}`, 조회 기록(`GET`·`DELETE /api/assessments/history`), 시연용 유지보수 실행·원문 스냅샷 조회(`GET /api/maintenance-runs*`), 내부 점검·알림(`/internal/health*`, `POST /internal/maintenance-runs/notifications`), OpenAPI(`/openapi.json`, `/api-docs`)까지 확정·구현되었다([API 명세서](../api-spec.md)).
+초기 계획의 `GET /api/medications`, `POST /api/assessments`에 더해 현재는 `GET /api/countries`, `GET /api/medications/{medicationId}`, 조회 기록(`GET`·`DELETE /api/assessments/history`), 시연용 유지보수 실행·원문 스냅샷 조회(`GET /api/maintenance-runs*`), 내부 점검·알림(`/internal/health*`, `POST /internal/maintenance-runs/notifications`), OpenAPI(`/openapi.json`, `/api-docs`)까지 확정·구현되었다([API 명세서](../../api-spec.md)).
 
 - **검색**은 상품명을 받아 릴리스에 포함된 품목 ID, 상품명, 함량, 제형, 업체명을 반환한다. 결과가 없으면 빈 목록을 반환한다.
 - **판정**은 목적지 `JP`, 약별 품목 ID와 소지 수량·단위, 필요한 추가 답변, 이어 갈 판정 세션 `sessionId`(선택)를 받는다. 약 한 개도 목록으로 받으며, 추가 질문 ID는 `<fieldId>:<medicationId>`(여행 전체 질문은 `<fieldId>`)로 연결한다. 첫 판정 응답은 정책 버전을 고정한 `sessionId`(24시간 만료, ADR-0010)를 돌려주고, FE는 추가 답변을 보낼 때 기존 목록과 `sessionId`를 함께 다시 제출한다.

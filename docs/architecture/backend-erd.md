@@ -2,7 +2,7 @@
 
 약과의 의약품 카탈로그, 판정 정책, 사용자 이력, 내부 디버깅, AI 유지보수·배포를 연결하는 논리 모델이다. 식약처 수집 원본은 `CatalogEntry`에 두고, 판정에 쓰는 품목·규정 버전은 Git `data/policies/`의 검토된 JSON에서 적재해 `PolicyRelease`에 고정한다. 애플리케이션 MySQL에 제품·정책·사용자·운영 상태를 두고, 디버깅 기록은 별도 DB에 둔다.
 
-- 참고: [BE 구조 #9](https://github.com/WooDDANG/yakgwa/issues/9) · [유지보수 #8](https://github.com/WooDDANG/yakgwa/issues/8) · [ADR-0005](../adr/0005-web-policy-release-and-recovery.md) · [ADR-0006](../adr/0006-git-policy-source-and-release-loading.md)
+- 참고: [인터랙티브 ERD (`backend-erd.erd.json`, VS Code ERD Editor)](./backend-erd.erd.json) · [BE 구조 #9](https://github.com/WooDDANG/yakgwa/issues/9) · [유지보수 #8](https://github.com/WooDDANG/yakgwa/issues/8) · [ADR-0005](../adr/0005-web-policy-release-and-recovery.md) · [ADR-0006](../adr/0006-git-policy-source-and-release-loading.md)
 
 ---
 
@@ -28,12 +28,134 @@ erDiagram
 
     %% 정책 릴리스 및 환경 활성화
     POLICY_RELEASE ||--o{ RELEASE_MEDICATION : pins
-    MEDICATION ||--o{ RELEASE_MEDICATION : identifies
     MEDICATION_VERSION ||--o{ RELEASE_MEDICATION : selected
     POLICY_RELEASE ||--o{ RELEASE_REGULATION : pins
     REGULATION_VERSION ||--o{ RELEASE_REGULATION : selected
     POLICY_RELEASE ||--o{ RELEASE_COVERAGE : declares
     POLICY_RELEASE o|--o{ SERVICE_ENVIRONMENT : active_for
+
+    CATALOG_IMPORT {
+        char_36 id PK
+        text source_location
+        char_64 source_sha256 UK
+        datetime imported_at
+        varchar_191 provider
+    }
+    MEDICATION {
+        char_36 id PK
+        varchar_32 item_code UK
+    }
+    CATALOG_ENTRY {
+        char_36 id PK
+        char_36 catalog_import_id FK
+        char_36 medication_id FK
+        varchar_32 item_code FK
+        text product_name
+        varchar_191 manufacturer "NULL"
+        varchar_191 permit_status "NULL"
+        varchar_191 prescription_class_raw "NULL"
+        varchar_191 dosage_form "NULL"
+        text approved_dosage "NULL"
+        text ingredient_text "NULL"
+    }
+    MEDICATION_VERSION {
+        char_36 id PK
+        char_36 medication_id FK
+        char_36 catalog_entry_id FK
+        char_64 content_sha256
+        varchar_191 product_name
+        varchar_191 manufacturer "NULL"
+        varchar_191 dosage_form "NULL"
+        varchar_191 category "NULL"
+        text image_url "NULL"
+        enum medication_class "PRESCRIPTION|OTC"
+        decimal max_daily_quantity "DECIMAL(20,8) NULL"
+        varchar_191 max_daily_unit "NULL"
+        json destination_classes "NULL"
+    }
+    INGREDIENT {
+        varchar_191 id PK
+        varchar_191 who_inn UK
+    }
+    MEDICATION_INGREDIENT {
+        char_36 id PK
+        char_36 medication_version_id FK
+        varchar_191 ingredient_id FK
+        decimal amount "DECIMAL(20,8) NULL"
+        varchar_191 amount_unit "NULL"
+        decimal basis_quantity "DECIMAL(20,8)"
+        varchar_191 basis_unit
+        decimal percentage "DECIMAL(11,8) NULL"
+    }
+    COUNTRY_REGULATION {
+        varchar_191 id PK
+    }
+    REGULATION_VERSION {
+        char_36 id PK
+        varchar_191 regulation_id FK
+        char_64 content_sha256
+        char_2 country_code
+        enum direction "IMPORT|EXPORT"
+        date effective_from
+        date effective_to "NULL"
+        enum target_type "ALL|MEDICATION_CLASS|INGREDIENTS|DESTINATION_CLASS"
+        enum target_medication_class "PRESCRIPTION|OTC NULL"
+        enum target_destination_class "PRESCRIPTION_CATEGORY|OTHER|UNREVIEWED NULL"
+        varchar_191 ingredient_group_name "NULL"
+        varchar_191 rule_type
+        json parameters
+        json next_actions "NULL"
+    }
+    REGULATION_TARGET_INGREDIENT {
+        char_36 regulation_version_id PK,FK
+        varchar_191 ingredient_id PK,FK
+    }
+    SOURCE_DOCUMENT {
+        varchar_191 id PK
+        varchar_191 authority
+        text url
+    }
+    SOURCE_SNAPSHOT {
+        char_36 id PK
+        varchar_191 source_document_id FK
+        datetime captured_at
+        text source_location
+        char_64 source_sha256
+    }
+    REGULATION_EVIDENCE {
+        char_36 id PK
+        char_36 regulation_version_id FK
+        char_36 source_snapshot_id FK
+        text locator
+    }
+    POLICY_RELEASE {
+        char_36 id PK
+        varchar_64 policy_commit_sha UK
+        date reviewed_on
+        enum creation_path "INITIAL_SEED|CHANGE_PROPOSAL"
+        char_36 origin_change_proposal_version_id UK,FK "NULL"
+        enum origin_review_outcome FK "DEFAULT APPROVED"
+    }
+    RELEASE_MEDICATION {
+        char_36 policy_release_id PK,FK
+        char_36 medication_id PK,FK
+        char_36 medication_version_id FK
+    }
+    RELEASE_REGULATION {
+        char_36 policy_release_id PK,FK
+        char_36 regulation_version_id PK,FK
+    }
+    RELEASE_COVERAGE {
+        char_36 policy_release_id PK,FK
+        char_2 country_code PK
+        enum area PK "CUSTOMS|PHARMACEUTICAL|CONTROLLED_SUBSTANCE"
+        enum status "REVIEWED|PARTIAL|UNSUPPORTED|STALE"
+    }
+    SERVICE_ENVIRONMENT {
+        varchar_191 id PK
+        char_36 active_release_id FK "NULL"
+        int activation_generation "UNSIGNED DEFAULT 0"
+    }
 ```
 
 | 개체                                                        | 식별자와 주요 데이터                                                                                                                                                                                                                            |
@@ -83,10 +205,56 @@ erDiagram
     POLICY_RELEASE ||--o{ ASSESSMENT_HISTORY : evaluates
     POLICY_RELEASE ||--o{ JUDGEMENT_SESSION : pins
     ASSESSMENT_HISTORY o|--o{ HISTORY_ACCESS_AUDIT : inspected
+
+    USER_ACCOUNT {
+        char_36 id PK
+        datetime created_at
+    }
+    LOGIN_IDENTITY {
+        char_36 id PK
+        char_36 user_id FK
+        enum provider "KAKAO"
+        varchar_191 provider_subject
+    }
+    ACCESS_GRANT {
+        char_36 user_id PK,FK
+        datetime granted_at
+        datetime revoked_at "NULL"
+    }
+    ASSESSMENT_HISTORY {
+        char_36 id PK
+        varchar_128 session_id
+        char_36 user_id FK "NULL"
+        char_36 policy_release_id FK
+        varchar_64 trace_id UK
+        char_2 origin
+        char_2 destination
+        json input
+        json result
+        json evidence
+        datetime assessed_at
+        datetime deleted_at "NULL"
+    }
+    HISTORY_ACCESS_AUDIT {
+        char_36 id PK
+        char_36 reviewer_id FK
+        char_36 assessment_history_id FK "NULL"
+        char_36 filter_user_id "NULL"
+        enum action "LIST|DETAIL"
+        datetime accessed_at
+    }
+    JUDGEMENT_SESSION {
+        char_36 id PK
+        char_36 policy_release_id FK
+        json issued_question_ids
+        json last_input
+        datetime created_at
+        datetime expires_at
+    }
     ASSESSMENT_SESSION {
-        string session_id PK
-        int expires
-        string data
+        varchar_128 session_id PK
+        int expires "UNSIGNED"
+        mediumtext data "NULL"
     }
 ```
 
@@ -164,6 +332,96 @@ erDiagram
     POLICY_RELEASE o|--o{ DEPLOYMENT_ATTEMPT : previously_active
     MAINTENANCE_RUN |o--o| POLICY_OPERATION_LOCK : locks
     DEPLOYMENT_ATTEMPT |o--o| POLICY_OPERATION_LOCK : locks
+
+    MAINTENANCE_RUN {
+        char_36 id PK
+        char_36 baseline_release_id FK
+        enum status "QUEUED|RUNNING|DONE|ERROR"
+        enum result "VALIDATED|NO_CHANGE|ESCALATED|FAILED NULL"
+        varchar_191 error_code "NULL"
+        varchar_32 input_kind "NULL"
+        varchar_16 target "NULL"
+        boolean approvable "NULL"
+        text error_message "NULL"
+        longtext report_text "NULL"
+        json source_checks_json "NULL"
+        char_36 started_by_id FK "NULL"
+        char_36 revalidates_proposal_id FK "NULL"
+        datetime started_at
+        datetime finished_at "NULL"
+    }
+    MAINTENANCE_RUN_EVENT {
+        char_36 maintenance_run_id PK,FK
+        int seq PK "UNSIGNED"
+        datetime occurred_at
+        varchar_32 stage
+        text message
+    }
+    RUN_SNAPSHOT {
+        char_36 maintenance_run_id PK,FK
+        varchar_191 source_document_id PK,FK
+        char_36 source_snapshot_id FK
+        enum role PK "PREVIOUS|CURRENT"
+    }
+    CHANGE_PROPOSAL_VERSION {
+        char_36 id PK
+        char_36 maintenance_run_id FK
+        int version "UNSIGNED"
+        varchar_64 baseline_commit_sha
+        json proposal_json
+        longtext patch_text
+        char_64 patch_sha256
+        longtext report_text
+        char_64 report_sha256
+        boolean approvable "DEFAULT false"
+    }
+    VALIDATION_ATTEMPT {
+        char_36 id PK
+        char_36 change_proposal_version_id FK
+        enum kind "BASELINE|CODE_PATCH|SANDBOX|GROUND_TRUTH"
+        datetime started_at
+        datetime finished_at "NULL"
+        boolean passed "NULL"
+        json result_json "NULL"
+        char_64 result_sha256 "NULL"
+    }
+    REVIEW_DECISION {
+        char_36 id PK
+        char_36 change_proposal_version_id UK,FK
+        char_36 reviewer_id FK
+        varchar_64 baseline_commit_sha
+        char_64 patch_sha256
+        enum outcome "APPROVED|REJECTED"
+        text reason
+        datetime decided_at
+    }
+    DEPLOYMENT_ATTEMPT {
+        char_36 id PK
+        char_36 review_decision_id FK
+        varchar_191 environment_id FK
+        int attempt_number "UNSIGNED"
+        char_36 target_release_id FK "NULL"
+        char_36 previous_release_id FK "NULL"
+        int starting_generation "UNSIGNED"
+        int applied_generation "UNSIGNED NULL"
+        int pull_request_number "UNSIGNED NULL"
+        varchar_64 pull_request_head_sha "NULL"
+        boolean ci_passed "NULL"
+        boolean merged "NULL"
+        varchar_64 merge_commit_sha "NULL"
+        enum status "RUNNING|COMPLETED|FAILED"
+        text failure_reason "NULL"
+        enum recovery "RESTORED|FAILED|STALE NULL"
+        datetime activated_at "NULL"
+        datetime restored_at "NULL"
+        datetime started_at
+        datetime finished_at "NULL"
+    }
+    POLICY_OPERATION_LOCK {
+        int id PK "UNSIGNED CHECK id=1"
+        char_36 maintenance_run_id UK,FK "NULL"
+        char_36 deployment_attempt_id UK,FK "NULL"
+    }
 ```
 
 | 개체                             | 주요 데이터                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -208,4 +466,4 @@ erDiagram
   - 카카오 로그인(`UserAccount`·`LoginIdentity`) 및 익명 브라우저 세션 조회 기록의 계정 이관.
   - 관리자 권한(`AccessGrant`)과 열람 감사(`HistoryAccessAudit`)를 거치는 유지보수 실행 시작·수정안 승인/반려(`ReviewDecision`)·배포 실행(`DeploymentAttempt`) HTTP 경로(`be/src/review/`).
 
-- 데모 관점의 적용 범위 변화: [데모 적용 범위](./backend-demo-erd.md)
+- 데모 관점의 적용 범위 변화: [데모 적용 범위](../archive/architecture/backend-demo-erd.md)
