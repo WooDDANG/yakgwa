@@ -178,6 +178,7 @@ def test_the_schemas_are_valid_json_schema():
     assert sorted(SCHEMAS) == [
         "authorities",
         "common",
+        "ingredient-names",
         "international-references",
         "profile",
         "sources",

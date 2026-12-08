@@ -1,0 +1,804 @@
+{
+  "$schema": "../schemas/ingredient-names.schema.json",
+  "ingredients": [
+    {
+      "inn": "alprazolam",
+      "names": [
+        {
+          "text": "alprazolam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act-rules",
+              "locator": "규정 jp-psychotropic-alprazolam의 대상 성분 alprazolam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-alprazolam.json"
+            }
+          ]
+        },
+        {
+          "text": "アルプラゾラム",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "kantoshinetsu-psychotropics-total",
+              "locator": "総量一覧表 アルプラゾラム 72mg",
+              "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "amfetamine",
+      "names": [
+        {
+          "text": "amfetamine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "ncd-controlled-list",
+              "locator": "성분군 jp-prohibited의 성분 amfetamine(규정 jp-prohibited)",
+              "repoRef": "data/policies/ingredient-groups/jp-prohibited.json"
+            }
+          ]
+        },
+        {
+          "text": "Amphetamine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "ncd-controlled-list",
+              "locator": "Prohibited Substance ✔ 행 Amphetamine (INN: Dexamphetamine, Levamfetamine)",
+              "repoRef": "docs/research/japan-rules/174-prohibited.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "buprenorphine",
+      "names": [
+        {
+          "text": "buprenorphine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropics-review의 대상 성분 buprenorphine",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropics-review.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "codeine",
+      "names": [
+        {
+          "text": "codeine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-codeine의 대상 성분 codeine",
+              "repoRef": "data/policies/regulations/JP/jp-codeine.json"
+            }
+          ]
+        },
+        {
+          "text": "コデイン",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "별표 제1 제15호 コデイン",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        },
+        {
+          "text": "코데인",
+          "language": "ko",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "조사 문서의 성분 표 코데인",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "dexamfetamine",
+      "names": [
+        {
+          "text": "dexamfetamine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "ncd-controlled-list",
+              "locator": "성분군 jp-prohibited의 성분 dexamfetamine(규정 jp-prohibited)",
+              "repoRef": "data/policies/ingredient-groups/jp-prohibited.json"
+            }
+          ]
+        },
+        {
+          "text": "Dexamphetamine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "ncd-controlled-list",
+              "locator": "Amphetamine 행의 INN 표기",
+              "repoRef": "docs/research/japan-rules/174-prohibited.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "diamorphine",
+      "names": [
+        {
+          "text": "diamorphine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "ncd-controlled-list",
+              "locator": "성분군 jp-prohibited의 성분 diamorphine(규정 jp-prohibited)",
+              "repoRef": "data/policies/ingredient-groups/jp-prohibited.json"
+            }
+          ]
+        },
+        {
+          "text": "Heroin",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "ncd-controlled-list",
+              "locator": "Prohibited Substance ✔ 행 Heroin, other morphine ester",
+              "repoRef": "docs/research/japan-rules/174-prohibited.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "diazepam",
+      "names": [
+        {
+          "text": "diazepam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act-rules",
+              "locator": "규정 jp-psychotropic-diazepam의 대상 성분 diazepam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-diazepam.json"
+            }
+          ]
+        },
+        {
+          "text": "ジアゼパム",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "kantoshinetsu-psychotropics-total",
+              "locator": "総量一覧表 ジアゼパム 1.2g",
+              "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "dihydrocodeine",
+      "names": [
+        {
+          "text": "dihydrocodeine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-codeine의 대상 성분 dihydrocodeine",
+              "repoRef": "data/policies/regulations/JP/jp-codeine.json"
+            }
+          ]
+        },
+        {
+          "text": "ジヒドロコデイン",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "별표 제1 제23호 ジヒドロコデイン",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        },
+        {
+          "text": "디히드로코데인",
+          "language": "ko",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "조사 문서의 성분 표 디히드로코데인",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "ephedrine",
+      "names": [
+        {
+          "text": "ephedrine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-stimulants-act",
+              "locator": "규정 jp-ephedrine-pseudoephedrine의 대상 성분 ephedrine",
+              "repoRef": "data/policies/regulations/JP/jp-ephedrine-pseudoephedrine.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "fentanyl",
+      "names": [
+        {
+          "text": "fentanyl",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "성분군 jp-narcotics의 성분 fentanyl(규정 jp-narcotics)",
+              "repoRef": "data/policies/ingredient-groups/jp-narcotics.json"
+            }
+          ]
+        },
+        {
+          "text": "フェンタニル",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-designation-order",
+              "locator": "指定政令 제1조 제96호 フェンタニル",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        },
+        {
+          "text": "펜타닐",
+          "language": "ko",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-designation-order",
+              "locator": "조사 문서의 성분 표 펜타닐",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "hydromorphone",
+      "names": [
+        {
+          "text": "hydromorphone",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "성분군 jp-narcotics의 성분 hydromorphone(규정 jp-narcotics)",
+              "repoRef": "data/policies/ingredient-groups/jp-narcotics.json"
+            }
+          ]
+        },
+        {
+          "text": "ヒドロモルフォン",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "별표 제1 제28호 ヒドロモルフォン",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        },
+        {
+          "text": "하이드로모르폰",
+          "language": "ko",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "조사 문서의 성분 표 하이드로모르폰",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "ketamine",
+      "names": [
+        {
+          "text": "ketamine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "성분군 jp-narcotics의 성분 ketamine(규정 jp-narcotics)",
+              "repoRef": "data/policies/ingredient-groups/jp-narcotics.json"
+            }
+          ]
+        },
+        {
+          "text": "ケタミン",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-designation-order",
+              "locator": "指定政令 제1조 제34호 ケタミン",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "lisdexamfetamine",
+      "names": [
+        {
+          "text": "lisdexamfetamine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-stimulant-raw-materials-order",
+              "locator": "규정 jp-selegiline-lisdexamfetamine의 대상 성분 lisdexamfetamine",
+              "repoRef": "data/policies/regulations/JP/jp-selegiline-lisdexamfetamine.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "lorazepam",
+      "names": [
+        {
+          "text": "lorazepam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act-rules",
+              "locator": "규정 jp-psychotropic-lorazepam의 대상 성분 lorazepam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-lorazepam.json"
+            }
+          ]
+        },
+        {
+          "text": "ロラゼパム",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "kantoshinetsu-psychotropics-total",
+              "locator": "総量一覧表 ロラゼパム 90mg",
+              "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "metamfetamine",
+      "names": [
+        {
+          "text": "metamfetamine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "ncd-controlled-list",
+              "locator": "성분군 jp-prohibited의 성분 metamfetamine(규정 jp-prohibited)",
+              "repoRef": "data/policies/ingredient-groups/jp-prohibited.json"
+            }
+          ]
+        },
+        {
+          "text": "Methamphetamine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "ncd-controlled-list",
+              "locator": "Prohibited Substance ✔ 행 Methamphetamine",
+              "repoRef": "docs/research/japan-rules/174-prohibited.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "methadone",
+      "names": [
+        {
+          "text": "methadone",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "ncd-controlled-list",
+              "locator": "규정 jp-methadone-review의 대상 성분 methadone",
+              "repoRef": "data/policies/regulations/JP/jp-methadone-review.json"
+            }
+          ]
+        },
+        {
+          "text": "メサドン",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "별표 제1 제36호 メサドン",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        },
+        {
+          "text": "메타돈",
+          "language": "ko",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "조사 문서의 성분 표 메타돈",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "methaqualone",
+      "names": [
+        {
+          "text": "methaqualone",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "ncd-controlled-list",
+              "locator": "성분군 jp-prohibited의 성분 methaqualone(규정 jp-prohibited)",
+              "repoRef": "data/policies/ingredient-groups/jp-prohibited.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "methylephedrine",
+      "names": [
+        {
+          "text": "methylephedrine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-stimulants-act",
+              "locator": "규정 jp-methylephedrine의 대상 성분 methylephedrine",
+              "repoRef": "data/policies/regulations/JP/jp-methylephedrine.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "methylphenidate",
+      "names": [
+        {
+          "text": "methylphenidate",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act-rules",
+              "locator": "규정 jp-psychotropic-methylphenidate의 대상 성분 methylphenidate",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-methylphenidate.json"
+            }
+          ]
+        },
+        {
+          "text": "メチルフェニデート",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act-rules",
+              "locator": "별표 제1 제1종 メチルフェニデート 2.16g",
+              "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "modafinil",
+      "names": [
+        {
+          "text": "modafinil",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act-rules",
+              "locator": "규정 jp-psychotropic-modafinil의 대상 성분 modafinil",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-modafinil.json"
+            }
+          ]
+        },
+        {
+          "text": "モダフィニル",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act-rules",
+              "locator": "별표 제1 제1종 モダフィニル 6g",
+              "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "morphine",
+      "names": [
+        {
+          "text": "morphine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "성분군 jp-narcotics의 성분 morphine(규정 jp-narcotics)",
+              "repoRef": "data/policies/ingredient-groups/jp-narcotics.json"
+            }
+          ]
+        },
+        {
+          "text": "モルヒネ",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "별표 제1 제72호 モルヒネ及びその塩類",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        },
+        {
+          "text": "모르핀",
+          "language": "ko",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "조사 문서의 성분 표 모르핀",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "norephedrine",
+      "names": [
+        {
+          "text": "norephedrine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-stimulant-raw-materials-order",
+              "locator": "규정 jp-norephedrine의 대상 성분 norephedrine",
+              "repoRef": "data/policies/regulations/JP/jp-norephedrine.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "oxycodone",
+      "names": [
+        {
+          "text": "oxycodone",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "성분군 jp-narcotics의 성분 oxycodone(규정 jp-narcotics)",
+              "repoRef": "data/policies/ingredient-groups/jp-narcotics.json"
+            }
+          ]
+        },
+        {
+          "text": "オキシコドン",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "별표 제1 제25호 オキシコドン",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        },
+        {
+          "text": "옥시코돈",
+          "language": "ko",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "조사 문서의 성분 표 옥시코돈",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "pentazocine",
+      "names": [
+        {
+          "text": "pentazocine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropics-review의 대상 성분 pentazocine",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropics-review.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "pethidine",
+      "names": [
+        {
+          "text": "pethidine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "성분군 jp-narcotics의 성분 pethidine(규정 jp-narcotics)",
+              "repoRef": "data/policies/ingredient-groups/jp-narcotics.json"
+            }
+          ]
+        },
+        {
+          "text": "페티딘",
+          "language": "ko",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "조사 문서의 성분 표 페티딘",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "phentermine",
+      "names": [
+        {
+          "text": "phentermine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act-rules",
+              "locator": "규정 jp-psychotropic-phentermine의 대상 성분 phentermine",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-phentermine.json"
+            }
+          ]
+        },
+        {
+          "text": "フェンテルミン",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "kantoshinetsu-psychotropics-total",
+              "locator": "総量一覧表 フェンテルミン 1.125g",
+              "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "pseudoephedrine",
+      "names": [
+        {
+          "text": "pseudoephedrine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-stimulants-act",
+              "locator": "규정 jp-ephedrine-pseudoephedrine의 대상 성분 pseudoephedrine",
+              "repoRef": "data/policies/regulations/JP/jp-ephedrine-pseudoephedrine.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "selegiline",
+      "names": [
+        {
+          "text": "selegiline",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-stimulant-raw-materials-order",
+              "locator": "규정 jp-selegiline-lisdexamfetamine의 대상 성분 selegiline",
+              "repoRef": "data/policies/regulations/JP/jp-selegiline-lisdexamfetamine.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "tapentadol",
+      "names": [
+        {
+          "text": "tapentadol",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "성분군 jp-narcotics의 성분 tapentadol(규정 jp-narcotics)",
+              "repoRef": "data/policies/ingredient-groups/jp-narcotics.json"
+            }
+          ]
+        },
+        {
+          "text": "タペンタドール",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-designation-order",
+              "locator": "指定政令 제1조 제61호 タペンタドール",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        },
+        {
+          "text": "타펜타돌",
+          "language": "ko",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-designation-order",
+              "locator": "조사 문서의 성분 표 타펜타돌",
+              "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "zolpidem",
+      "names": [
+        {
+          "text": "zolpidem",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act-rules",
+              "locator": "규정 jp-psychotropic-zolpidem의 대상 성분 zolpidem",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-zolpidem.json"
+            }
+          ]
+        },
+        {
+          "text": "ゾルピデム",
+          "language": "ja",
+          "evidence": [
+            {
+              "sourceId": "kantoshinetsu-psychotropics-total",
+              "locator": "総量一覧表 ゾルピデム 300mg",
+              "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

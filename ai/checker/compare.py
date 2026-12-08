@@ -8,6 +8,8 @@
 규칙은 BE 출처 ID로 출처를 가리킨다(ADR-0011). 실제 정책 원본에서 옮긴 규칙은 evidence[].sourceId를
 source_ids로, 데모 형식 규칙은 source_id 하나를 가진다. 주소로 출처를 맞추지 않는다.
 규칙의 성분(ingredient_inn)과 ingredient_aliases의 이름을 표 행의 별명과 맞춘다.
+실제 정책 원본에는 성분 표기 표(checker.ingredient_names, #367)를 써서 모든 언어의 표기를 INN으로
+바꿔 맞춘다. 표에 없는 INN이나 표기는 사람 검토로 보내고 이유를 남긴다.
 """
 
 from __future__ import annotations
@@ -233,6 +235,15 @@ class _TableComparison:
         }
 
     def check_rule(self, rule: dict) -> None:
+        names = self.ruleset.names
+        if names is not None and rule["ingredient_inn"] not in ("*", *names.inns):
+            self.review(
+                "INN_NOT_IN_TABLE",
+                f"규칙의 성분 INN {rule['ingredient_inn']!r}가 성분 표기 표에 없어 표의 표기와 "
+                "맞출 수 없다. reference/regulation/international/ingredient-names.json에 더한다",
+                rule,
+            )
+            return
         terms = set(self.ruleset.terms(rule["ingredient_inn"]))
         matches = _unique_rows(row for term in terms for row in self.by_alias.get(term, []))
         if len(matches) > 1:
@@ -355,7 +366,8 @@ class _TableComparison:
             return
         self.review(
             "NOT_IN_SOURCE",
-            "규칙의 성분을 표에서 찾지 못했다(성분 별칭이 없거나 규칙의 출처가 다름)",
+            "규칙의 성분을 표에서 찾지 못했다(성분 별칭이 없거나 규칙의 출처가 다름). "
+            f"찾아 본 표기: {', '.join(sorted(terms))}",
             rule,
         )
 
@@ -381,6 +393,17 @@ class _TableComparison:
                 self.review("NEW_ROW_UNMAPPED", note, rows=[row])
                 continue
             inn = guess_inn(row["name"])
+            if self.ruleset.names is not None:
+                known = self.ruleset.names.inns_of(row["aliases"])
+                if not known:
+                    self.review(
+                        "NOTATION_NOT_IN_TABLE",
+                        "새로 추가된 행의 성분 표기가 성분 표기 표에 없다. INN을 확인해 표에 "
+                        f"더한 뒤 규칙을 추가한다(표기: {', '.join(row['aliases'])})",
+                        rows=[row],
+                    )
+                    continue
+                inn = known[0]
             for exp in expected:
                 suffix = RULE_SUFFIX[exp.condition_type]
                 rule_id = f"{self.source.country}-IMPORT-{rule_slug(inn)}-{suffix}"

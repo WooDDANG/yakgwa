@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from checker.capabilities import LEGACY_CONDITIONS, RULE_TYPES, VALUE_TYPES
+from checker.ingredient_names import IngredientNames, load_ingredient_names
 from checker.policy_source import is_policy_source, load_policy_source
 from checker.source_directory import default_directory
 from checker.tables import term_key
@@ -52,6 +53,8 @@ class RuleSet:
     aliases: dict[str, list[str]] = field(default_factory=dict)  # 기준 성분 → 다른 이름들
     format: str = "demo"  # "demo" 또는 "policy-source"(실제 정책 원본)
     regulation_count: int | None = None  # 실제 원본에서 읽은 규정 수(규칙 행은 성분마다 펼친 수)
+    # 성분 표기 표(#367). 있으면 모든 언어의 표기를 INN으로 바꿔 대조한다(실제 정책 원본 형식).
+    names: IngredientNames | None = None
 
     def loaded(self) -> dict:
         """점검 결과에 남기는 읽은 규칙 수."""
@@ -62,9 +65,12 @@ class RuleSet:
         }
 
     def terms(self, inn: str) -> list[str]:
-        """기준 성분과 그 별칭의 대조용 키."""
+        """기준 성분과 그 별칭의 대조용 키(성분 표기 표가 있으면 표의 모든 표기)."""
         names = [inn, *self.aliases.get(inn, []), *self.aliases.get(inn.lower(), [])]
-        return list(dict.fromkeys(term_key(name) for name in names))
+        keys = [term_key(name) for name in names]
+        if self.names is not None:
+            keys += self.names.keys_of(inn)
+        return list(dict.fromkeys(keys))
 
 
 def stricter(old_verdict: str, new_verdict: str) -> bool:
@@ -92,11 +98,15 @@ def validate_rule(rule: dict) -> list[str]:
     return errors
 
 
-def load_rules(path: Path) -> RuleSet:
+def load_rules(path: Path, names: IngredientNames | None = None) -> RuleSet:
+    """규칙 데이터를 읽는다. names는 실제 정책 원본에 쓰는 성분 표기 표(기본: 저장소의 표)."""
     if is_policy_source(path):
         source = load_policy_source(path)
         ruleset = RuleSet(
-            rules=source.rules, format="policy-source", regulation_count=source.regulation_count
+            rules=source.rules,
+            format="policy-source",
+            regulation_count=source.regulation_count,
+            names=names if names is not None else load_ingredient_names(),
         )
         _check(ruleset)
         return ruleset
