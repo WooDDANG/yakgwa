@@ -1086,3 +1086,50 @@ test("출처 점검 내역이 BE에 저장되지 않은 해시를 가리켜도 �
     .expect(404, { code: "MAINTENANCE_SNAPSHOT_NOT_FOUND" });
   expect(calls).toBe(0);
 });
+
+test("출처 점검 요약 문장은 어디를 점검했고 무엇이 바뀌었는지 고정 문구로 말한다", async () => {
+  const { app } = viewApp([sourceCheckRun(checkedSources)]);
+
+  const { body } = await request(app)
+    .get(`/api/maintenance-runs/${runId}`)
+    .expect(200);
+
+  expect(body.sourceChecksOverview).toBe(
+    "공식 출처 2곳(mhlw-personal-import-ja, ncd-psychotropics-list)을 점검했어요. " +
+      "본문이 바뀐 곳은 1곳, 원문이 그대로인 곳은 1곳이에요. " +
+      "바뀐 구간 3건 중 규정의 뜻이 바뀐 곳은 1건, 문구만 바뀐 곳은 1건, 사람 확인으로 넘긴 곳은 1건이에요. " +
+      "정책 데이터만 고치면 되는 곳은 1건, 판단 엔진에 새 규칙 유형(코드)을 더해야 하는 곳은 1건이에요."
+  );
+});
+
+test("점검하지 못했거나 비교할 이전 판이 없던 출처도 요약 문장에 말하고, 0건인 항목은 빼며, 점검 내역이 없으면 요약도 없다", async () => {
+  const { app } = viewApp([
+    sourceCheckRun({
+      sources: [
+        {
+          source_id: "mhlw-personal-import-ja",
+          status: "baseline",
+          findings: [],
+        },
+        { source_id: "ncd-psychotropics-list", status: "error", findings: [] },
+        { source_id: "unknown-doc", status: "noise_only", findings: [] },
+      ],
+    }),
+  ]);
+
+  const { body } = await request(app)
+    .get(`/api/maintenance-runs/${runId}`)
+    .expect(200);
+
+  expect(body.sourceChecksOverview).toBe(
+    "공식 출처 3곳(mhlw-personal-import-ja, ncd-psychotropics-list, unknown-doc)을 점검했어요. " +
+      "서식만 달라진 곳은 1곳, 처음 저장해 비교하지 못한 곳은 1곳, 원문을 가져오지 못한 곳은 1곳이에요. " +
+      "바뀐 구간은 없어요."
+  );
+
+  const none = viewApp([detail("empty")]);
+  const empty = await request(none.app)
+    .get("/api/maintenance-runs/empty")
+    .expect(200);
+  expect(empty.body.sourceChecksOverview).toBeNull();
+});

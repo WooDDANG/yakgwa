@@ -108,11 +108,22 @@ function SourceSummary({ source }: { source: SourceCheck }) {
 }
 
 /** 실행이 공식 출처마다 원문을 어떻게 비교했는지. 바뀐 출처는 펼쳐 바뀐 구간을 읽고 나머지는 한 줄로 접는다. */
-function SourceChecks({ sources }: { sources: SourceCheck[] }) {
+function SourceChecks({
+  sources,
+  overview,
+}: {
+  sources: SourceCheck[];
+  overview: string | null;
+}) {
   if (sources.length === 0) return null;
   return (
     <section aria-label="출처 점검" className="mt-6 grid gap-2">
       <h2 className="m-0 text-base/normal font-bold">출처 점검</h2>
+      {overview && (
+        <p className="!m-0 rounded-[12px] bg-soft p-3 text-sm/normal !leading-normal !text-secondary">
+          {overview}
+        </p>
+      )}
       {sources.map((source) =>
         source.findings.length === 0 ? (
           <div

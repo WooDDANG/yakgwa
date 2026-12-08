@@ -57,6 +57,9 @@ function run(
     proposals: [],
     snapshots: [],
     sourceChecks,
+    sourceChecksOverview: sourceChecks.length
+      ? "공식 출처 1곳(mhlw-personal-import-ja)을 점검했어요."
+      : null,
     revalidates: null,
     ...change,
   };
@@ -186,4 +189,13 @@ test("접힌 출처는 눌러서 펼칠 수 있다", async () => {
   expect(card.hasAttribute("open")).toBe(false);
   fireEvent.click(within(card).getByText("v3 → v4"));
   expect(card.hasAttribute("open")).toBe(true);
+});
+
+test("출처 점검 맨 위에 BE가 만든 요약 문장을 그대로 보여 준다", async () => {
+  open([source()]);
+
+  const section = within(await screen.findByLabelText("출처 점검"));
+  expect(
+    section.getByText("공식 출처 1곳(mhlw-personal-import-ja)을 점검했어요.")
+  ).toBeTruthy();
 });

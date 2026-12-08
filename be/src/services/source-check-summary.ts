@@ -254,3 +254,105 @@ export function summarizeSourceChecks(
     });
   });
 }
+
+/** 조건을 만족하는 항목 수를 센다 */
+const count = <T>(items: T[], test: (item: T) => boolean) =>
+  items.filter(test).length;
+
+/** `[문구, 수]` 중 0이 아닌 것만 `문구은/는 N{단위}` 꼴로 이어 붙인다. */
+function listed(parts: [string, number][], unit: string) {
+  return parts
+    .filter(([, n]) => n > 0)
+    .map(([label, n]) => `${label}은 ${n}${unit}`)
+    .join(", ");
+}
+
+/**
+ * 출처 점검 내역을 "어디를 점검했고 무엇이 바뀌었는지" 문장으로 요약한다. 모델을 부르지 않고 고정 문구로
+ * 만들어, 같은 내역이면 늘 같은 문장이다. 0건인 항목은 말하지 않고, 점검한 출처가 없으면 null이다.
+ */
+export function describeSourceChecks(checks: SourceCheckView[]): string | null {
+  if (checks.length === 0) return null;
+  const sentences = [
+    `공식 출처 ${checks.length}곳(${checks.map(({ sourceId }) => sourceId).join(", ")})을 점검했어요.`,
+  ];
+
+  const sources = listed(
+    [
+      ["본문이 바뀐 곳", count(checks, ({ status }) => status === "changed")],
+      [
+        "서식만 달라진 곳",
+        count(checks, ({ status }) => status === "noise_only"),
+      ],
+      [
+        "원문이 그대로인 곳",
+        count(
+          checks,
+          ({ status }) => status === "unchanged" || status === "not_modified"
+        ),
+      ],
+      [
+        "처음 저장해 비교하지 못한 곳",
+        count(checks, ({ status }) => status === "baseline"),
+      ],
+      [
+        "원문을 가져오지 못한 곳",
+        count(checks, ({ status }) => status === "error"),
+      ],
+      [
+        "점검 내역을 읽지 못한 곳",
+        count(checks, ({ status }) => status === null),
+      ],
+    ],
+    "곳"
+  );
+  if (sources) sentences.push(`${sources}이에요.`);
+
+  const findings = checks.flatMap((check) => check.findings);
+  if (findings.length === 0) {
+    sentences.push("바뀐 구간은 없어요.");
+    return sentences.join(" ");
+  }
+  const kinds = listed(
+    [
+      [
+        "규정의 뜻이 바뀐 곳",
+        count(findings, ({ meaningChanged }) => meaningChanged === true),
+      ],
+      [
+        "문구만 바뀐 곳",
+        count(findings, ({ kind }) => kind === "WORDING_ONLY"),
+      ],
+      [
+        "규정이 아닌 안내가 바뀐 곳",
+        count(findings, ({ kind }) => kind === "NOT_A_RULE"),
+      ],
+      [
+        "사람 확인으로 넘긴 곳",
+        count(findings, ({ kind }) => kind === "NEEDS_REVIEW"),
+      ],
+    ],
+    "건"
+  );
+  sentences.push(`바뀐 구간 ${findings.length}건 중 ${kinds}이에요.`);
+
+  const modes = listed(
+    [
+      [
+        "정책 데이터만 고치면 되는 곳",
+        count(findings, ({ applyMode }) => applyMode === "DATA"),
+      ],
+      [
+        "판단 엔진에 새 규칙 유형(코드)을 더해야 하는 곳",
+        count(findings, ({ applyMode }) => applyMode === "CODE_REQUIRED"),
+      ],
+      [
+        "AI가 정책 코드 수정안을 만든 곳",
+        count(findings, ({ applyMode }) => applyMode === "CODE_PATCH"),
+      ],
+    ],
+    "건"
+  );
+  if (modes) sentences.push(`${modes}이에요.`);
+  return sentences.join(" ");
+}
