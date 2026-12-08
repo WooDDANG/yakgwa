@@ -117,7 +117,7 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 
 ## 연구 에이전트의 읽기 전용 도구 (`researcher/`, #293)
 
-연구 에이전트(설계서 §8.3)가 쓸 도구가 `researcher/tools.py`에 있다. 연구 루프(#294)는 `ResearchContext`(기준 커밋, 원문 스냅샷 저장소, 웹 allowlist, 판정 실행기)를 실행마다 만들고, 모델의 도구 요청을 `call_tool(context, name, arguments)`로 넘긴다. 입력은 도구마다 JSON Schema(`tool_specs()`)로 검사하고, 출력도 계약과 크기 한도를 지킨다. 실패는 예외가 아니라 `{ok: false, error: {code, message}}`로 돌아온다.
+연구 에이전트(설계서 §8.3)가 쓸 도구가 `researcher/tools/` 패키지에 있다. 도구마다 구현과 입력·출력 스키마가 한 모듈에 있다(`regulation`·`documents`·`policy`·`simulation`·`web`, 실행 컨텍스트는 `context`, 등록부는 `__init__`). 연구 루프(#294)는 `ResearchContext`(기준 커밋, 원문 스냅샷 저장소, 웹 allowlist, 판정 실행기)를 실행마다 만들고, 모델의 도구 요청을 `call_tool(context, name, arguments)`로 넘긴다. 입력은 도구마다 JSON Schema(`tool_specs()`)로 검사하고, 출력도 계약과 크기 한도를 지킨다. 실패는 예외가 아니라 `{ok: false, error: {code, message}}`로 돌아온다.
 
 - 규제 지식(`get_regulatory_context`, `find_related_sources`)은 `reference/regulation/`을, 원문(`get_document`, `compare_snapshots`)은 점검기의 원문 스냅샷 저장소를 읽는다. 출처 ID는 등록된 목록과 맞춰 본 뒤에만 경로로 쓴다.
 - 현행 규정(`search_policy_rules`), 성분명 해석(`resolve_substance`), 규칙 지원 여부(`check_rule_support`)는 기준 커밋의 `data/policies/`와 `contracts/capabilities/rule-types.json`만 `git`으로 읽는다(작업 트리는 보지 않는다). 성분명은 정책 원본의 INN이나 원문 스냅샷 저장소에 있는 공식 표(통제 성분 목록 등) 행의 별명과 하나로 맞을 때만 확정하고, 여럿이거나 부분 일치면 후보만 돌려준다.

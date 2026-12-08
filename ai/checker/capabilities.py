@@ -67,8 +67,8 @@ class Capabilities:
     """판정 엔진의 capability 목록 하나와 그 목록으로 하는 규칙 지원 검사.
 
     점검기(분류 프롬프트·규칙 행 검사), DATA 적용(`patcher.delta_apply`), 유지보수 실행
-    (`patcher.backend`), 연구 에이전트 도구(`researcher.tools.check_rule_support`)가 모두 이 모듈로
-    capability 목록을 읽고 검사한다.
+    (`patcher.backend`), 연구 에이전트 도구(`researcher.tools.policy.check_rule_support`)가
+    모두 이 모듈로 capability 목록을 읽고 검사한다.
 
     목록이 없을 때의 정책은 하나다: 기준 커밋의 파일 묶음에 목록이 없으면(#268 전 커밋) 이 저장소
     작업 트리의 목록(`CAPABILITIES_PATH`)을 쓴다(`from_files`). 목록이 있는데 읽을 수 없으면
