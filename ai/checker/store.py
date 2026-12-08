@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -64,6 +65,12 @@ class SnapshotVersion:
 
 
 _META_FILES = (".txt", ".rows.json", ".state.json")
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+def is_sha256(value: str) -> bool:
+    """소문자 16진수 64자인가(경로 문자를 담을 수 없는 형식)."""
+    return _SHA256.fullmatch(value) is not None
 
 
 class SnapshotStore:
@@ -212,6 +219,34 @@ class SnapshotStore:
                 edition=old.edition if old else None,
                 collected_at=(old.changed_at or old.checked_at) if old else stamp,
             )
+        return None
+
+    def find_raw(self, raw_sha256: str) -> tuple[bytes, str] | None:
+        """원문 해시(SHA-256, 소문자 16진수 64자)가 같은 원문의 바이트와 형식(html, pdf).
+
+        모든 출처의 폴더에서 지금 판과 history/를 찾는다(읽기만 한다). 해시는 저장된 바이트로 다시
+        계산해 맞는 것만 돌려주므로, 파일이 바뀌었으면 없는 것으로 본다. 해시 형식이 아니면
+        폴더를 읽지 않고 None이다. `_`로 시작하는 폴더(`_llm` 등)는 출처가 아니라 건너뛴다.
+        """
+        if not is_sha256(raw_sha256) or not self.root.is_dir():
+            return None
+        for folder in sorted(self.root.iterdir()):
+            if folder.name.startswith("_") or not folder.is_dir():
+                continue
+            candidates = [
+                f for f in sorted(folder.glob("latest.*")) if not f.name.endswith(_META_FILES)
+            ]
+            history = folder / "history"
+            if history.is_dir():
+                candidates += [
+                    f for f in sorted(history.iterdir()) if not f.name.endswith(_META_FILES)
+                ]
+            for raw_file in candidates:
+                if not raw_file.is_file():
+                    continue
+                raw = raw_file.read_bytes()
+                if hashlib.sha256(raw).hexdigest() == raw_sha256:
+                    return raw, raw_file.suffix[1:]
         return None
 
     def versions(self, source_id: str) -> list[dict]:

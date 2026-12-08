@@ -19,7 +19,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
 from api.planning import InputError, plan_request
 from api.runs import (
@@ -32,12 +32,15 @@ from api.runs import (
     RunNotFinished,
     UnknownRun,
 )
+from api.worker import run_config
+from checker.store import SnapshotStore, is_sha256
 from core.contracts import contract_validator
 from patcher import SCENARIOS
 from patcher.truth import truth_for
 
 TOKEN_HEADER = "x-internal-token"  # BE가 하네스를 부를 때 쓰는 헤더(be/src/clients)
 WATCH_SECONDS = 5  # 제한 시간 감시 주기
+SNAPSHOT_TYPES = {"html": "text/html", "pdf": "application/pdf"}  # 원문 형식별 Content-Type
 
 
 def scenario_list() -> list[dict]:
@@ -62,6 +65,7 @@ def create_app(
     token: str,
     cors_origins: list[str] | None = None,
     watch: bool = True,
+    snapshots: SnapshotStore | None = None,
 ) -> FastAPI:
     if not token:
         raise ValueError("내부 토큰(AI_INTERNAL_TOKEN)이 없다")
@@ -180,5 +184,29 @@ def create_app(
         """변경 보고서(Markdown). 수정안이 없는 실행 결과에도 있다."""
         text = output(run_id, "report.md").read_text(encoding="utf-8")
         return PlainTextResponse(text, media_type="text/markdown; charset=utf-8")
+
+    @app.get("/snapshots/{sha256}")
+    def snapshot(sha256: str) -> Response:
+        """원문 스냅샷(ADR-0006)을 해시로 읽기 전용으로 내준다.
+
+        해시는 수정안의 `snapshots[].new_hash`나 Delta v2 근거의 `snapshotSha256` 같은 원문
+        SHA-256이다. 해시 형식(소문자 16진수 64자)이 아니면 저장소를 읽지 않고 거절한다.
+        """
+        if not is_sha256(sha256):
+            raise HTTPException(422, "해시는 소문자 16진수 64자(SHA-256)여야 한다")
+        # 설정은 요청마다 읽는다(서버 설정의 스냅샷 폴더, 요청 본문으로는 바꿀 수 없다)
+        store = snapshots or SnapshotStore(run_config().snapshot_dir)
+        found = store.find_raw(sha256)
+        if found is None:
+            raise HTTPException(404, "그 해시의 원문 스냅샷이 없다")
+        raw, ext = found
+        # 수집한 외부 원문이므로 브라우저가 실행하거나 형식을 추측하지 못하게 한다
+        # (PDF는 브라우저 뷰어가 sandbox CSP에서 열리지 않아 HTML에만 sandbox를 건다)
+        headers = {"X-Content-Type-Options": "nosniff"}
+        if ext != "pdf":
+            headers["Content-Security-Policy"] = "sandbox"
+        return Response(
+            raw, media_type=SNAPSHOT_TYPES.get(ext, "application/octet-stream"), headers=headers
+        )
 
     return app
