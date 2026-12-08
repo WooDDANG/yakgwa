@@ -11,6 +11,8 @@ import {
   isFinished,
   type HarnessRun,
   type MaintenanceRunState,
+  type ProposalOutput,
+  type SnapshotRef,
 } from "../../src/entity/maintenance-run.js";
 import {
   createMaintenanceRuns,
@@ -44,6 +46,15 @@ async function readBody(request: IncomingMessage) {
  */
 export async function fakeHarness() {
   const runs = new Map<string, FakeRun>();
+  /** 실행 ID → 산출물. 없는 항목은 404로 답한다. */
+  const artifacts = new Map<
+    string,
+    { proposal?: unknown; diff?: string; report?: string }
+  >();
+  /** 원문 해시 → 원문 */
+  const snapshots = new Map<string, string>();
+  /** 산출물 경로를 일시적으로 못 읽게 한다(AI 장애) */
+  let artifactsDown = false;
   const requests: { method: string; url: string; body: unknown }[] = [];
   /** 다음 `POST /runs`에 이 상태와 본문으로 답한다. */
   let nextStart: { status: number; body: unknown } | null = null;
@@ -91,6 +102,29 @@ export async function fakeHarness() {
         reply(202, run);
         return;
       }
+      const artifact = /^\/runs\/([^/]+)\/(proposal|diff|report)$/.exec(
+        request.url ?? ""
+      );
+      if (request.method === "GET" && artifact) {
+        const [, id, name] = artifact as unknown as [
+          string,
+          string,
+          "proposal" | "diff" | "report",
+        ];
+        const found = artifacts.get(decodeURIComponent(id))?.[name];
+        if (artifactsDown) reply(503, { detail: "잠시 쓸 수 없다" });
+        else if (found === undefined) reply(404, { detail: "없다" });
+        else if (name === "proposal") reply(200, found);
+        else response.writeHead(200).end(found as string);
+        return;
+      }
+      const snapshot = /^\/snapshots\/([0-9a-f]{64})$/.exec(request.url ?? "");
+      if (request.method === "GET" && snapshot) {
+        const raw = snapshots.get(snapshot[1]!);
+        if (raw === undefined) reply(404, { detail: "없다" });
+        else response.writeHead(200).end(raw);
+        return;
+      }
       const match = /^\/runs\/([^/]+)$/.exec(request.url ?? "");
       const run = match && runs.get(decodeURIComponent(match[1]!));
       if (request.method === "GET" && run) {
@@ -111,6 +145,11 @@ export async function fakeHarness() {
     url,
     runs,
     requests,
+    artifacts,
+    snapshots,
+    breakArtifacts(down: boolean) {
+      artifactsDown = down;
+    },
     failNextStart(status: number, body: unknown) {
       nextStart = { status, body };
     },
@@ -129,8 +168,14 @@ export async function fakeHarness() {
  * `PolicyOperationLock`의 규칙(한 건만 진행, 끝나면 풀림, 끝난 실행은 그대로, 이벤트는 순번으로 한 번)을
  * 메모리에서 따라 한 저장소. 실제 저장소는 MySQL 시험(`maintenance-run-mysql.test.ts`)이 확인한다.
  */
-export function inMemoryMaintenanceRepository() {
+export function inMemoryMaintenanceRepository(
+  sources: readonly string[] = ["src-a"]
+) {
   const states = new Map<string, MaintenanceRunState>();
+  const proposals = new Map<string, ProposalOutput>();
+  const reports = new Map<string, string>();
+  /** BE에 있는 원문 스냅샷(`출처 ID:해시`) */
+  const snapshots = new Set<string>();
   const events = new Map<string, Set<number>>();
   let lock: string | null = null;
   const repository: MaintenanceRunRepository = {
@@ -149,6 +194,7 @@ export function inMemoryMaintenanceRepository() {
         startedAt: new Date(),
         finishedAt: null,
         eventCount: 0,
+        outputsStored: false,
       });
       events.set(options.id, new Set());
       return { id: options.id };
@@ -187,8 +233,56 @@ export function inMemoryMaintenanceRepository() {
       }
       return { ...state };
     },
+    async checkSnapshots(refs) {
+      const unknown = new Set<string>();
+      const missing = new Map<string, SnapshotRef>();
+      for (const ref of refs) {
+        if (!sources.includes(ref.sourceId)) unknown.add(ref.sourceId);
+        else if (!snapshots.has(`${ref.sourceId}:${ref.sha256}`))
+          missing.set(`${ref.sourceId}:${ref.sha256}`, ref);
+      }
+      return { unknownSources: [...unknown], missing: [...missing.values()] };
+    },
+    async storeProposal(output, fetched) {
+      const state = states.get(output.runId);
+      if (!state) return "run_not_found";
+      if (proposals.has(output.runId)) return "exists";
+      for (const { sourceId, sha256 } of fetched)
+        snapshots.add(`${sourceId}:${sha256}`);
+      proposals.set(output.runId, output);
+      state.approvable = output.approvable;
+      state.outputsStored = true;
+      return "stored";
+    },
+    async storeReport(id, reportText) {
+      const state = states.get(id);
+      if (!state) return false;
+      reports.set(id, reportText);
+      state.outputsStored = true;
+      return true;
+    },
+    async failMaintenanceOutput(id, failure) {
+      const state = states.get(id);
+      if (!state || state.status !== "DONE" || state.outputsStored)
+        return false;
+      Object.assign(state, {
+        status: "ERROR",
+        result: null,
+        approvable: false,
+        errorMessage: failure.errorMessage,
+        errorCode: failure.errorCode,
+      });
+      return true;
+    },
   };
-  return { repository, states, lockHolder: () => lock };
+  return {
+    repository,
+    states,
+    proposals,
+    reports,
+    snapshots,
+    lockHolder: () => lock,
+  };
 }
 
 /** 가짜 하네스 서버와 메모리 저장소로 조립한 유지보수 실행 Service */

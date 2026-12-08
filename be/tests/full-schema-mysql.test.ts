@@ -129,9 +129,10 @@ test.skipIf(!databaseUrl)(
         approvable: true,
         maintenanceRunId: run.id,
         baselineCommitSha: baseline.policyCommitSha,
-        patchLocation: "patch",
+        proposalJson: { run_id: run.id },
+        patchText: "patch",
         patchSha256: "b".repeat(64),
-        reportLocation: "report",
+        reportText: "report",
         reportSha256: "c".repeat(64),
       };
       const proposal = await db.changeProposalVersion.create({
