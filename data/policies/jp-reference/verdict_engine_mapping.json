@@ -1,0 +1,10 @@
+{
+ "rows": [
+  {"verdict": "ALLOWED", "engine_status": "NO_RESTRICTION_FOUND", "required_procedure": null, "note_ko": "판정 한계(coverage)와 함께 표시"},
+  {"verdict": "DOCUMENTS_REQUIRED", "engine_status": "APPROVAL_REQUIRED", "required_procedure": "DOCTOR_CERTIFICATE", "note_ko": "향정: 처방전 사본 또는 진단서. guidance 문구로 안내"},
+  {"verdict": "IMPORT_CONFIRMATION_REQUIRED", "engine_status": "APPROVAL_REQUIRED", "required_procedure": "IMPORT_CONFIRMATION", "note_ko": ""},
+  {"verdict": "PERMIT_REQUIRED", "engine_status": "APPROVAL_REQUIRED", "required_procedure": "NARCOTICS_IMPORT_PERMIT|STIMULANT_RAW_MATERIALS_IMPORT_PERMIT", "note_ko": "대상 분류(마약·THC 의약품 / 각성제 원료)로 고른다"},
+  {"verdict": "PROHIBITED", "engine_status": "PROHIBITED", "required_procedure": null, "note_ko": ""},
+  {"verdict": "REQUIRES_REVIEW", "engine_status": "UNKNOWN", "required_procedure": null, "note_ko": ""}
+ ]
+}

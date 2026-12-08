@@ -5,6 +5,8 @@ import {
   parsePolicyFiles,
   readPolicyFilesFromDirectory,
 } from "../src/loaders/policy-release/policy-files.js";
+import { interpretationBoundRules } from "../src/entity/jp-design.js";
+import { findInterpretationBoundRules } from "../src/repositories/jp-reference.js";
 import { storePolicyRelease } from "../src/repositories/policy-release.js";
 import { withTestPrisma } from "./support/mysql.js";
 
@@ -59,6 +61,42 @@ test.skipIf(!databaseUrl)(
           where,
         }),
         no_quantity_items: await prisma.jpNoQuantityItem.count({ where }),
+        evaluation_stages: await prisma.jpEvaluationStage.count({ where }),
+        verdict_vocabulary: await prisma.jpVerdict.count({ where }),
+        verdict_precedence: await prisma.jpVerdictPrecedence.count({ where }),
+        verdict_engine_mapping: await prisma.jpVerdictEngineMapping.count({
+          where,
+        }),
+        canonical_logic_types: await prisma.jpLogicType.count({ where }),
+        decisions: await prisma.jpDecision.count({ where }),
+        draft_logic_types: await prisma.jpDraftLogicType.count({ where }),
+        draft_logic_type_basis: await prisma.jpDraftLogicTypeBasis.count({
+          where,
+        }),
+        draft_logic_type_canonical_map: await prisma.jpDraftLogicTypeMap.count({
+          where,
+        }),
+        draft_rules: await prisma.jpDraftRule.count({ where }),
+        draft_rule_basis: await prisma.jpDraftRuleBasis.count({ where }),
+        draft_rule_exceptions: await prisma.jpDraftRuleException.count({
+          where,
+        }),
+        draft_decision_rules: await prisma.jpDraftDecisionRule.count({ where }),
+        draft_rule_parameter_overrides:
+          await prisma.jpDraftParameterOverride.count({ where }),
+        curated_rules: await prisma.jpCuratedRule.count({ where }),
+        curated_rule_decisions: await prisma.jpCuratedRuleDecision.count({
+          where,
+        }),
+        curated_rule_merges: await prisma.jpCuratedRuleMerge.count({ where }),
+        curated_dropped: await prisma.jpCuratedDropped.count({ where }),
+        curated_open_items: await prisma.jpCuratedOpenItem.count({ where }),
+        open_questions: await prisma.jpOpenQuestion.count({ where }),
+        data_requirements: await prisma.jpDataRequirement.count({ where }),
+        table_provenance: await prisma.jpTableProvenance.count({ where }),
+        substance_chembl_candidates: await prisma.jpChemblCandidate.count({
+          where,
+        }),
       }).toEqual(
         Object.fromEntries(
           Object.entries(reference).map(([table, rows]) => [table, rows.length])
@@ -71,6 +109,35 @@ test.skipIf(!databaseUrl)(
       });
       expect(limits).toHaveLength(82);
       expect(limits.every((limit) => limit.substance !== null)).toBe(true);
+      // 초안 71개는 확정 규칙·흡수·삭제 중 정확히 한 곳에 있다(외래 키를 따라 읽는다).
+      const drafts = await prisma.jpDraftRule.findMany({
+        where,
+        include: {
+          jpCuratedRuleMergeRows: true,
+          jpCuratedDroppedRows: true,
+        },
+      });
+      const curatedIds = new Set(
+        (await prisma.jpCuratedRule.findMany({ where })).map((r) => r.ruleId)
+      );
+      expect(drafts).toHaveLength(71);
+      for (const draft of drafts) {
+        const places =
+          (curatedIds.has(draft.ruleId) ? 1 : 0) +
+          draft.jpCuratedRuleMergeRows.length +
+          draft.jpCuratedDroppedRows.length;
+        expect(places).toBe(1);
+      }
+      // 해석에 기댄 결정에 묶인 규칙 조회는 정책 JSON에서 읽은 결과와 같다.
+      expect(
+        await findInterpretationBoundRules(prisma, release.jpReferenceSetId!)
+      ).toEqual(interpretationBoundRules(reference));
+      // ChEMBL 후보는 모두 미검증이고 릴리스가 적혀 있다.
+      expect(
+        await prisma.jpChemblCandidate.count({
+          where: { ...where, OR: [{ verified: true }, { chemblRelease: "" }] },
+        })
+      ).toBe(0);
       // 다른 커밋이어도 내용이 같으면 같은 묶음을 쓴다.
       const second = await storePolicyRelease(prisma, {
         commitSha: commit(),
