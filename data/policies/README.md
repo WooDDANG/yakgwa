@@ -8,7 +8,8 @@ data/policies/
 ├── medications/<품목기준코드 9자리>.json     # 검토 품목 데이터
 ├── regulations/<나라 코드>/<규정 ID>.json    # 규정
 ├── sources/<출처 ID>.json                  # 출처 레코드(원문 근거와 참조 출처)
-└── ingredient-groups/<이름>.json           # 성분군
+├── ingredient-groups/<이름>.json           # 성분군
+└── ingredient-classifications/<나라 코드>.json  # 성분 분류 목록
 ```
 
 ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `decimal` 필드(품목 함량, 기준 수량, 함유 비율, 1일 최대 복용량, `quantity_limit.maximum`)는 숫자나 `"500"` 같은 십진수 문자열 둘 다 허용하지만, `concentration_limit.maximum`과 `days_supply_limit.maxDays`는 JSON 숫자만 허용합니다. 정의되지 않은 필드가 있으면 적재가 실패합니다.
@@ -152,3 +153,34 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
 ```
 
 적재할 때 성분군을 쓰는 규정의 대상 성분 목록으로 펼칩니다. 구성원이 바뀌면 그 성분군을 쓰는 규정의 새 버전이 생깁니다.
+
+## `ingredient-classifications/<나라 코드>.json`
+
+```json
+{
+  "ingredients": {
+    "zolpidem": {
+      "code": "PSYCHOTROPIC",
+      "schedule": "P3",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "별표 제1 第三種向精神薬 ゾルピデム"
+        }
+      ]
+    },
+    "paracetamol": {
+      "code": "NOT_LISTED",
+      "basis": [{ "sourceId": "ncd-controlled-list", "locator": "목록에 없음" }]
+    }
+  }
+}
+```
+
+판정 전 **분류 단계**(classify)가 읽는 나라별 성분 분류 목록입니다. 판정 엔진은 품목의 성분마다 이 목록에서 분류 코드를 한 번 정하고, 판정 규칙은 그 결과를 입력으로 씁니다. 평가 순서는 classify → verdict → combine입니다.
+
+- 키는 WHO INN이고, `code`는 `NARCOTIC`, `PSYCHOTROPIC`, `STIMULANT`, `STIMULANT_RAW_MATERIAL`, `OPIUM`, `CANNABIS`, `DESIGNATED_SUBSTANCE`, `NO_QUANTITY_LIST`, `NOT_LISTED`(목록을 검토해 어느 목록에도 들지 않음을 확인) 중 하나입니다.
+- `schedule`(`P1`~`P3`)은 `PSYCHOTROPIC`에만 적고, `PSYCHOTROPIC`이면 반드시 적습니다.
+- `basis`는 근거 목록(1건 이상)이고, `sourceId`는 원문 스냅샷이 있는 출처여야 합니다.
+- 나라의 목록 파일이 있는데 품목의 성분이 거기 없으면 그 성분은 **분류 불가**이고, 그 품목은 판단 보류(`UNKNOWN`)입니다(금지 판정이 있으면 금지가 우선). 목록 파일이 없는 나라는 분류 단계를 적용하지 않습니다.
+- 적재하면 정책 버전의 `classification_json`에 남아, 그 정책 버전으로 판정할 때 같은 분류가 재현됩니다.

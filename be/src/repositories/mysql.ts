@@ -25,6 +25,11 @@ import {
   type DestinationRegulations,
   type NextActions,
 } from "../entity/regulation.js";
+import {
+  classificationCodes,
+  psychotropicSchedules,
+  type IngredientClassificationList,
+} from "../entity/ingredient-classification.js";
 import { decisionStatuses } from "../entity/decision-status.js";
 import {
   countryCodePattern,
@@ -38,6 +43,25 @@ import type { MedicationDetailData } from "../entity/medication-detail.js";
 const storedNextActions = z
   .partialRecord(z.enum(decisionStatuses), z.string())
   .nullable() satisfies z.ZodType<NextActions>;
+// policy_release.classification_json. 나라 코드 → (WHO INN → 분류). 적재기가 검증해 넣지만 읽을 때도 확인한다.
+const storedClassifications = z
+  .record(
+    z.string(),
+    z.record(
+      z.string(),
+      z.strictObject({
+        code: z.enum(classificationCodes),
+        schedule: z.enum(psychotropicSchedules).nullable(),
+        basis: z.array(
+          z.strictObject({ sourceId: z.string(), locator: z.string() })
+        ),
+      })
+    )
+  )
+  .nullable() satisfies z.ZodType<Record<
+  string,
+  IngredientClassificationList
+> | null>;
 // medication_version.destination_classes JSON. 나라 코드 → 목적지 분류.
 const storedDestinationClasses = z
   .record(z.string().regex(countryCodePattern), z.enum(destinationClasses))
@@ -282,6 +306,7 @@ export function createMysqlRepository(
           policyCommitSha: true,
           reviewedOn: true,
           coverageJson: true,
+          classificationJson: true,
           regulations: releaseRegulations(destination),
           medications: {
             where: { medicationId: { in: [...medicationIds] } },
@@ -306,6 +331,10 @@ export function createMysqlRepository(
           policyCommitSha: release.policyCommitSha,
           reviewedOn,
           coverage: destinationCoverage,
+          ingredientClassificationList:
+            storedClassifications.parse(release.classificationJson)?.[
+              destination
+            ] ?? null,
           rules: release.medications.length
             ? regulationOrder(release.regulations).map(
                 ({ regulationVersion }) =>
