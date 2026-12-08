@@ -707,8 +707,18 @@ def test_answer_that_contradicts_itself_goes_to_people(tmp_path, sources):
     assert result.dismissed == [] and reasons(result) == ["LLM_INCONSISTENT"]
 
 
-@pytest.mark.parametrize("overlap", [True, False], ids=["same-ingredient", "different-scope"])
-def test_new_rule_compares_another_official_source(tmp_path, sources, overlap):
+@pytest.mark.parametrize(
+    ("overlap", "effective_until", "period_relation"),
+    [
+        (True, "2026-11-30", "ENDED_BEFORE_PROPOSED_START"),
+        (True, "2026-12-01", "POTENTIAL_OVERLAP"),
+        (True, None, "UNKNOWN"),
+        (False, None, None),
+    ],
+)
+def test_new_rule_compares_another_official_source(
+    tmp_path, sources, overlap, effective_until, period_relation
+):
     quote = "Tapentadol is a narcotic: you need a permit before you enter Japan."
     existing = {
         "regulation_id": "jp-existing",
@@ -718,6 +728,7 @@ def test_new_rule_compares_another_official_source(tmp_path, sources, overlap):
         "ingredient_inn": "tapentadol" if overlap else "*",
         "condition_type": "approval_required" if overlap else "days_supply_limit",
         "source_ids": [JP],
+        "effective_until": effective_until,
         "applies_to": None if overlap else {"type": "DESTINATION_CLASS"},
     }
     outcome = Outcome(
@@ -735,9 +746,9 @@ def test_new_rule_compares_another_official_source(tmp_path, sources, overlap):
             }
         ],
     )
-    client, _ = fake_model(
-        tmp_path, {EN: [item(1, "NEW_RULE", quote, "approval_required", "tapentadol")]}
-    )
+    finding = item(1, "NEW_RULE", quote, "approval_required", "tapentadol")
+    finding["effective_from"] = "2026-12-01"
+    client, _ = fake_model(tmp_path, {EN: [finding]})
     ruleset = RuleSet(rules=[existing], format="policy-source")
     result = triage([outcome], None, ruleset, sources, client, NOW)
 
@@ -748,6 +759,7 @@ def test_new_rule_compares_another_official_source(tmp_path, sources, overlap):
         [candidate] = review["policy_candidates"]
         assert candidate["regulation_id"] == "jp-existing"
         assert candidate["source_ids"] == [JP]
+        assert candidate["period_relation"] == period_relation
     else:
         [change] = result.changes
         assert change["op"] == "ADD"

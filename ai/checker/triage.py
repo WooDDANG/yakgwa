@@ -339,10 +339,12 @@ def build_messages(
             if "regulation_id" in rule:
                 policy = rule.get("policy_record") or {}
                 scope = policy.get("target", rule.get("applies_to"))
+                parameters = policy.get("parameters")
+                evidence = policy.get("evidence") or rule.get("source_ids")
                 lines.append(
-                    f"  scope={scope} "
+                    f"  scope={scope} parameters={parameters} "
                     f"effective={rule.get('effective_from')}..{rule.get('effective_until')} "
-                    f"verdict={rule.get('verdict_if_triggered')} sources={rule.get('source_ids')}"
+                    f"verdict={rule.get('verdict_if_triggered')} evidence={evidence}"
                 )
         if len(rules) > MAX_PROMPT_RULES:
             lines.append("- Additional existing rules were omitted.")
@@ -729,6 +731,7 @@ class _SourceTriage:
                 or (rule["ingredient_inn"] == "*" and rule["condition_type"] == condition)
             ]
             if candidates:
+                start = finding["effective_from"]
                 comparisons = [
                     {
                         "regulation_id": rule["regulation_id"],
@@ -741,15 +744,28 @@ class _SourceTriage:
                         "effective_until": rule.get("effective_until"),
                         "source_ids": rule["source_ids"],
                         "policy_record": rule.get("policy_record"),
+                        "period_relation": _period_relation(rule.get("effective_until"), start),
                     }
                     for rule in candidates
                 ]
                 ids = sorted({candidate["regulation_id"] for candidate in comparisons})
+                ended = sorted(
+                    {
+                        candidate["regulation_id"]
+                        for candidate in comparisons
+                        if candidate["period_relation"] == "ENDED_BEFORE_PROPOSED_START"
+                    }
+                )
+                note = (
+                    "신규 규정인지 확인하려면 기존 규정의 적용 범위와 근거를 대조해야 한다: "
+                    + ", ".join(ids)
+                )
+                if ended:
+                    note += ". 모델이 제시한 시행일 전에 끝나는 기존 규정: " + ", ".join(ended)
                 self.review(
                     "UNCLEAR",
                     "EXISTING_POLICY_COMPARISON",
-                    "신규 규정인지 확인하려면 기존 규정의 적용 범위와 근거를 대조해야 한다: "
-                    + ", ".join(ids),
+                    note,
                     {**entry, "policy_candidates": comparisons},
                 )
                 return
@@ -787,6 +803,17 @@ class _SourceTriage:
                 "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다",
             }
         )
+
+
+def _period_relation(existing_end: str | None, proposed_start: str) -> str:
+    """기존 규정의 종료일은 포함한다. 후보 시행일을 확인하기 전에는 검토를 생략하지 않는다."""
+    if not existing_end or not proposed_start:
+        return "UNKNOWN"
+    try:
+        ended = date.fromisoformat(existing_end) < date.fromisoformat(proposed_start)
+    except ValueError:
+        return "UNKNOWN"
+    return "ENDED_BEFORE_PROPOSED_START" if ended else "POTENTIAL_OVERLAP"
 
 
 def _in_unit(text: str, unit: str, rule_unit: str | None) -> float | None:
@@ -911,6 +938,12 @@ def triage(
             rules = [rule for rule in rules if rule["rule_id"] in related] + [
                 rule for rule in rules if rule["rule_id"] not in related
             ]
+        if ruleset.format == "policy-source":
+            distinct: dict[str, dict] = {}
+            for rule in rules:
+                identity = rule.get("regulation_id") or rule["rule_id"]
+                distinct.setdefault(identity, rule)
+            rules = list(distinct.values())
         result.handled_sources.add(source.id)
         result.replaced_reviews += [item.review for item in items if item.review is not None]
         # 새로 더한 비교 후보가 프롬프트에 못 들어갈 때만 불완전한 비교로 표시한다. 이 출처를
