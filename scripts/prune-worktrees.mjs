@@ -47,6 +47,15 @@ export function parseWorktrees(text) {
   return entries;
 }
 
+/** 심볼릭 링크를 풀어 실제 경로를 돌려준다(없는 경로는 그대로). */
+function real(target) {
+  try {
+    return fs.realpathSync(target);
+  } catch {
+    return target;
+  }
+}
+
 function isInside(child, parent) {
   const relative = path.relative(parent, child);
   return (
@@ -58,17 +67,30 @@ function isInside(child, parent) {
 /** 정리할 worktree와, 남기는 worktree(와 그 까닭)를 나눈다. 판단 도구는 밖에서 받는다. */
 export function selectPrunable(
   entries,
-  { mainRoot, cwd, isMerged, isClean, isRecent = () => false }
+  {
+    mainRoot,
+    cwd,
+    isMerged,
+    isClean,
+    isRecent = () => false,
+    exists = () => true,
+  }
 ) {
-  const managed = path.join(mainRoot, ".claude", "worktrees");
+  // macOS에서는 /var와 /private/var처럼 같은 폴더가 두 경로로 보이므로 실제 경로로 비교한다
+  const root = real(mainRoot);
+  const here = real(cwd);
+  const managed = path.join(root, ".claude", "worktrees");
   const prunable = [];
   const kept = [];
   for (const entry of entries) {
-    if (entry.path === mainRoot || !isInside(entry.path, managed)) {
+    const where = real(entry.path);
+    if (where === root || !isInside(where, managed)) {
       continue; // 메인 checkout과 이 폴더 밖의 worktree는 건드리지 않는다
     }
     let reason = null;
-    if (isInside(cwd, entry.path)) {
+    if (!exists(entry)) {
+      reason = "폴더 없음";
+    } else if (isInside(here, where)) {
       reason = "지금 쓰는 worktree";
     } else if (entry.locked) {
       reason = "잠겨 있음";
@@ -90,10 +112,12 @@ export function selectPrunable(
 
 /** worktree의 마지막 HEAD 이동 시각(ms). 기록이 없으면 0(아주 오래됨). */
 function lastActivityMs(entry) {
-  const gitDir = git(
-    ["rev-parse", "--absolute-git-dir"],
-    entry.path
-  ).stdout.trim();
+  const gitDir = (
+    git(["rev-parse", "--absolute-git-dir"], entry.path).stdout ?? ""
+  ).trim();
+  if (!gitDir) {
+    return 0;
+  }
   for (const name of ["logs/HEAD", "HEAD"]) {
     try {
       return fs.statSync(path.join(gitDir, name)).mtimeMs;
@@ -104,6 +128,12 @@ function lastActivityMs(entry) {
   return 0;
 }
 
+function fail(message) {
+  console.error(message);
+  process.exit(1);
+}
+
+/** 옵션을 읽는다. 값이 잘못되면 안전장치가 조용히 꺼지지 않도록 실패한다. */
 function parseArgs(argv) {
   const options = {
     apply: false,
@@ -112,14 +142,31 @@ function parseArgs(argv) {
     minAgeHours: 24,
   };
   for (let i = 0; i < argv.length; i += 1) {
-    if (argv[i] === "--apply") {
+    const [name, inline] = argv[i].split(/=(.*)/s);
+    const takeValue = () => inline ?? argv[(i += 1)];
+    if (name === "--apply") {
       options.apply = true;
-    } else if (argv[i] === "--no-fetch") {
+    } else if (name === "--no-fetch") {
       options.fetch = false;
-    } else if (argv[i] === "--base") {
-      options.base = argv[(i += 1)];
-    } else if (argv[i] === "--min-age-hours") {
-      options.minAgeHours = Number(argv[(i += 1)]);
+    } else if (name === "--base") {
+      const value = takeValue();
+      if (!value || value.startsWith("--")) {
+        fail(
+          "--base에는 기준 브랜치 이름이 필요합니다(예: --base origin/main)."
+        );
+      }
+      options.base = value;
+    } else if (name === "--min-age-hours") {
+      const value = takeValue();
+      const hours = value === undefined || value === "" ? NaN : Number(value);
+      if (!Number.isFinite(hours) || hours < 0) {
+        fail(
+          `--min-age-hours에는 0 이상의 숫자가 필요합니다(받은 값: ${value ?? "없음"}).`
+        );
+      }
+      options.minAgeHours = hours;
+    } else {
+      fail(`알 수 없는 옵션입니다: ${argv[i]}`);
     }
   }
   return options;
@@ -156,7 +203,8 @@ function main() {
       git(["merge-base", "--is-ancestor", entry.head, options.base]).status ===
       0,
     isClean: (entry) =>
-      git(["status", "--porcelain"], entry.path).stdout.trim() === "",
+      (git(["status", "--porcelain"], entry.path).stdout ?? "x").trim() === "",
+    exists: (entry) => fs.existsSync(entry.path),
     isRecent: (entry) =>
       Date.now() - lastActivityMs(entry) < options.minAgeHours * 3_600_000,
   });
@@ -181,6 +229,12 @@ function main() {
   console.log(
     `남기는 worktree ${kept.length}개${summary ? ` (${summary})` : ""}`
   );
+
+  if (reasons["폴더 없음"]) {
+    console.log(
+      "폴더가 지워진 worktree는 `git worktree prune`으로 등록을 정리하세요."
+    );
+  }
 
   if (!options.apply) {
     if (prunable.length > 0) {

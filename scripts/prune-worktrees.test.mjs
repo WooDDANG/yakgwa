@@ -218,3 +218,106 @@ test("기본 설정은 방금 만든 worktree를 최근 사용으로 보고 지�
   assert.match(res.stdout, /최근 사용/);
   assert.ok(fs.existsSync(path.join(repo, ".claude/worktrees/merged")));
 });
+
+test("폴더가 사라진 worktree는 정리 대상이 아니라 git worktree prune 안내를 받는다", () => {
+  const root = "/repo";
+  const gone = {
+    path: `${root}/.claude/worktrees/gone`,
+    head: "g".repeat(40),
+    branch: "gone",
+    locked: false,
+  };
+  const { prunable, kept } = selectPrunable(
+    [{ path: root, head: "m".repeat(40), branch: "main", locked: false }, gone],
+    {
+      mainRoot: root,
+      cwd: root,
+      isMerged: () => true,
+      isClean: () => true,
+      exists: () => false,
+    }
+  );
+  assert.deepEqual(prunable, []);
+  assert.equal(kept[0].reason, "폴더 없음");
+});
+
+test("지금 쓰는 worktree는 심볼릭 링크 경로로 등록돼 있어도 알아본다", (t) => {
+  const real = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), "yakgwa-prune-link-"))
+  );
+  const link = `${real}-link`;
+  t.after(() => {
+    fs.rmSync(real, { recursive: true, force: true });
+    fs.rmSync(link, { force: true });
+  });
+  fs.mkdirSync(path.join(real, ".claude/worktrees/here/sub"), {
+    recursive: true,
+  });
+  fs.symlinkSync(real, link);
+  const entry = {
+    path: path.join(link, ".claude/worktrees/here"), // 링크 경로로 등록됨
+    head: "h".repeat(40),
+    branch: "here",
+    locked: false,
+  };
+  const { prunable, kept } = selectPrunable(
+    [
+      { path: link, head: "m".repeat(40), branch: "main", locked: false },
+      entry,
+    ],
+    {
+      mainRoot: link,
+      cwd: path.join(real, ".claude/worktrees/here/sub"), // 실제 경로로 서 있음
+      isMerged: () => true,
+      isClean: () => true,
+    }
+  );
+  assert.deepEqual(prunable, []);
+  assert.equal(kept[0].reason, "지금 쓰는 worktree");
+});
+
+test("폴더를 손으로 지운 worktree가 있어도 실행이 실패하지 않는다", (t) => {
+  const repo = createRepoWithWorktrees(t);
+  fs.rmSync(path.join(repo, ".claude/worktrees/merged"), {
+    recursive: true,
+    force: true,
+  });
+  const res = run(repo, []);
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /폴더 없음 1개/);
+  assert.match(res.stdout, /git worktree prune/);
+});
+
+for (const [args, message] of [
+  [["--min-age-hours"], /--min-age-hours/],
+  [["--min-age-hours", "abc"], /--min-age-hours/],
+  [["--min-age-hours", "-1"], /--min-age-hours/],
+  [["--min-age-hours="], /--min-age-hours/],
+  [["--base"], /--base/],
+  [["--aply"], /알 수 없는 옵션/],
+]) {
+  test(`잘못된 옵션 ${args.join(" ")}은 안전장치를 끄지 않고 실패한다`, (t) => {
+    const repo = createRepoWithWorktrees(t);
+    const res = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, "--no-fetch", ...args],
+      {
+        cwd: repo,
+        encoding: "utf8",
+      }
+    );
+    assert.equal(res.status, 1, res.stdout);
+    assert.match(res.stderr, message);
+  });
+}
+
+test("--option=값 형태도 받는다", (t) => {
+  const repo = createRepoWithWorktrees(t);
+  const res = spawnSync(
+    process.execPath,
+    [SCRIPT_PATH, "--base=main", "--no-fetch", "--min-age-hours=0"],
+    { cwd: repo, encoding: "utf8" }
+  );
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /정리할 worktree 1개/);
+});
