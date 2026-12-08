@@ -68,4 +68,4 @@ erDiagram
 - 같은 성분이 포함된 두 품목의 함량과 수량을 합산해 판정하는지 확인
 - 함유 비율(`concentration_limit`)과 목적지 분류(`DESTINATION_CLASS`, 미검토 시 `UNREVIEWED`)가 정책 원본과 동일하게 판정되는지 확인
 - 함량·함유 비율 누락이나 `모름`으로 답한 기준을 부분 보류(`UNKNOWN`)로 처리하고, 확인된 결과는 함께 반환하는지 확인
-- 검색과 판정이 시작 시 지정한 동일한 활성 릴리스를 사용하고, 익명 세션 이력(`AssessmentHistory`)과 판정 세션(`JudgementSession`)이 정상 동작하는지 실제 MySQL을 연결한 HTTP 테스트로 확인
+- 검색과 판정이 시작 시 지정한 동일한 활성 릴리스를 사용하고, 익명 브라우저 세션 조회 기록(`AssessmentHistory`)과 판정 세션(`JudgementSession`)이 정상 동작하는지 실제 MySQL을 연결한 HTTP 테스트로 확인

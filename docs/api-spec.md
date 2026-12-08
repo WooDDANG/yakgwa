@@ -537,7 +537,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 ### 3-8. 조회 기록 삭제
 
 - **Method & Path**: `DELETE /api/assessments/history/{historyId}`
-- **용도**: 기록 카드의 `삭제` 버튼 (현재 세션 소유의 기록만 소프트 삭제)
+- **용도**: 기록 카드의 `삭제` 버튼 (현재 브라우저 세션 소유의 기록만 소프트 삭제)
 - **Path Parameters**:
   - `historyId` (UUID, 필수 — 잘못된 UUID 형식도 `404 HISTORY_NOT_FOUND` 반환)
 - **Response (`204 No Content`)**: 본문 없음

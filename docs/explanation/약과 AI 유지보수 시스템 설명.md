@@ -79,7 +79,7 @@ API 실행에서 **승인 가능**(`approvable`)은 **실제 BE 대상(`target: 
 | `GET /snapshots/{sha256}`              | 보관된 원문 스냅샷(HTML·PDF) 읽기 전용 조회(해시 검증, `X-Content-Type-Options: nosniff`, HTML은 `Content-Security-Policy: sandbox`)                                                       |
 | `GET /health`, `GET /scenarios`        | 연결 점검, 시험 시나리오 목록                                                                                                                                                              |
 
-- **BE 내부 알림과 산출물 저장(#187, #388):** `BE_INTERNAL_URL`이 설정되어 있으면 `api/notify.py`의 `RunNotifier`가 실행 접수·단계 전환·종료 시 BE의 `POST /internal/maintenance-runs/notifications`로 `{run_id, status}` 신호를 별도 스레드에서 전송하고 실패 시 백오프로 재시도한다. BE는 신호를 받으면 `GET /runs/{run_id}`와 산출물 경로(`/report`, `/proposal`, `/diff`)를 조회해 DB에 저장한다. 알림이 끊겨도 BE가 실행 ID 조회로 따라잡는다.
+- **BE 내부 알림과 산출물 저장(#187, #387, #388):** `BE_INTERNAL_URL`이 설정되어 있으면 `api/notify.py`의 `RunNotifier`가 실행 접수·단계 전환·종료 시 BE의 `POST /internal/maintenance-runs/notifications`로 `{run_id, status}` 신호를 별도 스레드에서 전송하고 실패 시 백오프로 재시도한다. BE는 신호를 받으면 `GET /runs/{run_id}`와 산출물 경로(`/report`, `/proposal`, `/diff`, 미보유 원문 스냅샷 `/snapshots/{sha256}`)를 조회·검증해 DB에 저장한다. 알림이 끊겨도 BE가 실행 ID 조회로 따라잡는다.
 - **보관본 재생 모드(#370, #376):** 서버 환경 변수 `YAKGWA_COLLECT_MODE=replay`, `YAKGWA_REPLAY_DIR`, `YAKGWA_SNAPSHOT_DIR`를 설정하면 `official_sources` 운영 흐름 그대로 공식 URL 대신 로컬 보관본을 재생해 검증할 수 있다(요청 본문으로는 바꿀 수 없다).
 - 한 번에 한 실행만 받는다(아니면 `409`). 실행마다 제한 시간은 15분이다. 하네스가 끝나거나 다시 시작하면 남은 실행 프로세스와 검증 컨테이너를 멈춘다. 요청과 응답의 형식은 [`contracts/README.md`](../../contracts/README.md)에 있다.
 
@@ -118,7 +118,7 @@ API 실행에서 **승인 가능**(`approvable`)은 **실제 BE 대상(`target: 
   - 변경 점검기(`ai/checker`), 패치 하네스(`ai/patcher`), 유지보수 실행 API(`ai/api`) 구축 및 패키지 계층 분리(`ai/core/`, `ai/llm/`, `ai/prompts/`).
   - BE Zod 기반 공유 계약 생성(판정 계약, Delta v2, capability 목록 #268, 출처 레코드·목록 ADR-0011)과 `RULE_TERMS_CHANGED`(#213)·확인용 표본 추출(#369).
   - 실제 BE 대상 유지보수 실행(`target: backend`, #290), 공식 출처 점검 입력(#291), 기준 커밋 사본 검증(#189), 재검증(#190), ADR-0012 시행일 결정(#325), 연구 에이전트(`ai/researcher/`, #293·#294), 격리 판정 비교(`options.assessment_impact`, #323).
-  - BE–AI 내부 알림 연동(#187), BE의 유지보수 실행 상태·산출물 저장(#186, #388), 보관본 재생 모드(#370·#376) 및 BE–AI 보관본 재생 E2E 검증(#389).
+  - BE–AI 내부 알림 연동(#187), 원문 스냅샷 조회(#186), BE의 유지보수 실행 상태·산출물 저장(#387, #388), 보관본 재생 모드(#370·#376) 및 BE–AI 보관본 재생 E2E 검증(#389).
 - **남은 과제:**
   - 실제 BE 대상의 독립 정답 평가(`RepoRunner.evaluate`, #296) 및 보관본 재생 정답표 확장(#371).
   - 튜닝에 쓰지 않은 보고용 시험 시나리오·정답표 보강과 반복 실행(k=3) 평가.

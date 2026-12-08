@@ -154,7 +154,7 @@ src/
       types.ts                 # 판정 상태·근거·판정 요청과 결과 타입
       useAssessment.ts         # 판정·추가 질문 재판정·409 자동 재판정과 오류 안내
     countries/
-      useCountries.ts          # 지원 국가 목록과 국가 이름 조회
+      useCountries.ts          # 목적지 국가 목록과 국가 이름 조회
     history/
       historyDetail.ts         # 조회 기록 상세(스냅샷·당시 요청 입력)와 재조회 요청
       useHistoryList.ts        # 조회 기록 목록, 이어 불러오기, 다시 불러오기

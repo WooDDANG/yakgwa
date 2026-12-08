@@ -1,7 +1,7 @@
 # 약과 서비스 구현 이력
 
 제품을 구현하면서 참고한 기술 설계와 조사 문서의 이력입니다. 2026-11-30 시점의 판으로, 이후 결정은 반영하지 않습니다.
-제품 기획 문서는 [`planning/`](../planning/)과 [`research/`](../research/)에, 최신 설계는 [`architecture/`](../architecture/)와 [ADR](../adr/)에, 현재 MVP 범위는 [저장소 README](../../README.md#법적-면책-고지)와 [용어집](../../GLOSSARY.md)에 있습니다.
+제품 기획 문서는 [`planning/`](../planning/)과 [`research/`](../research/)에, 최신 설계는 [`architecture/`](../architecture/)와 [ADR](../adr/)에, 현재 MVP 범위는 [저장소 README](../../README.md)와 [용어집](../../GLOSSARY.md)에 있습니다.
 
 ## 기술 설계
 

@@ -2,7 +2,7 @@
 title: "약과(Yakgwa) 글로벌 여행객 의약품 규제 시스템 구현 설계서"
 version: "1.0"
 date: 2026-12-08
-status: partially-implemented (MVP core implemented)
+status: partially-implemented
 baseline: c377cb792ef99107e4d3a95f33bfd9416c0a8deb
 tags: [yakgwa, architecture, domain, contract-first, agentic-ai]
 ---

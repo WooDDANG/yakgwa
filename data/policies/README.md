@@ -88,7 +88,7 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
 
 모든 출처 레코드의 원본은 이 폴더입니다([ADR-0011](../../docs/adr/0011-be-owns-source-records.md)). AI의 변경 점검기, 규제 지식 레지스트리(`reference/regulation/`), Delta v2, 연구 에이전트는 여기 있는 출처 ID만 씁니다.
 
-- `url`은 HTTPS(`https://`) 주소여야 합니다. `jurisdiction`은 관할 나라 코드이고, 특정 나라의 자료가 아닌 국제 참조 자료(INCB, WCO 등)는 `null`입니다. `kind`는 `HTML`이나 `PDF`, `language`는 `ja`·`en`·`ko` 중 하나입니다. 한 주소에는 출처 ID를 하나만 두는 것이 작성 규약입니다(URL 중복은 스키마가 자동 검증하지 않으므로 작성 시 확인합니다).
+- `url`은 HTTPS(`https://`) 주소여야 합니다. `jurisdiction`은 관할 나라 코드이고, 특정 나라의 자료가 아닌 국제 참조 자료(INCB, WCO 등)는 `null`입니다. `kind`는 `HTML`이나 `PDF`, `language`는 `ja`·`en`·`ko` 중 하나입니다. 한 주소에는 출처 ID를 하나만 둡니다(단일 파일 Zod 스키마는 교차 중복을 검사하지 않지만, `be/tests/contracts.test.ts`와 `ai/tests/test_source_catalog.py`가 카탈로그 전체의 URL 1:1 유일성을 CI에서 자동 검증합니다).
 - `snapshot`이 있으면 규정이 근거로 쓸 수 있는 승인된 출처이고, `null`이면 참조 출처입니다. 규정의 `evidence`가 참조 출처를 가리키면 적재가 실패합니다. 참조 출처는 출처 문서 행만 적재합니다.
 - 출처 레코드를 더하거나 고치면 `pnpm run contracts:generate`로 출처 목록(`contracts/source/catalog.json`)을 다시 만들어 함께 커밋합니다. `contracts:check`가 어긋남을 잡습니다.
 - 이미 적재한 예전 커밋을 다시 적재할 수 있도록, 적재는 `jurisdiction`·`kind`·`language`가 없는 예전 형식도 받습니다.
