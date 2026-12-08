@@ -21,7 +21,7 @@ from checker.capabilities import (
     load_capabilities,
 )
 from checker.rules import CONDITION_TYPES, SOURCE_ONLY_CONDITIONS
-from checker.triage import CONDITION_HINTS, RESPONSE_SCHEMA, SYSTEM_PROMPT, normalise_finding
+from checker.triage import CONDITION_HINTS, RESPONSE_SCHEMA, normalise_finding, system_prompt
 
 # 점검기가 다루는 판정 엔진의 ruleType. 엔진의 handler 목록이 바뀌면 여기와 점검기를 함께 고친다.
 ENGINE_RULE_TYPES = {
@@ -55,7 +55,7 @@ def test_every_engine_rule_type_is_handled_by_the_checker():
 def test_prompt_lists_each_rule_type_with_the_engine_description():
     enum = RESPONSE_SCHEMA["properties"]["items"]["items"]["properties"]["condition_type"]["enum"]
     assert enum == [*RULE_TYPES, NOT_IN_ENGINE, "NONE"]
-    prompt = SYSTEM_PROMPT.format(country="Japan")
+    prompt = system_prompt("Japan")
     for capability in CAPABILITIES:
         assert f"- {capability.rule_type}: {capability.description}" in prompt
     assert f"- {NOT_IN_ENGINE}: " in prompt

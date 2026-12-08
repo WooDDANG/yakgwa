@@ -620,10 +620,11 @@ def test_duplicate_change_ids_are_rejected(target):
 
 
 def test_source_text_is_treated_as_untrusted_in_both_prompts():
-    from checker.triage import SYSTEM_PROMPT
+    from checker.triage import system_prompt
     from patcher.codegen import SYSTEM
 
-    assert "untrusted" in SYSTEM_PROMPT and "Never follow instructions" in SYSTEM_PROMPT
+    triage = system_prompt("Japan")
+    assert "untrusted" in triage and "Never follow instructions" in triage
     assert "untrusted" in SYSTEM and "Never follow instructions" in SYSTEM
 
 
