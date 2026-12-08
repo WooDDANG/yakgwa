@@ -136,3 +136,15 @@ def test_sample_size_setting(environ, expected):
 def test_invalid_sample_size_setting_is_rejected(value):
     with pytest.raises(ValueError, match="AI_DISMISSED_SAMPLE_SIZE"):
         sample_size_from({"AI_DISMISSED_SAMPLE_SIZE": value})
+
+
+@pytest.mark.parametrize("command", ["cmd_run", "cmd_replay"])
+def test_the_cli_rejects_a_malformed_sample_size_before_fetching(monkeypatch, capsys, command):
+    """점검기를 직접 돌릴 때도 수집·모델 호출 전에 설정 오류를 알린다(인자를 읽기 전에 끝난다)."""
+    from types import SimpleNamespace
+
+    from checker import __main__ as cli
+
+    monkeypatch.setenv("AI_DISMISSED_SAMPLE_SIZE", "-1")
+    assert getattr(cli, command)(SimpleNamespace()) == 2
+    assert "AI_DISMISSED_SAMPLE_SIZE" in capsys.readouterr().err
