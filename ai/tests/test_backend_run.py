@@ -28,7 +28,7 @@ from test_delta_v2 import COLLECTED_AT, LIMITS_URL
 
 from patcher import worker
 from patcher.api import create_app
-from patcher.backend import BackendHarness
+from patcher.backend import BackendHarness, RunError
 from patcher.runner import RepoRunner, ValidationResult
 from patcher.runs import RunManager
 from patcher.target import REPO
@@ -503,3 +503,22 @@ def test_dismissed_samples_do_not_change_the_run_result(
     assert with_samples.delta_results == without.delta_results
     assert len(with_samples.delta_results) == 5  # 걸러진 구간은 표본이어도 NO_CHANGE 5건 그대로
     assert {r["status"] for r in with_samples.delta_results} == {"NO_CHANGE"}
+
+
+@pytest.mark.parametrize("size", ["-1", "abc", "1.5"])
+def test_a_malformed_sample_size_fails_before_collecting(
+    tmp_path, repo_with_capabilities, store, monkeypatch, size
+):
+    """잘못된 표본 크기는 수집과 모델 호출이 끝난 뒤가 아니라 시작 전에 실행 오류로 거절한다."""
+    root, _ = repo_with_capabilities
+    monkeypatch.setenv("AI_DISMISSED_SAMPLE_SIZE", size)
+    harness = BackendHarness(Sandbox(), store, root, log=lambda _: None)
+    collected = []
+
+    def collect(policy_root):
+        collected.append(True)
+        return {**CHECK_RESULT, "llm_dismissed": _dismissed(2)}, []
+
+    with pytest.raises(RunError, match="AI_DISMISSED_SAMPLE_SIZE"):
+        harness.propose("점검", run_id="run-369", purpose="operation", collect=collect)
+    assert collected == []  # 수집하는 비용을 쓰기 전에 거절했다
