@@ -155,6 +155,8 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 
 2단계로 유지보수 실행 API를 열었다(`uv run python -m api`, 내부망 전용, 포트 `AI_PORT`(기본 8000), 저장소 루트 `.env`에 BE와 같은 `AI_INTERNAL_TOKEN` 필요). 테스트용 FE는 시험 시나리오나 변경 목록으로 작업을 시작하고, 단계별 진행과 변경 보고서를 받고, 수정안이 있는 실행 결과면 수정안과 diff도 받는다.
 
+BE 알림(#187): 환경 변수 `BE_INTERNAL_URL`(예: `http://127.0.0.1:3000`)이 있으면, 실행 API(`api/notify.py`의 `RunNotifier`)가 실행을 받았을 때, 단계가 넘어갈 때, 끝났을 때(실행 오류·제한 시간·하네스 종료 포함) BE의 `POST /internal/maintenance-runs/notifications`에 `{run_id, status}`를 `x-internal-token`(`AI_INTERNAL_TOKEN`)과 함께 보낸다. 요청마다 콜백 주소를 받지 않는다. 상태·단계·실행 결과·`approvable`은 알림에 싣지 않고 BE가 `GET /runs/{run_id}`로 읽는다(계약: `contracts/README.md`). 실행 관리가 감시 주기(5초)와 상태 조회마다 마지막으로 알린 때와 달라졌는지 보고 알리므로 단계 알림은 몇 초 늦을 수 있다. 전송은 별도 스레드가 하고 실행은 기다리지 않는다. 5xx·연결 실패·시간 초과는 1·2·5·10·20·30·60·60·60초 간격으로 다시 보내다 약 4분 반 뒤 멈추고, 404(BE가 아직 실행을 저장하기 전일 수 있다)·408·429도 다시 보내고 그 밖의 4xx는 다시 보내지 않는다. 다시 보내기를 기다리는 동안 다른 알림은 막히지 않는다. `BE_INTERNAL_URL`이 http(s) 주소가 아니면 서버를 띄우지 않는다. 같은 실행의 새 알림이 오면 못 보낸 이전 알림은 보내지 않는다. 어느 쪽이든 실행 결과에는 영향이 없다(BE가 실행 ID로 조회해 따라잡는다). `BE_INTERNAL_URL`이 없으면 보내지 않고 실행은 그대로 돈다.
+
 ## 패키지 의존 방향과 공용 층 (`core/`, #357)
 
 패키지는 아래에서 위로만 기댄다: `api → patcher → researcher → core → checker → llm`(`evaluation`은 `checker`·`llm`을 쓴다). 아래 층이 위 층을 import하면(함수 안, `TYPE_CHECKING` 안 포함) `tests/test_dependency_direction.py`가 실패한다.

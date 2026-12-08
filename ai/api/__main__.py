@@ -13,6 +13,7 @@ import os
 import sys
 
 from api.app import create_app
+from api.notify import RunNotifier
 from api.runs import DEFAULT_TIMEOUT, RunManager
 from core.target import REPO
 from llm.env import env_value, read_env_file
@@ -67,13 +68,14 @@ def cmd_serve(args) -> int:
     try:
         token = serve_token()
         port = serve_port(args.port)
+        notifier = RunNotifier.from_env(env_value(REPO, "BE_INTERNAL_URL"), token)
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 2
     origins = env_value(REPO, "AI_CORS_ORIGINS")
     timeout = float(os.environ.get("AI_RUN_TIMEOUT") or DEFAULT_TIMEOUT)
     app = create_app(
-        RunManager(timeout=timeout),
+        RunManager(timeout=timeout, notifier=notifier),
         token,
         [origin.strip() for origin in (origins or "").split(",") if origin.strip()],
     )

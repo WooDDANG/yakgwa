@@ -41,6 +41,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
+from api.notify import RunNotifier
 from api.planning import request_target
 from checker.pipeline import now_utc
 from core.runner import stop_containers
@@ -342,8 +343,12 @@ class RunManager:
         stop_worker: Callable[[Path], bool] = stop_worker_group,
         clock: Callable[[], float] = time.monotonic,
         stop_grace: float = STOP_GRACE,
+        notifier: RunNotifier | None = None,
     ) -> None:
         self.root = root
+        self._notifier = notifier
+        # 실행 ID → 마지막으로 알린 (상태, 이벤트 수)
+        self._announced: dict[str, tuple[str, int]] = {}
         self.timeout = timeout
         self.stop_grace = stop_grace
         self._launch = launch
@@ -367,6 +372,7 @@ class RunManager:
             if (folder / "result.json").exists() and not (folder / WORKER_FILE).exists():
                 continue  # 끝나고 정리까지 확인한 실행
             self._finish(folder.name, "하네스가 다시 시작되어 실행이 중단됐다", worker_gone=False)
+            self._announce(folder.name)
 
     @property
     def running(self) -> str | None:
@@ -405,7 +411,24 @@ class RunManager:
                 (folder / WORKER_FILE).unlink(missing_ok=True)
                 raise
             self._running = (run_id, process, self._clock())
+            self._announce(run_id)
         return self.status(run_id)
+
+    def _announce(self, run_id: str) -> None:
+        """상태나 단계(이벤트 수)가 마지막으로 알린 때와 달라졌으면 BE에 알린다(#187)."""
+        if self._notifier is None:
+            return
+        try:
+            view = run_view(self.root / run_id)
+            seen = (view["status"], len(view["events"]))
+            if self._announced.get(run_id) == seen:
+                return
+            self._announced[run_id] = seen
+            self._notifier.notify(run_id, view["status"])
+            if view["status"] in ("DONE", "ERROR"):
+                self._announced.pop(run_id, None)  # 끝난 실행은 더 알릴 것이 없다
+        except Exception as exc:  # noqa: BLE001 - 알림은 실행 관리에 번지지 않는다
+            print(f"BE 알림 준비 중 오류({run_id}): {type(exc).__name__}", flush=True)
 
     def reap(self) -> None:
         """끝난 실행을 정리하고, 제한 시간을 넘긴 실행을 멈춘다(감시 스레드가 주기적으로 부른다)."""
@@ -416,12 +439,14 @@ class RunManager:
         """하네스가 끝날 때: 진행 중인 실행의 프로세스와 검증 컨테이너를 멈추고 ERROR로 닫는다."""
         with self._lock:
             self._reap()
-            if self._running is None:
-                return
-            run_id, process, _ = self._running
-            process.kill()
-            self._finish(run_id, "하네스가 종료되어 실행을 멈췄다", worker_gone=True)
-            self._running = None
+            if self._running is not None:
+                run_id, process, _ = self._running
+                process.kill()
+                self._finish(run_id, "하네스가 종료되어 실행을 멈췄다", worker_gone=True)
+                self._running = None
+                self._announce(run_id)
+        if self._notifier is not None:
+            self._notifier.close()
 
     def _reap(self) -> None:
         for run_id, worker_gone in sorted(self._unsettled.items()):
@@ -431,6 +456,7 @@ class RunManager:
         run_id, process, started = self._running
         code = process.poll()
         if code is None and self._clock() - started <= self.timeout:
+            self._announce(run_id)
             return  # 아직 실행 중이다
         if code is None:
             error = f"제한 시간({self.timeout / 60:g}분)을 넘겨 멈췄다"
@@ -442,6 +468,7 @@ class RunManager:
             error = f"실행 프로세스가 결과 없이 끝났다(종료 코드 {code})"
         self._finish(run_id, error, worker_gone=True)
         self._running = None
+        self._announce(run_id)
 
     def _finish(self, run_id: str, error: str, worker_gone: bool) -> None:
         """실행을 닫는다.
