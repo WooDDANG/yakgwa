@@ -290,4 +290,4 @@ erDiagram
   - 카카오 로그인 기반 사용자 계정 및 익명 브라우저 세션 조회 기록 이관(`/api/auth/*`).
   - 관리자 권한 확인과 열람 감사를 거치는 유지보수 실행 시작·수정안 승인/반려·배포 실행 HTTP 경로(`be/src/review/`).
 
-- 데모 관점의 적용 범위 변화: [데모 적용 범위](./backend-demo-erd.md)
+- 데모 관점의 적용 범위 변화: [데모 적용 범위](../archive/architecture/backend-demo-erd.md)

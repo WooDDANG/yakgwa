@@ -1,10 +1,10 @@
 # 약과 데모의 ERD 적용 범위
 
-[약과 전체 백엔드 ERD](./backend-erd.md)를 일본 입국 데모에 적용한 범위다. 데모에서는 한 환경에 정책 릴리스 한 개를 활성화한다.
+[약과 전체 백엔드 ERD](../../architecture/backend-erd.md)를 일본 입국 데모에 적용한 범위다. 데모에서는 한 환경에 정책 릴리스 한 개를 활성화한다.
 
 > **현행 데모 기준 갱신 안내:** 초기 데모 설계에서는 카탈로그·규정·정책 릴리스만 포함하고 이력 저장과 함유 비율 기준을 제외했으나, 현재 구현에서는 익명 브라우저 세션 조회 기록(`AssessmentSession`·`AssessmentHistory`), 판정 세션(`JudgementSession`), 영역별 coverage(`ReleaseCoverage`), 선택적 디버깅 DB(`DebugTrace`·`DebugEvent`), 목적지 분류(`DESTINATION_CLASS`), 에페드린·슈도에페드린 함유 비율 기준(`concentration_limit`)까지 데모에 반영되었다.
 
-- 참고: [데모 범위 #11](https://github.com/WooDDANG/yakgwa/issues/11) · [ADR-0006](../adr/0006-git-policy-source-and-release-loading.md) · [ADR-0010](../adr/0010-judgement-session-pins-policy-version.md) · [백엔드 구현 계획서](./backend-demo-implementation-plan.md)
+- 참고: [데모 범위 #11](https://github.com/WooDDANG/yakgwa/issues/11) · [ADR-0006](../../adr/0006-git-policy-source-and-release-loading.md) · [ADR-0010](../../adr/0010-judgement-session-pins-policy-version.md) · [백엔드 구현 계획서](./backend-demo-implementation-plan.md)
 
 ---
 
@@ -53,7 +53,7 @@ erDiagram
 
 ## 2. 데이터 적재와 데모 동작 원칙
 
-- **카탈로그 및 검토 품목 적재:** 다운로드한 식약처 원본 파일은 보관한다. 검토한 정제·캡슐 5~8개의 원본 행만 `CatalogEntry`에 적재하고, 검토 품목 데이터는 Git `data/policies/`에 둔다. 검토 품목에는 전체 ERD에서 정의한 식약처 원본 식별자를 기록하고, 일본 반입 기준과 공식 근거를 연결한다. 데모 릴리스는 이 JSON을 적재해 생성한다. ([ADR-0006](../adr/0006-git-policy-source-and-release-loading.md))
+- **카탈로그 및 검토 품목 적재:** 다운로드한 식약처 원본 파일은 보관한다. 검토한 정제·캡슐 5~8개의 원본 행만 `CatalogEntry`에 적재하고, 검토 품목 데이터는 Git `data/policies/`에 둔다. 검토 품목에는 전체 ERD에서 정의한 식약처 원본 식별자를 기록하고, 일본 반입 기준과 공식 근거를 연결한다. 데모 릴리스는 이 JSON을 적재해 생성한다. ([ADR-0006](../../adr/0006-git-policy-source-and-release-loading.md))
 - **검색, 판정과 이력 저장:** 데모 검색에는 활성 릴리스에 속한 품목 버전만 표시한다. 판정 요청은 익명 브라우저 세션 쿠키(`yakgwa.sid`, `AssessmentSession`)로 묶어 `AssessmentHistory`에 당시 입력·결과·근거 스냅샷을 저장한다. 추가 질문 재제출은 `JudgementSession`에 정책 버전과 발급 질문 ID를 고정(24시간 만료)해 처리하며, `DEBUG_DATABASE_URL`이 설정된 경우 별도 디버깅 DB(`DebugTrace`·`DebugEvent`)에 실행 추적을 비동기로 남긴다.
 - **규정 적용 대상:** 데모 규정은 적용 대상 유형 `ALL`, `MEDICATION_CLASS`, `INGREDIENTS`, `DESTINATION_CLASS`(`PRESCRIPTION_CATEGORY`, `OTHER`, `UNREVIEWED`)를 모두 사용한다.
 - **함유 비율 기준 및 근거 부족 처리:** 초기 계획에서는 슈도에페드린 함유 비율 기준을 제외했으나, 일본 각성제 단속법 및 NCD 원문 근거를 확인한 뒤 함유 비율 규칙 핸들러(`be/src/policies/concentration.ts`, `concentration_limit`)와 일본 에페드린·슈도에페드린 10% 기준(`data/policies/regulations/JP/jp-ephedrine-pseudoephedrine.json`)을 데모 정책에 반영했다. 품목의 함유 비율(`percentage`)이나 다른 필수 근거가 확인되지 않으면 해당 기준에 `UNKNOWN`과 이유를 반환하고 확인된 결과는 함께 표시한다.
