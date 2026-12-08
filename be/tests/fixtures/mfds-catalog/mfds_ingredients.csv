@@ -1,0 +1,13 @@
+m_code,name_kr,name_en,name_en_method,base_name_en,salt_suffix_en,n_products
+M040353,아세트아미노펜,Acetaminophen,single_ingredient,acetaminophen,,1421
+M040631,탄산수소나트륨,Sodium Bicarbonate,single_ingredient,bicarbonic acid,sodium,142
+M040685,페노바르비탈,Phenobarbital,single_ingredient,phenobarbital,,2
+M095727,염화암모늄,Ammonium Chloride,elimination_round_3,ammonium chloride,,15
+M203364,슈도에페드린염산염,Pseudoephedrine Hydrochloride,single_ingredient,pseudoephedrine,hydrochloride,398
+M223211,클로르페니라민말레산염,Chlorpheniramine Maleate,single_ingredient,chlorpheniramine,maleate,690
+M229810,황백가루,Phellodendron Bark Powder,elimination_round_2,phellodendron bark powder,,4
+M239219,암피실린수화물,Ampicillin Hydrate,single_ingredient,ampicillin,hydrate,3
+M250460,트리프롤리딘염산염수화물,Triprolidine Hydrochloride Hydrate,elimination_round_2,triprolidine,hydrochloride hydrate,65
+M258362,테르비나핀염산염,Terbinafine Hydrochloride,single_ingredient,terbinafine,hydrochloride,47
+M261072,디히드로코데인타르타르산염,Dihydrocodeine Tartrate,elimination_round_3,dihydrocodeine,tartrate,18
+M264046,DL-메틸에페드린염산염,DL-Methylephedrine Hydrochloride,elimination_round_2,methylephedrine,hydrochloride,162

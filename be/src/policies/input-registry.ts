@@ -86,7 +86,8 @@ const commonInputFields = [
     scope: "MEDICATION",
     source: "CATALOG",
     kind: "text",
-    description: "검토 품목 데이터의 제형(예: 연고제, 점안제)",
+    description:
+      "검토 품목 데이터의 제형(식약처 카탈로그 제형 분류 값. 예: topical, eye. ADR-0014)",
   },
   {
     fieldId: "ingredient.amount",

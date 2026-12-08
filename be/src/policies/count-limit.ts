@@ -15,8 +15,8 @@ export const defaultCountUnit = "개";
  * 개수 상한 기준(`count_limit`): 적용 제형(`dosageForms`)의 품목을 표준 사이즈로 `maxCount`개 이내로
  * 들고 가면 제한이 없고, 넘으면 `onExceed`로 판정한다(예: 일본 외용제 1품목 24개).
  * 반입 수량을 개수로 읽으므로 수량의 단위가 `countUnit`(기본 `개`)이어야 한다.
- * 제형은 검토 품목 데이터(`medication.dosageForm`)와 글자 그대로 같아야 적용한다. `dosageForms`에는
- * 제형 이름뿐 아니라 `external` 같은 제형 분류 값도 적을 수 있다(카탈로그가 같은 값을 줄 때 맞는다).
+ * 제형은 검토 품목 데이터(`medication.dosageForm`)와 글자 그대로 같아야 적용한다. 식약처 카탈로그의 제형
+ * 분류 값(`topical`·`eye`·`patch`·`nasal`·`ear` 등)을 `dosageForm`과 `dosageForms`에 같게 적는다(ADR-0014).
  * 제외 조건은 `excludedDosageForms`(제형)와 `excludedMedicationClasses`(품목 구분)로 적는다.
  * 독약·극약처럼 엔진이 모르는 품목 속성은 표현하지 않는다. 그런 품목은 정책이 별도 기준으로 다룬다.
  */

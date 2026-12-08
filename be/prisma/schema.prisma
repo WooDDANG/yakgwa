@@ -34,24 +34,75 @@ model Medication {
 }
 
 model CatalogEntry {
-  id                   String              @id @default(uuid()) @db.Char(36)
-  catalogImportId      String              @map("catalog_import_id") @db.Char(36)
-  medicationId         String              @map("medication_id") @db.Char(36)
-  itemCode             String              @map("item_code") @db.VarChar(32)
-  productName          String              @map("product_name") @db.Text
+  id                   String                   @id @default(uuid()) @db.Char(36)
+  catalogImportId      String                   @map("catalog_import_id") @db.Char(36)
+  medicationId         String                   @map("medication_id") @db.Char(36)
+  itemCode             String                   @map("item_code") @db.VarChar(32)
+  productName          String                   @map("product_name") @db.Text
   manufacturer         String?
-  permitStatus         String?             @map("permit_status")
-  prescriptionClassRaw String?             @map("prescription_class_raw")
-  dosageForm           String?             @map("dosage_form")
-  approvedDosage       String?             @map("approved_dosage") @db.Text
-  ingredientText       String?             @map("ingredient_text") @db.Text
-  catalogImport        CatalogImport       @relation(fields: [catalogImportId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  medication           Medication          @relation(fields: [medicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  permitStatus         String?                  @map("permit_status")
+  prescriptionClassRaw String?                  @map("prescription_class_raw")
+  dosageForm           String?                  @map("dosage_form")
+  approvedDosage       String?                  @map("approved_dosage") @db.Text
+  ingredientText       String?                  @map("ingredient_text") @db.Text
+  /// 전문/일반 구분을 정규화한 값. 원본 문자열은 prescriptionClassRaw에 남는다.
+  medicationClass      MedicationClass?         @map("medication_class")
+  /// 한국 마약류 구분 원문(마약·향정·한외마약 등). 마약류가 아니면 null.
+  narcoticKind         String?                  @map("narcotic_kind")
+  permitDate           DateTime?                @map("permit_date") @db.Date
+  /// 허가 취소·취하·만료일. 정상 품목은 null. 상태는 permitStatus에 남긴다.
+  cancelDate           DateTime?                @map("cancel_date") @db.Date
+  /// 단위 총량 원문("1정(220mg) 중")과 파싱 결과. 방법은 unitTotalMethod에 남긴다.
+  unitTotalText        String?                  @map("unit_total_text") @db.Text
+  unitKind             String?                  @map("unit_kind") @db.VarChar(16)
+  unitTotalAmount      Decimal?                 @map("unit_total_amount") @db.Decimal(20, 8)
+  unitTotalUnit        String?                  @map("unit_total_unit") @db.VarChar(16)
+  unitTotalMethod      String?                  @map("unit_total_method") @db.VarChar(32)
+  /// 제형 분류(tablet, topical 등)와 분류 방법. 판정 입력 `medication.dosageForm`이 이 값을 쓴다(ADR-0014).
+  dosageFormClass      String?                  @map("dosage_form_class") @db.VarChar(32)
+  dosageFormMethod     String?                  @map("dosage_form_method") @db.VarChar(64)
+  /// 외용제 24개 규칙 후보 제형 여부. dosageFormClass가 topical·eye·patch·nasal·ear일 때만 true.
+  external24Candidate  Boolean?                 @map("external_24_candidate")
+  /// 성인 1일 최대량(용법용량 원문에서 추출). 추출하지 못하면 모두 null이고 방법에 사유를 남긴다.
+  maxDailyAmount       Decimal?                 @map("max_daily_amount") @db.Decimal(20, 8)
+  maxDailyUnit         String?                  @map("max_daily_unit") @db.VarChar(16)
+  /// 하루 제품 개수(질량에서 바꾼 값은 근사값)
+  maxDailyUnits        Decimal?                 @map("max_daily_units") @db.Decimal(20, 8)
+  /// 단일 성분 제품의 1단위 함량(mg)
+  unitStrengthMg       Decimal?                 @map("unit_strength_mg") @db.Decimal(20, 8)
+  maxDailyMethod       String?                  @map("max_daily_method") @db.VarChar(64)
+  ingredients          CatalogEntryIngredient[]
+  catalogImport        CatalogImport            @relation(fields: [catalogImportId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  medication           Medication               @relation(fields: [medicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   reviewedVersions     MedicationVersion[]
 
   @@unique([catalogImportId, itemCode])
   @@unique([medicationId, id])
   @@map("catalog_entry")
+}
+
+/// 식약처 품목의 성분별 함량 행. 영문 기본명·염 형태는 성분 코드(M코드)에서 파생한 값이다.
+model CatalogEntryIngredient {
+  id                  String       @id @db.Char(36)
+  catalogEntryId      String       @map("catalog_entry_id") @db.Char(36)
+  materialCode        String       @map("material_code") @db.VarChar(32)
+  totalAmountSequence String       @map("total_amount_sequence") @db.VarChar(16)
+  nameKr              String       @map("name_kr") @db.VarChar(512)
+  /// 함량 원문과 수치. 수치로 읽지 못하면 amountValue는 null이다.
+  amountText          String?      @map("amount_text") @db.VarChar(64)
+  amountValue         Decimal?     @map("amount_value") @db.Decimal(24, 8)
+  unitKr              String?      @map("unit_kr") @db.VarChar(32)
+  /// 표준 단위(mg, g, ug, mL, kg, uL). 표준에 없는 단위는 원문 그대로다.
+  unit                String?      @db.VarChar(32)
+  nameEn              String?      @map("name_en") @db.VarChar(512)
+  /// 염·수화물을 뺀 기본명(소문자)과 뺀 염 부분(hydrochloride 등)
+  baseNameEn          String?      @map("base_name_en") @db.VarChar(512)
+  saltSuffixEn        String?      @map("salt_suffix_en") @db.VarChar(64)
+  nameEnMethod        String       @map("name_en_method") @db.VarChar(32)
+  catalogEntry        CatalogEntry @relation(fields: [catalogEntryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([catalogEntryId, materialCode, totalAmountSequence])
+  @@map("catalog_entry_ingredient")
 }
 
 model MedicationVersion {

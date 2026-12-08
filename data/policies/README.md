@@ -64,6 +64,7 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
 ```
 
 - `catalogSha256`은 `CatalogImport`의 원본 해시입니다. 적재할 때 이 적재본에서 품목기준코드로 `CatalogEntry`를 찾고, 없으면 적재 전체가 실패합니다. 그래서 먼저 `python3 data-pipeline/korea_catalog.py load`로 카탈로그를 적재해야 합니다.
+- `dosageForm`은 개수 상한 기준(`count_limit`)이 `dosageForms`와 글자 그대로 비교하는 값입니다. 외용제 규칙을 적용할 품목은 식약처 카탈로그의 제형 분류 값(`topical`·`eye`·`patch`·`nasal`·`ear`)을 적습니다([ADR-0014](../../docs/adr/0014-mfds-catalog-derived-fields-in-mysql.md)).
 - `medicationClass`는 `OTC`(일반) 또는 `PRESCRIPTION`(전문)입니다. `maxDaily`는 허가 용법·용량의 1일 최대 복용량이며, 모르면 `null`로 둡니다.
 - `destinationClasses`(선택)는 나라 코드별 **목적지 분류**입니다. 값은 `PRESCRIPTION_CATEGORY`(그 나라의 처방약 범주, 일본은 毒薬·劇薬·処方箋医薬品) 또는 `OTHER`(그 외)입니다. 사람이 검토하지 않은 나라는 적지 않으며, 그 품목은 그 나라에서 검토 안 됨(`UNREVIEWED`)으로 판정합니다. 한국 전문/일반 구분(`medicationClass`)과 다릅니다.
 - 성분의 `percentage`(선택)는 함유 비율(%)입니다. 함유 비율 기준(`concentration_limit`)이 이 값을 씁니다. 계산 기준은 규정마다 근거 위치에 적습니다(예: 일본 각성제 원료는 유리 염기 질량 ÷ 정제 전체 질량, 코데인류는 표시된 염 질량 ÷ 정제 전체 질량). 모르면 `null`로 두며, 그 기준만 판단 보류가 됩니다.

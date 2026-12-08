@@ -1,0 +1,8 @@
+item_seq,ud_text,max_daily_amount,max_daily_unit,max_daily_units,unit_strength_mg,parse_method
+197000208,,15.0,정,15.0,,per_dose_x_times|n=1
+197000053,,3.0,정,3.0,,per_dose_x_times_far|n=2
+201309204,,80.0,mL,,,per_dose_x_times_far|n=1
+202106092,,8.0,정,8.0,500.0,per_dose_x_times|n=2
+197000005,,4000.0,mg,16.0,250.0,per_dose_x_times|n=4
+197000212,,200.0,mg,6.6667,30.0,daily_direct|n=2
+202203820,,,,,11.25,no_amount_in_text
