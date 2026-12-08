@@ -7,12 +7,13 @@ import type {
   FollowUpAnswer,
   FollowUpQuestion,
 } from "../entity/assessment.js";
-import type {
-  AssessedRule,
-  AssessmentResult,
-  IngredientDecision,
-  IngredientTotal,
-  RequiredProcedure,
+import {
+  procedureUrgencyRank,
+  type AssessedRule,
+  type AssessmentResult,
+  type IngredientDecision,
+  type IngredientTotal,
+  type RequiredProcedure,
 } from "../entity/assessment-result.js";
 import {
   decisionLabels,
@@ -89,15 +90,29 @@ export function assessMedicationRules(
     });
 }
 
-/** 대표 판정을 만든 기준의 다음 행동. 그런 기준이 없으면 상태별 고정 문구다. */
-function representativeNextAction(
+/**
+ * 대표 판정을 만든 기준의 다음 행동. 같은 상태의 기준이 여럿이면 필요 절차가 가장 긴급한
+ * 기준을 먼저 쓰고(긴급도가 같으면 앞선 기준), 그런 기준이 없으면 상태별 고정 문구다.
+ */
+export function representativeNextAction(
   status: DecisionStatus,
-  rules: { status: DecisionStatus; nextAction: string | null }[]
+  rules: {
+    status: DecisionStatus;
+    nextAction: string | null;
+    requiredProcedure?: RequiredProcedure["type"];
+  }[]
 ) {
-  return (
-    rules.find((rule) => rule.status === status && rule.nextAction)
-      ?.nextAction ?? actions[status]
-  );
+  let best: (typeof rules)[number] | undefined;
+  for (const rule of rules) {
+    if (rule.status !== status || !rule.nextAction) continue;
+    if (
+      !best ||
+      procedureUrgencyRank(rule.requiredProcedure) <
+        procedureUrgencyRank(best.requiredProcedure)
+    )
+      best = rule;
+  }
+  return best?.nextAction ?? actions[status];
 }
 
 export function medicationStatus(
@@ -148,6 +163,7 @@ export function assessSelection(
   const ingredientDecisions = new Map<string, IngredientDecision>();
   const medications = selection.map(({ input, data }) => {
     const procedures = new Map<RequiredProcedure["type"], RequiredProcedure>();
+    const urgencies: Partial<Record<string, RequiredProcedure["type"]>> = {};
     const rules = assessMedicationRules(data, ingredientTotals, {
       medicationId: input.medicationId,
       quantity: quantities.get(input.medicationId)!,
@@ -160,6 +176,7 @@ export function assessSelection(
         ...rule
       }) => {
         if (requiredProcedure && rule.status === "APPROVAL_REQUIRED") {
+          urgencies[rule.id] = requiredProcedure;
           const basis = { ruleId: rule.id, evidence: rule.evidence };
           const existing = procedures.get(requiredProcedure);
           if (existing) existing.basis.push(basis);
@@ -200,7 +217,13 @@ export function assessSelection(
       displayLabel: decisionLabels[status],
       reason: reasons[status],
       rules,
-      nextAction: representativeNextAction(status, rules),
+      nextAction: representativeNextAction(
+        status,
+        rules.map((rule) => ({
+          ...rule,
+          requiredProcedure: urgencies[rule.id],
+        }))
+      ),
       requiredProcedures:
         status === "PROHIBITED" ? [] : [...procedures.values()],
     };
