@@ -8,6 +8,12 @@ import {
   medicationDetailResult,
 } from "../dto/medication-detail.dto.js";
 import { countriesResult } from "../dto/countries.dto.js";
+import {
+  maintenanceRunDetailResult,
+  maintenanceRunListResult,
+  maintenanceRunParams,
+} from "../dto/maintenance-run-view.dto.js";
+import { maintenanceRunDetailFailures } from "./routes/maintenance-run-view.route.js";
 import { assessmentRequest } from "../dto/assessment.dto.js";
 import {
   historyList,
@@ -92,6 +98,31 @@ registerPath({
     200: json("출발 국가와 지원 목적지", countriesResult),
   },
   failures: countriesFailures,
+});
+
+registerPath({
+  method: "get",
+  path: "/api/maintenance-runs",
+  summary: "유지보수 실행 목록(시연용, 인증 없음)",
+  description:
+    "시연 화면이 쓰는 읽기 전용 경로입니다. 관리자 구분이 없고 시작 시각이 최근인 실행 최대 50개를 돌려줍니다. 실행 시작·승인·반려는 이 경로에 없습니다.",
+  responses: {
+    200: json("최근 유지보수 실행", maintenanceRunListResult),
+  },
+});
+
+registerPath({
+  method: "get",
+  path: "/api/maintenance-runs/{runId}",
+  summary: "유지보수 실행 상세와 단계별 이벤트(시연용, 인증 없음)",
+  request: { params: maintenanceRunParams },
+  responses: {
+    200: json(
+      "실행 상태, 실행 결과, 단계별 시각과 메시지",
+      maintenanceRunDetailResult
+    ),
+  },
+  failures: maintenanceRunDetailFailures,
 });
 
 registerPath({
