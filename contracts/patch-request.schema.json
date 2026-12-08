@@ -107,7 +107,7 @@
     "base_commit": {
       "type": ["string", "null"],
       "pattern": "^[0-9a-f]{7,40}$",
-      "description": "기준 커밋(target backend만). 이 커밋의 저장소 사본에 수정안을 만들고 검증한다. 없으면 하네스 저장소의 HEAD. 실행 기록(MaintenanceRun.base_commit)에는 40자 커밋으로 남는다"
+      "description": "기준 커밋. 이 커밋의 저장소 사본(데모 대상이면 그 커밋의 ai/demo-target 사본)에 수정안을 만들고 검증한다. 없는 커밋이면 실행 오류다. 없으면 실제 BE 대상은 하네스 저장소의 HEAD, 데모 대상은 ai/demo-target 폴더 그대로다. 실행 기록(MaintenanceRun.base_commit)에는 40자 커밋으로 남는다"
     },
     "options": {
       "type": "object",

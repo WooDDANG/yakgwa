@@ -26,8 +26,10 @@
 
 from __future__ import annotations
 
+import shutil
 import signal
 import sys
+import tempfile
 from collections.abc import Callable
 from contextlib import ExitStack
 from pathlib import Path
@@ -47,7 +49,7 @@ from checker.fetch import USER_AGENT, make_client
 from checker.replay import replay_client
 from checker.store import SnapshotStore
 from core.runner import DockerRunner, RepoRunner
-from core.target import DEMO_TARGET, LLM_STATE, REPO, Target
+from core.target import DEMO_TARGET, LLM_STATE, REPO, Target, TargetError, prepare_target
 from llm.client import LlmError, LlmSettings, build_llm_client
 from llm.env import load_env
 from patcher import official
@@ -196,6 +198,11 @@ def finish(folder: Path, status: str, **fields) -> None:
 def _run_demo(folder, plan, request, make_harness, events, resources):
     spec = plan.demo
     harness = make_harness(folder.name, request.get("options") or {}, events.emit, resources)
+    base_commit = request.get("base_commit")
+    if base_commit:  # 기준 검증과 수정은 기준 커밋에서 꺼낸 사본에서 한다. 끝나면 지운다
+        scratch = Path(tempfile.mkdtemp(prefix="yakgwa-target-"))
+        resources.callback(shutil.rmtree, scratch, ignore_errors=True)
+        harness.target = prepare_target(REPO, base_commit, scratch / "target")
     state = harness.propose(
         spec.deltas,
         spec.goal,
@@ -275,7 +282,7 @@ def run(
                 "delta_results": [summary(item) for item in state.delta_results],
             },
         )
-    except (InputError, RunError) as exc:
+    except (InputError, RunError, TargetError) as exc:
         finish(folder, "ERROR", error=clean(str(exc)))
     except Exception as exc:  # noqa: BLE001 - 실행은 어떤 오류든 ERROR로 끝낸다
         finish(folder, "ERROR", error=clean(f"예기치 않은 오류({type(exc).__name__}): {exc}"))

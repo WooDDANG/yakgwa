@@ -387,7 +387,6 @@ def test_operation_requests_that_point_at_the_demo_target_fail(tmp_path, repo, s
         {**check_result_run(), "target": "demo"},  # 운영 요청이 데모 대상을 가리킨다
         {**scenario, "target": "backend"},  # 시험 시나리오는 데모 대상에서만
         {"target": "demo", "input": {"kind": "deltas_v2", "deltas": [delta]}},
-        {**scenario, "base_commit": base},  # 기준 커밋은 실제 BE 대상에만
         operation(delta, {**delta}),  # Delta v2 ID가 겹친다
     ]
     for body in bad:
