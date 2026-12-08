@@ -1,0 +1,3486 @@
+{
+  "version": "3.0.0",
+  "settings": {
+    "width": 2800,
+    "height": 2500,
+    "scrollTop": 0,
+    "scrollLeft": 0,
+    "originX": 0,
+    "originY": 0,
+    "zoomLevel": 0.8,
+    "show": 495,
+    "database": 4,
+    "databaseName": "yakgwa",
+    "canvasType": "ERD",
+    "language": 1,
+    "tableNameCase": 4,
+    "columnNameCase": 2,
+    "bracketType": 1,
+    "relationshipDataTypeSync": true,
+    "relationshipOptimization": false,
+    "columnOrder": [1, 2, 4, 8, 16, 32, 64],
+    "maxWidthComment": -1,
+    "ignoreSaveSettings": 0
+  },
+  "doc": {
+    "tableIds": [
+      "t_catalog_import",
+      "t_medication",
+      "t_catalog_entry",
+      "t_medication_version",
+      "t_regulation_version",
+      "t_source_document",
+      "t_source_snapshot",
+      "t_policy_release",
+      "t_release_medication",
+      "t_release_regulation",
+      "t_service_environment",
+      "t_assessment_history",
+      "t_assessment_session",
+      "t_judgement_session",
+      "t_debug_trace",
+      "t_maintenance_run",
+      "t_change_proposal_version"
+    ],
+    "relationshipIds": [
+      "r_catalog_import_entry",
+      "r_medication_entry",
+      "r_medication_version",
+      "r_catalog_entry_med_version",
+      "r_source_doc_snapshot",
+      "r_cpv_policy_release",
+      "r_release_med_release",
+      "r_release_med_version",
+      "r_release_reg_release",
+      "r_release_reg_version",
+      "r_release_env",
+      "r_release_history",
+      "r_release_judgement_session",
+      "r_release_maint_run",
+      "r_cpv_maint_run_reval",
+      "r_maint_run_cpv"
+    ],
+    "indexIds": [
+      "ix_catalog_import_sha",
+      "ix_medication_item_code",
+      "ix_catalog_entry_import_item",
+      "ix_catalog_entry_med_id",
+      "ix_med_version_med_id",
+      "ix_med_version_med_sha",
+      "ix_reg_version_reg_sha",
+      "ix_reg_version_country_dir",
+      "ix_source_snap_doc_id",
+      "ix_source_snap_doc_sha",
+      "ix_policy_release_commit",
+      "ix_policy_release_origin_cpv",
+      "ix_history_trace",
+      "ix_history_session_del_at_id",
+      "ix_history_release",
+      "ix_session_expires",
+      "ix_judgement_expires",
+      "ix_judgement_release",
+      "ix_maint_run_status",
+      "ix_cpv_run_version"
+    ],
+    "memoIds": ["m_overview", "m_constraints"]
+  },
+  "collections": {
+    "tableEntities": {
+      "t_catalog_import": {
+        "id": "t_catalog_import",
+        "name": "catalog_import",
+        "comment": "식약처 카탈로그 수집 이력",
+        "columnIds": [
+          "c_ci_id",
+          "c_ci_source_location",
+          "c_ci_source_sha256",
+          "c_ci_imported_at",
+          "c_ci_provider"
+        ],
+        "seqColumnIds": [
+          "c_ci_id",
+          "c_ci_source_location",
+          "c_ci_source_sha256",
+          "c_ci_imported_at",
+          "c_ci_provider"
+        ],
+        "ui": {
+          "x": 60,
+          "y": 60,
+          "zIndex": 1,
+          "widthName": 150,
+          "widthComment": 190,
+          "color": "#2563EB"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_medication": {
+        "id": "t_medication",
+        "name": "medication",
+        "comment": "의약품 앵커 (품목기준코드 ➔ UUID API 식별자)",
+        "columnIds": ["c_m_id", "c_m_item_code"],
+        "seqColumnIds": ["c_m_id", "c_m_item_code"],
+        "ui": {
+          "x": 60,
+          "y": 340,
+          "zIndex": 2,
+          "widthName": 130,
+          "widthComment": 260,
+          "color": "#2563EB"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_catalog_entry": {
+        "id": "t_catalog_entry",
+        "name": "catalog_entry",
+        "comment": "식약처 수집 품목 원본 행 (검색 후보·대조 원본)",
+        "columnIds": [
+          "c_ce_id",
+          "c_ce_catalog_import_id",
+          "c_ce_medication_id",
+          "c_ce_item_code",
+          "c_ce_product_name",
+          "c_ce_manufacturer",
+          "c_ce_permit_status",
+          "c_ce_prescription_class_raw",
+          "c_ce_dosage_form",
+          "c_ce_approved_dosage",
+          "c_ce_ingredient_text"
+        ],
+        "seqColumnIds": [
+          "c_ce_id",
+          "c_ce_catalog_import_id",
+          "c_ce_medication_id",
+          "c_ce_item_code",
+          "c_ce_product_name",
+          "c_ce_manufacturer",
+          "c_ce_permit_status",
+          "c_ce_prescription_class_raw",
+          "c_ce_dosage_form",
+          "c_ce_approved_dosage",
+          "c_ce_ingredient_text"
+        ],
+        "ui": {
+          "x": 60,
+          "y": 520,
+          "zIndex": 3,
+          "widthName": 150,
+          "widthComment": 270,
+          "color": "#2563EB"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_medication_version": {
+        "id": "t_medication_version",
+        "name": "medication_version",
+        "comment": "검토 완료 의약품 불변 버전 (WHO INN 성분 JSON 내장)",
+        "columnIds": [
+          "c_mv_id",
+          "c_mv_medication_id",
+          "c_mv_catalog_entry_id",
+          "c_mv_content_sha256",
+          "c_mv_product_name",
+          "c_mv_manufacturer",
+          "c_mv_dosage_form",
+          "c_mv_category",
+          "c_mv_image_url",
+          "c_mv_medication_class",
+          "c_mv_max_daily_quantity",
+          "c_mv_max_daily_unit",
+          "c_mv_destination_classes",
+          "c_mv_ingredients_json"
+        ],
+        "seqColumnIds": [
+          "c_mv_id",
+          "c_mv_medication_id",
+          "c_mv_catalog_entry_id",
+          "c_mv_content_sha256",
+          "c_mv_product_name",
+          "c_mv_manufacturer",
+          "c_mv_dosage_form",
+          "c_mv_category",
+          "c_mv_image_url",
+          "c_mv_medication_class",
+          "c_mv_max_daily_quantity",
+          "c_mv_max_daily_unit",
+          "c_mv_destination_classes",
+          "c_mv_ingredients_json"
+        ],
+        "ui": {
+          "x": 940,
+          "y": 60,
+          "zIndex": 4,
+          "widthName": 170,
+          "widthComment": 300,
+          "color": "#2563EB"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_regulation_version": {
+        "id": "t_regulation_version",
+        "name": "regulation_version",
+        "comment": "국가별 규정 개정 불변 버전 (대상 성분·근거 JSON 내장)",
+        "columnIds": [
+          "c_rv_id",
+          "c_rv_regulation_id",
+          "c_rv_content_sha256",
+          "c_rv_country_code",
+          "c_rv_direction",
+          "c_rv_effective_from",
+          "c_rv_effective_to",
+          "c_rv_target_type",
+          "c_rv_target_medication_class",
+          "c_rv_target_destination_class",
+          "c_rv_ingredient_group_name",
+          "c_rv_target_ingredients_json",
+          "c_rv_rule_type",
+          "c_rv_parameters",
+          "c_rv_next_actions",
+          "c_rv_evidence_json"
+        ],
+        "seqColumnIds": [
+          "c_rv_id",
+          "c_rv_regulation_id",
+          "c_rv_content_sha256",
+          "c_rv_country_code",
+          "c_rv_direction",
+          "c_rv_effective_from",
+          "c_rv_effective_to",
+          "c_rv_target_type",
+          "c_rv_target_medication_class",
+          "c_rv_target_destination_class",
+          "c_rv_ingredient_group_name",
+          "c_rv_target_ingredients_json",
+          "c_rv_rule_type",
+          "c_rv_parameters",
+          "c_rv_next_actions",
+          "c_rv_evidence_json"
+        ],
+        "ui": {
+          "x": 940,
+          "y": 640,
+          "zIndex": 5,
+          "widthName": 170,
+          "widthComment": 310,
+          "color": "#059669"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_source_document": {
+        "id": "t_source_document",
+        "name": "source_document",
+        "comment": "공식 규정 원문 문서 메타데이터",
+        "columnIds": ["c_sd_id", "c_sd_authority", "c_sd_url"],
+        "seqColumnIds": ["c_sd_id", "c_sd_authority", "c_sd_url"],
+        "ui": {
+          "x": 1820,
+          "y": 60,
+          "zIndex": 6,
+          "widthName": 160,
+          "widthComment": 210,
+          "color": "#059669"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_source_snapshot": {
+        "id": "t_source_snapshot",
+        "name": "source_snapshot",
+        "comment": "공식 문서 시점별 원문 스냅샷 해시",
+        "columnIds": [
+          "c_ss_id",
+          "c_ss_source_document_id",
+          "c_ss_captured_at",
+          "c_ss_source_location",
+          "c_ss_source_sha256"
+        ],
+        "seqColumnIds": [
+          "c_ss_id",
+          "c_ss_source_document_id",
+          "c_ss_captured_at",
+          "c_ss_source_location",
+          "c_ss_source_sha256"
+        ],
+        "ui": {
+          "x": 1820,
+          "y": 280,
+          "zIndex": 7,
+          "widthName": 160,
+          "widthComment": 220,
+          "color": "#059669"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_policy_release": {
+        "id": "t_policy_release",
+        "name": "policy_release",
+        "comment": "정책 릴리스 (Git 커밋 단위 불변 스냅샷 · coverage JSON 내장)",
+        "columnIds": [
+          "c_pr_id",
+          "c_pr_policy_commit_sha",
+          "c_pr_reviewed_on",
+          "c_pr_creation_path",
+          "c_pr_origin_cpv_id",
+          "c_pr_coverage_json"
+        ],
+        "seqColumnIds": [
+          "c_pr_id",
+          "c_pr_policy_commit_sha",
+          "c_pr_reviewed_on",
+          "c_pr_creation_path",
+          "c_pr_origin_cpv_id",
+          "c_pr_coverage_json"
+        ],
+        "ui": {
+          "x": 940,
+          "y": 1300,
+          "zIndex": 8,
+          "widthName": 150,
+          "widthComment": 340,
+          "color": "#7C3AED"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_release_medication": {
+        "id": "t_release_medication",
+        "name": "release_medication",
+        "comment": "릴리스별 고정 의약품 버전 (품목당 1버전)",
+        "columnIds": [
+          "c_rm_policy_release_id",
+          "c_rm_medication_id",
+          "c_rm_medication_version_id"
+        ],
+        "seqColumnIds": [
+          "c_rm_policy_release_id",
+          "c_rm_medication_id",
+          "c_rm_medication_version_id"
+        ],
+        "ui": {
+          "x": 60,
+          "y": 1020,
+          "zIndex": 9,
+          "widthName": 170,
+          "widthComment": 250,
+          "color": "#7C3AED"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_release_regulation": {
+        "id": "t_release_regulation",
+        "name": "release_regulation",
+        "comment": "릴리스별 고정 규정 버전",
+        "columnIds": ["c_rr_policy_release_id", "c_rr_regulation_version_id"],
+        "seqColumnIds": [
+          "c_rr_policy_release_id",
+          "c_rr_regulation_version_id"
+        ],
+        "ui": {
+          "x": 60,
+          "y": 1240,
+          "zIndex": 10,
+          "widthName": 170,
+          "widthComment": 170,
+          "color": "#7C3AED"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_service_environment": {
+        "id": "t_service_environment",
+        "name": "service_environment",
+        "comment": "서비스 환경별 활성 릴리스 포인터",
+        "columnIds": [
+          "c_se_id",
+          "c_se_active_release_id",
+          "c_se_activation_generation"
+        ],
+        "seqColumnIds": [
+          "c_se_id",
+          "c_se_active_release_id",
+          "c_se_activation_generation"
+        ],
+        "ui": {
+          "x": 60,
+          "y": 1430,
+          "zIndex": 11,
+          "widthName": 180,
+          "widthComment": 220,
+          "color": "#7C3AED"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_assessment_history": {
+        "id": "t_assessment_history",
+        "name": "assessment_history",
+        "comment": "사용자 판정 조회 기록 불변 스냅샷 (소프트 삭제)",
+        "columnIds": [
+          "c_ah_id",
+          "c_ah_session_id",
+          "c_ah_policy_release_id",
+          "c_ah_trace_id",
+          "c_ah_origin",
+          "c_ah_destination",
+          "c_ah_input",
+          "c_ah_result",
+          "c_ah_evidence",
+          "c_ah_assessed_at",
+          "c_ah_deleted_at"
+        ],
+        "seqColumnIds": [
+          "c_ah_id",
+          "c_ah_session_id",
+          "c_ah_policy_release_id",
+          "c_ah_trace_id",
+          "c_ah_origin",
+          "c_ah_destination",
+          "c_ah_input",
+          "c_ah_result",
+          "c_ah_evidence",
+          "c_ah_assessed_at",
+          "c_ah_deleted_at"
+        ],
+        "ui": {
+          "x": 60,
+          "y": 1680,
+          "zIndex": 12,
+          "widthName": 170,
+          "widthComment": 280,
+          "color": "#D97706"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_assessment_session": {
+        "id": "t_assessment_session",
+        "name": "assessment_session",
+        "comment": "express-mysql-session 익명 브라우저 세션 저장소",
+        "columnIds": ["c_as_session_id", "c_as_expires", "c_as_data"],
+        "seqColumnIds": ["c_as_session_id", "c_as_expires", "c_as_data"],
+        "ui": {
+          "x": 60,
+          "y": 2150,
+          "zIndex": 13,
+          "widthName": 170,
+          "widthComment": 280,
+          "color": "#D97706"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_judgement_session": {
+        "id": "t_judgement_session",
+        "name": "judgement_session",
+        "comment": "판정 세션 (24h 만료 · 추가 질문 중 정책 버전 고정, ADR-0010)",
+        "columnIds": [
+          "c_js_id",
+          "c_js_policy_release_id",
+          "c_js_issued_question_ids",
+          "c_js_last_input",
+          "c_js_created_at",
+          "c_js_expires_at"
+        ],
+        "seqColumnIds": [
+          "c_js_id",
+          "c_js_policy_release_id",
+          "c_js_issued_question_ids",
+          "c_js_last_input",
+          "c_js_created_at",
+          "c_js_expires_at"
+        ],
+        "ui": {
+          "x": 940,
+          "y": 1680,
+          "zIndex": 14,
+          "widthName": 170,
+          "widthComment": 340,
+          "color": "#D97706"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_debug_trace": {
+        "id": "t_debug_trace",
+        "name": "debug_trace",
+        "comment": "판정 실행 추적 (단일 앱 DB 통합 · trace_id 느슨한 연결)",
+        "columnIds": [
+          "c_dt_trace_id",
+          "c_dt_policy_release_id",
+          "c_dt_started_at",
+          "c_dt_duration_ms",
+          "c_dt_outcome",
+          "c_dt_events_json"
+        ],
+        "seqColumnIds": [
+          "c_dt_trace_id",
+          "c_dt_policy_release_id",
+          "c_dt_started_at",
+          "c_dt_duration_ms",
+          "c_dt_outcome",
+          "c_dt_events_json"
+        ],
+        "ui": {
+          "x": 940,
+          "y": 2010,
+          "zIndex": 15,
+          "widthName": 140,
+          "widthComment": 320,
+          "color": "#0891B2"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_maintenance_run": {
+        "id": "t_maintenance_run",
+        "name": "maintenance_run",
+        "comment": "AI 정책 유지보수 실행 상태·이벤트·스냅샷 (JSON 내장)",
+        "columnIds": [
+          "c_mr_id",
+          "c_mr_baseline_release_id",
+          "c_mr_status",
+          "c_mr_result",
+          "c_mr_error_code",
+          "c_mr_input_kind",
+          "c_mr_target",
+          "c_mr_approvable",
+          "c_mr_error_message",
+          "c_mr_report_text",
+          "c_mr_source_checks_json",
+          "c_mr_events_json",
+          "c_mr_snapshots_json",
+          "c_mr_revalidates_proposal_id",
+          "c_mr_started_at",
+          "c_mr_finished_at"
+        ],
+        "seqColumnIds": [
+          "c_mr_id",
+          "c_mr_baseline_release_id",
+          "c_mr_status",
+          "c_mr_result",
+          "c_mr_error_code",
+          "c_mr_input_kind",
+          "c_mr_target",
+          "c_mr_approvable",
+          "c_mr_error_message",
+          "c_mr_report_text",
+          "c_mr_source_checks_json",
+          "c_mr_events_json",
+          "c_mr_snapshots_json",
+          "c_mr_revalidates_proposal_id",
+          "c_mr_started_at",
+          "c_mr_finished_at"
+        ],
+        "ui": {
+          "x": 1820,
+          "y": 1180,
+          "zIndex": 16,
+          "widthName": 160,
+          "widthComment": 310,
+          "color": "#DC2626"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "t_change_proposal_version": {
+        "id": "t_change_proposal_version",
+        "name": "change_proposal_version",
+        "comment": "AI 수정안 버전 (diff·보고서·검증 시도 JSON 내장)",
+        "columnIds": [
+          "c_cpv_id",
+          "c_cpv_maintenance_run_id",
+          "c_cpv_version",
+          "c_cpv_baseline_commit_sha",
+          "c_cpv_proposal_json",
+          "c_cpv_patch_text",
+          "c_cpv_patch_sha256",
+          "c_cpv_report_text",
+          "c_cpv_report_sha256",
+          "c_cpv_approvable",
+          "c_cpv_validations_json"
+        ],
+        "seqColumnIds": [
+          "c_cpv_id",
+          "c_cpv_maintenance_run_id",
+          "c_cpv_version",
+          "c_cpv_baseline_commit_sha",
+          "c_cpv_proposal_json",
+          "c_cpv_patch_text",
+          "c_cpv_patch_sha256",
+          "c_cpv_report_text",
+          "c_cpv_report_sha256",
+          "c_cpv_approvable",
+          "c_cpv_validations_json"
+        ],
+        "ui": {
+          "x": 1820,
+          "y": 1830,
+          "zIndex": 17,
+          "widthName": 200,
+          "widthComment": 290,
+          "color": "#DC2626"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      }
+    },
+    "tableColumnEntities": {
+      "c_ci_id": {
+        "id": "c_ci_id",
+        "tableId": "t_catalog_import",
+        "name": "id",
+        "comment": "UUID",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 120,
+          "widthComment": 140,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ci_source_location": {
+        "id": "c_ci_source_location",
+        "tableId": "t_catalog_import",
+        "name": "source_location",
+        "comment": "원본 CSV 경로·위치",
+        "dataType": "TEXT",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 120,
+          "widthComment": 140,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ci_source_sha256": {
+        "id": "c_ci_source_sha256",
+        "tableId": "t_catalog_import",
+        "name": "source_sha256",
+        "comment": "원본 파일 해시 (UQ)",
+        "dataType": "CHAR(64)",
+        "default": "",
+        "options": 12,
+        "ui": {
+          "keys": 0,
+          "widthName": 120,
+          "widthComment": 140,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ci_imported_at": {
+        "id": "c_ci_imported_at",
+        "tableId": "t_catalog_import",
+        "name": "imported_at",
+        "comment": "수집 시각",
+        "dataType": "DATETIME(3)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 120,
+          "widthComment": 140,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ci_provider": {
+        "id": "c_ci_provider",
+        "tableId": "t_catalog_import",
+        "name": "provider",
+        "comment": "제공 기관 (예: MFDS)",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 120,
+          "widthComment": 140,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_m_id": {
+        "id": "c_m_id",
+        "tableId": "t_medication",
+        "name": "id",
+        "comment": "UUID (API medicationId)",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 100,
+          "widthComment": 170,
+          "widthDataType": 100,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_m_item_code": {
+        "id": "c_m_item_code",
+        "tableId": "t_medication",
+        "name": "item_code",
+        "comment": "식약처 품목기준코드 (UQ)",
+        "dataType": "VARCHAR(32)",
+        "default": "",
+        "options": 12,
+        "ui": {
+          "keys": 0,
+          "widthName": 100,
+          "widthComment": 170,
+          "widthDataType": 100,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ce_id": {
+        "id": "c_ce_id",
+        "tableId": "t_catalog_entry",
+        "name": "id",
+        "comment": "UUID",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ce_catalog_import_id": {
+        "id": "c_ce_catalog_import_id",
+        "tableId": "t_catalog_entry",
+        "name": "catalog_import_id",
+        "comment": "수집 이력 FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 2,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ce_medication_id": {
+        "id": "c_ce_medication_id",
+        "tableId": "t_catalog_entry",
+        "name": "medication_id",
+        "comment": "의약품 앵커 FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 2,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ce_item_code": {
+        "id": "c_ce_item_code",
+        "tableId": "t_catalog_entry",
+        "name": "item_code",
+        "comment": "품목기준코드",
+        "dataType": "VARCHAR(32)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ce_product_name": {
+        "id": "c_ce_product_name",
+        "tableId": "t_catalog_entry",
+        "name": "product_name",
+        "comment": "원본 상품명",
+        "dataType": "TEXT",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ce_manufacturer": {
+        "id": "c_ce_manufacturer",
+        "tableId": "t_catalog_entry",
+        "name": "manufacturer",
+        "comment": "업체명",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ce_permit_status": {
+        "id": "c_ce_permit_status",
+        "tableId": "t_catalog_entry",
+        "name": "permit_status",
+        "comment": "허가 상태",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ce_prescription_class_raw": {
+        "id": "c_ce_prescription_class_raw",
+        "tableId": "t_catalog_entry",
+        "name": "prescription_class_raw",
+        "comment": "원본 전문/일반 구분",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ce_dosage_form": {
+        "id": "c_ce_dosage_form",
+        "tableId": "t_catalog_entry",
+        "name": "dosage_form",
+        "comment": "제형",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ce_approved_dosage": {
+        "id": "c_ce_approved_dosage",
+        "tableId": "t_catalog_entry",
+        "name": "approved_dosage",
+        "comment": "허가 용법·용량",
+        "dataType": "TEXT",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ce_ingredient_text": {
+        "id": "c_ce_ingredient_text",
+        "tableId": "t_catalog_entry",
+        "name": "ingredient_text",
+        "comment": "성분명 원문",
+        "dataType": "TEXT",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_id": {
+        "id": "c_mv_id",
+        "tableId": "t_medication_version",
+        "name": "id",
+        "comment": "UUID",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_medication_id": {
+        "id": "c_mv_medication_id",
+        "tableId": "t_medication_version",
+        "name": "medication_id",
+        "comment": "의약품 앵커 FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 2,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_catalog_entry_id": {
+        "id": "c_mv_catalog_entry_id",
+        "tableId": "t_medication_version",
+        "name": "catalog_entry_id",
+        "comment": "대조한 원본 행 복합 FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 2,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_content_sha256": {
+        "id": "c_mv_content_sha256",
+        "tableId": "t_medication_version",
+        "name": "content_sha256",
+        "comment": "정규화 내용 해시",
+        "dataType": "CHAR(64)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_product_name": {
+        "id": "c_mv_product_name",
+        "tableId": "t_medication_version",
+        "name": "product_name",
+        "comment": "검토 상품명",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_manufacturer": {
+        "id": "c_mv_manufacturer",
+        "tableId": "t_medication_version",
+        "name": "manufacturer",
+        "comment": "업체명",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_dosage_form": {
+        "id": "c_mv_dosage_form",
+        "tableId": "t_medication_version",
+        "name": "dosage_form",
+        "comment": "제형",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_category": {
+        "id": "c_mv_category",
+        "tableId": "t_medication_version",
+        "name": "category",
+        "comment": "효능 분류",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_image_url": {
+        "id": "c_mv_image_url",
+        "tableId": "t_medication_version",
+        "name": "image_url",
+        "comment": "제품 이미지 URL",
+        "dataType": "TEXT",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_medication_class": {
+        "id": "c_mv_medication_class",
+        "tableId": "t_medication_version",
+        "name": "medication_class",
+        "comment": "전문/일반 구분",
+        "dataType": "ENUM('PRESCRIPTION','OTC')",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_max_daily_quantity": {
+        "id": "c_mv_max_daily_quantity",
+        "tableId": "t_medication_version",
+        "name": "max_daily_quantity",
+        "comment": "1일 최대 복용량",
+        "dataType": "DECIMAL(20,8)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_max_daily_unit": {
+        "id": "c_mv_max_daily_unit",
+        "tableId": "t_medication_version",
+        "name": "max_daily_unit",
+        "comment": "1일 복용량 단위",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_destination_classes": {
+        "id": "c_mv_destination_classes",
+        "tableId": "t_medication_version",
+        "name": "destination_classes",
+        "comment": "국가별 목적지 분류 맵",
+        "dataType": "JSON",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mv_ingredients_json": {
+        "id": "c_mv_ingredients_json",
+        "tableId": "t_medication_version",
+        "name": "ingredients_json",
+        "comment": "WHO INN 성분·함량 배열",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 180,
+          "widthDataType": 160,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_id": {
+        "id": "c_rv_id",
+        "tableId": "t_regulation_version",
+        "name": "id",
+        "comment": "UUID",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_regulation_id": {
+        "id": "c_rv_regulation_id",
+        "tableId": "t_regulation_version",
+        "name": "regulation_id",
+        "comment": "논리 규정 ID (Git 정본)",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_content_sha256": {
+        "id": "c_rv_content_sha256",
+        "tableId": "t_regulation_version",
+        "name": "content_sha256",
+        "comment": "정규화 내용 해시",
+        "dataType": "CHAR(64)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_country_code": {
+        "id": "c_rv_country_code",
+        "tableId": "t_regulation_version",
+        "name": "country_code",
+        "comment": "ISO-3166-1 alpha-2",
+        "dataType": "CHAR(2)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_direction": {
+        "id": "c_rv_direction",
+        "tableId": "t_regulation_version",
+        "name": "direction",
+        "comment": "반입/반출 방향",
+        "dataType": "ENUM('IMPORT','EXPORT')",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_effective_from": {
+        "id": "c_rv_effective_from",
+        "tableId": "t_regulation_version",
+        "name": "effective_from",
+        "comment": "시행 시작일",
+        "dataType": "DATE",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_effective_to": {
+        "id": "c_rv_effective_to",
+        "tableId": "t_regulation_version",
+        "name": "effective_to",
+        "comment": "시행 종료일",
+        "dataType": "DATE",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_target_type": {
+        "id": "c_rv_target_type",
+        "tableId": "t_regulation_version",
+        "name": "target_type",
+        "comment": "적용 대상 유형",
+        "dataType": "ENUM(4)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_target_medication_class": {
+        "id": "c_rv_target_medication_class",
+        "tableId": "t_regulation_version",
+        "name": "target_medication_class",
+        "comment": "대상 전문/일반 구분",
+        "dataType": "ENUM('PRESCRIPTION','OTC')",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_target_destination_class": {
+        "id": "c_rv_target_destination_class",
+        "tableId": "t_regulation_version",
+        "name": "target_destination_class",
+        "comment": "대상 목적지 분류",
+        "dataType": "ENUM(3)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_ingredient_group_name": {
+        "id": "c_rv_ingredient_group_name",
+        "tableId": "t_regulation_version",
+        "name": "ingredient_group_name",
+        "comment": "성분군 표시명",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_target_ingredients_json": {
+        "id": "c_rv_target_ingredients_json",
+        "tableId": "t_regulation_version",
+        "name": "target_ingredients_json",
+        "comment": "대상 WHO INN string[]",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_rule_type": {
+        "id": "c_rv_rule_type",
+        "tableId": "t_regulation_version",
+        "name": "rule_type",
+        "comment": "규칙 유형 (7종 handler)",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_parameters": {
+        "id": "c_rv_parameters",
+        "tableId": "t_regulation_version",
+        "name": "parameters",
+        "comment": "규칙별 파라미터 JSON",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_next_actions": {
+        "id": "c_rv_next_actions",
+        "tableId": "t_regulation_version",
+        "name": "next_actions",
+        "comment": "상태별 다음 행동 JSON",
+        "dataType": "JSON",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rv_evidence_json": {
+        "id": "c_rv_evidence_json",
+        "tableId": "t_regulation_version",
+        "name": "evidence_json",
+        "comment": "인용 근거 [{sourceId,snapshotId,locator}]",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 165,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_sd_id": {
+        "id": "c_sd_id",
+        "tableId": "t_source_document",
+        "name": "id",
+        "comment": "문서 ID",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 100,
+          "widthComment": 130,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_sd_authority": {
+        "id": "c_sd_authority",
+        "tableId": "t_source_document",
+        "name": "authority",
+        "comment": "발행 공식 기관",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 100,
+          "widthComment": 130,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_sd_url": {
+        "id": "c_sd_url",
+        "tableId": "t_source_document",
+        "name": "url",
+        "comment": "공식 원문 URL",
+        "dataType": "TEXT",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 100,
+          "widthComment": 130,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ss_id": {
+        "id": "c_ss_id",
+        "tableId": "t_source_snapshot",
+        "name": "id",
+        "comment": "UUID",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 150,
+          "widthComment": 140,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ss_source_document_id": {
+        "id": "c_ss_source_document_id",
+        "tableId": "t_source_snapshot",
+        "name": "source_document_id",
+        "comment": "공식 문서 FK",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 2,
+          "widthName": 150,
+          "widthComment": 140,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ss_captured_at": {
+        "id": "c_ss_captured_at",
+        "tableId": "t_source_snapshot",
+        "name": "captured_at",
+        "comment": "수집 시각",
+        "dataType": "DATETIME(3)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 150,
+          "widthComment": 140,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ss_source_location": {
+        "id": "c_ss_source_location",
+        "tableId": "t_source_snapshot",
+        "name": "source_location",
+        "comment": "원문 저장 위치",
+        "dataType": "TEXT",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 150,
+          "widthComment": 140,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ss_source_sha256": {
+        "id": "c_ss_source_sha256",
+        "tableId": "t_source_snapshot",
+        "name": "source_sha256",
+        "comment": "원문 바이트 해시",
+        "dataType": "CHAR(64)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 150,
+          "widthComment": 140,
+          "widthDataType": 110,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_pr_id": {
+        "id": "c_pr_id",
+        "tableId": "t_policy_release",
+        "name": "id",
+        "comment": "UUID (API policyVersion)",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 220,
+          "widthComment": 190,
+          "widthDataType": 195,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_pr_policy_commit_sha": {
+        "id": "c_pr_policy_commit_sha",
+        "tableId": "t_policy_release",
+        "name": "policy_commit_sha",
+        "comment": "Git 머지 커밋 SHA (UQ)",
+        "dataType": "VARCHAR(64)",
+        "default": "",
+        "options": 12,
+        "ui": {
+          "keys": 0,
+          "widthName": 220,
+          "widthComment": 190,
+          "widthDataType": 195,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_pr_reviewed_on": {
+        "id": "c_pr_reviewed_on",
+        "tableId": "t_policy_release",
+        "name": "reviewed_on",
+        "comment": "정책 검토 기준일",
+        "dataType": "DATE",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 220,
+          "widthComment": 190,
+          "widthDataType": 195,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_pr_creation_path": {
+        "id": "c_pr_creation_path",
+        "tableId": "t_policy_release",
+        "name": "creation_path",
+        "comment": "생성 경로 (CHECK 제약)",
+        "dataType": "ENUM('INITIAL_SEED','CHANGE_PROPOSAL')",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 220,
+          "widthComment": 190,
+          "widthDataType": 195,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_pr_origin_cpv_id": {
+        "id": "c_pr_origin_cpv_id",
+        "tableId": "t_policy_release",
+        "name": "origin_change_proposal_version_id",
+        "comment": "원본 수정안 버전 FK (UQ)",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 4,
+        "ui": {
+          "keys": 2,
+          "widthName": 220,
+          "widthComment": 190,
+          "widthDataType": 195,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_pr_coverage_json": {
+        "id": "c_pr_coverage_json",
+        "tableId": "t_policy_release",
+        "name": "coverage_json",
+        "comment": "국가 ➔ 규제 영역별 커버리지 JSON",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 220,
+          "widthComment": 190,
+          "widthDataType": 195,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rm_policy_release_id": {
+        "id": "c_rm_policy_release_id",
+        "tableId": "t_release_medication",
+        "name": "policy_release_id",
+        "comment": "릴리스 PK/FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 3,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 100,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rm_medication_id": {
+        "id": "c_rm_medication_id",
+        "tableId": "t_release_medication",
+        "name": "medication_id",
+        "comment": "품목 PK/복합 FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 3,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 100,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rm_medication_version_id": {
+        "id": "c_rm_medication_version_id",
+        "tableId": "t_release_medication",
+        "name": "medication_version_id",
+        "comment": "선택 품목 버전 복합 FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 2,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 100,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rr_policy_release_id": {
+        "id": "c_rr_policy_release_id",
+        "tableId": "t_release_regulation",
+        "name": "policy_release_id",
+        "comment": "릴리스 PK/FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 3,
+          "widthName": 165,
+          "widthComment": 150,
+          "widthDataType": 100,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_rr_regulation_version_id": {
+        "id": "c_rr_regulation_version_id",
+        "tableId": "t_release_regulation",
+        "name": "regulation_version_id",
+        "comment": "선택 규정 버전 PK/FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 3,
+          "widthName": 165,
+          "widthComment": 150,
+          "widthDataType": 100,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_se_id": {
+        "id": "c_se_id",
+        "tableId": "t_service_environment",
+        "name": "id",
+        "comment": "환경 ID (예: production)",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_se_active_release_id": {
+        "id": "c_se_active_release_id",
+        "tableId": "t_service_environment",
+        "name": "active_release_id",
+        "comment": "현재 활성 릴리스 FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 2,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_se_activation_generation": {
+        "id": "c_se_activation_generation",
+        "tableId": "t_service_environment",
+        "name": "activation_generation",
+        "comment": "전환 세대 번호",
+        "dataType": "INT UNSIGNED",
+        "default": "0",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 165,
+          "widthComment": 160,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ah_id": {
+        "id": "c_ah_id",
+        "tableId": "t_assessment_history",
+        "name": "id",
+        "comment": "UUID",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 140,
+          "widthComment": 180,
+          "widthDataType": 115,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ah_session_id": {
+        "id": "c_ah_session_id",
+        "tableId": "t_assessment_history",
+        "name": "session_id",
+        "comment": "브라우저 세션 ID (논리 연결)",
+        "dataType": "VARCHAR(128)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 180,
+          "widthDataType": 115,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ah_policy_release_id": {
+        "id": "c_ah_policy_release_id",
+        "tableId": "t_assessment_history",
+        "name": "policy_release_id",
+        "comment": "적용 정책 릴리스 FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 2,
+          "widthName": 140,
+          "widthComment": 180,
+          "widthDataType": 115,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ah_trace_id": {
+        "id": "c_ah_trace_id",
+        "tableId": "t_assessment_history",
+        "name": "trace_id",
+        "comment": "디버깅 추적 ID (UQ · 느슨한 연결)",
+        "dataType": "VARCHAR(64)",
+        "default": "",
+        "options": 12,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 180,
+          "widthDataType": 115,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ah_origin": {
+        "id": "c_ah_origin",
+        "tableId": "t_assessment_history",
+        "name": "origin",
+        "comment": "출발국 (KR)",
+        "dataType": "CHAR(2)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 180,
+          "widthDataType": 115,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ah_destination": {
+        "id": "c_ah_destination",
+        "tableId": "t_assessment_history",
+        "name": "destination",
+        "comment": "목적지 국가",
+        "dataType": "CHAR(2)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 180,
+          "widthDataType": 115,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ah_input": {
+        "id": "c_ah_input",
+        "tableId": "t_assessment_history",
+        "name": "input",
+        "comment": "표준 판정 입력 스냅샷",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 180,
+          "widthDataType": 115,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ah_result": {
+        "id": "c_ah_result",
+        "tableId": "t_assessment_history",
+        "name": "result",
+        "comment": "판정 결과 스냅샷",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 180,
+          "widthDataType": 115,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ah_evidence": {
+        "id": "c_ah_evidence",
+        "tableId": "t_assessment_history",
+        "name": "evidence",
+        "comment": "근거 스냅샷",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 180,
+          "widthDataType": 115,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ah_assessed_at": {
+        "id": "c_ah_assessed_at",
+        "tableId": "t_assessment_history",
+        "name": "assessed_at",
+        "comment": "판정 시각",
+        "dataType": "DATETIME(3)",
+        "default": "CURRENT_TIMESTAMP(3)",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 180,
+          "widthDataType": 115,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_ah_deleted_at": {
+        "id": "c_ah_deleted_at",
+        "tableId": "t_assessment_history",
+        "name": "deleted_at",
+        "comment": "소프트 삭제 시각",
+        "dataType": "DATETIME(3)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 180,
+          "widthDataType": 115,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_as_session_id": {
+        "id": "c_as_session_id",
+        "tableId": "t_assessment_session",
+        "name": "session_id",
+        "comment": "브라우저 세션 PK",
+        "dataType": "VARCHAR(128)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 110,
+          "widthComment": 160,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_as_expires": {
+        "id": "c_as_expires",
+        "tableId": "t_assessment_session",
+        "name": "expires",
+        "comment": "만료 Epoch 초",
+        "dataType": "INT UNSIGNED",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 110,
+          "widthComment": 160,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_as_data": {
+        "id": "c_as_data",
+        "tableId": "t_assessment_session",
+        "name": "data",
+        "comment": "직렬화된 세션 JSON",
+        "dataType": "MEDIUMTEXT",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 110,
+          "widthComment": 160,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_js_id": {
+        "id": "c_js_id",
+        "tableId": "t_judgement_session",
+        "name": "id",
+        "comment": "판정 세션 UUID",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 155,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_js_policy_release_id": {
+        "id": "c_js_policy_release_id",
+        "tableId": "t_judgement_session",
+        "name": "policy_release_id",
+        "comment": "고정 정책 릴리스 FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 2,
+          "widthName": 155,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_js_issued_question_ids": {
+        "id": "c_js_issued_question_ids",
+        "tableId": "t_judgement_session",
+        "name": "issued_question_ids",
+        "comment": "발급한 추가 질문 ID 목록",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_js_last_input": {
+        "id": "c_js_last_input",
+        "tableId": "t_judgement_session",
+        "name": "last_input",
+        "comment": "마지막 판정 입력 JSON",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_js_created_at": {
+        "id": "c_js_created_at",
+        "tableId": "t_judgement_session",
+        "name": "created_at",
+        "comment": "생성 시각",
+        "dataType": "DATETIME(3)",
+        "default": "CURRENT_TIMESTAMP(3)",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_js_expires_at": {
+        "id": "c_js_expires_at",
+        "tableId": "t_judgement_session",
+        "name": "expires_at",
+        "comment": "만료 시각 (24시간)",
+        "dataType": "DATETIME(3)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 155,
+          "widthComment": 160,
+          "widthDataType": 110,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_dt_trace_id": {
+        "id": "c_dt_trace_id",
+        "tableId": "t_debug_trace",
+        "name": "trace_id",
+        "comment": "요청 추적 ID (PK)",
+        "dataType": "VARCHAR(64)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 140,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_dt_policy_release_id": {
+        "id": "c_dt_policy_release_id",
+        "tableId": "t_debug_trace",
+        "name": "policy_release_id",
+        "comment": "추적용 릴리스 ID (FK 없음)",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_dt_started_at": {
+        "id": "c_dt_started_at",
+        "tableId": "t_debug_trace",
+        "name": "started_at",
+        "comment": "실행 시작 시각",
+        "dataType": "DATETIME(3)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_dt_duration_ms": {
+        "id": "c_dt_duration_ms",
+        "tableId": "t_debug_trace",
+        "name": "duration_ms",
+        "comment": "전체 소요 시간 (ms)",
+        "dataType": "INT UNSIGNED",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_dt_outcome": {
+        "id": "c_dt_outcome",
+        "tableId": "t_debug_trace",
+        "name": "outcome",
+        "comment": "최종 처리 결과",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_dt_events_json": {
+        "id": "c_dt_events_json",
+        "tableId": "t_debug_trace",
+        "name": "events_json",
+        "comment": "단계 이벤트 배열 JSON",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 140,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_id": {
+        "id": "c_mr_id",
+        "tableId": "t_maintenance_run",
+        "name": "id",
+        "comment": "실행 ID (AI run_id)",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_baseline_release_id": {
+        "id": "c_mr_baseline_release_id",
+        "tableId": "t_maintenance_run",
+        "name": "baseline_release_id",
+        "comment": "기준 정책 릴리스 FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 2,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_status": {
+        "id": "c_mr_status",
+        "tableId": "t_maintenance_run",
+        "name": "status",
+        "comment": "QUEUED|RUNNING|DONE|ERROR",
+        "dataType": "ENUM(4)",
+        "default": "'RUNNING'",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_result": {
+        "id": "c_mr_result",
+        "tableId": "t_maintenance_run",
+        "name": "result",
+        "comment": "VALIDATED|NO_CHANGE|ESCALATED|FAILED",
+        "dataType": "ENUM(4)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_error_code": {
+        "id": "c_mr_error_code",
+        "tableId": "t_maintenance_run",
+        "name": "error_code",
+        "comment": "오류 코드",
+        "dataType": "VARCHAR(191)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_input_kind": {
+        "id": "c_mr_input_kind",
+        "tableId": "t_maintenance_run",
+        "name": "input_kind",
+        "comment": "입력 종류 (CHECK 제약)",
+        "dataType": "VARCHAR(32)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_target": {
+        "id": "c_mr_target",
+        "tableId": "t_maintenance_run",
+        "name": "target",
+        "comment": "실행 대상 (backend 등)",
+        "dataType": "VARCHAR(16)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_approvable": {
+        "id": "c_mr_approvable",
+        "tableId": "t_maintenance_run",
+        "name": "approvable",
+        "comment": "실행 단위 승인 가능 여부",
+        "dataType": "TINYINT(1)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_error_message": {
+        "id": "c_mr_error_message",
+        "tableId": "t_maintenance_run",
+        "name": "error_message",
+        "comment": "실행 오류 메시지",
+        "dataType": "TEXT",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_report_text": {
+        "id": "c_mr_report_text",
+        "tableId": "t_maintenance_run",
+        "name": "report_text",
+        "comment": "수정안 없는 결과의 보고서",
+        "dataType": "LONGTEXT",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_source_checks_json": {
+        "id": "c_mr_source_checks_json",
+        "tableId": "t_maintenance_run",
+        "name": "source_checks_json",
+        "comment": "AI 출처 점검 원문 JSON",
+        "dataType": "JSON",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_events_json": {
+        "id": "c_mr_events_json",
+        "tableId": "t_maintenance_run",
+        "name": "events_json",
+        "comment": "단계 이벤트 [{seq,stage,...}]",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_snapshots_json": {
+        "id": "c_mr_snapshots_json",
+        "tableId": "t_maintenance_run",
+        "name": "snapshots_json",
+        "comment": "비교 스냅샷 [{docId,snapId,role}]",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_revalidates_proposal_id": {
+        "id": "c_mr_revalidates_proposal_id",
+        "tableId": "t_maintenance_run",
+        "name": "revalidates_proposal_id",
+        "comment": "재검증 원본 수정안 FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 2,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_started_at": {
+        "id": "c_mr_started_at",
+        "tableId": "t_maintenance_run",
+        "name": "started_at",
+        "comment": "시작 시각",
+        "dataType": "DATETIME(3)",
+        "default": "CURRENT_TIMESTAMP(3)",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_mr_finished_at": {
+        "id": "c_mr_finished_at",
+        "tableId": "t_maintenance_run",
+        "name": "finished_at",
+        "comment": "종료 시각",
+        "dataType": "DATETIME(3)",
+        "default": "",
+        "options": 0,
+        "ui": {
+          "keys": 0,
+          "widthName": 175,
+          "widthComment": 180,
+          "widthDataType": 135,
+          "widthDefault": 135
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_cpv_id": {
+        "id": "c_cpv_id",
+        "tableId": "t_change_proposal_version",
+        "name": "id",
+        "comment": "UUID",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 10,
+        "ui": {
+          "keys": 1,
+          "widthName": 160,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_cpv_maintenance_run_id": {
+        "id": "c_cpv_maintenance_run_id",
+        "tableId": "t_change_proposal_version",
+        "name": "maintenance_run_id",
+        "comment": "유지보수 실행 FK",
+        "dataType": "CHAR(36)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 2,
+          "widthName": 160,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_cpv_version": {
+        "id": "c_cpv_version",
+        "tableId": "t_change_proposal_version",
+        "name": "version",
+        "comment": "수정안 순번 (1부터)",
+        "dataType": "INT UNSIGNED",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 160,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_cpv_baseline_commit_sha": {
+        "id": "c_cpv_baseline_commit_sha",
+        "tableId": "t_change_proposal_version",
+        "name": "baseline_commit_sha",
+        "comment": "검증 기준 커밋 SHA",
+        "dataType": "VARCHAR(64)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 160,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_cpv_proposal_json": {
+        "id": "c_cpv_proposal_json",
+        "tableId": "t_change_proposal_version",
+        "name": "proposal_json",
+        "comment": "AI proposal.json 전체",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 160,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_cpv_patch_text": {
+        "id": "c_cpv_patch_text",
+        "tableId": "t_change_proposal_version",
+        "name": "patch_text",
+        "comment": "AI patch.diff 본문",
+        "dataType": "LONGTEXT",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 160,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_cpv_patch_sha256": {
+        "id": "c_cpv_patch_sha256",
+        "tableId": "t_change_proposal_version",
+        "name": "patch_sha256",
+        "comment": "diff 바이트 SHA-256",
+        "dataType": "CHAR(64)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 160,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_cpv_report_text": {
+        "id": "c_cpv_report_text",
+        "tableId": "t_change_proposal_version",
+        "name": "report_text",
+        "comment": "AI report.md 본문",
+        "dataType": "LONGTEXT",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 160,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_cpv_report_sha256": {
+        "id": "c_cpv_report_sha256",
+        "tableId": "t_change_proposal_version",
+        "name": "report_sha256",
+        "comment": "보고서 SHA-256",
+        "dataType": "CHAR(64)",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 160,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_cpv_approvable": {
+        "id": "c_cpv_approvable",
+        "tableId": "t_change_proposal_version",
+        "name": "approvable",
+        "comment": "승인 가능 여부 (AI 원천)",
+        "dataType": "TINYINT(1)",
+        "default": "false",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 160,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "c_cpv_validations_json": {
+        "id": "c_cpv_validations_json",
+        "tableId": "t_change_proposal_version",
+        "name": "validations_json",
+        "comment": "검증 시도 배열 [{kind,passed,...}]",
+        "dataType": "JSON",
+        "default": "",
+        "options": 8,
+        "ui": {
+          "keys": 0,
+          "widthName": 160,
+          "widthComment": 190,
+          "widthDataType": 115,
+          "widthDefault": 60
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      }
+    },
+    "relationshipEntities": {
+      "r_catalog_import_entry": {
+        "id": "r_catalog_import_entry",
+        "identification": false,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_catalog_import",
+          "columnIds": ["c_ci_id"],
+          "x": 280,
+          "y": 270,
+          "direction": 8
+        },
+        "end": {
+          "tableId": "t_catalog_entry",
+          "columnIds": ["c_ce_catalog_import_id"],
+          "x": 280,
+          "y": 520,
+          "direction": 4
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_medication_entry": {
+        "id": "r_medication_entry",
+        "identification": false,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_medication",
+          "columnIds": ["c_m_id"],
+          "x": 240,
+          "y": 460,
+          "direction": 8
+        },
+        "end": {
+          "tableId": "t_catalog_entry",
+          "columnIds": ["c_ce_medication_id"],
+          "x": 240,
+          "y": 520,
+          "direction": 4
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_medication_version": {
+        "id": "r_medication_version",
+        "identification": false,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_medication",
+          "columnIds": ["c_m_id"],
+          "x": 520,
+          "y": 400,
+          "direction": 2
+        },
+        "end": {
+          "tableId": "t_medication_version",
+          "columnIds": ["c_mv_medication_id"],
+          "x": 940,
+          "y": 240,
+          "direction": 1
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_catalog_entry_med_version": {
+        "id": "r_catalog_entry_med_version",
+        "identification": false,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_catalog_entry",
+          "columnIds": ["c_ce_medication_id", "c_ce_id"],
+          "x": 620,
+          "y": 650,
+          "direction": 2
+        },
+        "end": {
+          "tableId": "t_medication_version",
+          "columnIds": ["c_mv_medication_id", "c_mv_catalog_entry_id"],
+          "x": 940,
+          "y": 380,
+          "direction": 1
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_source_doc_snapshot": {
+        "id": "r_source_doc_snapshot",
+        "identification": false,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_source_document",
+          "columnIds": ["c_sd_id"],
+          "x": 2040,
+          "y": 210,
+          "direction": 8
+        },
+        "end": {
+          "tableId": "t_source_snapshot",
+          "columnIds": ["c_ss_source_document_id"],
+          "x": 2040,
+          "y": 280,
+          "direction": 4
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_cpv_policy_release": {
+        "id": "r_cpv_policy_release",
+        "identification": false,
+        "relationshipType": 8,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_change_proposal_version",
+          "columnIds": ["c_cpv_id"],
+          "x": 1820,
+          "y": 1980,
+          "direction": 1
+        },
+        "end": {
+          "tableId": "t_policy_release",
+          "columnIds": ["c_pr_origin_cpv_id"],
+          "x": 1680,
+          "y": 1460,
+          "direction": 2
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_release_med_release": {
+        "id": "r_release_med_release",
+        "identification": true,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_policy_release",
+          "columnIds": ["c_pr_id"],
+          "x": 940,
+          "y": 1360,
+          "direction": 1
+        },
+        "end": {
+          "tableId": "t_release_medication",
+          "columnIds": ["c_rm_policy_release_id"],
+          "x": 620,
+          "y": 1090,
+          "direction": 2
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_release_med_version": {
+        "id": "r_release_med_version",
+        "identification": false,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_medication_version",
+          "columnIds": ["c_mv_medication_id", "c_mv_id"],
+          "x": 940,
+          "y": 480,
+          "direction": 1
+        },
+        "end": {
+          "tableId": "t_release_medication",
+          "columnIds": ["c_rm_medication_id", "c_rm_medication_version_id"],
+          "x": 620,
+          "y": 1060,
+          "direction": 2
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_release_reg_release": {
+        "id": "r_release_reg_release",
+        "identification": true,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_policy_release",
+          "columnIds": ["c_pr_id"],
+          "x": 940,
+          "y": 1400,
+          "direction": 1
+        },
+        "end": {
+          "tableId": "t_release_regulation",
+          "columnIds": ["c_rr_policy_release_id"],
+          "x": 600,
+          "y": 1300,
+          "direction": 2
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_release_reg_version": {
+        "id": "r_release_reg_version",
+        "identification": true,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_regulation_version",
+          "columnIds": ["c_rv_id"],
+          "x": 940,
+          "y": 1000,
+          "direction": 1
+        },
+        "end": {
+          "tableId": "t_release_regulation",
+          "columnIds": ["c_rr_regulation_version_id"],
+          "x": 600,
+          "y": 1270,
+          "direction": 2
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_release_env": {
+        "id": "r_release_env",
+        "identification": false,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_policy_release",
+          "columnIds": ["c_pr_id"],
+          "x": 940,
+          "y": 1480,
+          "direction": 1
+        },
+        "end": {
+          "tableId": "t_service_environment",
+          "columnIds": ["c_se_active_release_id"],
+          "x": 620,
+          "y": 1500,
+          "direction": 2
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_release_history": {
+        "id": "r_release_history",
+        "identification": false,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_policy_release",
+          "columnIds": ["c_pr_id"],
+          "x": 940,
+          "y": 1520,
+          "direction": 1
+        },
+        "end": {
+          "tableId": "t_assessment_history",
+          "columnIds": ["c_ah_policy_release_id"],
+          "x": 700,
+          "y": 1820,
+          "direction": 2
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_release_judgement_session": {
+        "id": "r_release_judgement_session",
+        "identification": false,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_policy_release",
+          "columnIds": ["c_pr_id"],
+          "x": 1240,
+          "y": 1550,
+          "direction": 8
+        },
+        "end": {
+          "tableId": "t_judgement_session",
+          "columnIds": ["c_js_policy_release_id"],
+          "x": 1240,
+          "y": 1680,
+          "direction": 4
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_release_maint_run": {
+        "id": "r_release_maint_run",
+        "identification": false,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_policy_release",
+          "columnIds": ["c_pr_id"],
+          "x": 1680,
+          "y": 1380,
+          "direction": 2
+        },
+        "end": {
+          "tableId": "t_maintenance_run",
+          "columnIds": ["c_mr_baseline_release_id"],
+          "x": 1820,
+          "y": 1380,
+          "direction": 1
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_cpv_maint_run_reval": {
+        "id": "r_cpv_maint_run_reval",
+        "identification": false,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_change_proposal_version",
+          "columnIds": ["c_cpv_id"],
+          "x": 2180,
+          "y": 1830,
+          "direction": 4
+        },
+        "end": {
+          "tableId": "t_maintenance_run",
+          "columnIds": ["c_mr_revalidates_proposal_id"],
+          "x": 2180,
+          "y": 1750,
+          "direction": 8
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "r_maint_run_cpv": {
+        "id": "r_maint_run_cpv",
+        "identification": false,
+        "relationshipType": 16,
+        "startRelationshipType": 2,
+        "start": {
+          "tableId": "t_maintenance_run",
+          "columnIds": ["c_mr_id"],
+          "x": 2020,
+          "y": 1750,
+          "direction": 8
+        },
+        "end": {
+          "tableId": "t_change_proposal_version",
+          "columnIds": ["c_cpv_maintenance_run_id"],
+          "x": 2020,
+          "y": 1830,
+          "direction": 4
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      }
+    },
+    "indexEntities": {
+      "ix_catalog_import_sha": {
+        "id": "ix_catalog_import_sha",
+        "name": "catalog_import_source_sha256_key",
+        "tableId": "t_catalog_import",
+        "indexColumnIds": ["ic_ci_sha"],
+        "seqIndexColumnIds": ["ic_ci_sha"],
+        "unique": true,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_medication_item_code": {
+        "id": "ix_medication_item_code",
+        "name": "medication_item_code_key",
+        "tableId": "t_medication",
+        "indexColumnIds": ["ic_m_item"],
+        "seqIndexColumnIds": ["ic_m_item"],
+        "unique": true,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_catalog_entry_import_item": {
+        "id": "ix_catalog_entry_import_item",
+        "name": "catalog_entry_catalog_import_id_item_code_key",
+        "tableId": "t_catalog_entry",
+        "indexColumnIds": ["ic_ce_imp", "ic_ce_item"],
+        "seqIndexColumnIds": ["ic_ce_imp", "ic_ce_item"],
+        "unique": true,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_catalog_entry_med_id": {
+        "id": "ix_catalog_entry_med_id",
+        "name": "catalog_entry_medication_id_id_key",
+        "tableId": "t_catalog_entry",
+        "indexColumnIds": ["ic_ce_med", "ic_ce_id"],
+        "seqIndexColumnIds": ["ic_ce_med", "ic_ce_id"],
+        "unique": true,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_med_version_med_id": {
+        "id": "ix_med_version_med_id",
+        "name": "medication_version_medication_id_id_key",
+        "tableId": "t_medication_version",
+        "indexColumnIds": ["ic_mv_med", "ic_mv_id"],
+        "seqIndexColumnIds": ["ic_mv_med", "ic_mv_id"],
+        "unique": true,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_med_version_med_sha": {
+        "id": "ix_med_version_med_sha",
+        "name": "medication_version_medication_id_content_sha256_idx",
+        "tableId": "t_medication_version",
+        "indexColumnIds": ["ic_mv_med2", "ic_mv_sha"],
+        "seqIndexColumnIds": ["ic_mv_med2", "ic_mv_sha"],
+        "unique": false,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_reg_version_reg_sha": {
+        "id": "ix_reg_version_reg_sha",
+        "name": "regulation_version_regulation_id_content_sha256_idx",
+        "tableId": "t_regulation_version",
+        "indexColumnIds": ["ic_rv_reg", "ic_rv_sha"],
+        "seqIndexColumnIds": ["ic_rv_reg", "ic_rv_sha"],
+        "unique": false,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_reg_version_country_dir": {
+        "id": "ix_reg_version_country_dir",
+        "name": "regulation_version_country_code_direction_idx",
+        "tableId": "t_regulation_version",
+        "indexColumnIds": ["ic_rv_cc", "ic_rv_dir"],
+        "seqIndexColumnIds": ["ic_rv_cc", "ic_rv_dir"],
+        "unique": false,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_source_snap_doc_id": {
+        "id": "ix_source_snap_doc_id",
+        "name": "source_snapshot_source_document_id_id_key",
+        "tableId": "t_source_snapshot",
+        "indexColumnIds": ["ic_ss_doc", "ic_ss_id"],
+        "seqIndexColumnIds": ["ic_ss_doc", "ic_ss_id"],
+        "unique": true,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_source_snap_doc_sha": {
+        "id": "ix_source_snap_doc_sha",
+        "name": "source_snapshot_source_document_id_source_sha256_idx",
+        "tableId": "t_source_snapshot",
+        "indexColumnIds": ["ic_ss_doc2", "ic_ss_sha"],
+        "seqIndexColumnIds": ["ic_ss_doc2", "ic_ss_sha"],
+        "unique": false,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_policy_release_commit": {
+        "id": "ix_policy_release_commit",
+        "name": "policy_release_policy_commit_sha_key",
+        "tableId": "t_policy_release",
+        "indexColumnIds": ["ic_pr_commit"],
+        "seqIndexColumnIds": ["ic_pr_commit"],
+        "unique": true,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_policy_release_origin_cpv": {
+        "id": "ix_policy_release_origin_cpv",
+        "name": "policy_release_origin_change_proposal_version_id_key",
+        "tableId": "t_policy_release",
+        "indexColumnIds": ["ic_pr_cpv"],
+        "seqIndexColumnIds": ["ic_pr_cpv"],
+        "unique": true,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_history_trace": {
+        "id": "ix_history_trace",
+        "name": "assessment_history_trace_id_key",
+        "tableId": "t_assessment_history",
+        "indexColumnIds": ["ic_ah_trace"],
+        "seqIndexColumnIds": ["ic_ah_trace"],
+        "unique": true,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_history_session_del_at_id": {
+        "id": "ix_history_session_del_at_id",
+        "name": "assessment_history_session_id_deleted_at_assessed_at_id_idx",
+        "tableId": "t_assessment_history",
+        "indexColumnIds": ["ic_ah_sid", "ic_ah_del", "ic_ah_at", "ic_ah_id"],
+        "seqIndexColumnIds": ["ic_ah_sid", "ic_ah_del", "ic_ah_at", "ic_ah_id"],
+        "unique": false,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_history_release": {
+        "id": "ix_history_release",
+        "name": "assessment_history_policy_release_id_idx",
+        "tableId": "t_assessment_history",
+        "indexColumnIds": ["ic_ah_rel"],
+        "seqIndexColumnIds": ["ic_ah_rel"],
+        "unique": false,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_session_expires": {
+        "id": "ix_session_expires",
+        "name": "assessment_session_expires_idx",
+        "tableId": "t_assessment_session",
+        "indexColumnIds": ["ic_as_exp"],
+        "seqIndexColumnIds": ["ic_as_exp"],
+        "unique": false,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_judgement_expires": {
+        "id": "ix_judgement_expires",
+        "name": "judgement_session_expires_at_idx",
+        "tableId": "t_judgement_session",
+        "indexColumnIds": ["ic_js_exp"],
+        "seqIndexColumnIds": ["ic_js_exp"],
+        "unique": false,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_judgement_release": {
+        "id": "ix_judgement_release",
+        "name": "judgement_session_policy_release_id_idx",
+        "tableId": "t_judgement_session",
+        "indexColumnIds": ["ic_js_rel"],
+        "seqIndexColumnIds": ["ic_js_rel"],
+        "unique": false,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_maint_run_status": {
+        "id": "ix_maint_run_status",
+        "name": "maintenance_run_status_idx",
+        "tableId": "t_maintenance_run",
+        "indexColumnIds": ["ic_mr_status"],
+        "seqIndexColumnIds": ["ic_mr_status"],
+        "unique": false,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ix_cpv_run_version": {
+        "id": "ix_cpv_run_version",
+        "name": "change_proposal_version_maintenance_run_id_version_key",
+        "tableId": "t_change_proposal_version",
+        "indexColumnIds": ["ic_cpv_run", "ic_cpv_ver"],
+        "seqIndexColumnIds": ["ic_cpv_run", "ic_cpv_ver"],
+        "unique": true,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      }
+    },
+    "indexColumnEntities": {
+      "ic_ci_sha": {
+        "id": "ic_ci_sha",
+        "indexId": "ix_catalog_import_sha",
+        "columnId": "c_ci_source_sha256",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_m_item": {
+        "id": "ic_m_item",
+        "indexId": "ix_medication_item_code",
+        "columnId": "c_m_item_code",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ce_imp": {
+        "id": "ic_ce_imp",
+        "indexId": "ix_catalog_entry_import_item",
+        "columnId": "c_ce_catalog_import_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ce_item": {
+        "id": "ic_ce_item",
+        "indexId": "ix_catalog_entry_import_item",
+        "columnId": "c_ce_item_code",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ce_med": {
+        "id": "ic_ce_med",
+        "indexId": "ix_catalog_entry_med_id",
+        "columnId": "c_ce_medication_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ce_id": {
+        "id": "ic_ce_id",
+        "indexId": "ix_catalog_entry_med_id",
+        "columnId": "c_ce_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_mv_med": {
+        "id": "ic_mv_med",
+        "indexId": "ix_med_version_med_id",
+        "columnId": "c_mv_medication_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_mv_id": {
+        "id": "ic_mv_id",
+        "indexId": "ix_med_version_med_id",
+        "columnId": "c_mv_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_mv_med2": {
+        "id": "ic_mv_med2",
+        "indexId": "ix_med_version_med_sha",
+        "columnId": "c_mv_medication_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_mv_sha": {
+        "id": "ic_mv_sha",
+        "indexId": "ix_med_version_med_sha",
+        "columnId": "c_mv_content_sha256",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_rv_reg": {
+        "id": "ic_rv_reg",
+        "indexId": "ix_reg_version_reg_sha",
+        "columnId": "c_rv_regulation_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_rv_sha": {
+        "id": "ic_rv_sha",
+        "indexId": "ix_reg_version_reg_sha",
+        "columnId": "c_rv_content_sha256",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_rv_cc": {
+        "id": "ic_rv_cc",
+        "indexId": "ix_reg_version_country_dir",
+        "columnId": "c_rv_country_code",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_rv_dir": {
+        "id": "ic_rv_dir",
+        "indexId": "ix_reg_version_country_dir",
+        "columnId": "c_rv_direction",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ss_doc": {
+        "id": "ic_ss_doc",
+        "indexId": "ix_source_snap_doc_id",
+        "columnId": "c_ss_source_document_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ss_id": {
+        "id": "ic_ss_id",
+        "indexId": "ix_source_snap_doc_id",
+        "columnId": "c_ss_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ss_doc2": {
+        "id": "ic_ss_doc2",
+        "indexId": "ix_source_snap_doc_sha",
+        "columnId": "c_ss_source_document_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ss_sha": {
+        "id": "ic_ss_sha",
+        "indexId": "ix_source_snap_doc_sha",
+        "columnId": "c_ss_source_sha256",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_pr_commit": {
+        "id": "ic_pr_commit",
+        "indexId": "ix_policy_release_commit",
+        "columnId": "c_pr_policy_commit_sha",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_pr_cpv": {
+        "id": "ic_pr_cpv",
+        "indexId": "ix_policy_release_origin_cpv",
+        "columnId": "c_pr_origin_cpv_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ah_trace": {
+        "id": "ic_ah_trace",
+        "indexId": "ix_history_trace",
+        "columnId": "c_ah_trace_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ah_sid": {
+        "id": "ic_ah_sid",
+        "indexId": "ix_history_session_del_at_id",
+        "columnId": "c_ah_session_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ah_del": {
+        "id": "ic_ah_del",
+        "indexId": "ix_history_session_del_at_id",
+        "columnId": "c_ah_deleted_at",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ah_at": {
+        "id": "ic_ah_at",
+        "indexId": "ix_history_session_del_at_id",
+        "columnId": "c_ah_assessed_at",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ah_id": {
+        "id": "ic_ah_id",
+        "indexId": "ix_history_session_del_at_id",
+        "columnId": "c_ah_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_ah_rel": {
+        "id": "ic_ah_rel",
+        "indexId": "ix_history_release",
+        "columnId": "c_ah_policy_release_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_as_exp": {
+        "id": "ic_as_exp",
+        "indexId": "ix_session_expires",
+        "columnId": "c_as_expires",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_js_exp": {
+        "id": "ic_js_exp",
+        "indexId": "ix_judgement_expires",
+        "columnId": "c_js_expires_at",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_js_rel": {
+        "id": "ic_js_rel",
+        "indexId": "ix_judgement_release",
+        "columnId": "c_js_policy_release_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_mr_status": {
+        "id": "ic_mr_status",
+        "indexId": "ix_maint_run_status",
+        "columnId": "c_mr_status",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_cpv_run": {
+        "id": "ic_cpv_run",
+        "indexId": "ix_cpv_run_version",
+        "columnId": "c_cpv_maintenance_run_id",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "ic_cpv_ver": {
+        "id": "ic_cpv_ver",
+        "indexId": "ix_cpv_run_version",
+        "columnId": "c_cpv_version",
+        "orderType": 1,
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      }
+    },
+    "memoEntities": {
+      "m_overview": {
+        "id": "m_overview",
+        "value": "약과(Yakgwa) 백엔드 ERD — 단일 MySQL DB 17개 테이블 (34 ➔ 17 단순화)\n\n색상 범례:\n- 파랑(#2563EB): 의약품 카탈로그 (4)\n- 초록(#059669): 국가 규정 · 원문 문서 (3)\n- 보라(#7C3AED): 정책 릴리스 · 환경 (4)\n- 주황(#D97706): 세션 · 판정 이력 (3)\n- 청록(#0891B2): 판정 디버깅 추적 (1)\n- 빨강(#DC2626): AI 유지보수 · 수정안 (2)\n\n불변 스냅샷 내장 JSON 컬럼:\n- medication_version.ingredients_json\n- regulation_version.target_ingredients_json / evidence_json\n- policy_release.coverage_json\n- maintenance_run.events_json / snapshots_json\n- change_proposal_version.validations_json\n- debug_trace.events_json",
+        "ui": {
+          "x": 1820,
+          "y": 580,
+          "zIndex": 18,
+          "width": 640,
+          "height": 240,
+          "color": "#334155"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      },
+      "m_constraints": {
+        "id": "m_constraints",
+        "value": "주요 DB 제약 및 논리 연결:\n1. policy_release CHECK: INITIAL_SEED ➔ origin_change_proposal_version_id IS NULL / CHANGE_PROPOSAL ➔ IS NOT NULL\n2. maintenance_run CHECK: input_kind / target 허용 값 검증\n3. 복합 FK 무결성:\n   - medication_version(medication_id, catalog_entry_id) ➔ catalog_entry(medication_id, id)\n   - release_medication(medication_id, medication_version_id) ➔ medication_version(medication_id, id)\n4. 논리 연결 (외래 키 없음):\n   - assessment_history.session_id ➔ assessment_session.session_id\n   - assessment_history.trace_id ➔ debug_trace.trace_id\n5. 동시 실행 직렬화: InnoDB SELECT ... FOR UPDATE + status IN ('QUEUED','RUNNING')",
+        "ui": {
+          "x": 1820,
+          "y": 860,
+          "zIndex": 19,
+          "width": 640,
+          "height": 220,
+          "color": "#475569"
+        },
+        "meta": { "updateAt": 1765240800000, "createAt": 1765240800000 }
+      }
+    }
+  },
+  "lww": {}
+}

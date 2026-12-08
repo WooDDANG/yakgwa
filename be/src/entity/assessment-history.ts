@@ -272,7 +272,6 @@ type SnapshotJson =
 
 export interface AssessmentRecordInput {
   sessionId: string;
-  userId?: string | null;
   origin: string;
   destination: string;
   policyReleaseId: string;
@@ -284,7 +283,6 @@ export interface AssessmentRecordInput {
 
 export interface AssessmentRecord extends AssessmentRecordInput {
   id: string;
-  userId: string | null;
   assessedAt: Date;
   deletedAt: Date | null;
 }
@@ -307,5 +305,5 @@ export interface DebugTraceRecord extends Omit<DebugTrace, "events"> {
 }
 
 export interface DebugTraceDetail extends DebugTraceRecord {
-  events: (DebugTrace["events"][number] & { id: string; traceId: string })[];
+  events: DebugTrace["events"][number][];
 }

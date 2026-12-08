@@ -1,12 +1,20 @@
+import { z } from "zod";
 import type {
   DebugTrace,
   DebugTraceDetail,
   DebugTraceRecord,
 } from "../entity/assessment-history.js";
-import { createDebugPrisma } from "./prisma.js";
+import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 
-export function createDebugRepository(databaseUrl: string) {
-  const db = createDebugPrisma(databaseUrl);
+const storedDebugEvent = z.object({
+  stage: z.string(),
+  occurredAt: z.iso.datetime(),
+  durationMs: z.number().int().nonnegative(),
+  errorCode: z.string().nullable().optional(),
+});
+const storedDebugEvents = z.array(storedDebugEvent);
+
+export function createDebugRepository(db: PrismaClient) {
   return {
     record: (
       traceId: string,
@@ -20,25 +28,40 @@ export function createDebugRepository(databaseUrl: string) {
           startedAt,
           durationMs,
           outcome,
-          events: {
-            create: events.map(
-              ({ stage, occurredAt, durationMs, errorCode }) => ({
-                stage,
-                occurredAt,
-                durationMs,
-                errorCode,
-              })
-            ),
-          },
+          eventsJson: events.map(
+            ({ stage, occurredAt, durationMs: eventMs, errorCode }) => ({
+              stage,
+              occurredAt: occurredAt.toISOString(),
+              durationMs: eventMs,
+              errorCode: errorCode ?? null,
+            })
+          ) as Prisma.InputJsonValue,
+        },
+        select: {
+          traceId: true,
+          policyReleaseId: true,
+          startedAt: true,
+          durationMs: true,
+          outcome: true,
         },
       }),
-    find: (traceId: string): Promise<DebugTraceDetail | null> =>
-      db.debugTrace.findUnique({
-        where: { traceId },
-        include: {
-          events: { orderBy: [{ occurredAt: "asc" }, { id: "asc" }] },
-        },
-      }),
-    close: () => db.$disconnect(),
+    async find(traceId: string): Promise<DebugTraceDetail | null> {
+      const row = await db.debugTrace.findUnique({ where: { traceId } });
+      if (!row) return null;
+      const parsed = storedDebugEvents.parse(row.eventsJson);
+      return {
+        traceId: row.traceId,
+        policyReleaseId: row.policyReleaseId,
+        startedAt: row.startedAt,
+        durationMs: row.durationMs,
+        outcome: row.outcome,
+        events: parsed.map((event) => ({
+          stage: event.stage,
+          occurredAt: new Date(event.occurredAt),
+          durationMs: event.durationMs,
+          errorCode: event.errorCode ?? null,
+        })),
+      };
+    },
   };
 }

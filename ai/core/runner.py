@@ -48,7 +48,6 @@ REPO_IMAGE_INPUTS = (
     "be/package.json",
     "be/prisma-env.ts",
     "be/prisma7.config.ts",
-    "be/prisma-debug.config.ts",
     "be/prisma",
 )
 PRETTIERRC = AI.parent / ".prettierrc"

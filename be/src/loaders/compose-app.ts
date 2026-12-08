@@ -7,7 +7,6 @@ import {
 } from "../clients/maintenance-harness.js";
 import type { ServerConfig } from "../config/env.js";
 import { silentLogger, type Logger } from "../config/logger.js";
-import { createDebugRepository } from "../repositories/debug.js";
 import {
   createMysqlRepository,
   type MysqlRepository,
@@ -59,10 +58,7 @@ export function composeApp(
     logger,
   });
   const session = createAssessmentSession(config);
-  const debug = config.DEBUG_DATABASE_URL
-    ? createDebugRepository(config.DEBUG_DATABASE_URL)
-    : undefined;
-  const history = createAssessmentHistory(mysql.history, debug, logger);
+  const history = createAssessmentHistory(mysql.history, mysql.debug, logger);
   const stopSessionCleanup = scheduleJudgementSessionCleanup(
     mysql.judgementSessions,
     logger
@@ -96,9 +92,8 @@ export function composeApp(
       // 진행 중인 판정 세션 정리가 끝난 뒤 DB 연결을 닫는다.
       await stopSessionCleanup();
       await Promise.all([
-        mysql.close(),
+        history.drainDebugWrites().then(() => mysql.close()),
         session.close(),
-        history.drainDebugWrites().then(() => debug?.close()),
       ]);
     },
   };

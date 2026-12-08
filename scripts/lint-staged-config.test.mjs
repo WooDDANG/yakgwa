@@ -48,17 +48,9 @@ test("TS 파일만 바뀐 커밋에서는 Prisma 스키마 검증을 실행하�
 });
 
 test("Prisma 스키마만 바뀐 커밋에서는 스키마 검증만 하고 lint는 실행하지 않는다", async () => {
-  for (const schema of [
-    "be/prisma/schema.prisma",
-    "be/prisma/debug/schema.prisma",
-  ]) {
-    const commands = await commandsFor([schema]);
-    assert.ok(commands.includes("pnpm --dir be run db:validate"), schema);
-    assert.ok(
-      !commands.some((command) => /oxlint|eslint/.test(command)),
-      schema
-    );
-  }
+  const commands = await commandsFor(["be/prisma/schema.prisma"]);
+  assert.ok(commands.includes("pnpm --dir be run db:validate"));
+  assert.ok(!commands.some((command) => /oxlint|eslint/.test(command)));
 });
 
 test("기존 Prettier와 Ruff 검사는 그대로 실행한다", async () => {

@@ -15,6 +15,7 @@ test.skipIf(!databaseUrl)(
           policyCommitSha: crypto.randomUUID(),
           reviewedOn: new Date("2026-12-04"),
           creationPath: "INITIAL_SEED",
+          coverageJson: {},
         },
       });
 

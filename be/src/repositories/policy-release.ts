@@ -54,19 +54,6 @@ async function loadSources(db: Transaction, sources: PolicySource[]) {
   return snapshots;
 }
 
-async function loadIngredients(db: Transaction, whoInns: Iterable<string>) {
-  const ids = new Map<string, string>();
-  for (const whoInn of new Set(whoInns)) {
-    const ingredient = await db.ingredient.upsert({
-      where: { whoInn },
-      create: { id: whoInn, whoInn },
-      update: {},
-    });
-    ids.set(whoInn, ingredient.id);
-  }
-  return ids;
-}
-
 /**
  * 같은 적재에서 만든 조회 표에서 ID를 찾는다. 정책 원본의 참조는 파싱할 때 검증하므로,
  * 찾지 못하면 적재 코드의 불변식이 깨진 것이다.
@@ -78,9 +65,8 @@ function lookupId(ids: Map<string, string>, key: string): string {
   return id;
 }
 
-/** 한 번의 적재에서 만든 조회 표. 품목·규정 적재가 함께 쓴다. */
+/** 한 번의 적재에서 만든 조회 표. 규정 적재가 쓴다. */
 type LoadContext = {
-  ingredientIds: Map<string, string>;
   snapshotIds: Map<string, string>;
   sourcesById: Map<string, PolicySource>;
 };
@@ -90,20 +76,17 @@ type LoadContext = {
  * 파싱 단계에서 `null`로 바꾸면 내용 해시(`contentSha256`)가 달라져 기존 품목 버전을 다시 쓰지 못하므로,
  * 원본 값은 그대로 두고 저장할 때만 바꾼다.
  */
-function toMedicationVersionData(
-  {
-    productName,
-    manufacturer,
-    dosageForm,
-    category,
-    imageUrl,
-    medicationClass,
-    maxDaily,
-    destinationClasses,
-    ingredients,
-  }: PolicyMedication,
-  ingredientIds: LoadContext["ingredientIds"]
-) {
+function toMedicationVersionData({
+  productName,
+  manufacturer,
+  dosageForm,
+  category,
+  imageUrl,
+  medicationClass,
+  maxDaily,
+  destinationClasses,
+  ingredients,
+}: PolicyMedication) {
   return {
     productName,
     manufacturer: manufacturer ?? null,
@@ -114,27 +97,21 @@ function toMedicationVersionData(
     maxDailyQuantity: maxDaily?.quantity ?? null,
     maxDailyUnit: maxDaily?.unit ?? null,
     destinationClasses: destinationClasses ?? Prisma.DbNull,
-    ingredients: {
-      create: ingredients.map((ingredient) => ({
-        ingredientId: lookupId(ingredientIds, ingredient.whoInn),
-        amount: ingredient.amount,
-        amountUnit: ingredient.amountUnit,
-        basisQuantity: ingredient.basisQuantity,
-        basisUnit: ingredient.basisUnit,
-        percentage: ingredient.percentage ?? null,
-      })),
-    },
+    ingredientsJson: ingredients.map((ingredient) => ({
+      whoInn: ingredient.whoInn,
+      amount: ingredient.amount,
+      amountUnit: ingredient.amountUnit,
+      basisQuantity: ingredient.basisQuantity,
+      basisUnit: ingredient.basisUnit,
+      percentage: ingredient.percentage ?? null,
+    })) as Prisma.InputJsonValue,
   } satisfies Omit<
     Prisma.MedicationVersionUncheckedCreateInput,
     "medicationId" | "catalogEntryId" | "contentSha256"
   >;
 }
 
-async function loadMedication(
-  db: Transaction,
-  medication: PolicyMedication,
-  { ingredientIds }: LoadContext
-) {
+async function loadMedication(db: Transaction, medication: PolicyMedication) {
   const { itemCode, catalogSha256 } = medication;
   const entry = await db.catalogEntry.findFirst({
     where: { itemCode, catalogImport: { sourceSha256: catalogSha256 } },
@@ -157,7 +134,7 @@ async function loadMedication(
         medicationId: entry.medicationId,
         catalogEntryId: entry.id,
         contentSha256: hash,
-        ...toMedicationVersionData(medication, ingredientIds),
+        ...toMedicationVersionData(medication),
       },
       select: { id: true },
     }));
@@ -177,7 +154,7 @@ function hashedSource(source: PolicySource | undefined) {
 async function loadRegulation(
   db: Transaction,
   regulation: PolicyRegulation,
-  { ingredientIds, snapshotIds, sourcesById }: LoadContext
+  { snapshotIds, sourcesById }: LoadContext
 ) {
   // 근거가 가리키는 원문 스냅샷이 바뀌어도 새 규정 버전이 되도록 출처 내용까지 해시한다.
   const hash = contentSha256({
@@ -186,11 +163,6 @@ async function loadRegulation(
       ...evidence,
       source: hashedSource(sourcesById.get(evidence.sourceId)),
     })),
-  });
-  await db.countryRegulation.upsert({
-    where: { id: regulation.id },
-    create: { id: regulation.id },
-    update: {},
   });
   const existing = await db.regulationVersion.findFirst({
     where: { regulationId: regulation.id, contentSha256: hash },
@@ -211,20 +183,17 @@ async function loadRegulation(
       targetMedicationClass: regulation.targetMedicationClass,
       targetDestinationClass: regulation.targetDestinationClass,
       ingredientGroupName: regulation.ingredientGroupName,
+      targetIngredientsJson: [
+        ...regulation.targetIngredients,
+      ] as Prisma.InputJsonValue,
       ruleType: regulation.ruleType,
       parameters: regulation.parameters as Prisma.InputJsonObject,
       nextActions: regulation.nextActions ?? Prisma.DbNull,
-      targets: {
-        create: regulation.targetIngredients.map((whoInn) => ({
-          ingredientId: lookupId(ingredientIds, whoInn),
-        })),
-      },
-      evidence: {
-        create: regulation.evidence.map(({ sourceId, locator }) => ({
-          sourceSnapshotId: lookupId(snapshotIds, sourceId),
-          locator,
-        })),
-      },
+      evidenceJson: regulation.evidence.map(({ sourceId, locator }) => ({
+        sourceId,
+        sourceSnapshotId: lookupId(snapshotIds, sourceId),
+        locator,
+      })) as Prisma.InputJsonValue,
     },
     select: { id: true },
   });
@@ -268,7 +237,6 @@ const activeRelease = {
  *
  * - 서비스 환경을 주면 `INITIAL_SEED` 정책 버전으로 적재하고 그 환경에서 활성화한다.
  * - 수정안 버전을 주면 그 수정안을 원본으로 기록한 `CHANGE_PROPOSAL` 정책 버전을 준비만 한다.
- *   활성 전환은 반영 작업이 이전 정책 버전과 세대를 확인하며 한다(ADR-0005, `policy-operations.ts`).
  *
  * 모든 쓰기와 활성 전환은 한 트랜잭션이라, 실패하면 기존 활성 버전이 그대로 남는다.
  * 같은 커밋을 다시 적재하면 기존 정책 버전을 돌려준다(ADR-0006). 서비스 환경을 주면 그 정책 버전을
@@ -291,21 +259,13 @@ export function createPolicyReleaseStore(
         }
         const context: LoadContext = {
           snapshotIds: await loadSources(db, policy.sources),
-          ingredientIds: await loadIngredients(db, [
-            ...policy.medications.flatMap(({ ingredients }) =>
-              ingredients.map(({ whoInn }) => whoInn)
-            ),
-            ...policy.regulations.flatMap(
-              ({ targetIngredients }) => targetIngredients
-            ),
-          ]),
           sourcesById: new Map(
             policy.sources.map((source) => [source.id, source])
           ),
         };
         const medications = [];
         for (const medication of policy.medications) {
-          medications.push(await loadMedication(db, medication, context));
+          medications.push(await loadMedication(db, medication));
         }
         const regulationVersionIds = [];
         for (const regulation of policy.regulations) {
@@ -313,6 +273,14 @@ export function createPolicyReleaseStore(
             await loadRegulation(db, regulation, context)
           );
         }
+        const coverageJson = Object.fromEntries(
+          Object.entries(policy.coverage).map(([countryCode, areas]) => [
+            countryCode,
+            Object.fromEntries(
+              regulatoryAreas.map((area) => [area, areas[area]])
+            ),
+          ])
+        ) as Prisma.InputJsonValue;
         const release = await db.policyRelease.create({
           data: {
             policyCommitSha: commitSha,
@@ -323,21 +291,12 @@ export function createPolicyReleaseStore(
                   creationPath: "CHANGE_PROPOSAL",
                   originChangeProposalVersionId: changeProposalVersionId,
                 }),
+            coverageJson,
             medications: { create: medications },
             regulations: {
               create: regulationVersionIds.map((regulationVersionId) => ({
                 regulationVersionId,
               })),
-            },
-            coverage: {
-              create: Object.entries(policy.coverage).flatMap(
-                ([countryCode, areas]) =>
-                  regulatoryAreas.map((area) => ({
-                    countryCode,
-                    area,
-                    status: areas[area],
-                  }))
-              ),
             },
           },
           select: activeRelease,

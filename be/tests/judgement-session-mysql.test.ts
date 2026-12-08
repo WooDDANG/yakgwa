@@ -17,6 +17,7 @@ test.skipIf(!databaseUrl)(
               policyCommitSha: randomUUID().replaceAll("-", ""),
               reviewedOn: new Date("2026-12-07"),
               creationPath: "INITIAL_SEED",
+              coverageJson: {},
             },
           });
           const sessions = createJudgementSessionRepository(db);

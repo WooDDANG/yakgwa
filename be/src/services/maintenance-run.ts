@@ -29,7 +29,6 @@ export interface MaintenanceRunRepository {
       id: string;
       inputKind: MaintenanceInputKind;
       target: MaintenanceTarget;
-      startedById?: string;
     }
   ): Promise<{ id: string } | null>;
   finishMaintenance(
@@ -111,10 +110,8 @@ export interface MaintenanceRuns {
   /**
    * 활성 정책 버전을 기준으로 유지보수 실행을 시작한다. 한 건만 진행되도록 잠금을 먼저 잡고 AI에
    * 요청하며, AI가 받지 않으면 실행 오류로 남기고 잠금을 풀어 이유를 돌려준다.
-   * `startedById`는 관리자 경로로 시작한 실행에만 준다.
    */
   start(options?: {
-    startedById?: string;
     input?: MaintenanceInput;
   }): Promise<Result<MaintenanceRunState, StartFailure>>;
   /**
@@ -364,7 +361,7 @@ export function createMaintenanceRuns({
   }
 
   return {
-    async start({ startedById, input = defaultInput } = {}) {
+    async start({ input = defaultInput } = {}) {
       const baseline = await activeRelease();
       if (!baseline) return fail("policy_release_unavailable");
 
@@ -373,7 +370,6 @@ export function createMaintenanceRuns({
         id,
         inputKind: input.kind,
         target: "backend",
-        startedById,
       });
       if (!started) return fail("maintenance_in_progress");
 

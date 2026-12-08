@@ -189,6 +189,7 @@ export async function mysqlBackend(
       policyCommitSha: baseCommit,
       reviewedOn: new Date(),
       creationPath: "INITIAL_SEED",
+      coverageJson: {},
     },
   });
   await db.sourceDocument.upsert({
@@ -196,9 +197,10 @@ export async function mysqlBackend(
     update: {},
     create: { id: source, authority: "MHLW", url: "https://example.test/" },
   });
-  // 시험 전용 DB의 유일한 진행 중 실행 잠금을 비운다(다른 시험이 남긴 값).
-  await db.policyOperationLock.updateMany({
-    data: { maintenanceRunId: null, deploymentAttemptId: null },
+  // 시험 전용 DB의 진행 중 실행을 닫아 둔다(다른 시험이 남긴 값).
+  await db.maintenanceRun.updateMany({
+    where: { status: { in: ["QUEUED", "RUNNING"] } },
+    data: { status: "ERROR", errorCode: "TEST_RESET", finishedAt: new Date() },
   });
   const operations = createPolicyOperationsRepository(db);
   return {

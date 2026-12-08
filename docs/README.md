@@ -7,7 +7,7 @@
 - [약과(Yakgwa) 유저 플로우 및 FE · BE · AI 전체 동작 구조](./architecture/system-flows-and-architecture.md) — 실제 코드 기반 End-to-End 아키텍처, 여행자·관리자 유저 플로우, FE·BE·AI 동작 구조 Mermaid 다이어그램
 - [약과 (YakGwa) FE-BE API 명세서](./api-spec.md) — FE 화면 계획과 BE 코드 기준 합의 API 계약
 - [백엔드 코드 가이드](./architecture/backend-guide.md) — ADR-0004 기반 BE 레이어별 책임·의존 방향·호환성 체크리스트
-- [약과 전체 백엔드 ERD](./architecture/backend-erd.md) — 카탈로그, 정책 릴리스, 사용자 판정 이력, 디버깅, 유지보수·배포
+- [약과 전체 백엔드 ERD](./architecture/backend-erd.md) ([VS Code ERD Editor 파일](./architecture/backend-erd.erd.json)) — 단일 MySQL DB 17개 테이블(카탈로그, 정책 릴리스, 조회 이력·세션, 디버깅, AI 유지보수)
 - [약과 데모의 ERD 적용 범위](./architecture/backend-demo-erd.md) — 일본 입국 데모에 적용하는 카탈로그·정책 릴리스 ERD 범위
 - [약과 데모 백엔드 구현 계획서](./architecture/backend-demo-implementation-plan.md) — 일본 입국 판정 데모의 구현 순서, API 계약, 검증 기준
 - [의약품 반출·반입 서비스의 Agentic AI 기반 유지보수 계획서](./architecture/의약품%20반출·반입%20서비스의%20Agentic%20AI%20기반%20유지보수%20계획서.md) — 최신 4주 MVP 범위, 결정론적 판단 엔진 + Agentic 유지보수 하네스, Sandbox Runner, 실험 설계

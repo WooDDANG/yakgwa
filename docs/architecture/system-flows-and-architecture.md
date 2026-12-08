@@ -45,8 +45,7 @@ flowchart TD
         Services --> HarnessClient["하네스 HTTP 클라이언트 (be/src/clients/)"]
     end
 
-    Repo --> MainDB[("MySQL 서비스 DB (PolicyRelease · History · Session · MaintenanceRun)")]
-    Repo --> DebugDB[("MySQL 디버깅 DB (DebugTrace · DebugEvent · 비동기)")]
+    Repo --> MainDB[("MySQL 단일 DB (PolicyRelease · History · Session · DebugTrace · MaintenanceRun)")]
 
     GitSSOT[("Git 정책 원본 (data/policies/)")] -->|db:load:policies| MainDB
     CatalogCSV[("식약처 참고 CSV (datasets/ · data-pipeline/)")] -->|db:import:catalog| MainDB
@@ -133,7 +132,7 @@ sequenceDiagram
     participant Route as assessments.route.ts (be/)
     participant Svc as services/assessment.ts (be/)
     participant Engine as policies/assessment.ts (be/)
-    participant DB as MySQL (본 DB + 디버깅 DB)
+    participant DB as MySQL (단일 앱 DB)
 
     User->>FE: 도착국·약 목록·수량 입력 후 조회 클릭
     FE->>Route: POST /api/assessments (destination, medications)
@@ -143,7 +142,7 @@ sequenceDiagram
     Svc->>Engine: assessSelection(medications, answers)
     Engine-->>Svc: 4단계 상태, 근거, 성분 총량, 추가 질문(questions), coverage
     Svc->>DB: JudgementSession 생성(24h 만료) + AssessmentHistory 저장
-    Svc-->>DB: DebugTrace / DebugEvent 비동기 기록 (DEBUG_DATABASE_URL 설정 시)
+    Svc-->>DB: DebugTrace 비동기 기록 (events_json 포함)
     Svc-->>Route: 200 OK (sessionId, historyId, 결과)
     Route-->>FE: Set-Cookie yakgwa.sid + 판정 결과 JSON
     FE-->>User: 적용 범위 배너 · 품목 카드 · 추가 질문 표시
@@ -310,8 +309,8 @@ flowchart TD
         CatalogSvc --> MysqlRepo["repositories/mysql.ts (Prisma 본 DB)"]
         AssessSvc --> MysqlRepo
         HistSvc --> MysqlRepo
-        HistSvc --> DebugRepo["repositories/debug.ts (Prisma 디버깅 DB · 비동기)"]
-        MaintRunSvc --> PolicyOpsRepo["repositories/policy-operations.ts (PolicyOperationLock · 수정안 저장)"]
+        HistSvc --> DebugRepo["repositories/debug.ts (DebugTrace 비동기 기록)"]
+        MaintRunSvc --> PolicyOpsRepo["repositories/policy-operations.ts (실행 직렬화 · 수정안 저장)"]
         MaintRunSvc --> HarnessClient["clients/maintenance-harness.ts (AI HTTP)"]
         MaintViewSvc --> MysqlRepo
         MaintViewSvc --> HarnessClient
@@ -319,9 +318,9 @@ flowchart TD
         ConnSvc --> HarnessClient
     end
 
-    MysqlRepo --> MainDB[("MySQL 본 DB")]
+    MysqlRepo --> MainDB[("MySQL 단일 DB")]
     PolicyOpsRepo --> MainDB
-    DebugRepo --> DebugDB[("MySQL 디버깅 DB")]
+    DebugRepo --> MainDB
     HarnessClient --> AI_HTTP["AI Maintenance API (FastAPI)"]
 ```
 
@@ -370,7 +369,7 @@ flowchart LR
         Pipeline -->|db:import:catalog| CatDB[("CatalogImport · CatalogEntry")]
         GitCommit["Git 커밋의 data/policies/ (sources · ingredient-groups · medications · regulations · release.json)"] --> Loader["be/src/loaders/load-policies.ts (Zod 검증 + 카탈로그 대조 + SHA-256)"]
         CatDB --> Loader
-        Loader -->|Prisma 단일 트랜잭션| RelDB[("PolicyRelease · MedicationVersion · RegulationVersion · ReleaseCoverage")]
+        Loader -->|Prisma 단일 트랜잭션| RelDB[("PolicyRelease(coverage_json) · MedicationVersion · RegulationVersion")]
     end
 
     subgraph ContractGen["공유 계약 생성 흐름 (ADR-0009 · ADR-0011)"]
@@ -396,18 +395,18 @@ PR #419 이후 실행 API(`ai/api/`)는 운영 요청(`purpose: operation`)과 �
 
 ### 5.1 BE–AI 유지보수 실행 및 알림·산출물 저장 시퀀스
 
-BE가 `PolicyOperationLock`으로 동시 실행을 막은 뒤 실행을 시작하면, AI는 별도 worker 프로세스에서 하네스를 돌리고 상태 전환마다 BE 내부 알림 경로로 신호만 보냅니다. BE는 신호를 받거나 누락 시 직접 조회해 산출물을 해시 검증한 뒤 MySQL에 저장합니다.
+BE가 트랜잭션 행 잠금(`SELECT ... FOR UPDATE`)과 진행 상태 확인으로 동시 실행을 막은 뒤 실행을 시작하면, AI는 별도 worker 프로세스에서 하네스를 돌리고 상태 전환마다 BE 내부 알림 경로로 신호만 보냅니다. BE는 신호를 받거나 누락 시 직접 조회해 산출물을 해시 검증한 뒤 MySQL에 저장합니다.
 
 ```mermaid
 sequenceDiagram
     participant BESvc as services/maintenance-run.ts (be/)
-    participant DB as MySQL (PolicyOperationLock · MaintenanceRun)
+    participant DB as MySQL (MaintenanceRun · ChangeProposalVersion)
     participant AIAPI as api/app.py + runs.py (ai/)
     participant Worker as api/worker.py (별도 프로세스)
     participant Notify as api/notify.py (RunNotifier 스레드)
     participant NotifRoute as maintenance-notification.route.ts (be/)
 
-    BESvc->>DB: PolicyOperationLock 선점 + MaintenanceRun(QUEUED) 생성
+    BESvc->>DB: 진행 중 실행 확인(FOR UPDATE) + MaintenanceRun(QUEUED) 생성
     BESvc->>AIAPI: POST /runs (x-internal-token, run_id, purpose, target: backend, base_release, base_commit, input)
     AIAPI->>AIAPI: PatchRequest JSON Schema + plan_request 검증
     alt 409 Busy/Duplicate 또는 422 계약·입력 위반
@@ -437,7 +436,7 @@ sequenceDiagram
             BESvc->>DB: BE 미보유 원문 스냅샷 해시 대조 (checkSnapshots)
             BESvc->>AIAPI: GET /snapshots/{sha256} (미보유 원문만 다운로드)
             BESvc->>BESvc: diff SHA-256 · 원문 SHA-256 · 계약 무결성 검증
-            BESvc->>DB: ChangeProposalVersion + ValidationAttempt + RunSnapshot + SourceSnapshot 저장 및 잠금 해제
+            BESvc->>DB: ChangeProposalVersion(validations_json) + MaintenanceRun(snapshots_json) + SourceSnapshot 저장
         end
     end
 ```

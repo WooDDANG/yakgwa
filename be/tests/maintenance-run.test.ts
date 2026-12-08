@@ -46,7 +46,7 @@ async function notifyingApp(sync: Parameters<typeof createTestApp>[0]) {
 
 test("실행을 시작하면 run_id·기준 릴리스·기준 커밋·입력을 AI에 보내고 실행 중으로 저장한다", async () => {
   const { harness, runs, baseline, store } = await maintenanceFixture();
-  const started = await runs.start({ startedById: "admin-1" });
+  const started = await runs.start();
   expect(started.ok).toBe(true);
   const [request] = harness.requests;
   expect(request).toMatchObject({
@@ -65,7 +65,6 @@ test("실행을 시작하면 run_id·기준 릴리스·기준 커밋·입력을 
     status: "RUNNING",
     inputKind: "official_sources",
     target: "backend",
-    startedById: "admin-1",
   });
   expect(store.lockHolder()).toBe(id);
 });

@@ -14,7 +14,6 @@ import {
 import { withTestPrisma } from "./support/mysql.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
-const debugUrl = process.env.TEST_DEBUG_DATABASE_URL;
 
 test.skipIf(!databaseUrl)(
   "MySQL에 가상 정책 버전을 재적재하고 같은 버전으로 검색과 판정을 제공한다",
@@ -24,7 +23,6 @@ test.skipIf(!databaseUrl)(
       demoFixture(key);
     const config = readConfig({
       DATABASE_URL: databaseUrl,
-      DEBUG_DATABASE_URL: debugUrl,
       SERVICE_ENVIRONMENT: key,
       POLICY_COMMIT_SHA: policyCommitSha,
       AI_SERVICE_URL: "http://127.0.0.1:8000",
@@ -32,8 +30,10 @@ test.skipIf(!databaseUrl)(
       ASSESSMENT_SESSION_SECRET: "integration-session-secret".repeat(2),
     });
     await withTestPrisma(async (prisma) => {
+      let releaseId: string | undefined;
       try {
         const release = await seedDemoFixture(prisma, key);
+        releaseId = release.id;
         expect((await seedDemoFixture(prisma, key)).id).toBe(release.id);
         const { app, close } = composeApp(config);
         try {
@@ -113,25 +113,18 @@ test.skipIf(!databaseUrl)(
               medications: [{ medicationId, quantity: 6, unit: "tablet" }],
             })
             .expect(200);
-          if (debugUrl) {
-            const debug = createDebugRepository(debugUrl);
-            try {
-              const { traceId } =
-                await prisma.assessmentHistory.findUniqueOrThrow({
-                  where: { id: result.body.historyId },
-                  select: { traceId: true },
-                });
-              await expect
-                .poll(() => debug.find(traceId))
-                .toMatchObject({
-                  traceId,
-                  policyReleaseId: release.id,
-                  events: [{ stage: "decision" }],
-                });
-            } finally {
-              await debug.close();
-            }
-          }
+          const debug = createDebugRepository(prisma);
+          const { traceId } = await prisma.assessmentHistory.findUniqueOrThrow({
+            where: { id: result.body.historyId },
+            select: { traceId: true },
+          });
+          await expect
+            .poll(() => debug.find(traceId))
+            .toMatchObject({
+              traceId,
+              policyReleaseId: release.id,
+              events: [{ stage: "decision" }],
+            });
           expect(result.body).toMatchObject({
             policyVersion: release.id,
             policyCommitSha,
@@ -387,15 +380,16 @@ test.skipIf(!databaseUrl)(
                 medicationClass: "OTC",
                 imageUrl: "https://example.test/pill.png",
                 category: "가상 분류",
-                ingredients: {
-                  create: {
-                    ingredientId: key,
-                    amount: 0.015,
+                ingredientsJson: [
+                  {
+                    whoInn: key,
+                    amount: "0.015",
                     amountUnit: "g",
-                    basisQuantity: 1,
+                    basisQuantity: "1",
                     basisUnit: "tablet",
+                    percentage: null,
                   },
-                },
+                ],
               },
             });
             await db.releaseMedication.create({
@@ -416,19 +410,20 @@ test.skipIf(!databaseUrl)(
                 direction: "IMPORT",
                 effectiveFrom: new Date("2026-12-01"),
                 targetType: "INGREDIENTS",
+                targetIngredientsJson: [key],
                 ruleType: "quantity_limit",
                 parameters: {
                   maximum: "80",
                   unit: "mg",
                   onExceed: "APPROVAL_REQUIRED",
                 },
-                targets: { create: { ingredientId: key } },
-                evidence: {
-                  create: {
+                evidenceJson: [
+                  {
+                    sourceId: key,
                     sourceSnapshotId: source.id,
                     locator: "가상 상한 기준",
                   },
-                },
+                ],
               },
             });
             await db.releaseRegulation.create({
@@ -653,13 +648,7 @@ test.skipIf(!databaseUrl)(
           await db.releaseMedication.deleteMany({ where: release });
           await db.policyRelease.deleteMany({ where: { policyCommitSha } });
           const regulationId = { startsWith: key };
-          const rule = { regulationVersion: { regulationId } };
-          await db.regulationEvidence.deleteMany({ where: rule });
-          await db.regulationTargetIngredient.deleteMany({ where: rule });
           await db.regulationVersion.deleteMany({ where: { regulationId } });
-          await db.countryRegulation.deleteMany({
-            where: { id: regulationId },
-          });
           await db.sourceSnapshot.deleteMany({
             where: { sourceDocumentId: key },
           });
@@ -668,16 +657,15 @@ test.skipIf(!databaseUrl)(
             in: [itemCode, `${itemCode}-second`, prescription.itemCode],
           };
           const medication = { medication: { itemCode: itemCodes } };
-          await db.medicationIngredient.deleteMany({
-            where: { medicationVersion: medication },
-          });
           await db.medicationVersion.deleteMany({ where: medication });
           await db.catalogEntry.deleteMany({ where: medication });
           await db.medication.deleteMany({ where: { itemCode: itemCodes } });
           await db.catalogImport.deleteMany({ where: { sourceSha256: hash } });
-          await db.ingredient.deleteMany({
-            where: { id: { in: [key, prescription.whoInn] } },
-          });
+          if (releaseId) {
+            await db.debugTrace.deleteMany({
+              where: { policyReleaseId: releaseId },
+            });
+          }
         });
       }
     });

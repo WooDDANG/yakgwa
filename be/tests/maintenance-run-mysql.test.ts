@@ -34,43 +34,43 @@ async function release(
       policyCommitSha: crypto.randomUUID(),
       reviewedOn: new Date(),
       creationPath: "INITIAL_SEED",
+      coverageJson: {},
     },
   });
 }
 
 test.skipIf(!databaseUrl)(
-  "AI 상태를 되풀이해 저장해도 이벤트는 순번마다 한 행이고, 끝나면 결과를 남기고 잠금을 푼다",
+  "AI 상태를 되풀이해 저장해도 이벤트는 순번마다 한 건이고, 끝나면 결과를 남기고 다음 실행을 허용한다",
   async () => {
     await withTestPrisma(async (db) => {
       const operations = createPolicyOperationsRepository(db);
       const baseline = await release(db);
-      const admin = await db.userAccount.create({
-        data: { accessGrant: { create: {} } },
-      });
       const id = crypto.randomUUID();
-      await db.policyOperationLock.updateMany({
-        data: { maintenanceRunId: null, deploymentAttemptId: null },
+      await db.maintenanceRun.updateMany({
+        where: { status: { in: ["QUEUED", "RUNNING"] } },
+        data: {
+          status: "ERROR",
+          errorCode: "TEST_RESET",
+          finishedAt: new Date(),
+        },
       });
       const started = await operations.startMaintenance(baseline.id, {
         id,
         inputKind: "official_sources",
         target: "backend",
-        startedById: admin.id,
       });
-      expect(started).toMatchObject({ id, startedById: admin.id });
-      // 시작 중에는 다른 실행을 시작하지 못한다.
+      expect(started).toMatchObject({ id });
+      // 진행 중에는 다른 실행을 시작하지 못한다.
       expect(await operations.startMaintenance(baseline.id)).toBeNull();
 
       const first = await operations.recordMaintenance(id, harnessRun(id));
       const again = await operations.recordMaintenance(id, harnessRun(id));
       expect(again).toEqual(first);
       expect(again).toMatchObject({ status: "RUNNING", eventCount: 2 });
-      expect(
-        await db.maintenanceRunEvent.findMany({
-          where: { maintenanceRunId: id },
-          orderBy: { seq: "asc" },
-        })
-      ).toMatchObject([
+      const stored = await db.maintenanceRun.findUniqueOrThrow({
+        where: { id },
+      });
+      expect(stored.eventsJson).toMatchObject([
         { seq: 0, stage: "BASELINE", message: "a" },
         { seq: 1, stage: "VALIDATING", message: "b" },
       ]);
@@ -93,10 +93,6 @@ test.skipIf(!databaseUrl)(
         await operations.recordMaintenance(id, harnessRun(id))
       ).toMatchObject({ status: "DONE", result: "VALIDATED" });
       expect(
-        (await db.policyOperationLock.findUniqueOrThrow({ where: { id: 1 } }))
-          .maintenanceRunId
-      ).toBeNull();
-      expect(
         await operations.recordMaintenance(crypto.randomUUID(), finished)
       ).toBeNull();
     });
@@ -104,52 +100,20 @@ test.skipIf(!databaseUrl)(
 );
 
 test.skipIf(!databaseUrl)(
-  "같은 (실행 ID, 순번) 이벤트를 두 번 넣으면 한 행만 남고, 계약에 없는 값은 거절한다",
+  "계약에 없는 input_kind 값은 DB CHECK 제약이 거절한다",
   async () => {
     await withTestPrisma(async (db) => {
       const baseline = await release(db);
-      const run = await db.maintenanceRun.create({
-        data: { baselineReleaseId: baseline.id },
-      });
-      const event = {
-        maintenanceRunId: run.id,
-        seq: 0,
-        occurredAt: new Date(),
-        stage: "ROUTING",
-        message: "경로",
-      };
-      await db.maintenanceRunEvent.create({ data: event });
-      await expect(
-        db.maintenanceRunEvent.create({ data: event })
-      ).rejects.toMatchObject({ code: "P2002" });
-      await db.maintenanceRunEvent.createMany({
-        data: [event],
-        skipDuplicates: true,
-      });
-      expect(
-        await db.maintenanceRunEvent.count({
-          where: { maintenanceRunId: run.id },
-        })
-      ).toBe(1);
-
-      await expect(
-        db.maintenanceRunEvent.create({
-          data: { ...event, seq: 1, stage: "UNKNOWN_STAGE" },
-        })
-      ).rejects.toThrow();
-      await expect(
-        db.maintenanceRun.create({
-          data: { baselineReleaseId: baseline.id, inputKind: "unknown" },
-        })
-      ).rejects.toThrow();
       await expect(
         db.maintenanceRun.create({
           data: {
             baselineReleaseId: baseline.id,
-            startedById: crypto.randomUUID(),
+            inputKind: "unknown",
+            eventsJson: [],
+            snapshotsJson: [],
           },
         })
-      ).rejects.toMatchObject({ code: "P2003" });
+      ).rejects.toThrow();
     });
   }
 );
@@ -165,7 +129,11 @@ test.skipIf(!databaseUrl)(
         data: { id: sourceId, authority: "기관", url: "https://example.test/" },
       });
       const run = await db.maintenanceRun.create({
-        data: { baselineReleaseId: baseline.id },
+        data: {
+          baselineReleaseId: baseline.id,
+          eventsJson: [],
+          snapshotsJson: [],
+        },
       });
       const previous = "1".repeat(64);
       const current = "2".repeat(64);
@@ -231,7 +199,6 @@ test.skipIf(!databaseUrl)(
 
       const versions = await db.changeProposalVersion.findMany({
         where: { maintenanceRunId: run.id },
-        include: { validations: true },
       });
       expect(versions).toHaveLength(1);
       expect(versions[0]).toMatchObject({
@@ -241,7 +208,7 @@ test.skipIf(!databaseUrl)(
         reportText: "보고서",
         approvable: true,
         proposalJson: { run_id: run.id },
-        validations: [
+        validationsJson: [
           {
             kind: "SANDBOX",
             passed: true,
@@ -250,15 +217,21 @@ test.skipIf(!databaseUrl)(
           },
         ],
       });
-      expect(
-        await db.runSnapshot.findMany({
-          where: { maintenanceRunId: run.id },
-          orderBy: { role: "asc" },
-        })
-      ).toMatchObject([
-        { sourceDocumentId: sourceId, role: "PREVIOUS" },
-        { sourceDocumentId: sourceId, role: "CURRENT" },
-      ]);
+      const updatedRun = await db.maintenanceRun.findUniqueOrThrow({
+        where: { id: run.id },
+      });
+      expect(updatedRun.snapshotsJson).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            sourceDocumentId: sourceId,
+            role: "PREVIOUS",
+          }),
+          expect.objectContaining({
+            sourceDocumentId: sourceId,
+            role: "CURRENT",
+          }),
+        ])
+      );
       expect(await operations.checkSnapshots(refs.slice(0, 2))).toEqual({
         unknownSources: [],
         missing: [],
@@ -282,6 +255,8 @@ test.skipIf(!databaseUrl)(
           baselineReleaseId: baseline.id,
           status: "DONE",
           result: "NO_CHANGE",
+          eventsJson: [],
+          snapshotsJson: [],
         },
       });
       expect(await operations.storeReport(reported.id, "변경 없음", null)).toBe(
@@ -303,6 +278,8 @@ test.skipIf(!databaseUrl)(
           baselineReleaseId: baseline.id,
           status: "DONE",
           result: "VALIDATED",
+          eventsJson: [],
+          snapshotsJson: [],
         },
       });
       expect(

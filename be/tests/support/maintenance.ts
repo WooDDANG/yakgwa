@@ -213,7 +213,6 @@ export function inMemoryMaintenanceRepository(
         inputKind: options.inputKind,
         target: options.target,
         errorMessage: null,
-        startedById: options.startedById ?? null,
         startedAt: new Date(),
         finishedAt: null,
         eventCount: 0,

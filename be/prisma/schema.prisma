@@ -30,7 +30,6 @@ model Medication {
   entries  CatalogEntry[]
   versions MedicationVersion[]
 
-  @@unique([id, itemCode])
   @@map("medication")
 }
 
@@ -47,7 +46,7 @@ model CatalogEntry {
   approvedDosage       String?             @map("approved_dosage") @db.Text
   ingredientText       String?             @map("ingredient_text") @db.Text
   catalogImport        CatalogImport       @relation(fields: [catalogImportId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  medication           Medication          @relation(fields: [medicationId, itemCode], references: [id, itemCode], onDelete: Restrict, onUpdate: Restrict)
+  medication           Medication          @relation(fields: [medicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   reviewedVersions     MedicationVersion[]
 
   @@unique([catalogImportId, itemCode])
@@ -56,53 +55,29 @@ model CatalogEntry {
 }
 
 model MedicationVersion {
-  id                 String                 @id @default(uuid()) @db.Char(36)
-  medicationId       String                 @map("medication_id") @db.Char(36)
-  catalogEntryId     String                 @map("catalog_entry_id") @db.Char(36)
-  contentSha256      String                 @map("content_sha256") @db.Char(64)
-  productName        String                 @map("product_name")
+  id                 String              @id @default(uuid()) @db.Char(36)
+  medicationId       String              @map("medication_id") @db.Char(36)
+  catalogEntryId     String              @map("catalog_entry_id") @db.Char(36)
+  contentSha256      String              @map("content_sha256") @db.Char(64)
+  productName        String              @map("product_name")
   manufacturer       String?
-  dosageForm         String?                @map("dosage_form")
+  dosageForm         String?             @map("dosage_form")
   category           String?
-  imageUrl           String?                @map("image_url") @db.Text
-  medicationClass    MedicationClass        @map("medication_class")
-  maxDailyQuantity   Decimal?               @map("max_daily_quantity") @db.Decimal(20, 8)
-  maxDailyUnit       String?                @map("max_daily_unit")
+  imageUrl           String?             @map("image_url") @db.Text
+  medicationClass    MedicationClass     @map("medication_class")
+  maxDailyQuantity   Decimal?            @map("max_daily_quantity") @db.Decimal(20, 8)
+  maxDailyUnit       String?             @map("max_daily_unit")
   /// 나라 코드 → 목적지 분류(PRESCRIPTION_CATEGORY | OTHER). 검토하지 않은 나라는 없다.
-  destinationClasses Json?                  @map("destination_classes")
-  medication         Medication             @relation(fields: [medicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  catalogEntry       CatalogEntry           @relation(fields: [medicationId, catalogEntryId], references: [medicationId, id], onDelete: Restrict, onUpdate: Restrict)
-  ingredients        MedicationIngredient[]
-
-  releases ReleaseMedication[]
+  destinationClasses Json?               @map("destination_classes")
+  /// 불변 성분 함량 목록: [{ whoInn, amount, amountUnit, basisQuantity, basisUnit, percentage }]
+  ingredientsJson    Json                @map("ingredients_json")
+  medication         Medication          @relation(fields: [medicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  catalogEntry       CatalogEntry        @relation(fields: [medicationId, catalogEntryId], references: [medicationId, id], onDelete: Restrict, onUpdate: Restrict)
+  releases           ReleaseMedication[]
 
   @@unique([medicationId, id])
+  @@index([medicationId, contentSha256])
   @@map("medication_version")
-}
-
-model Ingredient {
-  id          String                 @id
-  whoInn      String                 @unique @map("who_inn")
-  medications MedicationIngredient[]
-
-  regulationTargets RegulationTargetIngredient[]
-
-  @@map("ingredient")
-}
-
-model MedicationIngredient {
-  id                  String            @id @default(uuid()) @db.Char(36)
-  medicationVersionId String            @map("medication_version_id") @db.Char(36)
-  ingredientId        String            @map("ingredient_id")
-  amount              Decimal?          @db.Decimal(20, 8)
-  amountUnit          String?           @map("amount_unit")
-  basisQuantity       Decimal           @map("basis_quantity") @db.Decimal(20, 8)
-  basisUnit           String            @map("basis_unit")
-  percentage          Decimal?          @db.Decimal(11, 8)
-  medicationVersion   MedicationVersion @relation(fields: [medicationVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  ingredient          Ingredient        @relation(fields: [ingredientId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@map("medication_ingredient")
 }
 
 enum RegulationDirection {
@@ -129,101 +104,69 @@ enum ReleaseCreationPath {
   CHANGE_PROPOSAL
 }
 
-model CountryRegulation {
-  id       String              @id
-  versions RegulationVersion[]
-
-  @@map("country_regulation")
-}
-
 model RegulationVersion {
-  id                     String                       @id @default(uuid()) @db.Char(36)
-  regulationId           String                       @map("regulation_id")
-  contentSha256          String                       @map("content_sha256") @db.Char(64)
-  countryCode            String                       @map("country_code") @db.Char(2)
+  id                     String                  @id @default(uuid()) @db.Char(36)
+  regulationId           String                  @map("regulation_id")
+  contentSha256          String                  @map("content_sha256") @db.Char(64)
+  countryCode            String                  @map("country_code") @db.Char(2)
   direction              RegulationDirection
-  effectiveFrom          DateTime                     @map("effective_from") @db.Date
-  effectiveTo            DateTime?                    @map("effective_to") @db.Date
-  targetType             RegulationTargetType         @map("target_type")
-  targetMedicationClass  MedicationClass?             @map("target_medication_class")
-  targetDestinationClass DestinationClassTarget?      @map("target_destination_class")
-  ingredientGroupName    String?                      @map("ingredient_group_name")
-  ruleType               String                       @map("rule_type")
+  effectiveFrom          DateTime                @map("effective_from") @db.Date
+  effectiveTo            DateTime?               @map("effective_to") @db.Date
+  targetType             RegulationTargetType    @map("target_type")
+  targetMedicationClass  MedicationClass?        @map("target_medication_class")
+  targetDestinationClass DestinationClassTarget? @map("target_destination_class")
+  ingredientGroupName    String?                 @map("ingredient_group_name")
+  /// 대상 WHO INN 성분 목록(target_type = INGREDIENTS일 때 비어 있지 않은 string[])
+  targetIngredientsJson  Json                    @map("target_ingredients_json")
+  ruleType               String                  @map("rule_type")
   parameters             Json
-  nextActions            Json?                        @map("next_actions")
-  regulation             CountryRegulation            @relation(fields: [regulationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  targets                RegulationTargetIngredient[]
-  evidence               RegulationEvidence[]
+  nextActions            Json?                   @map("next_actions")
+  /// 인용 근거 목록: [{ sourceId, sourceSnapshotId, locator }]
+  evidenceJson           Json                    @map("evidence_json")
   releases               ReleaseRegulation[]
 
+  @@index([regulationId, contentSha256])
+  @@index([countryCode, direction])
   @@map("regulation_version")
 }
 
-model RegulationTargetIngredient {
-  regulationVersionId String            @map("regulation_version_id") @db.Char(36)
-  ingredientId        String            @map("ingredient_id")
-  regulationVersion   RegulationVersion @relation(fields: [regulationVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  ingredient          Ingredient        @relation(fields: [ingredientId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@id([regulationVersionId, ingredientId])
-  @@map("regulation_target_ingredient")
-}
-
 model SourceDocument {
-  id           String           @id
-  authority    String
-  url          String           @db.Text
-  snapshots    SourceSnapshot[]
-  runSnapshots RunSnapshot[]
+  id        String           @id
+  authority String
+  url       String           @db.Text
+  snapshots SourceSnapshot[]
 
   @@map("source_document")
 }
 
 model SourceSnapshot {
-  id               String               @id @default(uuid()) @db.Char(36)
-  sourceDocumentId String               @map("source_document_id")
-  capturedAt       DateTime             @map("captured_at")
-  sourceLocation   String               @map("source_location") @db.Text
-  sourceSha256     String               @map("source_sha256") @db.Char(64)
-  sourceDocument   SourceDocument       @relation(fields: [sourceDocumentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  evidence         RegulationEvidence[]
-  runSnapshots     RunSnapshot[]
+  id               String         @id @default(uuid()) @db.Char(36)
+  sourceDocumentId String         @map("source_document_id")
+  capturedAt       DateTime       @map("captured_at")
+  sourceLocation   String         @map("source_location") @db.Text
+  sourceSha256     String         @map("source_sha256") @db.Char(64)
+  sourceDocument   SourceDocument @relation(fields: [sourceDocumentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([sourceDocumentId, id])
   @@index([sourceDocumentId, sourceSha256])
   @@map("source_snapshot")
 }
 
-model RegulationEvidence {
-  id                  String            @id @default(uuid()) @db.Char(36)
-  regulationVersionId String            @map("regulation_version_id") @db.Char(36)
-  sourceSnapshotId    String            @map("source_snapshot_id") @db.Char(36)
-  locator             String            @db.Text
-  regulationVersion   RegulationVersion @relation(fields: [regulationVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  sourceSnapshot      SourceSnapshot    @relation(fields: [sourceSnapshotId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@map("regulation_evidence")
-}
-
 model PolicyRelease {
-  id                  String               @id @default(uuid()) @db.Char(36)
-  policyCommitSha     String               @unique @map("policy_commit_sha") @db.VarChar(64)
-  reviewedOn          DateTime             @map("reviewed_on") @db.Date
-  creationPath        ReleaseCreationPath  @map("creation_path")
-  medications         ReleaseMedication[]
-  regulations         ReleaseRegulation[]
-  coverage            ReleaseCoverage[]
-  environments        ServiceEnvironment[]
-  assessmentHistories AssessmentHistory[]
-  judgementSessions   JudgementSession[]
-  maintenanceRuns     MaintenanceRun[]
-
+  id                            String                 @id @default(uuid()) @db.Char(36)
+  policyCommitSha               String                 @unique @map("policy_commit_sha") @db.VarChar(64)
+  reviewedOn                    DateTime               @map("reviewed_on") @db.Date
+  creationPath                  ReleaseCreationPath    @map("creation_path")
   originChangeProposalVersionId String?                @unique @map("origin_change_proposal_version_id") @db.Char(36)
+  /// 나라 코드 → 규제 영역별 커버리지 상태 JSON
+  coverageJson                  Json                   @map("coverage_json")
   originChangeProposalVersion   ChangeProposalVersion? @relation(fields: [originChangeProposalVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  originReviewOutcome           ReviewOutcome          @default(APPROVED) @map("origin_review_outcome")
-  originReview                  ReviewDecision?        @relation(fields: [originChangeProposalVersionId, originReviewOutcome], references: [changeProposalVersionId, outcome], onDelete: Restrict, onUpdate: Restrict)
-  targetDeployments             DeploymentAttempt[]    @relation("deployment_target")
-  previousDeployments           DeploymentAttempt[]    @relation("deployment_previous")
+  medications                   ReleaseMedication[]
+  regulations                   ReleaseRegulation[]
+  environments                  ServiceEnvironment[]
+  assessmentHistories           AssessmentHistory[]
+  judgementSessions             JudgementSession[]
+  maintenanceRuns               MaintenanceRun[]
 
   @@map("policy_release")
 }
@@ -249,62 +192,30 @@ model ReleaseRegulation {
   @@map("release_regulation")
 }
 
-enum RegulatoryArea {
-  CUSTOMS
-  PHARMACEUTICAL
-  CONTROLLED_SUBSTANCE
-}
-
-enum CoverageStatus {
-  REVIEWED
-  PARTIAL
-  UNSUPPORTED
-  STALE
-}
-
-/// 정책 버전의 나라·규제 영역별 coverage(#285). 적지 않은 나라·영역은 UNSUPPORTED로 본다.
-model ReleaseCoverage {
-  policyReleaseId String         @map("policy_release_id") @db.Char(36)
-  countryCode     String         @map("country_code") @db.Char(2)
-  area            RegulatoryArea
-  status          CoverageStatus
-  policyRelease   PolicyRelease  @relation(fields: [policyReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@id([policyReleaseId, countryCode, area])
-  @@map("release_coverage")
-}
-
 model ServiceEnvironment {
   id                   String         @id
   activeReleaseId      String?        @map("active_release_id") @db.Char(36)
   activationGeneration Int            @default(0) @map("activation_generation") @db.UnsignedInt
   activeRelease        PolicyRelease? @relation(fields: [activeReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  deployments DeploymentAttempt[]
-
   @@map("service_environment")
 }
 
 model AssessmentHistory {
-  id              String               @id @default(uuid()) @db.Char(36)
-  sessionId       String               @map("session_id") @db.VarChar(128)
-  userId          String?              @map("user_id") @db.Char(36)
-  policyReleaseId String               @map("policy_release_id") @db.Char(36)
-  traceId         String               @unique @map("trace_id") @db.VarChar(64)
-  origin          String               @db.Char(2)
-  destination     String               @db.Char(2)
+  id              String        @id @default(uuid()) @db.Char(36)
+  sessionId       String        @map("session_id") @db.VarChar(128)
+  policyReleaseId String        @map("policy_release_id") @db.Char(36)
+  traceId         String        @unique @map("trace_id") @db.VarChar(64)
+  origin          String        @db.Char(2)
+  destination     String        @db.Char(2)
   input           Json
   result          Json
   evidence        Json
-  assessedAt      DateTime             @default(now()) @map("assessed_at")
-  deletedAt       DateTime?            @map("deleted_at")
-  policyRelease   PolicyRelease        @relation(fields: [policyReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  // 로그인 사용자의 기록만 계정에 연결하고, 비로그인 기록은 세션으로만 구분한다.
-  user            UserAccount?         @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  historyReads    HistoryAccessAudit[]
+  assessedAt      DateTime      @default(now()) @map("assessed_at")
+  deletedAt       DateTime?     @map("deleted_at")
+  policyRelease   PolicyRelease @relation(fields: [policyReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([sessionId, deletedAt, assessedAt, id])
-  @@index([userId, deletedAt, assessedAt])
   @@index([policyReleaseId])
   @@map("assessment_history")
 }
@@ -334,60 +245,17 @@ model JudgementSession {
   @@map("judgement_session")
 }
 
-enum LoginProvider {
-  KAKAO
-}
+/// 판정 실행 추적(단일 앱 DB 통합). assessment_history와는 trace_id로만 느슨하게 연결한다(외래 키 없음).
+model DebugTrace {
+  traceId         String   @id @map("trace_id") @db.VarChar(64)
+  policyReleaseId String   @map("policy_release_id") @db.Char(36)
+  startedAt       DateTime @map("started_at")
+  durationMs      Int      @map("duration_ms") @db.UnsignedInt
+  outcome         String
+  /// 단계 이벤트 목록: [{ stage, occurredAt, durationMs, errorCode }]
+  eventsJson      Json     @map("events_json")
 
-enum HistoryAccessAction {
-  LIST
-  DETAIL
-}
-
-model UserAccount {
-  id           String               @id @default(uuid()) @db.Char(36)
-  createdAt    DateTime             @default(now()) @map("created_at")
-  identities   LoginIdentity[]
-  assessments  AssessmentHistory[]
-  accessGrant  AccessGrant?
-  historyReads HistoryAccessAudit[]
-
-  decisions       ReviewDecision[]
-  maintenanceRuns MaintenanceRun[]
-
-  @@map("user_account")
-}
-
-model LoginIdentity {
-  id              String        @id @default(uuid()) @db.Char(36)
-  userId          String        @map("user_id") @db.Char(36)
-  provider        LoginProvider
-  providerSubject String        @map("provider_subject")
-  user            UserAccount   @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([provider, providerSubject])
-  @@map("login_identity")
-}
-
-model AccessGrant {
-  userId    String      @id @map("user_id") @db.Char(36)
-  grantedAt DateTime    @default(now()) @map("granted_at")
-  revokedAt DateTime?   @map("revoked_at")
-  user      UserAccount @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@map("access_grant")
-}
-
-model HistoryAccessAudit {
-  id                  String              @id @default(uuid()) @db.Char(36)
-  reviewerId          String              @map("reviewer_id") @db.Char(36)
-  assessmentHistoryId String?             @map("assessment_history_id") @db.Char(36)
-  filterUserId        String?             @map("filter_user_id") @db.Char(36)
-  action              HistoryAccessAction
-  accessedAt          DateTime            @default(now()) @map("accessed_at")
-  reviewer            UserAccount         @relation(fields: [reviewerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  assessmentHistory   AssessmentHistory?  @relation(fields: [assessmentHistoryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@map("history_access_audit")
+  @@map("debug_trace")
 }
 
 enum MaintenanceRunStatus {
@@ -404,18 +272,6 @@ enum MaintenanceRunResult {
   FAILED
 }
 
-enum ValidationKind {
-  BASELINE
-  CODE_PATCH
-  SANDBOX
-  GROUND_TRUTH
-}
-
-enum SnapshotRole {
-  PREVIOUS
-  CURRENT
-}
-
 model MaintenanceRun {
   id                    String                  @id @default(uuid()) @db.Char(36)
   baselineReleaseId     String                  @map("baseline_release_id") @db.Char(36)
@@ -430,165 +286,43 @@ model MaintenanceRun {
   reportText            String?                 @map("report_text") @db.LongText
   /// AI의 출처 점검 내역(`GET /runs/{id}/source-checks`) 원문. 하네스가 주지 않은 실행은 null이다.
   sourceChecksJson      Json?                   @map("source_checks_json")
-  startedById           String?                 @map("started_by_id") @db.Char(36)
+  /// 단계 이벤트 목록: [{ seq, occurredAt, stage, message }]
+  eventsJson            Json                    @map("events_json")
+  /// 비교한 원문 스냅샷 목록: [{ sourceDocumentId, sourceSnapshotId, role }]
+  snapshotsJson         Json                    @map("snapshots_json")
   /// 재검증 실행이 다시 검증하는 원래 수정안 버전
   revalidatesProposalId String?                 @map("revalidates_proposal_id") @db.Char(36)
   startedAt             DateTime                @default(now()) @map("started_at")
   finishedAt            DateTime?               @map("finished_at")
   baselineRelease       PolicyRelease           @relation(fields: [baselineReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  startedBy             UserAccount?            @relation(fields: [startedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   revalidatesProposal   ChangeProposalVersion?  @relation("Revalidation", fields: [revalidatesProposalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  events                MaintenanceRunEvent[]
-  snapshots             RunSnapshot[]
   proposals             ChangeProposalVersion[] @relation("RunProposals")
 
-  lock PolicyOperationLock?
-
+  @@index([status])
   @@map("maintenance_run")
 }
 
-/// AI가 알려 준 유지보수 실행의 단계 이벤트. 순번은 AI 응답 `events` 배열의 위치(0부터)다.
-model MaintenanceRunEvent {
-  maintenanceRunId String         @map("maintenance_run_id") @db.Char(36)
-  seq              Int            @db.UnsignedInt
-  occurredAt       DateTime       @map("occurred_at")
-  stage            String         @db.VarChar(32)
-  message          String         @db.Text
-  maintenanceRun   MaintenanceRun @relation(fields: [maintenanceRunId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@id([maintenanceRunId, seq])
-  @@map("maintenance_run_event")
-}
-
-model RunSnapshot {
-  maintenanceRunId String         @map("maintenance_run_id") @db.Char(36)
-  sourceDocumentId String         @map("source_document_id")
-  sourceSnapshotId String         @map("source_snapshot_id") @db.Char(36)
-  role             SnapshotRole
-  maintenanceRun   MaintenanceRun @relation(fields: [maintenanceRunId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  sourceDocument   SourceDocument @relation(fields: [sourceDocumentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  sourceSnapshot   SourceSnapshot @relation(fields: [sourceDocumentId, sourceSnapshotId], references: [sourceDocumentId, id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@id([maintenanceRunId, sourceDocumentId, role])
-  @@map("run_snapshot")
-}
-
 model ChangeProposalVersion {
-  id                String              @id @default(uuid()) @db.Char(36)
-  maintenanceRunId  String              @map("maintenance_run_id") @db.Char(36)
-  version           Int                 @db.UnsignedInt
-  baselineCommitSha String              @map("baseline_commit_sha") @db.VarChar(64)
+  id                String           @id @default(uuid()) @db.Char(36)
+  maintenanceRunId  String           @map("maintenance_run_id") @db.Char(36)
+  version           Int              @db.UnsignedInt
+  baselineCommitSha String           @map("baseline_commit_sha") @db.VarChar(64)
   /// AI의 `proposal.json` 전체
-  proposalJson      Json                @map("proposal_json")
+  proposalJson      Json             @map("proposal_json")
   /// AI의 `patch.diff` 본문
-  patchText         String              @map("patch_text") @db.LongText
-  patchSha256       String              @map("patch_sha256") @db.Char(64)
+  patchText         String           @map("patch_text") @db.LongText
+  patchSha256       String           @map("patch_sha256") @db.Char(64)
   /// AI의 변경 보고서(`report.md`) 본문
-  reportText        String              @map("report_text") @db.LongText
-  reportSha256      String              @map("report_sha256") @db.Char(64)
+  reportText        String           @map("report_text") @db.LongText
+  reportSha256      String           @map("report_sha256") @db.Char(64)
   /// 이 수정안을 승인할 수 있는가. 수정안 단위의 원천이며 AI가 준 값만 담는다(BE가 참으로 바꾸지 않는다).
-  approvable        Boolean             @default(false)
-  maintenanceRun    MaintenanceRun      @relation("RunProposals", fields: [maintenanceRunId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  validations       ValidationAttempt[]
-  revalidations     MaintenanceRun[]    @relation("Revalidation")
-
-  review  ReviewDecision?
-  release PolicyRelease?
+  approvable        Boolean          @default(false)
+  /// 검증 시도 목록: [{ kind, startedAt, finishedAt, passed, resultJson, resultSha256 }]
+  validationsJson   Json             @map("validations_json")
+  maintenanceRun    MaintenanceRun   @relation("RunProposals", fields: [maintenanceRunId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  revalidations     MaintenanceRun[] @relation("Revalidation")
+  release           PolicyRelease?
 
   @@unique([maintenanceRunId, version])
   @@map("change_proposal_version")
-}
-
-model ValidationAttempt {
-  id                      String                @id @default(uuid()) @db.Char(36)
-  changeProposalVersionId String                @map("change_proposal_version_id") @db.Char(36)
-  kind                    ValidationKind
-  startedAt               DateTime              @default(now()) @map("started_at")
-  finishedAt              DateTime?             @map("finished_at")
-  passed                  Boolean?
-  /// AI의 `validation_attempts` 항목(종류·시각·결과·로그 경로와 해시)
-  resultJson              Json?                 @map("result_json")
-  resultSha256            String?               @map("result_sha256") @db.Char(64)
-  changeProposalVersion   ChangeProposalVersion @relation(fields: [changeProposalVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@map("validation_attempt")
-}
-
-enum ReviewOutcome {
-  APPROVED
-  REJECTED
-}
-
-enum DeploymentStatus {
-  RUNNING
-  COMPLETED
-  FAILED
-}
-
-enum DeploymentRecovery {
-  RESTORED
-  FAILED
-  STALE
-}
-
-model ReviewDecision {
-  id                      String                @id @default(uuid()) @db.Char(36)
-  changeProposalVersionId String                @unique @map("change_proposal_version_id") @db.Char(36)
-  reviewerId              String                @map("reviewer_id") @db.Char(36)
-  baselineCommitSha       String                @map("baseline_commit_sha") @db.VarChar(64)
-  patchSha256             String                @map("patch_sha256") @db.Char(64)
-  outcome                 ReviewOutcome
-  reason                  String                @db.Text
-  decidedAt               DateTime              @default(now()) @map("decided_at")
-  changeProposalVersion   ChangeProposalVersion @relation(fields: [changeProposalVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  reviewer                UserAccount           @relation(fields: [reviewerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  deployments             DeploymentAttempt[]
-
-  releases PolicyRelease[]
-
-  @@unique([changeProposalVersionId, outcome])
-  @@map("review_decision")
-}
-
-model DeploymentAttempt {
-  id                 String               @id @default(uuid()) @db.Char(36)
-  reviewDecisionId   String               @map("review_decision_id") @db.Char(36)
-  environmentId      String               @map("environment_id")
-  attemptNumber      Int                  @map("attempt_number") @db.UnsignedInt
-  targetReleaseId    String?              @map("target_release_id") @db.Char(36)
-  previousReleaseId  String?              @map("previous_release_id") @db.Char(36)
-  startingGeneration Int                  @map("starting_generation") @db.UnsignedInt
-  appliedGeneration  Int?                 @map("applied_generation") @db.UnsignedInt
-  pullRequestNumber  Int?                 @map("pull_request_number") @db.UnsignedInt
-  pullRequestHeadSha String?              @map("pull_request_head_sha") @db.VarChar(64)
-  ciPassed           Boolean?             @map("ci_passed")
-  merged             Boolean?
-  mergeCommitSha     String?              @map("merge_commit_sha") @db.VarChar(64)
-  status             DeploymentStatus     @default(RUNNING)
-  failureReason      String?              @map("failure_reason") @db.Text
-  recovery           DeploymentRecovery?
-  /// 이 시도가 대상 정책 버전을 활성화한 시각(감사 기록, #295)
-  activatedAt        DateTime?            @map("activated_at")
-  /// 이 시도가 이전 정책 버전을 다시 활성화한 시각(복구 성공, #295)
-  restoredAt         DateTime?            @map("restored_at")
-  startedAt          DateTime             @default(now()) @map("started_at")
-  finishedAt         DateTime?            @map("finished_at")
-  reviewDecision     ReviewDecision       @relation(fields: [reviewDecisionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  environment        ServiceEnvironment   @relation(fields: [environmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  targetRelease      PolicyRelease?       @relation("deployment_target", fields: [targetReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  previousRelease    PolicyRelease?       @relation("deployment_previous", fields: [previousReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  lock               PolicyOperationLock?
-
-  @@unique([reviewDecisionId, attemptNumber])
-  @@map("deployment_attempt")
-}
-
-model PolicyOperationLock {
-  id                  Int                @id @db.UnsignedInt
-  maintenanceRunId    String?            @unique @map("maintenance_run_id") @db.Char(36)
-  deploymentAttemptId String?            @unique @map("deployment_attempt_id") @db.Char(36)
-  maintenanceRun      MaintenanceRun?    @relation(fields: [maintenanceRunId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  deploymentAttempt   DeploymentAttempt? @relation(fields: [deploymentAttemptId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@map("policy_operation_lock")
 }
