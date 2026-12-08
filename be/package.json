@@ -12,6 +12,7 @@
     "db:import:catalog": "tsx --env-file-if-exists=../.env src/loaders/import-catalog.ts",
     "db:load:policies": "tsx --env-file-if-exists=../.env src/loaders/load-policies.ts",
     "db:seed:demo": "node --env-file-if-exists=../.env dist/loaders/seed-demo.js",
+    "db:seed:demo-runs": "node --env-file-if-exists=../.env dist/loaders/seed-demo-runs.js",
     "db:validate": "prisma validate && prisma validate --config prisma-debug.config.ts",
     "contracts:generate": "tsx src/loaders/generate-contracts.ts",
     "contracts:check": "tsx src/loaders/generate-contracts.ts --check",
