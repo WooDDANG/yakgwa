@@ -42,7 +42,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-from checker.capabilities import Capabilities
+from checker.capabilities import CAPABILITIES_REF, Capabilities
 from checker.pipeline import now_utc
 from checker.sampling import mark_dismissed_samples, sample_size_from
 from checker.store import SnapshotStore
@@ -91,7 +91,7 @@ def policy_copy(base: dict[str, bytes]) -> Iterator[Path]:
     """저장소 사본의 정책 원본을 임시 폴더에 풀어 그 data/policies 폴더를 준다."""
     with tempfile.TemporaryDirectory(prefix="yakgwa-policy-") as tmp:
         for path, content in base.items():
-            if path.startswith(f"{DATA_DIR}/"):
+            if path.startswith(f"{DATA_DIR}/") or path == CAPABILITIES_REF:
                 out = Path(tmp) / path
                 out.parent.mkdir(parents=True, exist_ok=True)
                 out.write_bytes(content)
@@ -494,12 +494,22 @@ class BackendHarness:
             what = llm.get("summary_ko") or item.get("note") or item.get("reason") or ""
             reason = "모델 분류를 사람이 확인해야 하는 변경 후보"
             reasons = [f"{reason}: {what}".rstrip(": ")]
-            if item.get("policy_candidates") and (note := item.get("note")) and note != what:
+            if (note := item.get("note")) and note != what:
                 reasons.append(note)
             if reason := item.get("llm_status"):
                 reasons.append(reason)
             item_id = f"check_result/needs_review/{i}"
-            if researcher is not None:
+            code = (
+                item.get("type") == "NEW_CONDITION_TYPE"
+                and item.get("reason") == "LLM_NEW_CONDITION"
+            )
+            if code:
+                reasons.insert(0, CODE_REASON)
+            must_review = code or item.get("reason") in {
+                "INCOMPLETE_POLICY_COMPARISON",
+                "EXISTING_POLICY_COMPARISON",
+            }
+            if researcher is not None and not must_review:
                 target = _regulation_of(item.get("rule_id"), base)
                 found = researcher.run(ResearchItem(item_id, reasons, item, target), conversion)
                 if found is None:
@@ -509,7 +519,7 @@ class BackendHarness:
                 _item(
                     item_id,
                     "ESCALATED",
-                    "ESCALATE",
+                    "CODE" if code else "ESCALATE",
                     reasons,
                     target_rule_id=item.get("rule_id"),
                 )

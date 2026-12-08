@@ -24,6 +24,7 @@ from typing import NamedTuple
 
 import httpx
 
+from checker.capabilities import CAPABILITIES_REF, Capabilities
 from checker.compare import compare
 from checker.config import Source
 from checker.pipeline import Outcome, run
@@ -131,7 +132,18 @@ def collect(
             "LLM으로 분류한다" if llm_client else f"LLM 없음({llm_reason}): 사람 확인 필요로 넘긴다"
         )
         emit("CHECKING_SOURCES", f"바뀐 본문을 {how}")
-    llm = triage(outcomes, comparison, ruleset, by_id, llm_client, checked_at, llm_reason)
+    capability_file = policy_root.parent.parent / CAPABILITIES_REF
+    capabilities = Capabilities.load(capability_file) if capability_file.is_file() else None
+    llm = triage(
+        outcomes,
+        comparison,
+        ruleset,
+        by_id,
+        llm_client,
+        checked_at,
+        llm_reason,
+        capabilities=capabilities,
+    )
     report = build_report(
         checked_at,
         outcomes,

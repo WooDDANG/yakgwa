@@ -16,14 +16,22 @@
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 from collections.abc import Callable
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import date
 from functools import partial
 
-from checker.capabilities import CAPABILITIES, NOT_IN_ENGINE, VALUE_TYPES, engine_condition
+from checker.capabilities import (
+    CAPABILITIES,
+    NOT_IN_ENGINE,
+    VALUE_TYPES,
+    Capabilities,
+    engine_condition,
+)
 from checker.compare import RULE_SUFFIX, VERDICT_OF, cites, rule_slug
 from checker.config import Source
 from checker.normalize import squash
@@ -120,14 +128,21 @@ NOT_IN_ENGINE_HINT = (
 )
 
 
-def condition_lines() -> str:
+def condition_lines(capabilities: Capabilities | None = None) -> str:
     """분류 프롬프트의 condition_type 목록. 판정 엔진의 capability 목록에서 만든다."""
     lines = []
-    for capability in CAPABILITIES:
+    for capability in capabilities.items if capabilities is not None else CAPABILITIES:
         hint = CONDITION_HINTS.get(capability.rule_type)
         lines.append(
             f"- {capability.rule_type}: {capability.description}" + (f" ({hint})" if hint else "")
         )
+        if capabilities is not None:
+            contract = {
+                "targets": capability.accepted_targets,
+                "parameters": capability.parameters,
+                "inputs": capability.possible_inputs,
+            }
+            lines.append(json.dumps(contract, ensure_ascii=False, separators=(",", ":")))
     lines.append(f"- {NOT_IN_ENGINE}: {NOT_IN_ENGINE_HINT}")
     return "\n".join(lines)
 
@@ -136,9 +151,10 @@ def condition_lines() -> str:
 _CONDITIONS = condition_lines()
 
 
-def system_prompt(country: str) -> str:
+def system_prompt(country: str, capabilities: Capabilities | None = None) -> str:
     """분류 프롬프트(`prompts/triage_system.txt`)에 나라 이름과 조건 유형 목록을 채운다."""
-    return load_prompt("triage_system", country=country, conditions=_CONDITIONS)
+    conditions = _CONDITIONS if capabilities is None else condition_lines(capabilities)
+    return load_prompt("triage_system", country=country, conditions=conditions)
 
 
 # 규칙에 쓰이는 단위가 붙은 숫자(기간·함량·양). "January 6th", "10MB"는 해당하지 않는다.
@@ -303,7 +319,13 @@ def build_items(outcome, comparison) -> list[Item]:
 MAX_PROMPT_RULES = 30
 
 
-def build_messages(source: Source, url: str, items: list[Item], rules: list[dict]) -> list[dict]:
+def build_messages(
+    source: Source,
+    url: str,
+    items: list[Item],
+    rules: list[dict],
+    capabilities: Capabilities | None = None,
+) -> list[dict]:
     lines = [f"Page: {source.id} ({url})", f"Country: {source.country}", ""]
     lines.append("Existing rules relevant to this page:")
     if rules:
@@ -317,10 +339,12 @@ def build_messages(source: Source, url: str, items: list[Item], rules: list[dict
             if "regulation_id" in rule:
                 policy = rule.get("policy_record") or {}
                 scope = policy.get("target", rule.get("applies_to"))
+                parameters = policy.get("parameters")
+                evidence = policy.get("evidence") or rule.get("source_ids")
                 lines.append(
-                    f"  scope={scope} "
+                    f"  scope={scope} parameters={parameters} "
                     f"effective={rule.get('effective_from')}..{rule.get('effective_until')} "
-                    f"verdict={rule.get('verdict_if_triggered')} sources={rule.get('source_ids')}"
+                    f"verdict={rule.get('verdict_if_triggered')} evidence={evidence}"
                 )
         if len(rules) > MAX_PROMPT_RULES:
             lines.append("- Additional existing rules were omitted.")
@@ -339,13 +363,20 @@ def build_messages(source: Source, url: str, items: list[Item], rules: list[dict
         lines += [f"  {line}" for line in item.context_after]
     country = COUNTRY_NAMES.get(source.country, source.country)
     return [
-        {"role": "system", "content": system_prompt(country)},
+        {"role": "system", "content": system_prompt(country, capabilities)},
         {"role": "user", "content": "\n".join(lines)},
     ]
 
 
-def prompt_too_long(source: Source, url: str, rules: list[dict], items: list[Item]) -> bool:
-    messages = build_messages(source, url, items, rules)
+def prompt_too_long(
+    source: Source,
+    url: str,
+    rules: list[dict],
+    items: list[Item],
+    *,
+    capabilities: Capabilities | None = None,
+) -> bool:
+    messages = build_messages(source, url, items, rules, capabilities)
     return sum(len(m["content"]) for m in messages) > MAX_PROMPT_CHARS
 
 
@@ -421,15 +452,15 @@ def _shown(value: float | None):
 FIELDS = RESPONSE_SCHEMA["properties"]["items"]["items"]["required"]
 
 
-def normalise_finding(raw: dict) -> dict:
+def normalise_finding(raw: dict, capabilities: Capabilities | None = None) -> dict:
     finding = {key: str(raw.get(key) or "").strip() for key in FIELDS if key != "change"}
     finding["change"] = raw.get("change")
     finding["ingredient"] = finding["ingredient"].lower()
-    finding["condition_type"] = condition_of(finding["condition_type"])
+    finding["condition_type"] = condition_of(finding["condition_type"], capabilities)
     return finding
 
 
-def condition_of(name: str) -> str:
+def condition_of(name: str, capabilities: Capabilities | None = None) -> str:
     """모델이 적은 조건 유형을 판정 엔진의 ruleType으로 맞춘다.
 
     저장해 둔 예전 답의 이름(PERMIT_REQUIRED 등)은 옮기고, 엔진에 없는 이름(예전의
@@ -437,7 +468,8 @@ def condition_of(name: str) -> str:
     빈 값과 NONE은 그대로다.
     """
     condition = engine_condition(name)
-    if condition in ("", "NONE", *CONDITION_TYPES):
+    known = CONDITION_TYPES if capabilities is None else capabilities.rule_types
+    if condition in ("", "NONE", *known):
         return condition
     return NOT_IN_ENGINE
 
@@ -477,7 +509,19 @@ def verify(finding: dict, item: Item) -> dict:
 
 
 class _SourceTriage:
-    def __init__(self, source, url, items, answer: LlmAnswer, ruleset, result, today):
+    def __init__(
+        self,
+        source,
+        url,
+        items,
+        answer: LlmAnswer,
+        ruleset,
+        result,
+        today,
+        capabilities: Capabilities | None = None,
+        incomplete_policy: str | None = None,
+    ):
+        self.incomplete_policy = incomplete_policy
         self.source = source
         self.url = url
         self.items = {item.number: item for item in items}
@@ -485,6 +529,7 @@ class _SourceTriage:
         self.ruleset = ruleset
         self.result = result
         self.today = today
+        self.capabilities = capabilities
         self.ingredients = frozenset(
             name
             for rule in ruleset.rules
@@ -508,6 +553,8 @@ class _SourceTriage:
         }
 
     def review(self, kind: str, reason: str, note: str, entry: dict) -> None:
+        if self.incomplete_policy and self.incomplete_policy != note:
+            note = f"{note}. {self.incomplete_policy}"
         self.result.needs_review.append({"type": kind, "reason": reason, "note": note, **entry})
 
     def run(self) -> None:
@@ -517,14 +564,17 @@ class _SourceTriage:
             if item is None:
                 continue  # 없는 번호를 가리키는 답은 버린다(그 구간은 아래에서 사람에게 간다)
             classified.add(item.number)
-            finding = normalise_finding(raw)
+            finding = normalise_finding(raw, self.capabilities)
             self.route(finding, item, verify(finding, item))
         for number, item in self.items.items():
             if number not in classified:
                 self.unclassified(item)
 
     def unclassified(self, item: Item) -> None:
-        back_to_people(self.result, self.source, self.url, item, "모델이 이 구간을 분류하지 않았다")
+        why = "모델이 이 구간을 분류하지 않았다"
+        if self.incomplete_policy:
+            why = f"{why}. {self.incomplete_policy}"
+        back_to_people(self.result, self.source, self.url, item, why)
 
     def route(self, finding: dict, item: Item, checks: dict) -> None:
         entry = self.entry(finding, item, checks)
@@ -573,6 +623,9 @@ class _SourceTriage:
                 " 조건이다(예: 서류·제형 조건). 사람이 규정과 엔진 지원 여부를 확인한다",
                 entry,
             )
+            return
+        if self.incomplete_policy is not None:
+            self.review("UNCLEAR", "INCOMPLETE_POLICY_COMPARISON", self.incomplete_policy, entry)
             return
         if kind == "RULE_REMOVED":
             self.review("UNCLEAR", "LLM_RULE_REMOVED", "규칙 삭제는 사람이 확인한다", entry)
@@ -678,6 +731,7 @@ class _SourceTriage:
                 or (rule["ingredient_inn"] == "*" and rule["condition_type"] == condition)
             ]
             if candidates:
+                start = finding["effective_from"]
                 comparisons = [
                     {
                         "regulation_id": rule["regulation_id"],
@@ -690,15 +744,28 @@ class _SourceTriage:
                         "effective_until": rule.get("effective_until"),
                         "source_ids": rule["source_ids"],
                         "policy_record": rule.get("policy_record"),
+                        "period_relation": _period_relation(rule.get("effective_until"), start),
                     }
                     for rule in candidates
                 ]
                 ids = sorted({candidate["regulation_id"] for candidate in comparisons})
+                ended = sorted(
+                    {
+                        candidate["regulation_id"]
+                        for candidate in comparisons
+                        if candidate["period_relation"] == "ENDED_BEFORE_PROPOSED_START"
+                    }
+                )
+                note = (
+                    "신규 규정인지 확인하려면 기존 규정의 적용 범위와 근거를 대조해야 한다: "
+                    + ", ".join(ids)
+                )
+                if ended:
+                    note += ". 모델이 제시한 시행일 전에 끝나는 기존 규정: " + ", ".join(ended)
                 self.review(
                     "UNCLEAR",
                     "EXISTING_POLICY_COMPARISON",
-                    "신규 규정인지 확인하려면 기존 규정의 적용 범위와 근거를 대조해야 한다: "
-                    + ", ".join(ids),
+                    note,
                     {**entry, "policy_candidates": comparisons},
                 )
                 return
@@ -736,6 +803,17 @@ class _SourceTriage:
                 "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다",
             }
         )
+
+
+def _period_relation(existing_end: str | None, proposed_start: str) -> str:
+    """기존 규정의 종료일은 포함한다. 후보 시행일을 확인하기 전에는 검토를 생략하지 않는다."""
+    if not existing_end or not proposed_start:
+        return "UNKNOWN"
+    try:
+        ended = date.fromisoformat(existing_end) < date.fromisoformat(proposed_start)
+    except ValueError:
+        return "UNKNOWN"
+    return "ENDED_BEFORE_PROPOSED_START" if ended else "POTENTIAL_OVERLAP"
 
 
 def _in_unit(text: str, unit: str, rule_unit: str | None) -> float | None:
@@ -782,9 +860,23 @@ def back_to_people(result: TriageResult, source: Source, url: str, item: Item, w
     )
 
 
-def _ask_model(client: LlmClient, source, url, rules, batch, _label) -> LlmAnswer:
-    messages = build_messages(source, url, batch, rules)
-    return client.complete_json(messages, SCHEMA_NAME, RESPONSE_SCHEMA)
+def _ask_model(
+    client: LlmClient,
+    source,
+    url,
+    rules,
+    batch,
+    _label,
+    *,
+    capabilities: Capabilities | None = None,
+) -> LlmAnswer:
+    messages = build_messages(source, url, batch, rules, capabilities)
+    schema = RESPONSE_SCHEMA
+    if capabilities is not None:
+        schema = deepcopy(RESPONSE_SCHEMA)
+        fields = schema["properties"]["items"]["items"]["properties"]
+        fields["condition_type"]["enum"] = [*capabilities.rule_types, NOT_IN_ENGINE, "NONE"]
+    return client.complete_json(messages, SCHEMA_NAME, schema)
 
 
 def _why(error: LlmError) -> str:
@@ -801,6 +893,8 @@ def triage(
     client: LlmClient | None,
     checked_at: str,
     disabled_reason: str = "LLM 키가 없어 LLM 단계를 건너뜀",
+    *,
+    capabilities: Capabilities | None = None,
 ) -> TriageResult:
     """바뀐 곳이 있는 출처마다 모델을 한 번 부른다(구간이 많으면 MAX_CHANGES_PER_CALL씩 나눠서).
 
@@ -844,11 +938,18 @@ def triage(
             rules = [rule for rule in rules if rule["rule_id"] in related] + [
                 rule for rule in rules if rule["rule_id"] not in related
             ]
+        if ruleset.format == "policy-source":
+            distinct: dict[str, dict] = {}
+            for rule in rules:
+                identity = rule.get("regulation_id") or rule["rule_id"]
+                distinct.setdefault(identity, rule)
+            rules = list(distinct.values())
         result.handled_sources.add(source.id)
         result.replaced_reviews += [item.review for item in items if item.review is not None]
-        # 새로 더한 비교 후보가 프롬프트에 못 들어갈 때만 사람에게 넘긴다. 이 출처를 인용하는
-        # 규칙은 후보 뒤에 붙고 예전처럼 한도까지만 보인다(인용 규칙이 많은 출처의 모든 변경이
-        # 사람 확인으로 가지 않게 한다).
+        # 새로 더한 비교 후보가 프롬프트에 못 들어갈 때만 불완전한 비교로 표시한다. 이 출처를
+        # 인용하는 규칙은 후보 뒤에 붙고 예전처럼 한도까지만 보인다(인용 규칙이 많은 출처의
+        # 모든 변경이 사람 확인으로 가지 않게 한다).
+        incomplete_policy = None
         if ruleset.format == "policy-source" and len(candidates) > MAX_PROMPT_RULES:
             omitted = sorted(
                 {
@@ -856,15 +957,12 @@ def triage(
                     for rule in candidates[MAX_PROMPT_RULES:]
                 }
             )
-            why = (
+            incomplete_policy = (
                 f"비교 후보 {len(candidates)}건을 모두 제시할 수 없어 사람 확인이 필요하다. "
                 f"누락 후보: {', '.join(omitted)}"
             )
-            for item in items:
-                back_to_people(result, source, url, item, why)
-            continue
-        ask = partial(_ask_model, client, source, url, rules)
-        too_long = partial(prompt_too_long, source, url, rules)
+        ask = partial(_ask_model, client, source, url, rules, capabilities=capabilities)
+        too_long = partial(prompt_too_long, source, url, rules, capabilities=capabilities)
         for start in range(0, len(items), MAX_CHANGES_PER_CALL):
             chunk = items[start : start + MAX_CHANGES_PER_CALL]
             if budget_note is not None:
@@ -874,7 +972,15 @@ def triage(
             for piece in pieces:
                 if piece.answer is not None:
                     triaged = _SourceTriage(
-                        source, url, piece.items, piece.answer, ruleset, result, checked_at[:10]
+                        source,
+                        url,
+                        piece.items,
+                        piece.answer,
+                        ruleset,
+                        result,
+                        checked_at[:10],
+                        capabilities,
+                        incomplete_policy,
                     )
                     triaged.run()
                     continue
@@ -882,6 +988,8 @@ def triage(
                     budget_note = str(piece.error)
                 why = _why(piece.error)
                 result.skipped[source.id] = why
+                if incomplete_policy:
+                    why = f"{why}. {incomplete_policy}"
                 for item in piece.items:
                     back_to_people(result, source, url, item, why)
     if client is not None:
