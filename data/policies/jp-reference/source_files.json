@@ -1,900 +1,132 @@
 {
-  "rows": [
-    {
-      "path": "raw/chembl-meta/2026-12-09/LICENSE",
-      "source_id": "chembl-meta",
-      "sha256": "f0c22ca33207ad8a85129a71f1454fcf8f2f71c99e68da5da01538210fa3ffba",
-      "bytes": 21142,
-      "fetched_at": "2026-12-08T19:38:25+00:00"
-    },
-    {
-      "path": "raw/chembl-meta/2026-12-09/README",
-      "source_id": "chembl-meta",
-      "sha256": "127e85ad43aefa88b5efdd168dbf6814114fdfcc529c23f76f83296a42b67fd3",
-      "bytes": 3616,
-      "fetched_at": "2026-12-08T19:38:28+00:00"
-    },
-    {
-      "path": "raw/chembl-meta/2026-12-09/REQUIRED.ATTRIBUTION",
-      "source_id": "chembl-meta",
-      "sha256": "41eb0cf5eb2ceec5954db84f6c73969c7d928799fe39a7771140cdb0afc4a0df",
-      "bytes": 733,
-      "fetched_at": "2026-12-08T19:38:30+00:00"
-    },
-    {
-      "path": "raw/chembl-meta/2026-12-09/checksums.txt",
-      "source_id": "chembl-meta",
-      "sha256": "e949808982cc9f0d08fa16b42ebe75b4e04b511d8b96693c973890e6e024e62a",
-      "bytes": 790,
-      "fetched_at": "2026-12-08T19:38:33+00:00"
-    },
-    {
-      "path": "raw/chembl-meta/2026-12-09/chembl_37_release_notes.txt",
-      "source_id": "chembl-meta",
-      "sha256": "218202b6e5e3747838073b86034c8da29836de6ad239d503cfe91897df8f40c7",
-      "bytes": 12208,
-      "fetched_at": "2026-12-08T19:38:36+00:00"
-    },
-    {
-      "path": "raw/chembl-meta/2026-12-09/schema_documentation.txt",
-      "source_id": "chembl-meta",
-      "sha256": "170021a58a6d8c09ca088eae5ee75c9b9d0b3b457c6428adf63986b9d765f9fb",
-      "bytes": 96496,
-      "fetched_at": "2026-12-08T19:38:46+00:00"
-    },
-    {
-      "path": "raw/customs-1805-en/2026-12-09/1805_e.htm",
-      "source_id": "customs-1805-en",
-      "sha256": "b30a16d50e291b2a6d52bf92422c9cd97be14c23a2376ef36827f180b6d8b10e",
-      "bytes": 16316,
-      "fetched_at": "2026-12-08T19:36:15+00:00"
-    },
-    {
-      "path": "raw/customs-1805-fax-ja/2026-12-09/FAX1805.pdf",
-      "source_id": "customs-1805-fax-ja",
-      "sha256": "a2f1911e8924769073c858e3fe564198d06103c6150d58f66a65ec86eb1eca2a",
-      "bytes": 76843,
-      "fetched_at": "2026-12-08T19:56:14+00:00"
-    },
-    {
-      "path": "raw/customs-1805-ja/2026-12-09/1805_jr.htm",
-      "source_id": "customs-1805-ja",
-      "sha256": "012a282500cb2e4dfa4ffe0b14ddafcf205c9ecb7fd6493cc15eb641b02f44a0",
-      "bytes": 16999,
-      "fetched_at": "2026-12-08T19:36:14+00:00"
-    },
-    {
-      "path": "raw/customs-1806-en/2026-12-09/1806_e.htm",
-      "source_id": "customs-1806-en",
-      "sha256": "0a5b5d7052ec4c02854e5d418d877d4d703dda4d61563d648791417d8f6fde88",
-      "bytes": 17632,
-      "fetched_at": "2026-12-08T19:36:17+00:00"
-    },
-    {
-      "path": "raw/customs-1806-fax-ja/2026-12-09/FAX1806.pdf",
-      "source_id": "customs-1806-fax-ja",
-      "sha256": "4231fc599ad2aade2cc14ecc16f47dee23d716bea132026b585ac318c612944b",
-      "bytes": 153267,
-      "fetched_at": "2026-12-08T19:36:21+00:00"
-    },
-    {
-      "path": "raw/customs-1806-ja/2026-12-09/1806_jr.htm",
-      "source_id": "customs-1806-ja",
-      "sha256": "27ee53a8928742316b39062995e9759f1fcddca656c18f5020f04ee720e8b443",
-      "bytes": 17820,
-      "fetched_at": "2026-12-08T19:36:16+00:00"
-    },
-    {
-      "path": "raw/customs-9005-en/2026-12-09/9005_e.htm",
-      "source_id": "customs-9005-en",
-      "sha256": "3d70624be35e397873f58a84aee1fe3ded56117d4015d03e389ac681f2df1364",
-      "bytes": 24537,
-      "fetched_at": "2026-12-08T19:36:20+00:00"
-    },
-    {
-      "path": "raw/customs-9005-fax-ja/2026-12-09/FAX9005.pdf",
-      "source_id": "customs-9005-fax-ja",
-      "sha256": "442e8ccdd2feeebdff66ab150bdcae6c4e4a4020ac050ad2b0689e194bf2eb7c",
-      "bytes": 154007,
-      "fetched_at": "2026-12-08T19:56:13+00:00"
-    },
-    {
-      "path": "raw/customs-9005-ja/2026-12-09/9005_jr.htm",
-      "source_id": "customs-9005-ja",
-      "sha256": "24bc4b5efb50252ff7f2cfe4ab74273a48e1889842627b4f9b7980876f3f96d7",
-      "bytes": 23090,
-      "fetched_at": "2026-12-08T19:36:18+00:00"
-    },
-    {
-      "path": "raw/egov-cannabis-act-order/2026-12-09/506CO0000000282.revisions.json",
-      "source_id": "egov-cannabis-act-order",
-      "sha256": "cc0b032e6b802fbdd37524f6498b5ef6fc03a1d12f64677c1e5cdc4b2f3bae11",
-      "bytes": 2164,
-      "fetched_at": "2026-12-08T19:34:32+00:00"
-    },
-    {
-      "path": "raw/egov-cannabis-act-order/2026-12-09/506CO0000000282.xml",
-      "source_id": "egov-cannabis-act-order",
-      "sha256": "d3fcbcf4efe4a4aecc4fb7a1bc86be19c4d52b7b7e2508bf4b948671c13bb09e",
-      "bytes": 4875,
-      "fetched_at": "2026-12-08T19:34:31+00:00"
-    },
-    {
-      "path": "raw/egov-cannabis-act-rules/2026-12-09/506M60000100140.revisions.json",
-      "source_id": "egov-cannabis-act-rules",
-      "sha256": "615e9de1dd044063cac923376540acc60d04c5151bad4b1b204314a497ac109e",
-      "bytes": 2019,
-      "fetched_at": "2026-12-08T19:34:34+00:00"
-    },
-    {
-      "path": "raw/egov-cannabis-act-rules/2026-12-09/506M60000100140.xml",
-      "source_id": "egov-cannabis-act-rules",
-      "sha256": "a5d93672b84d9d76c3c5cf07930309e42d22f77b6f155d53ec76e0cd2525555a",
-      "bytes": 85995,
-      "fetched_at": "2026-12-08T19:34:33+00:00"
-    },
-    {
-      "path": "raw/egov-cannabis-act/2026-12-09/323AC0000000124.revisions.json",
-      "source_id": "egov-cannabis-act",
-      "sha256": "6caa24f9accd9e77fb3140bf9f5f7d5811f3abbf9e30389fba539069282174f5",
-      "bytes": 8990,
-      "fetched_at": "2026-12-08T19:34:30+00:00"
-    },
-    {
-      "path": "raw/egov-cannabis-act/2026-12-09/323AC0000000124.xml",
-      "source_id": "egov-cannabis-act",
-      "sha256": "925d5a20b6c66bb924d5126449a0b527acfc02af2e5232f08432253da1ba626e",
-      "bytes": 115205,
-      "fetched_at": "2026-12-08T19:34:29+00:00"
-    },
-    {
-      "path": "raw/egov-customs-act-order/2026-12-09/329CO0000000150.revisions.json",
-      "source_id": "egov-customs-act-order",
-      "sha256": "51600c5a810c674bdfaebe6cf1581c60998f0b1b76cc4921683414a0523289ae",
-      "bytes": 30010,
-      "fetched_at": "2026-12-08T19:34:39+00:00"
-    },
-    {
-      "path": "raw/egov-customs-act-order/2026-12-09/329CO0000000150.xml",
-      "source_id": "egov-customs-act-order",
-      "sha256": "da3724abd619f5fad6eb74dcd9feb795d2c10484d0483871f98ffae9e1dd4e9d",
-      "bytes": 1179228,
-      "fetched_at": "2026-12-08T19:34:38+00:00"
-    },
-    {
-      "path": "raw/egov-customs-act-rules/2026-12-09/341M50000040055.revisions.json",
-      "source_id": "egov-customs-act-rules",
-      "sha256": "f9ac3a3c17b2895c2776053f20802fa23941aaedb07a0d82a4b2b08ae06c2494",
-      "bytes": 19414,
-      "fetched_at": "2026-12-08T19:34:42+00:00"
-    },
-    {
-      "path": "raw/egov-customs-act-rules/2026-12-09/341M50000040055.xml",
-      "source_id": "egov-customs-act-rules",
-      "sha256": "6a73c59e50f386248a660c4c792dcd3eb8a484fb9c54492016b2512ebde54d8f",
-      "bytes": 405669,
-      "fetched_at": "2026-12-08T19:34:40+00:00"
-    },
-    {
-      "path": "raw/egov-customs-act/2026-12-09/329AC0000000061.revisions.json",
-      "source_id": "egov-customs-act",
-      "sha256": "539f6f10d393cd8e46bc5940f6c7d3fb50b64ed8e626f0ca2ff7166d0801ac31",
-      "bytes": 26004,
-      "fetched_at": "2026-12-08T19:34:37+00:00"
-    },
-    {
-      "path": "raw/egov-customs-act/2026-12-09/329AC0000000061.xml",
-      "source_id": "egov-customs-act",
-      "sha256": "10764380df3a0c4a5288e341a7099f0123d8cb5bc5dd3cea4a0fee0a8ae71cf7",
-      "bytes": 1243858,
-      "fetched_at": "2026-12-08T19:34:36+00:00"
-    },
-    {
-      "path": "raw/egov-designated-substances-ordinance/2026-12-09/419M60000100014.revisions.json",
-      "source_id": "egov-designated-substances-ordinance",
-      "sha256": "a016b546a5221877c06120680f24534c29e288e2d19fcae3a66f8bc054dc8e54",
-      "bytes": 123474,
-      "fetched_at": "2026-12-08T19:34:09+00:00"
-    },
-    {
-      "path": "raw/egov-designated-substances-ordinance/2026-12-09/419M60000100014.xml",
-      "source_id": "egov-designated-substances-ordinance",
-      "sha256": "2679bc88de65967383eb19675b6e852d84eb9c7a16f1be1ed364cc9c624396d8",
-      "bytes": 254847,
-      "fetched_at": "2026-12-08T19:34:07+00:00"
-    },
-    {
-      "path": "raw/egov-narcotics-act-order/2026-12-09/328CO0000000057.revisions.json",
-      "source_id": "egov-narcotics-act-order",
-      "sha256": "e641c85efd22784832a783424b8fc8e95c701c5444a314b0755ff1d9028acf9b",
-      "bytes": 10238,
-      "fetched_at": "2026-12-08T19:34:13+00:00"
-    },
-    {
-      "path": "raw/egov-narcotics-act-order/2026-12-09/328CO0000000057.xml",
-      "source_id": "egov-narcotics-act-order",
-      "sha256": "74c740772469e2e3fee841d04bb3f1b9923b5d196a74225dcfe70e9fa2fb19aa",
-      "bytes": 159643,
-      "fetched_at": "2026-12-08T19:34:12+00:00"
-    },
-    {
-      "path": "raw/egov-narcotics-act-rules/2026-12-09/328M50000100014.revisions.json",
-      "source_id": "egov-narcotics-act-rules",
-      "sha256": "86792b17a3bef0dd6d9b543bbf8c5d16cfd1e57084c3badff0e50790ac2abdaf",
-      "bytes": 19058,
-      "fetched_at": "2026-12-08T19:34:16+00:00"
-    },
-    {
-      "path": "raw/egov-narcotics-act-rules/2026-12-09/328M50000100014.xml",
-      "source_id": "egov-narcotics-act-rules",
-      "sha256": "904b44b6f3191c97ef5019277a087d6476aba15e34db230c6f249d973c082973",
-      "bytes": 361810,
-      "fetched_at": "2026-12-08T19:34:15+00:00"
-    },
-    {
-      "path": "raw/egov-narcotics-act/2026-12-09/328AC0000000014.revisions.json",
-      "source_id": "egov-narcotics-act",
-      "sha256": "6b4a04e6a98b5af419dcffbae59f763e5cbe8619776195af1b9ae3c44a22e8ba",
-      "bytes": 17229,
-      "fetched_at": "2026-12-08T19:34:11+00:00"
-    },
-    {
-      "path": "raw/egov-narcotics-act/2026-12-09/328AC0000000014.xml",
-      "source_id": "egov-narcotics-act",
-      "sha256": "0f15159929466996228b91d090708ff3073a002d6afa552b3660fb5952dacfba",
-      "bytes": 485809,
-      "fetched_at": "2026-12-08T19:34:10+00:00"
-    },
-    {
-      "path": "raw/egov-narcotics-designation-order/2026-12-09/402CO0000000238.revisions.json",
-      "source_id": "egov-narcotics-designation-order",
-      "sha256": "695467347208e11a68d14b3b325f8289b989165b98af514b9aefa3945c7ff7a8",
-      "bytes": 14969,
-      "fetched_at": "2026-12-08T19:34:18+00:00"
-    },
-    {
-      "path": "raw/egov-narcotics-designation-order/2026-12-09/402CO0000000238.xml",
-      "source_id": "egov-narcotics-designation-order",
-      "sha256": "ff3c9fa177e9ee3900c80c3cce24c6628c356c16683551ecc0a59d181c5bfcf0",
-      "bytes": 130633,
-      "fetched_at": "2026-12-08T19:34:17+00:00"
-    },
-    {
-      "path": "raw/egov-pmd-act-order/2026-12-09/336CO0000000011.revisions.json",
-      "source_id": "egov-pmd-act-order",
-      "sha256": "3447998c7d3a5c0e280691c529542984fd1508feb9c6e7d5fa9d47dc5f0921a9",
-      "bytes": 20018,
-      "fetched_at": "2026-12-08T19:34:04+00:00"
-    },
-    {
-      "path": "raw/egov-pmd-act-order/2026-12-09/336CO0000000011.xml",
-      "source_id": "egov-pmd-act-order",
-      "sha256": "b7ae8a7aaa36d084a7c2adedc91cade0d6cae742b03ffa7e70a669114a3e1e77",
-      "bytes": 729371,
-      "fetched_at": "2026-12-08T19:34:03+00:00"
-    },
-    {
-      "path": "raw/egov-pmd-act-rules/2026-12-09/336M50000100001.revisions.json",
-      "source_id": "egov-pmd-act-rules",
-      "sha256": "56b8817f916e92171d85e3070c1d8ca009691ccf07c13c54eb37734fd1ce25e5",
-      "bytes": 126301,
-      "fetched_at": "2026-12-08T19:34:06+00:00"
-    },
-    {
-      "path": "raw/egov-pmd-act-rules/2026-12-09/336M50000100001.xml",
-      "source_id": "egov-pmd-act-rules",
-      "sha256": "0e9645e544bb40c6e0f4a5813ffe6e1b246b517f5c1cd325b55163df2c98cf18",
-      "bytes": 4470339,
-      "fetched_at": "2026-12-08T19:34:05+00:00"
-    },
-    {
-      "path": "raw/egov-pmd-act/2026-12-09/335AC0000000145.revisions.json",
-      "source_id": "egov-pmd-act",
-      "sha256": "466a4242e8f7a75c1f2b614322614a3e139ced210729c5472cdbfc5ac9103034",
-      "bytes": 31615,
-      "fetched_at": "2026-12-08T19:34:01+00:00"
-    },
-    {
-      "path": "raw/egov-pmd-act/2026-12-09/335AC0000000145.xml",
-      "source_id": "egov-pmd-act",
-      "sha256": "ecb7acd3958203a9e08a4e505e3554a7adaae5670ae575fe7af6812a05215f8a",
-      "bytes": 1480372,
-      "fetched_at": "2026-12-08T19:34:00+00:00"
-    },
-    {
-      "path": "raw/egov-stimulant-raw-materials-order/2026-12-09/408CO0000000023.revisions.json",
-      "source_id": "egov-stimulant-raw-materials-order",
-      "sha256": "4505d248dea55bb05638527f130fa9f12ad8dcb6dba344d66e40c02c4ac2fc70",
-      "bytes": 5436,
-      "fetched_at": "2026-12-08T19:34:27+00:00"
-    },
-    {
-      "path": "raw/egov-stimulant-raw-materials-order/2026-12-09/408CO0000000023.xml",
-      "source_id": "egov-stimulant-raw-materials-order",
-      "sha256": "0aa81ad60a02528c3eed75db87d126e0001b836221e836f1c39cdc869236dbf3",
-      "bytes": 9526,
-      "fetched_at": "2026-12-08T19:34:26+00:00"
-    },
-    {
-      "path": "raw/egov-stimulants-act-order/2026-12-09/348CO0000000334.revisions.json",
-      "source_id": "egov-stimulants-act-order",
-      "sha256": "a8986cd5bf5cfd18918ca932065464b5bb6948fc66430d6bba8f2e07f8aa2e95",
-      "bytes": 2747,
-      "fetched_at": "2026-12-08T19:34:23+00:00"
-    },
-    {
-      "path": "raw/egov-stimulants-act-order/2026-12-09/348CO0000000334.xml",
-      "source_id": "egov-stimulants-act-order",
-      "sha256": "63be76241d156b2bd8ed3e807be25ddc893a10b2b3723ff5f108d789416a7bcd",
-      "bytes": 13877,
-      "fetched_at": "2026-12-08T19:34:22+00:00"
-    },
-    {
-      "path": "raw/egov-stimulants-act-rules/2026-12-09/326M50000100030.revisions.json",
-      "source_id": "egov-stimulants-act-rules",
-      "sha256": "5d6f0248419c7aa5da4aab8545572e29dd0f0eeac438b35fd01b154c4314723b",
-      "bytes": 6531,
-      "fetched_at": "2026-12-08T19:34:25+00:00"
-    },
-    {
-      "path": "raw/egov-stimulants-act-rules/2026-12-09/326M50000100030.xml",
-      "source_id": "egov-stimulants-act-rules",
-      "sha256": "f6779b9d62c67a4eed48bc139e7e2808c7bf2694e3fd7bf18e65e64d2e0d9de8",
-      "bytes": 84990,
-      "fetched_at": "2026-12-08T19:34:24+00:00"
-    },
-    {
-      "path": "raw/egov-stimulants-act/2026-12-09/326AC0100000252.revisions.json",
-      "source_id": "egov-stimulants-act",
-      "sha256": "3f8c6f2ea4ba148a2c2e812d843ceefa64be32455a9a8ed2a6009ded9fa7feb5",
-      "bytes": 5895,
-      "fetched_at": "2026-12-08T19:34:21+00:00"
-    },
-    {
-      "path": "raw/egov-stimulants-act/2026-12-09/326AC0100000252.xml",
-      "source_id": "egov-stimulants-act",
-      "sha256": "4b97b4cbc64dbd799bf88c27a8a175126ee0d3025a28738ef9de6dcd4934da33",
-      "bytes": 224518,
-      "fetched_at": "2026-12-08T19:34:19+00:00"
-    },
-    {
-      "path": "raw/incb-guidelines-en/2026-12-09/guidelines-for-use-by-competent-national-authorities.html",
-      "source_id": "incb-guidelines-en",
-      "sha256": "8c64ccc4a24346e05c05629231bef53bfde7fe51eeeda617744379da1a2aaae4",
-      "bytes": 50832,
-      "fetched_at": "2026-12-08T19:36:49+00:00"
-    },
-    {
-      "path": "raw/incb-jpn-2014/2026-12-09/JPN_2014_appendix.pdf",
-      "source_id": "incb-jpn-2014",
-      "sha256": "30719ffe8890f41b13290f002336817339940d4235203e7566a8913dc47560ae",
-      "bytes": 69323,
-      "fetched_at": "2026-12-08T19:36:46+00:00"
-    },
-    {
-      "path": "raw/incb-jpn-2014/2026-12-09/JPN_ENG_2014.pdf",
-      "source_id": "incb-jpn-2014",
-      "sha256": "734372df7c1624f7839d194fc3d37ae03db36599fe56feb9424bb3a97720188f",
-      "bytes": 72915,
-      "fetched_at": "2026-12-08T19:36:41+00:00"
-    },
-    {
-      "path": "raw/incb-travellers-country-index-en/2026-12-09/country-regulations.html",
-      "source_id": "incb-travellers-country-index-en",
-      "sha256": "5c9f9abfa75c4aec6652e875053633692e56c50f21d7712547fceb7e01bc259c",
-      "bytes": 105217,
-      "fetched_at": "2026-12-08T19:36:31+00:00"
-    },
-    {
-      "path": "raw/incb-travellers-en/2026-12-09/index.html",
-      "source_id": "incb-travellers-en",
-      "sha256": "301de33a19771975e0202a6bec458bea8c3084ee0f7f211c7011e3d2ffb29130",
-      "bytes": 32631,
-      "fetched_at": "2026-12-08T19:36:24+00:00"
-    },
-    {
-      "path": "raw/incb-travellers-general-en/2026-12-09/general-information.html",
-      "source_id": "incb-travellers-general-en",
-      "sha256": "59dfc782750d56143178ce7740155d00e479ec658907878265d9ef182432542c",
-      "bytes": 25943,
-      "fetched_at": "2026-12-08T19:36:26+00:00"
-    },
-    {
-      "path": "raw/incb-travellers-table-en/2026-12-09/Travellers_table_ENG.pdf",
-      "source_id": "incb-travellers-table-en",
-      "sha256": "75c93142c8e40cf02b700f621b987be12499e3a167c17f19cf91ec2b576650d1",
-      "bytes": 98607,
-      "fetched_at": "2026-12-08T19:36:36+00:00"
-    },
-    {
-      "path": "raw/jlt-cannabis-act-en/2026-12-09/s23Aa001240203je8.0_h11A160.pdf",
-      "source_id": "jlt-cannabis-act-en",
-      "sha256": "d466047792af2d6def46cf1ea61e1543759be44d44630bc6f0042f1afc9bf528",
-      "bytes": 377841,
-      "fetched_at": "2026-12-08T19:37:48+00:00"
-    },
-    {
-      "path": "raw/jlt-cannabis-act-en/2026-12-09/s23Aa001240203je8.0_h11A160.txt",
-      "source_id": "jlt-cannabis-act-en",
-      "sha256": "a89d6be5aed5ffe92884d6c8114cdc2437b0bc5aac44b77f646f10ee25e343ff",
-      "bytes": 71075,
-      "fetched_at": "2026-12-08T19:37:47+00:00"
-    },
-    {
-      "path": "raw/jlt-customs-act-en/2026-12-09/s29Aa000610204je14.0_h30A16.pdf",
-      "source_id": "jlt-customs-act-en",
-      "sha256": "a7b6fc09c68d52d089e00a3b2bd6f7e01c981cf623a5b90aed009c8ee94ae2a7",
-      "bytes": 1920766,
-      "fetched_at": "2026-12-08T19:38:06+00:00"
-    },
-    {
-      "path": "raw/jlt-customs-act-en/2026-12-09/s29Aa000610204je14.0_h30A16.txt",
-      "source_id": "jlt-customs-act-en",
-      "sha256": "5b09412d594861027b864546014fcd4ee38a81deed828c33d2d9bce6b8fa4ad3",
-      "bytes": 1010297,
-      "fetched_at": "2026-12-08T19:38:03+00:00"
-    },
-    {
-      "path": "raw/jlt-narcotics-act-en/2026-12-09/s28Aa000140304je11.0_h07A50.pdf",
-      "source_id": "jlt-narcotics-act-en",
-      "sha256": "1107d6945e8bbdafbf7c37a838064996c6cfd1ff3d951a3a0fa1013ad411b8e0",
-      "bytes": 898410,
-      "fetched_at": "2026-12-08T19:37:41+00:00"
-    },
-    {
-      "path": "raw/jlt-narcotics-act-en/2026-12-09/s28Aa000140304je11.0_h07A50.txt",
-      "source_id": "jlt-narcotics-act-en",
-      "sha256": "0d1a1b3159f9ce613089dcb5f3fcacb32ebacff2e6b07c75c8cd0b00b31937ab",
-      "bytes": 362810,
-      "fetched_at": "2026-12-08T19:37:39+00:00"
-    },
-    {
-      "path": "raw/jlt-pmd-act-en/2026-12-09/s35Aa001450204je8.0_h27A50.pdf",
-      "source_id": "jlt-pmd-act-en",
-      "sha256": "6faa77ed5f4cdba75ed38434b80b8b462f37dd27aca3238a4ccbc06659d02865",
-      "bytes": 1744813,
-      "fetched_at": "2026-12-08T19:37:53+00:00"
-    },
-    {
-      "path": "raw/jlt-pmd-act-en/2026-12-09/s35Aa001450204je8.0_h27A50.txt",
-      "source_id": "jlt-pmd-act-en",
-      "sha256": "5b53ef0362ac73b966ca54dc4fa605940abb810e879e4b99a742e79527b2b4d9",
-      "bytes": 948723,
-      "fetched_at": "2026-12-08T19:37:51+00:00"
-    },
-    {
-      "path": "raw/jlt-pmd-act-order-en/2026-12-09/s36Bc000110104je8.0_h27C2.pdf",
-      "source_id": "jlt-pmd-act-order-en",
-      "sha256": "1ec5224112ad95a62748b967bdcfddb1c71799bced5cab5ca8b58609a88fefea",
-      "bytes": 951622,
-      "fetched_at": "2026-12-08T19:37:57+00:00"
-    },
-    {
-      "path": "raw/jlt-pmd-act-order-en/2026-12-09/s36Bc000110104je8.0_h27C2.txt",
-      "source_id": "jlt-pmd-act-order-en",
-      "sha256": "57b71f67cb2d67cff3da257a6a5707bc77c7dc93e7c45e70f35c151df6bbd4cc",
-      "bytes": 437309,
-      "fetched_at": "2026-12-08T19:37:55+00:00"
-    },
-    {
-      "path": "raw/jlt-pmd-act-rules-en/2026-12-09/s36Coh00010102je8.0_h27O82.pdf",
-      "source_id": "jlt-pmd-act-rules-en",
-      "sha256": "3da6f529822f276b08c2fe208dc4e17e09547411d7d9884d32a7b7153aabe645",
-      "bytes": 3174240,
-      "fetched_at": "2026-12-08T19:38:01+00:00"
-    },
-    {
-      "path": "raw/jlt-pmd-act-rules-en/2026-12-09/s36Coh00010102je8.0_h27O82.txt",
-      "source_id": "jlt-pmd-act-rules-en",
-      "sha256": "f9f805e6a82cd11a2f21d03912e2c1b8f9449c6d3d9f7a4e84353e34ddd7635f",
-      "bytes": 1653582,
-      "fetched_at": "2026-12-08T19:37:59+00:00"
-    },
-    {
-      "path": "raw/jlt-stimulants-act-en/2026-12-09/s26Aa002520304je11.0_h05A103.pdf",
-      "source_id": "jlt-stimulants-act-en",
-      "sha256": "b0f4e6f02fbe69ab9c9d95a2054c0f4f562a78b54b1f7339b12527e516d70090",
-      "bytes": 553067,
-      "fetched_at": "2026-12-08T19:37:45+00:00"
-    },
-    {
-      "path": "raw/jlt-stimulants-act-en/2026-12-09/s26Aa002520304je11.0_h05A103.txt",
-      "source_id": "jlt-stimulants-act-en",
-      "sha256": "fe9dd2b2dbbd8246a479a91d5bf135542bc15e0229426cd7887d5e618d21dc9f",
-      "bytes": 196494,
-      "fetched_at": "2026-12-08T19:37:43+00:00"
-    },
-    {
-      "path": "raw/kanto-carry-narcotics-application/2026-12-09/keitai.html",
-      "source_id": "kanto-carry-narcotics-application",
-      "sha256": "a8defde3c6c99dbdac753e8629eedd9b3aa0fea39d898676a24e9069ce41a361",
-      "bytes": 48215,
-      "fetched_at": "2026-12-08T19:36:00+00:00"
-    },
-    {
-      "path": "raw/kanto-carry-narcotics-ja/2026-12-09/keitai2.html",
-      "source_id": "kanto-carry-narcotics-ja",
-      "sha256": "a547fc3dd2836455f7899f44640e1b619e78ba1b9e495cad24f52091d10c3b17",
-      "bytes": 51643,
-      "fetched_at": "2026-12-08T19:35:59+00:00"
-    },
-    {
-      "path": "raw/kanto-import-procedure-ja/2026-12-09/yakkanhp-kaishu-2016-3.html",
-      "source_id": "kanto-import-procedure-ja",
-      "sha256": "5e5a0091fb6cdff95621349861dbb8b63c7f5224890a035f3b3f810d016454cd",
-      "bytes": 93249,
-      "fetched_at": "2026-12-08T19:35:56+00:00"
-    },
-    {
-      "path": "raw/kanto-import-qa81/2026-12-09/000405204.pdf",
-      "source_id": "kanto-import-qa81",
-      "sha256": "ee25237e47d4c4454dd469ccaefb952a3b6b64f923d68d621d249675dbccfc06",
-      "bytes": 543049,
-      "fetched_at": "2026-12-08T19:35:57+00:00"
-    },
-    {
-      "path": "raw/mfds-main-ingredients/2026-12-09",
-      "source_id": "mfds-main-ingredients",
-      "sha256": "a584791ce45b341202756a2639f67c59a733438f41da82e4f1be8d26bc14b037",
-      "bytes": 51213752,
-      "fetched_at": "2026-12-08T20:02:21+00:00"
-    },
-    {
-      "path": "raw/mfds-permit-detail/2026-12-09",
-      "source_id": "mfds-permit-detail",
-      "sha256": "4650ad342e949ac6baae6a94f2154c9d46517ab51c26db258a26ec28b02cfbcc",
-      "bytes": 2345767609,
-      "fetched_at": "2026-12-08T20:01:57+00:00"
-    },
-    {
-      "path": "raw/mfds-permit-list/2026-12-09",
-      "source_id": "mfds-permit-list",
-      "sha256": "969525d23e8374feda056a779b3fd10e17cdf636ab319c93cfa556cc6e7bc817",
-      "bytes": 29362292,
-      "fetched_at": "2026-12-08T19:48:32+00:00"
-    },
-    {
-      "path": "raw/mhlw-deemed-narcotics-list/2026-12-09/001334662.pdf",
-      "source_id": "mhlw-deemed-narcotics-list",
-      "sha256": "c2b91edd99a75d3774c1e98b146e851801d565f55fba7218958ddf5465f01c92",
-      "bytes": 48518,
-      "fetched_at": "2026-12-08T19:35:14+00:00"
-    },
-    {
-      "path": "raw/mhlw-deemed-narcotics-list/2026-12-09/001334663.xlsx",
-      "source_id": "mhlw-deemed-narcotics-list",
-      "sha256": "bb2b822c8cff789f7b832fcbbdec5d419a963c0165493adab160d759bfb6528b",
-      "bytes": 26620,
-      "fetched_at": "2026-12-08T19:35:16+00:00"
-    },
-    {
-      "path": "raw/mhlw-designated-substances-en/2026-12-09/001762926.pdf",
-      "source_id": "mhlw-designated-substances-en",
-      "sha256": "c5b7b5ec48bf9bfb1c82077c264fadd6cacace3bd653fdf3b08ef47a5f93f393",
-      "bytes": 1630734,
-      "fetched_at": "2026-12-08T19:35:25+00:00"
-    },
-    {
-      "path": "raw/mhlw-designated-substances-en/2026-12-09/001762927.xlsx",
-      "source_id": "mhlw-designated-substances-en",
-      "sha256": "0222ca8496b287438260ad762a27883b3b84a24b43ccbe54a6be8935b376e388",
-      "bytes": 3306745,
-      "fetched_at": "2026-12-08T19:35:26+00:00"
-    },
-    {
-      "path": "raw/mhlw-designated-substances-ja/2026-12-09/001762929.pdf",
-      "source_id": "mhlw-designated-substances-ja",
-      "sha256": "6683485277b953566e7c0f0f171086f49c07b4d67fe5d69f6fa012ac779d28fe",
-      "bytes": 930399,
-      "fetched_at": "2026-12-08T19:35:22+00:00"
-    },
-    {
-      "path": "raw/mhlw-designated-substances-ja/2026-12-09/001762930.xlsx",
-      "source_id": "mhlw-designated-substances-ja",
-      "sha256": "1bfcdf704adb9a832c129d33a172bed538d51d52d14639d2a78f1ba1ac896ab1",
-      "bytes": 2888542,
-      "fetched_at": "2026-12-08T19:35:23+00:00"
-    },
-    {
-      "path": "raw/mhlw-designated-substances-products/2026-12-09/shiteiyakubutsu.html",
-      "source_id": "mhlw-designated-substances-products",
-      "sha256": "39d4510abe149fb6e9c996b29d6aa1bd28773aec958727eee0a92a4d8134f555",
-      "bytes": 13020,
-      "fetched_at": "2026-12-08T19:35:27+00:00"
-    },
-    {
-      "path": "raw/mhlw-drug-abuse-hub/2026-12-09/index.html",
-      "source_id": "mhlw-drug-abuse-hub",
-      "sha256": "f319e2f8740e4069ff7881d8e99f3f5e62ed889a234b92ccb3cdb20727a74dd1",
-      "bytes": 83737,
-      "fetched_at": "2026-12-08T19:35:07+00:00"
-    },
-    {
-      "path": "raw/mhlw-import-procedure-qa/2026-12-09/001601120.pdf",
-      "source_id": "mhlw-import-procedure-qa",
-      "sha256": "dde456430fd3d6aac9b728f1bf6316e67527351f9bddb89f3d61e8b7b3c2258e",
-      "bytes": 670569,
-      "fetched_at": "2026-12-08T19:56:12+00:00"
-    },
-    {
-      "path": "raw/mhlw-medical-narcotics-list/2026-12-09/001765752.pdf",
-      "source_id": "mhlw-medical-narcotics-list",
-      "sha256": "102b22dd4b8e937cc583692d5140d40dd736baca5d63aa45abd37e2cd6e45632",
-      "bytes": 1343491,
-      "fetched_at": "2026-12-08T19:35:30+00:00"
-    },
-    {
-      "path": "raw/mhlw-narcotics-list-act-art2/2026-12-09/001685509.pdf",
-      "source_id": "mhlw-narcotics-list-act-art2",
-      "sha256": "0cf35bd1b7d0df758d5382d439e5b12f414b74182142a4111d7604241860e09e",
-      "bytes": 333001,
-      "fetched_at": "2026-12-08T19:35:09+00:00"
-    },
-    {
-      "path": "raw/mhlw-narcotics-list-act-art2/2026-12-09/001685510.xls",
-      "source_id": "mhlw-narcotics-list-act-art2",
-      "sha256": "c484ef4e0d6813f7fceda0f42dc4f9adc5210072a5bfbbade836982560a70555",
-      "bytes": 995328,
-      "fetched_at": "2026-12-08T19:35:10+00:00"
-    },
-    {
-      "path": "raw/mhlw-narcotics-list-order-art1/2026-12-09/001733549.xlsx",
-      "source_id": "mhlw-narcotics-list-order-art1",
-      "sha256": "7359b026c6bb42c03489428b323b5191f64d7747e435b8ac7349462044736d4c",
-      "bytes": 983638,
-      "fetched_at": "2026-12-08T19:35:13+00:00"
-    },
-    {
-      "path": "raw/mhlw-narcotics-list-order-art1/2026-12-09/001733550.pdf",
-      "source_id": "mhlw-narcotics-list-order-art1",
-      "sha256": "5065c783d9b148a0e96ba767690a9e4b93253cdb230a6a06df724370786ef5d0",
-      "bytes": 358969,
-      "fetched_at": "2026-12-08T19:35:12+00:00"
-    },
-    {
-      "path": "raw/mhlw-narcotics-product-examples/2026-12-09/151125-03.pdf",
-      "source_id": "mhlw-narcotics-product-examples",
-      "sha256": "78a4547f59b5bf0a7292ef4361a3c15408cdf9e2ecd1cebadfc3efda85bb0e36",
-      "bytes": 275227,
-      "fetched_at": "2026-12-08T19:35:29+00:00"
-    },
-    {
-      "path": "raw/mhlw-no-quantity-list-abortion/2026-12-09/001407593.pdf",
-      "source_id": "mhlw-no-quantity-list-abortion",
-      "sha256": "fb7f3d738c6a5edec91f79fdba6311cc7af156115c4ddb6e2324fd39ae1cf672",
-      "bytes": 342236,
-      "fetched_at": "2026-12-08T20:06:38+00:00"
-    },
-    {
-      "path": "raw/mhlw-no-quantity-list-abortion/2026-12-09/001623209.pdf",
-      "source_id": "mhlw-no-quantity-list-abortion",
-      "sha256": "79881ddb16f2984d429429ced2ee73f663ed2aa43e5b0de569352cfe0e8b7a25",
-      "bytes": 363514,
-      "fetched_at": "2026-12-08T20:06:37+00:00"
-    },
-    {
-      "path": "raw/mhlw-no-quantity-list-brain-en/2026-12-09/001688851.pdf",
-      "source_id": "mhlw-no-quantity-list-brain-en",
-      "sha256": "8a536c29bcdde8a3d7b02b33a5f67b8695278bbaa64883a40bbcd024504c9fac",
-      "bytes": 118100,
-      "fetched_at": "2026-12-08T20:06:40+00:00"
-    },
-    {
-      "path": "raw/mhlw-no-quantity-list-brain/2026-12-09/000452385.pdf",
-      "source_id": "mhlw-no-quantity-list-brain",
-      "sha256": "6c1bd1ca6aafd74429d711f9c11eb75454e730ca84398c3f953dcd0050f511db",
-      "bytes": 122216,
-      "fetched_at": "2026-12-08T20:06:39+00:00"
-    },
-    {
-      "path": "raw/mhlw-personal-import-en/2026-12-09/tp010401-1_00001.html",
-      "source_id": "mhlw-personal-import-en",
-      "sha256": "3e4fa4e2de20fd590814d5608907953b0b5eff0af31e02d6c9e4f00817327629",
-      "bytes": 59618,
-      "fetched_at": "2026-12-08T19:35:48+00:00"
-    },
-    {
-      "path": "raw/mhlw-personal-import-faq-ja/2026-12-09/faq.html",
-      "source_id": "mhlw-personal-import-faq-ja",
-      "sha256": "aa591e3df10f481d28052f6224a56746762e2a07fa53e339b172abfb83fa8dcf",
-      "bytes": 51983,
-      "fetched_at": "2026-12-08T19:35:49+00:00"
-    },
-    {
-      "path": "raw/mhlw-personal-import-index-ja/2026-12-09/index.html",
-      "source_id": "mhlw-personal-import-index-ja",
-      "sha256": "37f4f5035bd605a10b9f829ecee4155ba3a218dd7423e4e38c27309b2a552647",
-      "bytes": 471519,
-      "fetched_at": "2026-12-08T19:35:45+00:00"
-    },
-    {
-      "path": "raw/mhlw-personal-import-index21/2026-12-09/index_00021.html",
-      "source_id": "mhlw-personal-import-index21",
-      "sha256": "9144d01d938918c267384c682c22c3d264ded298cecaa125f1231d08b78169bc",
-      "bytes": 65281,
-      "fetched_at": "2026-12-08T19:35:51+00:00"
-    },
-    {
-      "path": "raw/mhlw-personal-import-ja/2026-12-09/tp010401-1.html",
-      "source_id": "mhlw-personal-import-ja",
-      "sha256": "915e420ed09f87b8d165f0976631b8805d949fc000fa7fcbc087634754d5bdcd",
-      "bytes": 65378,
-      "fetched_at": "2026-12-08T19:35:46+00:00"
-    },
-    {
-      "path": "raw/mhlw-personal-import-pdf/2026-12-09/tp0401-1b.pdf",
-      "source_id": "mhlw-personal-import-pdf",
-      "sha256": "78f331aad949100015bb4d339505115497e73d3bc1c8770e30488074837a48e8",
-      "bytes": 366234,
-      "fetched_at": "2026-12-08T19:35:53+00:00"
-    },
-    {
-      "path": "raw/mhlw-personal-import-pdf/2026-12-09/tp0401-1c.pdf",
-      "source_id": "mhlw-personal-import-pdf",
-      "sha256": "69bb4b0ba5b6c367e72a96ba415b3300485f1e90025045305d684d48d252d9cd",
-      "bytes": 1142435,
-      "fetched_at": "2026-12-08T19:35:55+00:00"
-    },
-    {
-      "path": "raw/mhlw-psychotropics-list-act-art2/2026-12-09/001597636.pdf",
-      "source_id": "mhlw-psychotropics-list-act-art2",
-      "sha256": "0f452d078cec3c13e4670ce1166f2e696d975896752b256dd950b039b78f0e5a",
-      "bytes": 42379,
-      "fetched_at": "2026-12-08T19:35:17+00:00"
-    },
-    {
-      "path": "raw/mhlw-psychotropics-list-act-art2/2026-12-09/001597641.xls",
-      "source_id": "mhlw-psychotropics-list-act-art2",
-      "sha256": "0653bc726c9f73105a35ffe692fdcceea60f9b129e21ca7ad487dbba4f0c5009",
-      "bytes": 96768,
-      "fetched_at": "2026-12-08T19:35:18+00:00"
-    },
-    {
-      "path": "raw/mhlw-psychotropics-list-order-art4/2026-12-09/001597642.pdf",
-      "source_id": "mhlw-psychotropics-list-order-art4",
-      "sha256": "d585e52c5deac14811cbca2833633070d2ac86ff70ac33c6e16d1b84aaa892d4",
-      "bytes": 223425,
-      "fetched_at": "2026-12-08T19:35:19+00:00"
-    },
-    {
-      "path": "raw/mhlw-psychotropics-list-order-art4/2026-12-09/001597643.xlsx",
-      "source_id": "mhlw-psychotropics-list-order-art4",
-      "sha256": "f82908482141532ea947475896bf9fc8c2e915a6f323b0495debea7ad9f50467",
-      "bytes": 517195,
-      "fetched_at": "2026-12-08T19:35:21+00:00"
-    },
-    {
-      "path": "raw/mhlw-travel-carry-ja/2026-12-09/index_00005.html",
-      "source_id": "mhlw-travel-carry-ja",
-      "sha256": "59b75f83ce29b4aa1cbf609838af222f9fedfffb3c64c20dcd84f41ea7dc857d",
-      "bytes": 68226,
-      "fetched_at": "2026-12-08T19:35:31+00:00"
-    },
-    {
-      "path": "raw/mhlw-travel-carry-korea-pdf/2026-12-09/000578543.pdf",
-      "source_id": "mhlw-travel-carry-korea-pdf",
-      "sha256": "72a0d24f787497b8c62ee350f79e827ff5a4a9e76d077a2c0a2f2c2769723eac",
-      "bytes": 256479,
-      "fetched_at": "2026-12-08T19:35:33+00:00"
-    },
-    {
-      "path": "raw/mhlw-travelers-en-docs/2026-12-09/001354981.pdf",
-      "source_id": "mhlw-travelers-en-docs",
-      "sha256": "b626064c914a6ffc2b5e74e358a6451d339fd51ba5283ed7141fc92eef40fc42",
-      "bytes": 298172,
-      "fetched_at": "2026-12-08T19:35:35+00:00"
-    },
-    {
-      "path": "raw/mhlw-travelers-en-docs/2026-12-09/001354984.pdf",
-      "source_id": "mhlw-travelers-en-docs",
-      "sha256": "a44103b28a142773d3e0c5a4d12e653167fc41b77072f86ec6c755a69b80b927",
-      "bytes": 242149,
-      "fetched_at": "2026-12-08T19:35:37+00:00"
-    },
-    {
-      "path": "raw/mhlw-travelers-en-docs/2026-12-09/001354985.pdf",
-      "source_id": "mhlw-travelers-en-docs",
-      "sha256": "5818d9a6dd303b8a13a873d2f64140e731b68ce911944b261e00ab434d720fb9",
-      "bytes": 298636,
-      "fetched_at": "2026-12-08T19:35:38+00:00"
-    },
-    {
-      "path": "raw/mhlw-travelers-en-docs/2026-12-09/001354986.pdf",
-      "source_id": "mhlw-travelers-en-docs",
-      "sha256": "881d3b82b2f8360c6561e47493fd195bb05b1007a22b0bb90147bad3ec9f9347",
-      "bytes": 230892,
-      "fetched_at": "2026-12-08T19:35:39+00:00"
-    },
-    {
-      "path": "raw/mhlw-travelers-en-docs/2026-12-09/001354988.pdf",
-      "source_id": "mhlw-travelers-en-docs",
-      "sha256": "a8fbb24d6ea22a7cbaba4a50f03e241f96f8a88143daa1eb0dcb6745c01dcc37",
-      "bytes": 163649,
-      "fetched_at": "2026-12-08T19:35:41+00:00"
-    },
-    {
-      "path": "raw/mhlw-travelers-en-docs/2026-12-09/001682850.pdf",
-      "source_id": "mhlw-travelers-en-docs",
-      "sha256": "a7b3ac27543d877770a5d8038593ceeb3b95c842f96dd05e529fde1f1b976cf2",
-      "bytes": 8775826,
-      "fetched_at": "2026-12-08T19:35:42+00:00"
-    },
-    {
-      "path": "raw/mhlw-travelers-en-docs/2026-12-09/001682852.pdf",
-      "source_id": "mhlw-travelers-en-docs",
-      "sha256": "a7b3ac27543d877770a5d8038593ceeb3b95c842f96dd05e529fde1f1b976cf2",
-      "bytes": 8775826,
-      "fetched_at": "2026-12-08T19:35:44+00:00"
-    },
-    {
-      "path": "raw/mhlw-travelers-en/2026-12-09/torishimari_00002.html",
-      "source_id": "mhlw-travelers-en",
-      "sha256": "137bf0f70212604b736f5fe6f4bee0909f848b5efcda930c194d76557a06612f",
-      "bytes": 52058,
-      "fetched_at": "2026-12-08T19:35:34+00:00"
-    },
-    {
-      "path": "raw/ncd-carry-attention-hnd-nrt-en/2026-12-09/attention_HNDandNRT.pdf",
-      "source_id": "ncd-carry-attention-hnd-nrt-en",
-      "sha256": "314ecc6c1c327882cb25111c14d37082b83a379f95bb5e946d712fa908bdb9c2",
-      "bytes": 99483,
-      "fetched_at": "2026-12-08T19:36:11+00:00"
-    },
-    {
-      "path": "raw/ncd-carry-en/2026-12-09/application2.html",
-      "source_id": "ncd-carry-en",
-      "sha256": "b79208ced2e3a323ec9e859c7a3e77eb0836053db9dd01456dc816ee8a2790ff",
-      "bytes": 27735,
-      "fetched_at": "2026-12-08T19:36:07+00:00"
-    },
-    {
-      "path": "raw/ncd-carry-guide-narcotics-ja/2026-12-09/guide_narcotics_jp20241212.pdf",
-      "source_id": "ncd-carry-guide-narcotics-ja",
-      "sha256": "ab2097a087aca8c2281bfad0b5797be6e52123e8321facdd9bf4bf843daf0f29",
-      "bytes": 295260,
-      "fetched_at": "2026-12-08T19:36:02+00:00"
-    },
-    {
-      "path": "raw/ncd-carry-guide-srm-ja/2026-12-09/guide_srm_jp20241212.pdf",
-      "source_id": "ncd-carry-guide-srm-ja",
-      "sha256": "08dc0d9b91ad99e2795808063d1e3f7a4b606f8cba86333f45ecfea320f519a6",
-      "bytes": 474112,
-      "fetched_at": "2026-12-08T19:36:04+00:00"
-    },
-    {
-      "path": "raw/ncd-carry-ja/2026-12-09/shinsei6.html",
-      "source_id": "ncd-carry-ja",
-      "sha256": "4cb516ab5f17d9e1905b2c36e4b7ce1f0a3289088507f4f2d1d3f985c910e241",
-      "bytes": 29022,
-      "fetched_at": "2026-12-08T19:36:01+00:00"
-    },
-    {
-      "path": "raw/ncd-cbd-ja/2026-12-09/cbd.html",
-      "source_id": "ncd-cbd-ja",
-      "sha256": "c080f0d25427b576274934bb7a781ee0a44415b15f0390663cee0398d42bf008",
-      "bytes": 20841,
-      "fetched_at": "2026-12-08T19:36:05+00:00"
-    },
-    {
-      "path": "raw/ncd-controlled-list-en/2026-12-09/controlled_substances_list20241212.pdf",
-      "source_id": "ncd-controlled-list-en",
-      "sha256": "707fbe09b331b54d9499240aa12b06941dc1a375ff40713f707a2a6d99642952",
-      "bytes": 349661,
-      "fetched_at": "2026-12-08T19:36:09+00:00"
-    },
-    {
-      "path": "raw/ncd-precursors-ja/2026-12-09/shinsei2.html",
-      "source_id": "ncd-precursors-ja",
-      "sha256": "24dc9599fd08e3aa2e85ff2a2d3ec60d3f3eac1dacaf7c2a4d078d15c9aed1b1",
-      "bytes": 22439,
-      "fetched_at": "2026-12-08T19:36:06+00:00"
-    },
-    {
-      "path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf",
-      "source_id": "ncd-psychotropics-total-en",
-      "sha256": "bccaef32e05c535f022e5b1956a9869b409be39f6d5cb15cf233df15724857c3",
-      "bytes": 31355,
-      "fetched_at": "2026-12-08T19:36:10+00:00"
-    }
-  ]
+ "rows": [
+  {"path": "raw/chembl-meta/2026-12-09/LICENSE", "source_id": "chembl-meta", "sha256": "f0c22ca33207ad8a85129a71f1454fcf8f2f71c99e68da5da01538210fa3ffba", "bytes": 21142, "fetched_at": "2026-12-08T19:38:25+00:00"},
+  {"path": "raw/chembl-meta/2026-12-09/README", "source_id": "chembl-meta", "sha256": "127e85ad43aefa88b5efdd168dbf6814114fdfcc529c23f76f83296a42b67fd3", "bytes": 3616, "fetched_at": "2026-12-08T19:38:28+00:00"},
+  {"path": "raw/chembl-meta/2026-12-09/REQUIRED.ATTRIBUTION", "source_id": "chembl-meta", "sha256": "41eb0cf5eb2ceec5954db84f6c73969c7d928799fe39a7771140cdb0afc4a0df", "bytes": 733, "fetched_at": "2026-12-08T19:38:30+00:00"},
+  {"path": "raw/chembl-meta/2026-12-09/checksums.txt", "source_id": "chembl-meta", "sha256": "e949808982cc9f0d08fa16b42ebe75b4e04b511d8b96693c973890e6e024e62a", "bytes": 790, "fetched_at": "2026-12-08T19:38:33+00:00"},
+  {"path": "raw/chembl-meta/2026-12-09/chembl_37_release_notes.txt", "source_id": "chembl-meta", "sha256": "218202b6e5e3747838073b86034c8da29836de6ad239d503cfe91897df8f40c7", "bytes": 12208, "fetched_at": "2026-12-08T19:38:36+00:00"},
+  {"path": "raw/chembl-meta/2026-12-09/schema_documentation.txt", "source_id": "chembl-meta", "sha256": "170021a58a6d8c09ca088eae5ee75c9b9d0b3b457c6428adf63986b9d765f9fb", "bytes": 96496, "fetched_at": "2026-12-08T19:38:46+00:00"},
+  {"path": "raw/customs-1805-en/2026-12-09/1805_e.htm", "source_id": "customs-1805-en", "sha256": "b30a16d50e291b2a6d52bf92422c9cd97be14c23a2376ef36827f180b6d8b10e", "bytes": 16316, "fetched_at": "2026-12-08T19:36:15+00:00"},
+  {"path": "raw/customs-1805-fax-ja/2026-12-09/FAX1805.pdf", "source_id": "customs-1805-fax-ja", "sha256": "a2f1911e8924769073c858e3fe564198d06103c6150d58f66a65ec86eb1eca2a", "bytes": 76843, "fetched_at": "2026-12-08T19:56:14+00:00"},
+  {"path": "raw/customs-1805-ja/2026-12-09/1805_jr.htm", "source_id": "customs-1805-ja", "sha256": "012a282500cb2e4dfa4ffe0b14ddafcf205c9ecb7fd6493cc15eb641b02f44a0", "bytes": 16999, "fetched_at": "2026-12-08T19:36:14+00:00"},
+  {"path": "raw/customs-1806-en/2026-12-09/1806_e.htm", "source_id": "customs-1806-en", "sha256": "0a5b5d7052ec4c02854e5d418d877d4d703dda4d61563d648791417d8f6fde88", "bytes": 17632, "fetched_at": "2026-12-08T19:36:17+00:00"},
+  {"path": "raw/customs-1806-fax-ja/2026-12-09/FAX1806.pdf", "source_id": "customs-1806-fax-ja", "sha256": "4231fc599ad2aade2cc14ecc16f47dee23d716bea132026b585ac318c612944b", "bytes": 153267, "fetched_at": "2026-12-08T19:36:21+00:00"},
+  {"path": "raw/customs-1806-ja/2026-12-09/1806_jr.htm", "source_id": "customs-1806-ja", "sha256": "27ee53a8928742316b39062995e9759f1fcddca656c18f5020f04ee720e8b443", "bytes": 17820, "fetched_at": "2026-12-08T19:36:16+00:00"},
+  {"path": "raw/customs-9005-en/2026-12-09/9005_e.htm", "source_id": "customs-9005-en", "sha256": "3d70624be35e397873f58a84aee1fe3ded56117d4015d03e389ac681f2df1364", "bytes": 24537, "fetched_at": "2026-12-08T19:36:20+00:00"},
+  {"path": "raw/customs-9005-fax-ja/2026-12-09/FAX9005.pdf", "source_id": "customs-9005-fax-ja", "sha256": "442e8ccdd2feeebdff66ab150bdcae6c4e4a4020ac050ad2b0689e194bf2eb7c", "bytes": 154007, "fetched_at": "2026-12-08T19:56:13+00:00"},
+  {"path": "raw/customs-9005-ja/2026-12-09/9005_jr.htm", "source_id": "customs-9005-ja", "sha256": "24bc4b5efb50252ff7f2cfe4ab74273a48e1889842627b4f9b7980876f3f96d7", "bytes": 23090, "fetched_at": "2026-12-08T19:36:18+00:00"},
+  {"path": "raw/egov-cannabis-act-order/2026-12-09/506CO0000000282.revisions.json", "source_id": "egov-cannabis-act-order", "sha256": "cc0b032e6b802fbdd37524f6498b5ef6fc03a1d12f64677c1e5cdc4b2f3bae11", "bytes": 2164, "fetched_at": "2026-12-08T19:34:32+00:00"},
+  {"path": "raw/egov-cannabis-act-order/2026-12-09/506CO0000000282.xml", "source_id": "egov-cannabis-act-order", "sha256": "d3fcbcf4efe4a4aecc4fb7a1bc86be19c4d52b7b7e2508bf4b948671c13bb09e", "bytes": 4875, "fetched_at": "2026-12-08T19:34:31+00:00"},
+  {"path": "raw/egov-cannabis-act-rules/2026-12-09/506M60000100140.revisions.json", "source_id": "egov-cannabis-act-rules", "sha256": "615e9de1dd044063cac923376540acc60d04c5151bad4b1b204314a497ac109e", "bytes": 2019, "fetched_at": "2026-12-08T19:34:34+00:00"},
+  {"path": "raw/egov-cannabis-act-rules/2026-12-09/506M60000100140.xml", "source_id": "egov-cannabis-act-rules", "sha256": "a5d93672b84d9d76c3c5cf07930309e42d22f77b6f155d53ec76e0cd2525555a", "bytes": 85995, "fetched_at": "2026-12-08T19:34:33+00:00"},
+  {"path": "raw/egov-cannabis-act/2026-12-09/323AC0000000124.revisions.json", "source_id": "egov-cannabis-act", "sha256": "6caa24f9accd9e77fb3140bf9f5f7d5811f3abbf9e30389fba539069282174f5", "bytes": 8990, "fetched_at": "2026-12-08T19:34:30+00:00"},
+  {"path": "raw/egov-cannabis-act/2026-12-09/323AC0000000124.xml", "source_id": "egov-cannabis-act", "sha256": "925d5a20b6c66bb924d5126449a0b527acfc02af2e5232f08432253da1ba626e", "bytes": 115205, "fetched_at": "2026-12-08T19:34:29+00:00"},
+  {"path": "raw/egov-customs-act-order/2026-12-09/329CO0000000150.revisions.json", "source_id": "egov-customs-act-order", "sha256": "51600c5a810c674bdfaebe6cf1581c60998f0b1b76cc4921683414a0523289ae", "bytes": 30010, "fetched_at": "2026-12-08T19:34:39+00:00"},
+  {"path": "raw/egov-customs-act-order/2026-12-09/329CO0000000150.xml", "source_id": "egov-customs-act-order", "sha256": "da3724abd619f5fad6eb74dcd9feb795d2c10484d0483871f98ffae9e1dd4e9d", "bytes": 1179228, "fetched_at": "2026-12-08T19:34:38+00:00"},
+  {"path": "raw/egov-customs-act-rules/2026-12-09/341M50000040055.revisions.json", "source_id": "egov-customs-act-rules", "sha256": "f9ac3a3c17b2895c2776053f20802fa23941aaedb07a0d82a4b2b08ae06c2494", "bytes": 19414, "fetched_at": "2026-12-08T19:34:42+00:00"},
+  {"path": "raw/egov-customs-act-rules/2026-12-09/341M50000040055.xml", "source_id": "egov-customs-act-rules", "sha256": "6a73c59e50f386248a660c4c792dcd3eb8a484fb9c54492016b2512ebde54d8f", "bytes": 405669, "fetched_at": "2026-12-08T19:34:40+00:00"},
+  {"path": "raw/egov-customs-act/2026-12-09/329AC0000000061.revisions.json", "source_id": "egov-customs-act", "sha256": "539f6f10d393cd8e46bc5940f6c7d3fb50b64ed8e626f0ca2ff7166d0801ac31", "bytes": 26004, "fetched_at": "2026-12-08T19:34:37+00:00"},
+  {"path": "raw/egov-customs-act/2026-12-09/329AC0000000061.xml", "source_id": "egov-customs-act", "sha256": "10764380df3a0c4a5288e341a7099f0123d8cb5bc5dd3cea4a0fee0a8ae71cf7", "bytes": 1243858, "fetched_at": "2026-12-08T19:34:36+00:00"},
+  {"path": "raw/egov-designated-substances-ordinance/2026-12-09/419M60000100014.revisions.json", "source_id": "egov-designated-substances-ordinance", "sha256": "a016b546a5221877c06120680f24534c29e288e2d19fcae3a66f8bc054dc8e54", "bytes": 123474, "fetched_at": "2026-12-08T19:34:09+00:00"},
+  {"path": "raw/egov-designated-substances-ordinance/2026-12-09/419M60000100014.xml", "source_id": "egov-designated-substances-ordinance", "sha256": "2679bc88de65967383eb19675b6e852d84eb9c7a16f1be1ed364cc9c624396d8", "bytes": 254847, "fetched_at": "2026-12-08T19:34:07+00:00"},
+  {"path": "raw/egov-narcotics-act-order/2026-12-09/328CO0000000057.revisions.json", "source_id": "egov-narcotics-act-order", "sha256": "e641c85efd22784832a783424b8fc8e95c701c5444a314b0755ff1d9028acf9b", "bytes": 10238, "fetched_at": "2026-12-08T19:34:13+00:00"},
+  {"path": "raw/egov-narcotics-act-order/2026-12-09/328CO0000000057.xml", "source_id": "egov-narcotics-act-order", "sha256": "74c740772469e2e3fee841d04bb3f1b9923b5d196a74225dcfe70e9fa2fb19aa", "bytes": 159643, "fetched_at": "2026-12-08T19:34:12+00:00"},
+  {"path": "raw/egov-narcotics-act-rules/2026-12-09/328M50000100014.revisions.json", "source_id": "egov-narcotics-act-rules", "sha256": "86792b17a3bef0dd6d9b543bbf8c5d16cfd1e57084c3badff0e50790ac2abdaf", "bytes": 19058, "fetched_at": "2026-12-08T19:34:16+00:00"},
+  {"path": "raw/egov-narcotics-act-rules/2026-12-09/328M50000100014.xml", "source_id": "egov-narcotics-act-rules", "sha256": "904b44b6f3191c97ef5019277a087d6476aba15e34db230c6f249d973c082973", "bytes": 361810, "fetched_at": "2026-12-08T19:34:15+00:00"},
+  {"path": "raw/egov-narcotics-act/2026-12-09/328AC0000000014.revisions.json", "source_id": "egov-narcotics-act", "sha256": "6b4a04e6a98b5af419dcffbae59f763e5cbe8619776195af1b9ae3c44a22e8ba", "bytes": 17229, "fetched_at": "2026-12-08T19:34:11+00:00"},
+  {"path": "raw/egov-narcotics-act/2026-12-09/328AC0000000014.xml", "source_id": "egov-narcotics-act", "sha256": "0f15159929466996228b91d090708ff3073a002d6afa552b3660fb5952dacfba", "bytes": 485809, "fetched_at": "2026-12-08T19:34:10+00:00"},
+  {"path": "raw/egov-narcotics-designation-order/2026-12-09/402CO0000000238.revisions.json", "source_id": "egov-narcotics-designation-order", "sha256": "695467347208e11a68d14b3b325f8289b989165b98af514b9aefa3945c7ff7a8", "bytes": 14969, "fetched_at": "2026-12-08T19:34:18+00:00"},
+  {"path": "raw/egov-narcotics-designation-order/2026-12-09/402CO0000000238.xml", "source_id": "egov-narcotics-designation-order", "sha256": "ff3c9fa177e9ee3900c80c3cce24c6628c356c16683551ecc0a59d181c5bfcf0", "bytes": 130633, "fetched_at": "2026-12-08T19:34:17+00:00"},
+  {"path": "raw/egov-pmd-act-order/2026-12-09/336CO0000000011.revisions.json", "source_id": "egov-pmd-act-order", "sha256": "3447998c7d3a5c0e280691c529542984fd1508feb9c6e7d5fa9d47dc5f0921a9", "bytes": 20018, "fetched_at": "2026-12-08T19:34:04+00:00"},
+  {"path": "raw/egov-pmd-act-order/2026-12-09/336CO0000000011.xml", "source_id": "egov-pmd-act-order", "sha256": "b7ae8a7aaa36d084a7c2adedc91cade0d6cae742b03ffa7e70a669114a3e1e77", "bytes": 729371, "fetched_at": "2026-12-08T19:34:03+00:00"},
+  {"path": "raw/egov-pmd-act-rules/2026-12-09/336M50000100001.revisions.json", "source_id": "egov-pmd-act-rules", "sha256": "56b8817f916e92171d85e3070c1d8ca009691ccf07c13c54eb37734fd1ce25e5", "bytes": 126301, "fetched_at": "2026-12-08T19:34:06+00:00"},
+  {"path": "raw/egov-pmd-act-rules/2026-12-09/336M50000100001.xml", "source_id": "egov-pmd-act-rules", "sha256": "0e9645e544bb40c6e0f4a5813ffe6e1b246b517f5c1cd325b55163df2c98cf18", "bytes": 4470339, "fetched_at": "2026-12-08T19:34:05+00:00"},
+  {"path": "raw/egov-pmd-act/2026-12-09/335AC0000000145.revisions.json", "source_id": "egov-pmd-act", "sha256": "466a4242e8f7a75c1f2b614322614a3e139ced210729c5472cdbfc5ac9103034", "bytes": 31615, "fetched_at": "2026-12-08T19:34:01+00:00"},
+  {"path": "raw/egov-pmd-act/2026-12-09/335AC0000000145.xml", "source_id": "egov-pmd-act", "sha256": "ecb7acd3958203a9e08a4e505e3554a7adaae5670ae575fe7af6812a05215f8a", "bytes": 1480372, "fetched_at": "2026-12-08T19:34:00+00:00"},
+  {"path": "raw/egov-stimulant-raw-materials-order/2026-12-09/408CO0000000023.revisions.json", "source_id": "egov-stimulant-raw-materials-order", "sha256": "4505d248dea55bb05638527f130fa9f12ad8dcb6dba344d66e40c02c4ac2fc70", "bytes": 5436, "fetched_at": "2026-12-08T19:34:27+00:00"},
+  {"path": "raw/egov-stimulant-raw-materials-order/2026-12-09/408CO0000000023.xml", "source_id": "egov-stimulant-raw-materials-order", "sha256": "0aa81ad60a02528c3eed75db87d126e0001b836221e836f1c39cdc869236dbf3", "bytes": 9526, "fetched_at": "2026-12-08T19:34:26+00:00"},
+  {"path": "raw/egov-stimulants-act-order/2026-12-09/348CO0000000334.revisions.json", "source_id": "egov-stimulants-act-order", "sha256": "a8986cd5bf5cfd18918ca932065464b5bb6948fc66430d6bba8f2e07f8aa2e95", "bytes": 2747, "fetched_at": "2026-12-08T19:34:23+00:00"},
+  {"path": "raw/egov-stimulants-act-order/2026-12-09/348CO0000000334.xml", "source_id": "egov-stimulants-act-order", "sha256": "63be76241d156b2bd8ed3e807be25ddc893a10b2b3723ff5f108d789416a7bcd", "bytes": 13877, "fetched_at": "2026-12-08T19:34:22+00:00"},
+  {"path": "raw/egov-stimulants-act-rules/2026-12-09/326M50000100030.revisions.json", "source_id": "egov-stimulants-act-rules", "sha256": "5d6f0248419c7aa5da4aab8545572e29dd0f0eeac438b35fd01b154c4314723b", "bytes": 6531, "fetched_at": "2026-12-08T19:34:25+00:00"},
+  {"path": "raw/egov-stimulants-act-rules/2026-12-09/326M50000100030.xml", "source_id": "egov-stimulants-act-rules", "sha256": "f6779b9d62c67a4eed48bc139e7e2808c7bf2694e3fd7bf18e65e64d2e0d9de8", "bytes": 84990, "fetched_at": "2026-12-08T19:34:24+00:00"},
+  {"path": "raw/egov-stimulants-act/2026-12-09/326AC0100000252.revisions.json", "source_id": "egov-stimulants-act", "sha256": "3f8c6f2ea4ba148a2c2e812d843ceefa64be32455a9a8ed2a6009ded9fa7feb5", "bytes": 5895, "fetched_at": "2026-12-08T19:34:21+00:00"},
+  {"path": "raw/egov-stimulants-act/2026-12-09/326AC0100000252.xml", "source_id": "egov-stimulants-act", "sha256": "4b97b4cbc64dbd799bf88c27a8a175126ee0d3025a28738ef9de6dcd4934da33", "bytes": 224518, "fetched_at": "2026-12-08T19:34:19+00:00"},
+  {"path": "raw/incb-guidelines-en/2026-12-09/guidelines-for-use-by-competent-national-authorities.html", "source_id": "incb-guidelines-en", "sha256": "8c64ccc4a24346e05c05629231bef53bfde7fe51eeeda617744379da1a2aaae4", "bytes": 50832, "fetched_at": "2026-12-08T19:36:49+00:00"},
+  {"path": "raw/incb-jpn-2014/2026-12-09/JPN_2014_appendix.pdf", "source_id": "incb-jpn-2014", "sha256": "30719ffe8890f41b13290f002336817339940d4235203e7566a8913dc47560ae", "bytes": 69323, "fetched_at": "2026-12-08T19:36:46+00:00"},
+  {"path": "raw/incb-jpn-2014/2026-12-09/JPN_ENG_2014.pdf", "source_id": "incb-jpn-2014", "sha256": "734372df7c1624f7839d194fc3d37ae03db36599fe56feb9424bb3a97720188f", "bytes": 72915, "fetched_at": "2026-12-08T19:36:41+00:00"},
+  {"path": "raw/incb-travellers-country-index-en/2026-12-09/country-regulations.html", "source_id": "incb-travellers-country-index-en", "sha256": "5c9f9abfa75c4aec6652e875053633692e56c50f21d7712547fceb7e01bc259c", "bytes": 105217, "fetched_at": "2026-12-08T19:36:31+00:00"},
+  {"path": "raw/incb-travellers-en/2026-12-09/index.html", "source_id": "incb-travellers-en", "sha256": "301de33a19771975e0202a6bec458bea8c3084ee0f7f211c7011e3d2ffb29130", "bytes": 32631, "fetched_at": "2026-12-08T19:36:24+00:00"},
+  {"path": "raw/incb-travellers-general-en/2026-12-09/general-information.html", "source_id": "incb-travellers-general-en", "sha256": "59dfc782750d56143178ce7740155d00e479ec658907878265d9ef182432542c", "bytes": 25943, "fetched_at": "2026-12-08T19:36:26+00:00"},
+  {"path": "raw/incb-travellers-table-en/2026-12-09/Travellers_table_ENG.pdf", "source_id": "incb-travellers-table-en", "sha256": "75c93142c8e40cf02b700f621b987be12499e3a167c17f19cf91ec2b576650d1", "bytes": 98607, "fetched_at": "2026-12-08T19:36:36+00:00"},
+  {"path": "raw/jlt-cannabis-act-en/2026-12-09/s23Aa001240203je8.0_h11A160.pdf", "source_id": "jlt-cannabis-act-en", "sha256": "d466047792af2d6def46cf1ea61e1543759be44d44630bc6f0042f1afc9bf528", "bytes": 377841, "fetched_at": "2026-12-08T19:37:48+00:00"},
+  {"path": "raw/jlt-cannabis-act-en/2026-12-09/s23Aa001240203je8.0_h11A160.txt", "source_id": "jlt-cannabis-act-en", "sha256": "a89d6be5aed5ffe92884d6c8114cdc2437b0bc5aac44b77f646f10ee25e343ff", "bytes": 71075, "fetched_at": "2026-12-08T19:37:47+00:00"},
+  {"path": "raw/jlt-customs-act-en/2026-12-09/s29Aa000610204je14.0_h30A16.pdf", "source_id": "jlt-customs-act-en", "sha256": "a7b6fc09c68d52d089e00a3b2bd6f7e01c981cf623a5b90aed009c8ee94ae2a7", "bytes": 1920766, "fetched_at": "2026-12-08T19:38:06+00:00"},
+  {"path": "raw/jlt-customs-act-en/2026-12-09/s29Aa000610204je14.0_h30A16.txt", "source_id": "jlt-customs-act-en", "sha256": "5b09412d594861027b864546014fcd4ee38a81deed828c33d2d9bce6b8fa4ad3", "bytes": 1010297, "fetched_at": "2026-12-08T19:38:03+00:00"},
+  {"path": "raw/jlt-narcotics-act-en/2026-12-09/s28Aa000140304je11.0_h07A50.pdf", "source_id": "jlt-narcotics-act-en", "sha256": "1107d6945e8bbdafbf7c37a838064996c6cfd1ff3d951a3a0fa1013ad411b8e0", "bytes": 898410, "fetched_at": "2026-12-08T19:37:41+00:00"},
+  {"path": "raw/jlt-narcotics-act-en/2026-12-09/s28Aa000140304je11.0_h07A50.txt", "source_id": "jlt-narcotics-act-en", "sha256": "0d1a1b3159f9ce613089dcb5f3fcacb32ebacff2e6b07c75c8cd0b00b31937ab", "bytes": 362810, "fetched_at": "2026-12-08T19:37:39+00:00"},
+  {"path": "raw/jlt-pmd-act-en/2026-12-09/s35Aa001450204je8.0_h27A50.pdf", "source_id": "jlt-pmd-act-en", "sha256": "6faa77ed5f4cdba75ed38434b80b8b462f37dd27aca3238a4ccbc06659d02865", "bytes": 1744813, "fetched_at": "2026-12-08T19:37:53+00:00"},
+  {"path": "raw/jlt-pmd-act-en/2026-12-09/s35Aa001450204je8.0_h27A50.txt", "source_id": "jlt-pmd-act-en", "sha256": "5b53ef0362ac73b966ca54dc4fa605940abb810e879e4b99a742e79527b2b4d9", "bytes": 948723, "fetched_at": "2026-12-08T19:37:51+00:00"},
+  {"path": "raw/jlt-pmd-act-order-en/2026-12-09/s36Bc000110104je8.0_h27C2.pdf", "source_id": "jlt-pmd-act-order-en", "sha256": "1ec5224112ad95a62748b967bdcfddb1c71799bced5cab5ca8b58609a88fefea", "bytes": 951622, "fetched_at": "2026-12-08T19:37:57+00:00"},
+  {"path": "raw/jlt-pmd-act-order-en/2026-12-09/s36Bc000110104je8.0_h27C2.txt", "source_id": "jlt-pmd-act-order-en", "sha256": "57b71f67cb2d67cff3da257a6a5707bc77c7dc93e7c45e70f35c151df6bbd4cc", "bytes": 437309, "fetched_at": "2026-12-08T19:37:55+00:00"},
+  {"path": "raw/jlt-pmd-act-rules-en/2026-12-09/s36Coh00010102je8.0_h27O82.pdf", "source_id": "jlt-pmd-act-rules-en", "sha256": "3da6f529822f276b08c2fe208dc4e17e09547411d7d9884d32a7b7153aabe645", "bytes": 3174240, "fetched_at": "2026-12-08T19:38:01+00:00"},
+  {"path": "raw/jlt-pmd-act-rules-en/2026-12-09/s36Coh00010102je8.0_h27O82.txt", "source_id": "jlt-pmd-act-rules-en", "sha256": "f9f805e6a82cd11a2f21d03912e2c1b8f9449c6d3d9f7a4e84353e34ddd7635f", "bytes": 1653582, "fetched_at": "2026-12-08T19:37:59+00:00"},
+  {"path": "raw/jlt-stimulants-act-en/2026-12-09/s26Aa002520304je11.0_h05A103.pdf", "source_id": "jlt-stimulants-act-en", "sha256": "b0f4e6f02fbe69ab9c9d95a2054c0f4f562a78b54b1f7339b12527e516d70090", "bytes": 553067, "fetched_at": "2026-12-08T19:37:45+00:00"},
+  {"path": "raw/jlt-stimulants-act-en/2026-12-09/s26Aa002520304je11.0_h05A103.txt", "source_id": "jlt-stimulants-act-en", "sha256": "fe9dd2b2dbbd8246a479a91d5bf135542bc15e0229426cd7887d5e618d21dc9f", "bytes": 196494, "fetched_at": "2026-12-08T19:37:43+00:00"},
+  {"path": "raw/kanto-carry-narcotics-application/2026-12-09/keitai.html", "source_id": "kanto-carry-narcotics-application", "sha256": "a8defde3c6c99dbdac753e8629eedd9b3aa0fea39d898676a24e9069ce41a361", "bytes": 48215, "fetched_at": "2026-12-08T19:36:00+00:00"},
+  {"path": "raw/kanto-carry-narcotics-ja/2026-12-09/keitai2.html", "source_id": "kanto-carry-narcotics-ja", "sha256": "a547fc3dd2836455f7899f44640e1b619e78ba1b9e495cad24f52091d10c3b17", "bytes": 51643, "fetched_at": "2026-12-08T19:35:59+00:00"},
+  {"path": "raw/kanto-import-procedure-ja/2026-12-09/yakkanhp-kaishu-2016-3.html", "source_id": "kanto-import-procedure-ja", "sha256": "5e5a0091fb6cdff95621349861dbb8b63c7f5224890a035f3b3f810d016454cd", "bytes": 93249, "fetched_at": "2026-12-08T19:35:56+00:00"},
+  {"path": "raw/kanto-import-qa81/2026-12-09/000405204.pdf", "source_id": "kanto-import-qa81", "sha256": "ee25237e47d4c4454dd469ccaefb952a3b6b64f923d68d621d249675dbccfc06", "bytes": 543049, "fetched_at": "2026-12-08T19:35:57+00:00"},
+  {"path": "raw/mfds-main-ingredients/2026-12-09", "source_id": "mfds-main-ingredients", "sha256": "a584791ce45b341202756a2639f67c59a733438f41da82e4f1be8d26bc14b037", "bytes": 51213752, "fetched_at": "2026-12-08T20:02:21+00:00"},
+  {"path": "raw/mfds-permit-detail/2026-12-09", "source_id": "mfds-permit-detail", "sha256": "4650ad342e949ac6baae6a94f2154c9d46517ab51c26db258a26ec28b02cfbcc", "bytes": 2345767609, "fetched_at": "2026-12-08T20:01:57+00:00"},
+  {"path": "raw/mfds-permit-list/2026-12-09", "source_id": "mfds-permit-list", "sha256": "969525d23e8374feda056a779b3fd10e17cdf636ab319c93cfa556cc6e7bc817", "bytes": 29362292, "fetched_at": "2026-12-08T19:48:32+00:00"},
+  {"path": "raw/mhlw-deemed-narcotics-list/2026-12-09/001334662.pdf", "source_id": "mhlw-deemed-narcotics-list", "sha256": "c2b91edd99a75d3774c1e98b146e851801d565f55fba7218958ddf5465f01c92", "bytes": 48518, "fetched_at": "2026-12-08T19:35:14+00:00"},
+  {"path": "raw/mhlw-deemed-narcotics-list/2026-12-09/001334663.xlsx", "source_id": "mhlw-deemed-narcotics-list", "sha256": "bb2b822c8cff789f7b832fcbbdec5d419a963c0165493adab160d759bfb6528b", "bytes": 26620, "fetched_at": "2026-12-08T19:35:16+00:00"},
+  {"path": "raw/mhlw-designated-substances-en/2026-12-09/001762926.pdf", "source_id": "mhlw-designated-substances-en", "sha256": "c5b7b5ec48bf9bfb1c82077c264fadd6cacace3bd653fdf3b08ef47a5f93f393", "bytes": 1630734, "fetched_at": "2026-12-08T19:35:25+00:00"},
+  {"path": "raw/mhlw-designated-substances-en/2026-12-09/001762927.xlsx", "source_id": "mhlw-designated-substances-en", "sha256": "0222ca8496b287438260ad762a27883b3b84a24b43ccbe54a6be8935b376e388", "bytes": 3306745, "fetched_at": "2026-12-08T19:35:26+00:00"},
+  {"path": "raw/mhlw-designated-substances-ja/2026-12-09/001762929.pdf", "source_id": "mhlw-designated-substances-ja", "sha256": "6683485277b953566e7c0f0f171086f49c07b4d67fe5d69f6fa012ac779d28fe", "bytes": 930399, "fetched_at": "2026-12-08T19:35:22+00:00"},
+  {"path": "raw/mhlw-designated-substances-ja/2026-12-09/001762930.xlsx", "source_id": "mhlw-designated-substances-ja", "sha256": "1bfcdf704adb9a832c129d33a172bed538d51d52d14639d2a78f1ba1ac896ab1", "bytes": 2888542, "fetched_at": "2026-12-08T19:35:23+00:00"},
+  {"path": "raw/mhlw-designated-substances-products/2026-12-09/shiteiyakubutsu.html", "source_id": "mhlw-designated-substances-products", "sha256": "39d4510abe149fb6e9c996b29d6aa1bd28773aec958727eee0a92a4d8134f555", "bytes": 13020, "fetched_at": "2026-12-08T19:35:27+00:00"},
+  {"path": "raw/mhlw-drug-abuse-hub/2026-12-09/index.html", "source_id": "mhlw-drug-abuse-hub", "sha256": "f319e2f8740e4069ff7881d8e99f3f5e62ed889a234b92ccb3cdb20727a74dd1", "bytes": 83737, "fetched_at": "2026-12-08T19:35:07+00:00"},
+  {"path": "raw/mhlw-import-procedure-qa/2026-12-09/001601120.pdf", "source_id": "mhlw-import-procedure-qa", "sha256": "dde456430fd3d6aac9b728f1bf6316e67527351f9bddb89f3d61e8b7b3c2258e", "bytes": 670569, "fetched_at": "2026-12-08T19:56:12+00:00"},
+  {"path": "raw/mhlw-medical-narcotics-list/2026-12-09/001765752.pdf", "source_id": "mhlw-medical-narcotics-list", "sha256": "102b22dd4b8e937cc583692d5140d40dd736baca5d63aa45abd37e2cd6e45632", "bytes": 1343491, "fetched_at": "2026-12-08T19:35:30+00:00"},
+  {"path": "raw/mhlw-narcotics-list-act-art2/2026-12-09/001685509.pdf", "source_id": "mhlw-narcotics-list-act-art2", "sha256": "0cf35bd1b7d0df758d5382d439e5b12f414b74182142a4111d7604241860e09e", "bytes": 333001, "fetched_at": "2026-12-08T19:35:09+00:00"},
+  {"path": "raw/mhlw-narcotics-list-act-art2/2026-12-09/001685510.xls", "source_id": "mhlw-narcotics-list-act-art2", "sha256": "c484ef4e0d6813f7fceda0f42dc4f9adc5210072a5bfbbade836982560a70555", "bytes": 995328, "fetched_at": "2026-12-08T19:35:10+00:00"},
+  {"path": "raw/mhlw-narcotics-list-order-art1/2026-12-09/001733549.xlsx", "source_id": "mhlw-narcotics-list-order-art1", "sha256": "7359b026c6bb42c03489428b323b5191f64d7747e435b8ac7349462044736d4c", "bytes": 983638, "fetched_at": "2026-12-08T19:35:13+00:00"},
+  {"path": "raw/mhlw-narcotics-list-order-art1/2026-12-09/001733550.pdf", "source_id": "mhlw-narcotics-list-order-art1", "sha256": "5065c783d9b148a0e96ba767690a9e4b93253cdb230a6a06df724370786ef5d0", "bytes": 358969, "fetched_at": "2026-12-08T19:35:12+00:00"},
+  {"path": "raw/mhlw-narcotics-product-examples/2026-12-09/151125-03.pdf", "source_id": "mhlw-narcotics-product-examples", "sha256": "78a4547f59b5bf0a7292ef4361a3c15408cdf9e2ecd1cebadfc3efda85bb0e36", "bytes": 275227, "fetched_at": "2026-12-08T19:35:29+00:00"},
+  {"path": "raw/mhlw-no-quantity-list-abortion/2026-12-09/001407593.pdf", "source_id": "mhlw-no-quantity-list-abortion", "sha256": "fb7f3d738c6a5edec91f79fdba6311cc7af156115c4ddb6e2324fd39ae1cf672", "bytes": 342236, "fetched_at": "2026-12-08T20:06:38+00:00"},
+  {"path": "raw/mhlw-no-quantity-list-abortion/2026-12-09/001623209.pdf", "source_id": "mhlw-no-quantity-list-abortion", "sha256": "79881ddb16f2984d429429ced2ee73f663ed2aa43e5b0de569352cfe0e8b7a25", "bytes": 363514, "fetched_at": "2026-12-08T20:06:37+00:00"},
+  {"path": "raw/mhlw-no-quantity-list-brain-en/2026-12-09/001688851.pdf", "source_id": "mhlw-no-quantity-list-brain-en", "sha256": "8a536c29bcdde8a3d7b02b33a5f67b8695278bbaa64883a40bbcd024504c9fac", "bytes": 118100, "fetched_at": "2026-12-08T20:06:40+00:00"},
+  {"path": "raw/mhlw-no-quantity-list-brain/2026-12-09/000452385.pdf", "source_id": "mhlw-no-quantity-list-brain", "sha256": "6c1bd1ca6aafd74429d711f9c11eb75454e730ca84398c3f953dcd0050f511db", "bytes": 122216, "fetched_at": "2026-12-08T20:06:39+00:00"},
+  {"path": "raw/mhlw-personal-import-en/2026-12-09/tp010401-1_00001.html", "source_id": "mhlw-personal-import-en", "sha256": "3e4fa4e2de20fd590814d5608907953b0b5eff0af31e02d6c9e4f00817327629", "bytes": 59618, "fetched_at": "2026-12-08T19:35:48+00:00"},
+  {"path": "raw/mhlw-personal-import-faq-ja/2026-12-09/faq.html", "source_id": "mhlw-personal-import-faq-ja", "sha256": "aa591e3df10f481d28052f6224a56746762e2a07fa53e339b172abfb83fa8dcf", "bytes": 51983, "fetched_at": "2026-12-08T19:35:49+00:00"},
+  {"path": "raw/mhlw-personal-import-index-ja/2026-12-09/index.html", "source_id": "mhlw-personal-import-index-ja", "sha256": "37f4f5035bd605a10b9f829ecee4155ba3a218dd7423e4e38c27309b2a552647", "bytes": 471519, "fetched_at": "2026-12-08T19:35:45+00:00"},
+  {"path": "raw/mhlw-personal-import-index21/2026-12-09/index_00021.html", "source_id": "mhlw-personal-import-index21", "sha256": "9144d01d938918c267384c682c22c3d264ded298cecaa125f1231d08b78169bc", "bytes": 65281, "fetched_at": "2026-12-08T19:35:51+00:00"},
+  {"path": "raw/mhlw-personal-import-ja/2026-12-09/tp010401-1.html", "source_id": "mhlw-personal-import-ja", "sha256": "915e420ed09f87b8d165f0976631b8805d949fc000fa7fcbc087634754d5bdcd", "bytes": 65378, "fetched_at": "2026-12-08T19:35:46+00:00"},
+  {"path": "raw/mhlw-personal-import-pdf/2026-12-09/tp0401-1b.pdf", "source_id": "mhlw-personal-import-pdf", "sha256": "78f331aad949100015bb4d339505115497e73d3bc1c8770e30488074837a48e8", "bytes": 366234, "fetched_at": "2026-12-08T19:35:53+00:00"},
+  {"path": "raw/mhlw-personal-import-pdf/2026-12-09/tp0401-1c.pdf", "source_id": "mhlw-personal-import-pdf", "sha256": "69bb4b0ba5b6c367e72a96ba415b3300485f1e90025045305d684d48d252d9cd", "bytes": 1142435, "fetched_at": "2026-12-08T19:35:55+00:00"},
+  {"path": "raw/mhlw-psychotropics-list-act-art2/2026-12-09/001597636.pdf", "source_id": "mhlw-psychotropics-list-act-art2", "sha256": "0f452d078cec3c13e4670ce1166f2e696d975896752b256dd950b039b78f0e5a", "bytes": 42379, "fetched_at": "2026-12-08T19:35:17+00:00"},
+  {"path": "raw/mhlw-psychotropics-list-act-art2/2026-12-09/001597641.xls", "source_id": "mhlw-psychotropics-list-act-art2", "sha256": "0653bc726c9f73105a35ffe692fdcceea60f9b129e21ca7ad487dbba4f0c5009", "bytes": 96768, "fetched_at": "2026-12-08T19:35:18+00:00"},
+  {"path": "raw/mhlw-psychotropics-list-order-art4/2026-12-09/001597642.pdf", "source_id": "mhlw-psychotropics-list-order-art4", "sha256": "d585e52c5deac14811cbca2833633070d2ac86ff70ac33c6e16d1b84aaa892d4", "bytes": 223425, "fetched_at": "2026-12-08T19:35:19+00:00"},
+  {"path": "raw/mhlw-psychotropics-list-order-art4/2026-12-09/001597643.xlsx", "source_id": "mhlw-psychotropics-list-order-art4", "sha256": "f82908482141532ea947475896bf9fc8c2e915a6f323b0495debea7ad9f50467", "bytes": 517195, "fetched_at": "2026-12-08T19:35:21+00:00"},
+  {"path": "raw/mhlw-travel-carry-ja/2026-12-09/index_00005.html", "source_id": "mhlw-travel-carry-ja", "sha256": "59b75f83ce29b4aa1cbf609838af222f9fedfffb3c64c20dcd84f41ea7dc857d", "bytes": 68226, "fetched_at": "2026-12-08T19:35:31+00:00"},
+  {"path": "raw/mhlw-travel-carry-korea-pdf/2026-12-09/000578543.pdf", "source_id": "mhlw-travel-carry-korea-pdf", "sha256": "72a0d24f787497b8c62ee350f79e827ff5a4a9e76d077a2c0a2f2c2769723eac", "bytes": 256479, "fetched_at": "2026-12-08T19:35:33+00:00"},
+  {"path": "raw/mhlw-travelers-en-docs/2026-12-09/001354981.pdf", "source_id": "mhlw-travelers-en-docs", "sha256": "b626064c914a6ffc2b5e74e358a6451d339fd51ba5283ed7141fc92eef40fc42", "bytes": 298172, "fetched_at": "2026-12-08T19:35:35+00:00"},
+  {"path": "raw/mhlw-travelers-en-docs/2026-12-09/001354984.pdf", "source_id": "mhlw-travelers-en-docs", "sha256": "a44103b28a142773d3e0c5a4d12e653167fc41b77072f86ec6c755a69b80b927", "bytes": 242149, "fetched_at": "2026-12-08T19:35:37+00:00"},
+  {"path": "raw/mhlw-travelers-en-docs/2026-12-09/001354985.pdf", "source_id": "mhlw-travelers-en-docs", "sha256": "5818d9a6dd303b8a13a873d2f64140e731b68ce911944b261e00ab434d720fb9", "bytes": 298636, "fetched_at": "2026-12-08T19:35:38+00:00"},
+  {"path": "raw/mhlw-travelers-en-docs/2026-12-09/001354986.pdf", "source_id": "mhlw-travelers-en-docs", "sha256": "881d3b82b2f8360c6561e47493fd195bb05b1007a22b0bb90147bad3ec9f9347", "bytes": 230892, "fetched_at": "2026-12-08T19:35:39+00:00"},
+  {"path": "raw/mhlw-travelers-en-docs/2026-12-09/001354988.pdf", "source_id": "mhlw-travelers-en-docs", "sha256": "a8fbb24d6ea22a7cbaba4a50f03e241f96f8a88143daa1eb0dcb6745c01dcc37", "bytes": 163649, "fetched_at": "2026-12-08T19:35:41+00:00"},
+  {"path": "raw/mhlw-travelers-en-docs/2026-12-09/001682850.pdf", "source_id": "mhlw-travelers-en-docs", "sha256": "a7b3ac27543d877770a5d8038593ceeb3b95c842f96dd05e529fde1f1b976cf2", "bytes": 8775826, "fetched_at": "2026-12-08T19:35:42+00:00"},
+  {"path": "raw/mhlw-travelers-en-docs/2026-12-09/001682852.pdf", "source_id": "mhlw-travelers-en-docs", "sha256": "a7b3ac27543d877770a5d8038593ceeb3b95c842f96dd05e529fde1f1b976cf2", "bytes": 8775826, "fetched_at": "2026-12-08T19:35:44+00:00"},
+  {"path": "raw/mhlw-travelers-en/2026-12-09/torishimari_00002.html", "source_id": "mhlw-travelers-en", "sha256": "137bf0f70212604b736f5fe6f4bee0909f848b5efcda930c194d76557a06612f", "bytes": 52058, "fetched_at": "2026-12-08T19:35:34+00:00"},
+  {"path": "raw/ncd-carry-attention-hnd-nrt-en/2026-12-09/attention_HNDandNRT.pdf", "source_id": "ncd-carry-attention-hnd-nrt-en", "sha256": "314ecc6c1c327882cb25111c14d37082b83a379f95bb5e946d712fa908bdb9c2", "bytes": 99483, "fetched_at": "2026-12-08T19:36:11+00:00"},
+  {"path": "raw/ncd-carry-en/2026-12-09/application2.html", "source_id": "ncd-carry-en", "sha256": "b79208ced2e3a323ec9e859c7a3e77eb0836053db9dd01456dc816ee8a2790ff", "bytes": 27735, "fetched_at": "2026-12-08T19:36:07+00:00"},
+  {"path": "raw/ncd-carry-guide-narcotics-ja/2026-12-09/guide_narcotics_jp20241212.pdf", "source_id": "ncd-carry-guide-narcotics-ja", "sha256": "ab2097a087aca8c2281bfad0b5797be6e52123e8321facdd9bf4bf843daf0f29", "bytes": 295260, "fetched_at": "2026-12-08T19:36:02+00:00"},
+  {"path": "raw/ncd-carry-guide-srm-ja/2026-12-09/guide_srm_jp20241212.pdf", "source_id": "ncd-carry-guide-srm-ja", "sha256": "08dc0d9b91ad99e2795808063d1e3f7a4b606f8cba86333f45ecfea320f519a6", "bytes": 474112, "fetched_at": "2026-12-08T19:36:04+00:00"},
+  {"path": "raw/ncd-carry-ja/2026-12-09/shinsei6.html", "source_id": "ncd-carry-ja", "sha256": "4cb516ab5f17d9e1905b2c36e4b7ce1f0a3289088507f4f2d1d3f985c910e241", "bytes": 29022, "fetched_at": "2026-12-08T19:36:01+00:00"},
+  {"path": "raw/ncd-cbd-ja/2026-12-09/cbd.html", "source_id": "ncd-cbd-ja", "sha256": "c080f0d25427b576274934bb7a781ee0a44415b15f0390663cee0398d42bf008", "bytes": 20841, "fetched_at": "2026-12-08T19:36:05+00:00"},
+  {"path": "raw/ncd-controlled-list-en/2026-12-09/controlled_substances_list20241212.pdf", "source_id": "ncd-controlled-list-en", "sha256": "707fbe09b331b54d9499240aa12b06941dc1a375ff40713f707a2a6d99642952", "bytes": 349661, "fetched_at": "2026-12-08T19:36:09+00:00"},
+  {"path": "raw/ncd-precursors-ja/2026-12-09/shinsei2.html", "source_id": "ncd-precursors-ja", "sha256": "24dc9599fd08e3aa2e85ff2a2d3ec60d3f3eac1dacaf7c2a4d078d15c9aed1b1", "bytes": 22439, "fetched_at": "2026-12-08T19:36:06+00:00"},
+  {"path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf", "source_id": "ncd-psychotropics-total-en", "sha256": "bccaef32e05c535f022e5b1956a9869b409be39f6d5cb15cf233df15724857c3", "bytes": 31355, "fetched_at": "2026-12-08T19:36:10+00:00"}
+ ]
 }

@@ -1,733 +1,85 @@
 {
-  "rows": [
-    {
-      "limit_id": 1,
-      "schedule_code": "P1",
-      "name_en": "Zipeprol",
-      "amount": 9.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 2,
-      "schedule_code": "P1",
-      "name_en": "Secobarbital",
-      "amount": 6.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 3,
-      "schedule_code": "P1",
-      "name_en": "Fenetylline",
-      "amount": 3.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 4,
-      "schedule_code": "P1",
-      "name_en": "Phenmetrazine",
-      "amount": 2.25,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 5,
-      "schedule_code": "P1",
-      "name_en": "Mecloqualone",
-      "amount": 9.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 6,
-      "schedule_code": "P1",
-      "name_en": "Methylphenidate",
-      "amount": 2.16,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 7,
-      "schedule_code": "P1",
-      "name_en": "Modafinil",
-      "amount": 6.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 8,
-      "schedule_code": "P3",
-      "name_en": "Tetrazepam",
-      "amount": 12.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 9,
-      "schedule_code": "P3",
-      "name_en": "Temazepam",
-      "amount": 900.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 10,
-      "schedule_code": "P3",
-      "name_en": "Delorazepam",
-      "amount": 180.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 11,
-      "schedule_code": "P3",
-      "name_en": "Triazolam",
-      "amount": 15.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 12,
-      "schedule_code": "P3",
-      "name_en": "Nitrazepam",
-      "amount": 450.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 13,
-      "schedule_code": "P3",
-      "name_en": "Nimetazepam",
-      "amount": 150.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 14,
-      "schedule_code": "P3",
-      "name_en": "Nordazepam",
-      "amount": 450.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 15,
-      "schedule_code": "P3",
-      "name_en": "Halazepam",
-      "amount": 4.8,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 16,
-      "schedule_code": "P3",
-      "name_en": "Barbital",
-      "amount": 18.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 17,
-      "schedule_code": "P3",
-      "name_en": "Haloxazolam",
-      "amount": 300.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 18,
-      "schedule_code": "P3",
-      "name_en": "Pinazepam",
-      "amount": 600.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 19,
-      "schedule_code": "P3",
-      "name_en": "Vinylbital",
-      "amount": 4.5,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 20,
-      "schedule_code": "P3",
-      "name_en": "Pipradrol",
-      "amount": 180.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 21,
-      "schedule_code": "P3",
-      "name_en": "Pyrovalerone",
-      "amount": 2.4,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 22,
-      "schedule_code": "P3",
-      "name_en": "Phenazepam",
-      "amount": 300.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 23,
-      "schedule_code": "P3",
-      "name_en": "Phenobarbital",
-      "amount": 6.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 24,
-      "schedule_code": "P3",
-      "name_en": "Fencamfamine",
-      "amount": 1.8,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 25,
-      "schedule_code": "P3",
-      "name_en": "Phentermine",
-      "amount": 1.125,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 26,
-      "schedule_code": "P3",
-      "name_en": "Fenproporex",
-      "amount": 360.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 27,
-      "schedule_code": "P3",
-      "name_en": "Butobarbital",
-      "amount": 6.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 28,
-      "schedule_code": "P3",
-      "name_en": "Prazepam",
-      "amount": 600.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 29,
-      "schedule_code": "P3",
-      "name_en": "Fludiazepam",
-      "amount": 22.5,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 30,
-      "schedule_code": "P3",
-      "name_en": "Flurazepam",
-      "amount": 900.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 31,
-      "schedule_code": "P3",
-      "name_en": "Propylhexedrine",
-      "amount": 2.25,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 32,
-      "schedule_code": "P3",
-      "name_en": "Brotizolam",
-      "amount": 15.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 33,
-      "schedule_code": "P3",
-      "name_en": "Bromazepam",
-      "amount": 450.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 34,
-      "schedule_code": "P3",
-      "name_en": "Pemoline",
-      "amount": 6.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 35,
-      "schedule_code": "P3",
-      "name_en": "Benzfetamine",
-      "amount": 1.5,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 36,
-      "schedule_code": "P3",
-      "name_en": "Mazindol",
-      "amount": 90.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 37,
-      "schedule_code": "P3",
-      "name_en": "Midazolam",
-      "amount": 450.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 38,
-      "schedule_code": "P3",
-      "name_en": "Mesocarb",
-      "amount": 900.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 39,
-      "schedule_code": "P3",
-      "name_en": "Medazepam",
-      "amount": 900.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 40,
-      "schedule_code": "P3",
-      "name_en": "Methyprylon",
-      "amount": 12.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 41,
-      "schedule_code": "P3",
-      "name_en": "Methylphenobarbital",
-      "amount": 12.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 42,
-      "schedule_code": "P3",
-      "name_en": "Mefenorex",
-      "amount": 1.41,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 43,
-      "schedule_code": "P3",
-      "name_en": "Meprobamate",
-      "amount": 18.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 44,
-      "schedule_code": "P3",
-      "name_en": "Lefetamine",
-      "amount": 3.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 45,
-      "schedule_code": "P3",
-      "name_en": "Ethyl loflazepate",
-      "amount": 60.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 46,
-      "schedule_code": "P3",
-      "name_en": "Loprazolam",
-      "amount": 60.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 47,
-      "schedule_code": "P3",
-      "name_en": "Lorazepam",
-      "amount": 90.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 48,
-      "schedule_code": "P3",
-      "name_en": "Lormetazepam",
-      "amount": 60.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 49,
-      "schedule_code": "P2",
-      "name_en": "Amobarbital",
-      "amount": 9.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 50,
-      "schedule_code": "P2",
-      "name_en": "Cathine",
-      "amount": 1.5,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 51,
-      "schedule_code": "P2",
-      "name_en": "Glutethimide",
-      "amount": 15.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 52,
-      "schedule_code": "P2",
-      "name_en": "Cyclobarbital",
-      "amount": 6.75,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 53,
-      "schedule_code": "P2",
-      "name_en": "Flunitrazepam",
-      "amount": 60.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 54,
-      "schedule_code": "P2",
-      "name_en": "Butalbital",
-      "amount": 4.5,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 55,
-      "schedule_code": "P2",
-      "name_en": "Buprenorphine",
-      "amount": 80.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 56,
-      "schedule_code": "P2",
-      "name_en": "Pentazocine",
-      "amount": 18.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 57,
-      "schedule_code": "P2",
-      "name_en": "Pentobarbital",
-      "amount": 4.5,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 58,
-      "schedule_code": "P3",
-      "name_en": "Alprazolam",
-      "amount": 72.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 59,
-      "schedule_code": "P3",
-      "name_en": "Aminorex",
-      "amount": 300.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 60,
-      "schedule_code": "P3",
-      "name_en": "Allobarbital",
-      "amount": 3.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 61,
-      "schedule_code": "P3",
-      "name_en": "Amfepramone",
-      "amount": 2.25,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 62,
-      "schedule_code": "P3",
-      "name_en": "Ethchlorvynol",
-      "amount": 22.5,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 63,
-      "schedule_code": "P3",
-      "name_en": "Estazolam",
-      "amount": 120.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 64,
-      "schedule_code": "P3",
-      "name_en": "Etizolam",
-      "amount": 90.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 65,
-      "schedule_code": "P3",
-      "name_en": "Ethinamate",
-      "amount": 30.0,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 66,
-      "schedule_code": "P3",
-      "name_en": "Etilamfetamine",
-      "amount": 1.8,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 67,
-      "schedule_code": "P3",
-      "name_en": "Oxazepam",
-      "amount": 2.7,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 68,
-      "schedule_code": "P3",
-      "name_en": "Oxazolam",
-      "amount": 1.8,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 69,
-      "schedule_code": "P3",
-      "name_en": "Camazepam",
-      "amount": 1.8,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 70,
-      "schedule_code": "P3",
-      "name_en": "Quazepam",
-      "amount": 900.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 71,
-      "schedule_code": "P3",
-      "name_en": "Cloxazolam",
-      "amount": 360.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 72,
-      "schedule_code": "P3",
-      "name_en": "Clotiazepam",
-      "amount": 900.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 73,
-      "schedule_code": "P3",
-      "name_en": "Clonazepam",
-      "amount": 180.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 74,
-      "schedule_code": "P3",
-      "name_en": "Clobazam",
-      "amount": 2.4,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 75,
-      "schedule_code": "P3",
-      "name_en": "Clorazepate",
-      "amount": 900.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 76,
-      "schedule_code": "P3",
-      "name_en": "Chlordiazepoxide",
-      "amount": 1.8,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 77,
-      "schedule_code": "P3",
-      "name_en": "Ketazolam",
-      "amount": 1.8,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 78,
-      "schedule_code": "P3",
-      "name_en": "Diazepam",
-      "amount": 1.2,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 79,
-      "schedule_code": "P3",
-      "name_en": "Secbutabarbital",
-      "amount": 3.6,
-      "unit": "g",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 80,
-      "schedule_code": "P3",
-      "name_en": "Zopiclone",
-      "amount": 300.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    },
-    {
-      "limit_id": 81,
-      "schedule_code": "P3",
-      "name_en": "Zolpidem",
-      "amount": 300.0,
-      "unit": "mg",
-      "source_id": "ncd-psychotropics-total-en",
-      "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"
-    }
-  ]
+ "rows": [
+  {"limit_id": 1, "schedule_code": "P1", "name_en": "Zipeprol", "amount": 9.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 2, "schedule_code": "P1", "name_en": "Secobarbital", "amount": 6.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 3, "schedule_code": "P1", "name_en": "Fenetylline", "amount": 3.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 4, "schedule_code": "P1", "name_en": "Phenmetrazine", "amount": 2.25, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 5, "schedule_code": "P1", "name_en": "Mecloqualone", "amount": 9.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 6, "schedule_code": "P1", "name_en": "Methylphenidate", "amount": 2.16, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 7, "schedule_code": "P1", "name_en": "Modafinil", "amount": 6.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 8, "schedule_code": "P3", "name_en": "Tetrazepam", "amount": 12.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 9, "schedule_code": "P3", "name_en": "Temazepam", "amount": 900.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 10, "schedule_code": "P3", "name_en": "Delorazepam", "amount": 180.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 11, "schedule_code": "P3", "name_en": "Triazolam", "amount": 15.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 12, "schedule_code": "P3", "name_en": "Nitrazepam", "amount": 450.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 13, "schedule_code": "P3", "name_en": "Nimetazepam", "amount": 150.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 14, "schedule_code": "P3", "name_en": "Nordazepam", "amount": 450.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 15, "schedule_code": "P3", "name_en": "Halazepam", "amount": 4.8, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 16, "schedule_code": "P3", "name_en": "Barbital", "amount": 18.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 17, "schedule_code": "P3", "name_en": "Haloxazolam", "amount": 300.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 18, "schedule_code": "P3", "name_en": "Pinazepam", "amount": 600.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 19, "schedule_code": "P3", "name_en": "Vinylbital", "amount": 4.5, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 20, "schedule_code": "P3", "name_en": "Pipradrol", "amount": 180.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 21, "schedule_code": "P3", "name_en": "Pyrovalerone", "amount": 2.4, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 22, "schedule_code": "P3", "name_en": "Phenazepam", "amount": 300.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 23, "schedule_code": "P3", "name_en": "Phenobarbital", "amount": 6.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 24, "schedule_code": "P3", "name_en": "Fencamfamine", "amount": 1.8, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 25, "schedule_code": "P3", "name_en": "Phentermine", "amount": 1.125, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 26, "schedule_code": "P3", "name_en": "Fenproporex", "amount": 360.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 27, "schedule_code": "P3", "name_en": "Butobarbital", "amount": 6.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 28, "schedule_code": "P3", "name_en": "Prazepam", "amount": 600.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 29, "schedule_code": "P3", "name_en": "Fludiazepam", "amount": 22.5, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 30, "schedule_code": "P3", "name_en": "Flurazepam", "amount": 900.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 31, "schedule_code": "P3", "name_en": "Propylhexedrine", "amount": 2.25, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 32, "schedule_code": "P3", "name_en": "Brotizolam", "amount": 15.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 33, "schedule_code": "P3", "name_en": "Bromazepam", "amount": 450.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 34, "schedule_code": "P3", "name_en": "Pemoline", "amount": 6.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 35, "schedule_code": "P3", "name_en": "Benzfetamine", "amount": 1.5, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 36, "schedule_code": "P3", "name_en": "Mazindol", "amount": 90.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 37, "schedule_code": "P3", "name_en": "Midazolam", "amount": 450.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 38, "schedule_code": "P3", "name_en": "Mesocarb", "amount": 900.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 39, "schedule_code": "P3", "name_en": "Medazepam", "amount": 900.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 40, "schedule_code": "P3", "name_en": "Methyprylon", "amount": 12.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 41, "schedule_code": "P3", "name_en": "Methylphenobarbital", "amount": 12.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 42, "schedule_code": "P3", "name_en": "Mefenorex", "amount": 1.41, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 43, "schedule_code": "P3", "name_en": "Meprobamate", "amount": 18.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 44, "schedule_code": "P3", "name_en": "Lefetamine", "amount": 3.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 45, "schedule_code": "P3", "name_en": "Ethyl loflazepate", "amount": 60.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 46, "schedule_code": "P3", "name_en": "Loprazolam", "amount": 60.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 47, "schedule_code": "P3", "name_en": "Lorazepam", "amount": 90.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 48, "schedule_code": "P3", "name_en": "Lormetazepam", "amount": 60.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 49, "schedule_code": "P2", "name_en": "Amobarbital", "amount": 9.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 50, "schedule_code": "P2", "name_en": "Cathine", "amount": 1.5, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 51, "schedule_code": "P2", "name_en": "Glutethimide", "amount": 15.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 52, "schedule_code": "P2", "name_en": "Cyclobarbital", "amount": 6.75, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 53, "schedule_code": "P2", "name_en": "Flunitrazepam", "amount": 60.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 54, "schedule_code": "P2", "name_en": "Butalbital", "amount": 4.5, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 55, "schedule_code": "P2", "name_en": "Buprenorphine", "amount": 80.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 56, "schedule_code": "P2", "name_en": "Pentazocine", "amount": 18.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 57, "schedule_code": "P2", "name_en": "Pentobarbital", "amount": 4.5, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 58, "schedule_code": "P3", "name_en": "Alprazolam", "amount": 72.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 59, "schedule_code": "P3", "name_en": "Aminorex", "amount": 300.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 60, "schedule_code": "P3", "name_en": "Allobarbital", "amount": 3.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 61, "schedule_code": "P3", "name_en": "Amfepramone", "amount": 2.25, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 62, "schedule_code": "P3", "name_en": "Ethchlorvynol", "amount": 22.5, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 63, "schedule_code": "P3", "name_en": "Estazolam", "amount": 120.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 64, "schedule_code": "P3", "name_en": "Etizolam", "amount": 90.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 65, "schedule_code": "P3", "name_en": "Ethinamate", "amount": 30.0, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 66, "schedule_code": "P3", "name_en": "Etilamfetamine", "amount": 1.8, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 67, "schedule_code": "P3", "name_en": "Oxazepam", "amount": 2.7, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 68, "schedule_code": "P3", "name_en": "Oxazolam", "amount": 1.8, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 69, "schedule_code": "P3", "name_en": "Camazepam", "amount": 1.8, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 70, "schedule_code": "P3", "name_en": "Quazepam", "amount": 900.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 71, "schedule_code": "P3", "name_en": "Cloxazolam", "amount": 360.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 72, "schedule_code": "P3", "name_en": "Clotiazepam", "amount": 900.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 73, "schedule_code": "P3", "name_en": "Clonazepam", "amount": 180.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 74, "schedule_code": "P3", "name_en": "Clobazam", "amount": 2.4, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 75, "schedule_code": "P3", "name_en": "Clorazepate", "amount": 900.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 76, "schedule_code": "P3", "name_en": "Chlordiazepoxide", "amount": 1.8, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 77, "schedule_code": "P3", "name_en": "Ketazolam", "amount": 1.8, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 78, "schedule_code": "P3", "name_en": "Diazepam", "amount": 1.2, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 79, "schedule_code": "P3", "name_en": "Secbutabarbital", "amount": 3.6, "unit": "g", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 80, "schedule_code": "P3", "name_en": "Zopiclone", "amount": 300.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"},
+  {"limit_id": 81, "schedule_code": "P3", "name_en": "Zolpidem", "amount": 300.0, "unit": "mg", "source_id": "ncd-psychotropics-total-en", "source_path": "raw/ncd-psychotropics-total-en/2026-12-09/total.pdf"}
+ ]
 }
