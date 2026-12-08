@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import tempfile
 import time
@@ -43,6 +44,7 @@ from pathlib import Path
 
 from checker.capabilities import Capabilities
 from checker.pipeline import now_utc
+from checker.sampling import mark_dismissed_samples, sample_size_from
 from checker.store import SnapshotStore
 from core.admission import CODE, CODE_REASON, STALE, Admission, admit
 from core.delta_apply import DataProposal, Validator, apply_delta, unified_diff
@@ -213,12 +215,20 @@ class BackendHarness:
             target_kind="backend",
             purpose=purpose,
         )
+        sample_size = 0
+        if collect is not None:
+            try:  # 수집과 모델 호출 비용을 쓰기 전에 설정이 틀렸는지 먼저 본다
+                sample_size = sample_size_from(os.environ)
+            except ValueError as exc:
+                raise RunError(str(exc)) from exc
         counting = _Counting(self.validator)
         patch = ""
         try:
             if collect is not None:
                 with policy_copy(base) as policy_root:
                     check_result, state.snapshots = collect(policy_root)
+                # 걸러진 구간의 확인용 표본: 표시만 하고 검토 항목·실행 결과는 바꾸지 않는다(#369)
+                mark_dismissed_samples(check_result, run_id, sample_size)
                 text = json.dumps(check_result, ensure_ascii=False, indent=1) + "\n"
                 state.logs[CHECK_RESULT_LOG] = text
             wanted = research is not None or assessment_impact

@@ -31,7 +31,7 @@ from api.app import create_app
 from api.runs import RunManager
 from core.runner import RepoRunner, ValidationResult
 from core.target import REPO
-from patcher.backend import BackendHarness
+from patcher.backend import BackendHarness, RunError
 
 FAILED = ValidationResult(
     ok=False,
@@ -462,3 +462,63 @@ def test_a_real_operation_run_validates_on_the_repo_runner(tmp_path, store):
     assert (state.status, state.approvable) == ("VALIDATED", True), state.delta_results
     assert state.validation["policy_load"]["ok"]
     assert state.base_commit == head and patch.startswith("diff --git")
+
+
+# 걸러진 구간의 확인용 표본(#369) ---------------------------------------------------------------
+def _dismissed(n: int) -> list[dict]:
+    return [
+        {
+            "source_id": "ncd-application-en",
+            "source_url": f"https://example.org/{i}",
+            "checks": {"quote_found": True},
+            "llm": {"quote": f"인용 {i}", "summary_ko": f"요약 {i}"},
+        }
+        for i in range(n)
+    ]
+
+
+def _collected_run(root, store, sandbox, monkeypatch, size: str) -> tuple[dict, list[dict]]:
+    monkeypatch.setenv("AI_DISMISSED_SAMPLE_SIZE", size)
+    harness = BackendHarness(sandbox, store, root, log=lambda _: None)
+    seen = {}
+
+    def collect(policy_root):
+        report = {**CHECK_RESULT, "llm_dismissed": _dismissed(5)}
+        seen["report"] = report
+        return report, []
+
+    state, _ = harness.propose("점검", run_id="run-369", purpose="operation", collect=collect)
+    return state, seen["report"]["llm_dismissed"]
+
+
+def test_dismissed_samples_do_not_change_the_run_result(
+    tmp_path, repo_with_capabilities, store, monkeypatch
+):
+    root, _ = repo_with_capabilities
+    with_samples, items = _collected_run(root, store, Sandbox(), monkeypatch, "3")
+    without, plain = _collected_run(root, store, Sandbox(), monkeypatch, "0")
+    assert sum(1 for item in items if item.get("sample")) == 3
+    assert not any("sample" in item for item in plain)
+    assert (with_samples.status, with_samples.approvable) == (without.status, without.approvable)
+    assert with_samples.delta_results == without.delta_results
+    assert len(with_samples.delta_results) == 5  # 걸러진 구간은 표본이어도 NO_CHANGE 5건 그대로
+    assert {r["status"] for r in with_samples.delta_results} == {"NO_CHANGE"}
+
+
+@pytest.mark.parametrize("size", ["-1", "abc", "1.5"])
+def test_a_malformed_sample_size_fails_before_collecting(
+    tmp_path, repo_with_capabilities, store, monkeypatch, size
+):
+    """잘못된 표본 크기는 수집과 모델 호출이 끝난 뒤가 아니라 시작 전에 실행 오류로 거절한다."""
+    root, _ = repo_with_capabilities
+    monkeypatch.setenv("AI_DISMISSED_SAMPLE_SIZE", size)
+    harness = BackendHarness(Sandbox(), store, root, log=lambda _: None)
+    collected = []
+
+    def collect(policy_root):
+        collected.append(True)
+        return {**CHECK_RESULT, "llm_dismissed": _dismissed(2)}, []
+
+    with pytest.raises(RunError, match="AI_DISMISSED_SAMPLE_SIZE"):
+        harness.propose("점검", run_id="run-369", purpose="operation", collect=collect)
+    assert collected == []  # 수집하는 비용을 쓰기 전에 거절했다

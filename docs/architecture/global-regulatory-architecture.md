@@ -511,6 +511,8 @@ reference/regulation/
 
 > **구현(#292):** 위 구조대로 `reference/regulation/`에 일본 파일과 스키마(`schemas/`)를 두었다. 예시와 달리 출처 ID는 정책 원본의 출처 ID를 그대로 쓰고(`policySourceId`), 기관은 `authorityIds` 배열, 점검 목록은 `collectionRefs` 배열로 잇는다. 근거 등급(`basis`)은 정책 원본에 있는 출처만 `APPROVED_POLICY_SOURCE`다. `ai/tests/test_regulation_reference.py`가 스키마와 두 목록과의 일치를 검사한다.
 
+> **구현(#367):** 일본어·영어·한국어 성분 표기와 별칭을 WHO INN(영어 소문자)에 잇는 표는 `reference/regulation/international/ingredient-names.json`(스키마 `schemas/ingredient-names.schema.json`)에 둔다. INN은 나라에 속하지 않는 국제 이름이고 표기가 여러 언어에 걸쳐 있어, 나라별 `jurisdictions/<나라>/terminology.json`(규제 분류 용어)이 아니라 관할이 없는 `international/`에 둔다. 표기마다 언어와 근거 출처(BE 출처 ID)를 적고, 정책 원본의 모든 성분 INN이 표에 있는지, 한 표기가 두 INN에 이어지지 않는지를 `ai/tests/test_ingredient_names.py`와 `checker.ingredient_names`의 적재가 검사한다. 점검기(`checker.compare`)는 이 표로 성분을 정규화하고, 표에 없는 INN·표기는 `INN_NOT_IN_TABLE`·`NOTATION_NOT_IN_TABLE`로 사람 검토에 보낸다.
+
 > **결정 반영(#324) — 출처 레코드의 원본은 BE:** 2026-12-07 결정("모든 자료와 출처는 BE가 관리한다")에 따라 위 문단의 "source registry를 단일 정의로" 대신 BE 출처 레코드(`data/policies/sources/<출처 ID>.json`)를 단일 원본으로 둔다([ADR-0011](../adr/0011-be-owns-source-records.md)). 출처 ID·주소·관할·형식·언어·기관·원문 스냅샷은 여기에만 있고, BE Zod로 검증해 `contracts/source/catalog.json`을 생성한다. 점검기 `sources.toml`은 BE 출처 ID에 수집 설정(selector·parser·`category_rules`)만 더하고, `sources.json`과 국제 참조 자료는 BE 출처 ID로 성격·관계만 적는다. 위 예시의 `collectionRef`와 #292의 `policySourceId`·`collectionRefs`·`basis`는 없앴다(근거 등급은 원문 스냅샷 유무). Delta v2 근거도 같은 ID를 쓰며 주소 대조를 하지 않는다. 예전 점검기 출처 ID는 `sources.toml`의 `[former_ids]`로만 옮긴다.
 
 관계는 RELATED / CITES / IMPLEMENTS / SUPERSEDES 등으로 표현할 수 있다. SUPERSEDES는 원문에서 확인할 때만 부여한다. 일본어 법령 및 행정 통지와 영어 여행객 안내의 충돌은 최신성만으로 자동 해결하지 말고 법적 적용 범위와 권한을 검토한다. PDF/HTML 원본, 원문 위치, 캡처시각, 해시를 immutable snapshot으로 보관한다.

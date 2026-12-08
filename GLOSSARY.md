@@ -58,6 +58,9 @@ Yakgwa 저장소 전반(이슈, 설계 문서, 코드, 테스트)에서 공통�
 - **규정 적용 대상 (Regulation Target):** 규정 버전이 적용되는 범위. 전체(`ALL`), 전문/일반 구분(`MEDICATION_CLASS`), 지정 성분 목록(`INGREDIENTS`), **목적지 분류**(`DESTINATION_CLASS`, 검토 안 됨 포함) 중 하나다.
 - **규제 영역 (Regulatory Area):** 약과가 나라별 규제를 나누는 분류. 국경 확인과 신고 절차(`CUSTOMS`), 일반 의약품 반입 규제(`PHARMACEUTICAL`), 특별 통제 성분 규제(`CONTROLLED_SUBSTANCE`) 중 하나다. 약과의 분류 체계이며 실제 관리 주체인 **기관**과 따로 모델링한다. 정의는 `reference/regulation/`에 있다. _피할 말: 정책 영역_
 - **기관 (Authority):** 나라별 규제를 실제로 관리하는 정부 조직(예: 일본 세관, 후생노동성, 마약단속부). 한 기관이 여러 **규제 영역**을 맡을 수 있고 한 규정에 여러 기관이 관련될 수 있다. 기관과 담당 영역, 그 근거는 `reference/regulation/jurisdictions/<나라>/authorities.json`에 둔다.
+- **규제 용어집 (Regulatory Terminology):** 나라별 규제 대상·효력 표현(예: `覚醒剤原料`, `向精神薬`, `輸入確認証`)의 언어별 이름과 정의, 근거를 적은 데이터(`reference/regulation/jurisdictions/<나라>/terminology.json`, 스키마 `reference/regulation/schemas/terminology.schema.json`). 용어마다 **표기 변형**과 **표준 범주**를 두며, 한 표기가 두 표준 범주에 이어지면 검증이 실패한다. 근거가 없는 표기는 넣지 않는다.
+- **표기 변형 (Alias):** **규제 용어집**의 용어가 언어별 이름 말고도 쓰이는 표기(단수·복수, 줄임말, 옛 표기). 언어(`ja`·`en`·`ko`)별 목록이며, 그 표기가 저장소 조사 문서에 적혀 있어야 한다. 이름과 표기 변형을 합쳐 표준 범주로 매칭한다.
+- **표준 범주 (Standard Category):** 나라마다 다른 표기를 같은 규제 대상·효력 표현으로 모으는 영어 이름(`category`, 소문자와 `-`. 예: `覚醒剤原料` → `stimulant-raw-material`, `輸入確認証` → `import-confirmation`). **규제 영역**과 다르다. _피할 말: 카테고리(규제 영역과 혼동)_
 - **성분군 (Ingredient Group):** 향정신성의약품, 마약류, 각성제 원료처럼 여러 규정이 같이 쓰는 성분 묶음. Git JSON에서 재사용할 정의로만 쓰며, 적재할 때 규정 버전의 대상 성분 목록으로 펼친다. 구성원이 바뀌면 그 성분군을 쓰는 규정의 새 버전이 생긴다.
 
 ## 유지보수 실행과 수정안

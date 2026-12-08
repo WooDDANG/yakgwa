@@ -1,6 +1,6 @@
 """변경 탐지·추출 정확도 평가.
 
-    uv run python -m evaluation.run --model nemotron   # 저장된 답이 없는 묶음만 모델을 부른다
+    uv run python -m evaluation.run --model nemotron   # 모든 묶음을 새로 부른다
     uv run python -m evaluation.run --model ernie
     uv run python -m evaluation.run --model nemotron-nvidia   # 같은 Nemotron을 NVIDIA에서 직접
     uv run python -m evaluation.run --model nemotron --offline   # 저장된 답만으로 다시 채점
@@ -8,10 +8,12 @@
 
 - 정답표: evaluation/cases.toml (바뀐 구간마다 RULE·NOISE·EITHER)
 - 보관본: evaluation/pages/*.html.gz, tests/fixtures/pages/*.html
-- 모델 답: evaluation/answers/<모델>/<사례>-<묶음><나눈 자리>.json (다시 채점할 때 요청 0회).
-  답이 잘린 호출도 {"cut_off": true}로 남긴다. 점검기처럼 그 묶음을 반으로 나눠(B-1 → B-1a·B-1b)
-  다시 부르고, 다시 채점할 때도 같은 자리에서 나눈다.
-- 결과: evaluation/results/<모델>.json, <모델>.md
+- 모델 답: <모델>/<사례>-<묶음><나눈 자리>.json. 모델을 부른 실행은 answers/runs/<실행 시각>/ 아래에
+  새로 쓰고, 이미 있는 answers/<모델>/은 건드리지 않는다. --offline은 저장된 답만 읽는다(요청 0회,
+  다른 폴더는 --answers). 답이 잘린 호출도 {"cut_off": true}로 남긴다. 점검기처럼 그 묶음을
+  반으로 나눠(B-1 → B-1a·B-1b) 다시 부르고, 다시 채점할 때도 같은 자리에서 나눈다.
+- 결과: evaluation/results/<모델>-<실행 시각>.json, .md (실행마다 새 파일, 기존 결과는 안 바뀐다).
+  totals.mode(live/offline)와 totals.cached(캐시에서 온 답 수, 응답 캐시를 안 쓰므로 0)가 남는다.
 점검기와 같은 API별 하루 요청 수(data/snapshots/_llm/usage*.json)와 한도를 쓴다. 모델을 부를
 때는 예비 모델로 넘어가지 않는다(답을 낸 모델을 분명히 하려고). 점검기 구성(주 모델이 답하지
 못한 묶음은 예비 모델)은 --fallback으로 저장된 답을 합쳐 계산한다.
@@ -127,8 +129,11 @@ class Answers:
         client: LlmClient | None,
         fallback: str | None = None,
         folder: Path | None = None,
+        offline: bool | None = None,
     ) -> None:
         self.model = model
+        # 모델을 부르는 실행은 저장된 답을 읽지 않는다(항상 새로 측정). 읽는 것은 --offline뿐이다.
+        self.offline = client is None if offline is None else offline
         self.client = client
         self.fallback = fallback
         self.folder = folder or ANSWERS
@@ -143,7 +148,7 @@ class Answers:
     def __call__(self, case_id: str, source, number: int, batch, label: str) -> LlmAnswer:
         name = f"{case_id}-{number}{label}"
         cut_off = False
-        for model in (self.model, self.fallback):
+        for model in (self.model, self.fallback) if self.offline else ():
             saved = self.read(model, name) if model else None
             if saved is None:
                 continue
@@ -157,7 +162,7 @@ class Answers:
         if cut_off:
             raise LlmCutOff(f"{name}: 저장된 답이 잘렸다")
         if self.client is None:
-            raise LlmError(self.no_call)
+            raise LlmError(self.no_call or "저장된 답이 없음")
         messages = build_messages(source, source.url, batch, [])
         return self.ask(name, case_id, number, label, messages)
 
@@ -247,7 +252,7 @@ def extraction(expected: dict, found: list[dict]) -> dict:
     return checks
 
 
-def run(args) -> dict:
+def run(args, answers_folder: Path | None = None) -> dict:
     cases = tomllib.loads((HERE / "cases.toml").read_text(encoding="utf-8"))["case"]
     if args.cases:
         cases = [c for c in cases if c["id"] in args.cases]
@@ -265,7 +270,9 @@ def run(args) -> dict:
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
         client, reason = build_llm_client(settings, LLM_STATE, http)
         with client or nullcontext():
-            answers = Answers(args.model, client, args.fallback)
+            answers = Answers(
+                args.model, client, args.fallback, folder=answers_folder, offline=args.offline
+            )
             if client is None and not args.offline:
                 answers.no_call = reason
             for case in cases:
@@ -312,7 +319,13 @@ def run(args) -> dict:
                                 }
                             )
     model = choice.id + (f" (없으면 {MODELS[args.fallback].id})" if args.fallback else "")
-    return {"model": model, "rows": rows, "calls": answers.calls, "notes": answers.notes}
+    return {
+        "model": model,
+        "offline": args.offline,
+        "rows": rows,
+        "calls": answers.calls,
+        "notes": answers.notes,
+    }
 
 
 def score(run_result: dict) -> dict:
@@ -346,6 +359,8 @@ def score(run_result: dict) -> dict:
             f"{extraction_checks[name, True] + extraction_checks[name, False]}"
             for name in sorted({n for n, _ in extraction_checks})
         },
+        "mode": "offline" if run_result.get("offline") else "live",
+        "cached": sum(bool(c.get("from_cache")) for c in run_result["calls"]),
         "requests": len(calls),  # 답을 받았거나 답이 잘린 호출(재시도는 기록마다 requests에)
         "cut_off": sum(bool(c.get("cut_off")) for c in calls),
         "prompt_tokens": sum(c["prompt_tokens"] for c in calls),
@@ -356,12 +371,14 @@ def score(run_result: dict) -> dict:
 
 def markdown(run_result: dict, totals: dict) -> str:
     t = totals
+    how = "저장된 답으로 다시 채점" if t["mode"] == "offline" else "모두 새 호출"
     lines = [
         f"# 변경 탐지 평가: `{run_result['model']}`",
         "",
         f"채점한 구간 {t['parts_scored']}곳(실행하지 못한 구간 {t['parts_not_run']}곳). "
         f"요청 {t['requests']}회"
         + (f"(답이 잘린 요청 {t['cut_off']}회 포함)" if t.get("cut_off") else "")
+        + f", 캐시에서 온 답 {t['cached']}회({how})"
         + f", 토큰 {t['prompt_tokens']}+{t['completion_tokens']}, {t['seconds']}초.",
         "",
         "| 지표 | 값 |",
@@ -410,6 +427,12 @@ def main() -> int:
     parser.add_argument(
         "--offline", action="store_true", help="모델을 부르지 않고 저장된 답만 채점"
     )
+    parser.add_argument(
+        "--answers",
+        type=Path,
+        default=ANSWERS,
+        help="--offline이 읽을 저장된 답 폴더(기본 evaluation/answers)",
+    )
     parser.add_argument("--cases", nargs="*", help="이 사례만(예: A DE)")
     parser.add_argument(
         "--daily-limit", type=int, help="하루 요청 한도(기본: OpenRouter 40회, NVIDIA 300회)"
@@ -422,11 +445,16 @@ def main() -> int:
     args = parser.parse_args()
     if args.fallback and not args.offline:
         parser.error("--fallback은 --offline과 함께 쓴다")
-    result = run(args)
+    if args.answers != ANSWERS and not args.offline:
+        parser.error("--answers는 --offline과 함께 쓴다")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    # 모델을 부르면 답도 이 실행의 새 폴더에 써서 이미 있는 답을 덮어쓰지 않는다
+    folder = args.answers if args.offline else ANSWERS / "runs" / stamp
+    result = run(args, folder)
     totals = score(result)
     out = HERE / "results"
     out.mkdir(exist_ok=True)
-    name = args.model + (f"+{args.fallback}" if args.fallback else "")
+    name = args.model + (f"+{args.fallback}" if args.fallback else "") + f"-{stamp}"
     (out / f"{name}.json").write_text(
         json.dumps({"totals": totals, **result}, ensure_ascii=False, indent=1) + "\n",
         encoding="utf-8",

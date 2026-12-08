@@ -1,0 +1,45 @@
+{
+  "run_id": "run-20261208-001",
+  "input": {
+    "kind": "check_result",
+    "check_result": {
+      "report_id": "2026-12-08T00-00-00Z",
+      "checked_at": "2026-12-08T00:00:00Z",
+      "base_release": null,
+      "sources_checked": 1,
+      "summary": {
+        "rule_changes": 0,
+        "needs_review": 0,
+        "llm_dismissed": 2
+      },
+      "changes": [],
+      "needs_review": [],
+      "llm_dismissed": [
+        {
+          "source_id": "ncd-application-en",
+          "source_url": "https://www.ncd.mhlw.go.jp/en/application.html",
+          "checks": {
+            "quote_found": true
+          },
+          "llm": {
+            "quote": "Please apply at least two weeks in advance.",
+            "summary_ko": "신청 안내 문장의 표현만 바뀌었고 규정 의미는 같다"
+          },
+          "sample": true
+        },
+        {
+          "source_id": "ncd-application-en",
+          "source_url": "https://www.ncd.mhlw.go.jp/en/application.html",
+          "checks": {
+            "quote_found": true
+          },
+          "llm": {
+            "quote": "Contact the regional bureau.",
+            "summary_ko": "문의처 안내 문구만 바뀌었다"
+          }
+        }
+      ],
+      "source_alerts": []
+    }
+  }
+}

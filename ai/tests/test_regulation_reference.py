@@ -7,6 +7,8 @@ ID를 쓰거나, 근거가 가리키는 출처·저장소 문서가 없거나, �
 
 import copy
 import json
+import re
+import unicodedata
 from dataclasses import replace
 from pathlib import Path
 
@@ -14,6 +16,7 @@ import pytest
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
+from checker import tables, triage
 from checker.config import load_catalog
 
 REPO = Path(__file__).resolve().parents[2]
@@ -62,6 +65,58 @@ def load_reference(root: Path = REFERENCE) -> dict:
 
 def evidence_of(item: dict) -> list[dict]:
     return list(item.get("evidence", []))
+
+
+def surface_key(text: str) -> str:
+    """표기를 맞대는 키. NFKC로 폭을 맞추고 소문자로 바꾼 뒤 공백·하이픈·아포스트로피를 지운다."""
+    return re.sub(
+        r"[\s\-\u2010-\u2015\u2212'\u2019]+", "", unicodedata.normalize("NFKC", text).casefold()
+    )
+
+
+def term_surfaces(term: dict) -> list[str]:
+    """용어 하나의 표기 전부. 언어별 이름(labels)과 표기 변형(aliases)이다."""
+    labels = [value for value in term["labels"].values() if value]
+    return labels + [alias for aliases in term["aliases"].values() for alias in aliases]
+
+
+def terminology_errors(terminology: dict) -> list[str]:
+    """한 표기가 두 표준 범주에 이어지거나 한 용어 안에서 겹치는 곳을 모두 돌려준다."""
+    errors: list[str] = []
+    categories_by_key: dict[str, set[str]] = {}
+    for term in terminology["terms"]:
+        keys = [surface_key(surface) for surface in term_surfaces(term)]
+        for key in keys:
+            categories_by_key.setdefault(key, set()).add(term["category"])
+    for key, categories in sorted(categories_by_key.items()):
+        if len(categories) > 1:
+            surfaces = sorted(
+                {
+                    surface
+                    for term in terminology["terms"]
+                    for surface in term_surfaces(term)
+                    if surface_key(surface) == key
+                }
+            )
+            errors.append(
+                f"표기 {'·'.join(surfaces)}가 두 범주에 이어진다: {', '.join(sorted(categories))}"
+            )
+    return errors
+
+
+def alias_evidence_errors(terminology: dict) -> list[str]:
+    """표기 변형이 근거 문서에 실제로 적혀 있는지 본다. 근거가 없는 표기는 넣지 않는다."""
+    errors: list[str] = []
+    for term in terminology["terms"]:
+        documents = [
+            surface_key((REPO / ev["repoRef"].split("#", 1)[0]).read_text(encoding="utf-8"))
+            for ev in term["evidence"]
+        ]
+        for language, aliases in term["aliases"].items():
+            for alias in aliases:
+                if not any(surface_key(alias) in document for document in documents):
+                    errors.append(f"{term['id']}: {language} 표기 {alias}가 근거 문서에 없다")
+    return errors
 
 
 def registry_errors(reference: dict, catalog: dict) -> list[str]:
@@ -178,6 +233,7 @@ def test_the_schemas_are_valid_json_schema():
     assert sorted(SCHEMAS) == [
         "authorities",
         "common",
+        "ingredient-names",
         "international-references",
         "profile",
         "sources",
@@ -276,3 +332,235 @@ def test_supersedes_requires_a_quoted_original(reference):
 
     relation["evidence"][0]["quote"] = "원문에서 대체를 밝힌 문장"
     assert schema_errors("sources", sources) == []
+
+
+# ---------------------------------------------------------------------------
+# 용어집의 표기 변형과 영어 표준 범주(#368)
+
+
+def japan_terminology(reference) -> dict:
+    return reference["jurisdictions"]["JP"]["terminology.json"]
+
+
+def test_every_term_has_a_standard_category_and_aliases_for_each_language(reference):
+    for term in japan_terminology(reference)["terms"]:
+        assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", term["category"]), term["id"]
+        assert set(term["aliases"]) == {"ja", "en", "ko"}, term["id"]
+
+
+def test_a_term_without_category_or_aliases_fails_the_schema(reference):
+    for field in ("category", "aliases"):
+        terminology = copy.deepcopy(japan_terminology(reference))
+        del terminology["terms"][0][field]
+        assert any(field in e for e in schema_errors("terminology", terminology)), field
+
+
+def test_a_non_english_category_fails_the_schema(reference):
+    terminology = copy.deepcopy(japan_terminology(reference))
+    terminology["terms"][0]["category"] = "麻薬"
+    assert schema_errors("terminology", terminology) != []
+
+
+def test_the_japan_terminology_has_no_surface_in_two_categories(reference):
+    assert terminology_errors(japan_terminology(reference)) == []
+
+
+def test_a_surface_joined_to_two_categories_fails(reference):
+    terminology = copy.deepcopy(japan_terminology(reference))
+    narcotics = next(t for t in terminology["terms"] if t["id"] == "narcotics")
+    narcotics["aliases"]["ja"].append("向精神薬")  # 다른 범주(psychotropic)의 표기
+    assert terminology_errors(terminology) == [
+        "표기 向精神薬가 두 범주에 이어진다: narcotic, psychotropic"
+    ]
+
+
+def test_a_surface_that_differs_only_in_width_or_case_counts_as_the_same(reference):
+    terminology = copy.deepcopy(japan_terminology(reference))
+    narcotics = next(t for t in terminology["terms"] if t["id"] == "narcotics")
+    narcotics["aliases"]["en"].append("PSYCHOTROPICS")
+    assert len(terminology_errors(terminology)) == 1
+
+
+def test_every_alias_is_written_in_its_evidence_documents(reference):
+    assert alias_evidence_errors(japan_terminology(reference)) == []
+
+
+def test_an_alias_missing_from_the_evidence_documents_fails(reference):
+    terminology = copy.deepcopy(japan_terminology(reference))
+    terminology["terms"][0]["aliases"]["en"].append("no such wording anywhere")
+    assert alias_evidence_errors(terminology) == [
+        f"{terminology['terms'][0]['id']}: en 표기 no such wording anywhere가 근거 문서에 없다"
+    ]
+
+
+# 코드의 안전장치에 정규식·딕셔너리로 흩어진 규제 용어. 용어집에 없으면 테스트가 알려 준다.
+# 아래는 근거를 저장소 조사에서 찾지 못해 아직 용어집에 넣지 못한 표기다. 근거를 찾아 용어집에
+# 넣으면 이 목록에서 지운다(test_unsourced_exemptions_are_still_missing이 알려 준다).
+UNSOURCED_CODE_SURFACES = {
+    "覚せい剤",  # 覚醒剤의 옛 표기(triage.rule_terms가 바꿔 읽음). 저장소 조사에 없다.
+    "stimulant",  # 覚醒剤의 영어 대응어를 저장소에서 확인하지 못했다.
+    "marijuana",
+    "forbid",
+    "ban",
+    "bans",
+    "banned",
+    "illegal",
+    "punish",
+    "penalt",
+    "承認",
+    "승인",
+    "できません",
+    "できない",
+    "認められません",
+    "認められない",
+    "불가",
+    "할 수 없",
+    "not allowed",
+    "not be allowed",
+    "not permitted",
+    "not be permitted",
+}
+# 성분명은 용어집이 아니라 INN 표(#367)의 일이다.
+INGREDIENT_CODE_SURFACES = {"エフェドリン", "에페드린", "ephedrine"}
+# triage._RULE_TERMS의 key가 가리키는 표준 범주. 규제 대상이 아닌 key("not banned")는 뺀다.
+CODE_KEY_CATEGORY = {
+    "ban": "prohibition",
+    "cannot": "not-allowed",
+    "punished": "penalty",
+    "permit": "permission",
+    "approval": "approval",
+    "stimulant raw material": "stimulant-raw-material",
+    "stimulant": "stimulant",
+    "narcotic": "narcotic",
+    "psychotropic": "psychotropic",
+    "cannabis": "cannabis",
+}
+# 정규식 밖에서 코드가 따로 읽는 표기(범주, 표기)
+EXTRA_CODE_SURFACES = [("stimulant", "覚せい剤")]
+
+
+def _top_level_branches(pattern: str) -> list[str]:
+    branches, depth, current = [], 0, ""
+    for char in pattern:
+        depth += char == "("
+        depth -= char == ")"
+        if char == "|" and depth == 0:
+            branches.append(current)
+            current = ""
+        else:
+            current += char
+    return branches + [current]
+
+
+def _expand(branch: str) -> list[str]:
+    """`(?:a|b)`와 `(?:a)?` 묶음을 갈래마다 펼친다. 앞을 내다보는 `(?!...)`는 뺀다."""
+    branch = re.sub(r"\(\?[!=][^)]*\)", "", branch)
+    group = re.search(r"\(\?:([^()]*)\)(\?)?", branch)
+    if not group:
+        return [branch]
+    options = group.group(1).split("|") + ([""] if group.group(2) else [])
+    return [
+        expanded
+        for option in options
+        for expanded in _expand(branch[: group.start()] + option + branch[group.end() :])
+    ]
+
+
+def literal_surfaces(pattern: str) -> list[str]:
+    """정규식에서 글자 그대로의 표기를 뽑는다(`stimulants?` → stimulant, `(?:be )?` → 두 형태)."""
+    surfaces = []
+    for branch in _top_level_branches(pattern):
+        for expanded in _expand(branch):
+            text = re.sub(r"\\b|\\w\*|\\s\*", "", expanded)
+            text = re.sub(r".\?", "", text)  # 있어도 없어도 되는 글자는 뺀 형태로 본다
+            text = text.replace("\\s", " ").strip()
+            if text and text not in surfaces:
+                surfaces.append(text)
+    return surfaces
+
+
+def category_surfaces(terminology: dict) -> dict[str, set[str]]:
+    result: dict[str, set[str]] = {}
+    for term in terminology["terms"]:
+        result.setdefault(term["category"], set()).update(
+            surface_key(surface) for surface in term_surfaces(term)
+        )
+    return result
+
+
+def covered(surface: str, keys: set[str]) -> bool:
+    """표기가 용어집에 있거나, 용어집 표기의 앞부분(`향정신` → 향정신약)이다."""
+    key = surface_key(surface)
+    return any(known.startswith(key) for known in keys)
+
+
+def code_surfaces() -> list[tuple[str, str, str]]:
+    """(출처, 범주, 표기) 목록: triage._RULE_TERMS, tables.CATEGORIES, 따로 읽는 옛 표기."""
+    found = []
+    for key, pattern in triage._RULE_TERMS:
+        category = CODE_KEY_CATEGORY.get(key)
+        if category:
+            found += [(f"triage:{key}", category, s) for s in literal_surfaces(pattern.pattern)]
+    for code, name in tables.CATEGORIES.items():
+        found.append((f"tables:{code}", name.replace(" ", "-"), name))
+    found += [("triage:옛 표기", category, surface) for category, surface in EXTRA_CODE_SURFACES]
+    return found
+
+
+def test_literal_surfaces_expands_the_code_patterns():
+    assert literal_surfaces(r"覚醒剤原料|각성제\s*원료|stimulants? raw materials?") == [
+        "覚醒剤原料",
+        "각성제원료",
+        "stimulant raw material",
+    ]
+    assert literal_surfaces(r"\bnot (?:be )?(?:allowed|permitted)\b") == [
+        "not be allowed",
+        "not be permitted",
+        "not allowed",
+        "not permitted",
+    ]
+    assert literal_surfaces(r"禁止|금지|prohibit\w*|\bban(?:s|ned)?\b|illegal") == [
+        "禁止",
+        "금지",
+        "prohibit",
+        "bans",
+        "banned",
+        "ban",
+        "illegal",
+    ]
+
+
+def test_every_regulatory_term_in_the_code_safeguards_is_in_the_terminology(reference):
+    by_category = category_surfaces(japan_terminology(reference))
+    exempt = {surface_key(s) for s in UNSOURCED_CODE_SURFACES | INGREDIENT_CODE_SURFACES}
+    missing = [
+        f"{origin}: {surface} → {category}"
+        for origin, category, surface in code_surfaces()
+        if surface_key(surface) not in exempt
+        and not covered(surface, by_category.get(category, set()))
+    ]
+    assert missing == [], "용어집에 없는 코드의 규제 용어"
+
+
+def test_a_code_term_missing_from_the_terminology_is_reported(reference):
+    terminology = copy.deepcopy(japan_terminology(reference))
+    terminology["terms"] = [t for t in terminology["terms"] if t["category"] != "cannabis"]
+    by_category = category_surfaces(terminology)
+    missing = {
+        surface
+        for _, category, surface in code_surfaces()
+        if category == "cannabis" and not covered(surface, by_category.get(category, set()))
+    }
+    assert {"大麻", "대마", "cannabis"} <= missing
+
+
+def test_every_unsourced_exemption_is_still_used_by_the_code():
+    in_code = {surface_key(surface) for _, _, surface in code_surfaces()}
+    stale = sorted(s for s in UNSOURCED_CODE_SURFACES if surface_key(s) not in in_code)
+    assert stale == [], "코드에서 사라진 표기는 면제 목록에서 지운다"
+
+
+def test_unsourced_exemptions_are_still_missing_from_the_terminology(reference):
+    known = {k for keys in category_surfaces(japan_terminology(reference)).values() for k in keys}
+    already = sorted(s for s in UNSOURCED_CODE_SURFACES if surface_key(s) in known)
+    assert already == [], "용어집에 들어온 표기는 면제 목록에서 지운다"
