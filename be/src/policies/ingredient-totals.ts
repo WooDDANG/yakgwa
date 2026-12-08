@@ -8,7 +8,7 @@ import type {
   IngredientTotal,
 } from "../entity/assessment-result.js";
 
-const Amount = Decimal.clone({ precision: 60 });
+export const Amount = Decimal.clone({ precision: 60 });
 const massInMg = new Map([
   ["kg", "1000000"],
   ["g", "1000"],
@@ -19,7 +19,11 @@ const massInMg = new Map([
   ["mcg", "0.001"],
 ]);
 
-function convertAmount(amount: Decimal, from: string, to: string) {
+export function isMassUnit(unit: string) {
+  return massInMg.has(unit);
+}
+
+export function convertAmount(amount: Decimal, from: string, to: string) {
   if (from === to) return amount;
   const source = massInMg.get(from);
   const target = massInMg.get(to);

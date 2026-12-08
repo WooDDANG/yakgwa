@@ -115,6 +115,8 @@ export interface MedicationView {
   dosageForm?: string | null;
   /** 허가 1일 최대 복용량. 수량이나 단위를 확인하지 못했으면 null이다. */
   maxDaily: { quantity: DecimalValue; unit: string } | null;
+  /** 제제 1단위의 총중량(식약처 단위 총량). 확인하지 못했으면 null이다. */
+  unitTotal?: { amount: DecimalValue; unit: string } | null;
   destinationClasses: DestinationClassesByCountry | null;
   ingredients: readonly {
     ingredientId: string;
@@ -125,6 +127,8 @@ export interface MedicationView {
     basisQuantity: DecimalValue;
     basisUnit: string;
     percentage: DecimalValue | null;
+    /** 표시된 염 형태. 염이 없거나 확인하지 못했으면 null이다. */
+    saltForm?: string | null;
   }[];
 }
 
@@ -145,6 +149,12 @@ export function toAssessmentMedication(
           unit: medication.maxDaily.unit,
         }
       : null,
+    unitTotal: medication.unitTotal
+      ? {
+          amount: decimalText(medication.unitTotal.amount),
+          unit: medication.unitTotal.unit,
+        }
+      : null,
     destinationClasses: medication.destinationClasses,
     destinationClass: destinationClassFor(
       medication.destinationClasses,
@@ -158,6 +168,7 @@ export function toAssessmentMedication(
       basisQuantity: decimalText(ingredient.basisQuantity),
       basisUnit: ingredient.basisUnit,
       percentage: nullableDecimalText(ingredient.percentage),
+      saltForm: ingredient.saltForm ?? null,
     })),
   };
 }
