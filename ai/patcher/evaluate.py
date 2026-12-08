@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from patcher.harness import AgentState
+from patcher.state import AgentState
 from patcher.truth import passed
 
 PATCH, HOLD, IGNORE = "패치", "보류", "무시"

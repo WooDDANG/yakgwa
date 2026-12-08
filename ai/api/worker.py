@@ -36,6 +36,7 @@ import tempfile
 from collections.abc import Callable
 from contextlib import ExitStack
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import httpx
 
@@ -51,23 +52,25 @@ from checker.config import Source
 from checker.fetch import USER_AGENT, make_client
 from checker.replay import replay_client
 from checker.store import SnapshotStore
-from core.runner import DockerRunner, RepoRunner
+from core.runner import RepoRunner
 from core.target import DEMO_TARGET, LLM_STATE, REPO, Target, TargetError, prepare_target
 from llm.client import LlmError, LlmSettings, build_llm_client
 from llm.env import load_env
 from patcher import official
 from patcher.backend import BackendHarness, Collect, ResearchFactory, RunError
-from patcher.harness import Harness
 from patcher.proposal import write_outputs
 from patcher.runconfig import REPLAY, RunConfig
 from patcher.simulation import RepoSimulator
 from researcher.agent import ResearchBudget, Researcher
 from researcher.tools import ResearchContext
+
+if TYPE_CHECKING:
+    from patcher.harness import Harness
 from researcher.web import make_client as web_client
 
 # (실행 ID, 실행 옵션, 단계 알림, 리소스) → 하네스. 조립 중에 연 것(LLM 클라이언트 등)은
 # 리소스에 넣는다. 워커가 실행이 어떻게 끝나든(조립 실패 포함) 리소스를 닫는다.
-HarnessFactory = Callable[[str, dict, Callable[[str, str], None], ExitStack], Harness]
+HarnessFactory = Callable[[str, dict, Callable[[str, str], None], ExitStack], "Harness"]
 # (실행 ID, 단계 알림) → 실제 BE 대상 하네스
 BackendFactory = Callable[[str, Callable[[str, str], None]], BackendHarness]
 # (점검할 공식 출처, 실행 옵션, 단계 알림, 리소스) → 공식 출처 수집·점검 함수. 조립 중에 연 것
@@ -173,6 +176,9 @@ def default_research(options: dict, resources: ExitStack) -> ResearchFactory | N
 def default_harness(
     run_id: str, options: dict, on_stage: Callable[[str, str], None], resources: ExitStack
 ) -> Harness:
+    from core.runner import DockerRunner
+    from patcher.harness import Harness
+
     http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
     settings = LlmSettings.from_repo(REPO, enabled=options.get("use_llm", True))
     client, why = build_llm_client(settings, LLM_STATE, http)

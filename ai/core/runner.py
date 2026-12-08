@@ -127,7 +127,7 @@ def stop_containers(prefix: str, docker: str = "docker") -> bool:
     return False
 
 
-class DockerRunner:
+class _ContainerRunner:
     # 컨테이너 한도(ADR-0007): 메모리(스왑 없음), CPU, 프로세스 수, 쓰기 가능한 /tmp 크기
     memory = "1g"
     cpus = "2"
@@ -158,6 +158,52 @@ class DockerRunner:
         if found.returncode != 0:
             return f"검증 이미지 {self.image}가 없다(uv run python -m patcher {self.build_command})"
         return None
+
+    def _command(
+        self, name: str, mount: str, entrypoint: str | None = None, args: list[str] | None = None
+    ) -> list[str]:
+        """일회용 컨테이너: 네트워크 없음, 읽기 전용 루트, 권한 제거, 메모리·CPU·프로세스 한도."""
+        command = [
+            self.docker,
+            "run",
+            "--rm",
+            "--name",
+            name,
+            "--network",
+            "none",
+            "--read-only",
+            "--tmpfs",
+            f"/tmp:rw,size={self.tmpfs}",
+            "--cap-drop",
+            "ALL",
+            "--security-opt",
+            "no-new-privileges",
+            "--pids-limit",
+            self.pids,
+            "--memory",
+            self.memory,
+            "--memory-swap",
+            self.memory,
+            "--cpus",
+            self.cpus,
+            "--user",
+            f"{os.getuid()}:{os.getgid()}",
+            "-v",
+            mount,
+        ]
+        if entrypoint:
+            command += ["--entrypoint", entrypoint]
+        return [*command, self.image, *(args or [])]
+
+    @staticmethod
+    def _failed(message: str, started: float) -> ValidationResult:
+        return ValidationResult(
+            ok=False, error=message, seconds=round(time.monotonic() - started, 1)
+        )
+
+
+class DockerRunner(_ContainerRunner):
+    """데모 대상의 검증과 독립 정답 평가를 실행한다."""
 
     def validate(
         self, files: dict[str, bytes], format_paths: list[str], cases: list[dict]
@@ -240,48 +286,6 @@ class DockerRunner:
             error=f"판정 중 오류: {error}" if error else None,
             seconds=round(time.monotonic() - started, 1),
             output={"impact.err": stderr[-OUTPUT_TAIL:]} if stderr else {},
-        )
-
-    def _command(
-        self, name: str, mount: str, entrypoint: str | None = None, args: list[str] | None = None
-    ) -> list[str]:
-        """일회용 컨테이너: 네트워크 없음, 읽기 전용 루트, 권한 제거, 메모리·CPU·프로세스 한도."""
-        command = [
-            self.docker,
-            "run",
-            "--rm",
-            "--name",
-            name,
-            "--network",
-            "none",
-            "--read-only",
-            "--tmpfs",
-            f"/tmp:rw,size={self.tmpfs}",
-            "--cap-drop",
-            "ALL",
-            "--security-opt",
-            "no-new-privileges",
-            "--pids-limit",
-            self.pids,
-            "--memory",
-            self.memory,
-            "--memory-swap",
-            self.memory,
-            "--cpus",
-            self.cpus,
-            "--user",
-            f"{os.getuid()}:{os.getgid()}",
-            "-v",
-            mount,
-        ]
-        if entrypoint:
-            command += ["--entrypoint", entrypoint]
-        return [*command, self.image, *(args or [])]
-
-    @staticmethod
-    def _failed(message: str, started: float) -> ValidationResult:
-        return ValidationResult(
-            ok=False, error=message, seconds=round(time.monotonic() - started, 1)
         )
 
 
@@ -448,13 +452,13 @@ ASSESS_SCRIPT = (
 )
 
 
-class RepoRunner(DockerRunner):
+class RepoRunner(_ContainerRunner):
     """수정안이 적용된 실제 저장소 사본을 일회용 컨테이너에서 검증한다(#289).
 
     이미지(ai/runner/repo.Dockerfile)에 저장소 lockfile로 루트와 BE 의존성을 설치해 두고, 사본의
     lockfile·package.json이 그것과 같은지 먼저 대조한다. 그다음 Prisma Client 생성, BE 타입 검사,
     정책 적재 검증(DB에 쓰지 않는 parsePolicyFiles), BE 정책 시험(루트 test:policy와 같은 범위)을
-    돌린다. 격리 조건은 DockerRunner와 같고(ADR-0007), BE 전체를 다루므로 한도만 조금 넉넉하다.
+    돌린다. 공용 격리 조건을 사용하고(ADR-0007), BE 전체를 다루므로 한도만 조금 넉넉하다.
     검증(validate)은 대표 입력 판정을 하지 않는다(impact는 None). 대표 입력 판정은 같은 격리 조건의
     assess가 따로 한다(#323, `patcher.simulation`).
     """
