@@ -49,12 +49,20 @@ export async function fakeHarness() {
   /** 실행 ID → 산출물. 없는 항목은 404로 답한다. */
   const artifacts = new Map<
     string,
-    { proposal?: unknown; diff?: string; report?: string }
+    {
+      proposal?: unknown;
+      diff?: string;
+      report?: string;
+      /** 출처 점검 내역(JSON 값, 또는 JSON이 아닌 글자) */
+      sourceChecks?: unknown;
+    }
   >();
   /** 원문 해시 → 원문 */
   const snapshots = new Map<string, string>();
   /** 산출물 경로를 일시적으로 못 읽게 한다(AI 장애) */
   let artifactsDown = false;
+  /** 출처 점검 내역 경로만 서버 오류(500)로 답하게 한다 */
+  let sourceChecksBroken = false;
   const requests: { method: string; url: string; body: unknown }[] = [];
   /** 다음 `POST /runs`에 이 상태와 본문으로 답한다. */
   let nextStart: { status: number; body: unknown } | null = null;
@@ -102,20 +110,30 @@ export async function fakeHarness() {
         reply(202, run);
         return;
       }
-      const artifact = /^\/runs\/([^/]+)\/(proposal|diff|report)$/.exec(
-        request.url ?? ""
-      );
+      const artifact =
+        /^\/runs\/([^/]+)\/(proposal|diff|report|source-checks)$/.exec(
+          request.url ?? ""
+        );
       if (request.method === "GET" && artifact) {
         const [, id, name] = artifact as unknown as [
           string,
           string,
-          "proposal" | "diff" | "report",
+          "proposal" | "diff" | "report" | "source-checks",
         ];
-        const found = artifacts.get(decodeURIComponent(id))?.[name];
+        const found = artifacts.get(decodeURIComponent(id))?.[
+          name === "source-checks" ? "sourceChecks" : name
+        ];
         if (artifactsDown) reply(503, { detail: "잠시 쓸 수 없다" });
+        else if (name === "source-checks" && sourceChecksBroken)
+          reply(500, { detail: "점검 내역 오류" });
         else if (found === undefined) reply(404, { detail: "없다" });
         else if (name === "proposal") reply(200, found);
-        else response.writeHead(200).end(found as string);
+        else if (name === "source-checks") {
+          // 글자는 그대로, 그 밖의 값은 JSON으로 내려 준다(깨진 JSON 시험용)
+          response
+            .writeHead(200)
+            .end(typeof found === "string" ? found : JSON.stringify(found));
+        } else response.writeHead(200).end(found as string);
         return;
       }
       const snapshot = /^\/snapshots\/([0-9a-f]{64})$/.exec(request.url ?? "");
@@ -150,6 +168,9 @@ export async function fakeHarness() {
     breakArtifacts(down: boolean) {
       artifactsDown = down;
     },
+    breakSourceChecks(down: boolean) {
+      sourceChecksBroken = down;
+    },
     failNextStart(status: number, body: unknown) {
       nextStart = { status, body };
     },
@@ -174,6 +195,8 @@ export function inMemoryMaintenanceRepository(
   const states = new Map<string, MaintenanceRunState>();
   const proposals = new Map<string, ProposalOutput>();
   const reports = new Map<string, string>();
+  /** 수정안이 없는 실행 결과와 함께 저장한 출처 점검 내역 */
+  const reportSourceChecks = new Map<string, unknown>();
   /** BE에 있는 원문 스냅샷(`출처 ID:해시`) */
   const snapshots = new Set<string>();
   const events = new Map<string, Set<number>>();
@@ -254,10 +277,11 @@ export function inMemoryMaintenanceRepository(
       state.outputsStored = true;
       return "stored";
     },
-    async storeReport(id, reportText) {
+    async storeReport(id, reportText, sourceChecksJson) {
       const state = states.get(id);
       if (!state) return false;
       reports.set(id, reportText);
+      reportSourceChecks.set(id, sourceChecksJson);
       state.outputsStored = true;
       return true;
     },
@@ -280,6 +304,7 @@ export function inMemoryMaintenanceRepository(
     states,
     proposals,
     reports,
+    reportSourceChecks,
     snapshots,
     lockHolder: () => lock,
   };

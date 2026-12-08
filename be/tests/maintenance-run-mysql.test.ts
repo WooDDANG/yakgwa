@@ -188,6 +188,7 @@ test.skipIf(!databaseUrl)(
         reportText: "보고서",
         reportSha256: "b".repeat(64),
         approvable: true,
+        sourceChecksJson: null,
         snapshots: [
           {
             sourceId,
@@ -283,7 +284,9 @@ test.skipIf(!databaseUrl)(
           result: "NO_CHANGE",
         },
       });
-      expect(await operations.storeReport(reported.id, "변경 없음")).toBe(true);
+      expect(await operations.storeReport(reported.id, "변경 없음", null)).toBe(
+        true
+      );
       expect(await operations.findMaintenance(reported.id)).toMatchObject({
         outputsStored: true,
       });

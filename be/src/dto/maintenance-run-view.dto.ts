@@ -6,10 +6,16 @@ import {
   maintenanceStatuses,
   maintenanceTargets,
 } from "../entity/maintenance-run.js";
-import { notApprovableCodes } from "../entity/maintenance-run-view.js";
+import {
+  applyModes,
+  findingKinds,
+  notApprovableCodes,
+  sourceCheckStatuses,
+} from "../entity/maintenance-run-view.js";
 import type {
   MaintenanceRunDetail,
   MaintenanceRunSummary,
+  SourceVersionView,
 } from "../entity/maintenance-run-view.js";
 
 const results = ["VALIDATED", "NO_CHANGE", "ESCALATED", "FAILED"] as const;
@@ -109,6 +115,10 @@ const proposalVersion = z.object({
         .boolean()
         .meta({ description: "판정이 완화됨(승인 전에 꼭 확인)" }),
       rulesAfter: z.array(z.string()),
+      description: z.string().meta({
+        description:
+          "변경 전후 판정을 BE가 고정 문구로 풀어 쓴 문장. 같은 값은 늘 같은 문장이다",
+      }),
     })
   ),
   humanChecks: z.array(
@@ -157,6 +167,61 @@ const proposalVersion = z.object({
   }),
 });
 
+const sourceVersion = z.object({
+  number: z.number().int().nullable().meta({
+    description:
+      "출처 안에서 원문 확보 시각 순서로 센 버전 번호(1부터). BE에 없는 스냅샷이면 null",
+  }),
+  sha256: z.string(),
+  capturedAt: z.iso.datetime().nullable(),
+  label: z.string().meta({ description: "예: `v4 (1a2b3c4d)`" }),
+});
+
+const sourceCheck = z.object({
+  sourceId: z.string(),
+  authority: z.string().nullable(),
+  sourceUrl: z.string().nullable(),
+  status: z.enum(sourceCheckStatuses).nullable().meta({
+    description:
+      "점검기 출처 상태. changed 본문이 바뀜, unchanged 같음, not_modified 서버가 변경 없음으로 답함, noise_only 서식만 달라짐, baseline 처음 저장, error 원문을 가져오지 못함. 점검 내역이 없는 실행은 스냅샷 비교로 정하고 그것도 없으면 null",
+  }),
+  statusLabel: z
+    .string()
+    .meta({ description: "상태를 BE가 고정 문구로 푼 문장" }),
+  previousVersion: sourceVersion.nullable(),
+  currentVersion: sourceVersion.nullable(),
+  versionLabel: z
+    .string()
+    .meta({ description: "예: `v3 → v4`, `v4 그대로`, `v1 처음 저장`" }),
+  summary: z.string().nullable().meta({
+    description: "이 출처에서 무엇이 바뀌었는지 한국어 한두 문장(AI가 씀)",
+  }),
+  findings: z.array(
+    z.object({
+      kind: z.enum(findingKinds),
+      kindLabel: z.string(),
+      meaningChanged: z.boolean().nullable().meta({
+        description:
+          "AI가 규정의 뜻이 바뀌었다고 보았는가. 사람 확인으로 넘긴 구간은 null",
+      }),
+      locator: z.string().nullable(),
+      previousText: z.string().nullable(),
+      currentText: z.string().nullable(),
+      currentTextKo: z
+        .string()
+        .nullable()
+        .meta({ description: "현재 문장의 한국어 번역(AI가 씀)" }),
+      reason: z.string().nullable().meta({ description: "분류 이유(AI가 씀)" }),
+      applyMode: z.enum(applyModes).nullable().meta({
+        description:
+          "DATA 정책 데이터 수정, CODE_REQUIRED 엔진에 새 규칙 유형을 더해야 함, CODE_PATCH 정책 코드 수정안(데모 대상)",
+      }),
+      applyModeLabel: z.string().nullable(),
+      changeId: z.string().nullable(),
+    })
+  ),
+});
+
 export const maintenanceRunDetailResult = z.object({
   ...runFields,
   reportText: z.string().nullable().meta({
@@ -177,6 +242,10 @@ export const maintenanceRunDetailResult = z.object({
       })
     )
     .meta({ description: "공식 출처 확인에서 비교한 원문 스냅샷" }),
+  sourceChecks: z.array(sourceCheck).meta({
+    description:
+      "공식 출처마다의 점검 내역(변경이 없던 출처 포함). 하네스가 내역을 주지 않은 실행은 비교한 스냅샷만으로 채운다",
+  }),
   revalidates: z
     .object({ runId: z.string(), version: z.number().int() })
     .nullable()
@@ -225,6 +294,15 @@ export function toRunSummaryResponse(
   };
 }
 
+function toVersionResponse(version: SourceVersionView | null) {
+  return (
+    version && {
+      ...version,
+      capturedAt: version.capturedAt?.toISOString() ?? null,
+    }
+  );
+}
+
 export function toRunDetailResponse(
   run: MaintenanceRunDetail
 ): MaintenanceRunDetailResponse {
@@ -256,6 +334,11 @@ export function toRunDetailResponse(
     snapshots: run.snapshots.map((snapshot) => ({
       ...snapshot,
       capturedAt: snapshot.capturedAt.toISOString(),
+    })),
+    sourceChecks: run.sourceChecks.map((check) => ({
+      ...check,
+      previousVersion: toVersionResponse(check.previousVersion),
+      currentVersion: toVersionResponse(check.currentVersion),
     })),
     revalidates: run.revalidates,
   };

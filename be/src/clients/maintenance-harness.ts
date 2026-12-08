@@ -149,6 +149,13 @@ export type HarnessTextResult =
   | { ok: false; failure: HarnessFetchFailure };
 export type HarnessBytesResult =
   { ok: true; bytes: Uint8Array } | { ok: false; failure: HarnessFetchFailure };
+/**
+ * 출처 점검 내역(`GET /runs/{id}/source-checks`). 화면에만 쓰는 선택 산출물이라 BE는 모양을 검사하지 않고
+ * JSON 원문을 저장한다. 하네스가 내역을 만들지 않았거나 그 경로가 없으면 `not_found`다.
+ */
+export type HarnessSourceChecksResult =
+  | { ok: true; json: unknown }
+  | { ok: false; failure: HarnessFetchFailure | "invalid" };
 
 export type HarnessStartResult =
   | { ok: true; run: HarnessRun }
@@ -302,6 +309,24 @@ export function createHarnessRuns(serviceUrl: string, token: string) {
     /** 변경 보고서(`GET /runs/{id}/report`). 수정안이 없는 실행 결과에도 있다. */
     report: (runId: string) =>
       fetchText(`/runs/${encodeURIComponent(runId)}/report`),
+
+    /** 출처 점검 내역(`GET /runs/{id}/source-checks`). 수정안이 없는 실행 결과에도 있을 수 있다. */
+    async sourceChecks(runId: string): Promise<HarnessSourceChecksResult> {
+      const fetched = await fetchBytes(
+        `/runs/${encodeURIComponent(runId)}/source-checks`
+      );
+      if (!fetched.ok) return fetched;
+      try {
+        const json: unknown = JSON.parse(
+          Buffer.from(fetched.bytes).toString("utf8")
+        );
+        return json !== null && typeof json === "object"
+          ? { ok: true, json }
+          : { ok: false, failure: "invalid" };
+      } catch {
+        return { ok: false, failure: "invalid" };
+      }
+    },
 
     /** 원문 스냅샷을 해시로 읽는다(`GET /snapshots/{sha256}`, #186) */
     snapshot: (hash: string) => fetchBytes(`/snapshots/${hash}`),

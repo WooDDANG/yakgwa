@@ -135,6 +135,8 @@ export interface ProposalOutput {
   approvable: boolean;
   snapshots: ProposalSnapshot[];
   validationAttempts: ProposalValidationAttempt[];
+  /** AI의 출처 점검 내역 원문. 하네스가 주지 않았으면 null */
+  sourceChecksJson: unknown;
 }
 
 export interface SnapshotRef {
