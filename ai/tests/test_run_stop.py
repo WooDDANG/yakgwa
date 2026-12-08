@@ -11,6 +11,7 @@ import time
 
 import pytest
 
+from api.runs import stop_process_group
 from core.target import AI
 from llm.nvidia_scheduler import (
     AiCallScheduler,
@@ -19,7 +20,6 @@ from llm.nvidia_scheduler import (
     NvidiaPoolBusyError,
     SlotWaitTimeout,
 )
-from patcher.runs import stop_process_group
 
 # 키 모양이 아닌 가짜 값(키 원문 노출 검사에 걸리지 않게)
 CREDENTIALS = [
@@ -33,7 +33,7 @@ HOLDING_WORKER = textwrap.dedent(
     import sys, time
     from pathlib import Path
     from llm.nvidia_scheduler import AiCallScheduler, NvidiaCredential, NvidiaKeyPool
-    from patcher import worker
+    from api import worker
 
     folder, db = Path(sys.argv[1]), sys.argv[2]
     credentials = [

@@ -17,14 +17,15 @@ from test_delta_apply import Recorder, git
 from test_delta_apply import repo as repo  # noqa: F401 - pytest fixture
 from test_triage import fake_model, item
 
+from api import worker
+from api.app import create_app
+from api.runs import RunManager
 from checker import fetch as fetch_module
 from checker.config import load_sources
 from checker.source_directory import default_directory
 from checker.store import SnapshotStore
-from patcher import official, worker
-from patcher.api import create_app
+from patcher import official
 from patcher.backend import BackendHarness
-from patcher.runs import RunManager
 
 MHLW = "mhlw-personal-import-ja"
 EN = "ncd-application"

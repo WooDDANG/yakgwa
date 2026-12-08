@@ -15,12 +15,13 @@ from fastapi.testclient import TestClient
 from test_contracts import EXAMPLES, errors
 from test_patcher import FakeRunner
 
+import api.__main__ as serve_cli
 import patcher.__main__ as cli
+from api import worker
+from api.app import create_app
+from api.runs import RunManager, parse_time, stop_worker_group, write_result
 from core.target import DEMO_TARGET, Target
-from patcher import worker
-from patcher.api import create_app
 from patcher.harness import Harness
-from patcher.runs import RunManager, parse_time, stop_worker_group, write_result
 from patcher.truth import truth_for
 
 TOKEN = "test-token"
@@ -144,29 +145,29 @@ def test_serve_uses_the_backends_port_and_token(tmp_path, monkeypatch):
     (tmp_path / ".env.example").write_text(
         "AI_INTERNAL_TOKEN=example-token\nAI_PORT=8000\n", encoding="utf-8"
     )
-    monkeypatch.setattr(cli, "REPO", tmp_path)
+    monkeypatch.setattr(serve_cli, "REPO", tmp_path)
     for name in ("AI_INTERNAL_TOKEN", "AI_PORT", "HARNESS_TOKEN"):
         monkeypatch.delenv(name, raising=False)
     with pytest.raises(ValueError, match="AI_INTERNAL_TOKEN"):
-        cli.serve_token()
+        serve_cli.serve_token()
     monkeypatch.setenv("HARNESS_TOKEN", "old-name")  # 예전 이름은 읽지 않는다
     with pytest.raises(ValueError, match="AI_INTERNAL_TOKEN"):
-        cli.serve_token()
+        serve_cli.serve_token()
     monkeypatch.setenv("AI_INTERNAL_TOKEN", "example-token")
     with pytest.raises(ValueError, match="예시 값"):
-        cli.serve_token()
+        serve_cli.serve_token()
     monkeypatch.delenv("AI_INTERNAL_TOKEN")
     (tmp_path / ".env").write_text(
         "AI_INTERNAL_TOKEN=from-dotenv\nAI_PORT=9123\n", encoding="utf-8"
     )
-    assert cli.serve_token() == "from-dotenv"
-    assert cli.serve_port(None) == 9123
-    assert cli.serve_port(7000) == 7000
+    assert serve_cli.serve_token() == "from-dotenv"
+    assert serve_cli.serve_port(None) == 9123
+    assert serve_cli.serve_port(7000) == 7000
     (tmp_path / ".env").unlink()
-    assert cli.serve_port(None) == 8000
+    assert serve_cli.serve_port(None) == 8000
     monkeypatch.setenv("AI_PORT", "eighty")
     with pytest.raises(ValueError, match="AI_PORT"):
-        cli.serve_port(None)
+        serve_cli.serve_port(None)
 
 
 def test_scenarios_are_listed_with_their_expectations(tmp_path):
@@ -418,9 +419,9 @@ def leftover_run(tmp_path, run_id="old"):
 
 
 def sleeper(folder_arg):
-    """실행 프로세스처럼 자기 세션에서 돌고 명령줄이 '… patcher.worker <실행 폴더>'로 끝난다."""
+    """실행 프로세스처럼 자기 세션에서 돌고 명령줄이 '… api.worker <실행 폴더>'로 끝난다."""
     return subprocess.Popen(
-        [sys.executable, "-c", "import time; time.sleep(60)", "patcher.worker", folder_arg],
+        [sys.executable, "-c", "import time; time.sleep(60)", "-m", "api.worker", folder_arg],
         start_new_session=True,
     )
 

@@ -1,6 +1,6 @@
 """Agentic 유지보수 하네스의 유지보수 실행 API(#26 2단계).
 
-실행: uv run python -m patcher serve(기본 127.0.0.1, 포트는 AI_PORT 또는 8000, 내부망 전용)
+실행: uv run python -m api(기본 127.0.0.1, 포트는 AI_PORT 또는 8000, 내부망 전용)
 
 - BE의 내부 HTTP 계약을 따른다. 모든 요청(헬스 체크 포함)은 x-internal-token 헤더에
   BE와 같은 내부 토큰(AI_INTERNAL_TOKEN)을 담아야 한다. BE의 하네스 연결 점검(#18)이
@@ -21,11 +21,11 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 
+from api.runs import Busy, Duplicate, RunManager, UnknownRun
+from api.worker import SCENARIOS, InputError, plan_request
 from core.contracts import contract_validator
 from patcher.proposal import HAS_PROPOSAL, STATUS_KO
-from patcher.runs import Busy, Duplicate, RunManager, UnknownRun
 from patcher.truth import truth_for
-from patcher.worker import SCENARIOS, InputError, plan_request
 
 TOKEN_HEADER = "x-internal-token"  # BE가 하네스를 부를 때 쓰는 헤더(be/src/clients)
 WATCH_SECONDS = 5  # 제한 시간 감시 주기

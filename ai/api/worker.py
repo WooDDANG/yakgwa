@@ -1,6 +1,6 @@
 """유지보수 실행 하나를 맡는 프로세스(실행 API가 띄운다).
 
-    python -m patcher.worker <실행 폴더>
+    python -m api.worker <실행 폴더>
 
 요청(request.json)을 읽어 하네스를 실행하고 단계 이벤트(events.jsonl), 결과 파일(변경 보고서와,
 있으면 수정안), 결과(result.json)를 남긴다. 실행 오류와 예기치 않은 오류는 결과를 ERROR로 남긴다.
@@ -35,6 +35,14 @@ from typing import NamedTuple
 
 import httpx
 
+from api.runs import (
+    EventLog,
+    container_prefix,
+    read_events,
+    read_json,
+    request_target,
+    write_result,
+)
 from checker.config import Source
 from checker.fetch import USER_AGENT, make_client
 from checker.source_directory import default_directory
@@ -43,26 +51,16 @@ from core.runner import DockerRunner, RepoRunner
 from core.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from llm.client import LlmError, LlmSettings, build_llm_client
 from llm.env import load_env
-from patcher import official
+from patcher import SCENARIOS, official
 from patcher.backend import BackendHarness, Collect, ResearchFactory, RunError
 from patcher.delta import deltas_from_check_result, deltas_from_list, load_deltas
 from patcher.harness import MAX_ATTEMPTS, Harness
 from patcher.proposal import write_outputs
-from patcher.runs import (
-    EventLog,
-    container_prefix,
-    read_events,
-    read_json,
-    request_target,
-    write_result,
-)
 from patcher.simulation import RepoSimulator
 from patcher.truth import truth_for
 from researcher.agent import ResearchBudget, Researcher
 from researcher.tools import ResearchContext
 from researcher.web import make_client as web_client
-
-SCENARIOS = Path(__file__).with_name("scenarios")
 
 # (실행 ID, 실행 옵션, 단계 알림, 리소스) → 하네스. 조립 중에 연 것(LLM 클라이언트 등)은
 # 리소스에 넣는다. 워커가 실행이 어떻게 끝나든(조립 실패 포함) 리소스를 닫는다.
@@ -401,7 +399,7 @@ def serve(folder: Path, make_harness: HarnessFactory = default_harness) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 1:
-        print("사용법: python -m patcher.worker <실행 폴더>", file=sys.stderr)
+        print("사용법: python -m api.worker <실행 폴더>", file=sys.stderr)
         return 2
     return serve(Path(args[0]))
 

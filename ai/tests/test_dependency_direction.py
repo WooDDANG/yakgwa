@@ -1,6 +1,6 @@
 """패키지 사이의 의존 방향을 지키는지 본다(#357).
 
-의존은 한쪽으로만 흐른다: patcher → researcher → core → checker → llm.
+의존은 한쪽으로만 흐른다: api → patcher → researcher → core → checker → llm.
 아래 층이 위 층을 import하면(함수 안, TYPE_CHECKING 안 포함) 순환 의존이 다시 생긴다.
 """
 
@@ -20,6 +20,7 @@ ALLOWED = {
     "core": {"checker", "llm"},
     "researcher": {"core", "checker", "llm"},
     "patcher": {"researcher", "core", "checker", "llm"},
+    "api": {"patcher", "researcher", "core", "checker", "llm"},
     "evaluation": {"checker", "llm"},
 }
 OURS = set(ALLOWED)

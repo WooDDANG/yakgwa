@@ -5,3 +5,7 @@
 새 조건은 LLM이 조건 처리기와 시험을 쓴다. 모든 수정안은 네트워크 없는 일회용 컨테이너에서
 검증하고, 사람이 승인해야 대상에 반영된다.
 """
+
+from pathlib import Path
+
+SCENARIOS = Path(__file__).parent / "scenarios"  # 시험 시나리오(S1~S7)와 기대 판정 입력
