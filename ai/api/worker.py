@@ -21,6 +21,9 @@
   실행기(#323)를 쓴다.
 - 실제 BE 대상 요청이 `options.assessment_impact: true`면 검증 통과한 수정안의 대표 입력 판정을
   기준 정책과 비교한다(#323, 기본은 끄기).
+- 재검증 입력(#190, `revalidation`)은 기준 커밋이 바뀐 수정안의 diff를 모델 없이 새 기준 커밋에
+  적용해 다시 검증한다. 새 기준 커밋(`base_commit`)이 필요하고 실제 BE 대상에서만 실행하며,
+  diff가 적용되지 않으면 충돌한 파일을 까닭으로 적은 사람 확인 필요로 끝난다.
 - 실행 API가 실행을 멈추면(SIGTERM) 그때의 단계로 중단 이벤트를 남긴다.
 """
 
@@ -226,6 +229,17 @@ def _run_backend(
     collect = None
     if plan.sources is not None:
         collect = make_collector(plan.sources, options, events.emit, resources)
+    if plan.patch is not None:  # 재검증: 모델도 연구 에이전트도 쓰지 않는다(#190)
+        state, patch = harness.revalidate(
+            plan.goal,
+            run_id=folder.name,
+            purpose=plan.purpose,
+            patch=plan.patch,
+            base_commit=request["base_commit"],
+            base_release=request.get("base_release"),
+            assessment_impact=bool(options.get("assessment_impact")),
+        )
+        return state, None, patch
     research = make_research(options, resources)
     state, patch = harness.propose(
         plan.goal,

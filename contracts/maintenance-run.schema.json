@@ -53,9 +53,10 @@
         "official_sources",
         "check_result",
         "deltas",
-        "deltas_v2"
+        "deltas_v2",
+        "revalidation"
       ],
-      "description": "scenario면 시험 시나리오로 시작한 실행이다"
+      "description": "scenario면 시험 시나리오로 시작한 실행이다. revalidation이면 이전 수정안의 diff를 새 기준 커밋에 적용해 다시 검증한 실행이다(#190)"
     },
     "created_at": {
       "$ref": "urn:yakgwa:contract:change-proposal#/$defs/Timestamp"

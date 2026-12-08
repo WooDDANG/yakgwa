@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from typing import NamedTuple
 
 from checker.config import Source
@@ -24,6 +25,7 @@ BACKEND_KINDS = (
     "official_sources",
     "check_result",
     "deltas_v2",
+    "revalidation",
 )  # 대상이 없으면 실제 BE 대상으로 실행하는 입력
 
 
@@ -80,6 +82,7 @@ class Plan(NamedTuple):
     check_result: dict | None = None  # 실제 BE 대상의 점검 결과 입력
     deltas: list | None = None  # 실제 BE 대상의 Delta v2 입력
     sources: list[Source] | None = None  # 실제 BE 대상의 공식 출처 점검 입력
+    patch: str | None = None  # 실제 BE 대상의 재검증 입력: 이전 수정안의 diff(patch.diff)
 
 
 def plan_request(request: dict) -> Plan:
@@ -97,9 +100,16 @@ def plan_request(request: dict) -> Plan:
         raise InputError(
             f"{kind} 입력은 데모 대상에서만 실행한다. 실제 BE 대상은 점검 결과나 Delta v2를 받는다"
         )
-    if target == "demo" and kind in ("deltas_v2", "official_sources"):
-        what = "Delta v2" if kind == "deltas_v2" else "공식 출처 점검"
+    if target == "demo" and kind in ("deltas_v2", "official_sources", "revalidation"):
+        what = {"deltas_v2": "Delta v2", "revalidation": "재검증"}.get(kind, "공식 출처 점검")
         raise InputError(f"{what} 입력은 실제 BE 대상에서만 실행한다")
+    if kind == "revalidation":
+        if (request.get("options") or {}).get("research"):
+            raise InputError(
+                "재검증은 모델을 부르지 않아 연구 에이전트(options.research)를 쓸 수 없다"
+            )
+        if not request.get("base_commit"):
+            raise InputError("재검증은 새 기준 커밋(base_commit)이 있어야 한다")
     if (request.get("options") or {}).get("research") and target != "backend":
         raise InputError("연구 에이전트(options.research)는 실제 BE 대상에서만 쓴다")
     if (request.get("options") or {}).get("assessment_impact") and target != "backend":
@@ -117,6 +127,20 @@ def plan_request(request: dict) -> Plan:
             raise InputError(f"Delta v2 ID가 겹친다: {', '.join(duplicates)}")
         goal = f"Delta v2 {len(ids)}건"
         return Plan(purpose, target, None, goal, deltas=spec["deltas"])
+    if kind == "revalidation":
+        patch = spec["patch"]
+        if (
+            spec.get("proposal_hash")
+            and hashlib.sha256(patch.encode()).hexdigest() != (spec["proposal_hash"])
+        ):
+            raise InputError("이전 수정안의 diff가 proposal_hash와 다르다(바뀌었거나 잘못 보냈다)")
+        return Plan(
+            purpose,
+            target,
+            None,
+            f"재검증 {spec['proposal_hash'][:12]}" if spec.get("proposal_hash") else "재검증",
+            patch=patch,
+        )
     if kind == "official_sources":
         try:
             sources = official.select_sources(default_directory(), spec.get("source_ids"))

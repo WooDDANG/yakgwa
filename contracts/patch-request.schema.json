@@ -6,6 +6,19 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["input"],
+  "if": {
+    "required": ["input"],
+    "properties": {
+      "input": {
+        "required": ["kind"],
+        "properties": { "kind": { "const": "revalidation" } }
+      }
+    }
+  },
+  "then": {
+    "required": ["base_commit"],
+    "properties": { "base_commit": { "type": "string" } }
+  },
   "properties": {
     "run_id": {
       "type": "string",
@@ -23,7 +36,8 @@
             "official_sources",
             "check_result",
             "deltas",
-            "deltas_v2"
+            "deltas_v2",
+            "revalidation"
           ]
         }
       },
@@ -92,6 +106,19 @@
           "then": {
             "$ref": "#/$defs/DeltasV2Input"
           }
+        },
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "const": "revalidation"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/RevalidationInput"
+          }
         }
       ]
     },
@@ -102,12 +129,12 @@
     },
     "target": {
       "enum": ["backend", "demo"],
-      "description": "수정안을 만들 대상(#290). backend 실제 BE(저장소의 정책 원본 data/policies와 그것을 적재·판정하는 BE. Delta v2로 DATA 수정안만 만든다), demo 데모 판단 엔진(ai/demo-target, 시연·평가 재현용. 수정안은 승인 가능이 되지 않는다). 없으면 official_sources·check_result·deltas_v2는 backend, scenario·deltas는 demo. scenario·deltas는 demo에서만, official_sources·deltas_v2는 backend에서만 실행한다"
+      "description": "수정안을 만들 대상(#290). backend 실제 BE(저장소의 정책 원본 data/policies와 그것을 적재·판정하는 BE. Delta v2로 DATA 수정안만 만든다), demo 데모 판단 엔진(ai/demo-target, 시연·평가 재현용. 수정안은 승인 가능이 되지 않는다). 없으면 official_sources·check_result·deltas_v2는 backend, scenario·deltas는 demo. scenario·deltas는 demo에서만, official_sources·deltas_v2·revalidation은 backend에서만 실행한다"
     },
     "base_commit": {
       "type": ["string", "null"],
       "pattern": "^[0-9a-f]{7,40}$",
-      "description": "기준 커밋. 이 커밋의 저장소 사본(데모 대상이면 그 커밋의 ai/demo-target 사본)에 수정안을 만들고 검증한다. 없는 커밋이면 실행 오류다. 없으면 실제 BE 대상은 하네스 저장소의 HEAD, 데모 대상은 ai/demo-target 폴더 그대로다. 실행 기록(MaintenanceRun.base_commit)에는 40자 커밋으로 남는다"
+      "description": "기준 커밋. 이 커밋의 저장소 사본(데모 대상이면 그 커밋의 ai/demo-target 사본)에 수정안을 만들고 검증한다. 없는 커밋이면 실행 오류다. 재검증(revalidation) 입력은 새 기준 커밋이라 꼭 있어야 한다. 없으면 실제 BE 대상은 하네스 저장소의 HEAD, 데모 대상은 ai/demo-target 폴더 그대로다. 실행 기록(MaintenanceRun.base_commit)에는 40자 커밋으로 남는다"
     },
     "options": {
       "type": "object",
@@ -202,6 +229,25 @@
           "items": {
             "$ref": "urn:yakgwa:contract:regulation-delta"
           }
+        }
+      }
+    },
+    "RevalidationInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "patch"],
+      "properties": {
+        "kind": {
+          "const": "revalidation"
+        },
+        "patch": {
+          "type": "string",
+          "minLength": 1,
+          "description": "이전 수정안의 diff(그 수정안의 patch.diff 전문). 정책 원본(data/policies/) 파일만 바꿀 수 있다"
+        },
+        "proposal_hash": {
+          "$ref": "urn:yakgwa:contract:change-proposal#/$defs/Sha256",
+          "description": "이전 수정안의 proposal_hash(patch의 SHA-256). 주면 patch와 맞는지 확인하고 다르면 422다"
         }
       }
     },
