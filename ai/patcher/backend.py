@@ -467,6 +467,8 @@ class BackendHarness:
             reasons = [f"{reason}: {what}".rstrip(": ")]
             if item.get("policy_candidates") and (note := item.get("note")) and note != what:
                 reasons.append(note)
+            if reason := item.get("llm_status"):
+                reasons.append(reason)
             item_id = f"check_result/needs_review/{i}"
             if researcher is not None:
                 target = _regulation_of(item.get("rule_id"), base)

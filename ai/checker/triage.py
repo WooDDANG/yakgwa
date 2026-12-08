@@ -300,11 +300,14 @@ def build_items(outcome, comparison) -> list[Item]:
     return items
 
 
+MAX_PROMPT_RULES = 30
+
+
 def build_messages(source: Source, url: str, items: list[Item], rules: list[dict]) -> list[dict]:
     lines = [f"Page: {source.id} ({url})", f"Country: {source.country}", ""]
     lines.append("Existing rules relevant to this page:")
     if rules:
-        for rule in rules[:30]:
+        for rule in rules[:MAX_PROMPT_RULES]:
             value = (
                 f" {rule.get('value')} {rule.get('unit')}" if rule.get("value") is not None else ""
             )
@@ -317,7 +320,7 @@ def build_messages(source: Source, url: str, items: list[Item], rules: list[dict
                     f"effective={rule.get('effective_from')}..{rule.get('effective_until')} "
                     f"verdict={rule.get('verdict_if_triggered')} sources={rule.get('source_ids')}"
                 )
-        if len(rules) > 30:
+        if len(rules) > MAX_PROMPT_RULES:
             lines.append("- Additional existing rules were omitted.")
     else:
         lines.append("- none")
@@ -838,6 +841,17 @@ def triage(
             ]
         result.handled_sources.add(source.id)
         result.replaced_reviews += [item.review for item in items if item.review is not None]
+        if ruleset.format == "policy-source" and len(rules) > MAX_PROMPT_RULES:
+            omitted = sorted(
+                {rule.get("regulation_id") or rule["rule_id"] for rule in rules[MAX_PROMPT_RULES:]}
+            )
+            why = (
+                f"비교 후보 {len(rules)}건을 모두 제시할 수 없어 사람 확인이 필요하다. "
+                f"누락 후보: {', '.join(omitted)}"
+            )
+            for item in items:
+                back_to_people(result, source, url, item, why)
+            continue
         ask = partial(_ask_model, client, source, url, rules)
         too_long = partial(prompt_too_long, source, url, rules)
         for start in range(0, len(items), MAX_CHANGES_PER_CALL):
