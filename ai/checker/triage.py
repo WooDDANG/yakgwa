@@ -302,7 +302,7 @@ def build_items(outcome, comparison) -> list[Item]:
 
 def build_messages(source: Source, url: str, items: list[Item], rules: list[dict]) -> list[dict]:
     lines = [f"Page: {source.id} ({url})", f"Country: {source.country}", ""]
-    lines.append("Rules the app currently has from this page:")
+    lines.append("Existing rules relevant to this page:")
     if rules:
         for rule in rules[:30]:
             value = (
@@ -311,6 +311,14 @@ def build_messages(source: Source, url: str, items: list[Item], rules: list[dict
             lines.append(
                 f"- {rule['rule_id']}: {rule['condition_type']} {rule['ingredient_inn']}{value}"
             )
+            if "regulation_id" in rule:
+                lines.append(
+                    f"  scope={rule.get('applies_to')} "
+                    f"effective={rule.get('effective_from')}..{rule.get('effective_until')} "
+                    f"verdict={rule.get('verdict_if_triggered')} sources={rule.get('source_ids')}"
+                )
+        if len(rules) > 30:
+            lines.append("- Additional existing rules were omitted.")
     else:
         lines.append("- none")
     for item in items:
@@ -656,6 +664,24 @@ class _SourceTriage:
     def add_rule(self, finding: dict, entry: dict, new_value) -> None:
         condition = finding["condition_type"]
         inn = finding["ingredient"]
+        if self.ruleset.format == "policy-source":
+            key = term_key(inn)
+            candidates = [
+                rule
+                for rule in self.ruleset.import_rules(self.source.country)
+                if key in self.ruleset.terms(rule["ingredient_inn"])
+                or rule["ingredient_inn"] == "*"
+            ]
+            if candidates:
+                ids = sorted({rule.get("regulation_id") or rule["rule_id"] for rule in candidates})
+                self.review(
+                    "UNCLEAR",
+                    "EXISTING_POLICY_COMPARISON",
+                    "신규 규정인지 확인하려면 기존 규정의 적용 범위와 근거를 대조해야 한다: "
+                    + ", ".join(ids),
+                    entry,
+                )
+                return
         rule_id = f"{self.source.country}-IMPORT-{rule_slug(inn)}-{RULE_SUFFIX[condition]}"
         if any(rule["rule_id"] == rule_id for rule in self.ruleset.rules):
             self.review("UNCLEAR", "RULE_ID_TAKEN", f"제안할 rule_id가 이미 있다: {rule_id}", entry)
@@ -774,6 +800,13 @@ def triage(
             result.skipped[source.id] = budget_note or disabled_reason
             continue
         rules = [rule for rule in ruleset.rules if cites(rule, source, url)]
+        if ruleset.format == "policy-source":
+            cited_ids = {rule["rule_id"] for rule in rules}
+            rules += [
+                rule
+                for rule in ruleset.import_rules(source.country)
+                if rule["rule_id"] not in cited_ids
+            ]
         related = {item.rule_id for item in items if item.rule_id}
         if related:
             rules = [rule for rule in rules if rule["rule_id"] in related] + [
