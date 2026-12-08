@@ -13,8 +13,8 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from checker.rules import VERDICTS
+from core.target import ConditionSpec
 from patcher.delta import Delta
-from patcher.target import ConditionSpec
 
 ROUTES = ("DATA", "CODE", "ESCALATE", "NONE")
 UPDATABLE = ("value", "unit", "verdict_if_triggered")

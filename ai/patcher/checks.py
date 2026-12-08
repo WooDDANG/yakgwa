@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from patcher.target import CONDITION_TYPE, ConditionSpec
+from core.target import CONDITION_TYPE, ConditionSpec
 
 MAX_HANDLER_CHARS = 12_000
 MAX_TEST_CHARS = 20_000

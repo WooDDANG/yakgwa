@@ -12,10 +12,10 @@ from pathlib import Path
 import pytest
 
 from checker.store import SnapshotStore, SourceState
-from patcher.admission import APPROVABLE, BLOCKED, INVALID, Admission, admit
-from patcher.contracts import contract_validator
-from patcher.delta_v2 import CONTRACT, deltas_from_check_result
-from patcher.target import REPO
+from core.admission import APPROVABLE, BLOCKED, INVALID, Admission, admit
+from core.contracts import contract_validator
+from core.delta_v2 import CONTRACT, deltas_from_check_result
+from core.target import REPO
 
 FIXTURES = REPO / "contracts" / "regulation" / "fixtures" / "delta"
 POLICIES = REPO / "data" / "policies"

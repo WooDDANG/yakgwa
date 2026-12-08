@@ -115,6 +115,12 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 
 2단계로 유지보수 실행 API를 열었다(`uv run python -m patcher serve`, 내부망 전용, 포트 `AI_PORT`(기본 8000), 저장소 루트 `.env`에 BE와 같은 `AI_INTERNAL_TOKEN` 필요). 테스트용 FE는 시험 시나리오나 변경 목록으로 작업을 시작하고, 단계별 진행과 변경 보고서를 받고, 수정안이 있는 실행 결과면 수정안과 diff도 받는다.
 
+## 패키지 의존 방향과 공용 층 (`core/`, #357)
+
+패키지는 아래에서 위로만 기댄다: `patcher → researcher → core → checker → llm`(`evaluation`은 `checker`·`llm`을 쓴다). 아래 층이 위 층을 import하면(함수 안, `TYPE_CHECKING` 안 포함) `tests/test_dependency_direction.py`가 실패한다.
+
+`core/`는 패치 하네스와 연구 에이전트가 함께 쓰는 것이다: 저장소 대상과 허용 경로(`target.py`), 격리 검증 실행과 기준 커밋 저장소 사본 읽기(`runner.py`), 계약 검사(`contracts.py`), Delta v2(`delta_v2.py`), Delta 적용(`delta_apply.py`), 승인 판정(`admission.py`), 글 자르기(`text.py`). `CODEOWNERS`와 PR 경계 검사가 `ai/core/runner.py`·`ai/core/target.py`를 지킨다. 점검기와 패치 하네스가 함께 쓰는 현재 시각 문자열(`now_utc`)은 `checker/pipeline.py`에 하나만 둔다.
+
 ## 연구 에이전트의 읽기 전용 도구 (`researcher/`, #293)
 
 연구 에이전트(설계서 §8.3)가 쓸 도구가 `researcher/tools/` 패키지에 있다. 도구마다 구현과 입력·출력 스키마가 한 모듈에 있다(`regulation`·`documents`·`policy`·`simulation`·`web`, 실행 컨텍스트는 `context`, 등록부는 `__init__`). 연구 루프(#294)는 `ResearchContext`(기준 커밋, 원문 스냅샷 저장소, 웹 allowlist, 판정 실행기)를 실행마다 만들고, 모델의 도구 요청을 `call_tool(context, name, arguments)`로 넘긴다. 입력은 도구마다 JSON Schema(`tool_specs()`)로 검사하고, 출력도 계약과 크기 한도를 지킨다. 실패는 예외가 아니라 `{ok: false, error: {code, message}}`로 돌아온다.
@@ -129,7 +135,7 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 `Researcher(context, model, budget).research(item)`가 자동으로 고치지 못한 항목 하나를 받아 모델이 위 도구로 근거를 확인하게 하고, 코드 검사를 통과한 Delta v2(`PROPOSED`)나 이유·누락 정보·부분 근거가 있는 사람 확인 필요(`ESCALATED`)로 끝낸다. 모델은 `build_llm_client()`가 만든 `LlmClient`이고, 시험은 대본대로 답하는 가짜 모델(`tests/test_research_agent.py`)을 쓴다.
 
 - 예산(반복 4, 새 문서 8, 180초, 패치 재시도 2)은 코드가 세고 `RESEARCH_MAX_*` 환경 변수로 조정한다.
-- 점검 항목·도구 결과는 외부 데이터로 표시해 주고, 도구 권한·기준 커밋·바꿀 규정은 코드가 정한다. 낸 Delta v2는 승인 판정(`patcher.admission.admit`)을 받고, 근거 발췌는 원문 스냅샷에서 다시 찾는다.
+- 점검 항목·도구 결과는 외부 데이터로 표시해 주고, 도구 권한·기준 커밋·바꿀 규정은 코드가 정한다. 낸 Delta v2는 승인 판정(`core.admission.admit`)을 받고, 근거 발췌는 원문 스냅샷에서 다시 찾는다.
 - 유지보수 실행(실제 BE 대상)은 요청의 `options.research: true`일 때만 연구하고, 기록을 `logs/research.json`에 남긴다.
 
 ## 격리 판정 실행 (`patcher/simulation.py`, #323)

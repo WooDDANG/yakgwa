@@ -22,7 +22,7 @@
   시스템 메시지에는 넣지 않는다.
 - 모델은 도구 이름과 인자만 고른다. 기준 커밋·저장소·allowlist는 `ResearchContext`가 정하고, 인자는
   도구의 입력 계약으로 검사한다(`call_tool`). 없는 도구는 부르지 못한다.
-- 낸 Delta v2는 코드가 승인 판정(`patcher.admission.admit`, 모델이 쓴 delta로)을 받게 한다. 근거
+- 낸 Delta v2는 코드가 승인 판정(`core.admission.admit`, 모델이 쓴 delta로)을 받게 한다. 근거
   발췌는 원문 스냅샷의 위치에서 다시 찾고, 기준 커밋은 실행의 것이어야 한다. 모델이 적은 시행일은
   상태(`CONFIRMED` 포함)와 관계없이 근거 출처 문서의 업데이트 일자로 덮어쓴다(#325). 그밖에 근거
   출처는 점검기 출처여야 하고, 항목이 정한 규정만 바꿀 수 있다.
@@ -46,9 +46,10 @@ from typing import Any, Protocol
 from jsonschema import Draft202012Validator
 
 from checker.normalize import squash
+from core.admission import BLOCKED, STALE, admit
+from core.delta_v2 import REGULATIONS_REF, locate
+from core.text import clip
 from llm.client import LlmError
-from patcher.admission import BLOCKED, STALE, admit
-from patcher.delta_v2 import REGULATIONS_REF, locate
 from researcher.tools import TOOLS, ResearchContext, ToolError, call_tool, tool_specs
 
 MAX_CALLS_PER_TURN = 4
@@ -233,9 +234,8 @@ def _external(kind: str, payload: dict) -> dict:
     }
 
 
-def _clip(text: str, limit: int = MAX_TEXT) -> str:
-    text = str(text)
-    return text if len(text) <= limit else text[:limit] + "…"
+def _clip(text: object, limit: int = MAX_TEXT) -> str:
+    return clip(text, limit)
 
 
 # ---------------------------------------------------------------------------

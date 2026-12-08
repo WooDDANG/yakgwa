@@ -15,8 +15,8 @@ import json
 from pathlib import Path
 
 from checker.rules import VERDICTS
-from patcher.runner import DockerRunner
-from patcher.target import REPO
+from core.runner import DockerRunner
+from core.target import REPO
 
 GROUND_TRUTH = REPO / "be" / "tests" / "evaluation" / "ground_truth"
 RESTRICTED = ("PROHIBITED", "APPROVAL_REQUIRED")

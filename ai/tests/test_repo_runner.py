@@ -9,8 +9,7 @@ import subprocess
 import pytest
 from test_contracts import errors
 
-from patcher.__main__ import main
-from patcher.runner import (
+from core.runner import (
     REPO_IMAGE_LABEL,
     REPO_SNAPSHOT,
     RepoRunner,
@@ -19,6 +18,7 @@ from patcher.runner import (
     repo_image_digest,
     repo_snapshot,
 )
+from patcher.__main__ import main
 
 EVALUATION_TEST = "be/tests/evaluation/answer.test.ts"
 
@@ -130,7 +130,7 @@ def test_typecheck_errors_are_collected(tmp_path):
 
 
 def test_demo_results_keep_their_shape():
-    from patcher.runner import ValidationResult
+    from core.runner import ValidationResult
 
     assert "policy_load" not in ValidationResult(ok=True).as_dict()
 

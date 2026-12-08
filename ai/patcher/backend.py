@@ -8,7 +8,7 @@
 - 공식 출처 점검 입력(#291)은 먼저 `collect`(`patcher.official`)로 기준 커밋의 정책 원본 사본에 대고
   공식 출처를 수집·점검해 점검 결과를 만들고, 그다음은 점검 결과 입력과 같다.
 - 점검 결과는 `delta_v2.deltas_from_check_result`로 Delta v2로 바꾸고, Delta v2 입력은 그대로 쓴다.
-  delta마다 승인 판정(`patcher.admission.admit`, #340)을 한 번 받는다. 승인 판정이 시행일을 정하고
+  delta마다 승인 판정(`core.admission.admit`, #340)을 한 번 받는다. 승인 판정이 시행일을 정하고
   (#325), 계약·의미 검사, 기준 커밋, 판정 엔진 capability를 본다. 시행일과 그 근거는 항목별 처리
   결과(`delta_results`의 `effective_date`)와 변경 보고서에 남고, 승인을 막지 않는다. 판정을 받은
   delta는 `delta_apply.apply_delta`로 검증한다(승인 가능이 아닌 delta는 적용하지 않고 사람 확인
@@ -42,26 +42,27 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from checker.capabilities import Capabilities
+from checker.pipeline import now_utc
 from checker.store import SnapshotStore
-from patcher.admission import CODE, CODE_REASON, STALE, Admission, admit
-from patcher.delta_apply import DataProposal, Validator, apply_delta, unified_diff
-from patcher.delta_v2 import deltas_from_check_result
-from patcher.harness import AgentState, now_utc
-from patcher.runner import SimulationError, ValidationResult, repo_snapshot
+from core.admission import CODE, CODE_REASON, STALE, Admission, admit
+from core.delta_apply import DataProposal, Validator, apply_delta, unified_diff
+from core.delta_v2 import deltas_from_check_result
+from core.runner import SimulationError, ValidationResult, repo_snapshot
+from core.target import DATA_DIR, REPO
+from patcher.harness import AgentState
 from patcher.simulation import (
     RepoSimulator,
     SimulatorFactory,
     impact_rows,
     representative_fixtures,
 )
-from patcher.target import DATA_DIR, REPO
 from researcher.agent import Researcher, ResearchItem, ResearchOutcome
 
 TARGET_DISPLAY = "."  # 결과에 적는 실제 BE 대상의 위치(저장소 루트)
 
 
 def fingerprint(files: dict[str, bytes]) -> str:
-    """저장소 사본 전체의 해시(patcher.target.Target.fingerprint와 같은 방식)."""
+    """저장소 사본 전체의 해시(core.target.Target.fingerprint와 같은 방식)."""
     digest = hashlib.sha256()
     for path, content in sorted(files.items()):
         digest.update(path.encode() + b"\0" + hashlib.sha256(content).digest())

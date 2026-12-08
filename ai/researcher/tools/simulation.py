@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from patcher.runner import SimulationError
+from core.runner import SimulationError
 from researcher.tools._common import NULLABLE_STRING, Tool, array, obj
 from researcher.tools.context import JURISDICTION, POLICY_DIR, ResearchContext, ToolError
 

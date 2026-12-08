@@ -41,9 +41,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
-from patcher.harness import now_utc
-from patcher.runner import stop_containers
-from patcher.target import AI, REPO
+from checker.pipeline import now_utc
+from core.runner import stop_containers
+from core.target import AI, REPO
 
 RUNS = REPO / "reports" / "runs"
 RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")

@@ -21,7 +21,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from patcher.contracts import contract_validator
+from core.contracts import contract_validator
 from patcher.proposal import HAS_PROPOSAL, STATUS_KO
 from patcher.runs import Busy, Duplicate, RunManager, UnknownRun
 from patcher.truth import truth_for

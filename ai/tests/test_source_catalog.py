@@ -17,8 +17,8 @@ import pytest
 from checker.config import DEFAULT_CATALOG, DEFAULT_SOURCES, load_catalog, load_sources
 from checker.source_directory import default_directory
 from checker.store import SnapshotStore, SourceState
-from patcher.admission import admit
-from patcher.contracts import contract_validator
+from core.admission import admit
+from core.contracts import contract_validator
 from researcher.tools import official_hosts
 
 AI = Path(__file__).resolve().parents[1]

@@ -38,7 +38,7 @@ BE 저장소 함수만 있음: policy-operations.ts(startMaintenance·approve·r
 
 - **점검기(`ai/checker`)**: 입력은 `checker/sources.toml`의 공식 출처와 규칙 JSON(`--rules`, 없으면 `data/policies/` 아래 `*.json`을 rglob, `rules` 키만 읽음)이다. 출력은 `CheckResult` JSON(`changes`·`needs_review`·`llm_dismissed`·`source_alerts` 등)이고 `reports/changes/<시각>.json`과 `data/snapshots/`에 쓴다. 규칙과 코드는 고치지 않는다.
 - **패치 에이전트(`ai/patcher`)**: 입력은 `PatchRequest`(`input.kind` = `scenario` | `check_result` | `deltas`, `official_sources`는 501)이고, 내부에서 `RegulationDelta[]`로 바꾼다. 출력은 `AgentState`이며 `ChangeProposal` 계약으로 `proposal.json`·`patch.diff`·`files/`·`logs/`·`report.md`에 쓴다. 실행 상태 `MaintenanceRun`은 `run.json`에 쓴다. API는 FastAPI의 `POST /runs`(202), `GET /runs/{id}`, `/proposal`, `/diff`, `/report`, `/health`, `/scenarios`이다.
-- **격리 검증 샌드박스(`ai/patcher/runner.py`와 `ai/runner/`)**: 입력은 경로→바이트 사전(`files`, 허용 경로 스냅샷에 수정안을 반영한 것), 서식을 맞출 경로 목록, 대표 입력(`.harness/impact-cases.json`)이다. 출력은 `ValidationResult`(서식·tsc·vitest 결과, `impact`=입력별 `verdict`와 걸린 규칙)와 서식을 맞춘 파일이다. 독립 정답은 `evaluate()`가 따로 받아 판정 목록만 표준 출력으로 낸다.
+- **격리 검증 샌드박스(`ai/core/runner.py`와 `ai/runner/`)**: 입력은 경로→바이트 사전(`files`, 허용 경로 스냅샷에 수정안을 반영한 것), 서식을 맞출 경로 목록, 대표 입력(`.harness/impact-cases.json`)이다. 출력은 `ValidationResult`(서식·tsc·vitest 결과, `impact`=입력별 `verdict`와 걸린 규칙)와 서식을 맞춘 파일이다. 독립 정답은 `evaluate()`가 따로 받아 판정 목록만 표준 출력으로 낸다.
 - **BE 인계**: 구현된 것은 `GET /health` 연결 점검(`be/src/clients/maintenance-harness.ts`)과 Prisma 모델(`MaintenanceRun`·`ChangeProposalVersion`·`ValidationAttempt`·`ReviewDecision`·`DeploymentAttempt`)과 저장소 함수(`be/src/repositories/policy-operations.ts`)뿐이다. 저장소 함수는 `be/tests/full-schema-mysql.test.ts`에서만 쓴다. BE가 AI에 실행을 요청하는 코드, AI가 BE로 결과를 보내는 콜백, 승인·반려 API, `be/src/review/`는 origin/main에 없다(미구현).
 
 ### 2. 수정안이 `data/policies/medications/`를 만들거나 고칠 수 있는가
@@ -50,7 +50,7 @@ BE 저장소 함수만 있음: policy-operations.ts(startMaintenance·approve·r
   - `conditions.json`·`registry.ts`·규칙 행은 하네스 코드가 쓴다(`harness.py:470-489`). `types.ts`와 기존 시험은 바꿀 수 없다(patcher README 안전장치. 코드상으로는 모델 답에 그 파일 키가 없다는 것으로 막힌다).
   - 모델은 파일 시스템이나 도구에 접근하지 못한다. 하네스가 프롬프트에 고정 파일 5개만 넣는다(`codegen.py:95-102`).
   - 하네스는 대상 파일을 직접 쓰거나 커밋하지 않고 `reports/patches/`에만 출력한다(`proposal.py:26`, `proposal.py:58-75`).
-- **저장소 보호(리뷰 가시화만)**: `.github/CODEOWNERS:5-12`(`/data/policies/`, `/be/tests/evaluation/`, `/be/src/review/`, `/ai/runner/`, `/ai/patcher/runner.py`, `/ai/patcher/target.py`)와 `.github/workflows/ci.yml:102-`의 `pr-boundary-comment`가 있다. 이 장치는 PR 코멘트일 뿐이고 차단은 하지 않는다.
+- **저장소 보호(리뷰 가시화만)**: `.github/CODEOWNERS:5-12`(`/data/policies/`, `/be/tests/evaluation/`, `/be/src/review/`, `/ai/runner/`, `/ai/core/runner.py`, `/ai/core/target.py`)와 `.github/workflows/ci.yml:102-`의 `pr-boundary-comment`가 있다. 이 장치는 PR 코멘트일 뿐이고 차단은 하지 않는다.
 - **차단 경로 목록을 코드로 명시한 것은 없다.** 허용 경로 화이트리스트(복사 대상과 쓰기 대상 고정)로 차단을 대신한다.
 
 ### 3. 독립 정답 평가 테스트(`be/tests/evaluation/`)
@@ -89,7 +89,7 @@ BE 저장소 함수만 있음: policy-operations.ts(startMaintenance·approve·r
 | 4   | 독립 정답 관문: 검증 통과 뒤 별도 읽기 전용 컨테이너에서 평가하고, 틀리면 승인 불가                            | `0007:14`, `truth.py:54-93`, `runner.py:155-200`, `harness.py:255-268`                                  | 구현                                                                                  |
 | 5   | BE가 작업 ID를 영속화하고 AI에 실행 요청, AI가 결과를 같은 ID로 BE에 전달                                      | `docs/adr/0005…md:13`                                                                                   | 미구현(콜백 없음: `contracts/README.md:39,106`)                                       |
 | 6   | 승인 시 기준 커밋과 변경안 해시 기록 → PR → CI → 머지 → 릴리스 전환과 복구                                     | `0005:18-29`                                                                                            | DB 모델과 저장소 함수만(`policy-operations.ts:70-400`), 호출 경로 없음                |
-| 7   | 샌드박스 복사 대상 화이트리스트                                                                                | `ai/patcher/target.py:31,130-141`                                                                       | 구현                                                                                  |
+| 7   | 샌드박스 복사 대상 화이트리스트                                                                                | `ai/core/target.py:31,130-141`                                                                          | 구현                                                                                  |
 | 8   | 하네스 대상은 데모 엔진 고정                                                                                   | `ai/patcher/worker.py:87`, `ai/patcher/__main__.py:346,387`                                             | 구현                                                                                  |
 | 9   | 대상 판별 조건 `be/src/policies/conditions.json` 필요                                                          | `target.py:27,80-81`                                                                                    | 실제 `be/src/policies/`에는 없음(assessment.ts 등 3파일)                              |
 | 10  | 데이터 패치 대상은 `data/policies/<나라>.json`의 `rules[]`                                                     | `target.py:127-128`, `harness.py:213-218,328-337`, `data_patch.py:55-100`                               | 구현(데모 형식)                                                                       |

@@ -19,10 +19,10 @@ from test_research_tools import repo as repo  # noqa: F401 - pytest fixture
 from test_research_tools import store as store  # noqa: F401 - pytest fixture
 
 from checker.store import SnapshotStore
+from core.admission import admit
+from core.runner import repo_snapshot
 from llm.client import LlmError
-from patcher.admission import admit
 from patcher.backend import RESEARCH_LOG, BackendHarness
-from patcher.runner import repo_snapshot
 from patcher.worker import InputError, default_research, plan_request
 from researcher.agent import (
     STEP_SCHEMA,

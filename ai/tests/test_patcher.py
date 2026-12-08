@@ -8,6 +8,8 @@ import shutil
 
 import pytest
 
+from core.runner import DockerRunner, ValidationResult
+from core.target import DEMO_TARGET, MANIFEST, REGISTRY, Target, render_registry
 from llm.client import LlmAnswer, LlmUsage
 from patcher.checks import check_code
 from patcher.data_patch import apply_data
@@ -16,8 +18,6 @@ from patcher.evaluate import judge, summarize
 from patcher.harness import Harness
 from patcher.proposal import check_proposal, write_outputs
 from patcher.route import Route, route_all
-from patcher.runner import DockerRunner, ValidationResult
-from patcher.target import DEMO_TARGET, MANIFEST, REGISTRY, Target, render_registry
 from patcher.truth import critical_under, truth_for
 
 SCENARIOS = DEMO_TARGET.parent / "patcher" / "scenarios"

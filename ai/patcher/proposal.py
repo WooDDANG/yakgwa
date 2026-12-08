@@ -18,9 +18,10 @@ import hashlib
 import json
 from pathlib import Path
 
-from patcher.harness import AgentState, now_utc, validation_record
-from patcher.runner import DockerRunner
-from patcher.target import AI, Target
+from checker.pipeline import now_utc
+from core.runner import DockerRunner
+from core.target import AI, Target
+from patcher.harness import AgentState, validation_record
 from patcher.truth import check_truth, passed
 
 REPORTS = AI.parent / "reports" / "patches"

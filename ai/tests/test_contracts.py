@@ -8,11 +8,11 @@ import pytest
 from jsonschema import Draft202012Validator
 from test_patcher import S3_RIGHT, SCENARIOS, FakeClient, FakeRunner, answer, scenario
 
+from core.contracts import ID_PREFIX, ContractError, contract_validator, load_schemas
+from core.target import DEMO_TARGET, REPO, Target
 from llm.client import LlmError
-from patcher.contracts import ID_PREFIX, ContractError, contract_validator, load_schemas
 from patcher.harness import Harness
 from patcher.proposal import write_outputs
-from patcher.target import DEMO_TARGET, REPO, Target
 from patcher.truth import truth_for
 
 CONTRACTS = REPO / "contracts"

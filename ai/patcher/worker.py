@@ -39,6 +39,8 @@ from checker.config import Source
 from checker.fetch import USER_AGENT, make_client
 from checker.source_directory import default_directory
 from checker.store import SnapshotStore
+from core.runner import DockerRunner, RepoRunner
+from core.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from llm.client import LlmError, LlmSettings, build_llm_client
 from llm.env import load_env
 from patcher import official
@@ -46,7 +48,6 @@ from patcher.backend import BackendHarness, Collect, ResearchFactory, RunError
 from patcher.delta import deltas_from_check_result, deltas_from_list, load_deltas
 from patcher.harness import MAX_ATTEMPTS, Harness
 from patcher.proposal import write_outputs
-from patcher.runner import DockerRunner, RepoRunner
 from patcher.runs import (
     EventLog,
     container_prefix,
@@ -56,7 +57,6 @@ from patcher.runs import (
     write_result,
 )
 from patcher.simulation import RepoSimulator
-from patcher.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from patcher.truth import truth_for
 from researcher.agent import ResearchBudget, Researcher
 from researcher.tools import ResearchContext

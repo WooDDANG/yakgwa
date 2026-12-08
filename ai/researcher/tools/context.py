@@ -20,8 +20,8 @@ from checker.capabilities import CAPABILITIES_REF
 from checker.config import Source, SourceRecord, load_catalog
 from checker.source_directory import SourceDirectory, default_directory
 from checker.store import SnapshotStore, SnapshotVersion
-from patcher.runner import repo_snapshot
-from patcher.target import REPO
+from core.runner import repo_snapshot
+from core.target import REPO
 from researcher.web import WebPolicy
 
 REFERENCE_ROOT = REPO / "reference" / "regulation"
@@ -49,7 +49,7 @@ class AssessmentSimulator(Protocol):
 
     files는 기준 커밋의 정책 원본 사본({저장소 기준 경로: 내용}), fixtures는 검사를 통과한 합성 입력이다.
     입력마다 {"fixtureId", "verdict", ...} 하나를 같은 순서로 돌려준다. 실행 자체를 하지 못하면
-    `patcher.runner.SimulationError`를 던진다(도구는 UNAVAILABLE로 돌려준다).
+    `core.runner.SimulationError`를 던진다(도구는 UNAVAILABLE로 돌려준다).
     """
 
     def simulate(self, files: dict[str, bytes], fixtures: list[dict]) -> list[dict]: ...

@@ -18,7 +18,7 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 from referencing.exceptions import NoSuchResource
 
-from patcher.target import REPO
+from core.target import REPO
 
 CONTRACTS = REPO / "contracts"
 ID_PREFIX = "urn:yakgwa:contract:"

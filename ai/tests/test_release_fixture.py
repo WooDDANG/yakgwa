@@ -21,7 +21,7 @@ from test_delta_apply import repo as repo  # noqa: F401 - pytest fixture
 from test_delta_apply import repo_with_capabilities as repo_with_capabilities  # noqa: F401
 from test_delta_apply import store as store  # noqa: F401 - pytest fixture
 
-from patcher.target import REPO
+from core.target import REPO
 
 FIXTURE = REPO / "be" / "tests" / "fixtures" / "real-be-proposals.json"
 BASE = "<base_commit>"  # 고정본에서 기준 커밋 자리(BE 시험이 활성 정책 버전의 커밋으로 바꾼다)

@@ -18,8 +18,8 @@ from test_delta_apply import repo_with_capabilities as repo_with_capabilities  #
 from test_delta_apply import store as store  # noqa: F401 - pytest fixture
 from test_research_tools import FIXTURE, _ok
 
+from core.runner import SIMULATE_ENTRY, RepoRunner, SimulationError, repo_snapshot
 from patcher.backend import BackendHarness
-from patcher.runner import SIMULATE_ENTRY, RepoRunner, SimulationError, repo_snapshot
 from patcher.simulation import (
     RepoSimulator,
     impact_rows,

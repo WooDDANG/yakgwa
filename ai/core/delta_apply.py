@@ -1,6 +1,6 @@
 """승인 판정을 받은 Delta v2를 검증해 DATA 수정안을 만든다(#288·#326·#340, 설계서 §8.4·§8.5).
 
-실제 저장소 작업 트리에는 쓰지 않는다. 승인 판정(`patcher.admission.admit`)이 기준 커밋
+실제 저장소 작업 트리에는 쓰지 않는다. 승인 판정(`core.admission.admit`)이 기준 커밋
 (`basePolicyCommit`)의 저장소 사본(`runner.repo_snapshot`)에 delta를 적용해 둔 파일을 받아, 사본을
 격리 검증 샌드박스(`RepoRunner`)에서 정책 적재 검증(`parsePolicyFiles`: 규정 스키마, 규칙 유형별
 `parameters` 모양, 출처·성분군 참조)과 BE 정책 시험으로 검증한 뒤, 바뀐 파일과 diff를 HITL 승인
@@ -34,11 +34,11 @@ import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
-from patcher.delta_v2 import INGREDIENT_GROUPS_REF, REGULATIONS_REF, is_group_delta, target_path
-from patcher.runner import RepoRunner, ValidationResult
+from core.delta_v2 import INGREDIENT_GROUPS_REF, REGULATIONS_REF, is_group_delta, target_path
+from core.runner import RepoRunner, ValidationResult
 
 if TYPE_CHECKING:
-    from patcher.admission import Admission
+    from core.admission import Admission
 
 # UPDATE가 DATA로 바꿀 수 있는 규정 파일 위치(JSON Pointer)와 그 아래.
 # 이미 지원되는 규칙 유형·적용 대상 유형 안에서 값만 바꾼다(설계서 §8.5 DATA).

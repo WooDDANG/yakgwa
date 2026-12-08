@@ -6,8 +6,8 @@
 /be/tests/evaluation/ @WooDDANG
 /be/src/review/ @WooDDANG
 /ai/runner/ @WooDDANG
-/ai/patcher/runner.py @WooDDANG
-/ai/patcher/target.py @WooDDANG
+/ai/core/runner.py @WooDDANG
+/ai/core/target.py @WooDDANG
 /infra/ @WooDDANG
 /.github/ @WooDDANG
 
