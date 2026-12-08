@@ -12,6 +12,7 @@ import type {
   AssessmentResult,
   IngredientDecision,
   IngredientTotal,
+  RequiredProcedure,
 } from "../entity/assessment-result.js";
 import {
   decisionLabels,
@@ -58,6 +59,7 @@ function applies(rule: AssessmentRule, data: AssessmentData) {
 export interface RuleEvaluation extends AssessedRule {
   ingredientDecisions: IngredientDecision[];
   question?: RuleDecision["question"];
+  requiredProcedure?: RequiredProcedure["type"];
 }
 
 export function assessMedicationRules(
@@ -86,6 +88,7 @@ export function assessMedicationRules(
         reason: decision.reason,
         nextAction: nextActions?.[status] ?? null,
         question: decision.question,
+        requiredProcedure: decision.requiredProcedure,
       };
     });
 }
@@ -148,29 +151,48 @@ export function assessSelection(
   };
   const ingredientDecisions = new Map<string, IngredientDecision>();
   const medications = selection.map(({ input, data }) => {
+    const procedures = new Map<RequiredProcedure["type"], RequiredProcedure>();
     const rules = assessMedicationRules(data, ingredientTotals, {
       medicationId: input.medicationId,
       quantity: quantities.get(input.medicationId)!,
       answers: answerById,
-    }).map(({ ingredientDecisions: related, question, ...rule }) => {
-      for (const entry of related)
-        ingredientDecisions.set(
-          JSON.stringify([entry.ruleId, entry.whoInn]),
-          entry
-        );
-      if (question) {
-        const existing = questions.get(question.questionId);
-        if (!existing)
-          questions.set(question.questionId, {
-            ...question,
-            ruleIds: [rule.id],
-          });
-        // 같은 품목을 여러 줄로 담아도 기준 ID는 한 번만 묶는다.
-        else if (!existing.ruleIds.includes(rule.id))
-          existing.ruleIds.push(rule.id);
+    }).map(
+      ({
+        ingredientDecisions: related,
+        question,
+        requiredProcedure,
+        ...rule
+      }) => {
+        if (requiredProcedure && rule.status === "APPROVAL_REQUIRED") {
+          const basis = { ruleId: rule.id, evidence: rule.evidence };
+          const existing = procedures.get(requiredProcedure);
+          if (existing) existing.basis.push(basis);
+          else
+            procedures.set(requiredProcedure, {
+              type: requiredProcedure,
+              guidance: rule.nextAction ?? actions.APPROVAL_REQUIRED,
+              basis: [basis],
+            });
+        }
+        for (const entry of related)
+          ingredientDecisions.set(
+            JSON.stringify([entry.ruleId, entry.whoInn]),
+            entry
+          );
+        if (question) {
+          const existing = questions.get(question.questionId);
+          if (!existing)
+            questions.set(question.questionId, {
+              ...question,
+              ruleIds: [rule.id],
+            });
+          // 같은 품목을 여러 줄로 담아도 기준 ID는 한 번만 묶는다.
+          else if (!existing.ruleIds.includes(rule.id))
+            existing.ruleIds.push(rule.id);
+        }
+        return rule;
       }
-      return rule;
-    });
+    );
     const status = medicationStatus(data, rules);
     counts[status]++;
     return {
@@ -183,6 +205,8 @@ export function assessSelection(
       reason: reasons[status],
       rules,
       nextAction: representativeNextAction(status, rules),
+      requiredProcedures:
+        status === "PROHIBITED" ? [] : [...procedures.values()],
     };
   });
   const referenceSources = new Map(

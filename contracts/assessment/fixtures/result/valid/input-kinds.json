@@ -45,7 +45,8 @@
           "nextAction": null
         }
       ],
-      "nextAction": "추가 질문에 답하면 다시 판정합니다."
+      "nextAction": "추가 질문에 답하면 다시 판정합니다.",
+      "requiredProcedures": []
     }
   ],
   "counts": {

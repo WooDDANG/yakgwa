@@ -101,6 +101,15 @@
               "PROHIBITED",
               "APPROVAL_REQUIRED"
             ]
+          },
+          "requiredProcedure": {
+            "type": "string",
+            "enum": [
+              "IMPORT_CONFIRMATION",
+              "NARCOTICS_IMPORT_PERMIT",
+              "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+              "DOCTOR_CERTIFICATE"
+            ]
           }
         },
         "required": [
@@ -182,6 +191,23 @@
               "PROHIBITED",
               "APPROVAL_REQUIRED"
             ]
+          },
+          "requiredProcedure": {
+            "type": "string",
+            "enum": [
+              "IMPORT_CONFIRMATION",
+              "NARCOTICS_IMPORT_PERMIT",
+              "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+              "DOCTOR_CERTIFICATE"
+            ]
+          },
+          "reviewAtMaximumForIngredients": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         },
         "required": [

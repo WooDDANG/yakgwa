@@ -1,4 +1,5 @@
 import { Decimal } from "decimal.js";
+import { requiredProcedureTypes } from "../entity/assessment-result.js";
 import { z } from "zod";
 import type {
   AssessmentData,
@@ -28,6 +29,8 @@ export const daysSupplyParameters = z.strictObject({
   maxDays: z.number().int().positive(),
   doseSource: z.enum(["APPROVED_MAX", "TRAVELER"]),
   onExceed: z.enum(exceedStatuses),
+  requiredProcedure: z.enum(requiredProcedureTypes).optional(),
+  reviewAtMaximumForIngredients: z.array(z.string().min(1)).min(1).optional(),
 });
 
 /** 본인 1일 복용량의 Input Registry 필드 ID */
@@ -176,10 +179,22 @@ function evaluateDaysSupply(
   const days = quantity.quantity.div(dose.amount);
   // 표시값이 기준을 넘는지와 어긋나지 않도록 소수 첫째 자리에서 올린다.
   const shown = days.toDecimalPlaces(1, Decimal.ROUND_UP).toString();
-  const { maxDays, onExceed } = limit;
+  const { maxDays, onExceed, reviewAtMaximumForIngredients } = limit;
+  if (
+    quantity.quantity.eq(dose.amount.times(maxDays)) &&
+    data.ingredients.some(({ whoInn }) =>
+      reviewAtMaximumForIngredients?.includes(whoInn)
+    )
+  ) {
+    return undetermined(
+      `반입 수량은 정확히 ${maxDays}일분입니다. 수입확인증이 필요한지 관할 기관에 확인하세요.`,
+      question
+    );
+  }
   return days.gt(maxDays)
     ? {
         status: onExceed,
+        requiredProcedure: limit.requiredProcedure,
         reason: `반입 수량은 ${shown}일분으로 기준 ${maxDays}일분을 넘습니다.`,
         question,
       }

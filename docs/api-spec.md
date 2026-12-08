@@ -365,7 +365,8 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
           "nextAction": "해당 의약품은 일본에 반입할 수 없습니다."
         }
       ],
-      "nextAction": "해당 의약품은 일본에 반입할 수 없습니다."
+      "nextAction": "해당 의약품은 일본에 반입할 수 없습니다.",
+      "requiredProcedures": []
     }
   ],
   "counts": {
@@ -455,6 +456,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
   - `rules[].type` (`ruleType` 7종): `prohibited`, `approval_required`, `no_restriction_found`, `requires_review`, `quantity_limit`, `concentration_limit`, `days_supply_limit` (`contracts/capabilities/rule-types.json` 참조).
   - `rules[].targetType`: `ALL` | `INGREDIENTS` | `MEDICATION_CLASS` | `DESTINATION_CLASS`. `DESTINATION_CLASS`일 때 `targetDestinationClass`는 `PRESCRIPTION_CATEGORY` | `OTHER` | `UNREVIEWED` 중 하나다.
   - `rules[].nextAction`: 해당 기준이 판정 상태별로 정한 다음 행동(`string | null`). `medications[].nextAction`은 품목의 대표 다음 행동(`string`).
+  - `medications[].requiredProcedures`는 확인된 필요 절차 목록이다. 각 절차는 `type`, `guidance`, 근거 규칙과 출처를 담는 `basis[]`를 가진다. 같은 유형은 품목별로 한 번 반환한다. 대표 판정이 `UNKNOWN`이어도 확인된 절차는 남으며, `PROHIBITED`인 품목의 목록은 비어 있다.
   - `questions[]`: `kind`는 `quantity` | `boolean` | `enum` | `date`, `state`는 `AWAITING_ANSWER` | `ANSWERED` | `DONT_KNOW`, `medicationId`는 여행 전체 질문이면 `null`, `unit`은 `quantity` 질문일 때 `constraints.unit`과 같은 값(선택)을 함께 제공한다.
   - `coverage`: 규제 영역(`CUSTOMS`, `PHARMACEUTICAL`, `CONTROLLED_SUBSTANCE`)별 `status`(`REVIEWED`, `PARTIAL`, `UNSUPPORTED`, `STALE`)와 판정 한계(`limitation`, `REVIEWED`면 `null`). 모든 영역이 `REVIEWED`일 때만 `complete: true`.
 - **에러**:
@@ -528,6 +530,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
   - 저장 당시 스냅샷을 그대로 반환하므로 기능 도입 이전에 저장된 구 스냅샷 호환을 위해 다음 필드는 선택(optional)이다:
     - `rules[].targetDestinationClass`
     - `rules[].nextAction`
+    - `medications[].requiredProcedures` (이 필드가 추가되기 전 기록은 저장된 `nextAction`을 사용)
     - `coverage`, `scope`
     - `questions[].fieldId`, `questions[].constraints` (구 스냅샷은 `questions[].kind`가 `"TRAVELER_DAILY_DOSE"`일 수 있다)
 - **에러**: `404` (`HISTORY_NOT_FOUND`), `503` (`ASSESSMENT_HISTORY_UNAVAILABLE`)

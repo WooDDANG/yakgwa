@@ -1,12 +1,16 @@
 import type { z } from "zod";
 import type { AssessmentRule, FollowUpQuestion } from "../entity/assessment.js";
-import type { IngredientDecision } from "../entity/assessment-result.js";
+import type {
+  IngredientDecision,
+  RequiredProcedure,
+} from "../entity/assessment-result.js";
 import type { DecisionStatus } from "../entity/decision-status.js";
 
 /** handler가 기준 하나를 평가한 판정 결과 */
 export type RuleDecision = {
   status: DecisionStatus;
   reason: string;
+  requiredProcedure?: RequiredProcedure["type"];
   /** 이 기준이 본인 1일 복용량을 물어야 할 때만 있다. 같은 질문의 기준 ID는 판정 엔진이 묶는다. */
   question?: Omit<FollowUpQuestion, "ruleIds">;
   /** 성분을 합산해 비교하는 기준(수량 상한)의 대상 성분별 판정 */

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { requiredProcedureTypes } from "../entity/assessment-result.js";
 import {
   followUpQuestionStates,
   inputFieldKinds,
@@ -133,6 +134,12 @@ export const assessedRule = z.object({
   }),
 });
 
+const requiredProcedure = z.object({
+  type: z.enum(requiredProcedureTypes),
+  guidance: z.string(),
+  basis: z.array(z.object({ ruleId: z.string(), evidence: z.array(evidence) })),
+});
+
 /** 품목 하나의 판정 */
 export const assessedMedication = z.object({
   medicationId: z.uuid(),
@@ -143,6 +150,7 @@ export const assessedMedication = z.object({
   displayLabel: z.string(),
   reason: z.string(),
   rules: z.array(assessedRule),
+  requiredProcedures: z.array(requiredProcedure),
   nextAction: z.string().meta({
     description:
       "품목의 대표 다음 행동. 대표 판정을 만든 기준의 다음 행동을 쓰고, 없으면 판정 상태별 기본 문구입니다.",
