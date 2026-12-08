@@ -161,6 +161,25 @@ def test_layout_only_snapshot_pair_ends_with_no_change(tmp_path, repo, snapshots
     assert "## 공식 출처 점검" in text and MHLW in text
 
 
+def test_a_no_change_run_leaves_the_list_of_checked_sources_in_the_report(
+    tmp_path, repo, snapshots, page
+):
+    root, _ = repo
+    site = Site(page)
+    site.serve(MHLW, "mhlw_tp_2022-12-03", "mhlw_tp_2022-12-03")
+    site.serve(EN, "ncd_en_2025-03-13", "ncd_en_2025-03-13")
+    client, sandbox = client_for(tmp_path, root, snapshots, site)
+
+    start(client, MHLW, EN)
+    run = start(client, MHLW, EN)  # 두 출처 모두 그대로
+    assert (run["status"], run["result"], run["approvable"]) == ("DONE", "NO_CHANGE", False)
+    assert run["delta_results"] == [] and sandbox.calls == []
+    report = check_result(tmp_path, run)
+    assert (report["sources_checked"], report["changes"], report["needs_review"]) == (2, [], [])
+    text = client.get(f"/runs/{run['run_id']}/report", headers=HEADERS).text
+    assert "## 공식 출처 점검" in text and MHLW in text and EN in text
+
+
 def test_reworded_sentence_dismissed_by_the_model_ends_with_no_change(
     tmp_path, repo, snapshots, page
 ):
@@ -277,3 +296,27 @@ def test_source_ids_are_checked_against_the_checker_sources():
     assert len(official.select_sources(directory, None)) == len(SOURCES)
     with pytest.raises(ValueError, match="nope"):
         official.select_sources(directory, ["nope"])
+
+
+@pytest.mark.parametrize(
+    "official_input",
+    [
+        {"kind": "official_sources", "sources": [{"id": "x", "url": "https://example.com/"}]},
+        {"kind": "official_sources", "urls": ["https://example.com/"]},
+        {"kind": "official_sources", "url": "https://example.com/"},
+    ],
+)
+def test_the_request_cannot_change_which_official_sources_are_checked(tmp_path, official_input):
+    started = []
+    manager = RunManager(
+        root=tmp_path / "runs",
+        launch=lambda folder: started.append(folder),
+        cleanup=lambda run_id: True,
+        stop_worker=lambda folder: True,
+    )
+    client = TestClient(create_app(manager, TOKEN, watch=False))
+    body = {"purpose": "operation", "input": official_input}
+    assert errors("patch-request", body)
+    response = client.post("/runs", json=body, headers=HEADERS)
+    assert response.status_code == 422
+    assert started == []  # 점검기를 돌리기 전에 거절한다
