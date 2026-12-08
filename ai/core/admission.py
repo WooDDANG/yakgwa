@@ -35,14 +35,16 @@ from __future__ import annotations
 
 import copy
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import cache
 from typing import Any
 
 from checker.capabilities import Capabilities
 from checker.normalize import squash
 from checker.revision import BASIS_KO, RANK, SourceDate, source_date
 from checker.store import SnapshotStore, SnapshotVersion
-from core.contracts import contract_validator
+from core.contracts import contract_validator, format_errors
 from core.delta_apply import Escalate, changed_files
 from core.delta_v2 import (
     CONTRACT,
@@ -109,9 +111,9 @@ def admit(
     model_authored면 delta에 적힌 시행일을 상태와 관계없이 근거로 다시 정한다.
     """
     delta = copy.deepcopy(delta)
-    snapshots = _Snapshots(store)
-    notes = _resolve_effective_date(delta, snapshots, force=model_authored)
-    errors, blockers = _check(delta, snapshots)
+    find_snapshot = _snapshot_lookup(store)
+    notes = _resolve_effective_date(delta, find_snapshot, force=model_authored)
+    errors, blockers = _check(delta, find_snapshot)
     judged = Admission(delta, APPROVABLE, notes=notes, errors=errors, base=base)
     if not isinstance(delta, dict):
         return _with(judged, INVALID, [*errors, *blockers])
@@ -149,26 +151,28 @@ def _with(judged: Admission, verdict: str, reasons: list[str]) -> Admission:
     return judged
 
 
-class _Snapshots:
+FindSnapshot = Callable[[Any, Any], SnapshotVersion | None]
+
+
+def _snapshot_lookup(store: SnapshotStore) -> FindSnapshot:
     """판정 하나 동안 (출처, 원문 해시)마다 원문 스냅샷을 한 번만 읽는다."""
 
-    def __init__(self, store: SnapshotStore) -> None:
-        self._store = store
-        self._read: dict[tuple[str, str], SnapshotVersion | None] = {}
+    @cache
+    def cached(source_id: str, raw_sha256: str) -> SnapshotVersion | None:
+        return store.find_version(source_id, raw_sha256)
 
-    def find_version(self, source_id, raw_sha256) -> SnapshotVersion | None:
-        if not isinstance(source_id, str) or not isinstance(raw_sha256, str):
-            return self._store.find_version(source_id, raw_sha256)
-        key = (source_id, raw_sha256)
-        if key not in self._read:
-            self._read[key] = self._store.find_version(source_id, raw_sha256)
-        return self._read[key]
+    def find(source_id: Any, raw_sha256: Any) -> SnapshotVersion | None:
+        if isinstance(source_id, str) and isinstance(raw_sha256, str):
+            return cached(source_id, raw_sha256)
+        return store.find_version(source_id, raw_sha256)
+
+    return find
 
 
 # 계약·의미 검사 -------------------------------------------------------------------
-def _check(delta, snapshots: _Snapshots) -> tuple[list[str], list[str]]:
+def _check(delta, find_snapshot: FindSnapshot) -> tuple[list[str], list[str]]:
     """(계약·의미 검사 오류, 승인 가능이 될 수 없는 이유)."""
-    errors = _schema_errors(delta)
+    errors = format_errors(contract_validator(CONTRACT), delta)
     if errors:
         return errors, ["계약에 맞지 않는다"]
     expected_ref = target_path(delta)
@@ -186,11 +190,11 @@ def _check(delta, snapshots: _Snapshots) -> tuple[list[str], list[str]]:
             "proposedChanges/0/after/effectiveFrom: 후보 규정의 시행일은 delta의 시행일"
             f"({delta['effectiveDate']})과 같아야 한다"
         )
-    found = _evidence_errors(delta["evidence"], snapshots)
+    found = _evidence_errors(delta["evidence"], find_snapshot)
     errors += found
     # 근거를 찾을 수 있어야 근거 출처 문서의 업데이트 일자를 다시 계산할 수 있다
     if delta["effectiveDateStatus"] in SOURCE_DATE_STATUSES and not found:
-        errors += _source_date_errors(delta, snapshots)
+        errors += _source_date_errors(delta, find_snapshot)
 
     blockers = []
     if errors:
@@ -202,19 +206,11 @@ def _check(delta, snapshots: _Snapshots) -> tuple[list[str], list[str]]:
     return errors, blockers
 
 
-def _schema_errors(delta) -> list[str]:
-    validator = contract_validator(CONTRACT)
-    return [
-        f"{'/'.join(map(str, e.absolute_path)) or '(root)'}: {e.message}"
-        for e in sorted(validator.iter_errors(delta), key=lambda e: list(e.absolute_path))
-    ]
-
-
-def _evidence_errors(evidence: list[dict], snapshots: _Snapshots) -> list[str]:
+def _evidence_errors(evidence: list[dict], find_snapshot: FindSnapshot) -> list[str]:
     errors = []
     for index, item in enumerate(evidence):
         where = f"evidence/{index}"
-        version = snapshots.find_version(item["sourceId"], item["snapshotSha256"])
+        version = find_snapshot(item["sourceId"], item["snapshotSha256"])
         if version is None:
             errors.append(
                 f"{where}: 원문 스냅샷 {item['sourceId']}@{item['snapshotSha256'][:12]}이 없다"
@@ -230,12 +226,12 @@ def _evidence_errors(evidence: list[dict], snapshots: _Snapshots) -> list[str]:
 
 # 시행일 ------------------------------------------------------------------------
 def _effective_date_of(
-    evidence: list[dict], snapshots: _Snapshots
+    evidence: list[dict], find_snapshot: FindSnapshot
 ) -> tuple[SourceDate, str] | None:
     """근거들의 업데이트 일자 중 가장 늦은 것과 그 사유. 근거의 원문 스냅샷이 하나도 없으면 None."""
     found: list[tuple[SourceDate, dict]] = []
     for item in evidence:
-        version = snapshots.find_version(item.get("sourceId", ""), item.get("snapshotSha256", ""))
+        version = find_snapshot(item.get("sourceId", ""), item.get("snapshotSha256", ""))
         dated = source_date(version) if version else None
         if dated is not None:
             found.append((dated, item))
@@ -254,7 +250,7 @@ def _effective_date_of(
     return chosen, reason
 
 
-def _resolve_effective_date(delta, snapshots: _Snapshots, *, force: bool) -> list[str]:
+def _resolve_effective_date(delta, find_snapshot: FindSnapshot, *, force: bool) -> list[str]:
     """시행일을 근거 출처 문서의 업데이트 일자로 정한다(delta를 바꾼다). 바꾼 기록을 돌려준다.
 
     근거의 원문 스냅샷을 찾지 못하면 바꾸지 않는다(의미 검사가 근거 오류로 잡는다).
@@ -265,7 +261,7 @@ def _resolve_effective_date(delta, snapshots: _Snapshots, *, force: bool) -> lis
     if not force and status not in ("UNVERIFIED", "UNKNOWN"):
         return []
     evidence = [e for e in delta["evidence"] if isinstance(e, dict)]
-    resolved = _effective_date_of(evidence, snapshots)
+    resolved = _effective_date_of(evidence, find_snapshot)
     if resolved is None:
         return []
     chosen, reason = resolved
@@ -285,12 +281,12 @@ def _resolve_effective_date(delta, snapshots: _Snapshots, *, force: bool) -> lis
     return notes
 
 
-def _source_date_errors(delta: dict, snapshots: _Snapshots) -> list[str]:
+def _source_date_errors(delta: dict, find_snapshot: FindSnapshot) -> list[str]:
     """근거로 정했다는 시행일이 근거 출처 문서의 업데이트 일자와 같은지 본다."""
     errors = []
     if not delta.get("effectiveDateReason"):
         errors.append("effectiveDateReason: 근거로 정한 시행일에는 사유를 적는다")
-    resolved = _effective_date_of(delta["evidence"], snapshots)
+    resolved = _effective_date_of(delta["evidence"], find_snapshot)
     expected = (resolved[0].basis, resolved[0].date) if resolved else None
     if expected != (delta["effectiveDateStatus"], delta["effectiveDate"]):
         errors.append(

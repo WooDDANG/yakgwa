@@ -11,12 +11,9 @@ import type {
 } from "../entity/medication-detail.js";
 import { destinationClassFor } from "../entity/destination-class.js";
 import { isRegulationEffective } from "../entity/regulation.js";
-import {
-  assessMedicationRules,
-  medicationStatus,
-  quantityLimit,
-} from "./assessment.js";
+import { assessMedicationRules, medicationStatus } from "./assessment.js";
 import { daysSupplyLimit } from "./days-supply.js";
+import { quantityLimit } from "./quantity-limit.js";
 
 export function describeMedication(
   medication: MedicationDetailData["medication"],

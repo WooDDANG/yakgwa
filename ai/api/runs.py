@@ -76,7 +76,7 @@ def new_run_id() -> str:
 
 
 def parse_time(text: str) -> datetime:
-    return datetime.strptime(text, TIME).replace(tzinfo=UTC)
+    return datetime.fromisoformat(text)
 
 
 def write_json(path: Path, data) -> None:
@@ -373,12 +373,6 @@ class RunManager:
                 continue  # 끝나고 정리까지 확인한 실행
             self._finish(folder.name, "하네스가 다시 시작되어 실행이 중단됐다", worker_gone=False)
             self._announce(folder.name)
-
-    @property
-    def running(self) -> str | None:
-        with self._lock:
-            self._reap()
-            return self._running[0] if self._running else None
 
     def start(self, request: dict) -> dict:
         with self._lock:

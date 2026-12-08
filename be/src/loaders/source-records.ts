@@ -1,11 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import { sourceRecord, type SourceRecord } from "../dto/source-record.dto.js";
 
 /** 출처 레코드 폴더. src/loaders와 dist/loaders 모두 저장소 루트에서 세 단계 아래다. */
 export const sourceRecordsDir = resolve(
-  dirname(fileURLToPath(import.meta.url)),
+  import.meta.dirname,
   "../../../data/policies/sources"
 );
 

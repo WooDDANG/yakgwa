@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { classifyApiFailure } from "../../api/client";
+import { classifyApiFailure, getJson } from "../../api/client";
 import type { ApiFailure } from "../../api/client";
-import { searchMedications } from "./api";
 import type { Medication } from "./types";
 
 export type MedicationResults =
@@ -23,8 +22,12 @@ export function useMedicationResults(query: string): MedicationResults {
     if (!trimmed) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      searchMedications(trimmed, controller.signal).then(
-        (medications) => {
+      const params = new URLSearchParams({ q: trimmed });
+      getJson<{ medications: Medication[] }>(
+        `/medications?${params}`,
+        controller.signal
+      ).then(
+        ({ medications }) => {
           if (controller.signal.aborted) return;
           setSettled({
             query: trimmed,

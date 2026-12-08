@@ -12,7 +12,6 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 from test_api import HEADERS, TOKEN
-from test_api import target as target  # noqa: F401 - pytest fixture
 from test_contracts import errors
 from test_delta_apply import (
     PRESCRIPTION_DAYS,

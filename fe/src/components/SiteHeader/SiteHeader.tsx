@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import Badge from "../Badge/Badge";
 
 function SiteHeader() {
   return (
@@ -18,12 +17,9 @@ function SiteHeader() {
             alt="약과"
           />
         </Link>
-        <Badge
-          variant="service"
-          className="whitespace-nowrap mobile:max-w-[138px] mobile:text-center mobile:break-keep mobile:whitespace-normal"
-        >
+        <span className="inline-block rounded-full bg-mint px-3 py-1 text-[13px]/[14px] font-[350] tracking-[0.2px] whitespace-nowrap text-teal mobile:max-w-[138px] mobile:text-center mobile:text-xs/[1.4] mobile:break-keep mobile:whitespace-normal">
           여행 의약품 출입국 조회 서비스
-        </Badge>
+        </span>
       </div>
     </header>
   );

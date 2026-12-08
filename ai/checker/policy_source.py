@@ -24,10 +24,6 @@ from pathlib import Path
 
 from checker.capabilities import RULE_TYPES
 
-# 정책 원본의 ruleType → 점검기 규칙 행의 condition_type. 점검기의 조건 유형은 판정 엔진의
-# ruleType 그대로이므로(#268) 같은 이름이다. 판정 엔진의 capability 목록에 없는 ruleType은
-# 적재되지 않으므로 알 수 없는 ruleType으로 실패한다.
-CONDITION_OF = {rule_type: rule_type for rule_type in RULE_TYPES}
 # 기준 값이 없는 ruleType의 판정. 기준 값이 있는 ruleType은 parameters.onExceed를 쓴다.
 VERDICT_OF = {
     "prohibited": "PROHIBITED",
@@ -178,13 +174,13 @@ class _Adapter:
             fail(f"알 수 없는 형식({', '.join(missing)} 없음)")
             return []
         rule_type = data["ruleType"]
-        if rule_type not in CONDITION_OF:
+        if rule_type not in RULE_TYPES:
             fail(f"알 수 없는 ruleType {rule_type!r}")
         ingredients, applies_to = self.targets(data["target"], fail)
         source_ids = self.evidence(data["evidence"], fail)
         params = data["parameters"] if isinstance(data["parameters"], dict) else {}
         value, unit = (
-            self.value(rule_type, params, fail) if rule_type in CONDITION_OF else (None, None)
+            self.value(rule_type, params, fail) if rule_type in RULE_TYPES else (None, None)
         )
         if len(self.errors) > before:
             return []
@@ -192,7 +188,7 @@ class _Adapter:
             "regulation_id": regulation_id,
             "country": country,
             "direction": data["direction"],
-            "condition_type": CONDITION_OF[rule_type],
+            "condition_type": rule_type,
             "value": value,
             "unit": unit,
             "product_form": None,

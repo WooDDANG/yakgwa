@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from core.text import clip as clip_text
 from researcher.tools.context import ResearchContext
 
 # 출력 크기 한도(여러 도구가 함께 쓰는 것. 도구 하나만 쓰는 한도는 그 도구 모듈에 둔다)
@@ -37,8 +36,10 @@ class Tool:
 # 출력 조각
 
 
-def clip(text: str) -> str:
-    return clip_text(text, MAX_LINE_CHARS)
+def clip(text: object, limit: int = MAX_LINE_CHARS) -> str:
+    """글자 수가 limit을 넘으면 앞 limit자에 `…`를 붙인다. 문자열이 아니면 문자열로 바꾼다."""
+    text = str(text)
+    return text if len(text) <= limit else text[:limit] + "…"
 
 
 def numbered(lines: list[str], start: int, limit: int) -> tuple[list[dict], bool]:

@@ -32,8 +32,6 @@ export type AssessmentFailure =
   | "policy_version_changed"
   | "judgement_session_unavailable";
 
-const failAssessment = (failure: AssessmentFailure) => fail(failure);
-
 async function assess(
   load: LoadAssessments,
   { destination, medications, answers }: AssessmentInput
@@ -44,13 +42,13 @@ async function assess(
     ),
   ];
   const loaded = await load(medicationIds, destination);
-  if (!loaded.ok) return failAssessment(loaded.failure);
+  if (!loaded.ok) return fail(loaded.failure);
   const batch = loaded.value;
 
   const selection: AssessmentSelection[] = [];
   for (const input of medications) {
     const data = batch.medications.get(input.medicationId.toLowerCase());
-    if (!data) return failAssessment("unsupported_medication");
+    if (!data) return fail("unsupported_medication");
     selection.push({ input, data: { ...data, ...batch.policy } });
   }
   const [first, ...rest] = selection;
@@ -190,7 +188,7 @@ export function createAssessment({
       }
     } catch (error) {
       logger.error({ err: error }, "판정 세션을 저장하지 못했습니다");
-      return failAssessment("judgement_session_unavailable");
+      return fail("judgement_session_unavailable");
     }
 
     const trace = {
@@ -211,7 +209,7 @@ export function createAssessment({
       return ok({ ...snapshot, sessionId: judgementSessionId });
     } catch (error) {
       logger.error({ err: error }, "조회 기록을 저장하지 못했습니다");
-      return failAssessment("assessment_history_unavailable");
+      return fail("assessment_history_unavailable");
     }
   };
 }

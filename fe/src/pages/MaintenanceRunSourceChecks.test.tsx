@@ -9,8 +9,6 @@ import { jsonResponse, onApi } from "../test/apiMock";
 import { renderApp } from "../test/render";
 
 const finding = (change: Partial<SourceFinding> = {}): SourceFinding => ({
-  kind: "VALUE_CHANGED",
-  kindLabel: "규칙의 기준값이 바뀌었어요",
   meaningChanged: true,
   locator: "line:42",
   previousText: "Up to 1 month supply",
@@ -19,18 +17,14 @@ const finding = (change: Partial<SourceFinding> = {}): SourceFinding => ({
   reason: "며칠분 규정의 값이 바뀌었습니다.",
   applyMode: "DATA",
   applyModeLabel: "기존 규칙 유형 그대로 정책 데이터만 고치면 돼요",
-  changeId: "D1",
   ...change,
 });
 
 const source = (change: Partial<SourceCheck> = {}): SourceCheck => ({
   sourceId: "mhlw-personal-import",
   authority: "일본 후생노동성",
-  sourceUrl: "https://www.mhlw.go.jp/example.html",
   status: "changed",
   statusLabel: "원문 본문이 바뀌었어요",
-  previousVersion: null,
-  currentVersion: null,
   versionLabel: "v3 → v4",
   summary: "처방약 반입 허용 기간이 늘었습니다.",
   findings: [finding()],
@@ -50,13 +44,11 @@ function run(
     errorMessage: null,
     startedAt: "2026-12-08T01:00:00.000Z",
     finishedAt: "2026-12-08T01:05:00.000Z",
-    eventCount: 0,
     latestStage: null,
     applyModes: [],
     events: [],
     reportText: null,
     proposals: [],
-    snapshots: [],
     sourceChecks,
     sourceChecksOverview: sourceChecks.length
       ? "공식 출처 1곳(mhlw-personal-import-ja)을 점검했어요."
@@ -118,7 +110,6 @@ test("판단하지 못한 구간은 사람 확인으로, 엔진에 없는 조건
     source({
       findings: [
         finding({
-          kind: "NEEDS_REVIEW",
           meaningChanged: null,
           locator: "line:57",
           previousText: null,
@@ -128,7 +119,6 @@ test("판단하지 못한 구간은 사람 확인으로, 엔진에 없는 조건
           applyModeLabel: "엔진에 새 규칙 유형(코드)을 더해야 해요",
         }),
         finding({
-          kind: "WORDING_ONLY",
           meaningChanged: false,
           locator: "line:12",
           applyMode: null,

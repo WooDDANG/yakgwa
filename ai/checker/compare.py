@@ -91,10 +91,10 @@ def expectations(source: Source, row: dict) -> list[Expectation] | None:
     return [Expectation(condition_type)]
 
 
-def cites(rule: dict, source: Source, url: str) -> bool:
+def cites(rule: dict, source: Source) -> bool:
     """규칙이 이 출처를 근거로 하는가. 점검 출처 ID와 규칙의 출처 ID가 같아야 한다.
 
-    url(이번에 받은 주소)은 쓰지 않는다. 같은 문서인지는 BE 출처 ID로만 정한다.
+    같은 문서인지는 BE 출처 ID로만 정한다.
     """
     if "source_ids" in rule:
         # 실제 정책 원본: evidence의 sourceId(BE 출처 ID)
@@ -213,7 +213,7 @@ class _TableComparison:
     # 대조 -----------------------------------------------------------------------
     def run(self) -> None:
         for rule in self.ruleset.rules:
-            if cites(rule, self.source, self.url):
+            if cites(rule, self.source):
                 self.check_rule(rule)
         self.propose_new_rows()
         all_terms = self.all_terms()

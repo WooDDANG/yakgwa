@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { assessmentResult } from "../src/dto/assessment.dto.js";
-import { loadPolicyRelease } from "../src/loaders/policy-release/load-policy-release.js";
+import { parsePolicyFiles } from "../src/loaders/policy-release/policy-files.js";
 import {
   simulatePolicyFiles,
   type SimulationFixture,
 } from "../src/loaders/policy-release/policy-simulation.js";
-import { createPolicyReleaseStore } from "../src/repositories/policy-release.js";
+import { storePolicyRelease } from "../src/repositories/policy-release.js";
 import { withTestPrisma } from "./support/mysql.js";
 import {
   composePolicyApp,
@@ -332,9 +332,9 @@ test.skipIf(!testDatabaseUrl)(
     // 같은 커밋을 다른 서비스 환경에 다시 적재하고, 새 실행본으로 판정한다
     const environment = randomUUID();
     const reloaded = await withTestPrisma((prisma) =>
-      loadPolicyRelease(createPolicyReleaseStore(prisma), {
+      storePolicyRelease(prisma, {
         commitSha: policy.commitSha,
-        files: policy.files,
+        policy: parsePolicyFiles(policy.files),
         environment,
       })
     );

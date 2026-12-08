@@ -1,18 +1,22 @@
 import { Link } from "react-router";
 import { apiFailureMessage } from "../api/failureMessages";
+import { useApiGet } from "../api/useApiGet";
 import RunOutcomeBadge from "../components/RunOutcomeBadge/RunOutcomeBadge";
 import {
+  applyModeBadges,
   formatDateTime,
   inputKindLabels,
+  isInProgress,
+  pollIntervalMs,
   stageLabels,
-  applyModeBadges,
   targetLabels,
 } from "../features/maintenance/format";
-import type { MaintenanceRunSummary } from "../features/maintenance/types";
-import { useMaintenanceRuns } from "../features/maintenance/useMaintenanceRuns";
+import type {
+  MaintenanceRunList,
+  MaintenanceRunSummary,
+} from "../features/maintenance/types";
 
-const buttonClassName =
-  "min-h-10 rounded-full border border-solid border-border bg-white px-4 py-[0.55rem] text-sm/normal font-semibold whitespace-nowrap text-teal hover:border-teal hover:bg-mint";
+const anyInProgress = ({ runs }: MaintenanceRunList) => runs.some(isInProgress);
 
 function RunCard({ run }: { run: MaintenanceRunSummary }) {
   return (
@@ -61,7 +65,7 @@ function RunCard({ run }: { run: MaintenanceRunSummary }) {
         </div>
         <RunOutcomeBadge run={run} />
         <Link
-          className={`${buttonClassName} no-underline`}
+          className="pill-btn no-underline"
           to={`/maintenance/${encodeURIComponent(run.runId)}`}
           aria-label={`실행 ${run.runId} 상세 보기`}
         >
@@ -73,7 +77,10 @@ function RunCard({ run }: { run: MaintenanceRunSummary }) {
 }
 
 function MaintenanceRunsPage() {
-  const runs = useMaintenanceRuns();
+  const runs = useApiGet<MaintenanceRunList>("/maintenance-runs", {
+    intervalMs: pollIntervalMs,
+    while: anyInProgress,
+  });
 
   return (
     <>
@@ -96,11 +103,7 @@ function MaintenanceRunsPage() {
                 "유지보수 실행을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
             })}
           </p>
-          <button
-            type="button"
-            className={buttonClassName}
-            onClick={runs.retry}
-          >
+          <button type="button" className="pill-btn" onClick={runs.retry}>
             다시 시도
           </button>
         </div>

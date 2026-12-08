@@ -99,8 +99,8 @@ test.skipIf(!databaseUrl)(
       });
       expect(
         await operations.finishMaintenance(run.id, {
-          status: "DONE",
-          result: "VALIDATED",
+          status: "ERROR",
+          errorCode: "TEST_DONE",
         })
       ).toBe(true);
 

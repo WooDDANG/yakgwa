@@ -4,10 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import { exampleKeys, mainCheckoutPath, resolveEnvFile } from "./run-app.mjs";
 
-const SCRIPT_PATH = fileURLToPath(new URL("./run-app.mjs", import.meta.url));
+const SCRIPT_PATH = path.join(import.meta.dirname, "run-app.mjs");
 const ENV_FILE = ".env";
 const SECRET = "dummy-secret-for-test";
 // 대상 db:check:local 자리에 두는 가짜 스크립트: 값이 전달됐는지만 종료 코드로 알린다.

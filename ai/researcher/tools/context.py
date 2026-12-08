@@ -21,12 +21,11 @@ from checker.config import Source, SourceRecord, load_catalog
 from checker.source_directory import SourceDirectory, default_directory
 from checker.store import SnapshotStore, SnapshotVersion
 from core.runner import repo_snapshot
-from core.target import REPO
+from core.target import DATA_DIR, REPO
 from researcher.web import WebPolicy
 
 REFERENCE_ROOT = REPO / "reference" / "regulation"
 SNAPSHOT_ROOT = REPO / "data" / "snapshots"
-POLICY_DIR = "data/policies"
 
 MAX_VERSIONS = 20  # 스냅샷을 찾지 못했을 때 알려 주는 버전 수
 
@@ -100,15 +99,11 @@ class ResearchContext:
     def base_files(self) -> dict[str, bytes]:
         """기준 커밋의 정책 원본과 capability 목록. 작업 트리는 보지 않는다."""
         try:
-            return repo_snapshot(self.repo_root, self.base_commit, (POLICY_DIR, CAPABILITIES_REF))
+            return repo_snapshot(self.repo_root, self.base_commit, (DATA_DIR, CAPABILITIES_REF))
         except Exception as exc:  # git 실패(커밋 없음 등)
             raise ToolError(
                 "BASE_COMMIT_NOT_FOUND", f"기준 커밋 {self.base_commit}을 읽지 못했다"
             ) from exc
-
-    def base_json(self, path: str) -> dict | None:
-        content = self.base_files.get(path)
-        return json.loads(content) if content is not None else None
 
     # ---- 규제 지식(reference/regulation) ----
 

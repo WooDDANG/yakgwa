@@ -74,11 +74,10 @@ const commonFailures = [
   "internal_error",
   "unauthorized",
 ] as const satisfies readonly FailureName[];
-const [firstCommonCode, ...restCommonCodes] = commonFailures.map(
-  (name) => failures[name].code
-);
 const commonError = z
-  .strictObject({ code: z.enum([firstCommonCode!, ...restCommonCodes]) })
+  .strictObject({
+    code: z.enum(commonFailures.map((name) => failures[name].code)),
+  })
   .meta({
     id: "CommonError",
     description:

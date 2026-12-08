@@ -34,7 +34,7 @@ from api.runs import (
 )
 from api.worker import replay_snapshot_dir, run_config
 from checker.store import SnapshotStore, is_sha256
-from core.contracts import contract_validator
+from core.contracts import contract_validator, format_errors
 
 TOKEN_HEADER = "x-internal-token"  # BE가 하네스를 부를 때 쓰는 헤더(be/src/clients)
 WATCH_SECONDS = 5  # 제한 시간 감시 주기
@@ -107,12 +107,9 @@ def create_app(
             body = await request.json()
         except ValueError as exc:
             raise HTTPException(422, "본문이 JSON이 아니다") from exc
-        errors = [
-            f"{'/'.join(map(str, e.absolute_path)) or '(본문)'}: {e.message}"
-            for e in request_validator.iter_errors(body)
-        ]
+        errors = format_errors(request_validator, body, root="(본문)", limit=20)
         if errors:
-            detail = {"detail": "요청이 계약(PatchRequest)에 맞지 않는다", "errors": errors[:20]}
+            detail = {"detail": "요청이 계약(PatchRequest)에 맞지 않는다", "errors": errors}
             return JSONResponse(detail, status_code=422)
         try:
             # 실행 전에 실제 BE 대상과 입력별 조건을 확인한다.

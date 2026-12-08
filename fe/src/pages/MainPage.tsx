@@ -12,8 +12,7 @@ import TravelTip from "../components/TravelTip/TravelTip";
 import TripTicket from "../components/TripTicket/TripTicket";
 import { useAssessment } from "../features/assessment/useAssessment";
 import type { AssessmentOutcome } from "../features/assessment/useAssessment";
-import { assessmentTitle } from "../features/assessment/format";
-import { useCountries } from "../features/countries/useCountries";
+import { countryName, useCountries } from "../features/countries/useCountries";
 import { useHistoryList } from "../features/history/useHistoryList";
 import { useMedicationSearch } from "../features/medication-search/useMedicationSearch";
 import type { Medication } from "../features/medication-search/types";
@@ -22,7 +21,6 @@ import type {
   FollowUpQuestion,
 } from "../features/assessment/types";
 import { fetchHistoryRequest } from "../features/history/historyDetail";
-import { showComingSoon } from "../utils/showComingSoon";
 
 const actionButtonClassName =
   "flex min-h-[50px] items-center justify-center gap-3 rounded-full border border-solid px-4 py-[0.6rem] text-base/5 font-semibold disabled:cursor-not-allowed disabled:opacity-50";
@@ -155,10 +153,7 @@ function MainPage() {
               newQuestionIds: assessment.state.reassessed?.newQuestionIds,
               onAnswer: answerFollowUp,
             }}
-            title={assessmentTitle(
-              countries,
-              assessment.state.result.destination ?? search.destination ?? ""
-            )}
+            title={`${countryName(countries, assessment.state.result.destination ?? search.destination ?? "")} 입국 판정 결과`}
             actions={
               <button
                 type="button"
@@ -192,7 +187,7 @@ function MainPage() {
             )}
             onQueryChange={search.setQuery}
             onAdd={search.addMedication}
-            onCamera={showComingSoon}
+            onCamera={() => window.alert("준비중")}
           />
           <MedicationList
             medications={search.selectedMedications}

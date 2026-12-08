@@ -35,12 +35,11 @@ const storedSnapshot = z.object({
 });
 export const storedRunSnapshots = z.array(storedSnapshot);
 
-type MaintenanceCompletion =
-  | {
-      status: "DONE";
-      result: "VALIDATED" | "NO_CHANGE" | "ESCALATED" | "FAILED";
-    }
-  | { status: "ERROR"; errorCode: string; errorMessage?: string };
+interface MaintenanceCompletion {
+  status: "ERROR";
+  errorCode: string;
+  errorMessage?: string;
+}
 
 interface MaintenanceStart {
   /** BE가 정한 실행 ID. AI의 `run_id`로도 쓴다. 없으면 만든다. */

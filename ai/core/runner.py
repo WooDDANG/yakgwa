@@ -1,14 +1,12 @@
 """샌드박스 검증(계획서 5.2절 Sandbox Runner): 일회용 Docker 컨테이너에서 서식·타입·시험·대표 판정.
 
 파일을 임시 폴더에 복사하고, 네트워크 없이(--network=none) 읽기 전용 루트·비특권 사용자·메모리와
-프로세스 한도로 컨테이너를 띄워 ai/runner/validate.sh를 돌린 뒤 결과만 읽고 지운다. 환경 변수와
-비밀값은 넘기지 않는다.
+프로세스 한도로 컨테이너를 띄워 `ai/runner/repo-validate.sh`를 돌린 뒤 결과만 읽고 지운다. 환경
+변수와 비밀값은 넘기지 않는다(ADR-0007).
 
-두 가지 검증 컨테이너가 있다.
-- DockerRunner: 데모 판단 엔진(ai/demo-target)의 package/tsconfig를 가정한다(시험 시나리오 재현).
-- RepoRunner: 수정안이 적용된 실제 저장소 사본을, 저장소 lockfile로 설치한 BE 의존성으로 검증한다
-  (정책 적재 검증과 BE 정책 시험, #289). 같은 컨테이너 격리 조건을 쓴다(ADR-0007). 같은 사본으로
-  MySQL 없이 대표 입력을 판정하기도 한다(격리 판정 실행, #323).
+`RepoRunner`는 수정안이 적용된 실제 저장소 사본을, 저장소 lockfile로 설치한 BE 의존성으로 검증한다
+(정책 적재 검증과 BE 정책 시험, #289). 같은 사본으로 MySQL 없이 대표 입력을 판정하기도 한다
+(격리 판정 실행, #323).
 """
 
 from __future__ import annotations
@@ -21,12 +19,13 @@ import subprocess
 import tempfile
 import time
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from core.target import AI, REPO
 
-IMAGE = "yakgwa-runner:0.2"
 REPO_IMAGE = "yakgwa-repo-runner:0.1"
 RUNNER_DIR = AI / "runner"
 REPO_DOCKERFILE = RUNNER_DIR / "repo.Dockerfile"
@@ -50,12 +49,9 @@ REPO_IMAGE_INPUTS = (
     "be/prisma7.config.ts",
     "be/prisma",
 )
-PRETTIERRC = AI.parent / ".prettierrc"
 WORKDIR = "/opt/runner/work"
-SCRIPTS = "/opt/runner/scripts"
 MAX_FEEDBACK_LINES = 25
 OUTPUT_TAIL = 4000  # 검증 로그에 남기는 도구 출력의 끝부분(글자)
-OUTPUT_FILES = ("prettier.txt", "tsc.txt", "vitest.log", "impact.err")
 # Vitest JSON 보고서에서 시험 코드가 스스로 건너뛴 시험의 상태(skip·skipIf·todo). 실패가
 # 아니고 시험 수에도 넣지 않는다. 끝나지 않은 시험("pending") 같은 다른 상태는 실패로 센다.
 VITEST_NOT_RUN = frozenset({"skipped", "todo"})
@@ -81,7 +77,7 @@ class ValidationResult:
         data = asdict(self)
         data.pop("output")
         if data["policy_load"] is None:
-            data.pop("policy_load")  # 데모 판단 엔진 검증 결과의 모양은 그대로 둔다
+            data.pop("policy_load")
         return data
 
     def feedback(self) -> str:
@@ -129,168 +125,6 @@ def stop_containers(prefix: str, docker: str = "docker") -> bool:
     return False
 
 
-class _ContainerRunner:
-    # 컨테이너 한도(ADR-0007): 메모리(스왑 없음), CPU, 프로세스 수, 쓰기 가능한 /tmp 크기
-    memory = "1g"
-    cpus = "2"
-    pids = "256"
-    tmpfs = "128m"
-    build_command = "build-runner"  # 이미지를 만드는 하위 명령(검증 이미지가 없을 때 안내)
-
-    def __init__(
-        self,
-        image: str = IMAGE,
-        timeout: float = 180,
-        docker: str = "docker",
-        name_prefix: str = "yakgwa-runner-",
-    ) -> None:
-        self.image = image
-        self.timeout = timeout
-        self.docker = docker
-        self.name_prefix = name_prefix  # 실행마다 다르게 주면 그 실행의 컨테이너만 멈출 수 있다
-        self.runs = 0
-
-    def problem(self) -> str | None:
-        """검증할 수 없는 까닭(없으면 None)."""
-        if shutil.which(self.docker) is None:
-            return "docker가 없다"
-        found = subprocess.run(
-            [self.docker, "image", "inspect", self.image], capture_output=True, check=False
-        )
-        if found.returncode != 0:
-            return f"검증 이미지 {self.image}가 없다(uv run python -m patcher {self.build_command})"
-        return None
-
-    def _command(
-        self, name: str, mount: str, entrypoint: str | None = None, args: list[str] | None = None
-    ) -> list[str]:
-        """일회용 컨테이너: 네트워크 없음, 읽기 전용 루트, 권한 제거, 메모리·CPU·프로세스 한도."""
-        command = [
-            self.docker,
-            "run",
-            "--rm",
-            "--name",
-            name,
-            "--network",
-            "none",
-            "--read-only",
-            "--tmpfs",
-            f"/tmp:rw,size={self.tmpfs}",
-            "--cap-drop",
-            "ALL",
-            "--security-opt",
-            "no-new-privileges",
-            "--pids-limit",
-            self.pids,
-            "--memory",
-            self.memory,
-            "--memory-swap",
-            self.memory,
-            "--cpus",
-            self.cpus,
-            "--user",
-            f"{os.getuid()}:{os.getgid()}",
-            "-v",
-            mount,
-        ]
-        if entrypoint:
-            command += ["--entrypoint", entrypoint]
-        return [*command, self.image, *(args or [])]
-
-    @staticmethod
-    def _failed(message: str, started: float) -> ValidationResult:
-        return ValidationResult(
-            ok=False, error=message, seconds=round(time.monotonic() - started, 1)
-        )
-
-
-class DockerRunner(_ContainerRunner):
-    """데모 대상의 검증과 독립 정답 평가를 실행한다."""
-
-    def validate(
-        self, files: dict[str, bytes], format_paths: list[str], cases: list[dict]
-    ) -> tuple[ValidationResult, dict[str, bytes]]:
-        """files를 검증한다. (결과, 서식을 맞춘 format_paths 파일들)"""
-        started = time.monotonic()
-        self.runs += 1
-        with tempfile.TemporaryDirectory(prefix="yakgwa-runner-") as tmp:
-            work = Path(tmp)
-            for path, content in files.items():
-                out = work / path
-                out.parent.mkdir(parents=True, exist_ok=True)
-                out.write_bytes(content)
-            (work / ".prettierrc").write_bytes(PRETTIERRC.read_bytes())
-            harness = work / ".harness"
-            harness.mkdir()
-            (harness / "impact-cases.json").write_text(json.dumps(cases), encoding="utf-8")
-            (harness / "format-files.txt").write_text("\n".join(format_paths), encoding="utf-8")
-            name = f"{self.name_prefix}{uuid.uuid4().hex[:10]}"
-            command = self._command(name, f"{work}:{WORKDIR}:rw")
-            try:
-                done = subprocess.run(
-                    command, capture_output=True, timeout=self.timeout, check=False
-                )
-            except subprocess.TimeoutExpired:
-                subprocess.run([self.docker, "kill", name], capture_output=True, check=False)
-                return self._failed(f"{self.timeout:.0f}초 안에 끝나지 않음", started), {}
-            if done.returncode != 0:
-                tail = done.stderr.decode(errors="replace")[-300:]
-                return self._failed(f"컨테이너 오류({done.returncode}): {tail}", started), {}
-            result = parse_results(work / ".results")
-            result.seconds = round(time.monotonic() - started, 1)
-            formatted = {
-                path: (work / path).read_bytes() for path in format_paths if (work / path).is_file()
-            }
-            return result, formatted
-
-    def evaluate(self, files: dict[str, bytes], cases: list[dict]) -> ValidationResult:
-        """독립 정답 평가: 판단 엔진과 정책 데이터만 넣고 판정만 낸다.
-
-        일반 검증과 실행 경계를 나눈다. 모델이 쓴 시험, 서식·타입 검사는 돌리지 않는다. 작업 공간과
-        평가 입력은 읽기 전용으로 붙이고 결과는 컨테이너의 표준 출력으로만 받으므로, 작업 공간의
-        코드가 평가 입력이나 결과 파일을 바꿀 수 없다.
-        """
-        started = time.monotonic()
-        self.runs += 1
-        with tempfile.TemporaryDirectory(prefix="yakgwa-eval-") as tmp:
-            work = Path(tmp)
-            for path, content in files.items():
-                out = work / path
-                out.parent.mkdir(parents=True, exist_ok=True)
-                out.write_bytes(content)
-            (work / ".harness").mkdir()
-            (work / ".harness" / "impact-cases.json").write_text(
-                json.dumps(cases), encoding="utf-8"
-            )
-            name = f"{self.name_prefix}eval-{uuid.uuid4().hex[:10]}"
-            command = self._command(
-                name, f"{work}:{WORKDIR}:ro", entrypoint="node", args=[f"{SCRIPTS}/impact.mjs"]
-            )
-            try:
-                done = subprocess.run(
-                    command, capture_output=True, timeout=self.timeout, check=False
-                )
-            except subprocess.TimeoutExpired:
-                subprocess.run([self.docker, "kill", name], capture_output=True, check=False)
-                return self._failed(f"{self.timeout:.0f}초 안에 끝나지 않음", started)
-        stderr = done.stderr.decode(errors="replace")
-        if done.returncode != 0:
-            return self._failed(f"독립 평가 실패({done.returncode}): {stderr[-300:]}", started)
-        try:
-            impact = json.loads(done.stdout.decode("utf-8"))
-        except ValueError:
-            return self._failed("독립 평가 결과를 읽지 못함", started)
-        error = next((item["error"] for item in impact if item.get("error")), None)
-        return ValidationResult(
-            ok=error is None,
-            typecheck_ok=True,
-            impact=impact,
-            error=f"판정 중 오류: {error}" if error else None,
-            seconds=round(time.monotonic() - started, 1),
-            output={"impact.err": stderr[-OUTPUT_TAIL:]} if stderr else {},
-        )
-
-
 def _read(path: Path, default: str = "") -> str:
     return path.read_text(encoding="utf-8", errors="replace") if path.exists() else default
 
@@ -326,60 +160,6 @@ def _vitest(results: Path) -> tuple[int, int, list[dict]]:
     if not report:
         failures.append({"test": "vitest", "message": _read(results / "vitest.log")[-400:]})
     return total, failed, failures
-
-
-def parse_results(results: Path) -> ValidationResult:
-    codes = {
-        name: _read(results / f"{name}.code", "").strip()
-        for name in ("prettier", "tsc", "vitest", "impact")
-    }
-    format_ok = codes["prettier"] in ("", "0")
-    typecheck_ok = codes["tsc"] == "0"
-    tsc_lines = _tsc_errors(results, typecheck_ok)
-    total, failed, failures = _vitest(results)
-    impact = None
-    impact_error = None
-    if codes["impact"] == "0":
-        try:
-            impact = json.loads(_read(results / "impact.json", "null"))
-        except ValueError:
-            impact_error = "대표 판정 결과를 읽지 못함"
-        if impact and any(item.get("error") for item in impact):
-            impact_error = "대표 판정 중 오류: " + next(
-                i["error"] for i in impact if i.get("error")
-            )
-    else:
-        impact_error = "대표 판정 실패: " + _read(results / "impact.err")[-300:]
-    ok = (
-        format_ok
-        and typecheck_ok
-        and codes["vitest"] == "0"
-        and total > 0
-        and failed == 0
-        and impact is not None
-        and impact_error is None
-    )
-    return ValidationResult(
-        ok=ok,
-        typecheck_ok=typecheck_ok,
-        format_ok=format_ok,
-        tests_total=total,
-        tests_failed=failed,
-        typecheck_errors=tsc_lines[:20],
-        failures=failures[:20],
-        impact=impact,
-        error=impact_error,
-        output={
-            name: _read(results / name)[-OUTPUT_TAIL:]
-            for name in OUTPUT_FILES
-            if (results / name).exists()
-        },
-    )
-
-
-def build_image(image: str = IMAGE) -> int:
-    """검증 이미지를 만든다(node:24-slim을 받고 고정한 도구를 설치한다)."""
-    return subprocess.run(["docker", "build", "-t", image, str(RUNNER_DIR)], check=False).returncode
 
 
 # 실제 저장소 사본에 넣는 경로(기준 커밋에 있는 파일만): 의존성 정의, 서식 설정, BE, 정책 원본,
@@ -456,7 +236,7 @@ ASSESS_SCRIPT = (
 )
 
 
-class RepoRunner(_ContainerRunner):
+class RepoRunner:
     """수정안이 적용된 실제 저장소 사본을 일회용 컨테이너에서 검증한다(#289).
 
     이미지(ai/runner/repo.Dockerfile)에 저장소 lockfile로 루트와 BE 의존성을 설치해 두고, 사본의
@@ -467,7 +247,9 @@ class RepoRunner(_ContainerRunner):
     assess가 따로 한다(#323, `patcher.simulation`).
     """
 
+    # 컨테이너 한도(ADR-0007): 메모리(스왑 없음), CPU, 프로세스 수, 쓰기 가능한 /tmp 크기
     memory = "2g"
+    cpus = "2"
     pids = "512"
     tmpfs = "256m"
     build_command = "build-repo-runner"
@@ -479,7 +261,11 @@ class RepoRunner(_ContainerRunner):
         docker: str = "docker",
         name_prefix: str = "yakgwa-runner-",
     ) -> None:
-        super().__init__(image=image, timeout=timeout, docker=docker, name_prefix=name_prefix)
+        self.image = image
+        self.timeout = timeout
+        self.docker = docker
+        self.name_prefix = name_prefix  # 실행마다 다르게 주면 그 실행의 컨테이너만 멈출 수 있다
+        self.runs = 0
 
     def problem(self) -> str | None:
         """검증할 수 없는 까닭(없으면 None). 이미지가 지금 이미지 정의와 다르면 오래된 것이다.
@@ -487,17 +273,21 @@ class RepoRunner(_ContainerRunner):
         이미지 라벨(REPO_IMAGE_LABEL)을 지금 작업 트리의 이미지 정의 해시와 대조한다. 라벨이 없는
         이미지(해시 도입 전에 만든 것)도 오래된 것으로 본다.
         """
-        missing = super().problem()
-        if missing is not None:
-            return missing
-        template = f'{{{{index .Config.Labels "{REPO_IMAGE_LABEL}"}}}}'
+        if shutil.which(self.docker) is None:
+            return "docker가 없다"
         found = subprocess.run(
+            [self.docker, "image", "inspect", self.image], capture_output=True, check=False
+        )
+        if found.returncode != 0:
+            return f"검증 이미지 {self.image}가 없다(uv run python -m patcher {self.build_command})"
+        template = f'{{{{index .Config.Labels "{REPO_IMAGE_LABEL}"}}}}'
+        labeled = subprocess.run(
             [self.docker, "image", "inspect", "--format", template, self.image],
             capture_output=True,
             text=True,
             check=False,
         )
-        built = found.stdout.strip() if found.returncode == 0 else ""
+        built = labeled.stdout.strip() if labeled.returncode == 0 else ""
         expected = repo_image_digest()
         if built != expected:
             return (
@@ -507,53 +297,113 @@ class RepoRunner(_ContainerRunner):
             )
         return None
 
+    def _command(
+        self, name: str, mount: str, entrypoint: str | None = None, args: list[str] | None = None
+    ) -> list[str]:
+        """일회용 컨테이너: 네트워크 없음, 읽기 전용 루트, 권한 제거, 메모리·CPU·프로세스 한도."""
+        command = [
+            self.docker,
+            "run",
+            "--rm",
+            "--name",
+            name,
+            "--network",
+            "none",
+            "--read-only",
+            "--tmpfs",
+            f"/tmp:rw,size={self.tmpfs}",
+            "--cap-drop",
+            "ALL",
+            "--security-opt",
+            "no-new-privileges",
+            "--pids-limit",
+            self.pids,
+            "--memory",
+            self.memory,
+            "--memory-swap",
+            self.memory,
+            "--cpus",
+            self.cpus,
+            "--user",
+            f"{os.getuid()}:{os.getgid()}",
+            "-v",
+            mount,
+        ]
+        if entrypoint:
+            command += ["--entrypoint", entrypoint]
+        return [*command, self.image, *(args or [])]
+
+    @staticmethod
+    def _failed(message: str, started: float) -> ValidationResult:
+        return ValidationResult(
+            ok=False, error=message, seconds=round(time.monotonic() - started, 1)
+        )
+
+    @contextmanager
+    def _sandbox(
+        self,
+        files: dict[str, bytes],
+        harness: dict[str, str],
+        *,
+        kind: str,
+        prefix: str,
+        entrypoint: str | None = None,
+        args: list[str] | None = None,
+    ) -> Iterator[tuple[Path, subprocess.CompletedProcess[bytes]]]:
+        """사본과 `.harness/` 파일을 임시 폴더에 풀어 일회용 컨테이너를 실행한다."""
+        with tempfile.TemporaryDirectory(prefix=prefix) as tmp:
+            work = Path(tmp)
+            for path, content in files.items():
+                out = work / path
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_bytes(content)
+            harness_dir = work / ".harness"
+            harness_dir.mkdir()
+            for rel, text in harness.items():
+                (harness_dir / rel).write_text(text, encoding="utf-8")
+            name = f"{self.name_prefix}{kind}-{uuid.uuid4().hex[:10]}"
+            command = self._command(name, f"{work}:{WORKDIR}:rw", entrypoint=entrypoint, args=args)
+            try:
+                done = subprocess.run(
+                    command, capture_output=True, timeout=self.timeout, check=False
+                )
+            except subprocess.TimeoutExpired as exc:
+                subprocess.run([self.docker, "kill", name], capture_output=True, check=False)
+                raise TimeoutError(f"{self.timeout:.0f}초 안에 끝나지 않음") from exc
+            yield work, done
+
     def validate(
         self,
         files: dict[str, bytes],
         format_paths: list[str] | tuple[str, ...] = (),
-        cases: list[dict] | tuple[dict, ...] = (),
     ) -> tuple[ValidationResult, dict[str, bytes]]:
-        """files(수정안이 적용된 저장소 사본)를 검증한다. (결과, 서식을 맞춘 format_paths 파일들)
-
-        cases는 DockerRunner와 호출 모양을 맞추려고 받을 뿐 쓰지 않는다.
-        """
+        """files(수정안이 적용된 저장소 사본)를 검증한다. (결과, 서식을 맞춘 format_paths 파일들)"""
         started = time.monotonic()
         self.runs += 1
         blocked = sorted(path for path in files if protected(path))
         if blocked:
             message = f"보호 경로는 사본에 넣을 수 없다: {', '.join(blocked)}"
             return self._failed(message, started), {}
-        with tempfile.TemporaryDirectory(prefix="yakgwa-repo-runner-") as tmp:
-            work = Path(tmp)
-            for path, content in files.items():
-                out = work / path
-                out.parent.mkdir(parents=True, exist_ok=True)
-                out.write_bytes(content)
-            harness = work / ".harness"
-            harness.mkdir()
-            (harness / "format-files.txt").write_text("\n".join(format_paths), encoding="utf-8")
-            name = f"{self.name_prefix}repo-{uuid.uuid4().hex[:10]}"
-            command = self._command(name, f"{work}:{WORKDIR}:rw")
-            try:
-                done = subprocess.run(
-                    command, capture_output=True, timeout=self.timeout, check=False
-                )
-            except subprocess.TimeoutExpired:
-                subprocess.run([self.docker, "kill", name], capture_output=True, check=False)
-                return self._failed(f"{self.timeout:.0f}초 안에 끝나지 않음", started), {}
-            if done.returncode != 0:
-                tail = done.stderr.decode(errors="replace")[-300:]
-                return self._failed(f"컨테이너 오류({done.returncode}): {tail}", started), {}
-            result = parse_repo_results(work / ".results")
-            result.seconds = round(time.monotonic() - started, 1)
-            formatted = {
-                path: (work / path).read_bytes() for path in format_paths if (work / path).is_file()
-            }
-            return result, formatted
-
-    def evaluate(self, files: dict[str, bytes], cases: list[dict]) -> ValidationResult:
-        """실제 BE의 독립 정답 평가는 아직 없다(데모 판단 엔진 전용)."""
-        raise NotImplementedError("실제 저장소 대상의 독립 정답 평가는 RepoRunner에 없다")
+        try:
+            with self._sandbox(
+                files,
+                {"format-files.txt": "\n".join(format_paths)},
+                kind="repo",
+                prefix="yakgwa-repo-runner-",
+            ) as (work, done):
+                if done.returncode != 0:
+                    tail = done.stderr.decode(errors="replace")[-300:]
+                    return self._failed(f"컨테이너 오류({done.returncode}): {tail}", started), {}
+                result = parse_repo_results(work / ".results")
+                result.seconds = round(time.monotonic() - started, 1)
+                formatted = {
+                    path: (work / path).read_bytes()
+                    for path in format_paths
+                    if (work / path).is_file()
+                }
+                return result, formatted
+        except TimeoutError as exc:
+            return self._failed(str(exc), started), {}
 
     def assess(self, files: dict[str, bytes], fixtures: list[dict]) -> dict:
         """저장소 사본(files)의 정책 원본으로 대표 입력을 판정한다(격리 판정 실행, #323).
@@ -569,27 +419,18 @@ class RepoRunner(_ContainerRunner):
         if SIMULATE_ENTRY not in files:
             raise SimulationError(f"저장소 사본에 격리 판정 진입점({SIMULATE_ENTRY})이 없다")
         self.runs += 1
-        with tempfile.TemporaryDirectory(prefix="yakgwa-repo-assess-") as tmp:
-            work = Path(tmp)
-            for path, content in files.items():
-                out = work / path
-                out.parent.mkdir(parents=True, exist_ok=True)
-                out.write_bytes(content)
-            (work / ".harness").mkdir()
-            (work / ".harness" / "fixtures.json").write_text(
-                json.dumps(fixtures, ensure_ascii=False), encoding="utf-8"
-            )
-            name = f"{self.name_prefix}assess-{uuid.uuid4().hex[:10]}"
-            command = self._command(
-                name, f"{work}:{WORKDIR}:rw", entrypoint="sh", args=["-c", ASSESS_SCRIPT]
-            )
-            try:
-                done = subprocess.run(
-                    command, capture_output=True, timeout=self.timeout, check=False
-                )
-            except subprocess.TimeoutExpired as exc:
-                subprocess.run([self.docker, "kill", name], capture_output=True, check=False)
-                raise SimulationError(f"{self.timeout:.0f}초 안에 끝나지 않음") from exc
+        try:
+            with self._sandbox(
+                files,
+                {"fixtures.json": json.dumps(fixtures, ensure_ascii=False)},
+                kind="assess",
+                prefix="yakgwa-repo-assess-",
+                entrypoint="sh",
+                args=["-c", ASSESS_SCRIPT],
+            ) as (_work, done):
+                pass
+        except TimeoutError as exc:
+            raise SimulationError(str(exc)) from exc
         if done.returncode != 0:
             tail = done.stderr.decode(errors="replace")[-300:]
             raise SimulationError(f"격리 판정 실행 실패({done.returncode}): {tail}")

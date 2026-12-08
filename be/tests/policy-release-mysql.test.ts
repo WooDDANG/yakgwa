@@ -4,8 +4,8 @@ import { expect, test } from "vitest";
 import { readConfig } from "../src/config/env.js";
 import type { PrismaClient } from "../src/generated/prisma/client.js";
 import { composeApp } from "../src/loaders/compose-app.js";
-import { loadPolicyRelease } from "../src/loaders/policy-release/load-policy-release.js";
-import { createPolicyReleaseStore } from "../src/repositories/policy-release.js";
+import { parsePolicyFiles } from "../src/loaders/policy-release/policy-files.js";
+import { storePolicyRelease } from "../src/repositories/policy-release.js";
 import { withTestPrisma } from "./support/mysql.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -133,14 +133,11 @@ test.skipIf(!databaseUrl)(
       const { key, itemCodes, files } = await catalogAndFiles(prisma);
       const commitSha = commit();
       const environment = randomUUID();
-      const release = await loadPolicyRelease(
-        createPolicyReleaseStore(prisma),
-        {
-          commitSha,
-          files,
-          environment,
-        }
-      );
+      const release = await storePolicyRelease(prisma, {
+        commitSha,
+        policy: parsePolicyFiles(files),
+        environment,
+      });
       expect(release.policyCommitSha).toBe(commitSha);
       expect(
         await prisma.policyRelease.findUniqueOrThrow({
@@ -231,9 +228,9 @@ test.skipIf(!databaseUrl)(
       const { key, itemCodes, groupInn, files } = await catalogAndFiles(prisma);
       const environment = randomUUID();
       const firstCommit = commit();
-      const first = await loadPolicyRelease(createPolicyReleaseStore(prisma), {
+      const first = await storePolicyRelease(prisma, {
         commitSha: firstCommit,
-        files,
+        policy: parsePolicyFiles(files),
         environment,
       });
       const loaded = await counts(prisma, key, itemCodes);
@@ -244,9 +241,9 @@ test.skipIf(!databaseUrl)(
         releases: 1,
       });
 
-      const again = await loadPolicyRelease(createPolicyReleaseStore(prisma), {
+      const again = await storePolicyRelease(prisma, {
         commitSha: firstCommit,
-        files,
+        policy: parsePolicyFiles(files),
         environment,
       });
       expect(again.id).toBe(first.id);
@@ -281,9 +278,9 @@ test.skipIf(!databaseUrl)(
           },
         })
       );
-      const second = await loadPolicyRelease(createPolicyReleaseStore(prisma), {
+      const second = await storePolicyRelease(prisma, {
         commitSha: commit(),
-        files: changed,
+        policy: parsePolicyFiles(changed),
         environment,
       });
       expect(await counts(prisma, key, itemCodes)).toEqual({
@@ -374,9 +371,9 @@ test.skipIf(!databaseUrl)(
     await withTestPrisma(async (prisma) => {
       const { key, itemCodes, files } = await catalogAndFiles(prisma);
       const environment = randomUUID();
-      const active = await loadPolicyRelease(createPolicyReleaseStore(prisma), {
+      const active = await storePolicyRelease(prisma, {
         commitSha: commit(),
-        files,
+        policy: parsePolicyFiles(files),
         environment,
       });
       const loaded = await counts(prisma, key, itemCodes);
@@ -414,10 +411,10 @@ test.skipIf(!databaseUrl)(
         [invalid, /release\.json/],
         [unknownSource, /출처 missing/],
       ] as const) {
-        await expect(
-          loadPolicyRelease(createPolicyReleaseStore(prisma), {
+        await expect(async () =>
+          storePolicyRelease(prisma, {
             commitSha: commit(),
-            files: changed,
+            policy: parsePolicyFiles(changed),
             environment,
           })
         ).rejects.toThrow(message);
@@ -444,9 +441,9 @@ test.skipIf(!databaseUrl)(
     await withTestPrisma(async (prisma) => {
       const { key, files } = await catalogAndFiles(prisma);
       const environment = randomUUID();
-      await loadPolicyRelease(createPolicyReleaseStore(prisma), {
+      await storePolicyRelease(prisma, {
         commitSha: commit(),
-        files,
+        policy: parsePolicyFiles(files),
         environment,
       });
       const path = `sources/${key}.json`;
@@ -463,14 +460,11 @@ test.skipIf(!databaseUrl)(
           },
         })
       );
-      const release = await loadPolicyRelease(
-        createPolicyReleaseStore(prisma),
-        {
-          commitSha: commit(),
-          files: changed,
-          environment,
-        }
-      );
+      const release = await storePolicyRelease(prisma, {
+        commitSha: commit(),
+        policy: parsePolicyFiles(changed),
+        environment,
+      });
       const regulations = await prisma.regulationVersion.findMany({
         where: { releases: { some: { policyReleaseId: release.id } } },
         select: { evidenceJson: true },

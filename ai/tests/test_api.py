@@ -5,7 +5,6 @@
 
 import hashlib
 import json
-import shutil
 import signal
 import subprocess
 import sys
@@ -14,17 +13,14 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 from test_contracts import errors
-from test_patcher import FakeRunner
 
 import api.__main__ as serve_cli
-import patcher.__main__ as cli
 from api import worker
 from api.app import TOKEN_HEADER, create_app
 from api.runs import RunManager, parse_time, stop_worker_group, write_result
 from checker.store import SnapshotStore, SourceState
-from core.target import DEMO_TARGET, REPO, Target
+from core.target import REPO
 from patcher.backend import BackendHarness, RunError
-from patcher.truth import truth_for
 
 TOKEN = "test-token"
 HEADERS = {"x-internal-token": TOKEN}  # BE가 하네스를 부를 때 쓰는 헤더(#18)
@@ -61,11 +57,12 @@ class StuckProcess:
         self.stopped_with = grace_s
 
 
-@pytest.fixture
-def target(tmp_path):
-    root = tmp_path / "target"
-    shutil.copytree(DEMO_TARGET, root, ignore=shutil.ignore_patterns("node_modules"))
-    return Target(root)
+class FakeRunner:
+    def problem(self):
+        return None
+
+    def validate(self, *_args, **_kwargs):
+        return {"passed": True, "log": "", "results": {}}
 
 
 def api(tmp_path, launch, **kwargs):
@@ -553,36 +550,3 @@ def test_the_worker_keeps_a_result_the_api_already_wrote(tmp_path):
     worker.run(folder, lambda *_: None)
     result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
     assert result["status"] == "ERROR" and "다시 시작" in result["error"]
-
-
-def test_the_cli_reports_a_missing_sandbox_as_a_run_error(tmp_path, target, monkeypatch, capsys):
-    """명령줄도 실행 오류를 검증 실패로 적지 않고, 수정안을 쓰지 않는다(#26)."""
-
-    class NoDocker(FakeRunner):
-        def problem(self):
-            return "docker가 없다"
-
-    monkeypatch.setattr(cli, "DockerRunner", NoDocker)
-    out = tmp_path / "patches"
-    args = cli.build_parser().parse_args(
-        ["propose", "--scenario", "S1", "--target", str(target.root), "--out", str(out), "--no-llm"]
-    )
-    assert cli.cmd_propose(args) == 2
-    assert "실행 오류: 검증할 수 없음: docker가 없다" in capsys.readouterr().err
-    assert not out.exists() or not any(out.iterdir())
-
-
-def test_evaluation_never_saves_a_made_up_scenario_as_approvable(tmp_path, target, monkeypatch):
-    """평가 명령이 저장한 S1(만든 규칙) 수정안도 승인할 수 없어야 한다(용어집, #26)."""
-    verdicts = {case["id"]: case["expect"] for case in truth_for("S1")["cases"]}
-    monkeypatch.setattr(cli, "DockerRunner", lambda: FakeRunner(verdicts=verdicts))
-    monkeypatch.setattr(cli, "RESULTS", tmp_path / "results")
-    out = tmp_path / "patches"
-    args = cli.build_parser().parse_args(
-        ["evaluate", "--scenarios", "S1", "--repeat", "1", "--no-llm"]
-        + ["--target", str(target.root), "--out", str(out)]
-    )
-    assert cli.cmd_evaluate(args) == 0
-    (saved,) = out.glob("evaluation-*/S1-run1/proposal.json")
-    proposal = json.loads(saved.read_text(encoding="utf-8"))
-    assert (proposal["status"], proposal["approvable"]) == ("VALIDATED", False)

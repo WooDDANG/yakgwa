@@ -121,7 +121,7 @@ function MedicationList({
                 />
                 <button
                   type="button"
-                  className="min-h-10 rounded-full border border-solid border-border bg-white px-4 py-[0.55rem] text-sm/normal font-semibold whitespace-nowrap text-teal hover:border-teal hover:bg-mint"
+                  className="pill-btn"
                   aria-label={`${medication.productName} 상세보기`}
                   onClick={() => onDetails(medication)}
                 >
@@ -129,7 +129,7 @@ function MedicationList({
                 </button>
                 <button
                   type="button"
-                  className="min-h-10 shrink-0 rounded-full border-0 bg-danger-bg px-4 py-[0.55rem] text-sm/normal font-semibold whitespace-nowrap text-danger hover:bg-[color-mix(in_srgb,var(--color-danger-bg)_90%,var(--color-danger))]"
+                  className="pill-btn-danger shrink-0"
                   aria-label={`${medication.productName} 제거`}
                   onClick={() => onRemove(medication.medicationId)}
                 >

@@ -40,7 +40,6 @@ from llm.client import (
     LlmClient,
     LlmCutOff,
     LlmError,
-    ResponseCache,
 )
 
 EN = "ncd-application"
@@ -116,7 +115,6 @@ def fake_model(tmp_path, answers, limit=10):
         "test-key",
         httpx.Client(transport=httpx.MockTransport(handler)),
         Budget(tmp_path / "usage.json", limit, today="2026-12-02"),
-        ResponseCache(tmp_path / "cache"),
         sleep=lambda seconds: None,
         clock=lambda: 0.0,
     )
@@ -150,7 +148,6 @@ def verbose_model(tmp_path, answers, most=4, limit=20, models=DEFAULT_MODELS):
         "test-key",
         httpx.Client(transport=httpx.MockTransport(handler)),
         Budget(tmp_path / "usage.json", limit, today="2026-12-02"),
-        ResponseCache(tmp_path / "cache"),
         models=models,
         sleep=lambda seconds: None,
         clock=lambda: 0.0,
@@ -243,7 +240,6 @@ def test_failed_call_sends_only_its_part_back_to_people(tmp_path, sources, page)
         "test-key",
         httpx.Client(transport=httpx.MockTransport(handler)),
         Budget(tmp_path / "usage.json", 10, today="2026-12-02"),
-        ResponseCache(tmp_path / "cache"),
         sleep=lambda seconds: None,
         clock=lambda: 0.0,
     )

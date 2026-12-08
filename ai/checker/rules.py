@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -29,8 +30,6 @@ from checker.policy_source import is_policy_source, load_policy_source
 from checker.source_directory import default_directory
 from checker.tables import term_key
 
-# 조건 유형은 판정 엔진의 ruleType이다(capability 목록에서 읽는다, #268).
-CONDITION_TYPES = RULE_TYPES
 # 표 대조가 값을 고치자고 하지 않는 조건(판단 보류·제한 미발견 규정은 사람이 정한 값이다).
 SOURCE_ONLY_CONDITIONS = ("requires_review", "no_restriction_found")
 # 엄격한 순서(제안서 3.1절, AI 계획서 5.3절).
@@ -43,7 +42,6 @@ REQUIRED_FIELDS = (
     "condition_type",
     "verdict_if_triggered",
 )
-NEEDS_VALUE = VALUE_TYPES
 
 
 @dataclass
@@ -91,15 +89,15 @@ def validate_rule(rule: dict) -> list[str]:
     errors = [f"{rule_id}: {name} 없음" for name in REQUIRED_FIELDS if not rule.get(name)]
     if not (rule.get("source_id") or rule.get("source_ids")):
         errors.append(f"{rule_id}: source_id(BE 출처 ID)가 필요하다")
-    if rule.get("condition_type") and rule["condition_type"] not in CONDITION_TYPES:
+    if rule.get("condition_type") and rule["condition_type"] not in RULE_TYPES:
         errors.append(
             f"{rule_id}: 판정 엔진에 없는 condition_type {rule['condition_type']!r}"
-            f"(엔진의 ruleType: {', '.join(CONDITION_TYPES)})"
+            f"(엔진의 ruleType: {', '.join(RULE_TYPES)})"
         )
     verdict = rule.get("verdict_if_triggered")
     if verdict and verdict not in VERDICTS:
         errors.append(f"{rule_id}: 알 수 없는 verdict_if_triggered {verdict!r}")
-    if rule.get("condition_type") in NEEDS_VALUE and (
+    if rule.get("condition_type") in VALUE_TYPES and (
         rule.get("value") is None or not rule.get("unit")
     ):
         errors.append(f"{rule_id}: {rule['condition_type']}에는 value와 unit이 필요하다")
@@ -153,13 +151,13 @@ def _with_engine_condition(rule) -> dict:
     if not isinstance(rule, dict):
         return rule
     condition = LEGACY_CONDITIONS.get(rule.get("condition_type"))
-    if condition in CONDITION_TYPES:
+    if condition in RULE_TYPES:
         return {**rule, "condition_type": condition}
     return rule
 
 
 def _with_current_source(rule) -> dict:
-    """데모 형식 규칙(ai/demo-target, ai/examples)의 예전 점검기 출처 ID → 지금 ID."""
+    """데모 형식 규칙(ai/examples)의 예전 점검기 출처 ID → 지금 ID."""
     if not isinstance(rule, dict) or not rule.get("source_id"):
         return rule
     return {**rule, "source_id": default_directory().current_id(rule["source_id"])}
@@ -169,7 +167,8 @@ def _check(ruleset: RuleSet) -> None:
     errors = [error for rule in ruleset.rules for error in validate_rule(rule)]
     ids = [rule.get("rule_id") for rule in ruleset.rules]
     errors += [
-        f"{rule_id}: rule_id 중복" for rule_id in sorted({i for i in ids if ids.count(i) > 1})
+        f"{rule_id}: rule_id 중복"
+        for rule_id in sorted(i for i, count in Counter(ids).items() if count > 1)
     ]
     if errors:
         raise ValueError("규칙 데이터 오류:\n" + "\n".join(errors))

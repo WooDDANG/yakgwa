@@ -105,29 +105,6 @@ export const failures = {
     code: "MAINTENANCE_SNAPSHOT_NOT_FOUND",
     description: "그 유지보수 실행의 근거 원문 스냅샷을 찾을 수 없습니다.",
   },
-  maintenance_in_progress: {
-    status: 409,
-    code: "MAINTENANCE_IN_PROGRESS",
-    description:
-      "다른 유지보수 실행이나 반영 작업이 진행 중입니다. 유지보수 실행과 반영 작업은 합쳐 한 건만 진행합니다.",
-  },
-  maintenance_conflict: {
-    status: 409,
-    code: "MAINTENANCE_CONFLICT",
-    description:
-      "AI 하네스가 이미 다른 실행을 진행 중이거나 같은 실행 ID가 있습니다.",
-    detail: {
-      reason: z.string().meta({ description: "AI 하네스가 알려 준 이유" }),
-    },
-  },
-  maintenance_rejected: {
-    status: 422,
-    code: "MAINTENANCE_REJECTED",
-    description: "AI 하네스가 실행 요청을 받지 않았습니다.",
-    detail: {
-      reason: z.string().meta({ description: "AI 하네스가 알려 준 이유" }),
-    },
-  },
   maintenance_harness_unavailable: {
     status: 503,
     code: "MAINTENANCE_HARNESS_UNAVAILABLE",

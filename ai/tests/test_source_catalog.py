@@ -24,10 +24,7 @@ from researcher.tools import official_hosts
 AI = Path(__file__).resolve().parents[1]
 FIXTURES = AI.parent / "contracts" / "source" / "fixtures" / "record"
 REGISTRY_SOURCES = AI.parent / "reference" / "regulation" / "jurisdictions" / "JP" / "sources.json"
-DEMO_RULES = (
-    AI / "demo-target" / "data" / "policies" / "jp.json",
-    AI / "examples" / "rules-jp-sample.json",
-)
+DEMO_RULES = (AI / "examples" / "rules-jp-sample.json",)
 
 COLLECTION = """
 [[source]]

@@ -72,9 +72,10 @@ def load_catalog(path: Path = DEFAULT_CATALOG) -> dict[str, SourceRecord]:
     return {item["id"]: SourceRecord(**item) for item in data["sources"]}
 
 
-def load_sources(
+def load_sources_config(
     path: Path = DEFAULT_SOURCES, catalog: dict[str, SourceRecord] | None = None
-) -> list[Source]:
+) -> tuple[list[Source], dict[str, str], dict[str, str]]:
+    """sources.toml을 한 번 읽어 (수집 출처, former_ids, reused_ids)를 돌려준다."""
     catalog = load_catalog() if catalog is None else catalog
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     sources = []
@@ -125,8 +126,16 @@ def load_sources(
     for source in sources:
         if source.discover and source.discover.page not in ids[: ids.index(source.id)]:
             raise ValueError(f"{source.id}: discover.page는 이 출처보다 앞에 있는 출처 id여야 한다")
-    _check_former_ids(data.get("former_ids", {}), data.get("reused_ids", {}), set(ids))
-    return sources
+    former = dict(data.get("former_ids", {}))
+    reused = dict(data.get("reused_ids", {}))
+    _check_former_ids(former, reused, set(ids))
+    return sources, former, reused
+
+
+def load_sources(
+    path: Path = DEFAULT_SOURCES, catalog: dict[str, SourceRecord] | None = None
+) -> list[Source]:
+    return load_sources_config(path, catalog)[0]
 
 
 def _check_former_ids(former: dict[str, str], reused: dict[str, str], current: set[str]) -> None:

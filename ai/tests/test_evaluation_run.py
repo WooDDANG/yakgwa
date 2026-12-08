@@ -11,7 +11,7 @@ import httpx
 from checker.pipeline import analyze
 from checker.triage import ask_in_halves, build_items
 from evaluation.run import Answers, markdown, read_page, score
-from llm.client import BACKUP, PRIMARY, Budget, LlmClient, ResponseCache
+from llm.client import BACKUP, PRIMARY, Budget, LlmClient
 
 
 def finding(change: int) -> dict:
@@ -57,7 +57,6 @@ def verbose_nemotron(tmp_path, most=4):
         "test-key",
         httpx.Client(transport=httpx.MockTransport(handler)),
         Budget(tmp_path / "usage.json", 10, today="2026-12-03"),
-        ResponseCache(tmp_path / "cache"),
         models=(PRIMARY,),
         sleep=lambda seconds: None,
         clock=lambda: 0.0,

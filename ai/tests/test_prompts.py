@@ -15,7 +15,6 @@ import pytest
 import llm.prompts as prompts
 from checker.triage import system_prompt
 from llm.prompts import PromptError, load_prompt
-from patcher.codegen import SYSTEM as CODEGEN_SYSTEM
 from researcher.agent import SYSTEM_PROMPT as RESEARCH_SYSTEM
 
 AI = Path(__file__).resolve().parents[1]
@@ -28,10 +27,6 @@ def golden(name: str) -> str:
 
 def test_triage_prompt_is_unchanged():
     assert system_prompt("Japan") == golden("triage_system.japan.txt")
-
-
-def test_codegen_prompt_is_unchanged():
-    assert CODEGEN_SYSTEM == golden("codegen_system.txt")
 
 
 def test_research_prompt_is_unchanged():
@@ -75,13 +70,13 @@ def test_unfilled_placeholder_fails():
 
 def test_value_without_placeholder_fails():
     with pytest.raises(PromptError, match=r"템플릿에 없는 값 \['typo'\]"):
-        load_prompt("codegen_system", typo="x")
+        load_prompt("research_system", typo="x")
 
 
 def test_prompt_bodies_are_not_left_in_code():
     """프롬프트 본문은 템플릿 파일에만 있다: 코드의 긴 문자열 상수 중 템플릿 글을 담은 것이 없다."""
     templates = [p.read_text(encoding="utf-8") for p in (AI / "prompts").glob("*.txt")]
-    assert len(templates) == 3
+    assert len(templates) == 2
     needles = [line.strip() for text in templates for line in text.splitlines() if len(line) > 60]
     offenders = []
     for path in sorted(AI.rglob("*.py")):

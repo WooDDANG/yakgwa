@@ -16,6 +16,7 @@ Delta v2의 시행일은 근거 출처 문서의 업데이트 일자로 정한�
 
 from __future__ import annotations
 
+import calendar
 import io
 import re
 import unicodedata
@@ -30,8 +31,8 @@ TEXT, METADATA, COLLECTED = "SOURCE_TEXT_DATE", "SOURCE_METADATA_DATE", "SNAPSHO
 BASIS_KO = {TEXT: "원문 일자", METADATA: "문서 메타데이터", COLLECTED: "수집 시점"}
 RANK = {TEXT: 0, METADATA: 1, COLLECTED: 2}  # 같은 일자면 앞의 근거를 고른다
 
-_MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
-_MONTH = r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?"
+_MONTH_NUM = {m.lower(): i for i, m in enumerate(calendar.month_abbr[1:], 1)}
+_MONTH = rf"({'|'.join(calendar.month_abbr[1:])})[a-z]*\.?"
 _ORDINAL = r"(?:st|nd|rd|th)?"
 # 날짜 표기(이름 있는 그룹 하나에 날짜 전체). NFKC로 전각 숫자·콜론을 바꾼 뒤에 찾는다.
 _DATE = (
@@ -92,9 +93,9 @@ def parse_date(text: str) -> str | None:
     if m := re.fullmatch(r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})", text):
         return _iso(int(m[1]), int(m[2]), int(m[3]))
     if m := re.fullmatch(rf"(\d{{1,2}}){_ORDINAL}\.?\s+{_MONTH},?\s+(\d{{4}})", text, re.I):
-        return _iso(int(m[3]), _MONTHS.index(m[2][:3].lower()) + 1, int(m[1]))
+        return _iso(int(m[3]), _MONTH_NUM[m[2][:3].lower()], int(m[1]))
     if m := re.fullmatch(rf"{_MONTH}\s+(\d{{1,2}}){_ORDINAL},?\s+(\d{{4}})", text, re.I):
-        return _iso(int(m[3]), _MONTHS.index(m[1][:3].lower()) + 1, int(m[2]))
+        return _iso(int(m[3]), _MONTH_NUM[m[1][:3].lower()], int(m[2]))
     return None
 
 
@@ -118,12 +119,19 @@ def _http_date(value: str) -> str | None:
         return None
 
 
+def _iso_prefix(value: str) -> str | None:
+    if len(value) >= 10 and value[4] == "-" and value[7] == "-":
+        try:
+            return date.fromisoformat(value[:10]).isoformat()
+        except ValueError:
+            return None
+    return None
+
+
 def _meta_date(value: str) -> str | None:
     """`2024-12-12T09:00:00+09:00`, `2024-12-12`, HTTP 날짜를 YYYY-MM-DD로."""
     value = value.strip()
-    if m := re.match(r"(\d{4})-(\d{2})-(\d{2})", value):
-        return _iso(int(m[1]), int(m[2]), int(m[3]))
-    return _http_date(value)
+    return _iso_prefix(value) or _http_date(value)
 
 
 def _html_meta_dates(raw: bytes) -> list[tuple[str, str]]:
@@ -176,8 +184,6 @@ def source_date(version: SnapshotVersion) -> SourceDate | None:
         if found:
             latest = max(found, key=lambda item: item[0])
             return SourceDate(latest[0], basis, latest[1])
-    if m := re.match(r"(\d{4})-(\d{2})-(\d{2})", version.collected_at):
-        collected = _iso(int(m[1]), int(m[2]), int(m[3]))
-        if collected:
-            return SourceDate(collected, COLLECTED, f"수집 시각 {version.collected_at}")
+    if collected := _iso_prefix(version.collected_at):
+        return SourceDate(collected, COLLECTED, f"수집 시각 {version.collected_at}")
     return None

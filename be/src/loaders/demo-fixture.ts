@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import type { PrismaClient } from "../generated/prisma/client.js";
-import { loadPolicyRelease } from "./policy-release/load-policy-release.js";
 import { importCatalog } from "../repositories/catalog.js";
-import { createPolicyReleaseStore } from "../repositories/policy-release.js";
+import { storePolicyRelease } from "../repositories/policy-release.js";
+import { parsePolicyFiles } from "./policy-release/policy-files.js";
 
 const sha256 = (text: string) =>
   createHash("sha256").update(text).digest("hex");
@@ -156,9 +156,9 @@ export async function seedDemoFixture(prisma: PrismaClient, key: string) {
       ),
     });
   }
-  return loadPolicyRelease(createPolicyReleaseStore(prisma), {
+  return storePolicyRelease(prisma, {
     commitSha: policyCommitSha,
-    files: demoPolicyFiles(key),
+    policy: parsePolicyFiles(demoPolicyFiles(key)),
     environment: key,
   });
 }

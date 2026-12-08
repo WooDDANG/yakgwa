@@ -2,12 +2,8 @@ import { Decimal } from "decimal.js";
 import { z } from "zod";
 import type { AssessmentRule, AssessmentData } from "../entity/assessment.js";
 import { exceedStatuses } from "../entity/decision-status.js";
-import type { RuleDecision, RuleParameterSource } from "./rule-decision.js";
-import {
-  defineRuleHandler,
-  readHandlerParameters,
-  ruleTargetTypes,
-} from "./rule-handler.js";
+import type { RuleDecision } from "./rule-decision.js";
+import { defineRuleHandler, ruleTargetTypes } from "./rule-handler.js";
 
 /**
  * 함유 비율 기준(`concentration_limit`): 대상 성분의 함유 비율(%) 합계가 `maximum`을 넘으면 `onExceed`,
@@ -19,11 +15,6 @@ export const concentrationParameters = z.strictObject({
   maximum: z.number().positive().max(100),
   onExceed: z.enum(exceedStatuses),
 });
-
-/** 판정할 수 있는 함유 비율 기준이면 파라미터를, 아니면(근거 없음·형식 오류) null을 돌려준다. */
-export function concentrationLimit(rule: RuleParameterSource) {
-  return readHandlerParameters(concentrationHandler, rule);
-}
 
 function evaluateConcentration(
   { maximum, onExceed }: z.output<typeof concentrationParameters>,
@@ -69,7 +60,6 @@ export const concentrationHandler = defineRuleHandler({
     "대상 성분의 함유 비율(%) 합계가 상한(maximum)을 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다.",
   parameterSchema: concentrationParameters,
   acceptedTargets: ruleTargetTypes,
-  requiredInputs: () => ["ingredient.percentage"],
   possibleInputs: ["ingredient.percentage"],
   evaluate: (limit, { rule, data }) => evaluateConcentration(limit, rule, data),
 });

@@ -35,8 +35,8 @@ import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from checker.capabilities import RULE_TYPES
 from checker.normalize import squash
-from checker.policy_source import CONDITION_OF
 from checker.source_directory import SourceDirectory, default_directory
 from checker.store import SnapshotStore, SnapshotVersion
 from core.target import DATA_DIR
@@ -50,7 +50,6 @@ REGULATIONS_REF = "data/policies/regulations"
 INGREDIENT_GROUPS_REF = "data/policies/ingredient-groups"
 INGREDIENT_GROUP = "INGREDIENT_GROUP"  # 성분군 파일을 바꾸는 delta의 targetKind
 
-RULE_TYPE_OF = {condition: rule_type for rule_type, condition in CONDITION_OF.items()}
 LIMIT_TYPES = ("days_supply_limit", "concentration_limit", "quantity_limit")
 EXCEED_STATUSES = ("PROHIBITED", "APPROVAL_REQUIRED")
 # 점검 결과의 규칙 행 필드 → 규칙 유형별 규정 파일 위치(JSON Pointer)
@@ -154,16 +153,6 @@ def _like(before, after):
     return after
 
 
-def _pointer_get(document: dict, pointer: str):
-    node = document
-    for part in pointer.split("/")[1:]:
-        key = part.replace("~1", "/").replace("~0", "~")
-        if not isinstance(node, dict) or key not in node:
-            return None
-        node = node[key]
-    return node
-
-
 class _Converter:
     def __init__(
         self,
@@ -241,8 +230,8 @@ class _Converter:
         기준 값이 있는 규칙 유형은 성분마다 값이 다를 수 있으므로 성분군에 넣지 않는다.
         """
         rule = change.get("rule") or {}
-        rule_type = RULE_TYPE_OF.get(rule.get("condition_type"))
-        if rule_type is None or rule_type in LIMIT_TYPES:
+        rule_type = rule.get("condition_type")
+        if rule_type not in RULE_TYPES or rule_type in LIMIT_TYPES:
             return None
         source_id = self.current_id(change)
         found = []
@@ -326,7 +315,10 @@ class _Converter:
         new = change.get("new")
         if name == "verdict_if_triggered" and new not in EXCEED_STATUSES:
             raise _Unconvertible(f"{rule_type} 규정의 판정을 {new!r}로 바꿀 수 없다")
-        before = _pointer_get(regulation, pointer)
+        from core.delta_apply import MISSING, pointer_get
+
+        raw_before = pointer_get(regulation, pointer)
+        before = None if raw_before is MISSING else raw_before
         after = _like(before, new)
         delta = draft or {
             "id": f"UPDATE-{regulation_id}",
@@ -366,7 +358,7 @@ class _Converter:
 
     def add(self, change: dict, evidence: dict) -> dict:
         rule = change.get("rule") or {}
-        rule_type = RULE_TYPE_OF.get(rule.get("condition_type"))
+        rule_type = rule.get("condition_type")
         regulation_id = str(rule.get("rule_id") or "").lower()
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", regulation_id):
             raise _Unconvertible(f"규정 ID로 쓸 수 없는 rule_id {rule.get('rule_id')!r}")

@@ -58,7 +58,6 @@ _NUMBERED_KEY_RE = re.compile(r"^NVIDIA_API_KEY_([1-9][0-9]*)$")
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS nvidia_account_budget (
     id TEXT PRIMARY KEY,
-    next_request_at INTEGER NOT NULL DEFAULT 0,
     cooldown_until INTEGER NOT NULL DEFAULT 0,
     forbidden_until INTEGER NOT NULL DEFAULT 0,
     disabled INTEGER NOT NULL DEFAULT 0,
@@ -468,9 +467,9 @@ class NvidiaKeyPool:
             conn.executemany(
                 """
                 INSERT OR IGNORE INTO nvidia_account_budget
-                    (id, next_request_at, cooldown_until, forbidden_until,
+                    (id, cooldown_until, forbidden_until,
                      disabled, last_selected_at, lease_until)
-                VALUES (?, 0, 0, 0, 0, 0, 0)
+                VALUES (?, 0, 0, 0, 0, 0)
                 """,
                 [(cid,) for cid in ids],
             )
@@ -489,7 +488,6 @@ class NvidiaKeyPool:
                     SELECT b.id FROM nvidia_account_budget b
                     WHERE b.id IN ({placeholders})
                       AND b.disabled = 0
-                      AND b.next_request_at <= ?
                       AND b.cooldown_until <= ?
                       AND b.lease_until <= ?
                       AND (
@@ -506,7 +504,6 @@ class NvidiaKeyPool:
                     now + self.lease_ms,
                     now,
                     *ids,
-                    now,
                     now,
                     now,
                     now - self.window_ms,
@@ -611,7 +608,7 @@ class NvidiaKeyPool:
         def _inspect(conn: sqlite3.Connection):
             rows = conn.execute(
                 f"""
-                SELECT id, cooldown_until, forbidden_until, next_request_at, lease_until
+                SELECT id, cooldown_until, forbidden_until, lease_until
                 FROM nvidia_account_budget
                 WHERE id IN ({placeholders}) AND disabled = 0
                 """,
@@ -643,7 +640,6 @@ class NvidiaKeyPool:
                 lease = now + 500 if int(row["lease_until"]) > now else now
                 ready_at = max(
                     int(row["cooldown_until"]),
-                    int(row["next_request_at"]),
                     quota,
                     lease,
                 )
@@ -729,10 +725,9 @@ class NvidiaKeyPool:
 class AiCallPermit(Lease):
     """획득한 FIFO 동시성 슬롯의 lease."""
 
-    def __init__(self, *, lease_id: str, wait_ms: int, **lease) -> None:
+    def __init__(self, *, lease_id: str, **lease) -> None:
         super().__init__(**lease)
         self.lease_id = lease_id
-        self.wait_ms = wait_ms
 
     def __repr__(self) -> str:
         return f"AiCallPermit(lease_id={self.lease_id!r})"
@@ -781,7 +776,6 @@ class AiCallScheduler:
     def acquire(self, max_wait_s: float | None = None) -> AiCallPermit:
         """FIFO 차례가 오면 슬롯을 받는다. `max_wait_s`(실제로 흐른 시간)를 넘기면 포기한다."""
         lease_id = str(uuid.uuid4())
-        started = self._now_ms()
         waiting_since = self._monotonic()
         self._enqueue(lease_id)
         try:
@@ -794,7 +788,6 @@ class AiCallScheduler:
 
             return AiCallPermit(
                 lease_id=lease_id,
-                wait_ms=max(0, self._now_ms() - started),
                 renew_fn=lambda: self._renew(lease_id),
                 clear_fn=lambda: self._remove(lease_id),
                 heartbeat_ms=self.heartbeat_ms,

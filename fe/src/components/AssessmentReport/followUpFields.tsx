@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FormEvent, JSX } from "react";
+import type { FormEvent, InputHTMLAttributes, JSX } from "react";
 import type {
   FollowUpAnswer,
   FollowUpQuestion,
@@ -84,29 +84,34 @@ function parseNumber(text: string) {
   return /^-?\d+(\.\d+)?$/.test(trimmed) ? Number(trimmed) : null;
 }
 
-/**
- * quantity 질문: 숫자 입력 + 단위 + `답변`. 단위와 하한은 질문의 `constraints`만 따른다.
- * 하한이 없으면 답 계약이 받는 양수만 보낸다.
- */
-function QuantityInput(props: FieldProps) {
-  const { question, answer, labelId, submitting, onAnswer } = props;
-  const { unit, exclusiveMinimum = 0 } = question.constraints;
-  const [text, setText] = useState(() =>
-    String(amountOf(answer)?.amount ?? "")
-  );
+/** 값을 입력한 뒤 `답변` 버튼으로 보내는 질문(quantity·date)의 공통 폼 */
+function SubmitField({
+  field,
+  initial,
+  parse,
+  suffix,
+  className = "",
+  ...input
+}: {
+  field: FieldProps;
+  initial: string;
+  parse: (text: string) => { value: AnswerValue } | { error: string };
+  suffix?: string;
+} & InputHTMLAttributes<HTMLInputElement>) {
+  const [text, setText] = useState(initial);
   const [error, setError] = useState("");
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const amount = parseNumber(text);
-    if (amount === null || amount <= exclusiveMinimum) {
-      setError(`${exclusiveMinimum}보다 큰 수를 입력하세요.`);
+    const parsed = parse(text);
+    if ("error" in parsed) {
+      setError(parsed.error);
       return;
     }
     setError("");
-    onAnswer({
-      questionId: question.questionId,
-      value: unit === undefined ? { amount } : { amount, unit },
+    field.onAnswer({
+      questionId: field.question.questionId,
+      value: parsed.value,
     });
   }
 
@@ -114,22 +119,23 @@ function QuantityInput(props: FieldProps) {
     <form noValidate onSubmit={submit} className="grid gap-1">
       <div className="flex flex-wrap items-center gap-2">
         <input
-          type="text"
-          inputMode="decimal"
-          aria-labelledby={labelId}
+          {...input}
+          aria-labelledby={field.labelId}
           value={text}
           onChange={(event) => setText(event.target.value)}
-          className={`w-24 ${fieldClassName}`}
+          className={`${className} ${fieldClassName}`.trim()}
         />
-        {unit && <span className="text-sm/normal text-secondary">{unit}</span>}
+        {suffix && (
+          <span className="text-sm/normal text-secondary">{suffix}</span>
+        )}
         <button
           type="submit"
-          disabled={submitting}
+          disabled={field.submitting}
           className={`${pillClassName} border-teal bg-teal text-white`}
         >
           답변
         </button>
-        <DontKnowButton {...props} />
+        <DontKnowButton {...field} />
       </div>
       {error && (
         <p className="m-0 text-sm/normal text-danger" role="alert">
@@ -137,6 +143,31 @@ function QuantityInput(props: FieldProps) {
         </p>
       )}
     </form>
+  );
+}
+
+/**
+ * quantity 질문: 숫자 입력 + 단위 + `답변`. 단위와 하한은 질문의 `constraints`만 따른다.
+ * 하한이 없으면 답 계약이 받는 양수만 보낸다.
+ */
+function QuantityInput(props: FieldProps) {
+  const { unit, exclusiveMinimum = 0 } = props.question.constraints;
+  return (
+    <SubmitField
+      field={props}
+      initial={String(amountOf(props.answer)?.amount ?? "")}
+      type="text"
+      inputMode="decimal"
+      className="w-24"
+      suffix={unit}
+      parse={(text) => {
+        const amount = parseNumber(text);
+        if (amount === null || amount <= exclusiveMinimum) {
+          return { error: `${exclusiveMinimum}보다 큰 수를 입력하세요.` };
+        }
+        return { value: unit === undefined ? { amount } : { amount, unit } };
+      }}
+    />
   );
 }
 
@@ -212,45 +243,17 @@ function EnumInput(props: FieldProps) {
 
 /** date 질문: 날짜 입력 + `답변`. 답은 `YYYY-MM-DD`로 보낸다. */
 function DateInput(props: FieldProps) {
-  const { question, answer, labelId, submitting, onAnswer } = props;
-  const [text, setText] = useState(() => textOf(answer) ?? "");
-  const [error, setError] = useState("");
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
-      setError("날짜를 입력하세요.");
-      return;
-    }
-    setError("");
-    onAnswer({ questionId: question.questionId, value: text });
-  }
-
   return (
-    <form noValidate onSubmit={submit} className="grid gap-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="date"
-          aria-labelledby={labelId}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          className={fieldClassName}
-        />
-        <button
-          type="submit"
-          disabled={submitting}
-          className={`${pillClassName} border-teal bg-teal text-white`}
-        >
-          답변
-        </button>
-        <DontKnowButton {...props} />
-      </div>
-      {error && (
-        <p className="m-0 text-sm/normal text-danger" role="alert">
-          {error}
-        </p>
-      )}
-    </form>
+    <SubmitField
+      field={props}
+      initial={textOf(props.answer) ?? ""}
+      type="date"
+      parse={(text) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(text)
+          ? { value: text }
+          : { error: "날짜를 입력하세요." }
+      }
+    />
   );
 }
 

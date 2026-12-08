@@ -3,7 +3,7 @@ import type {
   SourceCheck,
   SourceFinding,
 } from "../../features/maintenance/types";
-import { CurrentText, PreviousText } from "./WordDiff";
+import WordDiff from "./WordDiff";
 
 const statusTone: Record<string, string> = {
   changed: "bg-caution-bg text-caution",
@@ -19,7 +19,6 @@ function meaningText({ meaningChanged }: SourceFinding) {
 }
 
 function Finding({ finding }: { finding: SourceFinding }) {
-  const { previousText, currentText } = finding;
   return (
     <li className="grid gap-2 rounded-[12px] border border-solid border-border bg-white p-3 text-sm/normal">
       <p className="!m-0 flex flex-wrap items-center gap-2 text-xs/normal">
@@ -37,28 +36,7 @@ function Finding({ finding }: { finding: SourceFinding }) {
           </span>
         )}
       </p>
-      {previousText !== null && currentText !== null ? (
-        <>
-          <p className="!m-0 !leading-normal !text-ink">
-            <span className="mr-2 text-xs text-muted">이전</span>
-            <PreviousText previous={previousText} current={currentText} />
-          </p>
-          <p className="!m-0 !leading-normal !text-ink">
-            <span className="mr-2 text-xs text-muted">현재</span>
-            <CurrentText previous={previousText} current={currentText} />
-          </p>
-        </>
-      ) : currentText !== null ? (
-        <p className="!m-0 !leading-normal !text-ink">
-          <span className="mr-2 text-xs text-muted">새로 생김</span>
-          {currentText}
-        </p>
-      ) : (
-        <p className="!m-0 !leading-normal !text-ink">
-          <span className="mr-2 text-xs text-muted">없어짐</span>
-          <PreviousText previous={previousText ?? ""} current="" />
-        </p>
-      )}
+      <WordDiff previous={finding.previousText} current={finding.currentText} />
       {finding.currentTextKo && (
         <p
           aria-label="한국어 번역"

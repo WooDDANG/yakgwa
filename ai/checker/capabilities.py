@@ -136,9 +136,9 @@ class Capabilities:
         """기준 값이 있는 규칙 유형(함유 비율·수량·며칠분 상한)"""
         return tuple(item.rule_type for item in self.items if item.needs_value)
 
-    def get(self, rule_type: str, *, legacy: bool = False) -> RuleCapability | None:
-        """규칙 유형의 capability. legacy면 예전 조건 유형 이름도 옮겨 찾는다."""
-        return self._by_type.get(engine_condition(rule_type) if legacy else rule_type)
+    def get(self, rule_type: str) -> RuleCapability | None:
+        """규칙 유형의 capability."""
+        return self._by_type.get(rule_type)
 
     def support(
         self,
@@ -146,15 +146,12 @@ class Capabilities:
         target_type: str | None = None,
         parameters: object = None,
         inputs: Iterable[str] = (),
-        *,
-        legacy: bool = False,
     ) -> list[str]:
         """판정 엔진이 이 규칙을 나타낼 수 없는 이유. 빈 목록이면 지원한다.
 
         target_type이 None이면 적용 대상 유형을, parameters가 None이면 파라미터 모양을 보지 않는다.
-        legacy면 예전 조건 유형 이름도 받는다(정책 원본 파일과 도구 입력은 ruleType만 받는다).
         """
-        capability = self.get(rule_type, legacy=legacy)
+        capability = self.get(rule_type)
         if capability is None:
             return [f"판정 엔진에 없는 규칙 유형이다: {rule_type}"]
         rule_type = capability.rule_type
@@ -175,11 +172,6 @@ class Capabilities:
                 " (새 입력은 판정 엔진이 이해한다고 가정하지 않는다)"
             )
         return reasons
-
-
-def load_capabilities(path: Path = CAPABILITIES_PATH) -> tuple[RuleCapability, ...]:
-    """capability 목록의 규칙 유형들을 읽는다. 파일이 없거나 형식이 다르면 이유와 함께 실패한다."""
-    return Capabilities.load(path).items
 
 
 DEFAULT = Capabilities.load()  # 작업 트리의 capability 목록

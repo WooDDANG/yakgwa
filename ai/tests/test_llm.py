@@ -22,7 +22,6 @@ from llm.client import (
     LlmCutOff,
     LlmError,
     LlmSettings,
-    ResponseCache,
     choose_models,
     make_budget,
 )
@@ -53,7 +52,7 @@ def error(status, message="busy", headers=None):
     )
 
 
-def make_client(tmp_path, responses, limit=10, cache=True):
+def make_client(tmp_path, responses, limit=10):
     seen = []
     replies = iter(responses)
 
@@ -66,7 +65,6 @@ def make_client(tmp_path, responses, limit=10, cache=True):
         "test-key",
         httpx.Client(transport=httpx.MockTransport(handler)),
         Budget(tmp_path / "usage.json", limit, today="2026-12-02"),
-        ResponseCache(tmp_path / "cache") if cache else None,
         sleep=sleeps.append,
         clock=lambda: 0.0,
     )
@@ -105,22 +103,11 @@ def test_request_pins_model_and_provider(tmp_path):
 
 
 def test_same_request_is_called_again_without_a_cache(tmp_path):
-    # 기본(캐시 없음): 같은 요청도 매번 새로 부르고, 캐시에서 온 답은 0이다
-    client, seen, _ = make_client(tmp_path, [reply(), reply()], cache=False)
-    first = client.complete_json(MESSAGES, "check", SCHEMA)
-    again = client.complete_json(MESSAGES, "check", SCHEMA)
-    assert not first.cached and not again.cached
-    assert len(seen) == 2 and client.usage.cached == 0 and client.budgets["openrouter"].used == 2
-    assert not (tmp_path / "cache").exists()
-
-
-def test_same_request_is_read_from_cache(tmp_path):  # 캐시를 직접 준 경우에만
-    client, seen, _ = make_client(tmp_path, [reply()])
+    # 같은 요청도 매번 새로 부른다
+    client, seen, _ = make_client(tmp_path, [reply(), reply()])
     client.complete_json(MESSAGES, "check", SCHEMA)
-    again = client.complete_json(MESSAGES, "check", SCHEMA)
-    assert again.cached and again.data == {"ok": True}
-    assert len(seen) == 1 and client.usage.cached == 1
-    assert client.budgets["openrouter"].used == 1  # 캐시는 한도를 쓰지 않는다
+    client.complete_json(MESSAGES, "check", SCHEMA)
+    assert len(seen) == 2 and client.budgets["openrouter"].used == 2
 
 
 def test_rate_limit_is_retried_after_the_wait_the_server_asks(tmp_path):
@@ -252,7 +239,6 @@ def two_apis(tmp_path, responses, nvidia_limit=10, openrouter_limit=10):
             "nvidia": Budget(tmp_path / "usage-nvidia.json", nvidia_limit, day, "NVIDIA"),
             "openrouter": Budget(tmp_path / "usage.json", openrouter_limit, day, "OpenRouter"),
         },
-        ResponseCache(tmp_path / "cache"),
         models=(NEMOTRON_NVIDIA, ERNIE),
         sleep=sleeps.append,
         clock=lambda: 0.0,
@@ -326,16 +312,6 @@ def test_other_api_key_in_an_error_reply_is_not_kept_in_failures(tmp_path):
     assert client.complete_json(MESSAGES, "check", SCHEMA).model == ERNIE.id
     assert "[REDACTED]" in client.usage.failures[0]
     assert "testkey-sk-or-test" not in client.usage.failures[0]
-
-
-def test_other_api_key_in_an_answer_is_not_kept_in_the_cache(tmp_path):
-    content = '{"ok": true, "note": "echo testkey-sk-or-test"}'
-    client, _, _ = two_apis(tmp_path, [nvidia_reply(content)])
-    answer = client.complete_json(MESSAGES, "check", SCHEMA)
-    assert answer.data == {"ok": True, "note": "echo [REDACTED]"}
-    # 같은 요청을 다시 하면 캐시에서 가린 답을 돌려준다
-    again = client.complete_json(MESSAGES, "check", SCHEMA)
-    assert again.cached and again.data == answer.data
 
 
 def test_each_api_has_its_own_daily_limit(tmp_path):

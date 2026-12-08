@@ -1,15 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Logger } from "../config/logger.js";
 import { silentLogger } from "../config/logger.js";
-import type {
-  HarnessBytesResult,
-  HarnessProposalResult,
-  HarnessSourceChecksResult,
-  HarnessTextResult,
-} from "../clients/maintenance-harness.js";
+import type { HarnessRuns } from "../clients/maintenance-harness.js";
+import type { ActivePolicyRelease } from "../entity/policy-release.js";
 import type {
   HarnessRun,
-  HarnessStartRequest,
   MaintenanceInput,
   MaintenanceInputKind,
   MaintenanceRunState,
@@ -69,33 +64,6 @@ export interface MaintenanceRunRepository {
   ): Promise<boolean>;
 }
 
-export type HarnessClient = {
-  start(request: HarnessStartRequest): Promise<
-    | { ok: true; run: HarnessRun }
-    | {
-        ok: false;
-        failure: "busy" | "rejected" | "unavailable";
-        message: string;
-      }
-  >;
-  read(
-    runId: string
-  ): Promise<
-    | { ok: true; run: HarnessRun }
-    | { ok: false; failure: "not_found" | "unavailable" }
-  >;
-  proposal(runId: string): Promise<HarnessProposalResult>;
-  diff(runId: string): Promise<HarnessTextResult>;
-  report(runId: string): Promise<HarnessTextResult>;
-  sourceChecks(runId: string): Promise<HarnessSourceChecksResult>;
-  snapshot(sha256: string): Promise<HarnessBytesResult>;
-};
-
-export interface BaselineRelease {
-  id: string;
-  policyCommitSha: string;
-}
-
 export type StartFailure =
   | "policy_release_unavailable"
   | "maintenance_in_progress"
@@ -150,9 +118,9 @@ export function createMaintenanceRuns({
   now = () => new Date(),
 }: {
   repository: MaintenanceRunRepository;
-  harness: HarnessClient;
+  harness: HarnessRuns;
   /** 지금 활성인 정책 버전. 실행의 기준 릴리스·커밋이 된다. */
-  activeRelease: () => Promise<BaselineRelease | null>;
+  activeRelease: () => Promise<ActivePolicyRelease | null>;
   logger?: Logger;
   newId?: () => string;
   now?: () => Date;

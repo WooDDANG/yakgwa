@@ -5,7 +5,6 @@ import { expect, test } from "vitest";
 import { readConfig } from "../src/config/env.js";
 import { composeApp } from "../src/loaders/compose-app.js";
 import { createAssessmentHistoryRepository } from "../src/repositories/assessment-history.js";
-import { createDebugRepository } from "../src/repositories/debug.js";
 import { createAssessmentHistory } from "../src/services/assessment-history.js";
 import {
   historyDetail,
@@ -113,17 +112,16 @@ test.skipIf(!databaseUrl)(
               medications: [{ medicationId, quantity: 6, unit: "tablet" }],
             })
             .expect(200);
-          const debug = createDebugRepository(prisma);
           const { traceId } = await prisma.assessmentHistory.findUniqueOrThrow({
             where: { id: result.body.historyId },
             select: { traceId: true },
           });
           await expect
-            .poll(() => debug.find(traceId))
+            .poll(() => prisma.debugTrace.findUnique({ where: { traceId } }))
             .toMatchObject({
               traceId,
               policyReleaseId: release.id,
-              events: [{ stage: "decision" }],
+              eventsJson: [expect.objectContaining({ stage: "decision" })],
             });
           expect(result.body).toMatchObject({
             policyVersion: release.id,

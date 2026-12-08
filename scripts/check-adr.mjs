@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 // docs/adr/의 ADR 파일 이름과 번호를 검사한다(#349).
 // 병렬 에이전트가 ADR을 쓰면 같은 번호를 쓰기 쉬우므로 CI와 pre-commit에서 막는다.
@@ -9,7 +8,7 @@ const ADR_FILE_NAME = /^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 const ADR_TITLE = /^# ADR-(\d{4}):/;
 
 // files: [{ name, firstLine }]. 문제가 없으면 빈 배열, 있으면 오류 문장 목록을 돌려준다.
-export function findAdrProblems(files) {
+function findAdrProblems(files) {
   const problems = [];
   const namesByNumber = new Map();
 
@@ -42,7 +41,7 @@ export function findAdrProblems(files) {
   return problems;
 }
 
-export function readAdrFiles(dir) {
+function readAdrFiles(dir) {
   return fs
     .readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isFile())
@@ -55,7 +54,7 @@ export function readAdrFiles(dir) {
 }
 
 function main() {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const root = path.resolve(import.meta.dirname, "..");
   const dir = process.argv[2] ?? path.join(root, "docs", "adr");
   const problems = findAdrProblems(readAdrFiles(dir));
   if (problems.length > 0) {
@@ -65,9 +64,4 @@ function main() {
   }
 }
 
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
-  main();
-}
+main();

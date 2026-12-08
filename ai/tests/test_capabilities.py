@@ -18,9 +18,8 @@ from checker.capabilities import (
     RULE_TYPES,
     VALUE_TYPES,
     Capabilities,
-    load_capabilities,
 )
-from checker.rules import CONDITION_TYPES, SOURCE_ONLY_CONDITIONS
+from checker.rules import SOURCE_ONLY_CONDITIONS
 from checker.triage import CONDITION_HINTS, RESPONSE_SCHEMA, normalise_finding, system_prompt
 
 # 점검기가 다루는 판정 엔진의 ruleType. 엔진의 handler 목록이 바뀌면 여기와 점검기를 함께 고친다.
@@ -37,13 +36,11 @@ ENGINE_RULE_TYPES = {
 
 def test_condition_types_are_the_engine_rule_types():
     assert set(RULE_TYPES) == ENGINE_RULE_TYPES
-    assert CONDITION_TYPES == RULE_TYPES
     assert set(VALUE_TYPES) == {"quantity_limit", "concentration_limit", "days_supply_limit"}
 
 
 def test_every_engine_rule_type_is_handled_by_the_checker():
     # 정책 원본 어댑터: 기준 값이 없는 유형은 판정이 정해져 있고, 있는 유형은 onExceed를 쓴다
-    assert set(policy_source.CONDITION_OF) == ENGINE_RULE_TYPES
     assert set(policy_source.VERDICT_OF) | set(VALUE_TYPES) == ENGINE_RULE_TYPES
     # 표 대조·새 규칙 제안: 판단 보류·제한 미발견은 표 행으로 만들지 않는다
     assert set(compare.VERDICT_OF) | set(SOURCE_ONLY_CONDITIONS) == ENGINE_RULE_TYPES
@@ -90,9 +87,7 @@ def test_a_broken_capability_file_fails_with_the_reason(tmp_path):
     path = tmp_path / "rule-types.json"
     path.write_text(json.dumps({"ruleTypes": [{"ruleType": "prohibited"}]}), encoding="utf-8")
     with pytest.raises(ValueError, match="contracts:generate"):
-        load_capabilities(path)
-    with pytest.raises(ValueError, match="contracts:generate"):
-        load_capabilities(tmp_path / "missing.json")
+        Capabilities.from_files({CAPABILITIES_REF: path.read_bytes()})
 
 
 # Capabilities 모듈(기준 커밋의 파일 묶음으로 하는 규칙 지원 검사) --------------------------
@@ -167,7 +162,5 @@ def test_unsupported_rule_lists_every_reason(listed):
     ]
 
 
-def test_legacy_condition_names_are_read_only_when_asked(listed):
+def test_legacy_condition_names_are_rejected_directly(listed):
     assert listed.support("PROHIBITED") == ["판정 엔진에 없는 규칙 유형이다: PROHIBITED"]
-    assert listed.support("PROHIBITED", "ALL", legacy=True) == []
-    assert listed.get("PROHIBITED", legacy=True).rule_type == "prohibited"

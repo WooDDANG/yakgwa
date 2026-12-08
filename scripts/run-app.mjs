@@ -6,9 +6,8 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const SCRIPT_PATH = fileURLToPath(import.meta.url);
+const SCRIPT_PATH = import.meta.filename;
 const ENV_FILE_NAME = ".env";
 const EXAMPLE_FILE_NAME = `${ENV_FILE_NAME}.example`;
 const LOADED_FLAG = "--env-loaded";

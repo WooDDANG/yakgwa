@@ -1,4 +1,3 @@
-import type { z } from "zod";
 import { concentrationHandler } from "./concentration.js";
 import { daysSupplyHandler } from "./days-supply.js";
 import { quantityLimitHandler } from "./quantity-limit.js";
@@ -24,11 +23,3 @@ const handlersByType: ReadonlyMap<string, RuleHandler> = new Map(
 export function ruleHandlerFor(ruleType: string): RuleHandler | undefined {
   return handlersByType.get(ruleType);
 }
-
-/** 규칙 유형별 파라미터 스키마. 정책 원본 적재와 판정이 같은 handler 정의를 쓴다. */
-export const ruleParameterSchemas: ReadonlyMap<string, z.ZodType> = new Map(
-  ruleHandlers.map(({ ruleType, parameterSchema }) => [
-    ruleType,
-    parameterSchema,
-  ])
-);

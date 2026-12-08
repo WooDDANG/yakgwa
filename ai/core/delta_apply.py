@@ -77,16 +77,6 @@ class DataProposal:
     diff: str = ""
     validation: ValidationResult | None = None
 
-    def as_dict(self) -> dict:
-        return {
-            "delta_id": self.delta_id,
-            "status": self.status,
-            "reasons": self.reasons,
-            "changed_files": sorted(self.files),
-            "diff": self.diff,
-            "validation": self.validation.as_dict() if self.validation else None,
-        }
-
 
 class Escalate(Exception):
     pass
@@ -110,10 +100,10 @@ def _tokens(pointer: str) -> list[str]:
     return [part.replace("~1", "/").replace("~0", "~") for part in pointer.split("/")[1:]]
 
 
-_MISSING = object()
+MISSING = object()
 
 
-def _get(document, pointer: str):
+def pointer_get(document, pointer: str):
     node = document
     for token in _tokens(pointer):
         if isinstance(node, dict) and token in node:
@@ -121,7 +111,7 @@ def _get(document, pointer: str):
         elif isinstance(node, list) and _INDEX.match(token) and int(token) < len(node):
             node = node[int(token)]
         else:
-            return _MISSING
+            return MISSING
     return node
 
 
@@ -137,7 +127,7 @@ def _set(document, pointer: str, value) -> None:
 
 
 def _parent_exists(document, pointer: str) -> bool:
-    parent = _get(document, pointer.rsplit("/", 1)[0])
+    parent = pointer_get(document, pointer.rsplit("/", 1)[0])
     last = _tokens(pointer)[-1]
     if isinstance(parent, dict):
         return True
@@ -224,8 +214,8 @@ def changed_files(delta: dict, base: dict[str, bytes]) -> dict[str, bytes | None
                 raise Escalate(f"변경 경로가 겹친다: {a['path']}, {b['path']}")
     stale = []
     for change in changes:
-        value = _get(current, change["path"])
-        if value is _MISSING:
+        value = pointer_get(current, change["path"])
+        if value is MISSING:
             # 없는 위치는 before가 null이고 부모가 있을 때만 새로 쓴다
             if change["before"] is not None or not _parent_exists(current, change["path"]):
                 stale.append(f"{change['path']}(기준 커밋에 없음)")
@@ -267,6 +257,20 @@ def unified_diff(base: dict[str, bytes], files: dict[str, bytes | None]) -> str:
     return "".join(parts)
 
 
+def validate_overlay(
+    base: dict[str, bytes], files: dict[str, bytes | None], validator: Validator
+) -> tuple[ValidationResult, dict[str, bytes | None]]:
+    """기준 사본에 수정안 파일을 덮어쓰고 검증한 뒤 서식을 맞춘 파일 묶음을 돌려준다."""
+    work = {**base, **{p: c for p, c in files.items() if c is not None}}
+    for path, content in files.items():
+        if content is None:
+            work.pop(path, None)
+    format_paths = sorted(p for p, c in files.items() if c is not None)
+    result, formatted = validator.validate(work, format_paths)
+    updated = {**files, **{p: formatted[p] for p in format_paths if p in formatted}}
+    return result, updated
+
+
 def apply_delta(admission: Admission, *, validator: Validator | None = None) -> DataProposal:
     """승인 판정 하나로 DATA 수정안을 만든다.
 
@@ -277,12 +281,7 @@ def apply_delta(admission: Admission, *, validator: Validator | None = None) -> 
         return DataProposal(delta_id, "FAILED", admission.reasons, files, unified_diff(base, files))
     if not admission.approvable:
         return DataProposal(delta_id, "ESCALATED", admission.reasons)
-    work = {**base, **{p: c for p, c in files.items() if c is not None}}
-    for path in [p for p, c in files.items() if c is None]:
-        work.pop(path)
-    format_paths = [p for p, c in files.items() if c is not None]
-    result, formatted = (validator or RepoRunner()).validate(work, format_paths)
-    files = {**files, **{p: formatted[p] for p in format_paths if p in formatted}}
+    result, files = validate_overlay(base, files, validator or RepoRunner())
     status = "VALIDATED" if result.ok else "FAILED"
     reasons = [] if result.ok else [line for line in result.feedback().splitlines() if line]
     return DataProposal(delta_id, status, reasons, files, unified_diff(base, files), result)

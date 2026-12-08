@@ -4,11 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 
-const SCRIPT_PATH = fileURLToPath(
-  new URL("./check-closing-issue.mjs", import.meta.url)
-);
+const SCRIPT_PATH = path.join(import.meta.dirname, "check-closing-issue.mjs");
 
 // 훅 안에서 테스트가 돌 때 git이 내보낸 GIT_DIR 등이 남아 있으면 임시 저장소가 아니라
 // 이 저장소를 건드린다. 임시 저장소에서 부르는 모든 명령의 환경에서 지운다.
@@ -60,8 +57,9 @@ function runCheck(t, { branch, message }) {
   });
 }
 
-const HUSKY_COMMIT_MSG = fileURLToPath(
-  new URL("../.husky/commit-msg", import.meta.url)
+const HUSKY_COMMIT_MSG = path.resolve(
+  import.meta.dirname,
+  "../.husky/commit-msg"
 );
 
 // 임시 저장소에 이 저장소의 commit-msg 훅과 검사 스크립트를 깔고 실제 git commit으로 부른다.
