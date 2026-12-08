@@ -67,6 +67,11 @@ export interface RuleHandler<Schema extends z.ZodType = z.ZodType> {
   /** 이 규칙 유형이 요구할 수 있는 입력 전체. capability 목록에 쓴다. */
   possibleInputs: readonly RequiredInput[];
   /**
+   * 검증한 파라미터로 보아 이 품목에 기준을 적용할 수 있는지(예: 적용 제형). 없으면 항상 적용한다.
+   * false이면 판정 엔진이 그 기준을 품목의 기준 목록에서 뺀다. 파라미터를 읽을 수 없으면 묻지 않는다.
+   */
+  appliesTo?(params: z.output<Schema>, data: AssessmentData): boolean;
+  /**
    * 검증한 파라미터로 기준을 평가한다. 판정 요청 입력이 없어 평가할 수 없으면
    * `undefined`를 돌려주고, 판정 엔진이 기본 판정(판단 보류)을 쓴다.
    */
@@ -107,4 +112,15 @@ export function evaluateWithHandler<Schema extends z.ZodType>(
     return { status: "UNKNOWN", reason: insufficientRuleReason };
   }
   return handler.evaluate(params, context);
+}
+
+/** 품목이 handler의 적용 조건(`appliesTo`)을 넘는지. 파라미터를 읽을 수 없거나 조건이 없으면 true다. */
+export function handlerAppliesTo<Schema extends z.ZodType>(
+  handler: RuleHandler<Schema>,
+  rule: RuleParameterSource,
+  data: AssessmentData
+): boolean {
+  if (!handler.appliesTo) return true;
+  const params = readHandlerParameters(handler, rule);
+  return params === null || handler.appliesTo(params, data);
 }

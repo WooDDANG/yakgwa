@@ -87,6 +87,8 @@ export interface MedicationView {
   productName: string;
   imageUrl: string | null;
   medicationClass: AssessmentMedicationData["medicationClass"];
+  /** 제형. 확인하지 못했으면 null이다. */
+  dosageForm?: string | null;
   /** 허가 1일 최대 복용량. 수량이나 단위를 확인하지 못했으면 null이다. */
   maxDaily: { quantity: DecimalValue; unit: string } | null;
   destinationClasses: DestinationClassesByCountry | null;
@@ -112,6 +114,7 @@ export function toAssessmentMedication(
     productName: medication.productName,
     imageUrl: medication.imageUrl,
     medicationClass: medication.medicationClass,
+    dosageForm: medication.dosageForm ?? null,
     maxDaily: medication.maxDaily
       ? {
           quantity: decimalText(medication.maxDaily.quantity),

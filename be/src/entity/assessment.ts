@@ -130,6 +130,8 @@ export interface AssessmentData {
   productName: string;
   imageUrl?: string | null;
   medicationClass: "OTC" | "PRESCRIPTION";
+  /** 품목 버전의 제형(예: 연고제). 확인하지 못했으면 없다. */
+  dosageForm?: string | null;
   /** 품목 버전의 허가 1일 최대 복용량. 확인하지 못했으면 없다. */
   maxDaily?: { quantity: string; unit: string } | null;
   /** 품목의 나라별 목적지 분류 */

@@ -1,4 +1,5 @@
 import { concentrationHandler } from "./concentration.js";
+import { countLimitHandler } from "./count-limit.js";
 import { daysSupplyHandler } from "./days-supply.js";
 import { quantityLimitHandler } from "./quantity-limit.js";
 import type { RuleHandler } from "./rule-handler.js";
@@ -13,6 +14,7 @@ export const ruleHandlers: readonly RuleHandler[] = [
   quantityLimitHandler,
   concentrationHandler,
   daysSupplyHandler,
+  countLimitHandler,
 ];
 
 const handlersByType: ReadonlyMap<string, RuleHandler> = new Map(

@@ -38,7 +38,14 @@ export type InputField =
     })
   | (QuantityFieldBase & {
       readonly source: "CATALOG" | "DERIVED";
-    });
+    })
+  | {
+      readonly fieldId: string;
+      readonly scope: "MEDICATION";
+      readonly source: "CATALOG";
+      readonly kind: "text";
+      readonly description: string;
+    };
 
 /** 공통 Input Registry의 필드. 판단 기준이 요구하는 입력은 모두 여기 있어야 한다. */
 const commonInputFields = [
@@ -73,6 +80,13 @@ const commonInputFields = [
     kind: "quantity",
     description: "검토 품목 데이터의 허가 1일 최대 복용량",
     constraints: { unit: { from: "WITH_VALUE" } },
+  },
+  {
+    fieldId: "medication.dosageForm",
+    scope: "MEDICATION",
+    source: "CATALOG",
+    kind: "text",
+    description: "검토 품목 데이터의 제형(예: 연고제, 점안제)",
   },
   {
     fieldId: "ingredient.amount",

@@ -116,6 +116,7 @@ function toMedicationView(medication: PolicyMedication): MedicationView {
     productName: medication.productName,
     imageUrl: medication.imageUrl ?? null,
     medicationClass: medication.medicationClass,
+    dosageForm: medication.dosageForm ?? null,
     maxDaily: medication.maxDaily ?? null,
     destinationClasses: medication.destinationClasses ?? null,
     // 적재기는 성분을 WHO INN을 ID로 저장한다
