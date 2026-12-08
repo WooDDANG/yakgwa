@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
+import { loadJpReference } from "./jp-reference.js";
 import type { ActivePolicyRelease } from "../entity/policy-release.js";
 import type {
   PolicyMedication,
@@ -286,6 +287,9 @@ export function storePolicyRelease(
           await loadRegulation(db, regulation, context)
         );
       }
+      const jpReferenceSetId = policy.jpReference
+        ? await loadJpReference(db, policy.jpReference)
+        : null;
       const release = await db.policyRelease.create({
         data: {
           policyCommitSha: commitSha,
@@ -297,6 +301,7 @@ export function storePolicyRelease(
                 originChangeProposalVersionId: changeProposalVersionId,
               }),
           coverageJson: policy.coverage as Prisma.InputJsonValue,
+          jpReferenceSetId,
           classificationJson:
             policy.classifications as unknown as Prisma.InputJsonValue,
           ingredientLinkJson:

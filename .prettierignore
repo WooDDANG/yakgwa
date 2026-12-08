@@ -29,3 +29,6 @@ data-pipeline/tests/fixtures
 data-pipeline/jp_rules/manifest.json
 data-pipeline/jp_rules/sources.json
 data-pipeline/jp_rules/legal_basis.json
+
+# 규칙 DB에서 내보낸 일본 참조 데이터(export-reference가 만든 바이트 그대로 둔다)
+data/policies/jp-reference

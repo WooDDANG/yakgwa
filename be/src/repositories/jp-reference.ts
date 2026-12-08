@@ -1,0 +1,97 @@
+import { createHash } from "node:crypto";
+import { Prisma } from "../generated/prisma/client.js";
+import {
+  jpReferenceTables,
+  type JpReference,
+  type JpReferenceTable,
+} from "../entity/jp-reference.js";
+
+type Transaction = Prisma.TransactionClient;
+
+/** 한 번에 넣는 행 수. 이름 2,750행처럼 큰 테이블이 한 문장으로 너무 길어지지 않게 나눈다. */
+const CHUNK = 500;
+
+const camel = (column: string) =>
+  column.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
+
+/** 정책 원본 테이블 → 쓰는 순서(부모 먼저)와 Prisma 모델 이름. */
+type Writer = { createMany(args: { data: never[] }): Promise<unknown> };
+const writers: Record<JpReferenceTable, (db: Transaction) => Writer> = {
+  sources: (db) => db.jpSource as unknown as Writer,
+  source_files: (db) => db.jpSourceFile as unknown as Writer,
+  legal_basis: (db) => db.jpLegalBasis as unknown as Writer,
+  control_categories: (db) => db.jpControlCategory as unknown as Writer,
+  psychotropic_schedules: (db) =>
+    db.jpPsychotropicSchedule as unknown as Writer,
+  designated_medical_use_codes: (db) =>
+    db.jpMedicalUseCode as unknown as Writer,
+  lists: (db) => db.jpList as unknown as Writer,
+  substances: (db) => db.jpSubstance as unknown as Writer,
+  substance_names: (db) => db.jpSubstanceName as unknown as Writer,
+  substance_categories: (db) => db.jpSubstanceCategory as unknown as Writer,
+  substance_medical_uses: (db) => db.jpSubstanceUse as unknown as Writer,
+  list_clauses: (db) => db.jpListClause as unknown as Writer,
+  psychotropic_carry_limits_law: (db) =>
+    db.jpCarryLimitLaw as unknown as Writer,
+  psychotropic_carry_limits_ncd: (db) =>
+    db.jpCarryLimitNcd as unknown as Writer,
+  no_quantity_items: (db) => db.jpNoQuantityItem as unknown as Writer,
+};
+
+/** 정책 원본의 행(DB 열 이름)을 Prisma 쓰기 값으로 바꾼다. */
+function toData(
+  referenceSetId: string,
+  row: Record<string, unknown>
+): Record<string, unknown> {
+  const data: Record<string, unknown> = { referenceSetId };
+  for (const [column, value] of Object.entries(row)) {
+    data[camel(column)] =
+      column === "quote_verified"
+        ? value === 1
+        : column === "registry_spec_json" && value === null
+          ? Prisma.DbNull
+          : value;
+  }
+  return data;
+}
+
+/**
+ * 같은 내용이면 같은 해시가 되는 내용 해시. 행은 정책 원본에서 기본 키 순서이고 열 순서는 형식 검증을
+ * 거치며 정해지므로, 테이블 순서대로 직렬화하면 된다.
+ */
+export const jpReferenceSha256 = (reference: JpReference) =>
+  createHash("sha256")
+    .update(JSON.stringify(jpReferenceTables.map((table) => reference[table])))
+    .digest("hex");
+
+/**
+ * 일본 참조 데이터를 한 묶음(`JpReferenceSet`)으로 적재하고 그 ID를 돌려준다. 내용 해시가 같은 묶음이 이미
+ * 있으면 새 행 없이 그 묶음을 다시 쓴다. 호출한 트랜잭션 안에서 쓰므로 정책 버전 적재가 실패하면 함께 되돌아간다.
+ */
+export async function loadJpReference(
+  db: Transaction,
+  reference: JpReference
+): Promise<string> {
+  const contentSha256 = jpReferenceSha256(reference);
+  const existing = await db.jpReferenceSet.findUnique({
+    where: { contentSha256 },
+    select: { id: true },
+  });
+  if (existing) return existing.id;
+  const { id } = await db.jpReferenceSet.create({
+    data: { contentSha256 },
+    select: { id: true },
+  });
+  for (const table of jpReferenceTables) {
+    const rows = reference[table] as Record<string, unknown>[];
+    const writer = writers[table](db);
+    for (let start = 0; start < rows.length; start += CHUNK) {
+      await writer.createMany({
+        data: rows
+          .slice(start, start + CHUNK)
+          .map((row) => toData(id, row)) as never[],
+      });
+    }
+  }
+  return id;
+}

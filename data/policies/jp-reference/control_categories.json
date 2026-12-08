@@ -1,0 +1,12 @@
+{
+ "rows": [
+  {"category_code": "C", "name_ja": "大麻"},
+  {"category_code": "DS", "name_ja": "指定薬物"},
+  {"category_code": "N", "name_ja": "麻薬"},
+  {"category_code": "N_DEEMED", "name_ja": "麻薬とみなす物 (政令第6条)"},
+  {"category_code": "O", "name_ja": "あへん"},
+  {"category_code": "P", "name_ja": "向精神薬"},
+  {"category_code": "S", "name_ja": "覚醒剤"},
+  {"category_code": "SRM", "name_ja": "覚醒剤原料"}
+ ]
+}

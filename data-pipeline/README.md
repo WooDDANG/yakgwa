@@ -4,18 +4,19 @@
 
 일본 개인 휴대 반입 판정 규칙의 근거 데이터를 원문(e-Gov 법령, MHLW, NCD, 세관, 식약처 API)에서 같은 결과로 다시 만드는 스크립트다. `yakgwa_docs`(저장소 밖 작업 폴더)의 `scripts/`를 옮겨 왔고, 결과는 그 폴더와 바이트 단위로 같다.
 
-| 단계         | 명령                                    | 하는 일                                                                                                             |
-| ------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| 수집         | `fetch [id ...]`                        | `sources.json` 출처를 받는다(쿠키 워밍업, 큰 파일은 이어받는 curl). `manifest.json`에 URL·sha256·받은 시각을 남긴다 |
-| 수집         | `fetch-mfds [op ...]`                   | 식약처 API 전 페이지를 받는다. 이미 받은 페이지는 건너뛴다                                                          |
-| 수집(대용량) | `parallel_download.sh <url> <출력> [n]` | 큰 파일(ChEMBL)을 구간별 병렬로 받는다. manifest 등록은 따로 한다                                                   |
-| 정규화       | `law-to-text`                           | e-Gov 법령 XML을 조문 번호 Markdown(`normalized/laws/`)으로                                                         |
-| 정규화       | `doc-to-text`                           | HTML·PDF를 텍스트(`normalized/docs/`)로                                                                             |
-| 정규화       | `normalize-jp-lists`                    | 일본 목록을 `normalized/jp_*.csv`로. `law-to-text`를 먼저 돌려야 한다(향정 상한표를 법령 Markdown에서 읽는다)       |
-| 정규화       | `normalize-mfds`                        | 식약처 원본을 `normalized/mfds_*.csv`로                                                                             |
-| 검증         | `verify-citations`                      | `legal_basis.json`의 인용 332건을 원문과 대조한다(NFKC·공백 무시 정확 일치). 하나라도 틀리면 종료 코드 1            |
-| 검증         | `verify-manifest`                       | 받은 원본의 sha256을 다시 계산해 manifest와 대조한다                                                                |
-| 검증         | `consistency --db <규칙 DB>`            | 규칙 DB(`draft_rules_canonical`)의 기계적 일관성 검사. DB는 읽기 전용으로만 연다                                    |
+| 단계         | 명령                                    | 하는 일                                                                                                                        |
+| ------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 수집         | `fetch [id ...]`                        | `sources.json` 출처를 받는다(쿠키 워밍업, 큰 파일은 이어받는 curl). `manifest.json`에 URL·sha256·받은 시각을 남긴다            |
+| 수집         | `fetch-mfds [op ...]`                   | 식약처 API 전 페이지를 받는다. 이미 받은 페이지는 건너뛴다                                                                     |
+| 수집(대용량) | `parallel_download.sh <url> <출력> [n]` | 큰 파일(ChEMBL)을 구간별 병렬로 받는다. manifest 등록은 따로 한다                                                              |
+| 정규화       | `law-to-text`                           | e-Gov 법령 XML을 조문 번호 Markdown(`normalized/laws/`)으로                                                                    |
+| 정규화       | `doc-to-text`                           | HTML·PDF를 텍스트(`normalized/docs/`)로                                                                                        |
+| 정규화       | `normalize-jp-lists`                    | 일본 목록을 `normalized/jp_*.csv`로. `law-to-text`를 먼저 돌려야 한다(향정 상한표를 법령 Markdown에서 읽는다)                  |
+| 정규화       | `normalize-mfds`                        | 식약처 원본을 `normalized/mfds_*.csv`로                                                                                        |
+| 검증         | `verify-citations`                      | `legal_basis.json`의 인용 332건을 원문과 대조한다(NFKC·공백 무시 정확 일치). 하나라도 틀리면 종료 코드 1                       |
+| 내보내기     | `export-reference --db <규칙 DB>`       | 규칙 DB의 일본 참조 데이터 15개 테이블을 `data/policies/jp-reference/*.json`으로. `--check`는 저장소 JSON이 DB와 같은지만 본다 |
+| 검증         | `verify-manifest`                       | 받은 원본의 sha256을 다시 계산해 manifest와 대조한다                                                                           |
+| 검증         | `consistency --db <규칙 DB>`            | 규칙 DB(`draft_rules_canonical`)의 기계적 일관성 검사. DB는 읽기 전용으로만 연다                                               |
 
 ```sh
 cd data-pipeline && uv sync

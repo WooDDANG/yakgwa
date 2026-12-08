@@ -45,6 +45,14 @@ def build_parser():
     n.add_argument("--date", help="raw/mfds-*/ 아래 날짜 폴더(없으면 가장 최근)")
     v = sub.add_parser("verify-citations", help="근거 인용을 원문과 대조한다")
     v.add_argument("--bases", help="근거 JSON(기본: legal_basis.json)")
+    e = sub.add_parser(
+        "export-reference", help="규칙 DB의 일본 참조 데이터 -> data/policies/jp-reference/*.json"
+    )
+    e.add_argument("--db", required=True, help="규칙 DB(sqlite, 읽기 전용으로만 연다)")
+    e.add_argument("--out", help="내보낼 폴더(기본: data/policies/jp-reference)")
+    e.add_argument(
+        "--check", action="store_true", help="쓰지 않고 저장소의 JSON이 DB와 같은지만 본다"
+    )
     sub.add_parser("verify-manifest", help="받은 원본의 sha256을 다시 계산해 manifest와 대조한다")
     c = sub.add_parser("consistency", help="규칙 DB에 일관성 검사를 돌린다")
     c.add_argument("--db", required=True, help="규칙 DB(sqlite, 읽기 전용으로만 연다)")
@@ -100,6 +108,21 @@ def main(argv=None):
         for line in r["problems"]:
             print("  -", line)
         return 0 if r["verified"] == r["total"] else 1
+    if args.cmd == "export-reference":
+        import export_reference
+
+        out = Path(args.out) if args.out else export_reference.DEFAULT_OUT
+        if args.check:
+            stale = export_reference.check(Path(args.db), out)
+            print(
+                "저장소의 정책 JSON이 DB와 같다"
+                if not stale
+                else "DB와 다른 파일: " + ", ".join(stale)
+            )
+            return 1 if stale else 0
+        for table, count in export_reference.export(Path(args.db), out).items():
+            print(f"{count:>6} {table}")
+        return 0
     if args.cmd == "verify-manifest":
         import manifest
 
