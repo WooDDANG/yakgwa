@@ -418,11 +418,17 @@ class RunManager:
         """상태나 단계(이벤트 수)가 마지막으로 알린 때와 달라졌으면 BE에 알린다(#187)."""
         if self._notifier is None:
             return
-        view = run_view(self.root / run_id)
-        seen = (view["status"], len(view["events"]))
-        if self._announced.get(run_id) != seen:
+        try:
+            view = run_view(self.root / run_id)
+            seen = (view["status"], len(view["events"]))
+            if self._announced.get(run_id) == seen:
+                return
             self._announced[run_id] = seen
             self._notifier.notify(run_id, view["status"])
+            if view["status"] in ("DONE", "ERROR"):
+                self._announced.pop(run_id, None)  # 끝난 실행은 더 알릴 것이 없다
+        except Exception as exc:  # noqa: BLE001 - 알림은 실행 관리에 번지지 않는다
+            print(f"BE 알림 준비 중 오류({run_id}): {type(exc).__name__}", flush=True)
 
     def reap(self) -> None:
         """끝난 실행을 정리하고, 제한 시간을 넘긴 실행을 멈춘다(감시 스레드가 주기적으로 부른다)."""

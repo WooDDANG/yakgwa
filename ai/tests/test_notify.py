@@ -114,13 +114,37 @@ def test_5xx만_계속되면_지연_횟수_더하기_한_번에서_멈춘다(be)
 
 
 def test_4xx는_다시_보내지_않는다(be):
-    be.responses = [404]
+    be.responses = [400]
     sender = notifier(be)
     sender.notify("run-a", "DONE")
     assert wait_for(lambda: len(be.received) == 1)
     time.sleep(0.1)
     sender.close()
     assert len(be.received) == 1
+
+
+def test_404와_429는_다시_보낸다(be):
+    be.responses = [404, 429]
+    sender = notifier(be)
+    sender.notify("run-a", "QUEUED")
+    assert wait_for(lambda: len(be.received) == 3)
+    sender.close()
+
+
+def test_재시도를_기다리는_동안_다른_알림이_막히지_않는다(be):
+    be.responses = [503]
+    sender = notifier(be, delays=(5,))
+    sender.notify("run-a", "RUNNING")
+    assert wait_for(lambda: len(be.received) == 1)
+    sender.notify("run-b", "DONE")
+    assert wait_for(lambda: len(be.received) == 2, seconds=1.0)
+    sender.notify("run-a", "DONE")
+    assert wait_for(lambda: len(be.received) == 3, seconds=1.0)
+    sender.close()
+    assert [r["body"] for r in be.received][1:] == [
+        {"run_id": "run-b", "status": "DONE"},
+        {"run_id": "run-a", "status": "DONE"},
+    ]
 
 
 def test_재시도_중_새_알림이_오면_이전_알림은_멈춘다(be):
@@ -138,6 +162,8 @@ def test_재시도_중_새_알림이_오면_이전_알림은_멈춘다(be):
 def test_BE_INTERNAL_URL이_없으면_만들지_않는다():
     assert RunNotifier.from_env(None, "secret") is None
     assert RunNotifier.from_env("  ", "secret") is None
+    with pytest.raises(ValueError, match="BE_INTERNAL_URL"):
+        RunNotifier.from_env("127.0.0.1:3000", "secret")
 
 
 # --- 실행 관리가 알리는 시점 ---

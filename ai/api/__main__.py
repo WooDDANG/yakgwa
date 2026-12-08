@@ -68,16 +68,14 @@ def cmd_serve(args) -> int:
     try:
         token = serve_token()
         port = serve_port(args.port)
+        notifier = RunNotifier.from_env(env_value(REPO, "BE_INTERNAL_URL"), token)
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 2
     origins = env_value(REPO, "AI_CORS_ORIGINS")
     timeout = float(os.environ.get("AI_RUN_TIMEOUT") or DEFAULT_TIMEOUT)
     app = create_app(
-        RunManager(
-            timeout=timeout,
-            notifier=RunNotifier.from_env(env_value(REPO, "BE_INTERNAL_URL"), token),
-        ),
+        RunManager(timeout=timeout, notifier=notifier),
         token,
         [origin.strip() for origin in (origins or "").split(",") if origin.strip()],
     )
