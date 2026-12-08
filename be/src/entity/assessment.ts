@@ -101,6 +101,11 @@ export interface MedicationIngredient extends IngredientStrength {
   ingredientId: string;
   /** 성분 함유 비율(%). 검토 품목 데이터에 없으면 없다. */
   percentage?: string | null;
+  /**
+   * 표시된 염 형태(식약처 `salt_suffix_en`. 예: hydrochloride). 염 없이 유리 염기로 표시된 성분은 없다.
+   * 함유 비율을 유리 염기로 환산하는 규칙(`concentration_limit`의 `calculation`)이 환산계수를 고를 때 쓴다.
+   */
+  saltForm?: string | null;
 }
 
 /** 기준의 공식 근거 한 건 */
@@ -150,6 +155,8 @@ export interface AssessmentData {
   dosageForm?: string | null;
   /** 품목 버전의 허가 1일 최대 복용량. 확인하지 못했으면 없다. */
   maxDaily?: { quantity: string; unit: string } | null;
+  /** 품목 제제 1단위(정·캡슐 1개 등)의 총중량. 확인하지 못했으면 없다. 단위가 질량이 아니면(mL 등) 분모로 쓸 수 없다. */
+  unitTotal?: { amount: string; unit: string } | null;
   /** 품목의 나라별 목적지 분류 */
   destinationClasses?: DestinationClassesByCountry | null;
   /** 판정 목적지에서의 목적지 분류. 그 나라를 검토하지 않았으면 UNREVIEWED다. */

@@ -118,6 +118,7 @@ function toMedicationView(medication: PolicyMedication): MedicationView {
     medicationClass: medication.medicationClass,
     dosageForm: medication.dosageForm ?? null,
     maxDaily: medication.maxDaily ?? null,
+    unitTotal: medication.unitTotal ?? null,
     destinationClasses: medication.destinationClasses ?? null,
     // 적재기는 성분을 WHO INN을 ID로 저장한다
     ingredients: medication.ingredients.map((ingredient) => ({
@@ -128,6 +129,7 @@ function toMedicationView(medication: PolicyMedication): MedicationView {
       basisQuantity: ingredient.basisQuantity,
       basisUnit: ingredient.basisUnit,
       percentage: ingredient.percentage ?? null,
+      saltForm: ingredient.saltForm ?? null,
     })),
   };
 }

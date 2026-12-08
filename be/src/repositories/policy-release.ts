@@ -85,6 +85,7 @@ function toMedicationVersionData({
   imageUrl,
   medicationClass,
   maxDaily,
+  unitTotal,
   destinationClasses,
   ingredients,
 }: PolicyMedication) {
@@ -97,6 +98,8 @@ function toMedicationVersionData({
     medicationClass,
     maxDailyQuantity: maxDaily?.quantity ?? null,
     maxDailyUnit: maxDaily?.unit ?? null,
+    unitTotalAmount: unitTotal?.amount ?? null,
+    unitTotalUnit: unitTotal?.unit ?? null,
     destinationClasses: destinationClasses ?? Prisma.DbNull,
     ingredientsJson: ingredients.map((ingredient) => ({
       whoInn: ingredient.whoInn,
@@ -105,6 +108,7 @@ function toMedicationVersionData({
       basisQuantity: ingredient.basisQuantity,
       basisUnit: ingredient.basisUnit,
       percentage: ingredient.percentage ?? null,
+      saltForm: ingredient.saltForm ?? null,
     })) as Prisma.InputJsonValue,
   } satisfies Omit<
     Prisma.MedicationVersionUncheckedCreateInput,

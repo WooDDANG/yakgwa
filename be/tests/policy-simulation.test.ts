@@ -252,3 +252,52 @@ test("인용이 있는 근거는 판정 결과의 규칙별 근거에 인용문�
     "url",
   ]);
 });
+
+test("규칙의 calculation과 품목의 단위 총중량·염 형태로 비율을 계산해 판정한다(#457)", async () => {
+  const files = await policyFiles();
+  const path = "regulations/JP/jp-ephedrine-pseudoephedrine.json";
+  const regulation = JSON.parse(files.get(path)!);
+  regulation.parameters = {
+    maximum: 10,
+    onExceed: "APPROVAL_REQUIRED",
+    calculation: {
+      numerator: "FREE_BASE",
+      denominator: "UNIT_TOTAL_WEIGHT",
+      freeBaseFactors: { pseudoephedrine: { hydrochloride: 0.8192 } },
+    },
+  };
+  files.set(path, JSON.stringify(regulation));
+  const actifed = (unitTotal: unknown) =>
+    JSON.stringify({
+      catalogSha256: "0".repeat(64),
+      productName: "가상 액티피드정",
+      medicationClass: "OTC",
+      maxDaily: { quantity: "4", unit: "tablet" },
+      ...(unitTotal ? { unitTotal } : {}),
+      ingredients: [
+        {
+          whoInn: "pseudoephedrine",
+          amount: "60",
+          amountUnit: "mg",
+          basisQuantity: "1",
+          basisUnit: "tablet",
+          saltForm: "hydrochloride",
+        },
+      ],
+    });
+  const statusOf = (report: ReturnType<typeof simulatePolicyFiles>) =>
+    report.ok &&
+    (report.results[0]!.verdict as { medications: { rules: object }[] })
+      .medications[0]!.rules;
+  files.set(
+    `medications/${itemCode}.json`,
+    actifed({ amount: "220", unit: "mg" })
+  );
+  expect(statusOf(simulatePolicyFiles(files, [fixture]))).toMatchObject({
+    "jp-ephedrine-pseudoephedrine": "APPROVAL_REQUIRED",
+  });
+  files.set(`medications/${itemCode}.json`, actifed(null));
+  expect(statusOf(simulatePolicyFiles(files, [fixture]))).toMatchObject({
+    "jp-ephedrine-pseudoephedrine": "UNKNOWN",
+  });
+});

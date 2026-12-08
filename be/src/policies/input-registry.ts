@@ -41,7 +41,7 @@ export type InputField =
     })
   | {
       readonly fieldId: string;
-      readonly scope: "MEDICATION";
+      readonly scope: "MEDICATION" | "INGREDIENT";
       readonly source: "CATALOG";
       readonly kind: "text";
       readonly description: string;
@@ -82,6 +82,15 @@ const commonInputFields = [
     constraints: { unit: { from: "WITH_VALUE" } },
   },
   {
+    fieldId: "medication.unitTotal",
+    scope: "MEDICATION",
+    source: "CATALOG",
+    kind: "quantity",
+    description:
+      "검토 품목 데이터의 제제 1단위 총중량(식약처 단위 총량). 함유 비율의 분모다.",
+    constraints: { unit: { from: "WITH_VALUE" } },
+  },
+  {
     fieldId: "medication.dosageForm",
     scope: "MEDICATION",
     source: "CATALOG",
@@ -104,6 +113,14 @@ const commonInputFields = [
     kind: "quantity",
     description: "검토 품목 데이터의 성분 함유 비율",
     constraints: { unit: { from: "FIXED", value: "%" } },
+  },
+  {
+    fieldId: "ingredient.saltForm",
+    scope: "INGREDIENT",
+    source: "CATALOG",
+    kind: "text",
+    description:
+      "검토 품목 데이터의 성분 염 형태(식약처 salt_suffix_en. 예: hydrochloride). 염이 없으면 비어 있다.",
   },
   {
     fieldId: "ingredient.totalAmount",
