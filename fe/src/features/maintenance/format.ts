@@ -1,5 +1,8 @@
 import type {
+  DecisionCode,
   MaintenanceRunSummary,
+  NotApprovableCode,
+  ValidationKind,
   RunInputKind,
   RunStage,
   RunTarget,
@@ -73,6 +76,43 @@ export const targetLabels: Record<RunTarget, string> = {
   backend: "실제 BE 대상",
   demo: "데모 대상",
 };
+
+export const validationKindLabels: Record<ValidationKind, string> = {
+  BASELINE: "기준 검증",
+  CODE_PATCH: "코드 수정 시도",
+  SANDBOX: "샌드박스 전체 검증",
+  GROUND_TRUTH: "독립 정답 평가",
+};
+
+export const notApprovableLabels: Record<NotApprovableCode, string> = {
+  VALIDATION_FAILED: "전체 검증이나 독립 정답 평가를 통과하지 못했어요.",
+  GROUND_TRUTH_FAILED:
+    "독립 정답 평가에서 기대 판정과 다른 결과가 나왔거나 평가를 하지 못했어요.",
+  HYPOTHETICAL_RULE:
+    "만든 규칙(가상)으로 된 변경이라 실제 정책으로 승인할 수 없어요.",
+  DEMO_TARGET: "데모 대상의 수정안이라 승인할 수 없어요.",
+  DEMO_REQUEST: "시연 요청으로 만든 수정안이라 승인할 수 없어요.",
+  UNRESOLVED_QUESTIONS: "사람이 답해야 할 질문이 남아 있어요.",
+  NOT_MARKED_APPROVABLE: "AI가 이 수정안을 승인 가능으로 표시하지 않았어요.",
+};
+
+// 용어집(GLOSSARY.md)의 판정 상태 표기. 모르는 값은 원문 그대로 보인다.
+const decisionLabels: Record<string, string> = {
+  NO_RESTRICTION_FOUND: "확인 범위 내 제한 미발견",
+  APPROVAL_REQUIRED: "사전 승인·서류 필요",
+  PROHIBITED: "반입 금지",
+  UNKNOWN: "판단 보류",
+};
+
+export const decisionLabel = (code: DecisionCode | null) =>
+  code === null
+    ? "판정 없음"
+    : Object.hasOwn(decisionLabels, code)
+      ? decisionLabels[code]
+      : code;
+
+/** `http(s)` 주소만 링크로 연다. 그 밖의 형식은 글자로만 보인다. */
+export const isWebUrl = (value: string) => /^https?:\/\//i.test(value);
 
 export function isInProgress({
   status,

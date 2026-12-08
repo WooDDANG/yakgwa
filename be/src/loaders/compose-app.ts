@@ -43,9 +43,13 @@ export function composeApp(
     config.AI_SERVICE_URL,
     config.AI_INTERNAL_TOKEN
   );
+  const harness = createHarnessRuns(
+    config.AI_SERVICE_URL,
+    config.AI_INTERNAL_TOKEN
+  );
   const maintenanceRuns = createMaintenanceRuns({
     repository: mysql.operations,
-    harness: createHarnessRuns(config.AI_SERVICE_URL, config.AI_INTERNAL_TOKEN),
+    harness,
     activeRelease: async () => {
       const release = await mysql.findActiveRelease(config.SERVICE_ENVIRONMENT);
       return (
@@ -74,7 +78,10 @@ export function composeApp(
     checkConnections: () => checkConnections(mysql.check, checkHarness),
     catalog,
     maintenanceRuns,
-    maintenanceRunViews: createMaintenanceRunViews(mysql.maintenanceRunViews),
+    maintenanceRunViews: createMaintenanceRunViews(
+      mysql.maintenanceRunViews,
+      harness.snapshot
+    ),
     assess: createAssessment({
       catalog,
       history,

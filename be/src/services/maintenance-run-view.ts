@@ -1,36 +1,101 @@
+import { validationKinds } from "../entity/maintenance-run.js";
 import type {
   MaintenanceRunDetail,
   MaintenanceRunSummary,
+  ProposalValidationView,
+  StoredMaintenanceRun,
 } from "../entity/maintenance-run-view.js";
+import type { HarnessBytesResult } from "../clients/maintenance-harness.js";
+import { summarizeProposal } from "./proposal-summary.js";
 import { fail, ok, type Result } from "./result.js";
 
 /** 시연 화면에 보여 줄 실행을 읽는 저장 동작. 읽기만 하며 잠금이나 AI와 무관하다. */
 export interface MaintenanceRunViewRepository {
   /** 시작 시각이 최근인 순서로 최대 `limit`개 */
   listRecent(limit: number): Promise<MaintenanceRunSummary[]>;
-  find(id: string): Promise<MaintenanceRunDetail | null>;
+  find(id: string): Promise<StoredMaintenanceRun | null>;
 }
 
 /** 목록이 돌려주는 최대 실행 수 */
 export const recentRunLimit = 50;
+
+/** AI의 원문 스냅샷 읽기(`GET /snapshots/{sha256}`, #186). 읽기 전용이다. */
+export type SnapshotReader = (sha256: string) => Promise<HarnessBytesResult>;
+
+export type RunSnapshotFailure =
+  | "maintenance_run_not_found"
+  | "maintenance_snapshot_not_found"
+  | "maintenance_harness_unavailable";
 
 export interface MaintenanceRunViews {
   list(): Promise<MaintenanceRunSummary[]>;
   get(
     id: string
   ): Promise<Result<MaintenanceRunDetail, "maintenance_run_not_found">>;
+  /** 실행이 근거로 삼은 원문 스냅샷의 본문. 그 실행의 근거에 없는 해시는 내주지 않는다. */
+  snapshot(
+    id: string,
+    sha256: string
+  ): Promise<Result<Uint8Array, RunSnapshotFailure>>;
+}
+
+/** 시작 시각, 종류 순서(기준 검증 → 코드 수정 → 샌드박스 → 독립 정답), 시도 순번 순서 */
+function compareAttempts(a: ProposalValidationView, b: ProposalValidationView) {
+  return (
+    a.startedAt.getTime() - b.startedAt.getTime() ||
+    validationKinds.indexOf(a.kind) - validationKinds.indexOf(b.kind) ||
+    (a.attempt ?? 0) - (b.attempt ?? 0)
+  );
+}
+
+function toDetail(run: StoredMaintenanceRun): MaintenanceRunDetail {
+  return {
+    ...run,
+    proposals: run.proposals.map(({ proposalJson, ...proposal }) => ({
+      ...proposal,
+      validationAttempts: proposal.validationAttempts.toSorted(compareAttempts),
+      summary: summarizeProposal(
+        proposalJson,
+        proposal.approvable,
+        run.snapshots
+      ),
+    })),
+  };
 }
 
 export function createMaintenanceRunViews(
-  repository: MaintenanceRunViewRepository
+  repository: MaintenanceRunViewRepository,
+  readSnapshot: SnapshotReader = async () => ({
+    ok: false,
+    failure: "unavailable",
+  })
 ): MaintenanceRunViews {
+  async function get(id: string) {
+    const run = await repository.find(id);
+    return run ? ok(toDetail(run)) : fail("maintenance_run_not_found");
+  }
   return {
     async list() {
       return repository.listRecent(recentRunLimit);
     },
-    async get(id) {
-      const run = await repository.find(id);
-      return run ? ok(run) : fail("maintenance_run_not_found");
+    get,
+    async snapshot(id, sha256) {
+      const found = await get(id);
+      if (!found.ok) return found;
+      const { snapshots, proposals } = found.value;
+      const allowed =
+        snapshots.some((snapshot) => snapshot.sha256 === sha256) ||
+        proposals.some(({ summary }) =>
+          summary.evidence.some((item) => item.snapshotSha256 === sha256)
+        );
+      if (!allowed) return fail("maintenance_snapshot_not_found");
+      const read = await readSnapshot(sha256);
+      if (read.ok) return ok(read.bytes);
+      return fail(
+        read.failure === "not_found"
+          ? "maintenance_snapshot_not_found"
+          : "maintenance_harness_unavailable"
+      );
     },
   };
 }

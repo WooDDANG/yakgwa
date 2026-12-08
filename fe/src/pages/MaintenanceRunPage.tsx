@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router";
 import { apiFailureMessage } from "../api/failureMessages";
 import RunOutcomeBadge from "../components/RunOutcomeBadge/RunOutcomeBadge";
+import RunProposal from "../components/RunProposal/RunProposal";
 import {
   formatDateTime,
   inputKindLabels,
@@ -65,6 +66,18 @@ function RunDetail({ run }: { run: MaintenanceRunDetail }) {
           )}
         </dd>
       </dl>
+      {run.revalidates && (
+        <p className="!m-0 mb-3 text-sm/normal">
+          이 실행은{" "}
+          <Link
+            className="font-semibold text-teal"
+            to={`/maintenance/${encodeURIComponent(run.revalidates.runId)}`}
+          >
+            실행 {run.revalidates.runId}
+          </Link>
+          의 수정안 버전 {run.revalidates.version}을 다시 검증했어요.
+        </p>
+      )}
       <h2 className="m-0 mb-2 text-base/normal font-bold">진행 기록</h2>
       {run.events.length === 0 ? (
         <p>아직 기록된 단계가 없어요.</p>
@@ -86,6 +99,24 @@ function RunDetail({ run }: { run: MaintenanceRunDetail }) {
       )}
       {(run.status === "QUEUED" || run.status === "RUNNING") && (
         <p role="status">진행 중이에요. 단계가 바뀌면 이 화면이 갱신돼요.</p>
+      )}
+      {run.proposals.map((proposal) => (
+        <RunProposal
+          key={proposal.version}
+          runId={run.runId}
+          proposal={proposal}
+        />
+      ))}
+      {run.reportText !== null && run.proposals.length === 0 && (
+        <section aria-label="변경 보고서" className="mt-6">
+          <h2 className="m-0 mb-2 text-base/normal font-bold">변경 보고서</h2>
+          <p className="!m-0 mb-2 text-sm/normal">
+            수정안은 만들지 않았어요. 아래 보고서에 이유가 남아 있어요.
+          </p>
+          <pre className="m-0 overflow-x-auto rounded-[12px] border border-solid border-border bg-soft p-3 text-xs/normal whitespace-pre-wrap">
+            {run.reportText}
+          </pre>
+        </section>
       )}
     </>
   );
