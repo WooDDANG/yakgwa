@@ -166,6 +166,7 @@ function toMedicationView(
     productName: medication.productName,
     imageUrl: medication.imageUrl,
     medicationClass: medication.medicationClass,
+    dosageForm: medication.dosageForm,
     maxDaily:
       medication.maxDailyQuantity && medication.maxDailyUnit
         ? {

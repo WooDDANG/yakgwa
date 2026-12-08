@@ -25,7 +25,11 @@ import { assessCoverage } from "./coverage.js";
 import { currentQuestionId } from "./input-registry.js";
 import { medicationQuantities } from "./days-supply.js";
 import { statusReasons, type RuleDecision } from "./rule-decision.js";
-import { evaluateWithHandler, type RuleInput } from "./rule-handler.js";
+import {
+  evaluateWithHandler,
+  handlerAppliesTo,
+  type RuleInput,
+} from "./rule-handler.js";
 import { ruleHandlerFor } from "./rule-handlers.js";
 
 const reasons = statusReasons;
@@ -66,6 +70,10 @@ export function assessMedicationRules(
 ): RuleEvaluation[] {
   return data.rules
     .filter((rule) => applies(rule, data))
+    .filter((rule) => {
+      const handler = ruleHandlerFor(rule.type);
+      return !handler || handlerAppliesTo(handler, rule, data);
+    })
     .map(({ nextActions, ...rule }) => {
       const handler = ruleHandlerFor(rule.type);
       // 지원하지 않는 규칙 유형이거나 handler가 평가하지 못하면 판단 보류한다.

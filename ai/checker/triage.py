@@ -119,6 +119,8 @@ CONDITION_HINTS = {
     'excluded").',
     "quantity_limit": "a limit on the total amount of an ingredient (mg, g).",
     "days_supply_limit": "a limit on the days or months of supply.",
+    "count_limit": "a limit on the number of items (e.g. 24 units per item) for given product "
+    "forms such as ointments or eye drops.",
     "requires_review": "the official text sets a rule that can only be decided case by case.",
     "no_restriction_found": "the official text says the medicine or ingredient is not restricted.",
 }

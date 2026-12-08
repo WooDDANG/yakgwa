@@ -130,6 +130,11 @@ test("capability 목록의 파라미터 JSON Schema는 handler의 Zod 스키마�
       doseSource: "TRAVELER",
       onExceed: "APPROVAL_REQUIRED",
     },
+    count_limit: {
+      maxCount: 24,
+      dosageForms: ["연고제"],
+      onExceed: "APPROVAL_REQUIRED",
+    },
   };
   const checker = new Ajv2020({ strict: true, validateFormats: false });
   for (const { ruleType, parameters } of buildRuleCapabilities().ruleTypes) {

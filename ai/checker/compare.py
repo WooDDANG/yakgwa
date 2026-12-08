@@ -33,6 +33,7 @@ VERDICT_OF = {
     "concentration_limit": "APPROVAL_REQUIRED",
     "quantity_limit": "APPROVAL_REQUIRED",
     "days_supply_limit": "APPROVAL_REQUIRED",
+    "count_limit": "APPROVAL_REQUIRED",
 }
 # 제안하는 rule_id의 끝(예: JP-IMPORT-codeine-permit)
 RULE_SUFFIX = {
@@ -41,6 +42,7 @@ RULE_SUFFIX = {
     "concentration_limit": "conc",
     "quantity_limit": "amount",
     "days_supply_limit": "days",
+    "count_limit": "count",
 }
 _MASS_MG = {"mg": 1, "g": 1000}
 _GREEK = str.maketrans({"α": "alpha", "β": "beta", "γ": "gamma", "δ": "delta"})

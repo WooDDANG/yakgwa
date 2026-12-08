@@ -249,6 +249,8 @@ class _Adapter:
             raw, unit = params.get("maxDays"), "days"
         elif rule_type == "concentration_limit":
             raw, unit = params.get("maximum"), "%"
+        elif rule_type == "count_limit":
+            raw, unit = params.get("maxCount"), params.get("countUnit") or "개"
         else:  # quantity_limit
             raw, unit = params.get("maximum"), params.get("unit")
         number = _number(raw)

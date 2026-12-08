@@ -222,6 +222,84 @@
         "medication.maxDaily",
         "medication.dailyDose"
       ]
+    },
+    {
+      "ruleType": "count_limit",
+      "description": "적용 제형(dosageForms)의 품목을 표준 사이즈로 maxCount개 이내로 휴대하면 제한이 없고, 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다. 제형을 모르면 판단 보류한다.",
+      "acceptedTargets": [
+        "ALL",
+        "INGREDIENTS",
+        "MEDICATION_CLASS",
+        "DESTINATION_CLASS"
+      ],
+      "parameters": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "maxCount": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "dosageForms": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "onExceed": {
+            "type": "string",
+            "enum": [
+              "PROHIBITED",
+              "APPROVAL_REQUIRED"
+            ]
+          },
+          "requiredProcedure": {
+            "type": "string",
+            "enum": [
+              "IMPORT_CONFIRMATION",
+              "NARCOTICS_IMPORT_PERMIT",
+              "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+              "DOCTOR_CERTIFICATE"
+            ]
+          },
+          "countUnit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "excludedDosageForms": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "excludedMedicationClasses": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OTC",
+                "PRESCRIPTION"
+              ]
+            }
+          }
+        },
+        "required": [
+          "maxCount",
+          "dosageForms",
+          "onExceed"
+        ],
+        "additionalProperties": false
+      },
+      "possibleInputs": [
+        "medication.quantity",
+        "medication.dosageForm"
+      ]
     }
   ]
 }
