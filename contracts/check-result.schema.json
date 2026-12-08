@@ -306,6 +306,10 @@
     "DismissedItem": {
       "type": "object",
       "properties": {
+        "sample": {
+          "type": "boolean",
+          "description": "확인용 표본(#369). 실행마다 걸러진 구간 중 일부에만 true로 붙고, 표본이 아닌 항목에는 없다. 사람 검토 항목과 실행 결과에 영향을 주지 않는다"
+        },
         "source_id": {
           "$ref": "#/$defs/Text"
         },
