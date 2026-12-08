@@ -837,6 +837,8 @@ def triage(
                 if rule["ingredient_inn"] == "*" or mentioned.intersection(keys)
             ]
             rules = candidates + rules
+        else:
+            candidates = []
         related = {item.rule_id for item in items if item.rule_id}
         if related:
             rules = [rule for rule in rules if rule["rule_id"] in related] + [
@@ -844,12 +846,18 @@ def triage(
             ]
         result.handled_sources.add(source.id)
         result.replaced_reviews += [item.review for item in items if item.review is not None]
-        if ruleset.format == "policy-source" and len(rules) > MAX_PROMPT_RULES:
+        # 새로 더한 비교 후보가 프롬프트에 못 들어갈 때만 사람에게 넘긴다. 이 출처를 인용하는
+        # 규칙은 후보 뒤에 붙고 예전처럼 한도까지만 보인다(인용 규칙이 많은 출처의 모든 변경이
+        # 사람 확인으로 가지 않게 한다).
+        if ruleset.format == "policy-source" and len(candidates) > MAX_PROMPT_RULES:
             omitted = sorted(
-                {rule.get("regulation_id") or rule["rule_id"] for rule in rules[MAX_PROMPT_RULES:]}
+                {
+                    rule.get("regulation_id") or rule["rule_id"]
+                    for rule in candidates[MAX_PROMPT_RULES:]
+                }
             )
             why = (
-                f"비교 후보 {len(rules)}건을 모두 제시할 수 없어 사람 확인이 필요하다. "
+                f"비교 후보 {len(candidates)}건을 모두 제시할 수 없어 사람 확인이 필요하다. "
                 f"누락 후보: {', '.join(omitted)}"
             )
             for item in items:
