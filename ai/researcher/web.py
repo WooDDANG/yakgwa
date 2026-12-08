@@ -121,9 +121,15 @@ class WebDocument:
         return hashlib.sha256(self.content).hexdigest()
 
 
-def make_client() -> httpx.Client:
+def make_client(transport: httpx.BaseTransport | None = None) -> httpx.Client:
+    """transport: 요청을 보낼 전송(보관본 재생 사례 실행의 덧씌운 전송). 없으면 실제 네트워크."""
     # 리다이렉트는 fetch_document가 한 단계씩 검사하며 따라간다
-    return httpx.Client(headers={"User-Agent": USER_AGENT}, follow_redirects=False, timeout=TIMEOUT)
+    return httpx.Client(
+        headers={"User-Agent": USER_AGENT},
+        follow_redirects=False,
+        timeout=TIMEOUT,
+        transport=transport,
+    )
 
 
 def _read_limited(response: httpx.Response, max_bytes: int) -> bytes:

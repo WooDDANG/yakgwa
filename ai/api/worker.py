@@ -42,8 +42,9 @@ from api.runs import (
 )
 from checker.config import Source
 from checker.fetch import USER_AGENT, make_client
-from checker.replay import pages_client, replay_client
+from checker.replay import OverlayTransport, pages_client, replay_client
 from checker.replay_cases import ReplayCase
+from checker.source_directory import default_directory
 from checker.store import SnapshotStore
 from core.runner import RepoRunner
 from core.target import LLM_STATE, REPO
@@ -203,22 +204,31 @@ class _NoModel:
         raise LlmError(self.why)
 
 
-def default_research(options: dict, resources: ExitStack) -> ResearchFactory | None:
+def default_research(
+    options: dict, resources: ExitStack, replay: ReplayRun | None = None
+) -> ResearchFactory | None:
     """요청이 연구를 켰을 때(`options.research`)만 연구 에이전트를 만든다(#294).
 
     예산은 환경 변수(`RESEARCH_MAX_*`, 저장소 루트 `.env`)로 조정한다.
+    보관본 재생 사례 실행(replay)이면 그 실행의 스냅샷 폴더를 읽고, 웹 조회가 재생한 출처의 주소를
+    물으면 실제 사이트 대신 재생한 새 판을 답한다(점검과 연구가 같은 원문을 본다).
     """
     if not options.get("research"):
         return None
     budget = ResearchBudget.from_env(load_env(REPO))
     http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
-    web = resources.enter_context(web_client())  # 리다이렉트를 스스로 따라가지 않는다
+    transport = None
+    if replay is not None:
+        entry = default_directory().resolve(replay.case.source)
+        pages = {entry.record.url: replay.case.after} if entry is not None else {}
+        transport = OverlayTransport(pages, httpx.HTTPTransport())
+    web = resources.enter_context(web_client(transport))  # 리다이렉트를 스스로 따라가지 않는다
     settings = LlmSettings.from_repo(REPO, enabled=options.get("use_llm", True))
     client, why = build_llm_client(settings, LLM_STATE, http)
     if client is not None:
         resources.enter_context(client)
     model = client if client is not None else _NoModel(why or "LLM을 쓸 수 없다")
-    store = SnapshotStore(run_config().snapshot_dir)
+    store = SnapshotStore(replay.snapshot_dir if replay else run_config().snapshot_dir)
 
     def factory(commit: str) -> Researcher:
         ctx = ResearchContext(commit, store=store, http_client=web)
@@ -265,7 +275,10 @@ def _run_backend(
             assessment_impact=bool(options.get("assessment_impact")),
         )
         return state, patch
-    research = make_research(options, resources)
+    if replay is not None:
+        research = make_research(options, resources, replay=replay)
+    else:
+        research = make_research(options, resources)
     state, patch = harness.propose(
         plan.goal,
         run_id=folder.name,

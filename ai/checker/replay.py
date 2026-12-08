@@ -52,3 +52,25 @@ def _client(content_of, sources: list[Source]) -> httpx.Client:
         return httpx.Response(200, content=content)
 
     return httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
+
+
+class OverlayTransport(httpx.BaseTransport):
+    """정한 주소에는 보관본 파일을 답하고, 나머지 주소는 실제 전송으로 넘긴다.
+
+    보관본 재생 사례 실행에서 연구 에이전트의 웹 조회가 재생한 출처의 주소를 물으면 실제 사이트 대신
+    재생한 새 판을 읽게 한다(점검과 연구가 같은 원문을 본다).
+    """
+
+    def __init__(self, pages: dict[str, Path], fallback: httpx.BaseTransport) -> None:
+        self._pages = {str(httpx.URL(url)): path for url, path in pages.items()}
+        self._fallback = fallback
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        path = self._pages.get(str(request.url))
+        if path is None:
+            return self._fallback.handle_request(request)
+        kind = "application/pdf" if ".pdf" in path.suffixes else "text/html; charset=utf-8"
+        return httpx.Response(200, content=path.read_bytes(), headers={"Content-Type": kind})
+
+    def close(self) -> None:
+        self._fallback.close()

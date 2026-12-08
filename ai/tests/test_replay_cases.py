@@ -6,9 +6,11 @@
 
 import hashlib
 import json
+from contextlib import ExitStack
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from test_api import HEADERS, TOKEN
@@ -23,6 +25,7 @@ from api import worker
 from api.app import create_app
 from api.planning import InputError, plan_request
 from api.runs import RunManager
+from checker.replay import OverlayTransport
 from checker.replay_cases import default_cases, load_cases
 from checker.source_directory import default_directory
 from checker.store import SnapshotStore
@@ -204,3 +207,38 @@ def test_a_server_that_does_not_allow_replay_refuses_the_request_with_422(lab, m
     assert response.status_code == 422
     assert "YAKGWA_ALLOW_REPLAY" in json.dumps(response.json(), ensure_ascii=False)
     assert not lab.runs.exists() or not any(lab.runs.iterdir())
+
+
+# 연구 에이전트
+
+
+def test_the_overlay_answers_the_replayed_url_and_passes_other_urls_on(tmp_path):
+    page = tmp_path / "after.html"
+    page.write_bytes(b"<p>new</p>")
+    fallback = httpx.MockTransport(lambda request: httpx.Response(418))
+    url = "https://www.mhlw.go.jp/a b"  # httpx가 공백을 인코딩해도 같은 주소로 본다
+    with httpx.Client(transport=OverlayTransport({url: page}, fallback)) as client:
+        served = client.get(url)
+        assert (served.status_code, served.content) == (200, b"<p>new</p>")
+        assert served.headers["content-type"].startswith("text/html")
+        assert client.get("https://www.mhlw.go.jp/other").status_code == 418
+
+
+def test_research_in_a_replay_run_reads_the_run_snapshots_and_the_replayed_page(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(worker, "build_llm_client", lambda settings, state, http: (None, "없음"))
+    case = default_cases()[CASE]
+    replay = worker.ReplayRun(case, tmp_path / "snapshots")
+    with ExitStack() as resources:
+        factory = worker.default_research({"research": True}, resources, replay=replay)
+        researcher = factory("0" * 40)
+        assert researcher.ctx.store.root == replay.snapshot_dir
+        url = default_directory().resolve(case.source).record.url
+        served = researcher.ctx.http_client.get(url)
+        assert served.content == case.after.read_bytes()
+    # 사례 실행이 아니면 서버 설정의 스냅샷 폴더를 그대로 쓴다
+    monkeypatch.setenv(SNAPSHOT_DIR_ENV, str(tmp_path / "shared"))
+    with ExitStack() as resources:
+        plain = worker.default_research({"research": True}, resources)("0" * 40)
+        assert plain.ctx.store.root == tmp_path / "shared"
