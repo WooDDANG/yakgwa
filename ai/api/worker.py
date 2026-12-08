@@ -52,7 +52,7 @@ from llm.client import LlmError, LlmSettings, build_llm_client
 from llm.env import load_env
 from patcher import official
 from patcher.backend import BackendHarness, Collect, ResearchFactory, RunError
-from patcher.harness import MAX_ATTEMPTS, Harness
+from patcher.harness import Harness
 from patcher.proposal import write_outputs
 from patcher.runconfig import REPLAY, RunConfig
 from patcher.simulation import RepoSimulator
@@ -176,7 +176,7 @@ def default_harness(
     else:
         resources.enter_context(client)
     runner = DockerRunner(name_prefix=container_prefix(run_id))
-    max_attempts = options.get("max_attempts", MAX_ATTEMPTS)
+    max_attempts = options.get("max_attempts", settings.max_retry_count)
     return Harness(
         Target(DEMO_TARGET), runner, client, max_attempts=max_attempts, on_stage=on_stage
     )

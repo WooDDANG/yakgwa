@@ -147,7 +147,7 @@ AI는 실행 상태가 바뀔 때(단계가 넘어갈 때, 끝났을 때) `BE_IN
 - `ground_truth`: 독립 정답 평가(기대 판정이 있을 때). 하나라도 틀리면 `status`는 `FAILED`이고, `under`가 1 이상이면 과소판정이 있다.
 - `attempts`: 정책 코드 수정 시도마다 모델의 결정, 정적 검사, 검증 요약과 다음 시도에 준 피드백.
 - `validation_attempts`(검증 시도): 종류는 `BASELINE`(기준 검증), `CODE_PATCH`(정책 코드 수정 시도, 변경 ID와 시도 번호), `SANDBOX`(수정안 전체 검증), `GROUND_TRUTH`(독립 정답 평가: 시험 파일 없이 읽기 전용으로 따로 실행)다. 시작·종료 시각, 통과 여부, 로그 파일과 해시가 있고 로그 경로는 결과 파일 폴더 기준이다. ERD의 `ValidationAttempt`에 그대로 저장할 수 있다.
-- `llm_usage`: 모델 요청 수, 토큰, 오늘 남은 요청 수.
+- `llm_usage`: 모델 요청 수, 토큰, 공급자·모델별 응답 수(`providers`·`models`), 추정 비용(`estimated_cost_usd`)과 실행당 비용 한도(`max_cost_usd`, 닿았으면 `cost_limit_reached`), 오늘 남은 요청 수.
 - `base_commit`·`base_fingerprint`·`proposal_hash`: #8의 BE가 승인 시점에 기준과 수정안이 그대로인지 확인하는 값.
 
 ## 검사

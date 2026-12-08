@@ -42,7 +42,7 @@ from llm.client import (
 from patcher import SCENARIOS
 from patcher.delta import load_deltas
 from patcher.evaluate import judge, markdown, summarize
-from patcher.harness import MAX_ATTEMPTS, Harness
+from patcher.harness import Harness
 from patcher.proposal import HAS_PROPOSAL, REPORTS, STATUS_KO, check_proposal, write_outputs
 from patcher.truth import load_truth, passed, truth_for
 
@@ -93,11 +93,17 @@ def cmd_propose(args) -> int:
     target = Target(args.target)
     goal = f"{meta.get('id', source.stem)}: {meta.get('title', '')}".strip(": ")
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
-        client, why = build_llm_client(LlmSettings.from_args(args, REPO), LLM_STATE, http)
+        settings = LlmSettings.from_args(args, REPO)
+        client, why = build_llm_client(settings, LLM_STATE, http)
         with client or nullcontext():
             if client is None:
                 print(f"LLM 없음: {why} (코드 패치는 사람에게 보낸다)")
-            harness = Harness(target, DockerRunner(), client, max_attempts=args.max_attempts)
+            harness = Harness(
+                target,
+                DockerRunner(),
+                client,
+                max_attempts=args.max_attempts or settings.max_retry_count,
+            )
             run_id = f"{meta.get('id', source.stem)}-{_stamp()}"
             hypothetical = bool(meta.get("hypothetical"))
             state = harness.propose(deltas, goal, run_id, truth, hypothetical=hypothetical)
@@ -147,7 +153,8 @@ def cmd_evaluate(args) -> int:
             truth = truth_for(name)
             for run in range(1, args.repeat + 1):
                 # 응답 캐시가 없어 같은 프롬프트라도 매번 모델을 다시 불러 흔들림을 잰다
-                client, why = build_llm_client(LlmSettings.from_args(args, REPO), LLM_STATE, http)
+                settings = LlmSettings.from_args(args, REPO)
+                client, why = build_llm_client(settings, LLM_STATE, http)
                 with client or nullcontext():
                     if client is not None:
                         model = client.models[0].id
@@ -156,7 +163,7 @@ def cmd_evaluate(args) -> int:
                         target,
                         DockerRunner(),
                         client,
-                        max_attempts=args.max_attempts,
+                        max_attempts=args.max_attempts or settings.max_retry_count,
                         log=lambda message: print(f"  {message}", flush=True),
                     )
                     state = harness.propose(
@@ -199,7 +206,8 @@ def cmd_examples(args) -> int:
     ):
         for name in names:
             meta, deltas = load_deltas(SCENARIOS / f"{name}.json")
-            client, why = build_llm_client(LlmSettings.from_args(args, REPO), LLM_STATE, http)
+            settings = LlmSettings.from_args(args, REPO)
+            client, why = build_llm_client(settings, LLM_STATE, http)
             with client or nullcontext():
                 if client is None:
                     print(
@@ -214,7 +222,7 @@ def cmd_examples(args) -> int:
                     target,
                     DockerRunner(),
                     client,
-                    max_attempts=args.max_attempts,
+                    max_attempts=args.max_attempts or settings.max_retry_count,
                     on_stage=on_stage,
                 )
                 goal = f"{meta['id']}: {meta['title']}"
@@ -270,7 +278,12 @@ def cmd_examples(args) -> int:
 def _llm_options(command: argparse.ArgumentParser, out: Path = REPORTS) -> None:
     command.add_argument("--target", type=Path, default=DEMO_TARGET, help="판단 엔진 폴더")
     command.add_argument("--out", type=Path, default=out, help="결과를 쓸 폴더")
-    command.add_argument("--max-attempts", type=int, default=MAX_ATTEMPTS)
+    command.add_argument(
+        "--max-attempts",
+        type=int,
+        default=None,
+        help="코드 수정 시도 횟수(기본: MAX_RETRY_COUNT, 없으면 3)",
+    )
     add_llm_args(command, no_llm_help="코드 패치 없이(데이터만)")
 
 

@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import time
 from collections import Counter
@@ -54,6 +55,7 @@ from llm.nvidia_scheduler import (
     load_nvidia_credentials,
     scheduler_db_path,
 )
+from llm.pricing import FREE, Price, price_for
 
 APP_TITLE = "yakgwa-change-checker"
 RETRYABLE = {408, 429, 500, 502, 503, 504}
@@ -88,7 +90,22 @@ NVIDIA = Api(
     "usage-nvidia.json",
     status_url="https://integrate.api.nvidia.com/v1/status/{id}",
 )
-APIS = (NVIDIA, OPENROUTER)
+# OpenAI는 `LLM_PROVIDER=openai`로 고를 때만 부른다(유료라 비용 한도가 막는다). auto에는 안 낀다.
+OPENAI = Api(
+    "openai",
+    "OpenAI",
+    "https://api.openai.com/v1/chat/completions",
+    "OPENAI_API_KEY",
+    200,  # 유료라 비용 한도(MAX_COST_USD)가 먼저 막지만, 코드 오류로 요청이 늘지 않게 둔다
+    "usage-openai.json",
+)
+APIS = (NVIDIA, OPENROUTER, OPENAI)
+AUTO_APIS = (NVIDIA, OPENROUTER)
+PROVIDERS = tuple(api.name for api in APIS)
+DEFAULT_MAX_RETRY_COUNT = 3  # 코드 수정 시도 횟수(계획서: 재시도 2~3회)
+MAX_MAX_RETRY_COUNT = 3  # 요청 계약(patch-request의 max_attempts)과 같은 상한
+DEFAULT_MAX_COST_USD = 1.0  # 실행당 비용 한도
+MAX_MAX_COST_USD = 1000.0
 
 
 @dataclass(frozen=True)
@@ -97,6 +114,7 @@ class ModelChoice:
     provider: str  # OpenRouter 제공자 태그(무료 모델은 제공자가 하나다). NVIDIA는 표시용
     seed: bool = False  # seed를 받는가(OpenRouter는 require_parameters라 맞춰야 한다)
     api: Api = OPENROUTER
+    price: Price | None = FREE  # 100만 토큰당 가격. None이면 모른다(유료 모델은 거절 대상)
 
 
 # 2026-12-02 OpenRouter 모델 목록 기준(둘 다 무료, response_format·structured_outputs 지원).
@@ -109,6 +127,10 @@ ERNIE = ModelChoice("baidu/ernie-5.5-flash-preview:free", "baidu")
 NEMOTRON_NVIDIA = ModelChoice(
     "nvidia/nemotron-3.5-super-vl-120b-a12b", "NVIDIA", seed=True, api=NVIDIA
 )
+GPT_4O_MINI = ModelChoice(
+    "gpt-4o-mini", "OpenAI", seed=True, api=OPENAI, price=price_for("openai", "gpt-4o-mini")
+)
+KNOWN_MODELS = (NEMOTRON, ERNIE, NEMOTRON_NVIDIA, GPT_4O_MINI)
 # 2026-12-02 평가의 구성(OpenRouter만)
 PRIMARY, BACKUP = NEMOTRON, ERNIE
 DEFAULT_MODELS = (PRIMARY, BACKUP)
@@ -120,8 +142,10 @@ def choose_models(api: str, keys: dict[str, str]) -> tuple[ModelChoice, ...]:
     auto는 NVIDIA 키가 있으면 NVIDIA의 Nemotron, 없으면 OpenRouter의 Nemotron이 주 모델이다.
     예비 모델은 어느 쪽이든 OpenRouter의 ERNIE다(다른 회사의 모델·서버라 함께 멈출 일이 적다).
     """
-    if api not in ("auto", NVIDIA.name, OPENROUTER.name):
+    if api not in ("auto", *PROVIDERS):
         raise ValueError(f"알 수 없는 LLM API: {api}")
+    if api == OPENAI.name:
+        return (GPT_4O_MINI,) if OPENAI.name in keys else ()
     use_nvidia = api == NVIDIA.name or (api == "auto" and NVIDIA.name in keys)
     order = (NEMOTRON_NVIDIA if use_nvidia else NEMOTRON, ERNIE)
     return tuple(model for model in order if model.api.name in keys)
@@ -133,6 +157,10 @@ class LlmError(Exception):
 
 class BudgetExhausted(LlmError):
     pass
+
+
+class CostLimitReached(BudgetExhausted):
+    """실행당 비용 한도(MAX_COST_USD)에 닿았다. 남은 모델 호출은 하지 않고 사람 확인으로 넘긴다."""
 
 
 class LlmCutOff(LlmError):
@@ -149,6 +177,42 @@ def _int_setting(env: Mapping[str, str], name: str, default: int) -> int:
         raise ValueError(f"{name}는 정수여야 한다: {raw!r}") from exc
 
 
+def _float_setting(env: Mapping[str, str], name: str) -> float | None:
+    raw = env.get(name, "").strip()
+    if not raw:
+        return None
+    try:
+        return float(raw)
+    except ValueError as exc:
+        raise ValueError(f"{name}는 수여야 한다: {raw!r}") from exc
+
+
+def _price_override(env: Mapping[str, str]) -> Price | None:
+    names = ("LLM_PRICE_INPUT_PER_MTOK", "LLM_PRICE_OUTPUT_PER_MTOK")
+    given = [_float_setting(env, name) for name in names]
+    if given == [None, None]:
+        return None
+    missing = [name for name, value in zip(names, given, strict=True) if value is None]
+    if missing:
+        raise ValueError(f"가격은 입력·출력을 함께 줘야 한다. 빠진 값: {', '.join(missing)}")
+    return Price(given[0], given[1])
+
+
+def custom_model(api: str, model: str, price: Price | None) -> ModelChoice:
+    """`LLM_MODEL`로 고른 모델. 알려진 모델이면 그 정의를 쓴다.
+
+    OpenRouter는 모델 id 앞부분(`vendor/model`의 vendor)을 제공자로 고정한다(다른 제공자로 넘어가지
+    않게 한다). 제공자 이름이 다르면 OpenRouter가 요청을 거절하므로 그 모델은 쓸 수 없다.
+    """
+    wanted = next(a for a in APIS if a.name == api)
+    known = next((m for m in KNOWN_MODELS if m.id == model and m.api == wanted), None)
+    if known is not None and price is None:
+        return known
+    seed = wanted != OPENROUTER
+    provider = model.split("/", 1)[0] if wanted == OPENROUTER else wanted.label
+    return ModelChoice(model, provider, seed=seed, api=wanted, price=price_for(api, model, price))
+
+
 def _check_count(value: object, high: int, label: str) -> None:
     if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= high:
         raise ValueError(f"{label}는 1..{high} 정수여야 한다: {value!r}")
@@ -158,8 +222,10 @@ def _check_count(value: object, high: int, label: str) -> None:
 class LlmSettings:
     """LLM 런타임 구성 설정(점검기·패치 하네스·평가 실행기가 함께 쓴다).
 
-    키, 모델 순서, API별 하루 한도, NVIDIA 분당 요청 수, 동시성 슬롯 수, 키 대기 상한을 담는다.
-    환경 변수와 `.env`는 `from_env`·`from_repo`·`from_args`에서만 읽는다.
+    키, 공급자(`api`), 모델 순서, API별 하루 한도, NVIDIA 분당 요청 수, 동시성 슬롯 수, 키 대기
+    상한, 코드 수정 시도 횟수, 실행당 비용 한도를 담는다. 환경 변수와 `.env`는 `from_env`·
+    `from_repo`·`from_args`에서만 읽고, 명령행 인자를 설정으로 바꾸는 `from_args`는 진입점
+    (`__main__`)에서만 부른다.
     """
 
     enabled: bool = True
@@ -170,6 +236,7 @@ class LlmSettings:
     models: tuple[ModelChoice, ...] | None = None
     nvidia_keys: tuple[NvidiaCredential, ...] = ()
     openrouter_key: str | None = field(default=None, repr=False)
+    openai_key: str | None = field(default=None, repr=False)
     nvidia_requests_per_minute: int = DEFAULT_REQUESTS_PER_MINUTE
     concurrency: int = DEFAULT_CONCURRENCY
     key_wait_s: float = 120.0
@@ -178,8 +245,37 @@ class LlmSettings:
     retries: int = 2
     # OpenRouter만 부르는 요청에도 프로세스 간 FIFO 동시성 슬롯을 쓸지(기본: 쓴다)
     openrouter_fifo: bool = True
+    # 코드 수정 시도 횟수(`MAX_RETRY_COUNT`). 패치 하네스가 쓴다(`retries`와 다르다)
+    max_retry_count: int = DEFAULT_MAX_RETRY_COUNT
+    # 실행당 비용 한도(`MAX_COST_USD`, 미국 달러). 클라이언트 하나가 한 실행의 비용을 센다
+    max_cost_usd: float = DEFAULT_MAX_COST_USD
 
     def __post_init__(self) -> None:
+        if self.api != "auto" and self.api not in PROVIDERS:
+            raise ValueError(
+                f"LLM 공급자(LLM_PROVIDER)는 {', '.join(PROVIDERS)} 중 하나여야 한다: {self.api!r}"
+            )
+        _check_count(
+            self.max_retry_count, MAX_MAX_RETRY_COUNT, "코드 수정 시도 횟수(MAX_RETRY_COUNT)"
+        )
+        cost = self.max_cost_usd
+        if (
+            isinstance(cost, bool)
+            or not isinstance(cost, (int, float))
+            or not math.isfinite(cost)
+            or not 0 < cost <= MAX_MAX_COST_USD
+        ):
+            raise ValueError(
+                f"실행당 비용 한도(MAX_COST_USD)는 0보다 크고 {MAX_MAX_COST_USD:g} 이하의 "
+                f"수여야 한다: {cost!r}"
+            )
+        for model in self.models or ():
+            if model.price is None:
+                raise ValueError(
+                    f"{model.id}의 가격을 몰라 비용 한도를 지킬 수 없다. "
+                    "LLM_PRICE_INPUT_PER_MTOK와 LLM_PRICE_OUTPUT_PER_MTOK로 100만 토큰당 "
+                    "가격(달러)을 줘야 한다"
+                )
         _check_count(
             self.nvidia_requests_per_minute,
             MAX_REQUESTS_PER_MINUTE,
@@ -206,6 +302,8 @@ class LlmSettings:
             keys[NVIDIA.name] = self.nvidia_keys[0].api_key
         if self.openrouter_key:
             keys[OPENROUTER.name] = self.openrouter_key
+        if self.openai_key:
+            keys[OPENAI.name] = self.openai_key
         return keys
 
     @classmethod
@@ -215,6 +313,8 @@ class LlmSettings:
         read = {
             "nvidia_keys": nvidia_keys,
             "openrouter_key": env.get(OPENROUTER.key_name, "").strip() or None,
+            "openai_key": env.get(OPENAI.key_name, "").strip() or None,
+            "max_retry_count": _int_setting(env, "MAX_RETRY_COUNT", DEFAULT_MAX_RETRY_COUNT),
             "nvidia_requests_per_minute": _int_setting(
                 env, "NVIDIA_REQUESTS_PER_MINUTE", DEFAULT_REQUESTS_PER_MINUTE
             ),
@@ -223,7 +323,22 @@ class LlmSettings:
                 env, "AI_CALL_CONCURRENCY", default_concurrency(len(nvidia_keys))
             ),
         }
-        return cls(**{**read, **fields})
+        provider = env.get("LLM_PROVIDER", "").strip().lower()
+        if provider:
+            read["api"] = provider
+        max_cost = _float_setting(env, "MAX_COST_USD")
+        if max_cost is not None:
+            read["max_cost_usd"] = max_cost
+        merged = {**read, **fields}
+        model = env.get("LLM_MODEL", "").strip()
+        if model and "models" not in fields:
+            if merged.get("api", "auto") == "auto":
+                raise ValueError(
+                    f"LLM_MODEL({model})을 쓰려면 LLM_PROVIDER도 정해야 한다"
+                    f"({', '.join(PROVIDERS)})"
+                )
+            merged["models"] = (custom_model(merged["api"], model, _price_override(env)),)
+        return cls(**merged)
 
     @classmethod
     def from_repo(cls, repo_root: Path, **fields) -> LlmSettings:
@@ -232,14 +347,17 @@ class LlmSettings:
 
     @classmethod
     def from_args(cls, args, repo_root: Path) -> LlmSettings:
-        return cls.from_repo(
-            repo_root,
-            enabled=not getattr(args, "no_llm", False),
-            api=getattr(args, "llm_api", "auto"),
-            daily_limits={
+        """명령행 인자 → 설정. 진입점(`__main__`)에서만 부른다. 인자가 `.env`보다 우선한다."""
+        fields: dict = {
+            "enabled": not getattr(args, "no_llm", False),
+            "daily_limits": {
                 api.name: getattr(args, f"{api.name}_daily_limit", api.daily_limit) for api in APIS
             },
-        )
+        }
+        chosen = getattr(args, "llm_api", "auto")
+        if chosen != "auto":  # auto면 `.env`의 LLM_PROVIDER를 따른다
+            fields["api"] = chosen
+        return cls.from_repo(repo_root, **fields)
 
 
 def add_llm_args(
@@ -251,9 +369,10 @@ def add_llm_args(
     parser.add_argument("--no-llm", action="store_true", help=no_llm_help)
     parser.add_argument(
         "--llm-api",
-        choices=("auto", NVIDIA.name, OPENROUTER.name),
+        choices=("auto", *PROVIDERS),
         default="auto",
-        help="주 모델을 부를 곳(auto: NVIDIA 키가 있으면 NVIDIA). 예비 모델은 OpenRouter의 ERNIE",
+        help="주 모델을 부를 곳(auto: LLM_PROVIDER, 없으면 NVIDIA 키가 있을 때 NVIDIA). "
+        "예비 모델은 OpenRouter의 ERNIE(openai는 예비 없음)",
     )
     for api in APIS:
         parser.add_argument(
@@ -296,7 +415,7 @@ def build_llm_client(
             return None, _no_key(wanted)
         models = choose_models(settings.api, keys)
         if not models:
-            names = "나 ".join(api.key_name for api in APIS)
+            names = "나 ".join(api.key_name for api in AUTO_APIS)
             return None, f"LLM 키가 없어 LLM 단계를 건너뜀(저장소 루트 .env의 {names})"
     budgets = {
         m.api.name: make_budget(state_dir, m.api, settings.daily_limits.get(m.api.name))
@@ -335,6 +454,7 @@ def build_llm_client(
         scheduled_apis=frozenset(scheduled),
         max_pool_wait_s=settings.key_wait_s,
         max_slot_wait_s=settings.slot_wait_s,
+        max_cost_usd=settings.max_cost_usd,
     )
     return client, ""
 
@@ -422,6 +542,10 @@ class LlmUsage:
     reasoning_tokens: int = 0  # completion_tokens 중 추론에 쓴 토큰(응답에 있을 때)
     models: Counter = field(default_factory=Counter)
     failures: list[str] = field(default_factory=list)
+    providers: Counter = field(default_factory=Counter)  # 공급자(API) → 응답 수
+    cost_usd: float = 0.0  # 추정 비용(응답의 토큰 수 × 가격표). 무료 모델은 0
+    max_cost_usd: float | None = None  # 이 실행의 비용 한도(없으면 None)
+    cost_limit_reached: bool = False  # 한도에 닿아 남은 호출을 하지 않았는가
 
     def as_dict(self, budgets: dict[str, Budget] | None = None) -> dict:
         report = {
@@ -432,6 +556,10 @@ class LlmUsage:
             "reasoning_tokens": self.reasoning_tokens,
             "models": dict(self.models),
             "failures": self.failures,
+            "providers": dict(self.providers),
+            "estimated_cost_usd": round(self.cost_usd, 6),
+            "max_cost_usd": self.max_cost_usd,
+            "cost_limit_reached": self.cost_limit_reached,
         }
         if budgets:
             report["requests_left_today"] = {name: b.remaining() for name, b in budgets.items()}
@@ -470,6 +598,7 @@ class LlmClient:
         scheduled_apis: frozenset[str] | None = None,  # 슬롯을 쓰는 API(None이면 모두)
         max_pool_wait_s: float = 120.0,
         max_slot_wait_s: float = 120.0,
+        max_cost_usd: float | None = None,  # 실행당 비용 한도(None이면 비용으로는 막지 않는다)
     ) -> None:
         apis = {model.api.name for model in models}
         # 키·한도를 하나만 주면 모델들의 모든 API에 쓴다(시험, API 하나만 쓸 때)
@@ -497,7 +626,8 @@ class LlmClient:
         self.scheduled_apis = scheduled_apis
         self.max_pool_wait_s = max_pool_wait_s
         self.max_slot_wait_s = max_slot_wait_s
-        self.usage = LlmUsage()
+        self.max_cost_usd = max_cost_usd
+        self.usage = LlmUsage(max_cost_usd=max_cost_usd)
         self.blocked: dict[str, str] = {}  # 키·계정 오류가 난 API → 까닭(이번 실행에서는 안 부름)
         self._last_request: float | None = None
 
@@ -546,6 +676,7 @@ class LlmClient:
         던져, 부른 쪽이 묶음을 나눠 다시 부를 수 있게 한다. 모든 모델의 API가 오늘 한도를 다
         썼으면 BudgetExhausted다. 키·계정 오류가 난 API는 이번 실행에서 다시 부르지 않는다.
         """
+        self._raise_if_cost_limit_reached()
         payloads = [(m, self.payload(m, messages, name, schema, max_tokens)) for m in self.models]
         if self.cache is not None:
             for _model, body in payloads:
@@ -563,6 +694,8 @@ class LlmClient:
                 continue
             try:
                 answer = self._call_with_retries(model, body)
+            except CostLimitReached:  # 예비 모델도 부르지 않는다
+                raise
             except BudgetExhausted as exc:
                 errors.append(f"{model.id}: {exc}")
                 spent.append(str(exc))
@@ -586,6 +719,29 @@ class LlmClient:
         if len(spent) == len(payloads):
             raise BudgetExhausted("; ".join(dict.fromkeys(spent)))
         raise (LlmCutOff if cut_off and not blocked else LlmError)("; ".join(errors))
+
+    def _raise_if_cost_limit_reached(self) -> None:
+        if self.usage.cost_limit_reached:
+            raise CostLimitReached(
+                f"실행당 비용 한도(${self.max_cost_usd:g})에 닿아 남은 모델 호출을 하지 않는다"
+            )
+
+    def _check_cost_before_sending(self, model: ModelChoice, body: dict) -> None:
+        """보내기 전에 이 요청이 최악의 경우에도 한도를 넘지 않는지 본다(넘으면 보내지 않는다).
+
+        입력은 글자 수만큼의 토큰으로, 출력은 `max_tokens`만큼으로 어림한다.
+        """
+        self._raise_if_cost_limit_reached()
+        if self.max_cost_usd is None or model.price is None:
+            return
+        input_chars = len(json.dumps(body["messages"], ensure_ascii=False))
+        worst = model.price.cost(input_chars, body["max_tokens"])
+        if self.usage.cost_usd + worst > self.max_cost_usd:
+            self.usage.cost_limit_reached = True
+            raise CostLimitReached(
+                f"실행당 비용 한도(${self.max_cost_usd:g})를 넘을 수 있어 {model.id} 호출을 하지 "
+                f"않는다(지금까지 약 ${self.usage.cost_usd:.4f}, 이 요청은 최대 약 ${worst:.4f})"
+            )
 
     def _call_with_retries(self, model: ModelChoice, body: dict) -> LlmAnswer:
         """일시적 오류(네트워크, 5xx, 키 풀 밖의 429)는 여기에서만 다시 시도한다."""
@@ -660,6 +816,7 @@ class LlmClient:
         leases = tuple(lease for lease in (reservation, permit) if lease is not None)
         try:
             _raise_if_lost(leases)  # 보내기 전: 키를 기다리는 동안 슬롯을 잃었을 수 있다
+            self._check_cost_before_sending(model, body)
             # 보낼 때만 하루 한도와 요청 수를 센다(보내지 않은 시도는 세지 않는다)
             self.budgets[model.api.name].spend()
             self.usage.requests += 1
@@ -700,6 +857,12 @@ class LlmClient:
         self.usage.prompt_tokens += tokens["prompt_tokens"]
         self.usage.completion_tokens += tokens["completion_tokens"]
         self.usage.reasoning_tokens += tokens["reasoning_tokens"]
+        if model.price is not None:
+            self.usage.cost_usd += model.price.cost(
+                tokens["prompt_tokens"], tokens["completion_tokens"]
+            )
+            if self.max_cost_usd is not None and self.usage.cost_usd >= self.max_cost_usd:
+                self.usage.cost_limit_reached = True
         try:
             choice = data["choices"][0]
             if choice.get("finish_reason") == "length":
@@ -708,6 +871,7 @@ class LlmClient:
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise LlmError(f"JSON 답을 읽지 못함: {exc}") from exc
         self.usage.models[model.id] += 1
+        self.usage.providers[model.api.name] += 1
         served_by = f"{data.get('model', model.id)} @ {data.get('provider') or model.provider}"
         return LlmAnswer(
             data=parsed,
