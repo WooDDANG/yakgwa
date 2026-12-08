@@ -6,14 +6,8 @@
 있으면 수정안), 결과(result.json)를 남긴다. 실행 오류와 예기치 않은 오류는 결과를 ERROR로 남긴다.
 
 요청은 운영 요청(`purpose: operation`)과 시연 요청(`purpose: demo`, 기본)으로 나뉜다(#290).
-대상은 실제 BE(`target: backend`, 저장소의 정책 원본과 BE)와 데모 판단 엔진(`target: demo`)이다.
+두 요청 모두 실제 BE 대상으로 실행한다. 시연 요청의 수정안은 승인 가능이 되지 않는다.
 
-- 운영 요청은 실제 BE 대상의 공식 출처 점검·점검 결과·Delta v2 입력만 받는다. 데모 대상이나
-  시험 시나리오를 가리키면 실패한다.
-- 대상이 없으면 공식 출처 점검·점검 결과·Delta v2 입력은 실제 BE, 시험 시나리오·`RegulationDelta`
-  목록은 데모 대상이다. 시험 시나리오와 `RegulationDelta` 목록은 데모 대상에서만 실행한다
-  (기존 시연·평가 재현).
-- 데모 대상의 수정안과 시연 요청의 수정안은 승인 가능이 되지 않는다.
 - 공식 출처 점검 입력(#291)은 공식 출처 수집·점검(`patcher.official`)으로 점검 결과를 만든 뒤
   점검 결과 입력과 같은 실제 BE 대상 경로를 탄다. 실제 BE 대상에서만 실행한다.
 - 실제 BE 대상 요청이 `options.research: true`면 연구 에이전트(#294)가 자동으로 옮기지 못한 항목을
@@ -29,14 +23,11 @@
 
 from __future__ import annotations
 
-import shutil
 import signal
 import sys
-import tempfile
 from collections.abc import Callable
 from contextlib import ExitStack
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import httpx
 
@@ -52,8 +43,8 @@ from checker.config import Source
 from checker.fetch import USER_AGENT, make_client
 from checker.replay import replay_client
 from checker.store import SnapshotStore
-from core.runner import DockerRunner, RepoRunner
-from core.target import DEMO_TARGET, LLM_STATE, REPO, Target, TargetError, prepare_target
+from core.runner import RepoRunner
+from core.target import LLM_STATE, REPO
 from llm.client import LlmError, LlmSettings, build_llm_client
 from llm.env import load_env
 from patcher import official
@@ -63,14 +54,8 @@ from patcher.runconfig import REPLAY, RunConfig
 from patcher.simulation import RepoSimulator
 from researcher.agent import ResearchBudget, Researcher
 from researcher.tools import ResearchContext
-
-if TYPE_CHECKING:
-    from patcher.harness import Harness
 from researcher.web import make_client as web_client
 
-# (실행 ID, 실행 옵션, 단계 알림, 리소스) → 하네스. 조립 중에 연 것(LLM 클라이언트 등)은
-# 리소스에 넣는다. 워커가 실행이 어떻게 끝나든(조립 실패 포함) 리소스를 닫는다.
-HarnessFactory = Callable[[str, dict, Callable[[str, str], None], ExitStack], "Harness"]
 # (실행 ID, 단계 알림) → 실제 BE 대상 하네스
 BackendFactory = Callable[[str, Callable[[str, str], None]], BackendHarness]
 # (점검할 공식 출처, 실행 옵션, 단계 알림, 리소스) → 공식 출처 수집·점검 함수. 조립 중에 연 것
@@ -173,19 +158,6 @@ def default_research(options: dict, resources: ExitStack) -> ResearchFactory | N
     return factory
 
 
-def default_harness(
-    run_id: str, options: dict, on_stage: Callable[[str, str], None], resources: ExitStack
-) -> Harness:
-    from patcher.harness import Harness
-
-    return Harness(
-        Target(DEMO_TARGET),
-        DockerRunner(name_prefix=container_prefix(run_id)),
-        on_stage=on_stage,
-        allow_code_generation=False,
-    )
-
-
 def clean(text: str) -> str:
     """오류 메시지에서 로컬 절대 경로(사용자 이름이 들어 있다)를 지운다."""
     return text.replace(str(REPO), "<저장소>").replace(str(Path.home()), "~")
@@ -195,29 +167,6 @@ def finish(folder: Path, status: str, **fields) -> None:
     """결과를 쓴다. 실행 API가 이미 닫은 실행(제한 시간, 재시작)이면 그 결과를 덮어쓰지 않는다."""
     if not (folder / "result.json").exists():
         write_result(folder, status, **fields)
-
-
-def _run_demo(folder, plan, request, make_harness, events, resources):
-    spec = plan.demo
-    harness = make_harness(folder.name, request.get("options") or {}, events.emit, resources)
-    base_commit = request.get("base_commit")
-    if base_commit:  # 기준 검증과 수정은 기준 커밋에서 꺼낸 사본에서 한다. 끝나면 지운다
-        scratch = Path(tempfile.mkdtemp(prefix="yakgwa-target-"))
-        resources.callback(shutil.rmtree, scratch, ignore_errors=True)
-        harness.target = prepare_target(REPO, base_commit, scratch / "target")
-    state = harness.propose(
-        spec.deltas,
-        spec.goal,
-        run_id=folder.name,
-        truth=spec.truth,
-        base_release=request.get("base_release"),
-        hypothetical=spec.hypothetical,
-    )
-    state.target_kind, state.purpose = "demo", plan.purpose
-    if state.approvable:
-        state.approvable = False
-        state.notes.append("데모 대상(시연용 판단 엔진)의 수정안이라 승인할 수 없다")
-    return state, harness.target, None
 
 
 def _run_backend(
@@ -238,7 +187,7 @@ def _run_backend(
             base_release=request.get("base_release"),
             assessment_impact=bool(options.get("assessment_impact")),
         )
-        return state, None, patch
+        return state, patch
     research = make_research(options, resources)
     state, patch = harness.propose(
         plan.goal,
@@ -252,12 +201,11 @@ def _run_backend(
         research=research,
         assessment_impact=bool(options.get("assessment_impact")),
     )
-    return state, None, patch
+    return state, patch
 
 
 def run(
     folder: Path,
-    make_harness: HarnessFactory = default_harness,
     make_backend: BackendFactory = default_backend,
     make_collector: CollectorFactory = default_collector,
     make_research: ResearchMaker = default_research,
@@ -267,23 +215,13 @@ def run(
     resources = ExitStack()
     try:
         plan = plan_request(request)
-        if plan.target == "demo":
-            state, target, patch = _run_demo(folder, plan, request, make_harness, events, resources)
-        else:
-            state, target, patch = _run_backend(
-                folder,
-                plan,
-                request,
-                make_backend,
-                make_collector,
-                make_research,
-                events,
-                resources,
-            )
+        state, patch = _run_backend(
+            folder, plan, request, make_backend, make_collector, make_research, events, resources
+        )
         if state.run_error:
             finish(folder, "ERROR", error=clean(state.run_error))
             return
-        write_outputs(state, target, folder, patch=patch)
+        write_outputs(state, None, folder, patch=patch)
         finish(
             folder,
             "DONE",
@@ -295,7 +233,7 @@ def run(
                 "delta_results": [summary(item) for item in state.delta_results],
             },
         )
-    except (InputError, RunError, TargetError) as exc:
+    except (InputError, RunError) as exc:
         finish(folder, "ERROR", error=clean(str(exc)))
     except Exception as exc:  # noqa: BLE001 - 실행은 어떤 오류든 ERROR로 끝낸다
         finish(folder, "ERROR", error=clean(f"예기치 않은 오류({type(exc).__name__}): {exc}"))
@@ -314,11 +252,16 @@ def summary(item: dict) -> dict:
     return {key: item[key] for key in keys if key in item}
 
 
-def serve(folder: Path, make_harness: HarnessFactory = default_harness) -> int:
+def serve(
+    folder: Path,
+    *,
+    make_backend: BackendFactory = default_backend,
+    make_collector: CollectorFactory = default_collector,
+) -> int:
     """실행 프로세스로서 실행한다. SIGTERM을 받으면 쥔 것을 풀고 128 + SIGTERM으로 끝난다."""
     signal.signal(signal.SIGTERM, _on_sigterm)
     try:
-        run(folder, make_harness)
+        run(folder, make_backend=make_backend, make_collector=make_collector)
     except Stopped:
         print("실행 API가 실행을 멈춰 키·슬롯 lease와 리소스를 풀고 끝낸다", flush=True)
         return 128 + signal.SIGTERM

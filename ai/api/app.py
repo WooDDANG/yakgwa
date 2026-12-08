@@ -35,29 +35,10 @@ from api.runs import (
 from api.worker import run_config
 from checker.store import SnapshotStore, is_sha256
 from core.contracts import contract_validator
-from patcher import SCENARIOS
-from patcher.truth import truth_for
 
 TOKEN_HEADER = "x-internal-token"  # BE가 하네스를 부를 때 쓰는 헤더(be/src/clients)
 WATCH_SECONDS = 5  # 제한 시간 감시 주기
 SNAPSHOT_TYPES = {"html": "text/html", "pdf": "application/pdf"}  # 원문 형식별 Content-Type
-
-
-def scenario_list() -> list[dict]:
-    items = []
-    for path in sorted(SCENARIOS.glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        items.append(
-            {
-                "id": data["id"],
-                "title": data["title"],
-                "expect": data["expect"],
-                "hypothetical": bool(data.get("hypothetical")),
-                "basis": data.get("basis", ""),
-                "has_answer_key": truth_for(data["id"]) is not None,
-            }
-        )
-    return items
 
 
 def create_app(
@@ -120,10 +101,6 @@ def create_app(
         """
         return {"status": "ok"}
 
-    @app.get("/scenarios")
-    def scenarios() -> list[dict]:
-        return scenario_list()
-
     @app.post("/runs", status_code=202)
     async def start_run(request: Request):
         try:
@@ -138,8 +115,7 @@ def create_app(
             detail = {"detail": "요청이 계약(PatchRequest)에 맞지 않는다", "errors": errors[:20]}
             return JSONResponse(detail, status_code=422)
         try:
-            # 없는 시나리오·공식 출처, 형식이 틀린 변경 목록, 데모 대상을 가리키는 운영 요청을
-            # 미리 막는다
+            # 실행 전에 실제 BE 대상과 입력별 조건을 확인한다.
             plan_request(body)
         except (InputError, ValueError, KeyError, TypeError, AttributeError) as exc:
             raise HTTPException(422, str(exc)) from exc

@@ -41,7 +41,7 @@ HOLDING_WORKER = textwrap.dedent(
         NvidiaCredential("NVIDIA_API_KEY_2", "fake-key-b"),
     ]
 
-    def make(run_id, options, on_stage, resources):
+    def make(sources, options, on_stage, resources):
         scheduler = AiCallScheduler(db, limit=2)
         pool = NvidiaKeyPool(db, credentials)
         resources.callback(scheduler.close)
@@ -50,7 +50,7 @@ HOLDING_WORKER = textwrap.dedent(
             (folder / "holding").touch()
             time.sleep(60)
 
-    raise SystemExit(worker.serve(folder, make))
+    raise SystemExit(worker.serve(folder, make_backend=lambda *_: None, make_collector=make))
     """
 )
 
@@ -72,7 +72,7 @@ def run_folder(tmp_path):
     folder = tmp_path / "runs" / "slow"
     folder.mkdir(parents=True)
     (folder / "request.json").write_text(
-        '{"input": {"kind": "scenario", "scenario_id": "S1"}}', encoding="utf-8"
+        '{"input": {"kind": "official_sources"}}', encoding="utf-8"
     )
     return folder
 

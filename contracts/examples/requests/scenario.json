@@ -1,4 +1,0 @@
-{
-  "input": { "kind": "scenario", "scenario_id": "S3" },
-  "options": { "max_attempts": 3, "use_llm": true }
-}

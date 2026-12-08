@@ -39,7 +39,6 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 `ai/`에서 `uv run python -m api`로 띄운다. 기본 주소는 `http://127.0.0.1:8000`(`AI_PORT`)으로 BE의 `AI_SERVICE_URL` 기본값과 같고, 내부망 전용이다. 요청과 결과의 형식은 이 폴더의 스키마가 정한다. FastAPI가 기본으로 여는 문서 경로(`/docs`, `/redoc`, `/openapi.json`)는 토큰 검사를 받지 않아 껐다.
 
 - `GET /health`: `{"status": "ok"}`. BE의 하네스 연결 점검(#18)이 부른다. 토큰이 맞아야 `200`이다
-- `GET /scenarios`: 시험 시나리오 목록(ID, 제목, 기대 처리 경로, 독립 정답이 있는지)
 - `POST /runs`: 본문은 `PatchRequest`. 검사한 뒤 곧바로 `202`와 `MaintenanceRun`을 돌려주고 실행은 따로 한다
 - `GET /runs/{run_id}`: `MaintenanceRun`. 끝날 때까지 2~3초마다 조회하면 된다
 - `GET /runs/{run_id}/proposal`: `ChangeProposal`. 실행 결과가 검증 통과나 검증 실패일 때만 있다. 실행이 아직 끝나지 않았으면 `409`, 실행 오류이거나 수정안이 없는 실행 결과(변경 없음, 사람 확인 필요)면 `404`
@@ -50,7 +49,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 - **내부 토큰:** BE의 내부 HTTP 계약을 따른다. 모든 요청(`/health` 포함)은 `x-internal-token` 헤더에 BE와 같은 내부 토큰(`AI_INTERNAL_TOKEN`)을 담는다. 하네스는 환경 변수나 저장소 루트 `.env`에서 읽고, 없거나 다르면 `401`로 답한다. `.env.example`의 예시 값 그대로면 하네스를 띄우지 않는다. 토큰 검사는 앱의 모든 라우트에 걸린다. 테스트용 FE도 같은 값을 쓴다.
 - **한 번에 한 실행:** 유지보수 실행이 진행 중일 때 시작을 요청하면 `409`와 `running_run_id`를 돌려준다. 같은 실행 ID를 다시 쓰면 `409`다.
 - **종료와 재시작:** 하네스가 끝날 때 진행 중인 실행은 실행 프로세스와 검증 컨테이너를 멈추고 `ERROR`로 닫는다. 다시 시작하면 끝나지 않은 채 남은 실행의 프로세스와 컨테이너를 찾아 멈춘 뒤 `ERROR`로 닫는다. 남은 것이 없음을 확인하지 못하면(`ps`나 `docker`에 묻지 못함) 확인될 때까지 새 실행 요청에 `409`로 답하고, `running_run_id`는 그 이전 실행이다.
-- **운영·시연 요청과 대상(#290):** `purpose`가 `operation`이면 운영 요청, 없거나 `demo`면 시연 요청이다. `target`이 `backend`면 실제 BE 대상(저장소의 정책 원본과 BE, `ai/patcher/backend.py`), `demo`면 데모 판단 엔진(`ai/demo-target`)이다. 대상이 없으면 `official_sources`·`check_result`·`deltas_v2`·`revalidation`은 실제 BE, `scenario`는 데모 대상이다. 운영 요청이 데모 대상이나 시험 시나리오를 가리키면 `422`다. `scenario`는 데모 대상에서만, 나머지 입력은 실제 BE 대상에서만 실행하고(`revalidation`은 새 `base_commit`이 꼭 있어야 하고 `options.research`와 함께 쓸 수 없다), `base_commit`은 두 대상 모두 받는다. 그 커밋에서 대상 사본을 만들어 기준 검증과 수정을 하고 실행이 끝나면 사본을 지운다(없는 커밋은 실행 오류). 없으면 실제 BE는 하네스 저장소의 HEAD, 데모 대상은 `ai/demo-target` 폴더 그대로다(데모 대상의 수정안은 대상 표시가 `ai/demo-target`이다). 승인 가능은 실제 BE 대상 운영 요청의 검증 통과 수정안뿐이다.
+- **운영·시연 요청과 대상:** `purpose`가 `operation`이면 운영 요청이고, 생략하거나 `demo`를 주면 시연 요청이다. 두 요청 모두 실제 BE 대상에서 실행하며 대상은 생략하거나 `backend`를 쓴다. `base_commit`으로 기준 커밋을 지정할 수 있고, 재검증에는 반드시 지정한다. 검증을 통과한 운영 요청의 수정안만 승인할 수 있다. 데모 엔진의 과거 실행은 기존 상태와 결과 형식으로 조회할 수 있다.
 - **구형 변경 목록:** `kind: deltas` 요청은 제거했다. 신규 변경 목록 요청에는 `deltas_v2`를 사용한다. 기존 실행 결과에 저장된 `input_kind: deltas`는 조회할 수 있다.
 - **입력 검사:** 계약에 맞지 않거나 없는 시나리오를 요청하면 `422`와 `errors` 목록을 돌려준다. 오류마다 필드 경로가 붙는다(예: `input/check_result/changes/0: 'rule' is a required property`). 점검 결과 입력은 `check-result.schema.json`으로 항목의 모양까지 검사한다. 공식 출처 점검 입력의 `source_ids`는 점검기 공식 출처 목록(`ai/checker/sources.toml`)의 ID여야 하고, 모르는 ID는 `422`다(없으면 전부). 요청마다 콜백 주소를 받지 않는다(AI가 `BE_INTERNAL_URL`의 내부 알림 경로로 보낸다. 아래 "BE 내부 알림 경로"). 없는 실행은 `404`다.
 - **제한 시간:** 실행마다 15분이다(`AI_RUN_TIMEOUT`, 초). 넘기면 실행 프로세스와 그 실행의 검증 컨테이너를 멈추고 `ERROR`로 끝낸다. 마감 시각(`run.json`의 `deadline_at`)을 넘겨 끝난 실행도 결과를 버리고 `ERROR`로 적는다(감시 주기 사이에 끝났더라도).
@@ -61,7 +60,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 ```bash
 curl -s -X POST http://127.0.0.1:8000/runs \
   -H "x-internal-token: $AI_INTERNAL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"input": {"kind": "scenario", "scenario_id": "S1"}}'
+  -d '{"purpose": "demo", "input": {"kind": "official_sources"}}'
 ```
 
 ## BE 내부 알림 경로 (3단계, #387)

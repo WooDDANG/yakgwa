@@ -22,20 +22,20 @@ from api import worker
 from api.app import TOKEN_HEADER, create_app
 from api.runs import RunManager, parse_time, stop_worker_group, write_result
 from checker.store import SnapshotStore, SourceState
-from core.target import DEMO_TARGET, Target
-from patcher.harness import Harness
+from core.target import DEMO_TARGET, REPO, Target
+from patcher.backend import BackendHarness, RunError
 from patcher.truth import truth_for
 
 TOKEN = "test-token"
 HEADERS = {"x-internal-token": TOKEN}  # BE가 하네스를 부를 때 쓰는 헤더(#18)
-S1 = {"input": {"kind": "scenario", "scenario_id": "S1"}}
+REQUEST = {"input": {"kind": "official_sources"}}
 
 
 class DoneProcess:
     """유지보수 실행을 그 자리에서 하고 끝난 프로세스."""
 
-    def __init__(self, folder, make_harness):
-        worker.run(folder, make_harness)
+    def __init__(self, folder, make_backend):
+        worker.run(folder, make_backend)
 
     def poll(self):
         return 0
@@ -68,34 +68,12 @@ def target(tmp_path):
     return Target(root)
 
 
-def harness_factory(target, runner=None):
-    """실행마다 가짜 샌드박스로 하네스를 만든다. S1의 독립 정답대로 판정한다."""
-    verdicts = {case["id"]: case["expect"] for case in truth_for("S1")["cases"]}
-
-    def make(run_id, options, on_stage, resources):
-        return Harness(
-            target,
-            runner or FakeRunner(verdicts=verdicts),
-            None,
-            max_attempts=options.get("max_attempts", 3),
-            log=lambda _: None,
-            on_stage=on_stage,
-        )
-
-    return make
-
-
 def api(tmp_path, launch, **kwargs):
     """가짜 프로세스로 띄운 실행 API. 남은 프로세스·컨테이너 정리는 따로 주지 않으면 늘 확인된다."""
     kwargs.setdefault("cleanup", lambda run_id: True)
     kwargs.setdefault("stop_worker", lambda folder: True)
     manager = RunManager(root=tmp_path / "runs", launch=launch, **kwargs)
     return TestClient(create_app(manager, TOKEN, watch=False))
-
-
-def runs_inline(target, runner=None):
-    make = harness_factory(target, runner)
-    return lambda folder: DoneProcess(folder, make)
 
 
 def test_every_request_needs_the_backends_internal_token(tmp_path):
@@ -107,11 +85,8 @@ def test_every_request_needs_the_backends_internal_token(tmp_path):
     assert client.get("/health", headers=HEADERS).json() == {"status": "ok"}
     assert client.get("/health").status_code == 401
     assert client.get("/health", headers={"x-internal-token": "wrong"}).status_code == 401
-    assert client.get("/scenarios").status_code == 401
-    assert (
-        client.get("/scenarios", headers={"X-Harness-Token": TOKEN}).status_code == 401
-    )  # 예전 헤더
-    assert client.post("/runs", json=S1).status_code == 401
+    assert client.get("/health", headers={"X-Harness-Token": TOKEN}).status_code == 401  # 예전 헤더
+    assert client.post("/runs", json=REQUEST).status_code == 401
     assert client.get("/runs/anything").status_code == 401
 
 
@@ -124,7 +99,6 @@ def test_every_route_needs_the_token_and_the_framework_docs_are_off(tmp_path):
     routes = [route for route in client.app.routes if hasattr(route, "methods")]
     assert {route.path for route in routes} == {
         "/health",
-        "/scenarios",
         "/runs",
         "/runs/{run_id}",
         "/runs/{run_id}/proposal",
@@ -173,45 +147,15 @@ def test_serve_uses_the_backends_port_and_token(tmp_path, monkeypatch):
         serve_cli.serve_port(None)
 
 
-def test_scenarios_are_listed_with_their_expectations(tmp_path):
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"input": {"kind": "deltas", "deltas": [{"id": "D1", "op": "ADD"}]}},
+        {"input": {"kind": "scenario", "scenario_id": "S1"}},
+    ],
+)
+def test_legacy_demo_requests_are_rejected(tmp_path, body):
     client = api(tmp_path, lambda folder: StuckProcess())
-    items = client.get("/scenarios", headers=HEADERS).json()
-    assert [item["id"] for item in items] == ["S1", "S2", "S3", "S3b", "S4", "S6", "S7"]
-    s3 = next(item for item in items if item["id"] == "S3")
-    assert s3["expect"] == ["CODE"] and s3["has_answer_key"] is True
-
-
-def test_a_scenario_run_finishes_and_matches_the_contract(tmp_path, target):
-    client = api(tmp_path, runs_inline(target))
-    started = client.post("/runs", json=S1, headers=HEADERS)
-    assert started.status_code == 202
-    run_id = started.json()["run_id"]
-    run = client.get(f"/runs/{run_id}", headers=HEADERS).json()
-    assert errors("maintenance-run", run) == []
-    assert (run["status"], run["result"], run["stage"]) == ("DONE", "VALIDATED", None)
-    stages = [event["stage"] for event in run["events"]]
-    assert stages == ["ROUTING", "BASELINE", "DATA_PATCH", "VALIDATING", "EVALUATING"]
-    proposal = client.get(f"/runs/{run_id}/proposal", headers=HEADERS).json()
-    assert errors("change-proposal", proposal) == []
-    assert proposal["run_id"] == run_id and proposal["ground_truth"]["failed"] == 0
-    assert "data/policies/jp.json" in client.get(f"/runs/{run_id}/diff", headers=HEADERS).text
-    report = client.get(f"/runs/{run_id}/report", headers=HEADERS).text
-    assert report.startswith("# 변경 보고서")
-
-
-def test_a_made_up_scenario_validates_but_is_never_approvable(tmp_path, target):
-    """S1은 만든 규칙(가상)이다: 검증을 통과해도 승인 버튼이 열리면 안 된다(#26)."""
-    client = api(tmp_path, runs_inline(target))
-    run = client.post("/runs", json=S1, headers=HEADERS).json()
-    assert (run["result"], run["approvable"]) == ("VALIDATED", False)
-    proposal = client.get(f"/runs/{run['run_id']}/proposal", headers=HEADERS).json()
-    assert proposal["approvable"] is False
-    assert any("시험 시나리오" in note for note in proposal["notes"])
-
-
-def test_legacy_delta_requests_are_rejected(tmp_path):
-    client = api(tmp_path, lambda folder: StuckProcess())
-    body = {"input": {"kind": "deltas", "deltas": [{"id": "D1", "op": "ADD"}]}}
     response = client.post("/runs", json=body, headers=HEADERS)
     assert response.status_code == 422
     assert response.json()["errors"][0].startswith("input/kind:")
@@ -219,19 +163,20 @@ def test_legacy_delta_requests_are_rejected(tmp_path):
 
 def test_only_one_run_at_a_time(tmp_path):
     client = api(tmp_path, lambda folder: StuckProcess())
-    first = client.post("/runs", json={"run_id": "run-1", **S1}, headers=HEADERS)
+    first = client.post("/runs", json={"run_id": "run-1", **REQUEST}, headers=HEADERS)
     assert first.status_code == 202 and first.json()["status"] == "QUEUED"
-    second = client.post("/runs", json=S1, headers=HEADERS)
+    second = client.post("/runs", json=REQUEST, headers=HEADERS)
     assert second.status_code == 409 and second.json()["running_run_id"] == "run-1"
     for item in ("proposal", "diff", "report"):  # 아직 끝나지 않았다
         assert client.get(f"/runs/run-1/{item}", headers=HEADERS).status_code == 409
 
 
-def test_runs_without_a_proposal_serve_only_the_change_report(tmp_path, target):
+def test_runs_without_a_proposal_serve_only_the_change_report(tmp_path):
     """수정안은 검증 통과·검증 실패에만 있다. 변경 보고서는 끝난 실행마다 따로 받는다(용어집)."""
-    client = api(tmp_path, runs_inline(target))
-    for scenario_id, result in (("S7", "NO_CHANGE"), ("S4", "ESCALATED")):
-        body = {"input": {"kind": "scenario", "scenario_id": scenario_id}}
+    client = api(tmp_path, backend_inline(tmp_path))
+    alert = {"type": "FETCH_FAILED", "source_id": "ncd-application-en", "detail": "HTTP 503"}
+    for alerts, result in (([], "NO_CHANGE"), ([alert], "ESCALATED")):
+        body = check_result_run(source_alerts=alerts)
         run = client.post("/runs", json=body, headers=HEADERS).json()
         assert (run["status"], run["result"], run["approvable"]) == ("DONE", result, False)
         for item in ("proposal", "diff"):
@@ -242,9 +187,9 @@ def test_runs_without_a_proposal_serve_only_the_change_report(tmp_path, target):
         assert "수정안이 없다" in report.text
 
 
-def test_a_run_id_is_used_once(tmp_path, target):
-    client = api(tmp_path, runs_inline(target))
-    body = {"run_id": "run-1", "input": {"kind": "scenario", "scenario_id": "S7"}}
+def test_a_run_id_is_used_once(tmp_path):
+    client = api(tmp_path, backend_inline(tmp_path))
+    body = {"run_id": "run-1", **check_result_run()}
     assert client.post("/runs", json=body, headers=HEADERS).json()["result"] == "NO_CHANGE"
     assert client.post("/runs", json=body, headers=HEADERS).status_code == 409
 
@@ -254,9 +199,12 @@ def test_requests_that_break_the_contract_get_422(tmp_path):
     bad = [
         {},
         {"input": {"kind": "scenario"}},
-        {"run_id": "../outside", **S1},
-        {"job_id": "old-name", **S1},  # 예전 이름
-        {**S1, "callback_url": "http://be.internal/example/ai-callback"},  # 요청마다 받지 않는다
+        {"run_id": "../outside", **REQUEST},
+        {"job_id": "old-name", **REQUEST},  # 예전 이름
+        {
+            **REQUEST,
+            "callback_url": "http://be.internal/example/ai-callback",
+        },  # 요청마다 받지 않는다
         {"input": {"kind": "change_report", "report": {}}},  # 이제 check_result
         {"input": {"kind": "scenario", "scenario_id": "S99"}},
         {"input": {"kind": "deltas", "deltas": [{"id": "D1", "op": "MOVE"}]}},
@@ -280,6 +228,15 @@ CHECK_RESULT = {
 
 def check_result_run(**fields) -> dict:
     return {"input": {"kind": "check_result", "check_result": {**CHECK_RESULT, **fields}}}
+
+
+def backend_inline(tmp_path):
+    def make(run_id, on_stage):
+        return BackendHarness(
+            FakeRunner(), SnapshotStore(tmp_path / "snapshots"), REPO, on_stage=on_stage
+        )
+
+    return lambda folder: DoneProcess(folder, make)
 
 
 def test_a_malformed_check_result_gets_422_with_the_field_path(tmp_path):
@@ -311,9 +268,9 @@ def test_a_malformed_check_result_gets_422_with_the_field_path(tmp_path):
         assert any(e.startswith(f"{path}: ") and message in e for e in found), (fields, found)
 
 
-def test_a_check_result_whose_source_failed_runs_and_goes_to_people(tmp_path, target):
+def test_a_check_result_whose_source_failed_runs_and_goes_to_people(tmp_path):
     alert = {"type": "FETCH_FAILED", "source_id": "ncd-application-en", "detail": "HTTP 503"}
-    client = api(tmp_path, runs_inline(target))
+    client = api(tmp_path, backend_inline(tmp_path))
     run = client.post("/runs", json=check_result_run(source_alerts=[alert]), headers=HEADERS)
     assert run.status_code == 202
     assert (run.json()["status"], run.json()["result"]) == ("DONE", "ESCALATED")
@@ -331,13 +288,13 @@ def test_official_sources_requests_start_on_the_backend(tmp_path):
     ("fields", "message"),
     [
         ({"input": {"kind": "official_sources", "source_ids": ["nope"]}}, "nope"),
-        ({"input": {"kind": "official_sources"}, "target": "demo"}, "실제 BE 대상에서만"),
+        ({"input": {"kind": "official_sources"}, "target": "demo"}, "target:"),
     ],
 )
 def test_official_sources_requests_that_cannot_run_are_422(tmp_path, fields, message):
     client = api(tmp_path, lambda folder: StuckProcess())
     response = client.post("/runs", json=fields, headers=HEADERS)
-    assert response.status_code == 422 and message in response.json()["detail"]
+    assert response.status_code == 422 and message in str(response.json())
 
 
 def snapshot_api(tmp_path):
@@ -428,13 +385,15 @@ def test_runs_past_the_time_limit_are_stopped_with_their_containers(tmp_path):
         cleanup=lambda run_id: stopped.append(run_id) or True,
         clock=lambda: now[0],
     )
-    client.post("/runs", json={"run_id": "slow", **S1}, headers=HEADERS)
+    client.post("/runs", json={"run_id": "slow", **REQUEST}, headers=HEADERS)
     now[0] = 61
     run = client.get("/runs/slow", headers=HEADERS).json()
     assert run["status"] == "ERROR" and "제한 시간(1분)" in run["error"]
     assert errors("maintenance-run", run) == []
     assert stuck.stopped_with == 10 and stopped == ["slow"]  # lease를 풀 기회(10초)를 준다
-    assert client.post("/runs", json=S1, headers=HEADERS).status_code == 202  # 다음 실행은 된다
+    assert (
+        client.post("/runs", json=REQUEST, headers=HEADERS).status_code == 202
+    )  # 다음 실행은 된다
 
 
 class FinishesWhenStopped(StuckProcess):
@@ -453,20 +412,19 @@ def test_a_timed_out_run_keeps_its_time_limit_error_while_the_worker_cleans_up(t
     """#166: 정리할 기회를 준 동안 실행 프로세스가 결과를 쓰려 해도 시간 초과 결과는 그대로다."""
     now = [0.0]
     client = api(tmp_path, FinishesWhenStopped, timeout=60, clock=lambda: now[0])
-    client.post("/runs", json={"run_id": "slow", **S1}, headers=HEADERS)
+    client.post("/runs", json={"run_id": "slow", **REQUEST}, headers=HEADERS)
     now[0] = 61
     run = client.get("/runs/slow", headers=HEADERS).json()
     assert run["status"] == "ERROR" and run["error"] == "제한 시간(1분)을 넘겨 멈췄다"
     assert (run["result"], run["approvable"]) == (None, None)
 
 
-def test_a_missing_sandbox_is_a_run_error_with_no_result(tmp_path, target):
-    class NoDocker(FakeRunner):
-        def problem(self):
-            return "docker가 없다"
+def test_a_missing_sandbox_is_a_run_error_with_no_result(tmp_path):
+    def make(run_id, on_stage):
+        raise RunError("docker가 없다")
 
-    client = api(tmp_path, runs_inline(target, NoDocker()))
-    run = client.post("/runs", json=S1, headers=HEADERS).json()
+    client = api(tmp_path, lambda folder: DoneProcess(folder, make))
+    run = client.post("/runs", json=check_result_run(), headers=HEADERS).json()
     assert run["status"] == "ERROR" and "docker가 없다" in run["error"]
     assert (run["result"], run["approvable"]) == (None, None)  # 실행 오류는 검증 실패가 아니다
     for item in ("proposal", "diff", "report"):  # 실행 오류에는 결과 파일이 없다
@@ -479,9 +437,21 @@ def leftover_run(tmp_path, run_id="old"):
     folder.mkdir(parents=True)
     meta = {"run_id": run_id, "created_at": "2026-12-04T00:00:00Z"}
     (folder / "run.json").write_text(json.dumps(meta), encoding="utf-8")
-    (folder / "request.json").write_text(json.dumps(S1), encoding="utf-8")
+    (folder / "request.json").write_text(json.dumps(REQUEST), encoding="utf-8")
     (folder / "worker.json").write_text("{}", encoding="utf-8")
     return folder
+
+
+def test_a_retired_scenario_run_is_still_readable(tmp_path):
+    folder = leftover_run(tmp_path, "historical")
+    body = {"input": {"kind": "scenario", "scenario_id": "S1"}}
+    (folder / "request.json").write_text(json.dumps(body), encoding="utf-8")
+    write_result(folder, "DONE", result="NO_CHANGE", approvable=False)
+    client = api(tmp_path, lambda folder: StuckProcess())
+
+    run = client.get("/runs/historical", headers=HEADERS).json()
+    assert (run["status"], run["target"], run["input_kind"]) == ("DONE", "demo", "scenario")
+    assert errors("maintenance-run", run) == []
 
 
 def sleeper(folder_arg):
@@ -510,7 +480,7 @@ def test_a_restart_stops_the_old_worker_and_containers_before_closing_the_run(tm
         run = client.get("/runs/old", headers=HEADERS).json()
         assert run["status"] == "ERROR" and "다시 시작" in run["error"]
         assert stopped == ["old"] and not (folder / "worker.json").exists()
-        assert client.post("/runs", json=S1, headers=HEADERS).status_code == 202
+        assert client.post("/runs", json=REQUEST, headers=HEADERS).status_code == 202
     finally:
         for process in (leftover, stranger):
             process.kill()
@@ -523,11 +493,11 @@ def test_new_runs_wait_until_the_old_runs_leftovers_are_confirmed_gone(tmp_path)
     docker_answers = [False]
     client = api(tmp_path, lambda f: StuckProcess(), cleanup=lambda run_id: docker_answers[0])
     assert client.get("/runs/old", headers=HEADERS).json()["status"] == "ERROR"
-    blocked = client.post("/runs", json=S1, headers=HEADERS)
+    blocked = client.post("/runs", json=REQUEST, headers=HEADERS)
     assert blocked.status_code == 409 and blocked.json()["running_run_id"] == "old"
     assert "확인하지 못해" in blocked.json()["detail"]
     docker_answers[0] = True
-    assert client.post("/runs", json=S1, headers=HEADERS).status_code == 202
+    assert client.post("/runs", json=REQUEST, headers=HEADERS).status_code == 202
 
 
 def test_shutting_down_stops_the_running_run_and_its_containers(tmp_path):
@@ -539,7 +509,7 @@ def test_shutting_down_stops_the_running_run_and_its_containers(tmp_path):
         stop_worker=lambda folder: True,
     )
     with TestClient(create_app(manager, TOKEN, watch=False)) as client:
-        started = client.post("/runs", json={"run_id": "live", **S1}, headers=HEADERS)
+        started = client.post("/runs", json={"run_id": "live", **REQUEST}, headers=HEADERS)
         assert started.status_code == 202
     assert stuck.killed and stopped == ["live"]
     run = manager.status("live")
@@ -566,41 +536,22 @@ class LateProcess:
 def test_a_run_that_ends_after_its_deadline_is_a_run_error(tmp_path):
     """끝난 시각이 마감 시각보다 늦으면 결과를 버리고 실행 오류로 적는다."""
     client = api(tmp_path, LateProcess, timeout=60)
-    run = client.post("/runs", json={"run_id": "late", **S1}, headers=HEADERS).json()
+    run = client.post("/runs", json={"run_id": "late", **REQUEST}, headers=HEADERS).json()
     assert run["status"] == "ERROR" and "제한 시간(1분)을 넘겨 끝났다" in run["error"]
     assert (run["result"], run["approvable"]) == (None, None)
     assert errors("maintenance-run", run) == []
     assert client.get("/runs/late/proposal", headers=HEADERS).status_code == 404
 
 
-def test_the_worker_keeps_a_result_the_api_already_wrote(tmp_path, target):
+def test_the_worker_keeps_a_result_the_api_already_wrote(tmp_path):
     """실행 API가 먼저 닫은 실행(재시작, 제한 시간)의 결과를 실행 프로세스가 덮어쓰지 않는다."""
     folder = tmp_path / "runs" / "closed"
     folder.mkdir(parents=True)
-    (folder / "request.json").write_text(json.dumps(S1), encoding="utf-8")
+    (folder / "request.json").write_text(json.dumps(REQUEST), encoding="utf-8")
     write_result(folder, "ERROR", error="하네스가 다시 시작되어 실행이 중단됐다")
-    worker.run(folder, harness_factory(target))
+    worker.run(folder, lambda *_: None)
     result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
     assert result["status"] == "ERROR" and "다시 시작" in result["error"]
-
-
-def test_demo_api_never_initializes_the_model_client(tmp_path, monkeypatch):
-    """데모 실행 API는 샌드박스 오류로 끝나더라도 모델 자원을 준비하지 않는다."""
-    folder = tmp_path / "runs" / "broken"
-    folder.mkdir(parents=True)
-    (folder / "request.json").write_text(json.dumps(S1), encoding="utf-8")
-
-    def no_model(*_args, **_kwargs):
-        raise AssertionError("데모 실행 API에서 모델 클라이언트를 만들었다")
-
-    def no_sandbox(**_kwargs):
-        raise RuntimeError("샌드박스 러너를 만들지 못했다")
-
-    monkeypatch.setattr(worker, "build_llm_client", no_model)
-    monkeypatch.setattr(worker, "DockerRunner", no_sandbox)
-    worker.run(folder)
-    result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
-    assert result["status"] == "ERROR" and "샌드박스 러너" in result["error"]
 
 
 def test_the_cli_reports_a_missing_sandbox_as_a_run_error(tmp_path, target, monkeypatch, capsys):

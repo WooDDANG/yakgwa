@@ -135,9 +135,9 @@ def test_example_requests_match_the_contract(path):
 def test_requests_that_break_the_contract_are_rejected():
     assert errors("patch-request", {"input": {"kind": "scenario"}})  # scenario_id 없음
     assert errors("patch-request", {"input": {"kind": "deltas", "deltas": []}})
-    too_many = {"input": {"kind": "scenario", "scenario_id": "S3"}, "options": {"max_attempts": 9}}
+    too_many = {"input": {"kind": "official_sources"}, "options": {"max_attempts": 9}}
     assert errors("patch-request", too_many)
-    assert errors("patch-request", {"input": {"kind": "scenario", "scenario_id": "S3"}, "x": 1})
+    assert errors("patch-request", {"input": {"kind": "official_sources"}, "x": 1})
 
 
 def test_every_scenario_has_an_example():

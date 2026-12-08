@@ -49,7 +49,7 @@ class ThreadRun:
 
     def _run(self, folder, make_backend):
         try:
-            worker.run(folder, None, make_backend)
+            worker.run(folder, make_backend)
             self._code = 0
         except Exception:
             import traceback

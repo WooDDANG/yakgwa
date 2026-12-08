@@ -36,7 +36,7 @@ class Inline:
     """유지보수 실행을 그 자리에서 하고 끝난 프로세스."""
 
     def __init__(self, folder, make_backend, make_collector):
-        worker.run(folder, None, make_backend, make_collector)
+        worker.run(folder, make_backend, make_collector)
 
     def poll(self):
         return 0
@@ -277,7 +277,7 @@ def test_a_stopped_run_leaves_a_stop_event(tmp_path, repo, snapshots):
         return collect
 
     with pytest.raises(worker.Stopped):
-        worker.run(folder, None, make_backend, make_collector)
+        worker.run(folder, make_backend, make_collector)
     lines = (folder / "events.jsonl").read_text(encoding="utf-8").splitlines()
     last = json.loads(lines[-1])
     assert last["stage"] == "CHECKING_SOURCES" and "중단" in last["message_ko"]
