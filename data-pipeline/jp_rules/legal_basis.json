@@ -1,0 +1,2658 @@
+[
+ {
+  "basis_id": "cu-b01",
+  "source_id": "egov-customs-act",
+  "file": "normalized/laws/egov-customs-act.md",
+  "line_start": 1142,
+  "line_end": 1142,
+  "quote": "麻薬及び向精神薬、大麻、あへん及びけしがら並びに覚醒剤（覚醒剤取締法にいう覚醒剤原料を含む。）並びにあへん吸煙具。ただし、政府が輸入するもの及び他の法令の規定により輸入することができることとされている者が当該他の法令の定めるところにより輸入するものを除く。"
+ },
+ {
+  "basis_id": "cu-b02",
+  "source_id": "egov-customs-act",
+  "file": "normalized/laws/egov-customs-act.md",
+  "line_start": 1143,
+  "line_end": 1143,
+  "quote": "医薬品、医療機器等の品質、有効性及び安全性の確保等に関する法律（昭和三十五年法律第百四十五号）第二条第十五項（定義）に規定する指定薬物（同法第七十六条の四（製造等の禁止）に規定する医療等の用途に供するために輸入するものを除く。）"
+ },
+ {
+  "basis_id": "cu-b03",
+  "source_id": "egov-customs-act",
+  "file": "normalized/laws/egov-customs-act.md",
+  "line_start": 1140,
+  "line_end": 1141,
+  "quote": "## 第六十九条の十一 （輸入してはならない貨物）\n(1) 次に掲げる貨物は、輸入してはならない。"
+ },
+ {
+  "basis_id": "cu-b04",
+  "source_id": "egov-customs-act",
+  "file": "normalized/laws/egov-customs-act.md",
+  "line_start": 1155,
+  "line_end": 1155,
+  "quote": "税関長は、前項第一号から第六号まで又は第九号から第十号までに掲げる貨物で輸入されようとするものを没収して廃棄し、又は当該貨物を輸入しようとする者にその積戻しを命ずることができる。"
+ },
+ {
+  "basis_id": "cu-b05",
+  "source_id": "egov-customs-act",
+  "file": "normalized/laws/egov-customs-act.md",
+  "line_start": 920,
+  "line_end": 920,
+  "quote": "貨物を輸出し、又は輸入しようとする者は、政令で定めるところにより、当該貨物の品名並びに数量及び価格（輸入貨物（特例申告貨物を除く。）については、課税標準となるべき数量及び価格）その他必要な事項を税関長に申告し、貨物につき必要な検査を経て、その許可を受けなければならない。"
+ },
+ {
+  "basis_id": "cu-b06",
+  "source_id": "egov-customs-act",
+  "file": "normalized/laws/egov-customs-act.md",
+  "line_start": 1259,
+  "line_end": 1259,
+  "quote": "他の法令の規定により輸出又は輸入に関して許可、承認その他の行政機関の処分又はこれに準ずるもの（以下この項において「許可、承認等」という。）を必要とする貨物については、輸出申告又は輸入申告の際、当該許可、承認等を受けている旨を税関に証明しなければならない。"
+ },
+ {
+  "basis_id": "cu-b07",
+  "source_id": "egov-customs-act",
+  "file": "normalized/laws/egov-customs-act.md",
+  "line_start": 1260,
+  "line_end": 1261,
+  "quote": "他の法令の規定により輸出又は輸入に関して検査又は条件の具備を必要とする貨物については、第六十七条（輸出又は輸入の許可）の検査その他輸出申告又は輸入申告に係る税関の審査の際、当該法令の規定による検査の完了又は条件の具備を税関に証明し、その確認を受けなければならない。\n(3) 第一項の証明がされず、又は前項の確認を受けられない貨物については、輸出又は輸入を許可しない。"
+ },
+ {
+  "basis_id": "cu-b08",
+  "source_id": "egov-customs-act-order",
+  "file": "normalized/laws/egov-customs-act-order.md",
+  "line_start": 1115,
+  "line_end": 1115,
+  "quote": "当該貨物が旅客又は乗組員の携帯品（外国為替令（昭和五十五年政令第二百六十号）第八条の二第一項第一号（支払手段等の輸出入の届出）に掲げる支払手段又は証券に該当するもの及び同項第二号に掲げる貴金属に該当するものを除く。）であるときは、口頭で申告させることができる。"
+ },
+ {
+  "basis_id": "cu-b09",
+  "source_id": "egov-customs-act-order",
+  "file": "normalized/laws/egov-customs-act-order.md",
+  "line_start": 1123,
+  "line_end": 1123,
+  "quote": "輸入しようとする貨物についての法第六十七条（輸出又は輸入の許可）の規定による申告は、次の各号に掲げる事項を記載した輸入申告書を税関長に提出して、しなければならない。この場合においては、前条ただし書の規定を準用する。"
+ },
+ {
+  "basis_id": "cu-b10",
+  "source_id": "egov-customs-act-order",
+  "file": "normalized/laws/egov-customs-act-order.md",
+  "line_start": 56,
+  "line_end": 56,
+  "quote": "本邦に入国する者が、その入国の際に、当該貨物の品名、数量、輸入の予定時期及び予定地並びに積出地を記載した申告書を税関に提出してその申告をしたことについて税関の確認を受け、その入国後六月以内に（税関長がやむを得ない特別の事由があると認めたときにあつては、六月を超えて）輸入する貨物で商業量に達しないものとする。"
+ },
+ {
+  "basis_id": "cu-b11",
+  "source_id": "egov-customs-act",
+  "file": "normalized/laws/egov-customs-act.md",
+  "line_start": 1674,
+  "line_end": 1674,
+  "quote": "第六十七条の申告又は検査に際し、偽つた申告若しくは証明をし、又は偽つた書類を提出して貨物を輸出し、又は輸入したとき。"
+ },
+ {
+  "basis_id": "cu-b12",
+  "source_id": "egov-customs-act",
+  "file": "normalized/laws/egov-customs-act.md",
+  "line_start": 1648,
+  "line_end": 1648,
+  "quote": "第六十九条の十一第一項第一号から第六号まで（輸入してはならない貨物）に掲げる貨物を輸入した場合には、当該違反行為をした者は、十年以下の拘禁刑若しくは三千万円以下の罰金に処し、又はこれを併科する。"
+ },
+ {
+  "basis_id": "cu-b13",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 27,
+  "line_end": 27,
+  "quote": "一般の個人が輸入(個人輸入)できるのは、自分自身で使用する場合に限られており、個人輸入した医薬品などをほかの人に売ったり、譲ったりすることは認められません。"
+ },
+ {
+  "basis_id": "cu-b14",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 27,
+  "line_end": 27,
+  "quote": "個人輸入には、原則として、地方厚生局(厚生労働省の地方支分部局)に必要書類を提出し、医薬品医療機器等法に違反する輸入でないことの証明(輸入確認証)を受ける必要がありますが、以下の範囲内であれば、特例的に「税関限りの確認」で通関することができます。"
+ },
+ {
+  "basis_id": "cu-b15",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 29,
+  "line_end": 29,
+  "quote": "日本の医薬品医療機器等法では、養毛剤、浴用剤、ドリンク剤などは、医薬部外品とみなされる場合もありますが、個人輸入に関しては医薬品と同様の取扱いとなります。"
+ },
+ {
+  "basis_id": "cu-b16",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 29,
+  "line_end": 29,
+  "quote": "なお、自己判断で使用すると重大な健康被害を生じるおそれがある医薬品(妊娠中絶薬など)は、数量にかかわらず、医師による処方が確認できない限り、一般の個人による輸入は認められません。"
+ },
+ {
+  "basis_id": "cu-b17",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 29,
+  "line_end": 29,
+  "quote": "また、脳機能の向上等を標ぼうして海外で販売されている医薬品等に含まれる一部の成分については、医師の処方せん又は指示によらない個人の自己使用によって健康被害や乱用につながるおそれが高いことから、数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません(ただし、海外からの入国者が国内滞在中の自己の治療のために携帯して輸入する場合を除きます。)。"
+ },
+ {
+  "basis_id": "cu-b18",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 29,
+  "line_end": 29,
+  "quote": "1.外用剤(毒薬、劇薬及び処方せん医薬品、バッカル錠、トローチ剤及び坐剤を除く):1品目につき24個以内"
+ },
+ {
+  "basis_id": "cu-b19",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 29,
+  "line_end": 29,
+  "quote": "2.外用剤以外の医薬品・医薬部外品 ○毒薬、劇薬または処方せん薬:1ヶ月分以内 ○その他の医薬品・医薬部外品:2ヶ月分以内"
+ },
+ {
+  "basis_id": "cu-b20",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 38,
+  "line_end": 38,
+  "quote": "医療用の麻薬・覚醒剤原料を、医師から処方された本人が携帯して輸入する場合を除いて、一般の個人が輸入することは禁止されています。(本人が携帯せずに、ほかの人に持ち込んでもらったり、国際郵便などで海外から取り寄せることはできません。)医療用麻薬(モルヒネ、フェンタニルなど)及び覚醒剤原料(リスデキサンフェタミンなど)の携帯輸入には、事前に地方厚生局長の許可が必要です。"
+ },
+ {
+  "basis_id": "cu-b21",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 40,
+  "line_end": 40,
+  "quote": "医療用向精神薬(ジアゼパム、トリアゾラムなど)を、医師から処方された本人が携帯して輸入する場合を除いて、一般の個人が輸入することは禁止されています。(本人が携帯せずに、ほかの人に持ち込んでもらったり、国際郵便などで海外から取り寄せることはできません。)"
+ },
+ {
+  "basis_id": "cu-b22",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 40,
+  "line_end": 40,
+  "quote": "1ヶ月分を超える分量又は注射剤を携帯輸入する場合には、医師からの処方せんの写しなど、自己の疾病の治療のため特に必要であることを証明する書類を携行する必要があるほか、上記の他の医薬品と同様、事前に地方厚生局に輸入確認申請書等を提出し、輸入確認証の交付を受ける必要があります。"
+ },
+ {
+  "basis_id": "cu-b23",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 42,
+  "line_end": 42,
+  "quote": "覚醒剤取締法により規制されており、治療目的であっても日本に携帯して持ち込むことはできません。"
+ },
+ {
+  "basis_id": "cu-b24",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 44,
+  "line_end": 44,
+  "quote": "違法ドラッグなど指定薬物(亜硝酸イソブチル(俗称「RUSH」)、合成カンナビノイドなど)を含む商品は、一般の個人が輸入することはできません。"
+ },
+ {
+  "basis_id": "cu-b25",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 46,
+  "line_end": 46,
+  "quote": "「ワシントン条約」(絶滅のおそれのある野生動植物の種の国際取引に関する条約)に基づき、以下のような動物生薬及びこれらを含む製品の輸入は禁止されています。犀角(サイカク:サイの角)虎骨(ココツ:トラの骨)麝香(ジャコウ:ジャコウジカの分泌物)熊胆(ユウタン:クマの胆のう) など"
+ },
+ {
+  "basis_id": "cu-b26",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 29,
+  "line_end": 29,
+  "quote": "一般の個人でも医薬品の輸入が可能となっているのは、外国で受けた薬物治療を継続する必要がある場合や、海外からの旅行者が常備薬として携行する場合などへの配慮によるものです。"
+ },
+ {
+  "basis_id": "cu-b27",
+  "source_id": "customs-9005-fax-ja",
+  "file": "normalized/docs/customs-9005-fax-ja__FAX9005.txt",
+  "line_start": 77,
+  "line_end": 78,
+  "quote": "1.外用剤(毒薬、劇薬及び処方せん薬、バッカル錠、トローチ剤及び坐剤を除く):1品目につき24個以内"
+ },
+ {
+  "basis_id": "cu-b28",
+  "source_id": "customs-1806-fax-ja",
+  "file": "normalized/docs/customs-1806-fax-ja__FAX1806.txt",
+  "line_start": 10,
+  "line_end": 14,
+  "quote": "個人が自ら使用するために輸入する場合、または医師・歯科医師が自己の責任の下、自己の患者の診断や治療に使用するために輸入する場合は、事前に地方厚生局に輸入確認申請書等を提出し、当該輸入が販売等を目的としていないことの確認を受けた証明書(輸入確認証)の交付を受け、税関への輸入申告の際に提示する必要があります。"
+ },
+ {
+  "basis_id": "cu-b29",
+  "source_id": "customs-1806-fax-ja",
+  "file": "normalized/docs/customs-1806-fax-ja__FAX1806.txt",
+  "line_start": 16,
+  "line_end": 17,
+  "quote": "ただし、輸入する医薬品等を個人が自ら使用することが明らかであって、以下の範囲内については輸入確認証の交付を受けることなく、輸入することができます。"
+ },
+ {
+  "basis_id": "cu-b30",
+  "source_id": "customs-1806-ja",
+  "file": "normalized/docs/customs-1806-ja__1806_jr.txt",
+  "line_start": 9,
+  "line_end": 9,
+  "quote": "2)毒薬、劇薬及び処方せん薬 ・ 用法用量からみて1か月分以内"
+ },
+ {
+  "basis_id": "cu-b31",
+  "source_id": "customs-1806-ja",
+  "file": "normalized/docs/customs-1806-ja__1806_jr.txt",
+  "line_start": 10,
+  "line_end": 10,
+  "quote": "3)上記以外の医薬品及び医薬部外品 ・ 用法用量からみて2か月分以内"
+ },
+ {
+  "basis_id": "cu-b32",
+  "source_id": "customs-1806-ja",
+  "file": "normalized/docs/customs-1806-ja__1806_jr.txt",
+  "line_start": 8,
+  "line_end": 8,
+  "quote": "1)外用剤(毒薬、劇薬及び処方せん薬、バッカル錠、トローチ剤及び坐剤を除く) ・ 標準サイズで一品目につき24個以内"
+ },
+ {
+  "basis_id": "cu-b33",
+  "source_id": "customs-1806-fax-ja",
+  "file": "normalized/docs/customs-1806-fax-ja__FAX1806.txt",
+  "line_start": 59,
+  "line_end": 59,
+  "quote": "(関税法第70条、関税法基本通達70-3-1、医薬品医療機器等法第12条)"
+ },
+ {
+  "basis_id": "cu-b34",
+  "source_id": "customs-1806-fax-ja",
+  "file": "normalized/docs/customs-1806-fax-ja__FAX1806.txt",
+  "line_start": 44,
+  "line_end": 45,
+  "quote": "人体を洗浄するための石けんや、シャンプー、歯磨き類、染毛剤、浴用剤等も医薬部外品や化粧品に該当します。"
+ },
+ {
+  "basis_id": "cu-b35",
+  "source_id": "customs-1805-fax-ja",
+  "file": "normalized/docs/customs-1805-fax-ja__FAX1805.txt",
+  "line_start": 12,
+  "line_end": 15,
+  "quote": "上記の医薬品等を輸入しようとする場合は、税関への輸入申告の際に、医薬品医療機器等法に基づく製造販売業や製造業の許可等を受けていること及び輸入しようとする品目が同法に基づく許可、承認等を受けていることを税関に証明する必要があります。"
+ },
+ {
+  "basis_id": "cu-b36",
+  "source_id": "customs-1805-fax-ja",
+  "file": "normalized/docs/customs-1805-fax-ja__FAX1805.txt",
+  "line_start": 30,
+  "line_end": 31,
+  "quote": "医薬品等を個人が自ら使用するために輸入しようとする場合における手続については、コード番号1806「医薬品・化粧品等の個人輸入について」を参照してください。"
+ },
+ {
+  "basis_id": "cu-b37",
+  "source_id": "customs-9005-en",
+  "file": "normalized/docs/customs-9005-en__9005_e.txt",
+  "line_start": 37,
+  "line_end": 37,
+  "quote": "Toxic or deleterious drug or prescription drug: Dosage for less than one month"
+ },
+ {
+  "basis_id": "cu-b38",
+  "source_id": "customs-9005-en",
+  "file": "normalized/docs/customs-9005-en__9005_e.txt",
+  "line_start": 37,
+  "line_end": 37,
+  "quote": "In addition, no product containing the designated pharmaceutical ingredients , which is sold in foreign countries/regions with advertisement on enhancing cerebral function and other mental effects, shall be imported, unless use of such a product is complying with doctor’s prescription or instruction. However, it would be permissible for foreign travelers to bring such a medicinal product into Japan by his/her self, in the purpose of self-medication during his/her stay"
+ },
+ {
+  "basis_id": "cu-b39",
+  "source_id": "customs-9005-en",
+  "file": "normalized/docs/customs-9005-en__9005_e.txt",
+  "line_start": 69,
+  "line_end": 69,
+  "quote": "Individuals are prohibited from importing psychotropic drugs for medical use(such as diazepam and triazolam) unless they carry and import them themselves. However, it is necessary to have a copy of prescription by a medical practitioner and other documents certifying that such drugs are particularly necessary for treatment of the individual's illness in order to bring such drugs exceeding dosage for one month or injection syringe into Japan."
+ },
+ {
+  "basis_id": "cu-b40",
+  "source_id": "customs-9005-en",
+  "file": "normalized/docs/customs-9005-en__9005_e.txt",
+  "line_start": 63,
+  "line_end": 63,
+  "quote": "Import in person of narcotics and stimulants’ raw materials for medical use (such as morphine, fentanyl and Lisdexan Fentanyl) requires the approval of the director of the regional bureau of health and welfare."
+ },
+ {
+  "basis_id": "cu-b41",
+  "source_id": "customs-9005-en",
+  "file": "normalized/docs/customs-9005-en__9005_e.txt",
+  "line_start": 75,
+  "line_end": 75,
+  "quote": "Import of isobutyl nitrite (known as \"Rush\")etc. is prohibited."
+ },
+ {
+  "basis_id": "cu-b42",
+  "source_id": "customs-1806-en",
+  "file": "normalized/docs/customs-1806-en__1806_e.txt",
+  "line_start": 7,
+  "line_end": 7,
+  "quote": "However, when you desire to privately import those goods for your personal use or consumption, importation shall be granted without the said license, provided that the import volume is within a permitted scope. See below for specific permitted scopes."
+ },
+ {
+  "basis_id": "cu-b43",
+  "source_id": "customs-1805-en",
+  "file": "normalized/docs/customs-1805-en__1805_e.txt",
+  "line_start": 8,
+  "line_end": 8,
+  "quote": "(Items imported within the jurisdictional district of Nagoya Customs and to the west (other than Okinawa Regional Customs))"
+ },
+ {
+  "basis_id": "cu-b44",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 33,
+  "line_end": 33,
+  "quote": "近畿厚生局(名古屋税関、大阪税関、神戸税関、門司税関、長崎税関、沖縄地区税関の管轄区)"
+ },
+ {
+  "basis_id": "cu-b45",
+  "source_id": "incb-jpn-2014",
+  "file": "normalized/docs/incb-jpn-2014__JPN_2014_appendix.txt",
+  "line_start": 221,
+  "line_end": 222,
+  "quote": "No person shall import / export stimulant raw materials (such as ephedrine, pseudoephedrine, including their pharmaceutical forms)."
+ },
+ {
+  "basis_id": "cu-b46",
+  "source_id": "incb-jpn-2014",
+  "file": "normalized/docs/incb-jpn-2014__JPN_2014_appendix.txt",
+  "line_start": 219,
+  "line_end": 219,
+  "quote": "No person shall import or export any forms of cannabis."
+ },
+ {
+  "basis_id": "cu-b47",
+  "source_id": "incb-jpn-2014",
+  "file": "normalized/docs/incb-jpn-2014__JPN_2014_appendix.txt",
+  "line_start": 157,
+  "line_end": 160,
+  "quote": "If you intend to import / export the psychotropics equal to or less than the amount indicated in the Table (excluding injection form), you don't need a certificate written by your doctor nor the permission by authorities under the \"Narcotics and Psychotropics Control Law\"."
+ },
+ {
+  "basis_id": "cu-b48",
+  "source_id": "incb-jpn-2014",
+  "file": "normalized/docs/incb-jpn-2014__JPN_2014_appendix.txt",
+  "line_start": 6,
+  "line_end": 10,
+  "quote": "Any person who intends to enter Japan carrying narcotics (example: morphine, codeine, oxycodone, pethidine, hydrocodone) for his / her own medical use is required to obtain an advance permission from the Director-General of one of the eight Regional Bureaus of Health and Welfare, JAPAN based on the\"Narcotics and Psychotropics Control Law\"."
+ },
+ {
+  "basis_id": "cu-b49",
+  "source_id": "incb-jpn-2014",
+  "file": "normalized/docs/incb-jpn-2014__JPN_2014_appendix.txt",
+  "line_start": 216,
+  "line_end": 217,
+  "quote": "No person shall import or export heroin, opium powder, methamphetamine / amphetamine (including their pharmaceutical forms)."
+ },
+ {
+  "basis_id": "cu-b50",
+  "source_id": "incb-jpn-2014",
+  "file": "normalized/docs/incb-jpn-2014__JPN_2014_appendix.txt",
+  "line_start": 223,
+  "line_end": 225,
+  "quote": "Import / Export for personal use, except for pharmaceuticals containing -no more than 10% of ephedrine or -no more than 10% of methylephedrine or"
+ },
+ {
+  "basis_id": "cu-b51",
+  "source_id": "incb-jpn-2014",
+  "file": "normalized/docs/incb-jpn-2014__JPN_ENG_2014.txt",
+  "line_start": 15,
+  "line_end": 15,
+  "quote": "Quantity must not exceed the appropriate"
+ },
+ {
+  "basis_id": "cu-b52",
+  "source_id": "incb-travellers-general-en",
+  "file": "normalized/docs/incb-travellers-general-en__general-information.txt",
+  "line_start": 13,
+  "line_end": 13,
+  "quote": "Many countries do not permit carrying more than a 30 to 90 day supply of a prescription."
+ },
+ {
+  "basis_id": "cu-b53",
+  "source_id": "customs-9005-en",
+  "file": "normalized/docs/customs-9005-en__9005_e.txt",
+  "line_start": 37,
+  "line_end": 37,
+  "quote": "External preparation drugs(excluding toxic, deleterious drugs, prescription drugs*, buccals, troches and suppositories):Less than 24 units per item"
+ },
+ {
+  "basis_id": "new-1",
+  "source_id": "ncd-controlled-list-en",
+  "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+  "line_start": 351,
+  "line_end": 351,
+  "quote": "Opium (INN:Opium powder, Opium tincture) O ✔"
+ },
+ {
+  "basis_id": "new-10",
+  "source_id": "ncd-controlled-list-en",
+  "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+  "line_start": 412,
+  "line_end": 412,
+  "quote": "Remimazolam P ―"
+ },
+ {
+  "basis_id": "new-11",
+  "source_id": "mhlw-personal-import-ja",
+  "file": "normalized/docs/mhlw-personal-import-ja__tp010401-1.txt",
+  "line_start": 58,
+  "line_end": 58,
+  "quote": "「ワシントン条約」(絶滅のおそれのある野生動植物の種の国際取引に関する条約)に基づき、自由に輸入できない医薬品や医薬品原料があります。 例) 犀角(サイカク:サイの角)、麝香(ジャコウ:ジャコウジカの分泌物)、虎骨(ココツ:トラの骨)、熊胆(ユウタン:クマの胆のう)等、及びこれらを成分に含むもの"
+ },
+ {
+  "basis_id": "new-12",
+  "source_id": "customs-9005-en",
+  "file": "normalized/docs/customs-9005-en__9005_e.txt",
+  "line_start": 78,
+  "line_end": 78,
+  "quote": "Others The following animal-based drugs and the products that contain them are prohibited under the Convention on International Trade in Endangered Species of Wild Fauna and Flora (CITES). (rhinoceros horn) (tiger bone) (musk deer secretion) (bear gall bladder), etc."
+ },
+ {
+  "basis_id": "new-13",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 998,
+  "line_end": 998,
+  "quote": "イ 千分中十分以下のコデイン、ジヒドロコデイン又はこれらの塩類を含有する物であつて、これら以外の前各号に掲げる物又は大麻を含有しないもの"
+ },
+ {
+  "basis_id": "new-14",
+  "source_id": "ncd-controlled-list-en",
+  "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+  "line_start": 145,
+  "line_end": 146,
+  "quote": "Codeine, Ethylmorphine, other morphine ether\n(*Any substances containing 1% or less of codeine or its salt are N ―"
+ },
+ {
+  "basis_id": "new-15",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 37,
+  "line_end": 38,
+  "quote": "○1-フェニル-2-ジメチルアミノプロパノール-1(メチルエフェ\nドリン)<法別表第3号>"
+ },
+ {
+  "basis_id": "new-16",
+  "source_id": "ncd-controlled-list-en",
+  "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+  "line_start": 302,
+  "line_end": 304,
+  "quote": "Methylephedrine, Methylpseudoephedrine\n(*Any substances containing 10% or less of methylephedrine are SRM ―\nexcluded.)"
+ },
+ {
+  "basis_id": "new-17",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 40,
+  "line_end": 43,
+  "quote": "【含有量50%以下であれば除外されるもの】\n○エリトロ-2-アミノ-1-フェニルプロパン-1-オール(ノルエ\nフェドリン、フェニルプロパノールアミン)<覚醒剤原料を指定する政\n令第2号>"
+ },
+ {
+  "basis_id": "new-18",
+  "source_id": "egov-narcotics-act-rules",
+  "file": "normalized/laws/egov-narcotics-act-rules.md",
+  "line_start": 462,
+  "line_end": 462,
+  "quote": "法第五十条の三十一及び第五十条の三十二に規定する厚生労働省令で定める量は、次の表の上欄に掲げる麻薬向精神薬原料ごとにそれぞれ同表の下欄に掲げる量とする。"
+ },
+ {
+  "basis_id": "new-19",
+  "source_id": "egov-narcotics-act-rules",
+  "file": "normalized/laws/egov-narcotics-act-rules.md",
+  "line_start": 468,
+  "line_end": 469,
+  "quote": "| エルゴタミン、その塩類及びこれらを含有する物 | エルゴタミンとして二十グラムを含有する量 |\n| エルゴメトリン、その塩類及びこれらを含有する物 | エルゴメトリンとして十グラムを含有する量 |"
+ },
+ {
+  "basis_id": "new-2",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 69,
+  "line_end": 71,
+  "quote": "・あへん末(あへん散、アヘンチンキ含む)\n・覚醒剤(アンフェタミン/メタンフェタミン)\nこれらのものは、自己の疾病治療に用いられる場合であっても、何人も携帯して輸入(輸出)することはできません。"
+ },
+ {
+  "basis_id": "new-20",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 403,
+  "line_end": 403,
+  "quote": "二 本邦に入国する者のうち、自己の疾病の治療の目的で向精神薬を携帯して輸入する者であつて厚生労働省令で定めるもの"
+ },
+ {
+  "basis_id": "new-21",
+  "source_id": "mhlw-personal-import-ja",
+  "file": "normalized/docs/mhlw-personal-import-ja__tp010401-1.txt",
+  "line_start": 48,
+  "line_end": 48,
+  "quote": "(本人が携帯せずに、他の人に持ち込んでもらったり、国際郵便等によって海外から取り寄せることはできません。)"
+ },
+ {
+  "basis_id": "new-22",
+  "source_id": "mhlw-personal-import-ja",
+  "file": "normalized/docs/mhlw-personal-import-ja__tp010401-1.txt",
+  "line_start": 16,
+  "line_end": 16,
+  "quote": "ほかの人の分をまとめて輸入することも認められていません。"
+ },
+ {
+  "basis_id": "new-23",
+  "source_id": "egov-customs-act",
+  "file": "normalized/laws/egov-customs-act.md",
+  "line_start": 1264,
+  "line_end": 1264,
+  "quote": "他の法令の規定により輸出又は輸入に関して許可、承認その他の行政機関の処分又はこれに準ずるもの（以下この項において「許可、承認等」という。）を必要とする貨物については、輸出申告又は輸入申告の際、当該許可、承認等を受けている旨を税関に証明しなければならない。"
+ },
+ {
+  "basis_id": "new-24",
+  "source_id": "egov-customs-act",
+  "file": "normalized/laws/egov-customs-act.md",
+  "line_start": 1266,
+  "line_end": 1266,
+  "quote": "第一項の証明がされず、又は前項の確認を受けられない貨物については、輸出又は輸入を許可しない。"
+ },
+ {
+  "basis_id": "new-25",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 203,
+  "line_end": 203,
+  "quote": "ただし、本邦から出国する者が、厚生労働大臣の許可を受けて、自己の疾病の治療の目的で携帯して医薬品である覚醒剤原料を輸出する場合は、この限りでない。"
+ },
+ {
+  "basis_id": "new-26",
+  "source_id": "mhlw-personal-import-ja",
+  "file": "normalized/docs/mhlw-personal-import-ja__tp010401-1.txt",
+  "line_start": 50,
+  "line_end": 50,
+  "quote": "医療用向精神薬(ジアゼパム、トリアゾラム等)の携帯輸入: 1ヶ月分を超える分量又は注射剤を携帯輸入する場合は、事前に輸入確認証を取得する必要があります。"
+ },
+ {
+  "basis_id": "new-27",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 1502,
+  "line_end": 1502,
+  "quote": "これを厚生労働大臣に提出し、その輸入についての厚生労働大臣の確認を受けなければならない。"
+ },
+ {
+  "basis_id": "new-28",
+  "source_id": "egov-pmd-act-rules",
+  "file": "normalized/laws/egov-pmd-act-rules.md",
+  "line_start": 5223,
+  "line_end": 5225,
+  "quote": "- 三 申請者が個人的使用に供する目的で医薬品を輸入する場合にあつては、次に掲げる書類\n    - イ 医師（外国において医師に相当する資格を有する者を含む。）又は歯科医師（外国において歯科医師に相当する資格を有する者を含む。）の処方箋若しくは指示書又はこれらに準ずる書類\n    - ロ 商品説明書その他の当該医薬品の詳細を明らかにする書類"
+ },
+ {
+  "basis_id": "new-29",
+  "source_id": "egov-pmd-act-rules",
+  "file": "normalized/laws/egov-pmd-act-rules.md",
+  "line_start": 5220,
+  "line_end": 5222,
+  "quote": "(3) 法第五十六条の二第一項の厚生労働省令で定める書類は、次のとおりとする。\n  - 一 当該医薬品の仕入書の写し\n  - 二 当該医薬品の輸入に係る船荷証券若しくは航空運送状の写し又はこれらに準ずる書類"
+ },
+ {
+  "basis_id": "new-3",
+  "source_id": "egov-designated-substances-ordinance",
+  "file": "normalized/laws/egov-designated-substances-ordinance.md",
+  "line_start": 195,
+  "line_end": 195,
+  "quote": "百八十八 六・六・九―トリメチル―三―ペンチル―六Ｈ―ジベンゾ［ｂ・ｄ］ピラン―一―オール及びその塩類"
+ },
+ {
+  "basis_id": "new-30",
+  "source_id": "egov-pmd-act-rules",
+  "file": "normalized/laws/egov-pmd-act-rules.md",
+  "line_start": 5251,
+  "line_end": 5251,
+  "quote": "毒薬、劇薬及び処方箋医薬品 | 用法及び用量からみて一月間の使用数量"
+ },
+ {
+  "basis_id": "new-31",
+  "source_id": "egov-pmd-act-rules",
+  "file": "normalized/laws/egov-pmd-act-rules.md",
+  "line_start": 5254,
+  "line_end": 5254,
+  "quote": "申請者が自ら使用する目的で輸入する場合であつて、前項の表の上欄に掲げる医薬品（数量にかかわらず医薬品を自ら使用する目的で輸入する場合に該当するか否かについて確認する必要があるものを除く。）で、それぞれ同表の下欄に定める使用数量以下のものを携帯して輸入し"
+ },
+ {
+  "basis_id": "new-32",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 60,
+  "line_end": 62,
+  "quote": "また、上記「麻薬及び向精神薬取締法」上の手続きとは 別に下記に該当する方は「輸入確認証(※3)」の手続きが必要です。\n・注射剤の向精神薬を携帯して入国される方\n・注射剤以外の向精神薬を用法から見て1か月分以上の量を携帯して入国される方"
+ },
+ {
+  "basis_id": "new-33",
+  "source_id": "egov-pmd-act-rules",
+  "file": "normalized/laws/egov-pmd-act-rules.md",
+  "line_start": 5252,
+  "line_end": 5252,
+  "quote": "外用剤、毒薬、劇薬及び処方箋医薬品以外の医薬品 | 用法及び用量からみて二月間の使用数量"
+ },
+ {
+  "basis_id": "new-34",
+  "source_id": "egov-pmd-act-rules",
+  "file": "normalized/laws/egov-pmd-act-rules.md",
+  "line_start": 5250,
+  "line_end": 5250,
+  "quote": "外用剤（毒薬、劇薬、処方箋医薬品、トローチ剤、舌下錠、付着錠、ガム剤、坐剤、膣錠、膣用坐剤及びバツカル錠を除く。以下この項において同じ。） | 二十四個"
+ },
+ {
+  "basis_id": "new-35",
+  "source_id": "egov-pmd-act-rules",
+  "file": "normalized/laws/egov-pmd-act-rules.md",
+  "line_start": 5338,
+  "line_end": 5338,
+  "quote": "当該医薬部外品の用法及び用量からみて二月間の使用数量（外用剤（トローチ剤、舌下錠、付着錠、ガム剤、坐剤、膣錠、膣用坐剤及びバツカル錠を除く。）にあつては二十四個）"
+ },
+ {
+  "basis_id": "new-36",
+  "source_id": "mhlw-no-quantity-list-brain",
+  "file": "normalized/docs/mhlw-no-quantity-list-brain__000452385.txt",
+  "line_start": 8,
+  "line_end": 12,
+  "quote": "以下の成分が、海外で販売されている医薬品や食品等に含有されている場合に\nは、当該製品の輸入に際し、あらかじめ輸入確認証の交付を受けることを必要と\nする(ただし、海外からの入国者が、施行規則第 218 条の2の4第1項で定める\n数量以下を国内滞在中の自己の治療のために使用する目的とする場合にあって\nは、同条第2項第3号に規定する場合として確認不要とする)。"
+ },
+ {
+  "basis_id": "new-37",
+  "source_id": "mhlw-no-quantity-list-abortion",
+  "file": "normalized/docs/mhlw-no-quantity-list-abortion__001623209.txt",
+  "line_start": 27,
+  "line_end": 29,
+  "quote": "(別紙)数量に関わらず厚生労働省の確認を必要とするもの(医薬品、医療機器\n等の品質、有効性及び安全性の確保等に関する法律施行規則(昭和 36年厚生省\n令第1号)第218条の2の4第2項第1号)"
+ },
+ {
+  "basis_id": "new-38",
+  "source_id": "mhlw-no-quantity-list-abortion",
+  "file": "normalized/docs/mhlw-no-quantity-list-abortion__001623209.txt",
+  "line_start": 208,
+  "line_end": 210,
+  "quote": "2.医師の適切な指導のもとに使用されなければ健康被害のおそれがある未承\n認の医薬品\n(1)イソトレチノイン(Isotretinoin)"
+ },
+ {
+  "basis_id": "new-39",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 1506,
+  "line_end": 1506,
+  "quote": "第一項の規定にかかわらず、次の各号のいずれかに該当する場合には、同項の規定による厚生労働大臣の確認を受けることを要しない。"
+ },
+ {
+  "basis_id": "new-4",
+  "source_id": "egov-designated-substances-ordinance",
+  "file": "normalized/laws/egov-designated-substances-ordinance.md",
+  "line_start": 435,
+  "line_end": 435,
+  "quote": "| 六・六・九―トリメチル―三―ペンチル―六Ｈ―ジベンゾ［ｂ・ｄ］ピラン―一―オール、その塩類及びこれらを含有する物 | 一　学術研究又は試験検査の用途（ただし、第一号に掲げる者における場合を除き、かつ、人の身体に使用する場合以外の場合に限る。）二　大麻草の栽培の規制に関する法律第十二条の四第一項の許可を受けた第一種大麻草採取栽培者又は第二種大麻草採取栽培者による大麻草の加工の用途 |"
+ },
+ {
+  "basis_id": "new-40",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 1507,
+  "line_end": 1507,
+  "quote": "覚醒剤取締法第三十条の六第一項ただし書又は麻薬及び向精神薬取締法第十三条第一項ただし書に規定する場合"
+ },
+ {
+  "basis_id": "new-41",
+  "source_id": "ncd-controlled-list-en",
+  "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+  "line_start": 126,
+  "line_end": 128,
+  "quote": "Cannabis (Has the shape of a cannabis plant)\nC, N ✔\n(whole plant, flower spike, leaf)"
+ },
+ {
+  "basis_id": "new-42",
+  "source_id": "ncd-controlled-list-en",
+  "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+  "line_start": 54,
+  "line_end": 54,
+  "quote": "*2:No persons shall import/export substances that have a \"✔\"."
+ },
+ {
+  "basis_id": "new-43",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 938,
+  "line_end": 940,
+  "quote": "要です。吸入回数とリキッドの容量が併記されている場合は、本数に換算した値\nで判断した際に通関数量が少ない方とし、同一の貨物の中に、カートリッジとリ\nキッドが混在している場合には、それらを合算した数量を基準とします。"
+ },
+ {
+  "basis_id": "new-44",
+  "source_id": "ncd-controlled-list-en",
+  "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+  "line_start": 290,
+  "line_end": 292,
+  "quote": "Methadone\n(It is prohibited to import or export in case of which you take N ―\nMethadone for treating substance use disorders. )"
+ },
+ {
+  "basis_id": "new-5",
+  "source_id": "egov-designated-substances-ordinance",
+  "file": "normalized/laws/egov-designated-substances-ordinance.md",
+  "line_start": 409,
+  "line_end": 409,
+  "quote": "七 前各号に掲げる用途のほか、厚生労働大臣が人の身体に対する危害の発生を伴うおそれがないと認めた用途"
+ },
+ {
+  "basis_id": "new-6",
+  "source_id": "egov-designated-substances-ordinance",
+  "file": "normalized/laws/egov-designated-substances-ordinance.md",
+  "line_start": 412,
+  "line_end": 412,
+  "quote": "| 亜硝酸イソペンチル及びこれを含有する物 | 一　疾病の治療の用途（法第十四条又は第十九条の二の規定による承認を受けて製造販売をされた医薬品を使用する場合に限る。）二　元素又は化合物に化学反応を起こさせる用途 |"
+ },
+ {
+  "basis_id": "new-7",
+  "source_id": "egov-designated-substances-ordinance",
+  "file": "normalized/laws/egov-designated-substances-ordinance.md",
+  "line_start": 417,
+  "line_end": 417,
+  "quote": "| 一酸化二窒素及びこれを含有する物 | 一　疾病の治療の用途（法第十四条若しくは第十九条の二の規定による承認を受けて製造販売をされた医薬品又は法第十四条の九の規定により届出をして製造販売をされた医薬品を使用する場合に限る。）"
+ },
+ {
+  "basis_id": "new-8",
+  "source_id": "egov-designated-substances-ordinance",
+  "file": "normalized/laws/egov-designated-substances-ordinance.md",
+  "line_start": 397,
+  "line_end": 397,
+  "quote": "法第七十六条の四に規定する医療等の用途は、次の各号に掲げる用途とする。"
+ },
+ {
+  "basis_id": "new-9",
+  "source_id": "ncd-controlled-list-en",
+  "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+  "line_start": 294,
+  "line_end": 294,
+  "quote": "Methaqualone P ✔"
+ },
+ {
+  "basis_id": "np-b01",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 11,
+  "line_end": 12,
+  "quote": "麻薬別表第一に掲げる物及び大麻をいう。\n  - 一の二 大麻大麻草の栽培の規制に関する法律（昭和二十三年法律第百二十四号）第二条第二項に規定する大麻をいう。"
+ },
+ {
+  "basis_id": "np-b02",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 16,
+  "line_end": 17,
+  "quote": "家庭麻薬別表第一第七十八号イに規定する物をいう。\n  - 六 向精神薬別表第三に掲げる物をいう。"
+ },
+ {
+  "basis_id": "np-b03",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 60,
+  "line_end": 60,
+  "quote": "別表第一に掲げる物以外の物であつて、化学的変化（代謝を除く。）により容易に同表に掲げる物を生成するものとして政令で定めるものについては、麻薬とみなして、この法律の規定（第二十七条及び同条の規定に係る罰則を除く。）を適用する。"
+ },
+ {
+  "basis_id": "np-b04",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 117,
+  "line_end": 117,
+  "quote": "ジアセチルモルヒネ、その塩類又はこれらのいずれかを含有する麻薬（以下「ジアセチルモルヒネ等」という。）は、何人も、輸入し、輸出し、製造し、製剤し、小分けし、譲り渡し、譲り受け、交付し、施用し、所持し、又は廃棄してはならない。"
+ },
+ {
+  "basis_id": "np-b05",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 118,
+  "line_end": 118,
+  "quote": "何人も、あへん末を輸入し、又は輸出してはならない。"
+ },
+ {
+  "basis_id": "np-b06",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 123,
+  "line_end": 123,
+  "quote": "麻薬輸入業者でなければ、麻薬（ジアセチルモルヒネ等及び前条第二項に規定する麻薬を除く。以下第十九条の二までにおいて同じ。）を輸入してはならない。ただし、本邦に入国する者が、厚生労働大臣の許可を受けて、自己の疾病の治療の目的で携帯して輸入する場合は、この限りでない。"
+ },
+ {
+  "basis_id": "np-b07",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 124,
+  "line_end": 124,
+  "quote": "前項ただし書の規定により麻薬を携帯して輸入した者は、第二十四条第一項ただし書、第二十七条第一項ただし書及び第二十八条第一項ただし書の規定の適用については、麻薬施用者から施用のため麻薬の交付を受けた者とみなす。"
+ },
+ {
+  "basis_id": "np-b08",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 146,
+  "line_end": 146,
+  "quote": "麻薬輸出業者でなければ、麻薬を輸出してはならない。ただし、本邦から出国する者が、厚生労働大臣の許可を受けて、自己の疾病の治療の目的で携帯して輸出する場合は、この限りでない。"
+ },
+ {
+  "basis_id": "np-b09",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 766,
+  "line_end": 766,
+  "quote": "この法律に規定する厚生労働大臣の権限は、厚生労働省令で定めるところにより、地方厚生局長に委任することができる。"
+ },
+ {
+  "basis_id": "np-b10",
+  "source_id": "egov-narcotics-act-rules",
+  "file": "normalized/laws/egov-narcotics-act-rules.md",
+  "line_start": 576,
+  "line_end": 577,
+  "quote": "  - 八 法第十三条第一項に規定する権限\n  - 九 法第十七条に規定する権限"
+ },
+ {
+  "basis_id": "np-b11",
+  "source_id": "egov-narcotics-act-rules",
+  "file": "normalized/laws/egov-narcotics-act-rules.md",
+  "line_start": 53,
+  "line_end": 53,
+  "quote": "法第十三条第一項ただし書又は法第十七条ただし書の規定により麻薬の携帯輸入又は携帯輸出の許可を受けようとする者は、次に掲げる事項を記載した申請書（別記第六号の二様式）に麻薬の施用を必要とする旨を記載した医師の診断書を添えて、地方厚生局長に、これを提出しなければならない。"
+ },
+ {
+  "basis_id": "np-b12",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 997,
+  "line_end": 998,
+  "quote": "七十八 前各号に掲げる物又は大麻のいずれかを含有する物であつて、あへん以外のもの。ただし、次に掲げるものを除く。\n  - イ 千分中十分以下のコデイン、ジヒドロコデイン又はこれらの塩類を含有する物であつて、これら以外の前各号に掲げる物又は大麻を含有しないもの"
+ },
+ {
+  "basis_id": "np-b13",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 999,
+  "line_end": 999,
+  "quote": "ロ その濫用による保健衛生上の危害が発生しない量として政令で定める量以下の第四十二号に掲げる物（大麻草としての形状を有しないものに限る。）を含有する物であつて、前各号（同号を除く。）に掲げる物又は大麻を含有しないもの"
+ },
+ {
+  "basis_id": "np-b14",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 1000,
+  "line_end": 1001,
+  "quote": "ハ 第四十二号又は第四十三号に掲げる物を含有する大麻草の種子若しくは成熟した茎又はそれらの製品（大麻草の種子又は成熟した茎としての形状を有しないもの及び前各号に掲げる物又は大麻を人為的に含有させたものを除く。）\n  - ニ 麻薬原料植物又は大麻草以外の植物（その一部分を含む。）"
+ },
+ {
+  "basis_id": "np-b15",
+  "source_id": "egov-narcotics-designation-order",
+  "file": "normalized/laws/egov-narcotics-designation-order.md",
+  "line_start": 181,
+  "line_end": 184,
+  "quote": "法別表第一第七十八号ロの政令で定める量は、次の各号に掲げる物の区分に応じ、当該各号に定める量とする。\n  - 一 油脂（常温において液体であるものに限る。）及び粉末百万分中十分の量\n  - 二 水溶液一億分中十分の量\n  - 三 前二号に掲げる物以外のもの百万分中一分の量"
+ },
+ {
+  "basis_id": "np-b16",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 934,
+  "line_end": 934,
+  "quote": "十五 コデイン、エチルモルヒネその他モルヒネのエーテル及びその塩類"
+ },
+ {
+  "basis_id": "np-b17",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 942,
+  "line_end": 942,
+  "quote": "二十三 ジヒドロコデイン、そのエステル及びこれらの塩類"
+ },
+ {
+  "basis_id": "np-b18",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 996,
+  "line_end": 996,
+  "quote": "七十七 前各号に掲げる物と同種の濫用のおそれがあり、かつ、同種の有害作用がある物であつて、政令で定めるもの"
+ },
+ {
+  "basis_id": "np-b19",
+  "source_id": "egov-narcotics-designation-order",
+  "file": "normalized/laws/egov-narcotics-designation-order.md",
+  "line_start": 7,
+  "line_end": 7,
+  "quote": "麻薬及び向精神薬取締法（以下「法」という。）別表第一第七十七号の規定に基づき、次に掲げる物を麻薬に指定する。"
+ },
+ {
+  "basis_id": "np-b20",
+  "source_id": "egov-narcotics-designation-order",
+  "file": "normalized/laws/egov-narcotics-designation-order.md",
+  "line_start": 304,
+  "line_end": 304,
+  "quote": "法第二条第二項の規定に基づき、次に掲げる物を化学的変化（代謝を除く。）により容易に法別表第一に掲げる物を生成する物に指定する。"
+ },
+ {
+  "basis_id": "np-b21",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 961,
+  "line_end": 961,
+  "quote": "ピラン―一―オール（別名デルタ九テトラヒドロカンナビノール）及びその塩類"
+ },
+ {
+  "basis_id": "np-b22",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 401,
+  "line_end": 403,
+  "quote": "次に掲げる者でなければ、向精神薬を輸入してはならない。\n  - 一 向精神薬輸入業者\n  - 二 本邦に入国する者のうち、自己の疾病の治療の目的で向精神薬を携帯して輸入する者であつて厚生労働省令で定めるもの"
+ },
+ {
+  "basis_id": "np-b23",
+  "source_id": "egov-narcotics-act-rules",
+  "file": "normalized/laws/egov-narcotics-act-rules.md",
+  "line_start": 294,
+  "line_end": 296,
+  "quote": "法第五十条の八第二号に規定する厚生労働省令で定める者は、次のとおりとする。\n  - 一 別表第一の中欄に掲げる向精神薬であつて、その成分たる向精神薬の分量がそれぞれ同表の下欄に掲げる分量以下であるもの（注射剤を除く。）を携帯して輸入する者\n  - 二 別表第一の中欄に掲げる向精神薬であつて、その成分たる向精神薬の分量がそれぞれ同表の下欄に掲げる分量を超えるもの又は同表の中欄に掲げる向精神薬であつて注射剤であるものを携帯して輸入する者のうち、これらの向精神薬を携帯して輸入することが、自己の疾病の治療のため特に必要であることを証する書類を所持する者"
+ },
+ {
+  "basis_id": "np-b24",
+  "source_id": "egov-narcotics-act-rules",
+  "file": "normalized/laws/egov-narcotics-act-rules.md",
+  "line_start": 761,
+  "line_end": 761,
+  "quote": "七―クロロ―一・三―ジヒドロ―一―メチル―五―フェニル―二Ｈ―一・四―ベンゾジアゼピン―二―オン（別名ジアゼパム）、その塩類及びこれらを含有する物 | 一・二ｇ"
+ },
+ {
+  "basis_id": "np-b25",
+  "source_id": "egov-narcotics-act-rules",
+  "file": "normalized/laws/egov-narcotics-act-rules.md",
+  "line_start": 788,
+  "line_end": 788,
+  "quote": "三・四―ジメチル―二―フェニルモルフォリン（右旋性のものに限る。）（別名フェンジメトラジン）、その塩類及びこれらを含有する物 | 三・一五ｇ"
+ },
+ {
+  "basis_id": "np-b26",
+  "source_id": "egov-narcotics-act-rules",
+  "file": "normalized/laws/egov-narcotics-act-rules.md",
+  "line_start": 733,
+  "line_end": 733,
+  "quote": "トレオ―二―アミノ―一―フェニルプロパン―一―オール（右旋性のものに限る。）（別名カチン）、その塩類及びこれらを含有する物 | 一・五ｇ"
+ },
+ {
+  "basis_id": "np-b27",
+  "source_id": "egov-narcotics-designation-order",
+  "file": "normalized/laws/egov-narcotics-designation-order.md",
+  "line_start": 254,
+  "line_end": 254,
+  "quote": "六十二 トレオ―二―アミノ―一―フェニルプロパン―一―オール（左旋性のものを除く。）及びその塩類"
+ },
+ {
+  "basis_id": "np-b28",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 1020,
+  "line_end": 1021,
+  "quote": "十一 前各号に掲げる物と同種の濫用のおそれがあり、かつ、同種の有害作用がある物であつて、政令で定めるもの\n- 十二 前各号に掲げる物のいずれかを含有する物"
+ },
+ {
+  "basis_id": "np-b29",
+  "source_id": "egov-narcotics-act-order",
+  "file": "normalized/laws/egov-narcotics-act-order.md",
+  "line_start": 118,
+  "line_end": 118,
+  "quote": "前各号に掲げる物のいずれかを含有する物であつて、前条第九号に掲げる物以外のもの"
+ },
+ {
+  "basis_id": "np-b30",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 412,
+  "line_end": 412,
+  "quote": "第一種向精神薬及び第二種向精神薬以外の向精神薬（以下「第三種向精神薬」という。）"
+ },
+ {
+  "basis_id": "np-b31",
+  "source_id": "egov-narcotics-designation-order",
+  "file": "normalized/laws/egov-narcotics-designation-order.md",
+  "line_start": 265,
+  "line_end": 265,
+  "quote": "七十三 二―メチル―三―（二―トリル）―四（三Ｈ）―キナゾリノン（別名メタカロン）及びその塩類"
+ },
+ {
+  "basis_id": "np-b32",
+  "source_id": "egov-narcotics-designation-order",
+  "file": "normalized/laws/egov-narcotics-designation-order.md",
+  "line_start": 271,
+  "line_end": 271,
+  "quote": "ベンゾジアゼピン―四―イル｝プロパノエイト（別名レミマゾラム）及びその塩類"
+ },
+ {
+  "basis_id": "np-b33",
+  "source_id": "egov-narcotics-designation-order",
+  "file": "normalized/laws/egov-narcotics-designation-order.md",
+  "line_start": 257,
+  "line_end": 257,
+  "quote": "メチルペンチル（別名カリソプロドール）及びその塩類"
+ },
+ {
+  "basis_id": "np-b34",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 17,
+  "line_end": 20,
+  "quote": "自己の疾病の治療の目的(麻薬中毒の治療の目的を除く。以下同じ。)で\n麻薬を施用されている方が日本に入国又は日本から出国する場合には例外規定\nが設けてられており、事前に地方厚生(支)局長の許可を受ければ、麻薬を携\n帯して輸入(輸出)することができることとなっています。"
+ },
+ {
+  "basis_id": "np-b35",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 24,
+  "line_end": 27,
+  "quote": "1 医師の診断書 1部\n患者(申請者)の住所、氏名、麻薬の施用を必要とする理由、処方され\nた麻薬の品名・規格・用法・用量等が記載された診断書\n2 麻薬携帯輸入許可申請書 1部"
+ },
+ {
+  "basis_id": "np-b36",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 41,
+  "line_end": 43,
+  "quote": "輸入し再び輸出する場合(医療用\n麻薬を外国から持って日本に入国し、再度残りの麻薬を持って日本から\n出国する場合)には、1の診断書と2及び3の申請書双方が必要です。"
+ },
+ {
+  "basis_id": "np-b37",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 51,
+  "line_end": 52,
+  "quote": "3 海外在住の場合は、入国予定の空港等を管轄する地方厚生(支)局麻薬\n取締部"
+ },
+ {
+  "basis_id": "np-b38",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 54,
+  "line_end": 55,
+  "quote": "申請書の送付及び許可書の送付に要する期間を考慮し、出国日又は入国日\nの2週間前までに提出してください。"
+ },
+ {
+  "basis_id": "np-b39",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 99,
+  "line_end": 102,
+  "quote": "麻薬携帯輸入(輸出)許可書(日本語で記載されたもの)と麻薬携帯輸入(輸出)許可証明書(英語で\n記載されたもの)の各1通が交付されます。入国(出国)時に税関で、これら\nの許可書を提示してください。"
+ },
+ {
+  "basis_id": "np-b40",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 106,
+  "line_end": 110,
+  "quote": "当該許可を受けても麻薬を配送業\n者を介して輸入(輸出)したり、知人等に麻薬を託して輸入(輸出)したりす\nることはできません。\n必ず申請した患者さん本人が、麻薬を携帯して輸入(輸出)しなければなり\nませんので注意してください。"
+ },
+ {
+  "basis_id": "np-b41",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 247,
+  "line_end": 250,
+  "quote": "・注射剤以外の向精神薬\n1)総量が下表に示す量以下の場合 ・・・・手続不要1\n2)総量が下表に示す量を超える場合 ・・・・書類を所持2\n・注射剤の向精神薬 ・・・・書類を所持3"
+ },
+ {
+  "basis_id": "np-b42",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 251,
+  "line_end": 254,
+  "quote": "※1 ここで「書類」とは、向精神薬を携帯して輸入(輸出)することが、自己\nの疾病の治療のため特に必要であることを証する書類(例えば、「処方せん\nの写し」「患者の氏名及び住所並びに携帯を必要とする向精神薬の品名及び\n数量を記載した医師の証明書」)のことを言います。"
+ },
+ {
+  "basis_id": "np-b43",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 256,
+  "line_end": 258,
+  "quote": "本人が携帯して行う輸入(輸出)\nに適用されるのであって、郵便によって輸入(輸出)したり、知人等に託して\n向精神薬を輸入(輸出)したりすることはできません。"
+ },
+ {
+  "basis_id": "np-b44",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 259,
+  "line_end": 263,
+  "quote": "1 携帯する向精神薬が注射剤以外(経口剤、坐剤など)の場合で、かつ、そ\nのお薬に含まれる成分の総量が下表に示す量以下の場合には、手続は不要で\nす。\nただし、出入国時の無用なトラブルを避ける目的で上記※1の「書類」を\n所持することは差し支えありません。"
+ },
+ {
+  "basis_id": "np-b45",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 264,
+  "line_end": 269,
+  "quote": "2 携帯する向精神薬が注射剤以外(経口剤、坐剤など)の場合でも、そのお\n薬に含まれる成分の総量が下表に示す量を超える場合には、出入国の際に上\n記※1の「書類」を所持していなければなりません。\n特に、地方厚生(支)局長の許可書は交付されません。\n3 携帯する向精神薬が注射剤の場合には、下表に示す量にかかわらず、出入\n国の際に上記※1の「書類」を所持していなければなりません。"
+ },
+ {
+  "basis_id": "np-b46",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 319,
+  "line_end": 320,
+  "quote": "※上表にはお薬の成分の一般名が記されています。実際のお薬の名前とは異なる\n場合があります。"
+ },
+ {
+  "basis_id": "np-b47",
+  "source_id": "ncd-carry-guide-narcotics-ja",
+  "file": "normalized/docs/ncd-carry-guide-narcotics-ja__guide_narcotics_jp20241212.txt",
+  "line_start": 324,
+  "line_end": 325,
+  "quote": "ジアセチルモルヒネ(ヘロイン)、あへん末、覚醒剤(アンフェタミン・メ\nタンフェタミン)は、何人も輸入(輸出)することができません。"
+ },
+ {
+  "basis_id": "np-b48",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 15,
+  "line_end": 15,
+  "quote": "自己の疾病の治療目的で麻薬や覚醒剤原料に該当する医薬品を服用されている方が、当該医薬品を携帯して日本を出入国する場合には、事前に地方厚生(支)局長の許可が必要です。なお、 許可書の発行に手数料はかかりません。"
+ },
+ {
+  "basis_id": "np-b49",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 20,
+  "line_end": 21,
+  "quote": "3医師の診断書 1通(日本語又は英語)\n患者(申請者)の住所・氏名 麻薬・覚醒剤原料を必要とする理由 処方された麻薬・覚醒剤原料の品名・規格、それらの一日量"
+ },
+ {
+  "basis_id": "np-b50",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 23,
+  "line_end": 24,
+  "quote": "4携帯する麻薬・覚醒剤原料の品名が確認できる資料\nお薬手帳や薬剤情報提供書のコピーなど"
+ },
+ {
+  "basis_id": "np-b51",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 41,
+  "line_end": 41,
+  "quote": "出国日又は入国日の 2週間前までです。"
+ },
+ {
+  "basis_id": "np-b52",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 46,
+  "line_end": 46,
+  "quote": "必ず申請者本人が許可を受けた麻薬・覚醒剤原料を携帯して下さい。この許可を受けても、 知人等に麻薬・覚醒剤原料を託したり、別途郵送したりすることはできません。"
+ },
+ {
+  "basis_id": "np-b53",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 52,
+  "line_end": 54,
+  "quote": "・注射剤の向精神薬を携帯して出入国する方\n・注射剤以外の向精神薬であり、携帯する総量が表(※1)に示す量を超えて出入国する方\n上記に該当する方は、お薬と一緒に 「書類(※2)」を所持してください。"
+ },
+ {
+  "basis_id": "np-b54",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 61,
+  "line_end": 62,
+  "quote": "・注射剤の向精神薬を携帯して入国される方\n・注射剤以外の向精神薬を用法から見て1か月分以上の量を携帯して入国される方"
+ },
+ {
+  "basis_id": "np-b55",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 71,
+  "line_end": 71,
+  "quote": "これらのものは、自己の疾病治療に用いられる場合であっても、何人も携帯して輸入(輸出)することはできません。"
+ },
+ {
+  "basis_id": "np-b56",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 68,
+  "line_end": 69,
+  "quote": "・ジアセチルモルヒネ(ヘロイン)\n・あへん末(あへん散、アヘンチンキ含む)"
+ },
+ {
+  "basis_id": "np-b57",
+  "source_id": "kanto-carry-narcotics-application",
+  "file": "normalized/docs/kanto-carry-narcotics-application__keitai.txt",
+  "line_start": 27,
+  "line_end": 27,
+  "quote": "郵便によって輸入(輸出)したり、知人等に託して麻薬等を輸入(輸出)することはできません。(ただし、本人と一緒に行動する付添人、介護人などが代わりに携帯することは差し支えありません。)"
+ },
+ {
+  "basis_id": "np-b58",
+  "source_id": "kanto-carry-narcotics-application",
+  "file": "normalized/docs/kanto-carry-narcotics-application__keitai.txt",
+  "line_start": 18,
+  "line_end": 18,
+  "quote": "・携帯する向精神薬の量に関わらず「書類」を所持及び輸入確認証の手続きも必要"
+ },
+ {
+  "basis_id": "np-b59",
+  "source_id": "kanto-carry-narcotics-application",
+  "file": "normalized/docs/kanto-carry-narcotics-application__keitai.txt",
+  "line_start": 32,
+  "line_end": 32,
+  "quote": "申請手続きについては、原則出入国の2週間前までに行ってください。"
+ },
+ {
+  "basis_id": "np-b60",
+  "source_id": "kanto-carry-narcotics-ja",
+  "file": "normalized/docs/kanto-carry-narcotics-ja__keitai2.txt",
+  "line_start": 73,
+  "line_end": 73,
+  "quote": "| フェンジメトラジン | Phendimetrazine | 3.15g |"
+ },
+ {
+  "basis_id": "np-b61",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 38,
+  "line_end": 38,
+  "quote": "医療用の麻薬・覚醒剤原料を、医師から処方された本人が携帯して輸入する場合を除いて、一般の個人が輸入することは禁止されています。(本人が携帯せずに、ほかの人に持ち込んでもらったり、国際郵便などで海外から取り寄せることはできません。)"
+ },
+ {
+  "basis_id": "np-b62",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 40,
+  "line_end": 40,
+  "quote": "1ヶ月分を超える分量又は注射剤を携帯輸入する場合には、医師からの処方せんの写しなど、自己の疾病の治療のため特に必要であることを証明する書類を携行する必要があるほか、上記の他の医薬品と同様、事前に地方厚生局に輸入確認申請書等を提出し、輸入確認証の交付を受ける必要があります。"
+ },
+ {
+  "basis_id": "np-b63",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 40,
+  "line_end": 40,
+  "quote": "医療用向精神薬(ジアゼパム、トリアゾラムなど)を、医師から処方された本人が携帯して輸入する場合を除いて、一般の個人が輸入することは禁止されています。"
+ },
+ {
+  "basis_id": "np-b64",
+  "source_id": "mhlw-travel-carry-ja",
+  "file": "normalized/docs/mhlw-travel-carry-ja__index_00005.txt",
+  "line_start": 37,
+  "line_end": 37,
+  "quote": "医療用麻薬を郵送で持ち出し・持ち込みしたり、他人用の医療用麻薬を持ち込み・持ち出しすることはできません。"
+ },
+ {
+  "basis_id": "np-b65",
+  "source_id": "mhlw-travel-carry-ja",
+  "file": "normalized/docs/mhlw-travel-carry-ja__index_00005.txt",
+  "line_start": 38,
+  "line_end": 38,
+  "quote": "ただし、「1か月分を超える分量」又は「注射剤である医療用の向精神薬」を携帯して日本に持ち込む場合は、医師からの処方せんの写し等、自己の疾病の治療のため特に必要であることを証明する書類を携行する必要があります。"
+ },
+ {
+  "basis_id": "np-b66",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 40,
+  "line_end": 40,
+  "quote": "・Narcotics:Morphine, Fentanyl, Oxycodone, Codeine, Tapentadol, GHB(Xyrem,Xywav,Lumryz...) ... ※TORAMADOL is not a narcotic."
+ },
+ {
+  "basis_id": "np-b67",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 67,
+  "line_end": 70,
+  "quote": "・The specific reason why you take your medicine ※It will not be accertable just \"for personal use\", \"for medical conditions\", \"for travel\", \"for treatment\")\n・A list of your medicine, including doses and the strength\n・The signature of the doctor who prescribed your drugs\n・The date of issue of medical certificate (Issued date within 3 months)"
+ },
+ {
+  "basis_id": "np-b68",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 81,
+  "line_end": 81,
+  "quote": "C.If you are entering Japan; To the Narcotics Control Department in charge of the area where you are arriving in Japan.*If your entry airport and departure airport are different location, please make sure to submit your application forms to the NCDoffice which covers the entry airport area."
+ },
+ {
+  "basis_id": "np-b69",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 85,
+  "line_end": 86,
+  "quote": "You should apply at least 14 days prior to your travel. In case of urgency, please contact us.\nPlease note that contacting us does not necessarily mean that your application will be handled. Please be aware that Tokyo NCD, in particular, cannot accept any last-minute applications for any reason, even if you contact us by phone or email."
+ },
+ {
+  "basis_id": "np-b70",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 88,
+  "line_end": 89,
+  "quote": "1.When you enter/leave Japan, you must carry your medicine with yourself.\n(You can't send your medicine to/from Japan and you can't also entrust carrying it to other people, such as your family.)"
+ },
+ {
+  "basis_id": "np-b71",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 111,
+  "line_end": 115,
+  "quote": "No individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in yourcountry;\n・Heroin\n・Opium powder\n・Methamphetamine and Amphetamine(INN:Dexamphetamine, Levamfetamine)\n・Methaqualone"
+ },
+ {
+  "basis_id": "np-b72",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 99,
+  "line_end": 99,
+  "quote": "*1. If you import the psychotropics more than 1 month supply, please contact the following E-mail adress."
+ },
+ {
+  "basis_id": "np-b73",
+  "source_id": "ncd-carry-attention-hnd-nrt-en",
+  "file": "normalized/docs/ncd-carry-attention-hnd-nrt-en__attention_HNDandNRT.txt",
+  "line_start": 40,
+  "line_end": 42,
+  "quote": "If you are going to stay Japan for more than 90 days, you need\nL.O.A.\nto send us for verifying your medicine amounts."
+ },
+ {
+  "basis_id": "np-b74",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 546,
+  "line_end": 546,
+  "quote": "麻薬等原料輸入業者以外の者は、麻薬向精神薬原料を輸入しようとするときは、その都度次に掲げる事項を厚生労働大臣に届け出なければならない。ただし、当該麻薬向精神薬原料が厚生労働省令で定める量以下である場合は、この限りでない。"
+ },
+ {
+  "basis_id": "np-b75",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 573,
+  "line_end": 573,
+  "quote": "麻薬向精神薬原料のうち、その組成、性状等に照らして麻薬又は向精神薬の製造に使用することが著しく困難であるものとして厚生労働省令で定めるものについては、政令で、この法律の適用を除外し、その他必要な特例を定めることができる。"
+ },
+ {
+  "basis_id": "np-b76",
+  "source_id": "egov-narcotics-act-order",
+  "file": "normalized/laws/egov-narcotics-act-order.md",
+  "line_start": 143,
+  "line_end": 143,
+  "quote": "法第五十条の三十六の厚生労働省令で定める麻薬向精神薬原料については、法第五十条の二十七から第五十条の三十五までの規定を適用しない。"
+ },
+ {
+  "basis_id": "np-b77",
+  "source_id": "egov-narcotics-act-rules",
+  "file": "normalized/laws/egov-narcotics-act-rules.md",
+  "line_start": 822,
+  "line_end": 823,
+  "quote": "  - リ エルゴタミンとして五〇％を超えて含有する物\n  - ヌ エルゴメトリンとして五〇％を超えて含有する物"
+ },
+ {
+  "basis_id": "np-b78",
+  "source_id": "egov-narcotics-act-rules",
+  "file": "normalized/laws/egov-narcotics-act-rules.md",
+  "line_start": 813,
+  "line_end": 814,
+  "quote": "- 一 次に掲げる物以外の麻薬向精神薬原料\n  - イ Ｎ―アセチルアントラニル酸として五〇％を超えて含有する物"
+ },
+ {
+  "basis_id": "np-b79",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 1027,
+  "line_end": 1028,
+  "quote": "- 四 エルゴタミン及びその塩類\n- 五 エルゴメトリン及びその塩類"
+ },
+ {
+  "basis_id": "np-b80",
+  "source_id": "egov-narcotics-act-rules",
+  "file": "normalized/laws/egov-narcotics-act-rules.md",
+  "line_start": 310,
+  "line_end": 311,
+  "quote": "法第五十条の十一第二号に規定する厚生労働省令で定める者は、次のとおりとする。\n  - 一 別表第一の中欄に掲げる向精神薬であつて、その成分たる向精神薬の分量がそれぞれ同表の下欄に掲げる分量以下であるもの（注射剤を除く。）を携帯して輸出する者"
+ },
+ {
+  "basis_id": "np-b81",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 230,
+  "line_end": 230,
+  "quote": "麻薬施用者から施用のため麻薬の交付を受け、又は麻薬小売業者から麻薬処方箋により調剤された麻薬を譲り受けた者が、その麻薬を所持する場合"
+ },
+ {
+  "basis_id": "np-b82",
+  "source_id": "egov-narcotics-designation-order",
+  "file": "normalized/laws/egov-narcotics-designation-order.md",
+  "line_start": 208,
+  "line_end": 208,
+  "quote": "十六 七―クロロ―五―（二―クロロフェニル）―一・三―ジヒドロ―一―メチル―二Ｈ―一・四―ベンゾジアゼピン―二―オン及びその塩類"
+ },
+ {
+  "basis_id": "pm-b01",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 54,
+  "line_end": 54,
+  "quote": "この法律で「指定薬物」とは、中枢神経系の興奮若しくは抑制又は幻覚の作用（当該作用の維持又は強化の作用を含む。以下「精神毒性」という。）を有する蓋然性が高く、かつ、人の身体に使用された場合に保健衛生上の危害が発生するおそれがある物"
+ },
+ {
+  "basis_id": "pm-b02",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 1502,
+  "line_end": 1502,
+  "quote": "医薬品を輸入しようとする者（以下この条において「申請者」という。）は、厚生労働省令で定める事項を記載した申請書に厚生労働省令で定める書類を添付して、これを厚生労働大臣に提出し、その輸入についての厚生労働大臣の確認を受けなければならない。"
+ },
+ {
+  "basis_id": "pm-b03",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 1504,
+  "line_end": 1504,
+  "quote": "個人的使用に供せられ、かつ、売買の対象とならないと認められる程度の数量を超える数量の医薬品の輸入をする場合その他の申請者が販売又は授与の目的で輸入するおそれがある場合として厚生労働省令で定める場合"
+ },
+ {
+  "basis_id": "pm-b04",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 1508,
+  "line_end": 1510,
+  "quote": "第十四条の三第一項第二号に規定する医薬品その他の厚生労働大臣が定める医薬品で、厚生労働省令で定める数量以下のものを自ら使用する目的で輸入する場合その他のこれらの場合に準ずる場合として厚生労働省令で定める場合"
+ },
+ {
+  "basis_id": "pm-b05",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 2069,
+  "line_end": 2069,
+  "quote": "指定薬物は、疾病の診断、治療又は予防の用途及び人の身体に対する危害の発生を伴うおそれがない用途として厚生労働省令で定めるもの（以下この条及び次条において「医療等の用途」という。）以外の用途に供するために製造し、輸入し、販売し、授与し、所持し、購入し、若しくは譲り受け、又は医療等の用途以外の用途に使用してはならない。"
+ },
+ {
+  "basis_id": "pm-b06",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 2355,
+  "line_end": 2355,
+  "quote": "第五十六条の二第一項（第六十条、第六十二条、第六十四条及び第六十五条の四において準用する場合を含む。）の規定に違反したとき。"
+ },
+ {
+  "basis_id": "pm-b07",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 2331,
+  "line_end": 2331,
+  "quote": "第七十六条の四の規定に違反して、業として、指定薬物を製造し、輸入し、販売し、若しくは授与したとき又は指定薬物を所持したとき（販売又は授与の目的で貯蔵し、又は陳列したときに限る。）は、当該違反行為をした者は、五年以下の拘禁刑若しくは五百万円以下の罰金に処し、又はこれを併科する。"
+ },
+ {
+  "basis_id": "pm-b08",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 2362,
+  "line_end": 2362,
+  "quote": "第七十六条の四の規定に違反したとき（前条に該当するときを除く。）。"
+ },
+ {
+  "basis_id": "pm-b09",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 1414,
+  "line_end": 1414,
+  "quote": "毒性が強いものとして厚生労働大臣が薬事審議会の意見を聴いて指定する医薬品（以下「毒薬」という。）"
+ },
+ {
+  "basis_id": "pm-b10",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 1415,
+  "line_end": 1415,
+  "quote": "劇性が強いものとして厚生労働大臣が薬事審議会の意見を聴いて指定する医薬品（以下「劇薬」という。）"
+ },
+ {
+  "basis_id": "pm-b11",
+  "source_id": "egov-pmd-act",
+  "file": "normalized/laws/egov-pmd-act.md",
+  "line_start": 1435,
+  "line_end": 1435,
+  "quote": "薬局開設者又は医薬品の販売業者は、医師、歯科医師又は獣医師から処方箋の交付を受けた者以外の者に対して、正当な理由なく、厚生労働大臣の指定する医薬品を販売し、又は授与してはならない。"
+ },
+ {
+  "basis_id": "pm-b12",
+  "source_id": "egov-pmd-act-rules",
+  "file": "normalized/laws/egov-pmd-act-rules.md",
+  "line_start": 5239,
+  "line_end": 5239,
+  "quote": "個人的使用に供せられ、かつ、売買の対象とならないと認められる程度の数量を超える数量の医薬品の輸入をする場合"
+ },
+ {
+  "basis_id": "pm-b13",
+  "source_id": "egov-pmd-act-rules",
+  "file": "normalized/laws/egov-pmd-act-rules.md",
+  "line_start": 5224,
+  "line_end": 5225,
+  "quote": "医師（外国において医師に相当する資格を有する者を含む。）又は歯科医師（外国において歯科医師に相当する資格を有する者を含む。）の処方箋若しくは指示書又はこれらに準ずる書類"
+ },
+ {
+  "basis_id": "pm-b14",
+  "source_id": "egov-pmd-act-rules",
+  "file": "normalized/laws/egov-pmd-act-rules.md",
+  "line_start": 5248,
+  "line_end": 5248,
+  "quote": "法第五十六条の二第三項第二号の厚生労働省令で定める数量は、次の表の上欄に掲げる医薬品（これらに準ずるものを含む。）に応じ、それぞれ同表の下欄に定める使用数量とする。"
+ },
+ {
+  "basis_id": "pm-b15",
+  "source_id": "egov-pmd-act-rules",
+  "file": "raw/egov-pmd-act-rules/2026-12-09/336M50000100001.xml",
+  "line_start": 27989,
+  "line_end": 27989,
+  "quote": "外用剤（毒薬、劇薬、処方箋医薬品、トローチ剤、舌下錠、付着錠、ガム剤、"
+ },
+ {
+  "basis_id": "pm-b16",
+  "source_id": "egov-pmd-act-rules",
+  "file": "raw/egov-pmd-act-rules/2026-12-09/336M50000100001.xml",
+  "line_start": 27992,
+  "line_end": 27992,
+  "quote": "二十四個"
+ },
+ {
+  "basis_id": "pm-b17",
+  "source_id": "egov-pmd-act-rules",
+  "file": "raw/egov-pmd-act-rules/2026-12-09/336M50000100001.xml",
+  "line_start": 28000,
+  "line_end": 28000,
+  "quote": "用法及び用量からみて一月間の使用数量"
+ },
+ {
+  "basis_id": "pm-b18",
+  "source_id": "egov-pmd-act-rules",
+  "file": "raw/egov-pmd-act-rules/2026-12-09/336M50000100001.xml",
+  "line_start": 28008,
+  "line_end": 28008,
+  "quote": "用法及び用量からみて二月間の使用数量"
+ },
+ {
+  "basis_id": "pm-b19",
+  "source_id": "egov-pmd-act-rules",
+  "file": "normalized/laws/egov-pmd-act-rules.md",
+  "line_start": 5254,
+  "line_end": 5254,
+  "quote": "申請者が自ら使用する目的で輸入する場合であつて、前項の表の上欄に掲げる医薬品（数量にかかわらず医薬品を自ら使用する目的で輸入する場合に該当するか否かについて確認する必要があるものを除く。）で、それぞれ同表の下欄に定める使用数量以下のものを携帯して輸入し、又は申請者がその住所地で当該医薬品を受け取る場合その他これに準ずる場合"
+ },
+ {
+  "basis_id": "pm-b20",
+  "source_id": "egov-pmd-act-rules",
+  "file": "raw/egov-pmd-act-rules/2026-12-09/336M50000100001.xml",
+  "line_start": 28005,
+  "line_end": 28005,
+  "quote": "外用剤、毒薬、劇薬及び処方箋医薬品以外の医薬品"
+ },
+ {
+  "basis_id": "pm-b21",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 29,
+  "line_end": 29,
+  "quote": "なお、自己判断で使用すると重大な健康被害を生じるおそれがある医薬品(妊娠中絶薬など)は、数量にかかわらず、医師による処方が確認できない限り、一般の個人による輸入は認められません。"
+ },
+ {
+  "basis_id": "pm-b22",
+  "source_id": "mhlw-personal-import-ja",
+  "file": "normalized/docs/mhlw-personal-import-ja__tp010401-1.txt",
+  "line_start": 25,
+  "line_end": 25,
+  "quote": "については、医師の処方せん又は指示によらない個人の自己使用によって健康被害や乱用につながるおそれが高いことから、数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません(ただし、海外からの入国者が国内滞在中の自己の治療のために携帯して輸入する場合を除きます。)。"
+ },
+ {
+  "basis_id": "pm-b23",
+  "source_id": "egov-designated-substances-ordinance",
+  "file": "normalized/laws/egov-designated-substances-ordinance.md",
+  "line_start": 7,
+  "line_end": 7,
+  "quote": "第二条第十五項の規定に基づき、次に掲げる物を指定薬物に指定する。"
+ },
+ {
+  "basis_id": "pm-b24",
+  "source_id": "egov-designated-substances-ordinance",
+  "file": "normalized/laws/egov-designated-substances-ordinance.md",
+  "line_start": 391,
+  "line_end": 392,
+  "quote": "法第七十六条の四に規定する医療等の用途は、次の各号に掲げる用途とする。"
+ },
+ {
+  "basis_id": "pm-b25",
+  "source_id": "egov-designated-substances-ordinance",
+  "file": "normalized/laws/egov-designated-substances-ordinance.md",
+  "line_start": 409,
+  "line_end": 409,
+  "quote": "前各号に掲げる用途のほか、厚生労働大臣が人の身体に対する危害の発生を伴うおそれがないと認めた用途"
+ },
+ {
+  "basis_id": "pm-b26",
+  "source_id": "egov-designated-substances-ordinance",
+  "file": "raw/egov-designated-substances-ordinance/2026-12-09/419M60000100014.xml",
+  "line_start": 2500,
+  "line_end": 2503,
+  "quote": "一　疾病の治療の用途（法第十四条又は第十九条の二の規定による承認を受けて製造販売をされた医薬品を使用する場合に限る。）"
+ },
+ {
+  "basis_id": "pm-b27",
+  "source_id": "egov-designated-substances-ordinance",
+  "file": "raw/egov-designated-substances-ordinance/2026-12-09/419M60000100014.xml",
+  "line_start": 2541,
+  "line_end": 2544,
+  "quote": "一　疾病の治療の用途（法第十四条若しくは第十九条の二の規定による承認を受けて製造販売をされた医薬品又は法第十四条の九の規定により届出をして製造販売をされた医薬品を使用する場合に限る。）"
+ },
+ {
+  "basis_id": "pm-b28",
+  "source_id": "egov-designated-substances-ordinance",
+  "file": "normalized/laws/egov-designated-substances-ordinance.md",
+  "line_start": 398,
+  "line_end": 398,
+  "quote": "次に掲げる者における学術研究又は試験検査の用途"
+ },
+ {
+  "basis_id": "pm-b29",
+  "source_id": "mhlw-personal-import-ja",
+  "file": "normalized/docs/mhlw-personal-import-ja__tp010401-1.txt",
+  "line_start": 16,
+  "line_end": 16,
+  "quote": "一般の個人が自分で使用するために輸入(いわゆる個人輸入)する場合(海外から持ち帰る場合を含む。)には、原則として、地方厚生局に必要書類を提出して、営業のための輸入でないことの証明を受ける必要がありますが、以下の範囲内については特例的に、税関の確認を受けたうえで輸入することができます。"
+ },
+ {
+  "basis_id": "pm-b30",
+  "source_id": "mhlw-personal-import-ja",
+  "file": "normalized/docs/mhlw-personal-import-ja__tp010401-1.txt",
+  "line_start": 16,
+  "line_end": 16,
+  "quote": "当然この場合、輸入者自身が自己の個人的な使用に供することが前提ですので、輸入した医薬品等を、ほかの人へ売ったり、譲ったりすることは認められません。ほかの人の分をまとめて輸入することも認められていません。"
+ },
+ {
+  "basis_id": "pm-b31",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 683,
+  "line_end": 685,
+  "quote": "輸入確認証を取得せずに、個人輸入が可能な医薬品の数は以下のとおりです。\n個人輸入した医薬品については、輸入者個人の使用のみに限定され、販売・授与\nは一切認められません。"
+ },
+ {
+  "basis_id": "pm-b32",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 689,
+  "line_end": 690,
+  "quote": "また、輸入する医薬品の表示等から用法及び用量が確認できず、以下に示す数\n量以下であることが明らかでない場合は、輸入確認証の取得が必要です。"
+ },
+ {
+  "basis_id": "pm-b33",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 686,
+  "line_end": 688,
+  "quote": "なお、以下に示す数量以下であっても個人の判断で服用すると重大な健康被\n害のおそれがある医薬品※については、数量にかかわらず1錠、1個でも輸入確\n認証の取得が必要です。"
+ },
+ {
+  "basis_id": "pm-b34",
+  "source_id": "egov-designated-substances-ordinance",
+  "file": "normalized/laws/egov-designated-substances-ordinance.md",
+  "line_start": 388,
+  "line_end": 388,
+  "quote": "前各号に掲げる物のいずれかを含有する物。ただし、サルビア　ディビノラム（直ちに人の身体に使用可能な形状のものに限る。）及びミトラガイナ　スペシオーサ（ミトラガイナ属に属する他の種との交雑種を含み、直ちに人の身体に使用可能な形状のものに限る。）以外の植物を除く。"
+ },
+ {
+  "basis_id": "pm-b35",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 699,
+  "line_end": 706,
+  "quote": "外用剤(毒薬、劇薬、処方箋医薬品、トローチ剤、舌下錠、付着錠、\nガム剤、坐剤、膣剤、膣用坐剤及びバッカル錠を除きます。)については、\n24個までです。\n外用剤とは、軟膏や点眼薬、貼付剤などです。"
+ },
+ {
+  "basis_id": "pm-b36",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 695,
+  "line_end": 698,
+  "quote": "毒薬、劇薬及び処方箋医薬品以外の医薬品については、用法及び用量\nからみて2か月分までです。\n具体的には、添付文書や包装・容器などに記載される用法及び用量か\nら判断し、例えば1日1錠の場合、60錠までとなります。"
+ },
+ {
+  "basis_id": "pm-b37",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 691,
+  "line_end": 694,
+  "quote": "毒薬、劇薬及び処方箋医薬品については、用法及び用量からみて1か\n月分までです。\n具体的には、添付文書や包装・容器などに記載される用法及び用量か\nら判断し、例えば1日1錠の場合、30錠までとなります。"
+ },
+ {
+  "basis_id": "pm-b38",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 719,
+  "line_end": 720,
+  "quote": "認められません。2か月分を超える医薬品(毒薬、劇薬又は処方せん医薬品で\nはないもの)を輸入する場合は、輸入確認証の取得が必要です。"
+ },
+ {
+  "basis_id": "pm-b39",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 724,
+  "line_end": 727,
+  "quote": "ミノキシジルの含有量が5%を超えるもの(劇薬)は用法・用量からみて1か\n月分以内、また、含有量が5%以下のものは用法・用量からみて2か月分以内で\nあれば、税関限りの確認で通関可能です。"
+ },
+ {
+  "basis_id": "pm-b40",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 705,
+  "line_end": 706,
+  "quote": "なお、貼付剤(湿布等)については 24 個(箱)(業務用等一般向けで\nはないものは除く。)までとなります。"
+ },
+ {
+  "basis_id": "pm-b41",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 848,
+  "line_end": 853,
+  "quote": "梱包を分割等し、1梱包当たりの数量を、輸入確認を要しない数量となるよう\nにした場合であっても、同一輸入者の特定期間※における同一製品の輸入総数量\nが輸入確認を要しない数量を超えている場合は、輸入確認証の取得が必要です。\n※ 毒薬、劇薬及び処方箋医薬品は1か月、それ以外の医薬品・医薬部外品、使い捨て医療"
+ },
+ {
+  "basis_id": "pm-b42",
+  "source_id": "mhlw-personal-import-ja",
+  "file": "normalized/docs/mhlw-personal-import-ja__tp010401-1.txt",
+  "line_start": 38,
+  "line_end": 41,
+  "quote": "注意:一箱に複数梱包されている場合、箱数ではなく内容量で算出します (1)の場合、1箱に20錠入っている場合は18箱(20錠×18箱=360錠)まで輸入可能です。"
+ },
+ {
+  "basis_id": "pm-b43",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 396,
+  "line_end": 403,
+  "quote": "個人輸入等の業にあたらない医薬品等の輸入をするにあたっては、原則とし\nて、地方厚生局に輸入確認申請書等を提出して、当該輸入が「販売・貸与・授与」を\n目的としたものではないことの確認を受ける必要があります(「輸入確認証」を\n取得していただきます)。"
+ },
+ {
+  "basis_id": "pm-b44",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 652,
+  "line_end": 655,
+  "quote": "医師からの指示書等は、輸入品が輸入者に必要なことを医師が証明するもの\nで、輸入(使用)者名、輸入品の名称、病院名及び医師名等の記載がなされてい\nるものです。"
+ },
+ {
+  "basis_id": "pm-b45",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 460,
+  "line_end": 461,
+  "quote": "同じ輸入確認証を複数回使用することはできません。輸入の都度、輸入確認証\nを取得していただくことになります。"
+ },
+ {
+  "basis_id": "pm-b46",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 467,
+  "line_end": 467,
+  "quote": "数量を超えた分を廃棄するか、輸入確認証を改めて取得する必要があります。"
+ },
+ {
+  "basis_id": "pm-b47",
+  "source_id": "mhlw-personal-import-ja",
+  "file": "normalized/docs/mhlw-personal-import-ja__tp010401-1.txt",
+  "line_start": 18,
+  "line_end": 18,
+  "quote": "※日本の医薬品医療機器等法では、養毛剤、浴用剤、ドリンク剤など、人体への作用が緩和なものについて、医薬部外品とみなされる場合もありますが、個人輸入に関しては医薬品と同様の取扱いとなります。"
+ },
+ {
+  "basis_id": "pm-b48",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 669,
+  "line_end": 677,
+  "quote": "注射器を用いる医薬品(インスリン製剤など自己注射が認められているもの。\n以下、同じ。)を注射器と共に輸入する場合は、用法用量からみて 1か月分以内\nの医薬品及び当該医薬品のために用いる注射器については、輸入確認証の取得\nは不要です。"
+ },
+ {
+  "basis_id": "pm-b49",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 673,
+  "line_end": 677,
+  "quote": "なお、アナフィラキシー補助治療剤(アドレナリン自己注射薬等)については、\n緊急時に使用する医薬品であるため予備を含めて2個まで輸入確認証を取得せ\nずに持ち込めます。\n1か月分を超える場合や、注射器を用いる医薬品と注射器が同梱されていな\nい場合などについては、輸入確認証の取得が必要です。"
+ },
+ {
+  "basis_id": "pm-b50",
+  "source_id": "mhlw-personal-import-en",
+  "file": "normalized/docs/mhlw-personal-import-en__tp010401-1_00001.txt",
+  "line_start": 18,
+  "line_end": 18,
+  "quote": "Injectable drug and Syringe for the drug: Up to 1 month supply * Only \"Pre-filled Syringe\" or \"Self-injection Kit\""
+ },
+ {
+  "basis_id": "pm-b51",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 933,
+  "line_end": 937,
+  "quote": "法律上、電子たばこ用のカートリッジ及びリキッド(いずれもニコチンを含有\nするもの。以下同じ。)は医薬品に該当します。税関限りの確認で通関が可能な\n数量は、用法用量からみて1か月分(タバコ 1,200 本分又は吸入回数 12,000 回\n分。カートリッジの場合は 60個、リキッドの場合は 120ml。)とし、1か月分を\n超えてカートリッジやリキッドを個人輸入する場合は、輸入確認証の取得が必"
+ },
+ {
+  "basis_id": "pm-b52",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 707,
+  "line_end": 711,
+  "quote": "※ 「数量にかかわらず厚生労働省の確認を必要とする医薬品について」(令和7年2月10\n日付け医薬監麻発0210第4号厚生労働省医薬局監視指導・麻薬対策課長通知)及び「脳\n機能の向上等を標榜する医薬品等を個人輸入する場合の取扱いについて(平成30年11月\n26 日(令和2年8月 31日改正)付け薬生監麻発 1126 第2号厚生労働省医薬・生活衛生\n局監視指導・麻薬対策課長)に該当する医薬品"
+ },
+ {
+  "basis_id": "pm-b53",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 426,
+  "line_end": 430,
+  "quote": "原則として、申請内容に不備等がない場合、地方厚生局に輸入確認申請書が到\n着してから3~4営業日程度で輸入確認証が発行されます。"
+ },
+ {
+  "basis_id": "pm-b54",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 29,
+  "line_end": 29,
+  "quote": "1.外用剤(毒薬、劇薬及び処方せん医薬品、バッカル錠、トローチ剤及び坐剤を除く):1品目につき24個以内 ※ 外用剤:軟膏などの外皮用薬、点眼薬など ※ 処方せん薬:有効で安全な使用を図るため、医師による処方が必要とされる医薬品"
+ },
+ {
+  "basis_id": "pm-b55",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 44,
+  "line_end": 44,
+  "quote": "違法ドラッグなど指定薬物(亜硝酸イソブチル(俗称「RUSH」)、合成カンナビノイドなど)を含む商品は、一般の個人が輸入することはできません。"
+ },
+ {
+  "basis_id": "pm-b56",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 29,
+  "line_end": 29,
+  "quote": "数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません(ただし、海外からの入国者が国内滞在中の自己の治療のために携帯して輸入する場合を除きます。)。"
+ },
+ {
+  "basis_id": "pm-b57",
+  "source_id": "mhlw-drug-abuse-hub",
+  "file": "normalized/docs/mhlw-drug-abuse-hub__index.txt",
+  "line_start": 15,
+  "line_end": 15,
+  "quote": "他に代替できる治療法がない難治性の疾患又は障害の診断を受け、CBNを含む製品を使用する必要性がある方(以下「患者」といいます。)は、所定の手続きを経ることで、医療等の用途として継続的に使用することができます。"
+ },
+ {
+  "basis_id": "pm-b58",
+  "source_id": "mhlw-personal-import-index-ja",
+  "file": "normalized/docs/mhlw-personal-import-index-ja__index.txt",
+  "line_start": 100,
+  "line_end": 100,
+  "quote": "数量にかかわらず厚生労働省の確認を必要とする医薬品の改正について (令 和7年2月10日付け医薬監麻発 0210 第5号厚生労働省医 薬局監視指導・麻薬対策課長通知)"
+ },
+ {
+  "basis_id": "pm-b59",
+  "source_id": "mhlw-personal-import-en",
+  "file": "normalized/docs/mhlw-personal-import-en__tp010401-1_00001.txt",
+  "line_start": 19,
+  "line_end": 19,
+  "quote": "However, it would be permissible for you to bring such a medicinal product into Japan by yourself, in the purpose of self-medication during your stay."
+ },
+ {
+  "basis_id": "pm-b60",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 40,
+  "line_end": 40,
+  "quote": "1ヶ月分を超える分量又は注射剤を携帯輸入する場合には、医師からの処方せんの写しなど、自己の疾病の治療のため特に必要であることを証明する書類を携行する必要があるほか、上記の他の医薬品と同様、事前に地方厚生局に輸入確認申請書等を提出し、輸入確認証の交付を受ける必要があります。"
+ },
+ {
+  "basis_id": "pm-b61",
+  "source_id": "mhlw-personal-import-faq-ja",
+  "file": "normalized/docs/mhlw-personal-import-faq-ja__faq.txt",
+  "line_start": 15,
+  "line_end": 15,
+  "quote": "一般の個人が医薬品の輸入が可能となっているのは、外国で受けた薬物治療を継続する必要がある場合や、海外からの旅行者が常備薬として携行する場合などへの配慮によるものです。"
+ },
+ {
+  "basis_id": "pm-b62",
+  "source_id": "mhlw-personal-import-pdf",
+  "file": "normalized/docs/mhlw-personal-import-pdf__tp0401-1b.txt",
+  "line_start": 123,
+  "line_end": 123,
+  "quote": "※原則、注射液については、輸入できません。"
+ },
+ {
+  "basis_id": "pm-b63",
+  "source_id": "mhlw-personal-import-index21",
+  "file": "normalized/docs/mhlw-personal-import-index21__index_00021.txt",
+  "line_start": 13,
+  "line_end": 14,
+  "quote": "令和7年7月1日より上記の申請区分についてはオンライン申請が原則となっております。"
+ },
+ {
+  "basis_id": "pm-b64",
+  "source_id": "mhlw-import-procedure-qa",
+  "file": "normalized/docs/mhlw-import-procedure-qa__001601120.txt",
+  "line_start": 407,
+  "line_end": 412,
+  "quote": "貨物が到着した空港・港等の所在地ごとに、以下の地方厚生局で輸入確認申請\n書の受付を行っています。"
+ },
+ {
+  "basis_id": "pm-b65",
+  "source_id": "egov-pmd-act-rules",
+  "file": "normalized/laws/egov-pmd-act-rules.md",
+  "line_start": 5222,
+  "line_end": 5224,
+  "quote": "当該医薬品の輸入に係る船荷証券若しくは航空運送状の写し又はこれらに準ずる書類"
+ },
+ {
+  "basis_id": "pm-b66",
+  "source_id": "egov-pmd-act-rules",
+  "file": "raw/egov-pmd-act-rules/2026-12-09/336M50000100001.xml",
+  "line_start": 28678,
+  "line_end": 28678,
+  "quote": "当該医薬部外品の用法及び用量からみて二月間の使用数量（外用剤（トローチ剤、舌下錠、付着錠、ガム剤、"
+ },
+ {
+  "basis_id": "pm-b67",
+  "source_id": "mhlw-personal-import-ja",
+  "file": "normalized/docs/mhlw-personal-import-ja__tp010401-1.txt",
+  "line_start": 56,
+  "line_end": 56,
+  "quote": "医薬品医療機器等法第2条第15項の規定に基づいて指定された薬物は、人の身体に対する危害の発生を伴うおそれがない用途以外での輸入が禁止されており、違反した場合には処罰されます。"
+ },
+ {
+  "basis_id": "pm-b68",
+  "source_id": "mhlw-personal-import-ja",
+  "file": "normalized/docs/mhlw-personal-import-ja__tp010401-1.txt",
+  "line_start": 50,
+  "line_end": 50,
+  "quote": "医療用向精神薬(ジアゼパム、トリアゾラム等)の携帯輸入: 1ヶ月分を超える分量又は注射剤を携帯輸入する場合は、事前に輸入確認証を取得する必要があります。"
+ },
+ {
+  "basis_id": "sc-b01",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 11,
+  "line_end": 11,
+  "quote": "フエニルアミノプロパン、フエニルメチルアミノプロパン及び各その塩類"
+ },
+ {
+  "basis_id": "sc-b02",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 12,
+  "line_end": 12,
+  "quote": "前号に掲げる物と同種の覚醒作用を有する物であつて政令で指定するもの"
+ },
+ {
+  "basis_id": "sc-b03",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 13,
+  "line_end": 13,
+  "quote": "前二号に掲げる物のいずれかを含有する物"
+ },
+ {
+  "basis_id": "sc-b04",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 17,
+  "line_end": 17,
+  "quote": "この法律で「覚醒剤原料」とは、別表に掲げる物をいう。"
+ },
+ {
+  "basis_id": "sc-b05",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 78,
+  "line_end": 78,
+  "quote": "何人も、覚醒剤を輸入し、又は輸出してはならない。"
+ },
+ {
+  "basis_id": "sc-b06",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 375,
+  "line_end": 375,
+  "quote": "覚醒剤を、みだりに、本邦若しくは外国に輸入し、本邦若しくは外国から輸出し、又は製造した者（第四十一条の五第一項第二号に該当する者を除く。）は、一年以上の有期拘禁刑に処する。"
+ },
+ {
+  "basis_id": "sc-b07",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 201,
+  "line_end": 201,
+  "quote": "覚醒剤原料輸入業者が、厚生労働省令の定めるところにより厚生労働大臣の許可を受けて、その業務のため覚醒剤原料を輸入する場合のほかは、何人も、覚醒剤原料を輸入してはならない。ただし、本邦に入国する者が、厚生労働大臣の許可を受けて、自己の疾病の治療の目的で携帯して医薬品である覚醒剤原料を輸入する場合は、この限りでない。"
+ },
+ {
+  "basis_id": "sc-b08",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 202,
+  "line_end": 202,
+  "quote": "前項ただし書の規定により、医薬品である覚醒剤原料を携帯して輸入した者は、第三十条の七（所持の禁止）、第三十条の九第一項（譲渡及び譲受の制限及び禁止）又は第三十条の十一（使用の禁止）の規定の適用については、"
+ },
+ {
+  "basis_id": "sc-b09",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 203,
+  "line_end": 203,
+  "quote": "ただし、本邦から出国する者が、厚生労働大臣の許可を受けて、自己の疾病の治療の目的で携帯して医薬品である覚醒剤原料を輸出する場合は、この限りでない。"
+ },
+ {
+  "basis_id": "sc-b10",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 385,
+  "line_end": 388,
+  "quote": "三 第三十条の六（輸入及び輸出の制限及び禁止）の規定に違反した者"
+ },
+ {
+  "basis_id": "sc-b11",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 487,
+  "line_end": 487,
+  "quote": "一 一―フエニル―二―メチルアミノプロパノール―一、その塩類及びこれらのいずれかを含有する物。ただし、一―フエニル―二―メチルアミノプロパノール―一として一〇％以下を含有する物を除く。"
+ },
+ {
+  "basis_id": "sc-b12",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 488,
+  "line_end": 488,
+  "quote": "二 一―フエニル―一―クロロ―二―メチルアミノプロパン、その塩類及びこれらのいずれかを含有する物"
+ },
+ {
+  "basis_id": "sc-b13",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 489,
+  "line_end": 489,
+  "quote": "三 一―フエニル―二―ジメチルアミノプロパノール―一、その塩類及びこれらのいずれかを含有する物。ただし、一―フエニル―二―ジメチルアミノプロパノール―一として一〇％以下を含有する物を除く。"
+ },
+ {
+  "basis_id": "sc-b14",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 491,
+  "line_end": 491,
+  "quote": "五 一―フエニル―二―ジメチルアミノプロパン、その塩類及びこれらのいずれかを含有する物"
+ },
+ {
+  "basis_id": "sc-b15",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 492,
+  "line_end": 492,
+  "quote": "六 フエニル醋酸、その塩類及びこれらのいずれかを含有する物。ただし、フエニル醋酸として一〇％以下を含有する物を除く。"
+ },
+ {
+  "basis_id": "sc-b16",
+  "source_id": "egov-stimulants-act",
+  "file": "normalized/laws/egov-stimulants-act.md",
+  "line_start": 495,
+  "line_end": 495,
+  "quote": "九 覚醒剤の原料となる物であつて政令で定めるもの"
+ },
+ {
+  "basis_id": "sc-b17",
+  "source_id": "egov-stimulant-raw-materials-order",
+  "file": "normalized/laws/egov-stimulant-raw-materials-order.md",
+  "line_start": 7,
+  "line_end": 7,
+  "quote": "覚醒剤取締法別表第九号の規定に基づき、次に掲げる物を覚醒剤原料に指定する。"
+ },
+ {
+  "basis_id": "sc-b18",
+  "source_id": "egov-stimulant-raw-materials-order",
+  "file": "normalized/laws/egov-stimulant-raw-materials-order.md",
+  "line_start": 9,
+  "line_end": 9,
+  "quote": "エリトロ―二―アミノ―一―フェニルプロパン―一―オール、その塩類及びこれらのいずれかを含有する物。ただし、エリトロ―二―アミノ―一―フェニルプロパン―一―オールとして五〇％以下を含有する物を除く。"
+ },
+ {
+  "basis_id": "sc-b19",
+  "source_id": "egov-stimulant-raw-materials-order",
+  "file": "normalized/laws/egov-stimulant-raw-materials-order.md",
+  "line_start": 11,
+  "line_end": 11,
+  "quote": "二・六―ジアミノ―Ｎ―（一―フェニルプロパン―二―イル）ヘキサンアミド、その塩類及びこれらのいずれかを含有する物"
+ },
+ {
+  "basis_id": "sc-b20",
+  "source_id": "egov-stimulant-raw-materials-order",
+  "file": "normalized/laws/egov-stimulant-raw-materials-order.md",
+  "line_start": 13,
+  "line_end": 13,
+  "quote": "Ｎ・α―ジメチル―Ｎ―二―プロピニルフェネチルアミン、その塩類及びこれらのいずれかを含有する物"
+ },
+ {
+  "basis_id": "sc-b21",
+  "source_id": "egov-stimulants-act-rules",
+  "file": "normalized/laws/egov-stimulants-act-rules.md",
+  "line_start": 96,
+  "line_end": 96,
+  "quote": "法第三十条の六第一項ただし書又は第三項ただし書の規定による医薬品である覚醒剤原料の携帯輸入又は携帯輸出の許可は、地方厚生局長に、別記第十号様式に定める申請書を提出することによつて行わなければならない。"
+ },
+ {
+  "basis_id": "sc-b22",
+  "source_id": "egov-stimulants-act-rules",
+  "file": "normalized/laws/egov-stimulants-act-rules.md",
+  "line_start": 97,
+  "line_end": 97,
+  "quote": "前項の申請書には、疾病名、治療経過及び医薬品である覚醒剤原料の施用を必要とする旨を記載した医師の診断書を添付しなければならない。"
+ },
+ {
+  "basis_id": "sc-b23",
+  "source_id": "egov-stimulants-act-rules",
+  "file": "normalized/laws/egov-stimulants-act-rules.md",
+  "line_start": 162,
+  "line_end": 162,
+  "quote": "十一 法第三十条の六第一項、第三項及び第四項に規定する権限"
+ },
+ {
+  "basis_id": "sc-b24",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 18,
+  "line_end": 21,
+  "quote": "ただし、自己の疾病の治療の目的で医薬品である覚醒剤原料を施用してい\nる方が、日本に入国又は日本から出国する場合については例外規定が設けて\nられており、事前に地方厚生(支)局長の許可を受ければ、医薬品である覚醒\n剤原料を携帯して輸入(輸出)することが可能となっています。"
+ },
+ {
+  "basis_id": "sc-b25",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 31,
+  "line_end": 33,
+  "quote": "※以下の物質については覚醒剤原料として指定されているが、国内承認品は\nいずれも濃度規制の含有量以下であるため、覚醒剤原料から除外されてい\nるもの。"
+ },
+ {
+  "basis_id": "sc-b26",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 34,
+  "line_end": 38,
+  "quote": "【含有量10%以下であれば除外されるもの】\n○1-フェニル-2-メチルアミノプロパノール-1(エフェドリン)"
+ },
+ {
+  "basis_id": "sc-b27",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 47,
+  "line_end": 51,
+  "quote": "1 医師の診断書 1部\n患者(申請者)の住所、氏名、医薬品である覚醒剤原料の施用を必要と\nする理由、処方された医薬品である覚醒剤原料の品名・規格・用法・用量\n等が記載された診断書"
+ },
+ {
+  "basis_id": "sc-b28",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 65,
+  "line_end": 69,
+  "quote": "は、輸入し再び輸出する場合(医薬品である覚醒剤原料を外国から持\nって日本に入国し、再度残りの医薬品である覚醒剤原料を持って日本\nから出国する場合)には、1の診断書と2及び3の申請書が必要です。"
+ },
+ {
+  "basis_id": "sc-b29",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 73,
+  "line_end": 79,
+  "quote": "3 海外在住の場合は、入国予定の空港等を管轄する地方厚生(支)局麻薬\n取締部"
+ },
+ {
+  "basis_id": "sc-b30",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 80,
+  "line_end": 86,
+  "quote": "申請書の送付及び許可書の送付に要する期間を考慮し、出国日又は入国\n日の2週間前までに提出してください。"
+ },
+ {
+  "basis_id": "sc-b31",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 91,
+  "line_end": 96,
+  "quote": "医薬品である覚醒剤原料の品名(商品名を記載した場合は、括弧書きで成\n分名を併記)・含有量・数量を正確に記入してください。"
+ },
+ {
+  "basis_id": "sc-b32",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 126,
+  "line_end": 130,
+  "quote": "料携帯輸入(輸出)許可証明書(英語で記載されたもの)の各1通が交付され\nます。入国(出国)時に税関で、これらの許可書を提示してください。"
+ },
+ {
+  "basis_id": "sc-b33",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 132,
+  "line_end": 138,
+  "quote": "当該許可を受けても配送業者を介して輸入(輸出)したり、知人等に託して輸\n入(輸出)したりすることはできません。\n必ず申請した患者さん本人が、医薬品である覚醒剤原料を携帯して輸入(輸\n出)しなければなりませんので注意してください。"
+ },
+ {
+  "basis_id": "sc-b34",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 153,
+  "line_end": 155,
+  "quote": "*この手続のほか、医薬品を海外から輸入する際、別途手続が必要な場合(一\n定数量を超えた医薬品を輸入する場合等)がありますので、"
+ },
+ {
+  "basis_id": "sc-b35",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 162,
+  "line_end": 164,
+  "quote": "ジアセチルモルヒネ(ヘロイン)、あへん末、覚醒剤(アンフェタミン・メ\nタンフェタミン)は、何人も輸入(輸出)することができません。"
+ },
+ {
+  "basis_id": "sc-b36",
+  "source_id": "ncd-carry-guide-srm-ja",
+  "file": "normalized/docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+  "line_start": 316,
+  "line_end": 317,
+  "quote": "Stimulants Raw Materials can not be imported / exported for treatment of the\naddiction."
+ },
+ {
+  "basis_id": "sc-b37",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 8,
+  "line_end": 10,
+  "quote": "・麻薬: 許可の申請\n・向精神薬: 書類の携帯(麻薬取締部への申請は不要)\n・覚醒剤原料: 許可の申請"
+ },
+ {
+  "basis_id": "sc-b38",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 15,
+  "line_end": 15,
+  "quote": "自己の疾病の治療目的で麻薬や覚醒剤原料に該当する医薬品を服用されている方が、当該医薬品を携帯して日本を出入国する場合には、事前に地方厚生(支)局長の許可が必要です。なお、 許可書の発行に手数料はかかりません。"
+ },
+ {
+  "basis_id": "sc-b39",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 19,
+  "line_end": 19,
+  "quote": "※「麻薬」と「覚醒剤原料」は、異なる法律によって規制されていますので、それぞれ申請書の様式が異なります。"
+ },
+ {
+  "basis_id": "sc-b40",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 20,
+  "line_end": 21,
+  "quote": "3医師の診断書 1通(日本語又は英語)\n患者(申請者)の住所・氏名 麻薬・覚醒剤原料を必要とする理由 処方された麻薬・覚醒剤原料の品名・規格、それらの一日量"
+ },
+ {
+  "basis_id": "sc-b41",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 23,
+  "line_end": 25,
+  "quote": "4携帯する麻薬・覚醒剤原料の品名が確認できる資料\nお薬手帳や薬剤情報提供書のコピーなど"
+ },
+ {
+  "basis_id": "sc-b42",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 37,
+  "line_end": 37,
+  "quote": "・海外在住の場合は、入国予定の空港等を管轄する 地方厚生(支)局麻薬取締部"
+ },
+ {
+  "basis_id": "sc-b43",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 41,
+  "line_end": 42,
+  "quote": "出国日又は入国日の 2週間前までです。"
+ },
+ {
+  "basis_id": "sc-b44",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 45,
+  "line_end": 46,
+  "quote": "・ 必ず申請者本人が許可を受けた麻薬・覚醒剤原料を携帯して下さい。この許可を受けても、 知人等に麻薬・覚醒剤原料を託したり、別途郵送したりすることはできません。"
+ },
+ {
+  "basis_id": "sc-b45",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 45,
+  "line_end": 45,
+  "quote": "・許可後、日本語の 輸入(輸出)許可書と英語の 輸入(輸出)許可証明書が1通ずつ交付されますので、入国(出国)時に日本の税関にお薬と一緒に提示して下さい。"
+ },
+ {
+  "basis_id": "sc-b46",
+  "source_id": "ncd-carry-ja",
+  "file": "normalized/docs/ncd-carry-ja__shinsei6.txt",
+  "line_start": 68,
+  "line_end": 71,
+  "quote": "・覚醒剤(アンフェタミン/メタンフェタミン)\nこれらのものは、自己の疾病治療に用いられる場合であっても、何人も携帯して輸入(輸出)することはできません。"
+ },
+ {
+  "basis_id": "sc-b47",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 38,
+  "line_end": 38,
+  "quote": "医療用の麻薬・覚醒剤原料を、医師から処方された本人が携帯して輸入する場合を除いて、一般の個人が輸入することは禁止されています。(本人が携帯せずに、ほかの人に持ち込んでもらったり、国際郵便などで海外から取り寄せることはできません。)"
+ },
+ {
+  "basis_id": "sc-b48",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 38,
+  "line_end": 38,
+  "quote": "医療用麻薬(モルヒネ、フェンタニルなど)及び覚醒剤原料(リスデキサンフェタミンなど)の携帯輸入には、事前に地方厚生局長の許可が必要です。"
+ },
+ {
+  "basis_id": "sc-b49",
+  "source_id": "customs-9005-ja",
+  "file": "normalized/docs/customs-9005-ja__9005_jr.txt",
+  "line_start": 42,
+  "line_end": 42,
+  "quote": "覚醒剤取締法により規制されており、治療目的であっても日本に携帯して持ち込むことはできません。"
+ },
+ {
+  "basis_id": "sc-b50",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 64,
+  "line_end": 70,
+  "quote": "・The signature of the doctor who prescribed your drugs\n・The date of issue of medical certificate (Issued date within 3 months)"
+ },
+ {
+  "basis_id": "sc-b51",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 67,
+  "line_end": 67,
+  "quote": "・The specific reason why you take your medicine ※It will not be accertable just \"for personal use\", \"for medical conditions\", \"for travel\", \"for treatment\")"
+ },
+ {
+  "basis_id": "sc-b52",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 73,
+  "line_end": 74,
+  "quote": "4.Photos of the package of your medicine or relevant documents of the medicine\nWe need accurate information on your medicine, especially on name and strength of it."
+ },
+ {
+  "basis_id": "sc-b53",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 60,
+  "line_end": 60,
+  "quote": "・If you intend to go back to your country with leftover medicines after staying in Japan, please make sure to submit an exportapplication form."
+ },
+ {
+  "basis_id": "sc-b54",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 85,
+  "line_end": 86,
+  "quote": "You should apply at least 14 days prior to your travel. In case of urgency, please contact us."
+ },
+ {
+  "basis_id": "sc-b55",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 41,
+  "line_end": 41,
+  "quote": "・Srimulants Raw Materisls:Lisdexamfetamine(Vyvanse, Elvanse...), Pseudoephedrine..."
+ },
+ {
+  "basis_id": "sc-b56",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 121,
+  "line_end": 121,
+  "quote": "No Amphetamine, Active Pharmaceutical Ingredient (API) of ADDERALL, is controlled as “Stimulants” under the Stimulants Control Act, and cannot be imported into Japan, even for treatment purposes."
+ },
+ {
+  "basis_id": "sc-b57",
+  "source_id": "ncd-carry-en",
+  "file": "normalized/docs/ncd-carry-en__application2.txt",
+  "line_start": 123,
+  "line_end": 123,
+  "quote": "Yes Lisdexamfetamine, API of VYVANSE, is controlled as \"Stimulants' Raw Materials\" under the Stimulants Control Act.You can import/export it into/from Japan, by getting an advanced permission."
+ },
+ {
+  "basis_id": "sc-b58",
+  "source_id": "ncd-controlled-list-en",
+  "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+  "line_start": 53,
+  "line_end": 54,
+  "quote": "*1:N=Narcotic、SRM=Stimulant' Raw Material、P=Psychotropic、O=Opium、C=Cannabis\n*2:No persons shall import/export substances that have a \"✔\"."
+ },
+ {
+  "basis_id": "sc-b59",
+  "source_id": "ncd-controlled-list-en",
+  "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+  "line_start": 90,
+  "line_end": 92,
+  "quote": "Amphetamine, Phenylaminopropane\nS ✔\n(INN:Dexamphetamine, Levamfetamine)"
+ },
+ {
+  "basis_id": "sc-b60",
+  "source_id": "ncd-controlled-list-en",
+  "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+  "line_start": 196,
+  "line_end": 198,
+  "quote": "Ephedrine, Pseudoephedrine\n(*Any substances containing 10% or less of ephedrine or SRM ―\npseudoephedrine are excluded.)"
+ },
+ {
+  "basis_id": "sc-b61",
+  "source_id": "ncd-controlled-list-en",
+  "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+  "line_start": 126,
+  "line_end": 129,
+  "quote": "Cannabis (Has the shape of a cannabis plant)\nC, N ✔\n(whole plant, flower spike, leaf)\nCannabis(Does't have the shape of a cannabis plant) N ―"
+ },
+ {
+  "basis_id": "sc-b62",
+  "source_id": "ncd-controlled-list-en",
+  "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+  "line_start": 433,
+  "line_end": 435,
+  "quote": "TFMPP N ―\nTHCA N ―\nThebaine N ―"
+ },
+ {
+  "basis_id": "sc-b63",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 11,
+  "line_end": 11,
+  "quote": "一 麻薬別表第一に掲げる物及び大麻をいう。"
+ },
+ {
+  "basis_id": "sc-b64",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 12,
+  "line_end": 12,
+  "quote": "一の二 大麻大麻草の栽培の規制に関する法律（昭和二十三年法律第百二十四号）第二条第二項に規定する大麻をいう。"
+ },
+ {
+  "basis_id": "sc-b65",
+  "source_id": "egov-cannabis-act",
+  "file": "normalized/laws/egov-cannabis-act.md",
+  "line_start": 11,
+  "line_end": 11,
+  "quote": "この法律で「大麻」とは、大麻草（その種子及び成熟した茎を除く。）及びその製品（大麻草としての形状を有しないものを除く。）をいう。"
+ },
+ {
+  "basis_id": "sc-b66",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 60,
+  "line_end": 60,
+  "quote": "別表第一に掲げる物以外の物であつて、化学的変化（代謝を除く。）により容易に同表に掲げる物を生成するものとして政令で定めるものについては、麻薬とみなして、この法律の規定（第二十七条及び同条の規定に係る罰則を除く。）を適用する。"
+ },
+ {
+  "basis_id": "sc-b67",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 123,
+  "line_end": 123,
+  "quote": "麻薬輸入業者でなければ、麻薬（ジアセチルモルヒネ等及び前条第二項に規定する麻薬を除く。以下第十九条の二までにおいて同じ。）を輸入してはならない。ただし、本邦に入国する者が、厚生労働大臣の許可を受けて、自己の疾病の治療の目的で携帯して輸入する場合は、この限りでない。"
+ },
+ {
+  "basis_id": "sc-b68",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 961,
+  "line_end": 961,
+  "quote": "四十二 六ａ・七・八・十ａ―テトラヒドロ―六・六・九―トリメチル―三―ペンチル―六Ｈ―ジベンゾ〔ｂ・ｄ〕ピラン―一―オール（別名デルタ九テトラヒドロカンナビノール）及びその塩類"
+ },
+ {
+  "basis_id": "sc-b69",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 962,
+  "line_end": 962,
+  "quote": "四十三 六ａ・七・十・十ａ―テトラヒドロ―六・六・九―トリメチル―三―ペンチル―六Ｈ―ジベンゾ〔ｂ・ｄ〕ピラン―一―オール（別名デルタ八テトラヒドロカンナビノール）及びその塩類"
+ },
+ {
+  "basis_id": "sc-b70",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 997,
+  "line_end": 997,
+  "quote": "七十八 前各号に掲げる物又は大麻のいずれかを含有する物であつて、あへん以外のもの。ただし、次に掲げるものを除く。"
+ },
+ {
+  "basis_id": "sc-b71",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 999,
+  "line_end": 999,
+  "quote": "ロ その濫用による保健衛生上の危害が発生しない量として政令で定める量以下の第四十二号に掲げる物（大麻草としての形状を有しないものに限る。）を含有する物であつて、前各号（同号を除く。）に掲げる物又は大麻を含有しないもの"
+ },
+ {
+  "basis_id": "sc-b72",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 1000,
+  "line_end": 1000,
+  "quote": "ハ 第四十二号又は第四十三号に掲げる物を含有する大麻草の種子若しくは成熟した茎又はそれらの製品（大麻草の種子又は成熟した茎としての形状を有しないもの及び前各号に掲げる物又は大麻を人為的に含有させたものを除く。）"
+ },
+ {
+  "basis_id": "sc-b73",
+  "source_id": "egov-narcotics-designation-order",
+  "file": "normalized/laws/egov-narcotics-designation-order.md",
+  "line_start": 181,
+  "line_end": 184,
+  "quote": "法別表第一第七十八号ロの政令で定める量は、次の各号に掲げる物の区分に応じ、当該各号に定める量とする。\n  - 一 油脂（常温において液体であるものに限る。）及び粉末百万分中十分の量\n  - 二 水溶液一億分中十分の量\n  - 三 前二号に掲げる物以外のもの百万分中一分の量"
+ },
+ {
+  "basis_id": "sc-b74",
+  "source_id": "egov-narcotics-designation-order",
+  "file": "normalized/laws/egov-narcotics-designation-order.md",
+  "line_start": 304,
+  "line_end": 306,
+  "quote": "法第二条第二項の規定に基づき、次に掲げる物を化学的変化（代謝を除く。）により容易に法別表第一に掲げる物を生成する物に指定する。"
+ },
+ {
+  "basis_id": "sc-b75",
+  "source_id": "egov-narcotics-designation-order",
+  "file": "normalized/laws/egov-narcotics-designation-order.md",
+  "line_start": 83,
+  "line_end": 83,
+  "quote": "七十六 六ａ・七・八・九―テトラヒドロ―六・六・九―トリメチル―三―ペンチル―六Ｈ―ジベンゾ〔ｂ・ｄ〕ピラン―一―オール（別名デルタ十テトラヒドロカンナビノール）及びその塩類"
+ },
+ {
+  "basis_id": "sc-b76",
+  "source_id": "egov-narcotics-act",
+  "file": "normalized/laws/egov-narcotics-act.md",
+  "line_start": 792,
+  "line_end": 792,
+  "quote": "一 ジアセチルモルヒネ等以外の麻薬を、みだりに、本邦若しくは外国に輸入し、本邦若しくは外国から輸出し、又は製造した者（第六十九条第一号から第三号までに規定する違反行為をした者を除く。）"
+ },
+ {
+  "basis_id": "sc-b77",
+  "source_id": "egov-cannabis-act",
+  "file": "normalized/laws/egov-cannabis-act.md",
+  "line_start": 142,
+  "line_end": 144,
+  "quote": "発芽不能未処理種子は、輸入してはならない。ただし、次の各号のいずれかに該当する場合であつて、厚生労働省令で定めるところにより、厚生労働大臣の許可を受けたときは、この限りでない。"
+ },
+ {
+  "basis_id": "sc-b78",
+  "source_id": "egov-cannabis-act",
+  "file": "normalized/laws/egov-cannabis-act.md",
+  "line_start": 149,
+  "line_end": 149,
+  "quote": "第十八条に規定する方法による処理をした大麻草の種子は、厚生労働省令で定めるところにより、厚生労働大臣から当該処理がされた大麻草の種子である旨の証明書の交付を受けた者でなければ、これを輸入してはならない。"
+ },
+ {
+  "basis_id": "sc-b79",
+  "source_id": "egov-cannabis-act-order",
+  "file": "normalized/laws/egov-cannabis-act-order.md",
+  "line_start": 7,
+  "line_end": 7,
+  "quote": "第十二条の三第一項の政令で定める基準は、大麻草の乾燥重量に占める当該大麻草に含まれている麻薬及び向精神薬取締法（昭和二十八年法律第十四号）別表第一第四十二号に掲げる物の重量の割合が、〇・三パーセントであることとする。"
+ },
+ {
+  "basis_id": "sc-b80",
+  "source_id": "ncd-cbd-ja",
+  "file": "normalized/docs/ncd-cbd-ja__cbd.txt",
+  "line_start": 6,
+  "line_end": 6,
+  "quote": "この事前確認手続きは、当該製品の輸入に際して必ず必要な法定事項ではありません。 CBD関連製品とは、 CBD(カンナビジオール)又はCBG(カンナビゲロール)を含有する製品を言います。"
+ },
+ {
+  "basis_id": "sc-b81",
+  "source_id": "ncd-cbd-ja",
+  "file": "normalized/docs/ncd-cbd-ja__cbd.txt",
+  "line_start": 10,
+  "line_end": 10,
+  "quote": "令和8年6月1日(月)より指定薬物に指定され、CBNを含有する製品(以下「CBN製品」といいます。)の製造、輸入、販売、所持、使用等が禁止されます。"
+ },
+ {
+  "basis_id": "sc-b82",
+  "source_id": "mhlw-drug-abuse-hub",
+  "file": "normalized/docs/mhlw-drug-abuse-hub__index.txt",
+  "line_start": 23,
+  "line_end": 23,
+  "quote": "今般、市場に流通しているCBD製品の検査を行ったところ、残留限度値を超える麻薬であるΔ9-THCが検出されたことが判明しましたので、以下詳細のとおり注意喚起いたします。"
+ },
+ {
+  "basis_id": "sc-b83",
+  "source_id": "egov-customs-act",
+  "file": "normalized/laws/egov-customs-act.md",
+  "line_start": 1142,
+  "line_end": 1142,
+  "quote": "一 麻薬及び向精神薬、大麻、あへん及びけしがら並びに覚醒剤（覚醒剤取締法にいう覚醒剤原料を含む。）並びにあへん吸煙具。ただし、政府が輸入するもの及び他の法令の規定により輸入することができることとされている者が当該他の法令の定めるところにより輸入するものを除く。"
+ },
+ {
+  "basis_id": "sc-b84",
+  "source_id": "egov-customs-act",
+  "file": "normalized/laws/egov-customs-act.md",
+  "line_start": 1143,
+  "line_end": 1143,
+  "quote": "一の二 医薬品、医療機器等の品質、有効性及び安全性の確保等に関する法律（昭和三十五年法律第百四十五号）第二条第十五項（定義）に規定する指定薬物（同法第七十六条の四（製造等の禁止）に規定する医療等の用途に供するために輸入するものを除く。）"
+ },
+ {
+  "basis_id": "sc-b85",
+  "source_id": "mhlw-travel-carry-ja",
+  "file": "normalized/docs/mhlw-travel-carry-ja__index_00005.txt",
+  "line_start": 37,
+  "line_end": 37,
+  "quote": "医療用麻薬は、医師から処方を受けた本人が自己の疾病の治療の目的で、日本から出国時に携帯して持ち出すこと、日本に帰国時に携帯して持ち込むことのそれぞれについて、事前に厚生労働省地方厚生局麻薬取締部に申請して、許可を得る必要があります。"
+ }
+]

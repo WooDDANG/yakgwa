@@ -1,0 +1,39 @@
+name: Data pipeline CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["data-pipeline/**", ".github/workflows/data-pipeline.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["data-pipeline/**", ".github/workflows/data-pipeline.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: data-pipeline-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  data-pipeline:
+    name: Data pipeline
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: data-pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: data-pipeline/uv.lock
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: data-pipeline/.python-version
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      # 받아 둔 원본이 필요한 선택 시험(YAKGWA_JP_DOCS_DIR)은 건너뛴다. 외부 네트워크는 쓰지 않는다.
+      - run: uv run pytest -q -rs
