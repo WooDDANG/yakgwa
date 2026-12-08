@@ -128,6 +128,7 @@ function detail(
     finishedAt: "2026-12-08T01:05:00.000Z",
     eventCount: 0,
     latestStage: null,
+    applyModes: [],
     events: [],
     reportText: null,
     proposals: [],

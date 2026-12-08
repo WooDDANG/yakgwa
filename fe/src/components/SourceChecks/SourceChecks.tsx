@@ -1,5 +1,5 @@
+import { applyModeBadges } from "../../features/maintenance/format";
 import type {
-  ApplyMode,
   SourceCheck,
   SourceFinding,
 } from "../../features/maintenance/types";
@@ -10,15 +10,6 @@ const statusTone: Record<string, string> = {
   noise_only: "bg-soft text-secondary",
   baseline: "bg-mint text-teal",
   error: "bg-danger-bg text-danger",
-};
-
-const applyModeText: Record<ApplyMode, { label: string; tone: string }> = {
-  DATA: { label: "데이터 수정", tone: "bg-mint text-teal" },
-  CODE_REQUIRED: {
-    label: "코드 수정 필요",
-    tone: "bg-caution-bg text-caution",
-  },
-  CODE_PATCH: { label: "코드 수정안", tone: "bg-danger-bg text-danger" },
 };
 
 function meaningText({ meaningChanged }: SourceFinding) {
@@ -40,9 +31,9 @@ function Finding({ finding }: { finding: SourceFinding }) {
         </span>
         {finding.applyMode && (
           <span
-            className={`rounded-full px-2 py-0.5 font-semibold ${applyModeText[finding.applyMode].tone}`}
+            className={`rounded-full px-2 py-0.5 font-semibold ${applyModeBadges[finding.applyMode].tone}`}
           >
-            {applyModeText[finding.applyMode].label}
+            {applyModeBadges[finding.applyMode].label}
           </span>
         )}
       </p>

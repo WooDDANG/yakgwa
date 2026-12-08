@@ -30,6 +30,7 @@ function summary(
     finishedAt: "2026-12-08T01:05:00.000Z",
     eventCount: 1,
     latestStage: "CHECKING_SOURCES",
+    applyModes: [],
     ...change,
   };
 }
@@ -346,4 +347,29 @@ test("진행 중에 실행이 사라지면(404) 낡은 내용을 두지 않고 �
     await screen.findByText("이 유지보수 실행을 찾을 수 없어요.")
   ).toBeTruthy();
   expect(screen.queryByText(/진행 중이에요/)).toBeNull();
+});
+
+test("실행 목록 카드에 반영 방식 태그를 달아 데이터 수정과 코드 수정 필요를 구분하고, 점검 내역이 없으면 달지 않는다", async () => {
+  onApi("GET /api/maintenance-runs", () =>
+    jsonResponse({
+      runs: [
+        summary("run-data", { applyModes: ["DATA"] }),
+        summary("run-both", { applyModes: ["DATA", "CODE_REQUIRED"] }),
+        summary("run-patch", { applyModes: ["CODE_PATCH"] }),
+        summary("run-plain"),
+      ],
+    })
+  );
+  renderApp("/maintenance");
+
+  const tags = async (runId: string) =>
+    (
+      await screen.findByRole("article", { name: `유지보수 실행 ${runId}` })
+    ).querySelector('[aria-label="반영 방식"]');
+  expect((await tags("run-data"))?.textContent).toBe("데이터 수정");
+  expect((await tags("run-both"))?.textContent).toBe(
+    "데이터 수정코드 수정 필요"
+  );
+  expect((await tags("run-patch"))?.textContent).toBe("코드 수정안");
+  expect(await tags("run-plain")).toBeNull();
 });
