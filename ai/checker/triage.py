@@ -343,7 +343,10 @@ def build_messages(
                 policy = rule.get("policy_record") or {}
                 scope = policy.get("target", rule.get("applies_to"))
                 parameters = policy.get("parameters")
-                evidence = policy.get("evidence") or rule.get("source_ids")
+                evidence = rule.get("source_ids")
+                if policy.get("evidence"):
+                    # 인용문·번역·위치는 길어 프롬프트 한도를 넘기므로 근거 출처 ID만 보인다(#461)
+                    evidence = list(dict.fromkeys(item["sourceId"] for item in policy["evidence"]))
                 lines.append(
                     f"  scope={scope} parameters={parameters} "
                     f"effective={rule.get('effective_from')}..{rule.get('effective_until')} "
