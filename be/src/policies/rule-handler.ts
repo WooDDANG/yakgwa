@@ -5,6 +5,7 @@ import type {
   FollowUpAnswer,
 } from "../entity/assessment.js";
 import type { IngredientTotal } from "../entity/assessment-result.js";
+import type { IngredientClassification } from "../entity/ingredient-classification.js";
 import type { MedicationQuantity } from "./days-supply.js";
 import type { InputFieldId } from "./input-registry.js";
 import {
@@ -46,6 +47,8 @@ export interface RuleContext {
   data: AssessmentData;
   /** 판정 요청의 품목 전체에서 합산한 성분별 함량. 의약품 상세처럼 반입 수량이 없으면 비어 있다. */
   ingredientTotals: readonly IngredientTotal[];
+  /** 분류 단계가 정한 품목 성분별 목적지 분류. 목적지의 분류 목록이 없으면 비어 있다. */
+  ingredientClassifications: readonly IngredientClassification[];
   /** 판정 요청의 입력. 의약품 상세처럼 요청 없이 기준을 읽을 때는 없다. */
   request?: RuleInput;
 }

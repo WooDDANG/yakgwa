@@ -4,6 +4,7 @@ import { join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
 import {
+  ingredientClassificationFile,
   ingredientGroupFile,
   medicationFile,
   regulationFile,
@@ -28,6 +29,7 @@ const paths = {
   medication: /^medications\/(\d{9})\.json$/,
   source: /^sources\/([a-z0-9][a-z0-9-]*)\.json$/,
   group: /^ingredient-groups\/([a-z0-9][a-z0-9-]*)\.json$/,
+  classification: /^ingredient-classifications\/([A-Z]{2})\.json$/,
   regulation: /^regulations\/([A-Z]{2})\/([a-z0-9][a-z0-9-]*)\.json$/,
 };
 /** 정책 원본이 아닌 설명 파일. 커밋에서 읽을 때 건너뛴다. */
@@ -85,6 +87,8 @@ export function parsePolicyFiles(
   const medications: PolicyMedication[] = [];
   const sources = new Map<string, PolicySource>();
   const groups = new Map<string, string[]>();
+  const classifications: PolicySourceSet["classifications"] = {};
+  const classificationPaths = new Map<string, string>();
   const parsedRegulations: (z.infer<typeof regulationFile> & {
     id: string;
     countryCode: string;
@@ -108,6 +112,17 @@ export function parsePolicyFiles(
     } else if ((match = path.match(paths.group))) {
       const group = errors.parse(path, ingredientGroupFile, contents);
       if (group) groups.set(match[1], group.ingredients);
+    } else if ((match = path.match(paths.classification))) {
+      const list = errors.parse(path, ingredientClassificationFile, contents);
+      if (list) {
+        classifications[match[1]] = Object.fromEntries(
+          Object.entries(list.ingredients).map(([whoInn, entry]) => [
+            whoInn,
+            { ...entry, schedule: entry.schedule ?? null },
+          ])
+        );
+        classificationPaths.set(match[1], path);
+      }
     } else if ((match = path.match(paths.regulation))) {
       const regulation = errors.parse(path, regulationFile, contents);
       if (regulation) {
@@ -123,6 +138,24 @@ export function parsePolicyFiles(
     }
   }
   if (!reviewedOn) errors.add("release.json", "검토일(reviewedOn)이 필요함");
+
+  for (const [country, list] of Object.entries(classifications)) {
+    for (const [whoInn, { basis }] of Object.entries(list)) {
+      for (const { sourceId } of basis) {
+        const source = sources.get(sourceId);
+        if (!source)
+          errors.add(
+            classificationPaths.get(country)!,
+            `${whoInn}의 근거 출처 ${sourceId}가 없음`
+          );
+        else if (!source.snapshot)
+          errors.add(
+            classificationPaths.get(country)!,
+            `${whoInn}의 근거 출처 ${sourceId}는 원문 스냅샷이 없는 참조 출처라 근거가 될 수 없음`
+          );
+      }
+    }
+  }
 
   const regulationIds = new Set<string>();
   const regulations = parsedRegulations.map(({ path, target, ...rule }) => {
@@ -193,6 +226,7 @@ export function parsePolicyFiles(
   return {
     reviewedOn: reviewedOn!,
     coverage,
+    classifications,
     medications,
     sources: [...sources.values()],
     regulations,

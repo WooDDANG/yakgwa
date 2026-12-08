@@ -21,6 +21,7 @@ import {
   type DecisionStatus,
 } from "../entity/decision-status.js";
 import { totalIngredients } from "./ingredient-totals.js";
+import { classifyIngredients, hasUnclassifiable } from "./classify.js";
 import { assessCoverage } from "./coverage.js";
 import { currentQuestionId } from "./input-registry.js";
 import { medicationQuantities } from "./days-supply.js";
@@ -68,6 +69,8 @@ export function assessMedicationRules(
   totals: IngredientTotal[],
   input?: RuleInput
 ): RuleEvaluation[] {
+  // classify → verdict: 판정 규칙이 읽을 성분 분류는 규칙마다 따로 확인하지 않고 품목마다 한 번 정해 맥락으로 넘긴다.
+  const ingredientClassifications = classifyIngredients(data);
   return data.rules
     .filter((rule) => applies(rule, data))
     .filter((rule) => {
@@ -82,6 +85,7 @@ export function assessMedicationRules(
           rule,
           data,
           ingredientTotals: totals,
+          ingredientClassifications,
           request: input,
         })) ?? { status: "UNKNOWN", reason: reasons.UNKNOWN };
       const { status } = decision;
@@ -129,7 +133,12 @@ export function medicationStatus(
     status: DecisionStatus;
   })[]
 ) {
-  const status = representativeStatus(rules.map((rule) => rule.status));
+  // 분류할 수 없는 성분이 있으면 그 품목은 판단 보류다(금지 판정은 그대로 이긴다).
+  const unclassifiable = hasUnclassifiable(classifyIngredients(data));
+  const status = representativeStatus([
+    ...rules.map((rule) => rule.status),
+    ...(unclassifiable ? (["UNKNOWN"] as const) : []),
+  ]);
   if (status !== "NO_RESTRICTION_FOUND") return status;
   const covered =
     data.ingredients.length > 0 &&
@@ -216,6 +225,9 @@ export function assessSelection(
     );
     const status = medicationStatus(data, rules);
     counts[status]++;
+    const unclassified = classifyIngredients(data)
+      .filter(({ code }) => code === "UNCLASSIFIABLE")
+      .map(({ whoInn }) => whoInn);
     return {
       medicationId: input.medicationId,
       medicationDataVersion: data.medicationDataVersion,
@@ -223,7 +235,13 @@ export function assessSelection(
       imageUrl: data.imageUrl ?? null,
       status,
       displayLabel: decisionLabels[status],
-      reason: reasons[status],
+      reason:
+        // 분류 때문에 보류된 경우에만 이유에 적는다(기준이 이미 UNKNOWN이면 그쪽이 원인이다).
+        status === "UNKNOWN" &&
+        unclassified.length &&
+        !rules.some((rule) => rule.status === "UNKNOWN")
+          ? `${reasons[status]} 분류할 수 없는 성분: ${unclassified.join(", ")}`
+          : reasons[status],
       rules,
       nextAction: representativeNextAction(
         status,

@@ -8,6 +8,7 @@ import type {
   QuoteLocation,
   QuoteVerification,
 } from "./evidence-quote.js";
+import type { IngredientClassificationList } from "./ingredient-classification.js";
 import type { NextActions } from "./regulation.js";
 
 export const assessmentDisclaimer =
@@ -155,6 +156,8 @@ export interface AssessmentData {
   destinationClass: DestinationClassTarget;
   ingredients: MedicationIngredient[];
   rules: AssessmentRule[];
+  /** 정책 버전에 적은 판정 목적지의 성분 분류 목록. 목록이 없으면 분류 단계를 적용하지 않는다. */
+  ingredientClassificationList?: IngredientClassificationList | null;
   /** 정책 버전에 적은 판정 목적지의 영역별 coverage. 적지 않은 영역은 UNSUPPORTED로 본다. */
   coverage?: Partial<CountryCoverage>;
 }
@@ -166,7 +169,12 @@ export interface AssessmentSelection {
 
 export type AssessmentPolicy = Pick<
   AssessmentData,
-  "policyVersion" | "policyCommitSha" | "reviewedOn" | "rules" | "coverage"
+  | "policyVersion"
+  | "policyCommitSha"
+  | "reviewedOn"
+  | "rules"
+  | "coverage"
+  | "ingredientClassificationList"
 >;
 
 export type AssessmentMedicationData = Omit<

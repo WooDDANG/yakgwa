@@ -145,6 +145,7 @@ export function policyAssessmentBatch(
       policyCommitSha,
       reviewedOn: policy.reviewedOn,
       coverage: policy.coverage[destination] ?? {},
+      ingredientClassificationList: policy.classifications[destination] ?? null,
       // 적재본 조회와 같은 순서(규정 ID 순)로 읽는다. 규정 버전이 없으니 규정 ID로 대신한다.
       rules: inRegulationOrder(
         policy.regulations.filter(
