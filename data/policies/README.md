@@ -160,7 +160,7 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
 {
   "ingredients": {
     "zolpidem": {
-      "code": "PSYCHOTROPIC",
+      "code": "P",
       "schedule": "P3",
       "basis": [
         {
@@ -179,8 +179,8 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
 
 판정 전 **분류 단계**(classify)가 읽는 나라별 성분 분류 목록입니다. 판정 엔진은 품목의 성분마다 이 목록에서 분류 코드를 한 번 정하고, 판정 규칙은 그 결과를 입력으로 씁니다. 평가 순서는 classify → verdict → combine입니다.
 
-- 키는 WHO INN이고, `code`는 `NARCOTIC`, `PSYCHOTROPIC`, `STIMULANT`, `STIMULANT_RAW_MATERIAL`, `OPIUM`, `CANNABIS`, `DESIGNATED_SUBSTANCE`, `NO_QUANTITY_LIST`, `NOT_LISTED`(목록을 검토해 어느 목록에도 들지 않음을 확인) 중 하나입니다.
-- `schedule`(`P1`~`P3`)은 `PSYCHOTROPIC`에만 적고, `PSYCHOTROPIC`이면 반드시 적습니다.
+- 키는 WHO INN이고, `code`는 일본 규제 목록 DB의 분류 코드 `N`(마약), `N_DEEMED`(마약으로 보는 물질), `P`(향정), `S`(각성제), `SRM`(각성제 원료), `C`(대마), `O`(아편), `DS`(지정약물)와 `NOT_LISTED`(목록을 검토해 어느 목록에도 들지 않음을 확인) 중 하나입니다. 한 성분이 분류 둘에 드는 경우(대마·마약)는 아직 표현하지 않습니다.
+- `schedule`(`P1`~`P3`, DB의 향정 종별 코드)은 `P`에만 적고, `P`이면 반드시 적습니다.
 - `basis`는 근거 목록(1건 이상)이고, `sourceId`는 원문 스냅샷이 있는 출처여야 합니다.
 - 나라의 목록 파일이 있는데 품목의 성분이 거기 없으면 그 성분은 **분류 불가**이고, 그 품목은 판단 보류(`UNKNOWN`)입니다(금지 판정이 있으면 금지가 우선). 목록 파일이 없는 나라는 분류 단계를 적용하지 않습니다.
 - 적재하면 정책 버전의 `classification_json`에 남아, 그 정책 버전으로 판정할 때 같은 분류가 재현됩니다.

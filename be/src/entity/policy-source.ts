@@ -121,7 +121,7 @@ export const ingredientGroupFile = z.strictObject({
 
 /**
  * 성분 분류 목록(`ingredient-classifications/<나라 코드>.json`). WHO INN마다 분류 코드와 근거를 적는다.
- * 향정신성의약품(`PSYCHOTROPIC`)은 종별(`schedule`)이 필수이고, 다른 분류에는 종별을 적지 않는다.
+ * 향정신성의약품(`P`)은 종별(`schedule`)이 필수이고, 다른 분류에는 종별을 적지 않는다.
  */
 export const ingredientClassificationFile = z.strictObject({
   ingredients: z
@@ -138,11 +138,11 @@ export const ingredientClassificationFile = z.strictObject({
             .min(1),
         })
         .superRefine(({ code, schedule }, ctx) => {
-          if ((code === "PSYCHOTROPIC") !== (schedule != null))
+          if ((code === "P") !== (schedule != null))
             ctx.addIssue({
               code: "custom",
               path: ["schedule"],
-              message: "PSYCHOTROPIC 분류에만 종별(schedule)을 적는다",
+              message: "P(향정) 분류에만 종별(schedule)을 적는다",
             });
         })
     )

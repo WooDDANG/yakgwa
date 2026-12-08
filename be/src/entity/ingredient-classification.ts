@@ -4,22 +4,26 @@
  * `ingredient-classifications/<나라 코드>.json`에서 읽는다.
  */
 
-/** 목록에 든 성분의 분류 코드. 일본 법령의 목록 구분을 따른다. */
+/**
+ * 분류 코드. 일본 규제 목록 DB(`control_categories`)의 코드를 그대로 쓴다.
+ * N 마약, N_DEEMED 마약으로 보는 물질(정령 제6조), P 향정신성의약품, S 각성제, SRM 각성제 원료,
+ * C 대마, O 아편, DS 지정약물. `NOT_LISTED`는 DB 분류가 아니라, 목록을 검토해 어느 목록에도 들지 않음을
+ * 확인한 성분의 표시다.
+ */
 export const classificationCodes = [
-  "NARCOTIC",
-  "PSYCHOTROPIC",
-  "STIMULANT",
-  "STIMULANT_RAW_MATERIAL",
-  "OPIUM",
-  "CANNABIS",
-  "DESIGNATED_SUBSTANCE",
-  "NO_QUANTITY_LIST",
-  /** 목록을 검토했고 어느 목록에도 들지 않음을 확인한 성분 */
+  "N",
+  "N_DEEMED",
+  "P",
+  "S",
+  "SRM",
+  "C",
+  "O",
+  "DS",
   "NOT_LISTED",
 ] as const;
 export type ClassificationCode = (typeof classificationCodes)[number];
 
-/** 향정신성의약품의 종별(1종~3종) */
+/** 향정신성의약품의 종별. DB `psychotropic_schedules`의 코드(P1 1종, P2 2종, P3 3종)다. */
 export const psychotropicSchedules = ["P1", "P2", "P3"] as const;
 export type PsychotropicSchedule = (typeof psychotropicSchedules)[number];
 
@@ -32,7 +36,7 @@ export interface ClassificationBasis {
 /** 목록에 적힌 성분 하나의 분류 */
 export interface ListedClassification {
   code: ClassificationCode;
-  /** `PSYCHOTROPIC`일 때만 있다. */
+  /** `P`일 때만 있다. */
   schedule: PsychotropicSchedule | null;
   basis: ClassificationBasis[];
 }

@@ -6,7 +6,10 @@ import {
   readPolicyFilesFromDirectory,
 } from "../src/loaders/policy-release/policy-files.js";
 import { policyAssessmentBatch } from "../src/loaders/policy-release/policy-simulation.js";
-import { assessSelection } from "../src/policies/assessment.js";
+import {
+  assessSelection,
+  medicationStatus,
+} from "../src/policies/assessment.js";
 import { classifyIngredients } from "../src/policies/classify.js";
 
 const policyRoot = fileURLToPath(
@@ -50,14 +53,14 @@ test("정책 데이터의 분류 목록으로 성분별 분류 코드와 향정 
     ingredientClassificationList: data.ingredientClassificationList,
   });
   expect(result.find((c) => c.whoInn === "zolpidem")).toMatchObject({
-    code: "PSYCHOTROPIC",
+    code: "P",
     schedule: "P3",
   });
   expect(
     result.find((c) => c.whoInn === "zolpidem")!.basis.length
   ).toBeGreaterThan(0);
   expect(result.find((c) => c.whoInn === "morphine")).toMatchObject({
-    code: "NARCOTIC",
+    code: "N",
     schedule: null,
   });
 });
@@ -127,7 +130,7 @@ test("분류할 수 없는 성분이 있어도 금지 판정은 판단 보류보
   expect(result.medications[0].status).toBe("PROHIBITED");
 });
 
-test("분류 목록 파일은 향정 종별이 PSYCHOTROPIC에만 있어야 한다", () => {
+test("분류 목록 파일은 향정 종별이 P(향정)에만 있어야 한다", () => {
   const entry = (code: string, schedule?: string) => ({
     code,
     ...(schedule ? { schedule } : {}),
@@ -151,27 +154,80 @@ test("분류 목록 파일은 향정 종별이 PSYCHOTROPIC에만 있어야 한�
       ["ingredient-classifications/JP.json", json({ ingredients })],
     ]);
   expect(
-    parsePolicyFiles(
-      files({ zolpidem: entry("PSYCHOTROPIC", "P3"), x: entry("NARCOTIC") })
-    ).classifications.JP
+    parsePolicyFiles(files({ zolpidem: entry("P", "P3"), x: entry("N") }))
+      .classifications.JP
   ).toMatchObject({
-    zolpidem: { code: "PSYCHOTROPIC", schedule: "P3" },
-    x: { code: "NARCOTIC", schedule: null },
+    zolpidem: { code: "P", schedule: "P3" },
+    x: { code: "N", schedule: null },
   });
-  expect(() =>
-    parsePolicyFiles(files({ zolpidem: entry("PSYCHOTROPIC") }))
-  ).toThrow(/schedule/);
-  expect(() => parsePolicyFiles(files({ x: entry("NARCOTIC", "P1") }))).toThrow(
+  expect(() => parsePolicyFiles(files({ zolpidem: entry("P") }))).toThrow(
     /schedule/
   );
-  const unknownSource = files({ x: entry("NARCOTIC") });
+  expect(() => parsePolicyFiles(files({ x: entry("N", "P1") }))).toThrow(
+    /schedule/
+  );
+  const unknownSource = files({ x: entry("N") });
   unknownSource.set(
     "ingredient-classifications/JP.json",
     json({
       ingredients: {
-        x: { code: "NARCOTIC", basis: [{ sourceId: "nope", locator: "a" }] },
+        x: { code: "N", basis: [{ sourceId: "nope", locator: "a" }] },
       },
     })
   );
   expect(() => parsePolicyFiles(unknownSource)).toThrow(/nope/);
+});
+
+test("분류 불가 성분이 있으면 결합 우선순위는 금지 > 분류 불가(판단 보류) > 승인 필요 > 제한 없음이다", async () => {
+  const { batch } = await japan();
+  const [{ data }] = selectionOf(batch, "202200407", (ingredients) => {
+    ingredients[0] = {
+      ...ingredients[0],
+      whoInn: "unmapped-inn",
+      ingredientId: "unmapped-inn",
+    };
+  });
+  const rule = (
+    status: "PROHIBITED" | "APPROVAL_REQUIRED" | "NO_RESTRICTION_FOUND"
+  ) => ({ targetType: "ALL" as const, targetIngredientIds: [], status });
+  expect(
+    medicationStatus(data, [rule("PROHIBITED"), rule("APPROVAL_REQUIRED")])
+  ).toBe("PROHIBITED");
+  expect(medicationStatus(data, [rule("APPROVAL_REQUIRED")])).toBe("UNKNOWN");
+  expect(medicationStatus(data, [rule("NO_RESTRICTION_FOUND")])).toBe(
+    "UNKNOWN"
+  );
+  // 분류할 수 있는 품목이면 승인 필요와 제한 없음이 그대로 나온다.
+  const [{ data: classified }] = selectionOf(batch, "202200407");
+  expect(medicationStatus(classified, [rule("APPROVAL_REQUIRED")])).toBe(
+    "APPROVAL_REQUIRED"
+  );
+  expect(medicationStatus(classified, [rule("NO_RESTRICTION_FOUND")])).toBe(
+    "NO_RESTRICTION_FOUND"
+  );
+});
+
+test("분류 불가 성분이 판단 보류의 이유 문구에 드러난다", async () => {
+  const { batch } = await japan();
+  const result = assessSelection(
+    selectionOf(batch, "202200407", (ingredients) => {
+      ingredients[0] = {
+        ...ingredients[0],
+        whoInn: "unmapped-inn",
+        ingredientId: "unmapped-inn",
+      };
+    })
+  );
+  expect(result.medications[0].reason).toContain("unmapped-inn");
+});
+
+test("목록의 분류 코드와 향정 종별은 일본 규제 목록 DB의 코드를 쓴다", async () => {
+  const { policy } = await japan();
+  const list = policy.classifications.JP;
+  expect(list.metamfetamine.code).toBe("S");
+  expect(list.methaqualone).toMatchObject({ code: "P", schedule: "P1" });
+  expect(list.modafinil).toMatchObject({ code: "P", schedule: "P1" });
+  expect(list.pentazocine).toMatchObject({ code: "P", schedule: "P2" });
+  expect(list.zolpidem).toMatchObject({ code: "P", schedule: "P3" });
+  expect(list.pseudoephedrine.code).toBe("SRM");
 });

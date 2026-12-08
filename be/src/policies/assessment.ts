@@ -200,6 +200,9 @@ export function assessSelection(
     );
     const status = medicationStatus(data, rules);
     counts[status]++;
+    const unclassified = classifyIngredients(data)
+      .filter(({ code }) => code === "UNCLASSIFIABLE")
+      .map(({ whoInn }) => whoInn);
     return {
       medicationId: input.medicationId,
       medicationDataVersion: data.medicationDataVersion,
@@ -207,7 +210,10 @@ export function assessSelection(
       imageUrl: data.imageUrl ?? null,
       status,
       displayLabel: decisionLabels[status],
-      reason: reasons[status],
+      reason:
+        status === "UNKNOWN" && unclassified.length
+          ? `${reasons[status]} 분류할 수 없는 성분: ${unclassified.join(", ")}`
+          : reasons[status],
       rules,
       nextAction: representativeNextAction(status, rules),
       requiredProcedures:

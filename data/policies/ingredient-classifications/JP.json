@@ -1,44 +1,40 @@
 {
   "ingredients": {
     "alprazolam": {
-      "code": "PSYCHOTROPIC",
+      "code": "P",
       "schedule": "P3",
       "basis": [
         {
           "sourceId": "jp-narcotics-act-rules",
-          "locator": "별표 제1 第三種向精神薬 アルプラゾラム"
+          "locator": "別表第一 アルプラゾラム(향정 종별 P3)"
         },
         {
-          "sourceId": "ncd-psychotropics-list",
-          "locator": "第三種向精神薬 アルプラゾラム"
+          "sourceId": "ncd-controlled-list",
+          "locator": "Alprazolam · P 표시 행"
         }
       ]
     },
     "amfetamine": {
-      "code": "STIMULANT",
+      "code": "S",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-stimulants-act",
-          "locator": "각성제(覚醒剤) 정의 조문"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "S 표시 행"
+          "locator": "Amphetamine, Phenylaminopropane(INN: Dexamphetamine, Levamfetamine) · S 표시 행, 수출입 불가 ✔"
         }
       ]
     },
     "buprenorphine": {
-      "code": "PSYCHOTROPIC",
+      "code": "P",
       "schedule": "P2",
       "basis": [
         {
           "sourceId": "jp-narcotics-act-rules",
-          "locator": "별표 제1 第二種向精神薬 ブプレノルフィン"
+          "locator": "別表第一 ブプレノルフィン(향정 종별 P2)"
         },
         {
-          "sourceId": "ncd-psychotropics-list",
-          "locator": "第二種向精神薬 ブプレノルフィン"
+          "sourceId": "ncd-controlled-list",
+          "locator": "Buprenorphine · P 표시 행"
         }
       ]
     },
@@ -48,35 +44,27 @@
       "basis": [
         {
           "sourceId": "ncd-controlled-list",
-          "locator": "목록에 없음(해당 성분 행이 없는 것을 확인)"
+          "locator": "목록에 해당 성분 행이 없음"
         }
       ]
     },
     "codeine": {
-      "code": "NARCOTIC",
+      "code": "N",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-narcotics-act",
-          "locator": "별표 제1(마약)"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "N 표시 행"
+          "locator": "Codeine, Ethylmorphine, other morphine ether(1% 이하 제외) · N 표시 행"
         }
       ]
     },
     "dexamfetamine": {
-      "code": "STIMULANT",
+      "code": "S",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-stimulants-act",
-          "locator": "각성제(覚醒剤) 정의 조문"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "S 표시 행"
+          "locator": "Amphetamine, Phenylaminopropane(INN: Dexamphetamine, Levamfetamine) · S 표시 행, 수출입 불가 ✔"
         }
       ]
     },
@@ -86,91 +74,71 @@
       "basis": [
         {
           "sourceId": "ncd-controlled-list",
-          "locator": "목록에 없음(해당 성분 행이 없는 것을 확인)"
+          "locator": "목록에 해당 성분 행이 없음"
         }
       ]
     },
     "diamorphine": {
-      "code": "NARCOTIC",
+      "code": "N",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-narcotics-act",
-          "locator": "별표 제1(마약)"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "N 표시 행"
+          "locator": "Heroin, other morphine ester(NCD 수출입 불가 ✔) · N 표시 행"
         }
       ]
     },
     "diazepam": {
-      "code": "PSYCHOTROPIC",
+      "code": "P",
       "schedule": "P3",
       "basis": [
         {
           "sourceId": "jp-narcotics-act-rules",
-          "locator": "별표 제1 第三種向精神薬 ジアゼパム"
+          "locator": "別表第一 ジアゼパム(향정 종별 P3)"
         },
         {
-          "sourceId": "ncd-psychotropics-list",
-          "locator": "第三種向精神薬 ジアゼパム"
+          "sourceId": "ncd-controlled-list",
+          "locator": "Diazepam · P 표시 행"
         }
       ]
     },
     "dihydrocodeine": {
-      "code": "NARCOTIC",
+      "code": "N",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-narcotics-act",
-          "locator": "별표 제1(마약)"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "N 표시 행"
+          "locator": "Dihydrocodeine, its ester(1% 이하 제외) · N 표시 행"
         }
       ]
     },
     "ephedrine": {
-      "code": "STIMULANT_RAW_MATERIAL",
+      "code": "SRM",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-stimulant-raw-materials-order",
-          "locator": "각성제 원료 지정 정령"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "SRM 표시 행"
+          "locator": "Ephedrine, Pseudoephedrine(10% 이하 제외) · SRM 표시 행"
         }
       ]
     },
     "fentanyl": {
-      "code": "NARCOTIC",
+      "code": "N",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-narcotics-designation-order",
-          "locator": "제1조 제96호(펜타닐)"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "p. 5 Fentanyl · N 표시 행"
+          "locator": "Fentanyl · N 표시 행"
         }
       ]
     },
     "hydromorphone": {
-      "code": "NARCOTIC",
+      "code": "N",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-narcotics-act",
-          "locator": "별표 제1(마약)"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "N 표시 행"
+          "locator": "Hydromorphone, its ester · N 표시 행"
         }
       ]
     },
@@ -180,161 +148,143 @@
       "basis": [
         {
           "sourceId": "ncd-controlled-list",
-          "locator": "목록에 없음(해당 성분 행이 없는 것을 확인)"
+          "locator": "목록에 해당 성분 행이 없음"
         }
       ]
     },
     "ketamine": {
-      "code": "NARCOTIC",
+      "code": "N",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-narcotics-designation-order",
-          "locator": "제1조 제34호(케타민)"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "p. 5 Ketamine · N 표시 행"
+          "locator": "Ketamine · N 표시 행"
         }
       ]
     },
     "lisdexamfetamine": {
-      "code": "STIMULANT_RAW_MATERIAL",
+      "code": "SRM",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-stimulant-raw-materials-order",
-          "locator": "각성제 원료 지정 정령"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "SRM 표시 행"
+          "locator": "Lisdexamfetamine · SRM 표시 행"
         }
       ]
     },
     "lorazepam": {
-      "code": "PSYCHOTROPIC",
+      "code": "P",
       "schedule": "P3",
       "basis": [
         {
           "sourceId": "jp-narcotics-act-rules",
-          "locator": "별표 제1 第三種向精神薬 ロラゼパム"
+          "locator": "別表第一 ロラゼパム(향정 종별 P3)"
         },
         {
-          "sourceId": "ncd-psychotropics-list",
-          "locator": "第三種向精神薬 ロラゼパム"
+          "sourceId": "ncd-controlled-list",
+          "locator": "Lorazepam · P 표시 행"
         }
       ]
     },
     "metamfetamine": {
-      "code": "STIMULANT",
+      "code": "S",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-stimulants-act",
-          "locator": "각성제(覚醒剤) 정의 조문"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "S 표시 행"
+          "locator": "Methamphetamine, Phenylmethylaminopropane · S 표시 행, 수출입 불가 ✔"
         }
       ]
     },
     "methadone": {
-      "code": "NARCOTIC",
+      "code": "N",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-narcotics-act",
-          "locator": "별표 제1(마약)"
+          "sourceId": "ncd-controlled-list",
+          "locator": "Methadone · N 표시 행"
+        }
+      ]
+    },
+    "methaqualone": {
+      "code": "P",
+      "schedule": "P1",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "別表第一 メタカロン(향정 종별 P1)"
         },
         {
           "sourceId": "ncd-controlled-list",
-          "locator": "N 표시 행"
+          "locator": "Methaqualone(NCD 수출입 불가 ✔) · P 표시 행"
         }
       ]
     },
     "methylephedrine": {
-      "code": "STIMULANT_RAW_MATERIAL",
+      "code": "SRM",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-stimulant-raw-materials-order",
-          "locator": "각성제 원료 지정 정령"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "SRM 표시 행"
+          "locator": "Methylephedrine, Methylpseudoephedrine(10% 이하 제외) · SRM 표시 행"
         }
       ]
     },
     "methylphenidate": {
-      "code": "PSYCHOTROPIC",
+      "code": "P",
       "schedule": "P1",
       "basis": [
         {
           "sourceId": "jp-narcotics-act-rules",
-          "locator": "별표 제1 第一種向精神薬 メチルフェニデート"
+          "locator": "別表第一 メチルフェニデート(향정 종별 P1)"
         },
         {
-          "sourceId": "ncd-psychotropics-list",
-          "locator": "第一種向精神薬 メチルフェニデート"
+          "sourceId": "ncd-controlled-list",
+          "locator": "Methylphenidate · P 표시 행"
         }
       ]
     },
     "modafinil": {
-      "code": "PSYCHOTROPIC",
+      "code": "P",
       "schedule": "P1",
       "basis": [
         {
           "sourceId": "jp-narcotics-act-rules",
-          "locator": "별표 제1 第一種向精神薬 モダフィニル"
+          "locator": "別表第一 モダフィニル(향정 종별 P1)"
         },
         {
-          "sourceId": "ncd-psychotropics-list",
-          "locator": "第一種向精神薬 モダフィニル"
+          "sourceId": "ncd-controlled-list",
+          "locator": "Modafinil · P 표시 행"
         }
       ]
     },
     "morphine": {
-      "code": "NARCOTIC",
+      "code": "N",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-narcotics-act",
-          "locator": "별표 제1(마약)"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "N 표시 행"
+          "locator": "Morphine · N 표시 행"
         }
       ]
     },
     "norephedrine": {
-      "code": "STIMULANT_RAW_MATERIAL",
+      "code": "SRM",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-stimulant-raw-materials-order",
-          "locator": "각성제 원료 지정 정령"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "SRM 표시 행"
+          "locator": "Norephedrine, Phenylpropanolamine(50% 이하 제외) · SRM 표시 행"
         }
       ]
     },
     "oxycodone": {
-      "code": "NARCOTIC",
+      "code": "N",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-narcotics-act",
-          "locator": "별표 제1(마약)"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "N 표시 행"
+          "locator": "Oxycodone, its ester · N 표시 행"
         }
       ]
     },
@@ -344,105 +294,89 @@
       "basis": [
         {
           "sourceId": "ncd-controlled-list",
-          "locator": "목록에 없음(해당 성분 행이 없는 것을 확인)"
+          "locator": "목록에 해당 성분 행이 없음"
         }
       ]
     },
     "pentazocine": {
-      "code": "PSYCHOTROPIC",
+      "code": "P",
       "schedule": "P2",
       "basis": [
         {
           "sourceId": "jp-narcotics-act-rules",
-          "locator": "별표 제1 第二種向精神薬 ペンタゾシン"
+          "locator": "別表第一 ペンタゾシン(향정 종별 P2)"
         },
         {
-          "sourceId": "ncd-psychotropics-list",
-          "locator": "第二種向精神薬 ペンタゾシン"
+          "sourceId": "ncd-controlled-list",
+          "locator": "Pentazocine · P 표시 행"
         }
       ]
     },
     "pethidine": {
-      "code": "NARCOTIC",
+      "code": "N",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-narcotics-act",
-          "locator": "별표 제1(마약)"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "N 표시 행"
+          "locator": "Pethidine, Properidine · N 표시 행"
         }
       ]
     },
     "phentermine": {
-      "code": "PSYCHOTROPIC",
+      "code": "P",
       "schedule": "P3",
       "basis": [
         {
           "sourceId": "jp-narcotics-act-rules",
-          "locator": "별표 제1 第三種向精神薬 フェンテルミン"
+          "locator": "別表第一 フェンテルミン(향정 종별 P3)"
         },
         {
-          "sourceId": "ncd-psychotropics-list",
-          "locator": "第三種向精神薬 フェンテルミン"
+          "sourceId": "ncd-controlled-list",
+          "locator": "Phentermine · P 표시 행"
         }
       ]
     },
     "pseudoephedrine": {
-      "code": "STIMULANT_RAW_MATERIAL",
+      "code": "SRM",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-stimulant-raw-materials-order",
-          "locator": "각성제 원료 지정 정령"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "SRM 표시 행"
+          "locator": "Ephedrine, Pseudoephedrine(10% 이하 제외) · SRM 표시 행"
         }
       ]
     },
     "selegiline": {
-      "code": "STIMULANT_RAW_MATERIAL",
+      "code": "SRM",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-stimulant-raw-materials-order",
-          "locator": "각성제 원료 지정 정령"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "SRM 표시 행"
+          "locator": "Selegiline, Deprenyl · SRM 표시 행"
         }
       ]
     },
     "tapentadol": {
-      "code": "NARCOTIC",
+      "code": "N",
       "schedule": null,
       "basis": [
         {
-          "sourceId": "jp-narcotics-designation-order",
-          "locator": "제1조 제61호(타펜타돌)"
-        },
-        {
           "sourceId": "ncd-controlled-list",
-          "locator": "p. 9 Tapentadol · N 표시 행"
+          "locator": "Tapentadol · N 표시 행"
         }
       ]
     },
     "zolpidem": {
-      "code": "PSYCHOTROPIC",
+      "code": "P",
       "schedule": "P3",
       "basis": [
         {
           "sourceId": "jp-narcotics-act-rules",
-          "locator": "별표 제1 第三種向精神薬 ゾルピデム"
+          "locator": "別表第一 ゾルピデム(향정 종별 P3)"
         },
         {
-          "sourceId": "ncd-psychotropics-list",
-          "locator": "第三種向精神薬 ゾルピデム"
+          "sourceId": "ncd-controlled-list",
+          "locator": "Zolpidem · P 표시 행"
         }
       ]
     }
