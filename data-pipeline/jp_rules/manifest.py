@@ -7,6 +7,7 @@ sha256이다.
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 CHUNK = 1 << 20
@@ -20,7 +21,7 @@ def load(path):
 
 
 def upsert(path, entry):
-    """같은 id·path 항목을 바꿔 쓴다. 병렬 실행이 서로 덮어쓰지 않도록 매번 다시 읽는다."""
+    """같은 id·path 항목을 바꿔 쓴다. 매번 다시 읽고 임시 파일로 바꿔 쓴다(파일 잠금은 없으니 같은 manifest에 동시에 쓰는 실행은 피한다)."""
     manifest = load(path)
     manifest["entries"] = [
         e
@@ -28,7 +29,10 @@ def upsert(path, entry):
         if not (e["id"] == entry["id"] and e["path"] == entry["path"])
     ]
     manifest["entries"].append(entry)
-    Path(path).write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    # 쓰다 멈춰도 manifest가 잘리지 않도록 임시 파일에 쓰고 바꿔 놓는다.
+    tmp = Path(str(path) + ".tmp")
+    tmp.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def file_sha256(path):

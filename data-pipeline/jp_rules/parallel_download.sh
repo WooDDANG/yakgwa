@@ -22,5 +22,6 @@ for i in $(seq 0 $((parts-1))); do
     done ) &
 done
 wait
-cat $(for i in $(seq 0 $((parts-1))); do echo "$dir/$i"; done) > "$out"
-[ "$(fsize "$out")" -eq "$size" ] && rm -rf "$dir" && echo "done $out $size"
+for i in $(seq 0 $((parts-1))); do cat "$dir/$i"; done > "$out"
+# 서버가 Range를 무시하면 크기가 어긋난다: 잘못된 출력은 지우고 실패로 끝낸다
+if [ "$(fsize "$out")" -eq "$size" ]; then rm -rf "$dir"; echo "done $out $size"; else rm -f "$out"; echo "size mismatch"; exit 1; fi

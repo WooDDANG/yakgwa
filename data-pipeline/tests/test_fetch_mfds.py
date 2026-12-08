@@ -98,3 +98,44 @@ def test_엔드포인트는_환경_변수가_없으면_공개_기본값을_쓴�
         ]
         == "https://x"
     )
+
+
+def test_쓰다_멈춘_페이지는_다시_받는다(tmp_path):
+    api = FakeApi()
+    _run(tmp_path, api)
+    broken = next(
+        (tmp_path / "work" / "raw" / "mfds-permit-list" / "2026-12-09").glob("page-00002.json")
+    )
+    broken.write_bytes(b'{"body": {"ite')
+    again = FakeApi()
+
+    _run(tmp_path, again)
+
+    assert [c[1] for c in again.calls] == [2]
+
+
+def test_URL_인코딩된_키도_로그에서_지운다(tmp_path):
+    import urllib.parse
+
+    class Leaky(FakeApi):
+        def __call__(self, endpoint, op, key, page):
+            if not self.calls:
+                self.calls.append(1)
+                raise OSError("url ?serviceKey=" + urllib.parse.quote_plus(KEY + "+/="))
+            return super().__call__(endpoint, op, key, page)
+
+    key = KEY + "+/="
+    logs = []
+    fetch_mfds.run(
+        "getDrugPrdtPrmsnInq08",
+        tmp_path / "w",
+        tmp_path / "m.json",
+        key,
+        "https://x",
+        "d",
+        call=Leaky(),
+        sleep=lambda s: None,
+        log=logs.append,
+    )
+
+    assert not any(urllib.parse.quote_plus(key) in line for line in logs)

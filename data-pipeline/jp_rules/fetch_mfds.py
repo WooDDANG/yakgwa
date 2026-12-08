@@ -50,13 +50,30 @@ def _fetch_page(call, endpoint, op, key, page, sleep, log, attempts=6):
         try:
             data = call(endpoint, op, key, page)
             body = json.loads(data)["body"]
-            if not body.get("items"):  # 게이트웨이가 가끔 items 없는 body를 준다
-                raise ValueError("empty items")
+            if not body.get("items") and body.get("totalCount") != 0:
+                raise ValueError("empty items")  # 게이트웨이가 가끔 items 없는 body를 준다
             return data
         except Exception as e:  # data.go.kr 게이트웨이 오류는 흔하다
-            log(f"  retry {op} p{page}: {str(e).replace(key, '***')}")
+            msg = str(e)
+            for secret in {key, urllib.parse.quote(key, safe=""), urllib.parse.quote_plus(key)}:
+                msg = msg.replace(secret, "***")
+            log(f"  retry {op} p{page}: {msg}")
             sleep(3 * (attempt + 1))
     raise RuntimeError(f"{op} page {page} failed")
+
+
+def _write_atomic(path, data):
+    tmp = path.with_suffix(path.suffix + ".part")
+    tmp.write_bytes(data)
+    tmp.replace(path)
+
+
+def _page_ok(path):
+    """이미 받은 페이지가 온전한지(쓰다 멈춘 파일은 다시 받는다)."""
+    try:
+        return bool(json.loads(path.read_bytes())["body"].get("items"))
+    except (OSError, ValueError, KeyError):
+        return False
 
 
 def run(
@@ -76,15 +93,15 @@ def run(
     outdir = root / "raw" / sid / today
     outdir.mkdir(parents=True, exist_ok=True)
     first = outdir / "page-00001.json"
-    if not first.exists():
-        first.write_bytes(_fetch_page(call, endpoint, op, key, 1, sleep, log))
+    if not _page_ok(first):
+        _write_atomic(first, _fetch_page(call, endpoint, op, key, 1, sleep, log))
     total = json.loads(first.read_bytes())["body"]["totalCount"]
     pages = (total + ROWS - 1) // ROWS
     for p in range(2, pages + 1):
         f = outdir / f"page-{p:05d}.json"
-        if f.exists() and json.loads(f.read_bytes())["body"].get("items"):
+        if _page_ok(f):
             continue
-        f.write_bytes(_fetch_page(call, endpoint, op, key, p, sleep, log))
+        _write_atomic(f, _fetch_page(call, endpoint, op, key, p, sleep, log))
         if p % 50 == 0:
             log(f"  {op} {p}/{pages}")
         sleep(0.2)
