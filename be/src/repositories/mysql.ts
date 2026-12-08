@@ -62,7 +62,12 @@ const storedEvidence = z.array(
     sourceSnapshotId: z.string(),
     locator: z.string(),
     // 원문 인용(#450). 이 필드가 생기기 전에 적재한 규정 버전에는 없다.
-    ...evidenceQuoteFields,
+    // 읽을 때는 인용 필드가 어긋나도 판정 전체를 막지 않고 그 필드만 뺀다(쓸 때 검사한다).
+    quote: evidenceQuoteFields.quote.catch(undefined),
+    quoteLocation: evidenceQuoteFields.quoteLocation.catch(undefined),
+    grade: evidenceQuoteFields.grade.catch(undefined),
+    translation: evidenceQuoteFields.translation.catch(undefined),
+    quoteVerification: evidenceQuoteFields.quoteVerification.catch(undefined),
   })
 );
 

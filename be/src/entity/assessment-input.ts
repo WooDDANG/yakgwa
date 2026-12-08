@@ -98,7 +98,7 @@ export function toAssessmentRule(
       authority: item.authority,
       checkedOn: reviewedOn,
       // 인용이 없는 근거는 필드를 만들지 않아 기존 응답과 같다
-      ...(item.quote === undefined ? {} : quoteFieldsOf(item)),
+      ...quoteFieldsOf(item),
     })),
     nextActions: rule.nextActions,
   };
