@@ -10,7 +10,7 @@
     ├── ingredient-groups/<이름>.json
     ├── ingredient-classifications/<나라 코드>.json  # 점검기는 쓰지 않는다
     ├── ingredient-links/<나라 코드>.json            # 점검기는 쓰지 않는다
-    └── jp-reference/<테이블 이름>.json              # 일본 참조 데이터(#458). 점검기는 쓰지 않는다
+    └── jp-reference/<테이블 이름>.json              # 일본 참조·설계 기록(#458·#460), 점검기 안 씀
 
 규정 하나를 대상 성분마다 규칙 행 하나로 펼친다(성분군은 성분군 파일의 성분으로 펼친다).
 행의 rule_id는 `<규정 ID>:<성분>`이고, 성분이 아닌 대상(ALL·MEDICATION_CLASS·DESTINATION_CLASS)은
@@ -275,7 +275,9 @@ def load_policy_source(root: Path) -> PolicySource:
 
 
 def read_jp_reference(root: Path) -> dict[str, list[dict]]:
-    """일본 참조 데이터(`jp-reference/<테이블>.json`)를 테이블 이름 → 행 목록으로 읽는다(#458).
+    """일본 참조·설계 기록(`jp-reference/<테이블>.json`)을 테이블 이름별 행 목록으로 읽는다.
+
+    참조 데이터는 #458, 판정 설계·검수 기록은 #460이다.
 
     열 이름과 키(`substance_id`, `basis_id`, `list_id` 등)는 규칙 DB 그대로다.
     폴더가 없으면 빈 사전이고, 형식을 알 수 없는 파일이 있으면
@@ -292,3 +294,34 @@ def read_jp_reference(root: Path) -> dict[str, list[dict]]:
     if errors:
         raise ValueError("일본 참조 데이터 읽기 오류:\n" + "\n".join(errors))
     return tables
+
+
+def interpretation_bound_rules(tables: dict[str, list[dict]]) -> dict[str, list[str]]:
+    """해석에 기댄 결정(`is_interpretation`=1)에 묶인 확정 규칙 → 결정 ID 목록(#460).
+
+    patcher는 이 규칙을 자동으로 고치지 않고 사람 확인으로 넘긴다(규칙 DB README 7절).
+    규칙 ID 순이고
+    BE의 `interpretationBoundRules`와 같은 결과다. 설계 기록 테이블이 없으면 ValueError다.
+    """
+    for table in ("decisions", "curated_rule_decisions"):
+        if table not in tables:
+            raise ValueError(f"jp-reference/{table}.json이 없어 해석 결정의 규칙을 알 수 없다")
+    interpretation = {d["decision_id"] for d in tables["decisions"] if d["is_interpretation"] == 1}
+    bound: dict[str, list[str]] = {}
+    for link in tables["curated_rule_decisions"]:
+        if link["decision_id"] in interpretation:
+            bound.setdefault(link["rule_id"], []).append(link["decision_id"])
+    return {rule_id: sorted(ids) for rule_id, ids in sorted(bound.items())}
+
+
+def draft_rule_places(tables: dict[str, list[dict]]) -> dict[str, list[str]]:
+    """초안 규칙 ID → 간 곳(`curated` 확정·`merged` 흡수·`dropped` 삭제). 한 곳이어야 한다."""
+    places: dict[str, list[str]] = {d["rule_id"]: [] for d in tables.get("draft_rules", [])}
+    for rule in tables.get("curated_rules", []):
+        if rule["rule_id"] in places:
+            places[rule["rule_id"]].append("curated")
+    for merge in tables.get("curated_rule_merges", []):
+        places.setdefault(merge["draft_rule_id"], []).append("merged")
+    for dropped in tables.get("curated_dropped", []):
+        places.setdefault(dropped["draft_rule_id"], []).append("dropped")
+    return places
