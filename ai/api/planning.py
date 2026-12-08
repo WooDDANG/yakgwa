@@ -13,12 +13,11 @@ from typing import NamedTuple
 from checker.config import Source
 from checker.source_directory import default_directory
 from patcher import SCENARIOS, official
-from patcher.delta import deltas_from_check_result, deltas_from_list, load_deltas
+from patcher.delta import load_deltas
 from patcher.truth import truth_for
 
 PURPOSES = ("operation", "demo")
 TARGETS = ("backend", "demo")
-DEMO_KINDS = ("scenario", "deltas")  # 데모 대상에서만 실행하는 입력
 
 
 BACKEND_KINDS = (
@@ -58,17 +57,6 @@ def resolve_input(spec: dict) -> RunInput:
         meta, deltas = load_deltas(path)
         goal = f"{meta['id']}: {meta['title']}"
         return RunInput(goal, deltas, truth_for(meta["id"]), bool(meta.get("hypothetical")))
-    if kind == "deltas":
-        deltas = deltas_from_list(spec["deltas"], "request")
-        return RunInput(f"변경 목록({len(deltas)}건)", deltas, None, False)
-    if kind == "check_result":
-        result = spec["check_result"]
-        goal = f"점검 결과 {result.get('report_id', '')}".strip()
-        try:
-            deltas = deltas_from_check_result(result)
-        except (KeyError, TypeError, AttributeError) as exc:  # 계약(check-result) 검사가 놓친 모양
-            raise InputError(f"점검 결과의 형식이 틀렸다({type(exc).__name__}: {exc})") from exc
-        return RunInput(goal, deltas, None, False)
     raise InputError(f"모르는 입력: {kind}")
 
 
@@ -96,12 +84,15 @@ def plan_request(request: dict) -> Plan:
         raise InputError("운영 요청은 실제 BE 대상만 받는다(데모 대상은 시연 요청으로 실행한다)")
     if purpose == "operation" and kind == "scenario":
         raise InputError("운영 요청에 시험 시나리오를 넣을 수 없다(시연 요청으로 실행한다)")
-    if target == "backend" and kind in DEMO_KINDS:
-        raise InputError(
-            f"{kind} 입력은 데모 대상에서만 실행한다. 실제 BE 대상은 점검 결과나 Delta v2를 받는다"
-        )
-    if target == "demo" and kind in ("deltas_v2", "official_sources", "revalidation"):
-        what = {"deltas_v2": "Delta v2", "revalidation": "재검증"}.get(kind, "공식 출처 점검")
+    if target == "backend" and kind == "scenario":
+        raise InputError("시험 시나리오는 데모 대상에서만 실행한다")
+    if target == "demo" and kind in BACKEND_KINDS:
+        what = {
+            "official_sources": "공식 출처 점검",
+            "check_result": "점검 결과",
+            "deltas_v2": "Delta v2",
+            "revalidation": "재검증",
+        }[kind]
         raise InputError(f"{what} 입력은 실제 BE 대상에서만 실행한다")
     if kind == "revalidation":
         if (request.get("options") or {}).get("research"):

@@ -48,3 +48,8 @@ def test_점검_결과는_실제_BE_대상_계획이_된다():
         CHECK["check_result"],
         "점검 결과 r1",
     )
+
+
+def test_점검_결과를_데모_대상에서_실행하지_않는다():
+    with pytest.raises(InputError, match="실제 BE 대상"):
+        plan_request({"purpose": "demo", "target": "demo", "input": CHECK})

@@ -35,7 +35,6 @@
             "scenario",
             "official_sources",
             "check_result",
-            "deltas",
             "deltas_v2",
             "revalidation"
           ]
@@ -79,19 +78,6 @@
           },
           "then": {
             "$ref": "#/$defs/CheckResultInput"
-          }
-        },
-        {
-          "if": {
-            "required": ["kind"],
-            "properties": {
-              "kind": {
-                "const": "deltas"
-              }
-            }
-          },
-          "then": {
-            "$ref": "#/$defs/DeltasInput"
           }
         },
         {
@@ -212,23 +198,6 @@
         },
         "check_result": {
           "$ref": "urn:yakgwa:contract:check-result"
-        }
-      }
-    },
-    "DeltasInput": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["kind", "deltas"],
-      "properties": {
-        "kind": {
-          "const": "deltas"
-        },
-        "deltas": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "$ref": "urn:yakgwa:contract:regulation-delta"
-          }
         }
       }
     },

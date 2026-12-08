@@ -13,7 +13,7 @@ from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from test_contracts import EXAMPLES, errors
+from test_contracts import errors
 from test_patcher import FakeRunner
 
 import api.__main__ as serve_cli
@@ -209,21 +209,12 @@ def test_a_made_up_scenario_validates_but_is_never_approvable(tmp_path, target):
     assert any("시험 시나리오" in note for note in proposal["notes"])
 
 
-def test_a_change_list_run_follows_the_example_request_on_the_demo_target(tmp_path, target):
-    """RegulationDelta 목록은 데모 대상에서 실행하고, 데모 대상의 수정안은 승인할 수 없다(#290)."""
-    client = api(tmp_path, runs_inline(target))
-    body = json.loads((EXAMPLES / "requests" / "deltas.json").read_text(encoding="utf-8"))
-    run = client.post("/runs", json=body, headers=HEADERS).json()
-    assert (run["status"], run["result"], run["approvable"], run["input_kind"]) == (
-        "DONE",
-        "VALIDATED",
-        False,
-        "deltas",
-    )
-    assert (run["purpose"], run["target"]) == ("demo", "demo")
-    proposal = client.get(f"/runs/{run['run_id']}/proposal", headers=HEADERS).json()
-    assert any("데모 대상" in note for note in proposal["notes"])
-    assert "EVALUATING" not in [event["stage"] for event in run["events"]]  # 독립 정답이 없다
+def test_legacy_delta_requests_are_rejected(tmp_path):
+    client = api(tmp_path, lambda folder: StuckProcess())
+    body = {"input": {"kind": "deltas", "deltas": [{"id": "D1", "op": "ADD"}]}}
+    response = client.post("/runs", json=body, headers=HEADERS)
+    assert response.status_code == 422
+    assert response.json()["errors"][0].startswith("input/kind:")
 
 
 def test_only_one_run_at_a_time(tmp_path):
