@@ -18,7 +18,8 @@ from test_research_tools import ctx as ctx  # noqa: F401 - pytest fixture
 from test_research_tools import repo as repo  # noqa: F401 - pytest fixture
 from test_research_tools import store as store  # noqa: F401 - pytest fixture
 
-from api.worker import InputError, default_research, plan_request
+from api.planning import InputError, plan_request
+from api.worker import default_research
 from checker.store import SnapshotStore
 from core.admission import admit
 from core.runner import repo_snapshot
