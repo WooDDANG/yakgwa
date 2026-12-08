@@ -14,11 +14,11 @@ import httpx
 import pytest
 from test_contracts import errors
 
+from api import worker
 from checker import fetch as fetch_module
 from checker.config import load_sources
 from checker.replay import replay_client
 from checker.store import SnapshotStore
-from patcher import worker
 from patcher.backend import RunError
 from patcher.runconfig import (
     COLLECT_MODE_ENV,
