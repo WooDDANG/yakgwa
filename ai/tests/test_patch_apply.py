@@ -3,7 +3,14 @@
 import pytest
 
 from core.delta_apply import unified_diff
-from core.patch_apply import PatchConflict, PatchError, apply_patch, touched_paths
+from core.patch_apply import (
+    PatchConflict,
+    PatchError,
+    apply_patch,
+    data_patch_paths,
+    touched_paths,
+    validate_data_patch,
+)
 
 A = "data/policies/regulations/JP/a.json"
 B = "data/policies/regulations/JP/b.json"
@@ -44,3 +51,54 @@ def test_a_conflict_names_the_conflicting_files_only():
 def test_diffs_outside_policy_data_or_renames_are_not_revalidated(patch):
     with pytest.raises(PatchError):
         touched_paths(patch)
+
+
+# DATA 수정안 재검증의 범위 제한(#409) ------------------------------------------------
+REGULATION = "data/policies/regulations/JP/jp-days-supply-other.json"
+GROUP = "data/policies/ingredient-groups/jp-narcotics.json"
+RULE = b'{"direction": "IMPORT", "parameters": {"maxDays": 60}, "evidence": []}\n'
+
+
+def test_data_revalidation_only_allows_regulation_and_ingredient_group_files():
+    patch = unified_diff(
+        {REGULATION: RULE, GROUP: b"{}\n"}, {REGULATION: RULE + b" ", GROUP: b"{ }\n"}
+    )
+    assert sorted(data_patch_paths(patch)) == sorted([REGULATION, GROUP])
+    for outside in ("data/policies/release.json", "data/policies/medications/197900575.json"):
+        with pytest.raises(PatchError, match="DATA 허용 파일"):
+            data_patch_paths(unified_diff({outside: b"{}\n"}, {outside: b"{ }\n"}))
+
+
+def test_data_revalidation_rejects_changes_outside_the_allowed_fields():
+    base = {REGULATION: RULE}
+    changed = RULE.replace(b'"IMPORT"', b'"EXPORT"')
+    with pytest.raises(PatchError, match="허용 필드"):
+        validate_data_patch(base, {REGULATION: changed})
+
+
+def test_data_revalidation_requires_a_real_value_change():
+    base = {REGULATION: RULE}
+    with pytest.raises(PatchError, match="바뀌지 않는다"):
+        validate_data_patch(base, {})
+    with pytest.raises(PatchError, match="바뀌지 않는다"):
+        validate_data_patch(
+            base, {REGULATION: b'{"direction":"IMPORT","parameters":{"maxDays":60},"evidence":[]}'}
+        )
+
+
+def test_data_revalidation_accepts_a_parameter_value_change():
+    base = {REGULATION: RULE}
+    validate_data_patch(base, {REGULATION: RULE.replace(b"60", b"30")})
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        f"diff --git a/{A} b/{A}\nold mode 100644\nnew mode 100755\n",
+        f"diff --git a/{A} b/{A}\nnew file mode 120000\n",
+        f"diff --git a/{A} b/{A}\nGIT binary patch\n",
+    ],
+)
+def test_mode_changes_symlinks_and_binary_patches_are_not_revalidated(header):
+    with pytest.raises(PatchError):
+        apply_patch(BASE, header)

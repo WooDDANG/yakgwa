@@ -617,6 +617,38 @@ def test_revalidation_rejects_a_diff_that_is_not_a_policy_data_change(
     assert run["status"] == "ERROR" and message in run["error"] and proposal is None
 
 
+def test_revalidation_keeps_the_previous_diff_hash_in_the_report(
+    tmp_path, repo_with_capabilities, store
+):
+    """새 수정안이 어느 이전 diff를 다시 검증한 것인지 보고서로 이어 볼 수 있다."""
+    root, base = repo_with_capabilities
+    sandbox = Sandbox()
+    patch = first_proposal(client_for(tmp_path, root, store, sandbox), store, base)
+    new_base = commit_other_change(root)
+    client = client_for(tmp_path / "second", root, store, sandbox)
+    run_id = client.post("/runs", json=revalidation(patch, new_base), headers=HEADERS).json()[
+        "run_id"
+    ]
+    _, _, report = results(client, run_id)
+    assert hashlib.sha256(patch.encode()).hexdigest() in report
+
+
+def test_revalidation_rejects_a_base_commit_outside_the_service_history(
+    tmp_path, repo_with_capabilities, store
+):
+    """서비스가 체크아웃한 이력에 없는 커밋(다른 브랜치·포크)은 기준으로 삼지 않는다."""
+    root, base = repo_with_capabilities
+    patch = first_proposal(client_for(tmp_path, root, store, Sandbox()), store, base)
+    trunk = git(root, "rev-parse", "--abbrev-ref", "HEAD")
+    git(root, "switch", "-q", "-c", "elsewhere")
+    stray = commit_other_change(root)
+    git(root, "switch", "-q", trunk)
+    client = client_for(tmp_path / "second", root, store, Sandbox())
+    run_id = client.post("/runs", json=revalidation(patch, stray), headers=HEADERS).json()["run_id"]
+    run, proposal, _ = results(client, run_id)
+    assert run["status"] == "ERROR" and "이력에 있어야" in run["error"] and proposal is None
+
+
 def test_revalidation_requests_are_checked_before_starting(tmp_path, repo_with_capabilities, store):
     root, base = repo_with_capabilities
     client = client_for(tmp_path, root, store, Sandbox())
