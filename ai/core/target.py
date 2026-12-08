@@ -8,15 +8,19 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import re
+import shutil
 import subprocess
+import tarfile
 from dataclasses import dataclass
 from pathlib import Path
 
 AI = Path(__file__).resolve().parents[1]
 REPO = AI.parent
 DEMO_TARGET = AI / "demo-target"
+DEMO_SUBDIR = "ai/demo-target"  # 저장소 기준 데모 대상 경로
 LLM_STATE = REPO / "data" / "snapshots" / "_llm"  # 하루 요청 수, 응답 캐시, 키 풀·스케줄러 DB
 
 POLICY_DIR = "be/src/policies"
@@ -75,10 +79,13 @@ def render_registry(conditions: dict[str, ConditionSpec]) -> str:
 class Target:
     """대상 코드베이스 하나. 파일은 저장소 기준 상대 경로(posix)로 다룬다."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, label: str | None = None, commit: str | None = None) -> None:
+        """label·commit은 기준 커밋에서 만든 사본이 원래 대상 이름과 커밋을 알리는 값이다."""
         self.root = root.resolve()
         if not (self.root / MANIFEST).is_file():
             raise ValueError(f"판단 엔진이 아니다(없음: {MANIFEST}): {self.root}")
+        self.label = label
+        self.commit = commit
 
     @property
     def display(self) -> str:
@@ -86,6 +93,8 @@ class Target:
 
         로컬 절대 경로(사용자 이름이 들어 있다)는 결과에 남기지 않는다.
         """
+        if self.label:
+            return self.label
         try:
             return self.root.relative_to(REPO).as_posix()
         except ValueError:
@@ -95,7 +104,10 @@ class Target:
         """대상이 Git에 커밋된 그대로면 HEAD 커밋.
 
         바뀐 파일이나 커밋하지 않은 파일이 있거나 Git 밖이면 None(기준은 대상 지문뿐이다).
+        기준 커밋에서 만든 사본이면 그 커밋이다.
         """
+        if self.commit:
+            return self.commit
 
         def git(*args: str) -> subprocess.CompletedProcess:
             return subprocess.run(
@@ -146,6 +158,45 @@ class Target:
         for path, content in sorted(self.snapshot().items()):
             digest.update(path.encode() + b"\0" + hashlib.sha256(content).digest())
         return digest.hexdigest()
+
+
+class TargetError(Exception):
+    """대상 사본을 만들지 못했다(없는 커밋, 그 커밋에 대상이 없음). 실행 오류다."""
+
+
+def prepare_target(repo: Path, commit: str, dest: Path, subdir: str = DEMO_SUBDIR) -> Target:
+    """저장소 repo의 기준 커밋에서 대상(subdir)을 dest에 꺼내 만든 사본을 돌려준다.
+
+    커밋 내용만 읽는다(git archive): repo의 작업 트리·브랜치·인덱스는 바뀌지 않는다.
+    없는 커밋이거나 그 커밋에 대상이 없으면 TargetError이고, dest는 남기지 않는다.
+    """
+    if not commit or commit.startswith("-"):
+        raise TargetError(f"기준 커밋 {commit!r}을 찾지 못했다")
+
+    def git(*args: str) -> bytes:
+        return subprocess.run(
+            ["git", "-C", str(repo), *args], capture_output=True, check=True, timeout=60
+        ).stdout
+
+    try:
+        sha = git("rev-parse", "--verify", f"{commit}^{{commit}}").decode().strip()
+        archive = git("archive", "--format=tar", sha, "--", subdir)
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        raise TargetError(f"기준 커밋 {commit}을 찾지 못했거나 대상을 꺼낼 수 없다") from exc
+    prefix = subdir.rstrip("/") + "/"
+    try:
+        dest.mkdir(parents=True)
+        with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+            members = [
+                m for m in tar.getmembers() if m.name.startswith(prefix) and m.name != prefix
+            ]
+            for member in members:
+                member.name = member.name[len(prefix) :]
+            tar.extractall(dest, members=members, filter="data")
+        return Target(dest, label=subdir, commit=sha)
+    except (ValueError, OSError, tarfile.TarError) as exc:
+        shutil.rmtree(dest, ignore_errors=True)
+        raise TargetError(f"기준 커밋 {commit[:12]}에서 판단 엔진을 꺼내지 못했다: {exc}") from exc
 
 
 def parse_conditions(manifest: dict) -> dict[str, ConditionSpec]:

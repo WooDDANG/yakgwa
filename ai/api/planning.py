@@ -104,8 +104,6 @@ def plan_request(request: dict) -> Plan:
         raise InputError("연구 에이전트(options.research)는 실제 BE 대상에서만 쓴다")
     if (request.get("options") or {}).get("assessment_impact") and target != "backend":
         raise InputError("대표 입력 판정 비교(options.assessment_impact)는 실제 BE 대상에서만 쓴다")
-    if request.get("base_commit") and target != "backend":
-        raise InputError("기준 커밋(base_commit)은 실제 BE 대상에만 쓴다")
     if target == "demo":
         return Plan(purpose, target, resolve_input(spec))
     if kind == "check_result":

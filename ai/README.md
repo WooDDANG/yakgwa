@@ -180,6 +180,10 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 - 점검 항목·도구 결과는 외부 데이터로 표시해 주고, 도구 권한·기준 커밋·바꿀 규정은 코드가 정한다. 낸 Delta v2는 승인 판정(`core.admission.admit`)을 받고, 근거 발췌는 원문 스냅샷에서 다시 찾는다.
 - 유지보수 실행(실제 BE 대상)은 요청의 `options.research: true`일 때만 연구하고, 기록을 `logs/research.json`에 남긴다.
 
+## 기준 커밋 위에서 수정안 만들기 (#189)
+
+요청의 `base_commit`은 두 대상 모두 받는다. 실제 BE 대상은 그 커밋의 저장소 사본(`repo_snapshot`)에서, 데모 대상은 그 커밋의 `ai/demo-target`을 임시 폴더에 꺼낸 사본(`core/target.py`의 `prepare_target`)에서 기준 검증과 수정을 한다. 커밋 내용만 읽으므로 원래 저장소의 작업 트리·브랜치는 바뀌지 않는다. 수정안의 `base_commit`은 요청의 커밋이고 `target`은 데모 대상이면 `ai/demo-target`이다. 없는 커밋이거나 그 커밋에 대상이 없으면 검증 실패가 아닌 실행 오류(`ERROR`)로 끝나고, 사본은 실행이 어떻게 끝나든 지운다. `base_commit`이 없으면 데모 대상은 `ai/demo-target` 폴더 그대로 쓰고, 그 폴더가 커밋된 그대로일 때만 HEAD를 기준 커밋으로 적는다. 시험은 임시 저장소에서 한다(`tests/test_demo_base_commit.py`).
+
 ## 격리 판정 실행 (`patcher/simulation.py`, #323)
 
 기준 정책과 후보 정책으로 대표 입력을 실제 BE 판단 엔진에서 판정해 비교한다. 실제 BE는 MySQL에 적재한 정책 버전으로 판정하지만, 여기서는 정책 원본 파일 묶음을 BE의 격리 판정 진입점(`be/src/loaders/simulate-assessments.ts`)에 넣는다. 진입점은 적재와 같은 `parsePolicyFiles`로 정책 원본을 검증하고 판정 API와 같은 `assessSelection`으로 판정해 JSON을 낸다. MySQL에 적재한 판정과 같은 결과임은 BE의 CI MySQL 시험(`be/tests/policy-simulation-mysql.test.ts`)이 확인한다.
