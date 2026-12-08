@@ -5,6 +5,7 @@ import {
   formatDateTime,
   inputKindLabels,
   stageLabels,
+  applyModeBadges,
   targetLabels,
 } from "../features/maintenance/format";
 import type { MaintenanceRunSummary } from "../features/maintenance/types";
@@ -37,6 +38,21 @@ function RunCard({ run }: { run: MaintenanceRunSummary }) {
               ? (targetLabels[run.target] ?? run.target)
               : "대상 기록 없음"}
           </p>
+          {run.applyModes.length > 0 && (
+            <ul
+              className="m-0 mt-1 flex list-none flex-wrap gap-1 p-0"
+              aria-label="반영 방식"
+            >
+              {run.applyModes.map((mode) => (
+                <li
+                  key={mode}
+                  className={`rounded-full px-2 py-0.5 text-xs/normal font-semibold ${applyModeBadges[mode].tone}`}
+                >
+                  {applyModeBadges[mode].label}
+                </li>
+              ))}
+            </ul>
+          )}
           {run.status === "RUNNING" && run.latestStage && (
             <p className="!m-0 text-xs/normal">
               현재 단계 {stageLabels[run.latestStage] ?? run.latestStage}

@@ -44,6 +44,7 @@ function detail(
     finishedAt: new Date("2026-12-08T01:05:00Z"),
     eventCount: events.length,
     latestStage: events.at(-1)?.stage ?? null,
+    applyModes: [],
     reportText: null,
     proposals: [],
     snapshots: [],
@@ -108,6 +109,7 @@ test("인증 없이 실행 목록을 최근 순서로 읽고, 실행 상태·결
     finishedAt: "2026-12-08T02:00:00.000Z",
     eventCount: 2,
     latestStage: "BASELINE",
+    applyModes: [],
   });
   // 시작한 관리자나 승인 가능 표시처럼 관리자 화면의 값은 싣지 않는다.
   expect(Object.keys(body.runs[0])).not.toContain("startedById");
@@ -1132,4 +1134,26 @@ test("점검하지 못했거나 비교할 이전 판이 없던 출처도 요약 
     .get("/api/maintenance-runs/empty")
     .expect(200);
   expect(empty.body.sourceChecksOverview).toBeNull();
+});
+
+test("목록과 상세는 변경 구간이 쓴 반영 방식을 고정 순서로 알려 주고, 점검 내역이 없으면 비운다", async () => {
+  const withModes = detail("with-modes", {
+    applyModes: ["DATA", "CODE_REQUIRED"],
+  });
+  const { app } = viewApp([withModes, detail("plain")]);
+
+  const list = await request(app).get("/api/maintenance-runs").expect(200);
+  expect(
+    Object.fromEntries(
+      list.body.runs.map((r: { runId: string; applyModes: string[] }) => [
+        r.runId,
+        r.applyModes,
+      ])
+    )
+  ).toEqual({ "with-modes": ["DATA", "CODE_REQUIRED"], plain: [] });
+
+  const one = await request(app)
+    .get("/api/maintenance-runs/with-modes")
+    .expect(200);
+  expect(one.body.applyModes).toEqual(["DATA", "CODE_REQUIRED"]);
 });

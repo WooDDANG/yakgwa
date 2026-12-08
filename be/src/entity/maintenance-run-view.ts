@@ -24,6 +24,8 @@ export interface MaintenanceRunSummary {
   eventCount: number;
   /** 가장 나중에 남은 단계 이벤트의 단계. 이벤트가 없으면 null이다. */
   latestStage: MaintenanceStage | null;
+  /** 점검 내역의 변경 구간이 쓴 반영 방식(고정 순서, 중복 없음). 점검 내역이 없으면 빈 배열 */
+  applyModes: ApplyMode[];
 }
 
 /** 판정 상태 코드(GLOSSARY.md). AI가 준 값이라 알 수 없는 문자열일 수 있어 그대로 둔다. */

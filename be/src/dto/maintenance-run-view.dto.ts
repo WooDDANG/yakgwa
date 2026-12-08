@@ -45,6 +45,10 @@ const runFields = {
   latestStage: z.enum(maintenanceStages).nullable().meta({
     description: "가장 나중에 남은 단계 이벤트의 단계. 이벤트가 없으면 null",
   }),
+  applyModes: z.array(z.enum(applyModes)).meta({
+    description:
+      "점검 내역의 변경 구간이 쓴 반영 방식(DATA 데이터 수정, CODE_REQUIRED 코드 수정 필요, CODE_PATCH 코드 수정안). 없으면 빈 배열",
+  }),
 };
 
 const maintenanceRunSummary = z.object(runFields);
@@ -295,6 +299,7 @@ export function toRunSummaryResponse(
     finishedAt: run.finishedAt?.toISOString() ?? null,
     eventCount: run.eventCount,
     latestStage: run.latestStage,
+    applyModes: run.applyModes,
   };
 }
 

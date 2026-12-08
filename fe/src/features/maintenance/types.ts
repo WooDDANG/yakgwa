@@ -30,6 +30,8 @@ export type MaintenanceRunSummary = {
   finishedAt: string | null;
   eventCount: number;
   latestStage: RunStage | null;
+  /** 변경 구간이 쓴 반영 방식. 점검 내역이 없으면 빈 배열 */
+  applyModes: ApplyMode[];
 };
 
 export type MaintenanceRunEvent = {

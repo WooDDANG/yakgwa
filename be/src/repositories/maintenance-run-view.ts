@@ -3,10 +3,12 @@ import type {
   MaintenanceStage,
   MaintenanceTarget,
 } from "../entity/maintenance-run.js";
-import type {
-  MaintenanceRunSummary,
-  StoredMaintenanceRun,
-  StoredProposalVersion,
+import {
+  applyModes,
+  type ApplyMode,
+  type MaintenanceRunSummary,
+  type StoredMaintenanceRun,
+  type StoredProposalVersion,
 } from "../entity/maintenance-run-view.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import type { MaintenanceRunViewRepository } from "../services/maintenance-run-view.js";
@@ -30,7 +32,27 @@ function toSummary(
     finishedAt: run.finishedAt,
     eventCount: run._count.events,
     latestStage: (run.events[0]?.stage as MaintenanceStage | undefined) ?? null,
+    applyModes: applyModesOf(run.sourceChecksJson),
   };
+}
+
+/**
+ * 출처 점검 내역 원문에서 변경 구간이 쓴 반영 방식을 고정 순서로 모은다. 목록 태그용이라 모양이
+ * 틀린 항목은 조용히 건너뛴다(자세한 검사는 상세 서비스가 한다).
+ */
+export function applyModesOf(json: unknown): ApplyMode[] {
+  const sources =
+    json && typeof json === "object"
+      ? (json as { sources?: unknown }).sources
+      : undefined;
+  const found = new Set<unknown>();
+  for (const source of Array.isArray(sources) ? sources : []) {
+    const findings = (source as { findings?: unknown } | null)?.findings;
+    for (const finding of Array.isArray(findings) ? findings : []) {
+      found.add((finding as { apply_mode?: unknown } | null)?.apply_mode);
+    }
+  }
+  return applyModes.filter((mode) => found.has(mode));
 }
 
 /** `ValidationAttempt.resultJson`(AI의 `validation_attempts` 항목)에서 대상 변경과 시도 순번을 꺼낸다. */

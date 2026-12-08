@@ -1,4 +1,5 @@
 import type {
+  ApplyMode,
   DecisionCode,
   MaintenanceRunSummary,
   NotApprovableCode,
@@ -130,3 +131,16 @@ export const formatDateTime = (value: string) =>
 
 /** 진행 중인 실행을 다시 읽는 간격(밀리초) */
 export const pollIntervalMs = 3000;
+
+/** 반영 방식 배지의 문구와 색. 실행 목록과 출처 점검이 같이 쓴다. */
+export const applyModeBadges: Record<
+  ApplyMode,
+  { label: string; tone: string }
+> = {
+  DATA: { label: "데이터 수정", tone: "bg-mint text-teal" },
+  CODE_REQUIRED: {
+    label: "코드 수정 필요",
+    tone: "bg-caution-bg text-caution",
+  },
+  CODE_PATCH: { label: "코드 수정안", tone: "bg-danger-bg text-danger" },
+};
