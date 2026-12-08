@@ -56,6 +56,9 @@ SCRIPTS = "/opt/runner/scripts"
 MAX_FEEDBACK_LINES = 25
 OUTPUT_TAIL = 4000  # 검증 로그에 남기는 도구 출력의 끝부분(글자)
 OUTPUT_FILES = ("prettier.txt", "tsc.txt", "vitest.log", "impact.err")
+# Vitest JSON 보고서에서 시험 코드가 스스로 건너뛴 시험의 상태(skip·skipIf·todo). 실패가
+# 아니고 시험 수에도 넣지 않는다. 끝나지 않은 시험("pending") 같은 다른 상태는 실패로 센다.
+VITEST_NOT_RUN = frozenset({"skipped", "todo"})
 
 
 @dataclass
@@ -300,7 +303,7 @@ def _tsc_errors(results: Path, typecheck_ok: bool) -> list[str]:
 
 
 def _vitest(results: Path) -> tuple[int, int, list[dict]]:
-    """Vitest JSON 보고서 → (시험 수, 실패 수, 실패 목록)."""
+    """Vitest JSON 보고서 → (돈 시험 수, 실패 수, 실패 목록). 건너뛴 시험은 세지 않는다."""
     total = failed = 0
     failures = []
     try:
@@ -313,6 +316,8 @@ def _vitest(results: Path) -> tuple[int, int, list[dict]]:
                 {"test": file.get("name", "").split("/work/")[-1], "message": file["message"][:400]}
             )
         for case in file.get("assertionResults") or []:
+            if case.get("status") in VITEST_NOT_RUN:
+                continue
             total += 1
             if case.get("status") != "passed":
                 failed += 1

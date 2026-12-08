@@ -29,7 +29,8 @@ def vitest_report(*cases):
             "testResults": [
                 {
                     "name": "/opt/runner/work/be/tests/policy-files.test.ts",
-                    "status": "failed" if any(s != "passed" for _, s, _ in cases) else "passed",
+                    # Vitest처럼 실패한 시험이 있을 때만 파일이 실패다(건너뛴 시험은 아니다)
+                    "status": "failed" if any(s == "failed" for _, s, _ in cases) else "passed",
                     "assertionResults": [
                         {"fullName": name, "status": status, "failureMessages": [message]}
                         for name, status, message in cases
@@ -104,6 +105,30 @@ def test_failed_policy_tests_are_listed(tmp_path):
     result = parse_repo_results(passing(tmp_path, **{"vitest.code": "1", "vitest.json": report}))
     assert not result.ok and (result.tests_total, result.tests_failed) == (2, 1)
     assert result.failures == [{"test": "규정 ID 중복을 막는다", "message": "expected"}]
+
+
+def test_tests_the_suite_skips_itself_are_not_failures(tmp_path):
+    # BE 시험이 환경을 보고 스스로 건너뛴 시험(예: uv가 없는 검증 컨테이너의 skipIf, #407)
+    report = vitest_report(
+        ("정책 원본은 검증을 통과한다", "passed", ""),
+        ("유지보수 실행 전체 흐름", "skipped", ""),
+        ("아직 쓰지 않은 시험", "todo", ""),
+    )
+    result = parse_repo_results(passing(tmp_path, **{"vitest.json": report}))
+    assert result.ok and (result.tests_total, result.tests_failed) == (1, 0)
+    assert result.failures == []
+
+
+@pytest.mark.parametrize(
+    ("status", "failed"),
+    [("pending", 1), ("skipped", 0)],  # 끝나지 않은 시험은 실패고, 모두 건너뛰면 돈 시험이 없다
+)
+def test_an_unfinished_or_fully_skipped_run_is_not_ok(tmp_path, status, failed):
+    result = parse_repo_results(
+        passing(tmp_path, **{"vitest.json": vitest_report(("시험", status, ""))})
+    )
+    assert not result.ok and result.tests_failed == failed
+    assert ("- no tests ran" in result.feedback()) == (status == "skipped")
 
 
 def test_dependency_drift_and_generate_failure_are_errors(tmp_path):
