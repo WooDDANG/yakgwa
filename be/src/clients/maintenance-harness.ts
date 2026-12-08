@@ -145,7 +145,8 @@ export type HarnessProposalResult =
   | { ok: true; proposal: HarnessProposal }
   | { ok: false; failure: HarnessFetchFailure | "invalid" };
 export type HarnessTextResult =
-  { ok: true; text: string } | { ok: false; failure: HarnessFetchFailure };
+  | { ok: true; text: string; bytes: Uint8Array }
+  | { ok: false; failure: HarnessFetchFailure };
 export type HarnessBytesResult =
   { ok: true; bytes: Uint8Array } | { ok: false; failure: HarnessFetchFailure };
 
@@ -217,7 +218,11 @@ export function createHarnessRuns(serviceUrl: string, token: string) {
   async function fetchText(path: string): Promise<HarnessTextResult> {
     const fetched = await fetchBytes(path);
     if (!fetched.ok) return fetched;
-    return { ok: true, text: Buffer.from(fetched.bytes).toString("utf8") };
+    return {
+      ok: true,
+      bytes: fetched.bytes,
+      text: Buffer.from(fetched.bytes).toString("utf8"),
+    };
   }
 
   return {

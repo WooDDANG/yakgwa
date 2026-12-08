@@ -147,4 +147,6 @@ export type StoreProposalOutcome =
   /** 이 실행의 수정안이 이미 있어 아무것도 바꾸지 않았다 */
   | "exists"
   | "base_commit_mismatch"
+  /** 스냅샷이 BE에도 없고 받아 확인한 목록에도 없다 */
+  | "snapshot_unverified"
   | "run_not_found";

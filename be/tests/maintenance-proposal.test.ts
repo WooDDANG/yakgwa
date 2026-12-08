@@ -215,6 +215,16 @@ test("approvable은 AI가 준 값만 쓰고, 수정안과 실행이 다르면 �
   await runFalse.runs.sync(runFalse.id);
   expect(runFalse.store.proposals.get(runFalse.id)!.approvable).toBe(false);
 
+  const failedButTrue = await finishedRun(
+    { result: "FAILED", approvable: true },
+    "proposal",
+    { status: "FAILED", approvable: true }
+  );
+  await failedButTrue.runs.sync(failedButTrue.id);
+  expect(failedButTrue.store.proposals.get(failedButTrue.id)!.approvable).toBe(
+    false
+  );
+
   const proposalFalse = await finishedRun({}, "proposal", {
     approvable: false,
   });

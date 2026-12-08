@@ -268,10 +268,6 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
             select: { id: true },
           });
           if (found) return found.id;
-          if (!received.has(`${sourceDocumentId}:${sourceSha256}`))
-            throw new Error(
-              `확인하지 못한 원문 스냅샷이다: ${sourceDocumentId} ${sourceSha256}`
-            );
           const created = await tx.sourceSnapshot.create({
             data: {
               sourceDocumentId,
@@ -281,6 +277,20 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
             },
           });
           return created.id;
+        }
+
+        // 원문을 확인하지 못한 스냅샷이 하나라도 있으면 아무것도 만들지 않는다.
+        for (const { sourceId, previousHash, newHash } of output.snapshots) {
+          for (const hash of [newHash, previousHash]) {
+            if (
+              hash &&
+              !received.has(`${sourceId}:${hash}`) &&
+              !(await tx.sourceSnapshot.findFirst({
+                where: { sourceDocumentId: sourceId, sourceSha256: hash },
+              }))
+            )
+              return "snapshot_unverified";
+          }
         }
 
         const runSnapshots: Prisma.RunSnapshotCreateManyInput[] = [];

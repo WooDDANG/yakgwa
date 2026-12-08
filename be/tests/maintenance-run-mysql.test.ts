@@ -208,7 +208,9 @@ test.skipIf(!databaseUrl)(
         ],
       };
       // 확인하지 못한 원문 스냅샷이 있으면 저장하지 않는다
-      await expect(operations.storeProposal(output, [])).rejects.toThrow();
+      expect(await operations.storeProposal(output, [])).toBe(
+        "snapshot_unverified"
+      );
       expect(await db.changeProposalVersion.count()).toBe(0);
 
       expect(

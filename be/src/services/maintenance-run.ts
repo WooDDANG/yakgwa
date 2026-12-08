@@ -242,7 +242,7 @@ export function createMaintenanceRuns({
         ? "unavailable"
         : invalid("REPORT_MISSING", "AI에 변경 보고서가 없다");
     }
-    const patchSha256 = sha256(diff.text);
+    const patchSha256 = sha256(diff.bytes);
     // 바뀐 파일이 없으면 proposal_hash가 null이고 diff도 비어 있어야 한다.
     if (patchSha256 !== (proposal.proposalHash ?? sha256(""))) {
       return invalid(
@@ -285,7 +285,10 @@ export function createMaintenanceRuns({
     }
 
     // 승인 가능은 AI가 준 값만 쓴다. 수정안과 실행의 값이 다르면 더 낮은 쪽을 따라 BE가 참으로 바꾸지 않는다.
-    const approvable = proposal.approvable && state.approvable === true;
+    const approvable =
+      proposal.status === "VALIDATED" &&
+      proposal.approvable &&
+      state.approvable === true;
     if (approvable !== proposal.approvable) {
       logger.warn(
         { runId: id },
@@ -300,7 +303,7 @@ export function createMaintenanceRuns({
         patchText: diff.text,
         patchSha256,
         reportText: report.text,
-        reportSha256: sha256(report.text),
+        reportSha256: sha256(report.bytes),
         approvable,
         snapshots: proposal.snapshots,
         validationAttempts: proposal.validationAttempts,
@@ -311,6 +314,12 @@ export function createMaintenanceRuns({
       return invalid(
         "BASE_COMMIT_MISMATCH",
         "수정안의 기준 커밋이 실행의 기준 릴리스 커밋과 다르다"
+      );
+    }
+    if (stored === "snapshot_unverified") {
+      return invalid(
+        "SNAPSHOT_UNVERIFIED",
+        "원문 스냅샷을 확인하지 못해 수정안을 저장하지 못했다"
       );
     }
     return stored === "run_not_found"
