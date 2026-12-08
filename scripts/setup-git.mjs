@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 
 const STANDARD_CONFIG = [
   ["pull.rebase", "true"],
@@ -26,6 +28,42 @@ function runGit(args, cwd = process.cwd()) {
 function getLocalConfig(key, cwd) {
   const res = runGit(["config", "--local", "--get", key], cwd);
   return res.status === 0 ? res.stdout.trim() : null;
+}
+
+// husky 훅 폴더는 생성물(.husky/_)이라 추적되지 않는다. 새 worktree에는 없고, core.hooksPath가
+// 그곳을 가리키면 git이 훅(commit-msg·pre-commit·pre-push)을 조용히 하나도 실행하지 않는다.
+const HOOKS_PATH = ".husky/_";
+
+/** 이 저장소가 husky 훅을 쓰는데 이 checkout에 훅 폴더가 없으면 그 사실을 문장으로 돌려준다. */
+function missingHooks(root) {
+  if (!fs.existsSync(path.join(root, ".husky", "commit-msg"))) {
+    return null; // husky를 쓰지 않는 저장소
+  }
+  const configured = getLocalConfig("core.hooksPath", root);
+  if (configured !== HOOKS_PATH) {
+    return `core.hooksPath=${configured ?? "(미설정)"} (기대값: ${HOOKS_PATH}): 훅이 실행되지 않는다`;
+  }
+  if (!fs.existsSync(path.join(root, ".husky", "_", "commit-msg"))) {
+    return `이 checkout에 훅 폴더(${HOOKS_PATH})가 없다: commit-msg·pre-commit·pre-push 훅이 실행되지 않는다`;
+  }
+  return null;
+}
+
+function installHooks(root) {
+  const res = spawnSync("pnpm", ["exec", "husky"], {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (res.status !== 0) {
+    console.error(
+      `훅 폴더(${HOOKS_PATH})를 만들지 못했습니다: ${(res.stderr || res.error?.message || "").trim()}`
+    );
+    console.error(
+      "저장소 루트에서 `pnpm install`을 한 번 실행한 뒤 다시 시도하세요(worktree는 루트의 node_modules를 함께 씁니다)."
+    );
+    process.exit(1);
+  }
 }
 
 function checkDivergence(cwd) {
@@ -64,6 +102,11 @@ function main() {
       mismatches.push(`${key}=${actual} (해제 필요)`);
     }
   }
+  const root = topLevel.stdout.trim();
+  const hooksProblem = missingHooks(root);
+  if (hooksProblem) {
+    mismatches.push(hooksProblem);
+  }
 
   if (checkOnly) {
     if (mismatches.length > 0) {
@@ -101,6 +144,12 @@ function main() {
     console.log(`- ${key} = ${expected}`);
   }
   console.log("- credential.interactive 해제 완료");
+  if (hooksProblem) {
+    installHooks(root);
+    console.log(
+      `- 훅 폴더(${HOOKS_PATH})를 만들었습니다(commit-msg·pre-commit·pre-push)`
+    );
+  }
   console.log(
     "계약 생성물이 병합 중 충돌하면 병합 커밋 직전에 `pnpm run contracts:generate`로 다시 만듭니다."
   );
