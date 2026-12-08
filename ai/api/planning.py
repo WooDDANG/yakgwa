@@ -11,6 +11,7 @@ import hashlib
 from typing import NamedTuple
 
 from checker.config import Source
+from checker.replay_cases import ReplayCase, default_cases
 from checker.source_directory import default_directory
 from patcher import official
 
@@ -48,10 +49,31 @@ class Plan(NamedTuple):
     deltas: list | None = None  # 실제 BE 대상의 Delta v2 입력
     sources: list[Source] | None = None  # 실제 BE 대상의 공식 출처 점검 입력
     patch: str | None = None  # 실제 BE 대상의 재검증 입력: 이전 수정안의 diff(patch.diff)
+    replay: ReplayCase | None = None  # 공식 출처 점검을 보관본 재생 사례로 할 때 그 사례
 
 
-def plan_request(request: dict) -> Plan:
-    """실제 BE 대상으로 실행할 요청을 해석한다."""
+def _replay_case(request: dict, case_id: str, allow_replay: bool) -> ReplayCase:
+    """요청이 고른 보관본 재생 사례. 서버가 허용하지 않았거나 운영 요청이면 InputError."""
+    if not allow_replay:
+        raise InputError(
+            "이 서버는 보관본 재생 요청을 받지 않는다(YAKGWA_ALLOW_REPLAY=1로 띄운 서버만 받는다)"
+        )
+    if request_target(request)[0] != "demo":
+        raise InputError(
+            "보관본 재생은 시연 요청(purpose: demo)으로만 한다(수정안을 승인할 수 없다)"
+        )
+    case = default_cases().get(case_id)
+    if case is None:
+        known = ", ".join(sorted(default_cases()))
+        raise InputError(f"모르는 보관본 재생 사례: {case_id} (있는 사례: {known})")
+    return case
+
+
+def plan_request(request: dict, *, allow_replay: bool = False) -> Plan:
+    """실제 BE 대상으로 실행할 요청을 해석한다.
+
+    allow_replay: 서버가 보관본 재생 사례(`input.replay_case`)를 받는가(`YAKGWA_ALLOW_REPLAY`).
+    """
     spec = request["input"]
     kind = spec["kind"]
     purpose, target = request_target(request)
@@ -93,10 +115,21 @@ def plan_request(request: dict) -> Plan:
             patch=patch,
         )
     if kind == "official_sources":
+        case = None
+        source_ids = spec.get("source_ids")
+        if spec.get("replay_case") is not None:
+            case = _replay_case(request, spec["replay_case"], allow_replay)
+            if source_ids and source_ids != [case.source]:
+                raise InputError(
+                    f"보관본 재생 사례 {case.id}는 출처 {case.source}만 점검한다: {source_ids}"
+                )
+            source_ids = [case.source]
         try:
-            sources = official.select_sources(default_directory(), spec.get("source_ids"))
+            sources = official.select_sources(default_directory(), source_ids)
         except ValueError as exc:
             raise InputError(str(exc)) from exc
         goal = f"공식 출처 점검({', '.join(s.id for s in sources)})"
-        return Plan(purpose, target, goal, sources=sources)
+        if case is not None:
+            goal = f"보관본 재생 {case.id}: {goal}"
+        return Plan(purpose, target, goal, sources=sources, replay=case)
     raise InputError(f"모르는 입력: {kind}")

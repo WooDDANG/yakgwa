@@ -21,8 +21,10 @@
 | `pnpm app db:check:local`                                    | `DATABASE_URL` 포트와 `yakgwa-mysql` 포트, 마이그레이션 상태 점검 |
 | `pnpm app db:migrate`                                        | 서비스 DB에 Prisma 마이그레이션 적용                              |
 | `pnpm app db:load:policies --environment demo --commit HEAD` | `data/policies/` 정책 원본을 정책 버전으로 적재·활성화            |
+| `pnpm app ai [--port 8001]`                                  | AI 유지보수 실행 API(`python -m api`)                             |
+| `pnpm app run:start [출처 ID...] [--replay <사례 ID>]`       | 유지보수 실행 한 건 시작(먼저 `pnpm --dir be run build`)          |
 
-`pnpm app`은 위 대상 외의 명령이나 추가 인자를 받지 않는다(`db:load:policies`의 적재 옵션만 넘긴다). 임의 명령을 받으면 환경 변수 값을 출력하는 데 쓰일 수 있어서다. 메인 checkout에서 `pnpm --filter @yakgwa/be dev` 같은 기존 명령도 그대로 쓸 수 있다.
+`pnpm app`은 위 대상 외의 명령을 받지 않고, 추가 인자는 `db:load:policies`·`ai`·`run:start`에만 넘긴다. 임의 명령을 받으면 환경 변수 값을 출력하는 데 쓰일 수 있어서다. 메인 checkout에서 `pnpm --filter @yakgwa/be dev` 같은 기존 명령도 그대로 쓸 수 있다.
 
 BE 로그의 `../.env not found. Continuing without it.`는 worktree에서 `be`의 `--env-file-if-exists=../.env`가 파일을 못 찾았다는 뜻이며, 값은 이미 `pnpm dev:be`가 넘겼으므로 무시한다.
 
@@ -36,3 +38,10 @@ BE 로그의 `../.env not found. Continuing without it.`는 worktree에서 `be`�
 ## 처음 DB를 준비할 때
 
 MySQL 기동과 카탈로그 적재는 [README](../../README.md)의 순서를 따른다. 검색·조회 API가 503을 돌려주면 활성 정책 버전이 없는 것이다. `pnpm app db:migrate` 뒤 `pnpm app db:load:policies --environment demo --commit HEAD`를 실행하고, 명령이 출력한 `SERVICE_ENVIRONMENT`·`POLICY_COMMIT_SHA`를 환경 변수 파일에 넣는 일은 사람에게 요청한다.
+
+## 유지보수 실행을 실제 모델로 끝까지 돌릴 때
+
+- `YAKGWA_ALLOW_REPLAY=1 pnpm app ai`로 AI 서버를 띄운 뒤 `pnpm app run:start --replay <사례 ID>`를 실행한다. 연구 에이전트도 그 실행의 스냅샷과 재생한 새 판을 읽는다. 사례 목록과 각 사례의 예상 결과는 `ai/checker/replay_cases.toml`에 있다. 모델까지 가는 사례는 `mhlw-other-1-month`다.
+- BE는 알림을 받은 뒤 자기 `AI_SERVICE_URL`로 결과를 다시 가져온다. 그래서 AI 서버의 `BE_INTERNAL_URL`과 BE의 `AI_SERVICE_URL`이 서로를 가리켜야 한다.
+- 이미 떠 있는 AI 서버는 다른 세션이 다른 설정으로 띄운 것일 수 있다. `ps eww <pid> | tr ' ' '\n' | grep '^YAKGWA_'`로 수집 방식을 먼저 확인한다.
+- 수정안 검증은 Docker 이미지 `yakgwa-repo-runner`를 쓴다. 이미지가 오래됐으면 검증 단계에서 ERROR로 끝난다. 이 경우 `uv run python -m patcher build-repo-runner`로 다시 빌드한다(`ai/README.md`).

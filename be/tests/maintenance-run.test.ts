@@ -69,6 +69,20 @@ test("실행을 시작하면 run_id·기준 릴리스·기준 커밋·입력을 
   expect(store.lockHolder()).toBe(id);
 });
 
+test("보관본 재생 사례로 시작하면 replay_case를 실은 시연 요청으로 보낸다", async () => {
+  const { harness, runs } = await maintenanceFixture();
+  const started = await runs.start({
+    input: { kind: "official_sources", replayCase: "mhlw-other-1-month" },
+  });
+  expect(started.ok).toBe(true);
+  const [request] = harness.requests;
+  expect(request!.body).toMatchObject({
+    input: { kind: "official_sources", replay_case: "mhlw-other-1-month" },
+    purpose: "demo",
+    target: "backend",
+  });
+});
+
 test("실행이 진행 중이면 다른 실행을 시작하지 않고 AI도 부르지 않는다", async () => {
   const { harness, runs } = await maintenanceFixture();
   await runs.start();

@@ -29,6 +29,20 @@ const TARGETS = {
     // --environment·--proposal·--commit 같은 적재 옵션만 넘긴다. 명령 자체는 바뀌지 않는다.
     passArgs: true,
   },
+  ai: {
+    dir: "ai",
+    command: ["uv", "run", "python", "-m", "api"],
+    label: "AI 유지보수 실행 API",
+    // --host·--port만 받는다(그 밖의 인자는 python -m api가 거절한다).
+    passArgs: true,
+  },
+  "run:start": {
+    dir: "be",
+    command: ["pnpm", "run", "run:start"],
+    label: "유지보수 실행 시작",
+    // 출처 ID와 --replay <사례 ID>만 넘긴다. 먼저 pnpm --dir be run build가 필요하다.
+    passArgs: true,
+  },
   "db:check:local": {
     dir: ".",
     command: [process.execPath, "scripts/check-local-db.mjs"],

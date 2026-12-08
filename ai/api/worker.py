@@ -28,6 +28,7 @@ import sys
 from collections.abc import Callable
 from contextlib import ExitStack
 from pathlib import Path
+from typing import NamedTuple
 
 import httpx
 
@@ -41,7 +42,9 @@ from api.runs import (
 )
 from checker.config import Source
 from checker.fetch import USER_AGENT, make_client
-from checker.replay import replay_client
+from checker.replay import OverlayTransport, pages_client, replay_client
+from checker.replay_cases import ReplayCase
+from checker.source_directory import default_directory
 from checker.store import SnapshotStore
 from core.runner import RepoRunner
 from core.target import LLM_STATE, REPO
@@ -83,21 +86,42 @@ def run_config() -> RunConfig:
     return RunConfig.from_env(load_env(REPO), REPO)
 
 
-def default_backend(run_id: str, on_stage: Callable[[str, str], None]) -> BackendHarness:
+def default_backend(
+    run_id: str, on_stage: Callable[[str, str], None], snapshot_dir: Path | None = None
+) -> BackendHarness:
+    """snapshot_dir: 보관본 재생 사례 실행의 스냅샷 폴더(없으면 서버 설정의 폴더)."""
     runner = RepoRunner(name_prefix=container_prefix(run_id))
     return BackendHarness(
         runner,
-        SnapshotStore(run_config().snapshot_dir),
+        SnapshotStore(snapshot_dir or run_config().snapshot_dir),
         REPO,
         on_stage=on_stage,
         simulator_for=lambda base: RepoSimulator(runner, base),
     )
 
 
+class ReplayRun(NamedTuple):
+    """보관본 재생 사례 실행: 고른 사례와 이 실행만 쓰는 스냅샷 폴더."""
+
+    case: ReplayCase
+    snapshot_dir: Path
+
+
+def replay_snapshot_dir(folder: Path) -> Path:
+    """보관본 재생 사례 실행의 스냅샷 폴더(실행 폴더 안이라 실행마다 새 기준에서 시작한다)."""
+    return folder / "snapshots"
+
+
 def default_collector(
-    sources: list[Source], options: dict, emit: Callable[[str, str], None], resources: ExitStack
+    sources: list[Source],
+    options: dict,
+    emit: Callable[[str, str], None],
+    resources: ExitStack,
+    replay: ReplayRun | None = None,
 ) -> Collect:
     config = run_config()
+    if replay is not None:
+        return _replay_collector(sources, options, emit, resources, replay)
     if config.collect_mode == REPLAY:
         fetch_client = resources.enter_context(replay_client(config.replay_dir, sources))
     else:
@@ -124,6 +148,52 @@ def default_collector(
     return collect
 
 
+def _replay_collector(
+    sources: list[Source],
+    options: dict,
+    emit: Callable[[str, str], None],
+    resources: ExitStack,
+    replay: ReplayRun,
+) -> Collect:
+    """보관본 재생 사례의 기준 판을 기준 스냅샷으로 심은 뒤 새 판을 수집·점검한다."""
+    case = replay.case
+    before = resources.enter_context(pages_client({case.source: case.before}, sources))
+    after = resources.enter_context(pages_client({case.source: case.after}, sources))
+    http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
+    settings = LlmSettings.from_repo(REPO, enabled=options.get("use_llm", True))
+    client, why = build_llm_client(settings, LLM_STATE, http)
+    if client is not None:
+        resources.enter_context(client)
+    store = SnapshotStore(replay.snapshot_dir)
+
+    def collect(policy_root: Path) -> tuple[dict, list[dict], list[dict]]:
+        emit("CHECKING_SOURCES", f"보관본 재생 사례 {case.id}: 기준 판을 기준 스냅샷으로 심는다")
+        official.collect(
+            sources,
+            fetch_client=before,
+            store=store,
+            policy_root=policy_root,
+            llm_client=None,  # 기준 스냅샷이 없으면 저장만 하고 모델을 부르지 않는다
+            llm_reason="기준 판 심기",
+            emit=lambda stage, message: None,
+            delay=0,
+        )
+        emit("CHECKING_SOURCES", f"보관본 재생 사례 {case.id}: 새 판을 수집해 기준 판과 비교한다")
+        collected = official.collect(
+            sources,
+            fetch_client=after,
+            store=store,
+            policy_root=policy_root,
+            llm_client=client,
+            llm_reason=why or "LLM 키가 없어 LLM 단계를 건너뜀",
+            emit=emit,
+            delay=0,
+        )
+        return collected.report, collected.snapshots, collected.source_checks
+
+    return collect
+
+
 class _NoModel:
     """LLM을 쓸 수 없을 때의 연구 모델. 부르면 항목마다 사람 확인 필요로 끝난다."""
 
@@ -134,22 +204,31 @@ class _NoModel:
         raise LlmError(self.why)
 
 
-def default_research(options: dict, resources: ExitStack) -> ResearchFactory | None:
+def default_research(
+    options: dict, resources: ExitStack, replay: ReplayRun | None = None
+) -> ResearchFactory | None:
     """요청이 연구를 켰을 때(`options.research`)만 연구 에이전트를 만든다(#294).
 
     예산은 환경 변수(`RESEARCH_MAX_*`, 저장소 루트 `.env`)로 조정한다.
+    보관본 재생 사례 실행(replay)이면 그 실행의 스냅샷 폴더를 읽고, 웹 조회가 재생한 출처의 주소를
+    물으면 실제 사이트 대신 재생한 새 판을 답한다(점검과 연구가 같은 원문을 본다).
     """
     if not options.get("research"):
         return None
     budget = ResearchBudget.from_env(load_env(REPO))
     http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
-    web = resources.enter_context(web_client())  # 리다이렉트를 스스로 따라가지 않는다
+    transport = None
+    if replay is not None:
+        entry = default_directory().resolve(replay.case.source)
+        pages = {entry.record.url: replay.case.after} if entry is not None else {}
+        transport = OverlayTransport(pages, httpx.HTTPTransport())
+    web = resources.enter_context(web_client(transport))  # 리다이렉트를 스스로 따라가지 않는다
     settings = LlmSettings.from_repo(REPO, enabled=options.get("use_llm", True))
     client, why = build_llm_client(settings, LLM_STATE, http)
     if client is not None:
         resources.enter_context(client)
     model = client if client is not None else _NoModel(why or "LLM을 쓸 수 없다")
-    store = SnapshotStore(run_config().snapshot_dir)
+    store = SnapshotStore(replay.snapshot_dir if replay else run_config().snapshot_dir)
 
     def factory(commit: str) -> Researcher:
         ctx = ResearchContext(commit, store=store, http_client=web)
@@ -172,10 +251,18 @@ def finish(folder: Path, status: str, **fields) -> None:
 def _run_backend(
     folder, plan, request, make_backend, make_collector, make_research, events, resources
 ):
-    harness = make_backend(folder.name, events.emit)
     options = request.get("options") or {}
+    replay = None
+    if plan.replay is not None:
+        replay = ReplayRun(plan.replay, replay_snapshot_dir(folder))
+        # 사례 실행만 추가 인자를 넘긴다(인자를 받지 않는 기존 조립 함수는 그대로 쓴다)
+        harness = make_backend(folder.name, events.emit, snapshot_dir=replay.snapshot_dir)
+    else:
+        harness = make_backend(folder.name, events.emit)
     collect = None
-    if plan.sources is not None:
+    if plan.sources is not None and replay is not None:
+        collect = make_collector(plan.sources, options, events.emit, resources, replay=replay)
+    elif plan.sources is not None:
         collect = make_collector(plan.sources, options, events.emit, resources)
     if plan.patch is not None:  # 재검증: 모델도 연구 에이전트도 쓰지 않는다(#190)
         state, patch = harness.revalidate(
@@ -188,7 +275,10 @@ def _run_backend(
             assessment_impact=bool(options.get("assessment_impact")),
         )
         return state, patch
-    research = make_research(options, resources)
+    if replay is not None:
+        research = make_research(options, resources, replay=replay)
+    else:
+        research = make_research(options, resources)
     state, patch = harness.propose(
         plan.goal,
         run_id=folder.name,
@@ -214,7 +304,7 @@ def run(
     events = EventLog(folder / "events.jsonl")
     resources = ExitStack()
     try:
-        plan = plan_request(request)
+        plan = plan_request(request, allow_replay=run_config().allow_replay)
         state, patch = _run_backend(
             folder, plan, request, make_backend, make_collector, make_research, events, resources
         )

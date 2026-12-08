@@ -9,6 +9,9 @@
   URL에 접속하지 않는다).
 - `YAKGWA_REPLAY_DIR`: 재생 모드가 읽는 보관본 폴더. 재생 모드에서는 필수다. 폴더 안
   `<출처 ID>.html`·`<출처 ID>.pdf`(뒤에 `.gz`를 붙여 압축해도 된다)가 그 출처의 "공식 페이지"다.
+- `YAKGWA_ALLOW_REPLAY`: `1`이면 시연 요청이 `input.replay_case`로 보관본 재생 사례
+  (`checker/replay_cases.toml`)를 고를 수 있다. 그 실행은 서버 수집 방식과 상관없이 사례의 기준 판 →
+  새 판을 재생하고, 실행 폴더 안의 스냅샷 폴더를 쓴다. 기본은 꺼짐이며 운영 서버는 켜지 않는다.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from patcher.backend import RunError
 SNAPSHOT_DIR_ENV = "YAKGWA_SNAPSHOT_DIR"
 COLLECT_MODE_ENV = "YAKGWA_COLLECT_MODE"
 REPLAY_DIR_ENV = "YAKGWA_REPLAY_DIR"
+ALLOW_REPLAY_ENV = "YAKGWA_ALLOW_REPLAY"
 LIVE, REPLAY = "live", "replay"
 
 
@@ -34,6 +38,7 @@ class RunConfig:
     snapshot_dir: Path
     collect_mode: str = LIVE
     replay_dir: Path | None = None
+    allow_replay: bool = False  # 요청이 보관본 재생 사례를 고를 수 있는가
 
     @classmethod
     def from_env(cls, env: Mapping[str, str], repo: Path) -> RunConfig:
@@ -53,4 +58,12 @@ class RunConfig:
         if mode == REPLAY and not replay_dir.is_dir():
             # 없는 폴더로 시작하면 모든 출처가 404가 되어 원인을 찾기 어렵다
             raise ConfigError(f"{REPLAY_DIR_ENV}가 가리키는 폴더가 없다: {replay_dir}")
-        return cls(path(SNAPSHOT_DIR_ENV) or repo / "data" / "snapshots", mode, replay_dir)
+        allow = env.get(ALLOW_REPLAY_ENV, "").strip().lower()
+        if allow not in ("", "0", "1", "false", "true"):
+            raise ConfigError(f"{ALLOW_REPLAY_ENV}는 1 또는 0이어야 한다: {allow}")
+        return cls(
+            path(SNAPSHOT_DIR_ENV) or repo / "data" / "snapshots",
+            mode,
+            replay_dir,
+            allow_replay=allow in ("1", "true"),
+        )

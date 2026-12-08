@@ -245,8 +245,12 @@ export function createHarnessRuns(serviceUrl: string, token: string) {
               ...(request.input.sourceIds && {
                 source_ids: request.input.sourceIds,
               }),
+              ...(request.input.replayCase && {
+                replay_case: request.input.replayCase,
+              }),
             },
-            purpose: "operation",
+            // 보관본 재생은 가짜 원문이라 승인할 수 없는 시연 요청으로만 보낸다
+            purpose: request.input.replayCase ? "demo" : "operation",
             target: "backend",
             base_release: request.baseRelease,
             base_commit: request.baseCommit,
