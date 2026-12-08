@@ -1,0 +1,91 @@
+import type {
+  MaintenanceRunSummary,
+  RunInputKind,
+  RunStage,
+  RunTarget,
+} from "./types";
+
+// 용어집(GLOSSARY.md)의 표기를 그대로 쓴다.
+export type Outcome =
+  | "QUEUED"
+  | "RUNNING"
+  | "DONE"
+  | "NO_CHANGE"
+  | "ESCALATED"
+  | "VALIDATED"
+  | "FAILED"
+  | "ERROR";
+
+/** 실행 상태와 실행 결과를 합친, 화면에서 구분해 보여 주는 다섯 결과와 진행 상태 */
+export function outcomeOf({
+  status,
+  result,
+}: Pick<MaintenanceRunSummary, "status" | "result">): Outcome {
+  if (status === "DONE" && result) return result;
+  return status;
+}
+
+export const outcomeLabels: Record<Outcome, string> = {
+  QUEUED: "대기",
+  RUNNING: "실행 중",
+  DONE: "끝남",
+  NO_CHANGE: "변경 없음",
+  ESCALATED: "사람 확인 필요",
+  VALIDATED: "검증 통과",
+  FAILED: "검증 실패",
+  ERROR: "실행 오류",
+};
+
+export const outcomeDescriptions: Record<Outcome, string> = {
+  QUEUED: "AI가 점검을 시작하기를 기다리고 있어요.",
+  RUNNING: "AI가 공식 출처를 점검하고 있어요.",
+  DONE: "끝났지만 실행 결과가 기록되지 않았어요.",
+  NO_CHANGE: "공식 출처에서 반영할 규정 변경을 찾지 못했어요.",
+  ESCALATED:
+    "자동으로 고치면 안 되는 규정 변경이라 사람에게 넘겼어요. 수정안은 만들지 않았어요.",
+  VALIDATED: "AI가 만든 수정안이 검증을 통과했어요.",
+  FAILED: "AI가 만든 수정안이 검증이나 독립 정답 평가를 통과하지 못했어요.",
+  ERROR:
+    "점검이 끝까지 실행되지 못했어요. 검증 실패와 달리 환경을 고친 뒤 다시 실행해야 해요.",
+};
+
+export const stageLabels: Record<RunStage, string> = {
+  CHECKING_SOURCES: "공식 출처 점검",
+  ROUTING: "변경 분류",
+  RESEARCHING: "근거 찾기",
+  BASELINE: "기준 검증",
+  DATA_PATCH: "데이터 수정",
+  CODE_PATCH: "코드 수정",
+  VALIDATING: "전체 검증",
+  EVALUATING: "독립 정답 평가",
+};
+
+export const inputKindLabels: Record<RunInputKind, string> = {
+  scenario: "시험 시나리오",
+  official_sources: "공식 출처 점검",
+  check_result: "점검 결과",
+  deltas: "규정 변경 목록(Delta)",
+  deltas_v2: "규정 변경 목록(Delta v2)",
+};
+
+export const targetLabels: Record<RunTarget, string> = {
+  backend: "실제 BE 대상",
+  demo: "데모 대상",
+};
+
+export function isInProgress({
+  status,
+}: Pick<MaintenanceRunSummary, "status">) {
+  return status === "QUEUED" || status === "RUNNING";
+}
+
+const dateTime = new Intl.DateTimeFormat("ko-KR", {
+  dateStyle: "medium",
+  timeStyle: "medium",
+});
+
+export const formatDateTime = (value: string) =>
+  dateTime.format(new Date(value));
+
+/** 진행 중인 실행을 다시 읽는 간격(밀리초) */
+export const pollIntervalMs = 3000;

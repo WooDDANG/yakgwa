@@ -5,6 +5,8 @@ import AboutPage from "./pages/AboutPage";
 import GuidePage from "./pages/GuidePage";
 import HistoryPage from "./pages/HistoryPage";
 import MainPage from "./pages/MainPage";
+import MaintenanceRunPage from "./pages/MaintenanceRunPage";
+import MaintenanceRunsPage from "./pages/MaintenanceRunsPage";
 
 function App() {
   const { pathname } = useLocation();
@@ -25,6 +27,8 @@ function App() {
         <Routes>
           <Route path="/" element={<MainPage />} />
           <Route path="/history" element={<HistoryPage />} />
+          <Route path="/maintenance" element={<MaintenanceRunsPage />} />
+          <Route path="/maintenance/:runId" element={<MaintenanceRunPage />} />
           <Route path="/guide" element={<GuidePage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/info" element={<Navigate to="/guide" replace />} />

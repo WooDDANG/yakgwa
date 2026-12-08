@@ -16,6 +16,7 @@ import { createAssessment } from "../services/assessment.js";
 import { createAssessmentHistory } from "../services/assessment-history.js";
 import { checkConnections } from "../services/connection-health.js";
 import { createMaintenanceRuns } from "../services/maintenance-run.js";
+import { createMaintenanceRunViews } from "../services/maintenance-run-view.js";
 import { createPolicyCatalog } from "../services/policy-catalog.js";
 
 interface ComposeOptions {
@@ -73,6 +74,7 @@ export function composeApp(
     checkConnections: () => checkConnections(mysql.check, checkHarness),
     catalog,
     maintenanceRuns,
+    maintenanceRunViews: createMaintenanceRunViews(mysql.maintenanceRunViews),
     assess: createAssessment({
       catalog,
       history,

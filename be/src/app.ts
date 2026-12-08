@@ -12,6 +12,8 @@ import { createAssessmentsRouter } from "./api/routes/assessments.route.js";
 import type { Assess } from "./services/assessment.js";
 import { createMaintenanceNotificationRouter } from "./api/routes/maintenance-notification.route.js";
 import type { MaintenanceRuns } from "./services/maintenance-run.js";
+import { createMaintenanceRunViewRouter } from "./api/routes/maintenance-run-view.route.js";
+import type { MaintenanceRunViews } from "./services/maintenance-run-view.js";
 import { createHealthRouter } from "./api/routes/health.route.js";
 import type { PolicyCatalog } from "./services/policy-catalog.js";
 import { createMedicationsRouter } from "./api/routes/medications.route.js";
@@ -39,6 +41,8 @@ interface AppDependencies {
   assess: Assess;
   /** 유지보수 실행 Service. AI의 상태 알림 경로가 쓴다. */
   maintenanceRuns: Pick<MaintenanceRuns, "sync">;
+  /** 인증 없이 읽는 유지보수 실행 목록·상세(시연 화면용) */
+  maintenanceRunViews: MaintenanceRunViews;
   trustProxyHops?: number;
   checkConnections: () => Promise<ConnectionHealth>;
 }
@@ -50,6 +54,7 @@ export function createApp({
   catalog,
   assess,
   maintenanceRuns,
+  maintenanceRunViews,
   trustProxyHops = 0,
   logger = silentLogger,
 }: AppDependencies) {
@@ -78,6 +83,7 @@ export function createApp({
   app.use(["/api", "/internal"], noStore);
   app.use(createHealthRouter(internalToken, checkConnections, catalog));
   app.use(createMaintenanceNotificationRouter(internalToken, maintenanceRuns));
+  app.use(createMaintenanceRunViewRouter(maintenanceRunViews));
   app.use(createCountriesRouter(catalog));
   app.use(createMedicationsRouter(catalog));
   app.use(
