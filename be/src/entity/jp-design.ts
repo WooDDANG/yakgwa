@@ -14,7 +14,9 @@ const intOrNull = int.nullable();
 /** DB의 0/1 열(불리언) */
 const flag = z.union([z.literal(0), z.literal(1)]);
 /** DB에서는 문자열이지만 안에 든 것이 JSON인 열(문서다) */
-const json = z.json();
+const json = z.json().refine((value) => value !== null, {
+  message: "null일 수 없음",
+});
 const jsonOrNull = z.json().nullable();
 
 export const jpDesignRows = {
