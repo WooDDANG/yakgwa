@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from contextlib import nullcontext
 from pathlib import Path
@@ -24,6 +25,7 @@ from checker.fetch import USER_AGENT, make_client
 from checker.pipeline import analyze, now_utc, run
 from checker.report import build_report, write_report
 from checker.rules import RuleSet, load_rules
+from checker.sampling import mark_dismissed_samples, sample_size_from
 from checker.source_directory import SourceDirectory
 from checker.store import SnapshotStore
 from checker.triage import triage
@@ -57,8 +59,10 @@ def _load_rules(path: Path | None) -> RuleSet | None:
     return load_rules(path) if path else None
 
 
-def _report(checked_at, outcomes, comparison, ruleset: RuleSet | None, llm) -> dict:
-    return build_report(
+def _report(
+    checked_at, outcomes, comparison, ruleset: RuleSet | None, llm, sample_size: int
+) -> dict:
+    report = build_report(
         checked_at,
         outcomes,
         comparison,
@@ -66,6 +70,8 @@ def _report(checked_at, outcomes, comparison, ruleset: RuleSet | None, llm) -> d
         llm,
         ruleset.loaded() if ruleset else None,
     )
+    # 점검기를 직접 돌릴 때는 실행 ID가 없어 점검 결과 ID(점검 시각)를 시드로 쓴다
+    return mark_dismissed_samples(report, report["report_id"], sample_size)
 
 
 def _print_rules(ruleset: RuleSet | None, file=None) -> None:
@@ -94,7 +100,19 @@ def _print_llm(llm, file=None) -> None:
         print(f"LLM 건너뜀 {source_id}: {why}", file=file)
 
 
+def _sample_size() -> int | None:
+    """표본 크기 설정. 틀렸으면 수집과 모델 호출 전에 알리고 None을 돌려준다."""
+    try:
+        return sample_size_from(os.environ)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return None
+
+
 def cmd_run(args) -> int:
+    sample_size = _sample_size()
+    if sample_size is None:
+        return 2
     sources = load_sources(args.sources)
     if args.only:
         sources = [s for s in sources if s.id in set(args.only)]
@@ -107,7 +125,7 @@ def cmd_run(args) -> int:
         client, reason = _llm_client(args, http)
         with client or nullcontext():
             llm = triage(outcomes, comparison, ruleset, by_id, client, checked_at, reason)
-    report = _report(checked_at, outcomes, comparison, ruleset, llm)
+    report = _report(checked_at, outcomes, comparison, ruleset, llm, sample_size)
     path = write_report(report, args.reports_dir)
 
     for o in outcomes:
@@ -131,6 +149,9 @@ def cmd_run(args) -> int:
 
 
 def cmd_replay(args) -> int:
+    sample_size = _sample_size()
+    if sample_size is None:
+        return 2
     directory = SourceDirectory.load(args.sources)
     sources = {s.id: s for s in directory.collected()}
     entry = directory.resolve(args.source)
@@ -152,7 +173,7 @@ def cmd_replay(args) -> int:
         client, reason = _llm_client(args, http)
         with client or nullcontext():
             llm = triage([outcome], comparison, ruleset, sources, client, checked_at, reason)
-    report = _report(checked_at, [outcome], comparison, ruleset, llm)
+    report = _report(checked_at, [outcome], comparison, ruleset, llm, sample_size)
     text = json.dumps(report, ensure_ascii=False, indent=2)
     if args.out:
         args.out.write_text(text, encoding="utf-8")
