@@ -532,7 +532,7 @@ class RunManager:
             raise RunNotFinished(run["status"])
         if run["status"] == "ERROR":
             raise RunErrored
-        if name != "report.md" and run["result"] not in HAS_PROPOSAL:
+        if name not in ("report.md", "source-checks.json") and run["result"] not in HAS_PROPOSAL:
             raise NoProposal(run["result"])
         path = self.output_folder(run_id) / name
         if not path.is_file():

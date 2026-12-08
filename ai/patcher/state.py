@@ -34,6 +34,7 @@ class AgentState:
     base_commit: str | None = None  # 대상이 Git에 커밋된 그대로일 때의 기준 커밋
     base_release: str | None = None  # 기준 PolicyRelease(BE가 알려 줄 때)
     proposal_hash: str | None = None  # patch.diff의 SHA-256(write_outputs가 채운다)
+    source_checks: list[dict] | None = None  # 출처 점검 내역(source-checks.json)
     snapshots: list[dict] = field(default_factory=list)  # 공식 출처 확인에서 비교한 스냅샷
     validation_attempts: list[dict] = field(default_factory=list)  # 검증 시도: 종류·시각·결과·로그
     # 승인할 수 있는가: 검증을 통과하고(VALIDATED) 독립 정답 평가가 있으면 그것도 통과했을 때만
@@ -52,6 +53,7 @@ class AgentState:
         data = asdict(self)
         data.pop("logs")
         data.pop("run_error")
+        data.pop("source_checks")  # 별도 산출물(source-checks.json)이다
         return data
 
     def add_validation_attempt(

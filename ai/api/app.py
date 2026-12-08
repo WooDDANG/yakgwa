@@ -161,6 +161,12 @@ def create_app(
         text = output(run_id, "report.md").read_text(encoding="utf-8")
         return PlainTextResponse(text, media_type="text/markdown; charset=utf-8")
 
+    @app.get("/runs/{run_id}/source-checks")
+    def source_checks(run_id: str) -> JSONResponse:
+        """출처 점검 내역(SourceCheckSummary). 수정안이 없는 실행 결과에도 있다."""
+        path = output(run_id, "source-checks.json")
+        return JSONResponse(json.loads(path.read_text(encoding="utf-8")))
+
     @app.get("/snapshots/{sha256}")
     def snapshot(sha256: str) -> Response:
         """원문 스냅샷(ADR-0006)을 해시로 읽기 전용으로 내준다.

@@ -109,7 +109,7 @@ def default_collector(
         resources.enter_context(client)
     store = SnapshotStore(config.snapshot_dir)
 
-    def collect(policy_root: Path) -> tuple[dict, list[dict]]:
+    def collect(policy_root: Path) -> tuple[dict, list[dict], list[dict]]:
         collected = official.collect(
             sources,
             fetch_client=fetch_client,
@@ -119,7 +119,7 @@ def default_collector(
             llm_reason=why or "LLM 키가 없어 LLM 단계를 건너뜀",
             emit=emit,
         )
-        return collected.report, collected.snapshots
+        return collected.report, collected.snapshots, collected.source_checks
 
     return collect
 

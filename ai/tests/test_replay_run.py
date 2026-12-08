@@ -196,10 +196,10 @@ def test_a_replayed_change_goes_through_the_http_run_to_an_approvable_proposal(l
         "backend",
         lab.base,
     )
-    # 모델은 가짜가 정해 둔 답을 돌려줬고(한 번), 캐시에서 온 답은 0건이다
+    # 모델은 가짜가 정해 둔 답을 돌려줬고(분류·번역 각 한 번), 캐시 답은 0건이다
     usage = lab.model.client.usage
     assert lab.model.client.cache is None
-    assert (lab.model.calls, usage.requests, usage.cached) == (1, 1, 0)
+    assert (lab.model.calls, usage.requests, usage.cached) == (2, 2, 0)
 
     # 점검 결과 → Delta v2 → 수정안 → 검증(대역) → 승인 가능
     path = tmp_path / "runs" / run["run_id"] / run["run_id"] / "logs" / "check-result.json"

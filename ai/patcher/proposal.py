@@ -89,6 +89,11 @@ def write_outputs(
             json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
         )
     (folder / "report.md").write_text(render_report(state, patch), encoding="utf-8")
+    if state.source_checks is not None:
+        checks = {"run_id": state.run_id, "sources": state.source_checks}
+        (folder / "source-checks.json").write_text(
+            json.dumps(checks, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+        )
     return folder
 
 

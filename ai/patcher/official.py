@@ -30,6 +30,7 @@ from checker.config import Source
 from checker.pipeline import Outcome, run
 from checker.report import build_report
 from checker.rules import load_rules
+from checker.source_checks import build_source_checks
 from checker.source_directory import SourceDirectory
 from checker.store import SnapshotStore
 from checker.triage import triage
@@ -54,6 +55,7 @@ class Collected(NamedTuple):
     report: dict  # 점검 결과(contracts/check-result.schema.json)
     snapshots: list[dict]  # 비교한 원문 스냅샷(ChangeProposal.snapshots)
     failed: list[str]  # 수집하지 못한 출처 ID
+    source_checks: list[dict]  # 출처마다의 점검 내역(source-check-summary 계약의 sources)
 
 
 def select_sources(directory: SourceDirectory, source_ids: list[str] | None) -> list[Source]:
@@ -158,7 +160,9 @@ def collect(
         f"{len(report['needs_review'])}건, 의미 변화 없음 {len(report['llm_dismissed'])}건, "
         f"출처 알림 {len(report['source_alerts'])}건",
     )
-    return Collected(report, _snapshots(outcomes, previous, store, checked_at), failed)
+    snapshots = _snapshots(outcomes, previous, store, checked_at)
+    source_checks = build_source_checks(outcomes, report, snapshots, llm_client)
+    return Collected(report, snapshots, failed, source_checks)
 
 
 def _snapshots(outcomes: list[Outcome], previous: dict, store: SnapshotStore, checked_at: str):

@@ -95,7 +95,7 @@ def client_for(tmp_path, root, store, site, llm=None):
                 emit=emit,
                 delay=0,
             )
-            return collected.report, collected.snapshots
+            return collected.report, collected.snapshots, collected.source_checks
 
         return collect
 
@@ -180,6 +180,31 @@ def test_a_no_change_run_leaves_the_list_of_checked_sources_in_the_report(
     assert "## 공식 출처 점검" in text and MHLW in text and EN in text
 
 
+def test_a_no_change_run_serves_a_source_check_for_every_checked_source(
+    tmp_path, repo, snapshots, page
+):
+    root, _ = repo
+    site = Site(page)
+    site.serve(MHLW, "mhlw_tp_2022-12-03", "mhlw_tp_2022-12-03")
+    site.serve(EN, "ncd_en_2025-03-13", "ncd_en_2025-03-13")
+    client, _ = client_for(tmp_path, root, snapshots, site)
+
+    start(client, MHLW, EN)
+    run = start(client, MHLW, EN)
+    served = client.get(f"/runs/{run['run_id']}/source-checks", headers=HEADERS)
+
+    assert served.status_code == 200
+    body = served.json()
+    assert errors("source-check-summary", body) == []
+    assert body["run_id"] == run["run_id"]
+    assert {(s["source_id"], s["status"], s["findings"] == []) for s in body["sources"]} == {
+        (MHLW, "unchanged", True),
+        (EN, "unchanged", True),
+    }
+    # 변경이 없던 출처는 이전·현재 원문 해시가 같다
+    assert all(s["previous_hash"] == s["current_hash"] != None for s in body["sources"])  # noqa: E711
+
+
 def test_reworded_sentence_dismissed_by_the_model_ends_with_no_change(
     tmp_path, repo, snapshots, page
 ):
@@ -195,7 +220,7 @@ def test_reworded_sentence_dismissed_by_the_model_ends_with_no_change(
     start(client, EN)
     run = start(client, EN)
     assert (run["status"], run["result"]) == ("DONE", "NO_CHANGE")
-    assert asked == [EN]
+    assert asked[0] == EN  # 분류 호출. 그 뒤의 호출은 출처 점검 번역이다
     assert [(i["status"], i["route"]) for i in run["delta_results"]] == [("NO_CHANGE", "NONE")]
     assert any("LLM으로 분류" in m for m in messages(run))
     assert len(check_result(tmp_path, run)["llm_dismissed"]) == 1
