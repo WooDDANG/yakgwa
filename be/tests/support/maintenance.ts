@@ -320,7 +320,7 @@ export async function maintenanceFixture() {
   const runs = createMaintenanceRuns({
     repository: store.repository,
     harness: createHarnessRuns(harness.url, harnessToken),
-    activeRelease: async () => baseline,
+    latestRelease: async () => baseline,
   });
   return { harness, store, baseline, runs };
 }

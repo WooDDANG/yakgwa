@@ -103,6 +103,7 @@ erDiagram
         enum creation_path "INITIAL_SEED|CHANGE_PROPOSAL"
         char_36 origin_change_proposal_version_id UK,FK "NULL"
         json coverage_json "국가→영역별 커버리지 상태"
+        datetime created_at "적재 시각, 최근 정책 버전 선택 기준"
     }
     RELEASE_MEDICATION {
         char_36 policy_release_id PK,FK

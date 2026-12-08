@@ -8,17 +8,15 @@ const policyCommitSha = "a".repeat(40);
 const config = readConfig({
   DATABASE_URL:
     "mysql://yakgwa@127.0.0.1:1/yakgwa?acquireTimeout=250&connectTimeout=250",
-  SERVICE_ENVIRONMENT: "demo",
-  POLICY_COMMIT_SHA: policyCommitSha,
   AI_SERVICE_URL: "http://127.0.0.1:1",
   AI_INTERNAL_TOKEN: "test-token",
 });
 
 function fakeRepository(
-  findActiveRelease: MysqlRepository["findActiveRelease"]
+  findLatestRelease: MysqlRepository["findLatestRelease"]
 ) {
   return {
-    findActiveRelease,
+    findLatestRelease,
     searchMedications: async () => [],
     loadDestinationRegulations: async () => ({
       reviewedOn: "2026-12-04",
@@ -61,17 +59,14 @@ test("기동 시 정책 버전을 조회할 수 없어도 DB가 회복되면 재
     .expect(200, { status: "ready", releaseId: "release-1", policyCommitSha });
 });
 
-test("정책 버전 불일치는 한 번 확인되면 유지된다", async () => {
-  let release = { id: "release-0", policyCommitSha: "b".repeat(40) };
-  const app = compose(fakeRepository(async () => release));
+test("정책 버전이 하나도 없으면 503이고 내부 점검에 상태를 표시한다", async () => {
+  const app = compose(fakeRepository(async () => null));
 
-  await request(app).get("/api/countries").expect(503);
-  release = ready;
   await request(app).get("/api/countries").expect(503);
   await request(app)
     .get("/internal/health/policy-release")
     .set("x-internal-token", "test-token")
-    .expect(503, { status: "mismatch" });
+    .expect(503, { status: "no_active_release" });
 });
 
 test("준비된 정책 버전은 이후 DB 오류와 관계없이 유지된다", async () => {

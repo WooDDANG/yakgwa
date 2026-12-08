@@ -133,7 +133,7 @@ test("AI에 연결하지 못해 수락 여부를 모르면 잠금을 유지하�
   const runs = createMaintenanceRuns({
     repository: store.repository,
     harness: createHarnessRuns(harness.url, "harness-token"),
-    activeRelease: async () => baseline,
+    latestRelease: async () => baseline,
     now: () => clock,
   });
   expect(await runs.start()).toMatchObject({
@@ -150,7 +150,7 @@ test("AI가 시작 요청에 답하지 못했어도 실행을 받았다면 그 �
   const runs = createMaintenanceRuns({
     repository: store.repository,
     harness: createHarnessRuns(harness.url, "harness-token"),
-    activeRelease: async () => baseline,
+    latestRelease: async () => baseline,
     newId: () => "run-adopt",
   });
   harness.failNextStart(500, { detail: "응답 전에 끊김" });
@@ -178,7 +178,7 @@ test("시작 직후 AI가 모른다고 해도 실행을 닫지 않고, 시간이
   const runs = createMaintenanceRuns({
     repository: store.repository,
     harness: createHarnessRuns(harness.url, "harness-token"),
-    activeRelease: async () => baseline,
+    latestRelease: async () => baseline,
     now: () => clock,
   });
   await runs.start();
@@ -202,7 +202,7 @@ test("활성 정책 버전이 없으면 시작하지 않는다", async () => {
   const runs = createMaintenanceRuns({
     repository: store.repository,
     harness: createHarnessRuns(harness.url, "harness-token"),
-    activeRelease: async () => null,
+    latestRelease: async () => null,
   });
   expect(await runs.start()).toMatchObject({
     ok: false,

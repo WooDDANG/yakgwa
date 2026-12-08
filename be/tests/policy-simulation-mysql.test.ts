@@ -339,11 +339,7 @@ test.skipIf(!testDatabaseUrl)(
       })
     );
     expect(reloaded.id).toBe(policy.release.id);
-    const app = composePolicyApp(
-      testDatabaseUrl!,
-      environment,
-      policy.commitSha
-    );
+    const app = composePolicyApp(testDatabaseUrl!);
     try {
       for (const [index, fixture] of fixtures.entries())
         expect(await assessLoaded(app.assess, fixture), fixture.id).toEqual(

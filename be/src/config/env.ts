@@ -11,11 +11,6 @@ const environmentSchema = z
       .enum(["development", "test", "production"])
       .default("development"),
     BE_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-    SERVICE_ENVIRONMENT: z.string().trim().min(1).default("demo"),
-    POLICY_COMMIT_SHA: z
-      .string()
-      .regex(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/)
-      .optional(),
     DATABASE_URL: z.url({ protocol: /^mysql$/, hostname: /.+/ }),
     ASSESSMENT_SESSION_SECRET: z.string().min(minimumSecretLength).optional(),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),

@@ -271,12 +271,12 @@ export const demoRuns: DemoRun[] = [
 
 /**
  * 가상 유지보수 실행을 로컬 개발용 DB에 넣는다. 이미 있는 실행은 건드리지 않아 여러 번 실행해도 같다.
- * 활성 정책 버전이 아니라 가장 최근에 검토한 정책 버전을 기준 릴리스로 쓰므로, 먼저 `db:seed:demo`나
+ * 조회 API·유지보수 실행과 같이 가장 최근에 적재한 정책 버전을 기준 릴리스로 쓰므로, 먼저 `db:seed:demo`나
  * 정책 적재를 해 두어야 한다.
  */
 export async function seedDemoRuns(db: PrismaClient) {
   const baseline = await db.policyRelease.findFirst({
-    orderBy: { reviewedOn: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
   if (!baseline) {
     throw new Error("정책 버전이 없습니다. `db:seed:demo`를 먼저 실행하세요.");

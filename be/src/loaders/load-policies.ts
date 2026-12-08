@@ -52,6 +52,6 @@ await withPrisma(databaseUrl.data, async (prisma) => {
     environment,
   });
   console.info(
-    `SERVICE_ENVIRONMENT=${environment}\nPOLICY_COMMIT_SHA=${release.policyCommitSha}`
+    `정책 버전 ${release.id}(커밋 ${release.policyCommitSha})을 적재하고 ${environment}에서 활성화했습니다`
   );
 });

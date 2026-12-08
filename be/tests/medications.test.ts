@@ -146,7 +146,7 @@ test("의약품 검색은 입력을 검증하고 일치하는 품목이 없으�
 
 test("정책 버전을 사용할 수 없으면 503을 반환하고 내부 점검에 상태를 표시한다", async () => {
   const app = createTestApp({
-    catalog: inMemoryPolicyCatalog({}, { expectedCommit: "b".repeat(40) }),
+    catalog: inMemoryPolicyCatalog({ release: null }),
   });
 
   await request(app).get("/api/medications?q=test").expect(503, {
@@ -156,7 +156,7 @@ test("정책 버전을 사용할 수 없으면 503을 반환하고 내부 점검
   await request(app)
     .get("/internal/health/policy-release")
     .set("x-internal-token", "test-token")
-    .expect(503, { status: "mismatch" });
+    .expect(503, { status: "no_active_release" });
 });
 
 test("지원 목적지는 정책 버전에서 읽고 사용할 수 없으면 503을 반환한다", async () => {

@@ -16,15 +16,14 @@ import { fail, ok, type Result } from "./result.js";
 export type PolicyReleaseStatus =
   | { status: "ready"; releaseId: string; policyCommitSha: string }
   | {
-      status:
-        "not_configured" | "no_active_release" | "mismatch" | "unavailable";
+      status: "no_active_release" | "unavailable";
     };
 
 /** 활성 정책 버전을 쓸 수 없을 때의 실패 */
 export type PolicyUnavailable = "policy_release_unavailable";
 
 /**
- * 활성 정책 버전에 묶인 조회. 활성 정책 버전을 확인해 고정하고, 쓸 수 없으면
+ * 가장 최근 정책 버전에 묶인 조회. 그 정책 버전을 확인해 고정하고, 쓸 수 없으면
  * 모든 조회가 policy_release_unavailable로 실패한다.
  */
 export interface PolicyCatalog {
@@ -49,7 +48,8 @@ export interface PolicyCatalog {
 
 /** 정책 카탈로그가 저장소에 요구하는 정책 버전 ID 기반 조회 계약 */
 export interface PolicyCatalogRepository {
-  findActiveRelease(environment: string): Promise<ActivePolicyRelease | null>;
+  /** 가장 최근에 적재한 정책 버전. 정책 버전이 하나도 없으면 null */
+  findLatestRelease(): Promise<ActivePolicyRelease | null>;
   loadDestinationRegulations(
     releaseId: string
   ): Promise<DestinationRegulations | null>;
@@ -68,7 +68,7 @@ export interface PolicyCatalogRepository {
   ): Promise<MedicationSearchResult[]>;
 }
 
-// 확정된 결과(ready·no_active_release·mismatch·not_configured)만 프로세스 수명 동안 고정한다.
+// 확정된 결과(ready·no_active_release)만 프로세스 수명 동안 고정한다.
 // 조회 불가(unavailable)와 확인 중 발생한 오류는 고정하지 않고 다음 요청에서
 // 다시 확인하며, 진행 중인 확인은 동시에 들어온 요청이 함께 기다린다.
 function pinPolicyRelease(
@@ -106,27 +106,17 @@ const releaseUnavailable = fail("policy_release_unavailable");
 
 export function createPolicyCatalog(
   repository: PolicyCatalogRepository,
-  environment: string,
-  expectedCommit: string | undefined,
   logger: Logger = silentLogger
 ): PolicyCatalog {
   const checkPolicyRelease = pinPolicyRelease(async () => {
-    if (!expectedCommit) return { status: "not_configured" };
-    const release = await repository.findActiveRelease(environment);
+    const release = await repository.findLatestRelease();
     if (!release) {
-      logger.warn({ environment }, "활성 정책 버전이 없습니다");
+      logger.warn("적재된 정책 버전이 없습니다");
       return { status: "no_active_release" };
-    }
-    if (release.policyCommitSha !== expectedCommit) {
-      logger.warn(
-        { environment, expectedCommit },
-        "활성 정책 버전이 실행본 커밋과 다릅니다"
-      );
-      return { status: "mismatch" };
     }
     logger.info(
       { releaseId: release.id, policyCommitSha: release.policyCommitSha },
-      "활성 정책 버전을 확인했습니다"
+      "가장 최근 정책 버전을 확인했습니다"
     );
     return {
       status: "ready",

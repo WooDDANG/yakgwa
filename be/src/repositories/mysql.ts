@@ -232,16 +232,11 @@ export function createMysqlRepository(
     judgementSessions: createJudgementSessionRepository(prisma),
     operations: createPolicyOperationsRepository(prisma),
     maintenanceRunViews: createMaintenanceRunViewRepository(prisma),
-    async findActiveRelease(
-      environment: string
-    ): Promise<ActivePolicyRelease | null> {
-      const service = await prisma.serviceEnvironment.findUnique({
-        where: { id: environment },
-        select: {
-          activeRelease: { select: { id: true, policyCommitSha: true } },
-        },
+    async findLatestRelease(): Promise<ActivePolicyRelease | null> {
+      return prisma.policyRelease.findFirst({
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { id: true, policyCommitSha: true },
       });
-      return service?.activeRelease ?? null;
     },
     async loadDestinationRegulations(
       releaseId: string
