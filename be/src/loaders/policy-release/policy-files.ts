@@ -6,6 +6,7 @@ import { z } from "zod";
 import {
   ingredientClassificationFile,
   ingredientGroupFile,
+  ingredientLinkFile,
   medicationFile,
   regulationFile,
   releaseFile,
@@ -29,6 +30,7 @@ const paths = {
   medication: /^medications\/(\d{9})\.json$/,
   source: /^sources\/([a-z0-9][a-z0-9-]*)\.json$/,
   group: /^ingredient-groups\/([a-z0-9][a-z0-9-]*)\.json$/,
+  link: /^ingredient-links\/([A-Z]{2})\.json$/,
   classification: /^ingredient-classifications\/([A-Z]{2})\.json$/,
   regulation: /^regulations\/([A-Z]{2})\/([a-z0-9][a-z0-9-]*)\.json$/,
 };
@@ -89,6 +91,7 @@ export function parsePolicyFiles(
   const groups = new Map<string, string[]>();
   const classifications: PolicySourceSet["classifications"] = {};
   const classificationPaths = new Map<string, string>();
+  const ingredientLinks: PolicySourceSet["ingredientLinks"] = {};
   const parsedRegulations: (z.infer<typeof regulationFile> & {
     id: string;
     countryCode: string;
@@ -123,6 +126,9 @@ export function parsePolicyFiles(
         );
         classificationPaths.set(match[1], path);
       }
+    } else if ((match = path.match(paths.link))) {
+      const table = errors.parse(path, ingredientLinkFile, contents);
+      if (table) ingredientLinks[match[1]] = table;
     } else if ((match = path.match(paths.regulation))) {
       const regulation = errors.parse(path, regulationFile, contents);
       if (regulation) {
@@ -227,6 +233,7 @@ export function parsePolicyFiles(
     reviewedOn: reviewedOn!,
     coverage,
     classifications,
+    ingredientLinks,
     medications,
     sources: [...sources.values()],
     regulations,

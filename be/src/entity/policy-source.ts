@@ -17,6 +17,10 @@ import {
   psychotropicSchedules,
   type IngredientClassificationList,
 } from "./ingredient-classification.js";
+import {
+  isStereoisomerMethod,
+  type IngredientLinkTable,
+} from "./ingredient-link.js";
 import type { NextActions } from "./regulation.js";
 
 const calendarDate = z.iso.date();
@@ -175,6 +179,68 @@ export const ingredientClassificationFile = z.strictObject({
     }),
 });
 
+/**
+ * 성분 연결표(`ingredient-links/<나라 코드>.json`). 식약처 원료코드(M코드)를 일본 규제 목록의 물질에 잇고,
+ * 행마다 연결 방법을 적는다(ADR-0015). 물질 ID는 규제 지식 DB의 `substances.substance_id`다.
+ */
+const linkedSubstance = z.strictObject({
+  listId: nonEmptyText,
+  categories: z.array(
+    z.enum(["N", "N_DEEMED", "P", "S", "SRM", "C", "O", "DS"])
+  ),
+  scheduleCode: z.enum(psychotropicSchedules).nullable(),
+  namesJa: z.array(nonEmptyText),
+  namesEn: z.array(nonEmptyText),
+});
+const ingredientLink = z.strictObject({
+  substanceId: z.number().int().positive(),
+  method: nonEmptyText,
+  matchKey: nonEmptyText,
+  interpretation: z.boolean(),
+});
+export const ingredientLinkFile = z
+  .strictObject({
+    substances: z.record(z.string().regex(/^[1-9]\d*$/), linkedSubstance),
+    ingredients: z.record(
+      z.string().regex(/^M\d{6}$/),
+      z.strictObject({
+        nameKr: nonEmptyText,
+        nameEn: nonEmptyText.nullable(),
+        baseNameEn: nonEmptyText.nullable(),
+        nameEnMethod: nonEmptyText,
+        links: z.array(ingredientLink).min(1),
+      })
+    ),
+  })
+  .superRefine(({ substances, ingredients }, ctx) => {
+    for (const [mCode, { links }] of Object.entries(ingredients)) {
+      const seen = new Set<number>();
+      links.forEach((link, index) => {
+        const path = ["ingredients", mCode, "links", index];
+        if (!Object.hasOwn(substances, String(link.substanceId)))
+          ctx.addIssue({
+            code: "custom",
+            path: [...path, "substanceId"],
+            message: `물질 ${link.substanceId}가 substances에 없음`,
+          });
+        if (seen.has(link.substanceId))
+          ctx.addIssue({
+            code: "custom",
+            path: [...path, "substanceId"],
+            message: `물질 ${link.substanceId} 연결이 중복됨`,
+          });
+        seen.add(link.substanceId);
+        if (link.interpretation !== isStereoisomerMethod(link.method))
+          ctx.addIssue({
+            code: "custom",
+            path: [...path, "interpretation"],
+            message:
+              "광학 이성질체(stereoisomer_*) 방법으로 이은 연결만 해석(interpretation)이다",
+          });
+      });
+    }
+  }) satisfies z.ZodType<IngredientLinkTable>;
+
 export const regulationFile = z.strictObject({
   direction: z.enum(["IMPORT", "EXPORT"]),
   effectiveFrom: calendarDate,
@@ -226,6 +292,8 @@ export type PolicySourceSet = {
   coverage: Record<string, CountryCoverage>;
   /** 나라 코드 → 성분 분류 목록. 목록이 없는 나라는 분류 단계를 적용하지 않는다. */
   classifications: Record<string, IngredientClassificationList>;
+  /** 나라 코드 → 식약처 원료코드 → 일본 규제 목록 물질 연결표(ADR-0015). */
+  ingredientLinks: Record<string, IngredientLinkTable>;
   medications: PolicyMedication[];
   sources: PolicySource[];
   regulations: PolicyRegulation[];
