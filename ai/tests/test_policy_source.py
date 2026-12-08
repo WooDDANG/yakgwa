@@ -14,6 +14,7 @@ from test_contracts import errors
 import checker.__main__ as cli
 from checker.compare import cites, compare
 from checker.config import Source
+from checker.policy_source import load_policy_source
 from checker.rules import load_rules
 from checker.tables import parse_psychotropic_limits
 
@@ -264,3 +265,32 @@ def test_cli_fails_loudly_on_an_empty_policy_source(policies, tmp_path, monkeypa
     )
     assert code == 2
     assert "규정 파일" in capsys.readouterr().err
+
+
+def test_reads_the_japanese_reference_data_from_the_policy_json_alone(policies):
+    """정책 원본 폴더만으로 일본 참조 데이터를 읽는다(#458, DB 없이)."""
+    from checker.policy_source import read_jp_reference
+
+    tables = read_jp_reference(policies)
+    assert len(tables["substances"]) == 1207
+    assert len(tables["substance_names"]) == 2750
+    assert len(tables["legal_basis"]) == 332
+    assert len(tables["psychotropic_carry_limits_law"]) == 82
+    law = {limit["substance_id"] for limit in tables["psychotropic_carry_limits_law"]}
+    assert law <= {s["substance_id"] for s in tables["substances"]}
+    # 참조 데이터가 있어도 규정 읽기는 그대로다
+    assert load_policy_source(policies).regulation_count == 19
+
+
+def test_reference_data_with_an_unknown_shape_fails_with_a_reason(policies):
+    from checker.policy_source import read_jp_reference
+
+    write(policies / "jp-reference" / "lists.json", {"items": []})
+    with pytest.raises(ValueError, match="rows 목록이 없다"):
+        read_jp_reference(policies)
+
+
+def test_folder_without_reference_data_reads_as_empty(tmp_path):
+    from checker.policy_source import read_jp_reference
+
+    assert read_jp_reference(tmp_path) == {}

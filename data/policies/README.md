@@ -10,7 +10,8 @@ data/policies/
 ├── sources/<출처 ID>.json                  # 출처 레코드(원문 근거와 참조 출처)
 ├── ingredient-groups/<이름>.json           # 성분군
 ├── ingredient-classifications/<나라 코드>.json  # 성분 분류 목록
-└── ingredient-links/<나라 코드>.json            # 식약처 성분 → 일본 목록 물질 연결표
+├── ingredient-links/<나라 코드>.json            # 식약처 성분 → 일본 목록 물질 연결표
+└── jp-reference/<테이블 이름>.json              # 일본 참조 데이터(규칙 DB 테이블 15개)
 ```
 
 ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `decimal` 필드(품목 함량, 기준 수량, 함유 비율, 1일 최대 복용량, `quantity_limit.maximum`)는 숫자나 `"500"` 같은 십진수 문자열 둘 다 허용하지만, `concentration_limit.maximum`과 `days_supply_limit.maxDays`는 JSON 숫자만 허용합니다. 정의되지 않은 필드가 있으면 적재가 실패합니다.
@@ -244,3 +245,29 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
 - `links[].method`는 연결 방법입니다: `base:en_name`(영문 기본명이 목록의 영문 이름과 정확히 같음), `base:chembl_inn`·`base:chembl_pref_name`(ChEMBL 후보의 INN·대표 이름과 정확히 같음), `base:kana_romaji_confirmed`(가타카나 이름을 로마자로 바꿔 비교하고, 같은 성분이 영문 경로로 같은 분류에 이미 이어진 경우만 받음. 일본 법령 목록을 직접 가리킴), `stereoisomer_<es|lev|dex|ar>:…`와 `base:stereoisomer_…`(광학 이성질체 접두사를 떼고 맞춤).
 - 광학 이성질체로 이은 연결은 해석이라 `interpretation`이 `true`이고(방법과 어긋나면 적재가 실패합니다), 그 성분은 판단 보류 대상입니다. 에스케타민→케타민, 아모다피닐→모다피닐이 그 예입니다.
 - **연결표에 없는 원료코드는 "제한 없음"이 아니라 판단 보류입니다.** 영문명을 확정하지 못한 성분(문서 DB 기준 1,669개)과 일본 목록에 이어지지 않은 성분이 모두 여기에 듭니다. 연결표는 이어진 성분만 담습니다(`resolveIngredientLink`).
+
+## `jp-reference/<테이블 이름>.json`
+
+일본 판정에 쓰는 참조 데이터(규제 지식 DB `yakgwa_docs`의 `jp_rules.sqlite`)를 정규화된 테이블 구조 그대로 옮긴 것입니다([ADR-0016](../../docs/adr/0016-jp-reference-data.md)). 파일 하나가 테이블 하나이고 내용은 `{ "rows": [ ... ] }`입니다. 열 이름과 키(`substance_id`, `basis_id`, `list_id`, `source_id`)는 DB 그대로라 성분 연결표(`ingredient-links`)와 후속 규칙이 같은 ID로 잇습니다.
+
+| 파일                                                     | 행      | 기본 키                         | 내용                                                                                            |
+| -------------------------------------------------------- | ------- | ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `sources`                                                | 82      | `source_id`                     | 출처(기관, 언어, 종류, URL). BE의 `sources/<출처 ID>.json`(규정 근거 출처)과 ID 체계가 다릅니다 |
+| `source_files`                                           | 128     | `path`                          | 받은 파일의 sha256·크기·받은 시각. 원본 파일은 올리지 않습니다                                  |
+| `legal_basis`                                            | 332     | `basis_id`                      | 근거 마스터(원문 인용, 위치, 등급, 번역, 검증 결과)                                             |
+| `lists`                                                  | 15      | `list_id`                       | 목록 메타(제목, 근거, 여행자 예외, `registry_spec_json`)                                        |
+| `substances`                                             | 1,207   | `substance_id`                  | 일본 규제 물질                                                                                  |
+| `substance_names`                                        | 2,750   | `substance_id, lang, name_type` | 이름·별칭과 매칭 키 `name_key`                                                                  |
+| `substance_categories`                                   | 1,208   | `substance_id, category_code`   | 분류(N 마약, P 향정, S 각성제, SRM 각성제 원료, C 대마, O 아편, DS 지정약물, N_DEEMED)          |
+| `substance_medical_uses`, `designated_medical_use_codes` | 422, 12 |                                 | 지정약물 의료 용도와 범례                                                                       |
+| `list_clauses`                                           | 3       | `clause_id`                     | 포괄 조항                                                                                       |
+| `control_categories`, `psychotropic_schedules`           | 8, 3    | 코드                            | 분류 코드와 향정 종별 P1~P3                                                                     |
+| `psychotropic_carry_limits_law`                          | 82      | `limit_id`                      | 향정 휴대 상한(법령). `substance_id`로 물질에 연결, 판정 기준                                   |
+| `psychotropic_carry_limits_ncd`                          | 81      | `limit_id`                      | NCD 참고 상한                                                                                   |
+| `no_quantity_items`                                      | 142     | `item_id`                       | 수량 무관 목록(성분 35, 제품 107)                                                               |
+
+- **다시 만들기:** `python3 -I data-pipeline/jp_rules/cli.py export-reference --db <jp_rules.sqlite>`. 손으로 고치지 않고 DB를 고친 뒤 다시 내보냅니다. `--check`는 저장소의 JSON이 DB와 같은지만 봅니다. 이 폴더는 prettier가 다시 쓰지 않습니다(`.prettierignore`).
+- 식약처 `mfds_*` 테이블, ChEMBL 후보, 판정 규칙·설계 기록은 넣지 않습니다.
+- **적재:** 폴더가 있으면 15개 파일이 모두 있어야 합니다. 열이 맞지 않거나 기본 키가 겹치거나 외래 키가 끊기면 적재가 실패하고, `quote_verified`가 1이 아니거나 인용 필드(#450)가 형식에 맞지 않는 근거는 거부합니다. `ingredient-classifications/JP.json`의 분류 코드·종별은 `control_categories`·`psychotropic_schedules`에, `ingredient-links/JP.json`의 물질은 `substances`의 목록·분류·종별과 같아야 합니다.
+- 적재하면 정책 버전이 가리키는 묶음(`jp_reference_set`) 아래 `jp_*` 테이블에 들어갑니다. 내용이 같으면 묶음을 다시 씁니다.
+- patcher(`ai/checker/policy_source.py`의 `read_jp_reference`)는 이 폴더의 JSON만 읽습니다.

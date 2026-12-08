@@ -1,3 +1,4 @@
+import type { JpReference } from "./jp-reference.js";
 import { z } from "zod";
 import { decimal } from "./decimal.js";
 import { coverageStatuses, type CountryCoverage } from "./coverage.js";
@@ -294,6 +295,8 @@ export type PolicySourceSet = {
   classifications: Record<string, IngredientClassificationList>;
   /** 나라 코드 → 식약처 원료코드 → 일본 규제 목록 물질 연결표(ADR-0015). */
   ingredientLinks: Record<string, IngredientLinkTable>;
+  /** 일본 참조 데이터(#458). 파일이 없는 정책 원본은 null이다. */
+  jpReference: JpReference | null;
   medications: PolicyMedication[];
   sources: PolicySource[];
   regulations: PolicyRegulation[];
