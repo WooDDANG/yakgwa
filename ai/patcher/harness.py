@@ -127,11 +127,14 @@ class Harness:
         cases: list[dict] | None = None,
         log: Callable[[str], None] = print,
         on_stage: Callable[[str, str], None] | None = None,
+        *,
+        allow_code_generation: bool = True,
     ) -> None:
         self.target = target
         self.runner = runner
         self.client = client
         self.max_attempts = max_attempts
+        self.allow_code_generation = allow_code_generation
         self.today = today or datetime.now(UTC).strftime("%Y-%m-%d")
         self.cases = cases if cases is not None else json.loads(CASES_FILE.read_text("utf-8"))
         self.log = log
@@ -265,7 +268,11 @@ class Harness:
             state.actions.append(f"{d.id} 데이터: {action}")
         code_deltas = [d for d in deltas if routes[d.id].kind == "CODE"]
         for number, d in enumerate(code_deltas):
-            if number >= MAX_CODE_PATCHES:
+            if not self.allow_code_generation:
+                routes[d.id] = Route(
+                    "ESCALATE", "실행 API에서는 정책 코드가 필요한 변경을 사람 확인으로 넘긴다"
+                )
+            elif number >= MAX_CODE_PATCHES:
                 routes[d.id] = Route(
                     "ESCALATE", f"한 번에 고치는 코드 패치는 {MAX_CODE_PATCHES}건까지"
                 )

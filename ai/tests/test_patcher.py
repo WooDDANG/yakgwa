@@ -738,3 +738,19 @@ def test_critical_under_rate_counts_unknown_expectations():
     # S3b 3번째 실행(2026-12-06): UNKNOWN 기대 2개 중 1개를 NO_RESTRICTION_FOUND로 냈다
     rows = [row(truth_total=3, truth_failed=2, truth_unknown=2, truth_under=1)]
     assert summarize(rows)["critical_under_classification"] == 0.5
+
+
+def test_demo_api_mode_escalates_code_without_calling_the_model(target):
+    state = Harness(
+        target,
+        FakeRunner(),
+        FakeClient([]),
+        log=lambda _: None,
+        allow_code_generation=False,
+    ).propose(scenario("S3"), "S3", hypothetical=True)
+
+    assert state.status == "ESCALATED"
+    assert state.actions == []
+    assert state.attempts == []
+    assert state.approvable is False
+    assert "실행 API" in state.escalations[0]["reason"]

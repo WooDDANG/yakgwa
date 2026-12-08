@@ -188,7 +188,12 @@ def default_harness(
     runner = DockerRunner(name_prefix=container_prefix(run_id))
     max_attempts = options.get("max_attempts", settings.max_retry_count)
     return Harness(
-        Target(DEMO_TARGET), runner, client, max_attempts=max_attempts, on_stage=on_stage
+        Target(DEMO_TARGET),
+        runner,
+        client,
+        max_attempts=max_attempts,
+        on_stage=on_stage,
+        allow_code_generation=False,
     )
 
 
