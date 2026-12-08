@@ -3,7 +3,11 @@ import type {
   MaintenanceStage,
   MaintenanceTarget,
 } from "../entity/maintenance-run.js";
-import type { MaintenanceRunSummary } from "../entity/maintenance-run-view.js";
+import type {
+  MaintenanceRunSummary,
+  StoredMaintenanceRun,
+  StoredProposalVersion,
+} from "../entity/maintenance-run-view.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import type { MaintenanceRunViewRepository } from "../services/maintenance-run-view.js";
 
@@ -29,6 +33,39 @@ function toSummary(
   };
 }
 
+/** `ValidationAttempt.resultJson`(AI의 `validation_attempts` 항목)에서 대상 변경과 시도 순번을 꺼낸다. */
+function attemptTarget(resultJson: unknown) {
+  const raw =
+    resultJson && typeof resultJson === "object"
+      ? (resultJson as Record<string, unknown>)
+      : {};
+  return {
+    delta: typeof raw.delta === "string" ? raw.delta : null,
+    attempt:
+      typeof raw.attempt === "number" && Number.isInteger(raw.attempt)
+        ? raw.attempt
+        : null,
+  };
+}
+
+const detailInclude = {
+  events: { orderBy: { seq: "asc" } },
+  snapshots: { include: { sourceSnapshot: true, sourceDocument: true } },
+  revalidatesProposal: {
+    select: { version: true, maintenanceRunId: true },
+  },
+  proposals: {
+    orderBy: { version: "asc" },
+    include: {
+      validations: true,
+      revalidations: {
+        orderBy: [{ startedAt: "asc" }, { id: "asc" }],
+        select: { id: true },
+      },
+    },
+  },
+} satisfies Prisma.MaintenanceRunInclude;
+
 /** 시연 화면용 유지보수 실행 조회. 읽기만 한다(#400). */
 export function createMaintenanceRunViewRepository(
   db: PrismaClient
@@ -43,10 +80,10 @@ export function createMaintenanceRunViewRepository(
       return runs.map(toSummary);
     },
 
-    async find(id) {
+    async find(id): Promise<StoredMaintenanceRun | null> {
       const run = await db.maintenanceRun.findUnique({
         where: { id },
-        include: { events: { orderBy: { seq: "asc" } } },
+        include: detailInclude,
       });
       if (!run) return null;
       const events = run.events.map((event) => ({
@@ -55,6 +92,24 @@ export function createMaintenanceRunViewRepository(
         stage: event.stage as MaintenanceStage,
         message: event.message,
       }));
+      const proposals: StoredProposalVersion[] = run.proposals.map(
+        (proposal) => ({
+          version: proposal.version,
+          baselineCommitSha: proposal.baselineCommitSha,
+          approvable: proposal.approvable,
+          proposalJson: proposal.proposalJson,
+          patchText: proposal.patchText,
+          reportText: proposal.reportText,
+          validationAttempts: proposal.validations.map((attempt) => ({
+            kind: attempt.kind,
+            startedAt: attempt.startedAt,
+            finishedAt: attempt.finishedAt,
+            passed: attempt.passed,
+            ...attemptTarget(attempt.resultJson),
+          })),
+          revalidatedByRunIds: proposal.revalidations.map(({ id }) => id),
+        })
+      );
       return {
         ...toSummary({
           ...run,
@@ -62,6 +117,27 @@ export function createMaintenanceRunViewRepository(
           events: run.events.slice(-1),
         }),
         events,
+        reportText: proposals.length > 0 ? null : run.reportText,
+        proposals,
+        snapshots: run.snapshots
+          .map((snapshot) => ({
+            sourceId: snapshot.sourceDocumentId,
+            sourceUrl: snapshot.sourceDocument.url,
+            role: snapshot.role,
+            sha256: snapshot.sourceSnapshot.sourceSha256,
+            capturedAt: snapshot.sourceSnapshot.capturedAt,
+          }))
+          .sort(
+            (a, b) =>
+              a.sourceId.localeCompare(b.sourceId) ||
+              a.role.localeCompare(b.role)
+          ),
+        revalidates: run.revalidatesProposal
+          ? {
+              runId: run.revalidatesProposal.maintenanceRunId,
+              version: run.revalidatesProposal.version,
+            }
+          : null,
       };
     },
   };

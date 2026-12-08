@@ -1,6 +1,11 @@
 // 루트 .env의 VITE_API_BASE_URL을 쓰며, 없으면 같은 출처의 /api로 요청한다.
 const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
+/** API 경로(`/maintenance-runs/...`)에 기준 주소를 붙인 주소. 새 탭으로 열 링크에 쓴다. */
+export function apiUrl(path: string) {
+  return `${API_BASE_URL}${path}`;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   /** BE 오류 응답 본문의 code(예: `UNSUPPORTED_MEDICATION`). 없으면 undefined. */

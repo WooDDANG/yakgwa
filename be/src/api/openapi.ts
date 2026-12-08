@@ -12,8 +12,12 @@ import {
   maintenanceRunDetailResult,
   maintenanceRunListResult,
   maintenanceRunParams,
+  maintenanceSnapshotParams,
 } from "../dto/maintenance-run-view.dto.js";
-import { maintenanceRunDetailFailures } from "./routes/maintenance-run-view.route.js";
+import {
+  maintenanceRunDetailFailures,
+  maintenanceSnapshotFailures,
+} from "./routes/maintenance-run-view.route.js";
 import { assessmentRequest } from "../dto/assessment.dto.js";
 import {
   historyList,
@@ -118,11 +122,27 @@ registerPath({
   request: { params: maintenanceRunParams },
   responses: {
     200: json(
-      "실행 상태, 실행 결과, 단계별 시각과 메시지",
+      "실행 상태, 실행 결과, 단계별 시각과 메시지, 수정안의 근거·정책 diff·변경 보고서·검증 시도",
       maintenanceRunDetailResult
     ),
   },
   failures: maintenanceRunDetailFailures,
+});
+
+registerPath({
+  method: "get",
+  path: "/api/maintenance-runs/{runId}/snapshots/{sha256}",
+  summary: "근거 원문 스냅샷(시연용, 인증 없음)",
+  description:
+    "그 실행의 근거에 있는 원문 스냅샷만 AI에서 읽기 전용으로 중계합니다. 외부에서 수집한 원문이라 HTML도 글자(text/plain)로만 내려 줍니다.",
+  request: { params: maintenanceSnapshotParams },
+  responses: {
+    200: {
+      description: "원문 스냅샷 본문(text/plain 또는 application/pdf)",
+      content: { "text/plain": { schema: { type: "string" } } },
+    },
+  },
+  failures: maintenanceSnapshotFailures,
 });
 
 registerPath({

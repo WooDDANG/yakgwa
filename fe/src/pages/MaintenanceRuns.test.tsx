@@ -48,6 +48,10 @@ function detail(
         message: "공식 출처 3곳을 점검했다",
       },
     ],
+    reportText: null,
+    proposals: [],
+    snapshots: [],
+    revalidates: null,
     ...change,
   };
 }

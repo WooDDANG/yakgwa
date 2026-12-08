@@ -100,6 +100,11 @@ export const failures = {
     code: "MAINTENANCE_RUN_NOT_FOUND",
     description: "유지보수 실행을 찾을 수 없습니다.",
   },
+  maintenance_snapshot_not_found: {
+    status: 404,
+    code: "MAINTENANCE_SNAPSHOT_NOT_FOUND",
+    description: "그 유지보수 실행의 근거 원문 스냅샷을 찾을 수 없습니다.",
+  },
   maintenance_in_progress: {
     status: 409,
     code: "MAINTENANCE_IN_PROGRESS",
