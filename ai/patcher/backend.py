@@ -57,6 +57,9 @@ from core.patch_apply import (
 )
 from core.runner import SimulationError, ValidationResult, repo_snapshot
 from core.target import DATA_DIR, REPO
+from patcher.logic_plan import CODE as PLAN_CODE
+from patcher.logic_plan import DATA as PLAN_DATA
+from patcher.logic_plan import LogicPlan, LogicPlanner
 from patcher.simulation import (
     RepoSimulator,
     SimulatorFactory,
@@ -477,12 +480,39 @@ class BackendHarness:
         researcher: _Research | None = None,
     ) -> list[Admission]:
         """점검 결과 → 승인 판정을 받은 Delta v2. 바꾸지 못한 변경은 사람 확인 필요 항목이 된다."""
+        # 표준 로직 유형 단위로 갈래를 먼저 정한다(#462). 데이터 수정이 아니면 Delta로 안 바꾼다
+        plans = LogicPlanner(base).plan(report)
+        state.logic_plans = [plan.as_dict() for plan in plans.values()]
+        changes = report.get("changes") or []
+        kept = [
+            i
+            for i in range(len(changes))
+            if plans.get(_change_id(i), _DATA_PLAN).branch == PLAN_DATA
+        ]
         conversion = deltas_from_check_result(
-            report, base=base, store=self.store, base_commit=commit
+            {**report, "changes": [changes[i] for i in kept]},
+            base=base,
+            store=self.store,
+            base_commit=commit,
         )
+        for escalation in conversion.escalations:
+            escalation.change = kept[escalation.change]  # 걸러내기 전 순번으로 되돌린다
+        for i in range(len(changes)):
+            plan = plans.get(_change_id(i))
+            if plan is not None and plan.branch != PLAN_DATA:
+                change = changes[i]
+                rule_id = change.get("rule_id") or (change.get("rule") or {}).get("rule_id")
+                state.delta_results.append(
+                    _item(
+                        plan.item,
+                        "ESCALATED",
+                        "CODE" if plan.branch == PLAN_CODE else "ESCALATE",
+                        [*([CODE_REASON] if plan.branch == PLAN_CODE else []), *plan.reasons],
+                        target_rule_id=rule_id,
+                    )
+                )
         # 점검 결과의 조건 유형이 엔진에 없으면 CODE 경로다(delta의 판단은 승인 판정이 한다)
         known = set(Capabilities.from_files(base).rule_types)
-        changes = report.get("changes") or []
         for escalation in conversion.escalations:
             change = changes[escalation.change]
             condition = (change.get("rule") or {}).get("condition_type")
@@ -521,12 +551,22 @@ class BackendHarness:
                 item.get("type") == "NEW_CONDITION_TYPE"
                 and item.get("reason") == "LLM_NEW_CONDITION"
             )
+            plan = plans.get(item_id)
+            planned = plan is not None and plan.branch != PLAN_DATA
+            if planned:  # 표준 로직 유형 단위의 판단: 해석 결정·코드 수정·근거 없음
+                code = code or plan.branch == PLAN_CODE
+                reasons = [*plan.reasons, *reasons]
             if code:
                 reasons.insert(0, CODE_REASON)
-            must_review = code or item.get("reason") in {
-                "INCOMPLETE_POLICY_COMPARISON",
-                "EXISTING_POLICY_COMPARISON",
-            }
+            must_review = (
+                code
+                or planned
+                or item.get("reason")
+                in {
+                    "INCOMPLETE_POLICY_COMPARISON",
+                    "EXISTING_POLICY_COMPARISON",
+                }
+            )
             if researcher is not None and not must_review:
                 target = _regulation_of(item.get("rule_id"), base)
                 found = researcher.run(ResearchItem(item_id, reasons, item, target), conversion)
@@ -682,6 +722,7 @@ class BackendHarness:
                 f"검증 실패한 항목({', '.join(left)})은 수정안에 넣지 않았다"
                 "(변경 보고서의 까닭을 본다)"
             )
+        _link_plans(state)
         return unified_diff(base, files) if files else ""
 
     def _research_invalid(
@@ -754,6 +795,31 @@ class BackendHarness:
             return "VALIDATED"
         state.notes.append(f"합친 수정안의 검증 실패:\n{result.feedback()}")
         return "FAILED"
+
+
+def _change_id(index: int) -> str:
+    return f"check_result/changes/{index}"
+
+
+_DATA_PLAN = LogicPlan(
+    "", PLAN_DATA
+)  # 계획이 없는 변경(일본 규정과 이어지지 않음)은 기존 경로를 탄다
+
+
+def _link_plans(state: AgentState) -> None:
+    """데이터 수정안이 된 Delta를 그 계획에 잇는다(수정안 본문의 바뀐 규칙과 근거 인용)."""
+    validated = {i["id"]: i for i in state.delta_results if i["status"] == "VALIDATED"}
+    groups = {
+        d["id"]: d.get("targetGroupId") for d in state.regulation_deltas if isinstance(d, dict)
+    }
+    for plan in state.logic_plans:
+        if plan["branch"] != PLAN_DATA:
+            continue
+        for delta_id, item in validated.items():
+            by_rule = item["target_rule_id"] in plan["regulation_ids"]
+            by_group = groups.get(delta_id) in plan["groups"]
+            if (by_rule or by_group) and delta_id not in plan["delta_ids"]:
+                plan["delta_ids"].append(delta_id)
 
 
 def _regulation_of(rule_id: str | None, base: dict[str, bytes]) -> str | None:

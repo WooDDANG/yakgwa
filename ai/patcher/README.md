@@ -37,7 +37,7 @@
   - 하는 일: 정답이 있으면(시나리오는 `be/tests/evaluation/ground_truth/`, 실제 수정안은 검토자가 적은 기대 판정) 검증을 통과한 수정안을 따로 띄운 컨테이너에서 평가한다. 시험 파일을 뺀 엔진을 읽기 전용으로 붙이고 판정만 표준 출력으로 받는다. 하나라도 틀리면 수정안은 `FAILED`이고 `approvable`은 `false`다. 모델에게는 정답을 보여 주지 않는다(아래).
   - LLM: 없음
 - **7. 수정안**
-  - 하는 일: `reports/patches/<run_id>/`에 `report.md`(사람용 요약), `patch.diff`, `files/`(새 내용), `logs/`(검증 시도마다의 로그), `proposal.json`(실행 상태 전체)을 쓴다. 대상 코드는 그대로다. 승인·반려와 반영은 #8의 BE와 별도 반영 작업이 맡는다.
+  - 하는 일: `reports/patches/<run_id>/`에 `report.md`(사람용 요약), `patch.diff`, `files/`(새 내용), `logs/`(검증 시도마다의 로그), `proposal.json`(실행 상태 전체)을 쓴다. 실제 BE 대상은 `logic-plans.json`(원문 변경의 처리 계획)도 쓰고, 샌드박스와 독립 정답 관문을 통과한 승인 가능 수정안에는 PR 본문 `pr-body.md`(바뀐 규칙, 근거 인용, 원문 위치, 검증 결과, 넣지 않은 변경)도 쓴다. 대상 코드는 그대로다. 승인·반려와 반영은 #8의 BE와 별도 반영 작업이 맡는다.
   - LLM: 없음
 
 ## 실제 BE 대상 실행 (`backend.py`, #290)
@@ -45,6 +45,12 @@
 - **0. 공식 출처:** 공식 출처 점검 입력(`official_sources`, #291)만: `official.py`가 점검기(`checker/`)의 수집·스냅샷·규칙 대조·LLM 분류를 그대로 써서 점검 결과를 만든다. 규칙 대조는 아래 1의 기준 커밋 정책 원본 사본으로 한다. 출처마다 결과·재시도, 일부 수집 실패를 `CHECKING_SOURCES` 이벤트로 남기고, 수집하지 못한 출처는 사람 확인 필요 항목이 된다. 하나도 수집하지 못하면 실행 오류다. 점검 결과는 `logs/check-result.json`, 비교한 원문 스냅샷은 `snapshots`에 남는다.
 - **1. 기준 커밋:** 요청의 `base_commit`(없으면 저장소 HEAD)에서 저장소 사본을 읽는다(`runner.repo_snapshot`). 작업 트리는 보지도 쓰지도 않는다. 사본 전체의 해시가 대상 지문이고, 기준 커밋과 함께 실행 상태·수정안·변경 보고서에 남는다.
 - **2. Delta v2:** 점검 결과는 기준 커밋의 정책 원본으로 `delta_v2.deltas_from_check_result`를 돌려 Delta v2로 바꾼다. 바꾸지 못한 변경, `needs_review`, `source_alerts`는 사람 확인 필요 항목이 된다. Delta v2 입력(`deltas_v2`)은 그대로 쓴다. 요청의 `options.research`가 켜져 있으면 바꾸지 못한 변경(CODE 경로 제외)과 의미 검사를 통과하지 못한 Delta v2를 연구 에이전트(`researcher/agent.py`, #294)에 맡기고, 항목마다 `RESEARCHING` 이벤트를 남긴다(#327). 연구를 켜지 않은 실행에는 이 단계가 없다.
+- **2b. 표준 로직 유형 단위 갈래(`logic_plan.py`, #462):** 점검 결과의 변경·검토 항목을 Delta v2로 바꾸기 전에, 기준 커밋의 설계 기록(`data/policies/jp-reference/`, ADR-0017)으로 규칙(확정 규칙)·표준 로직 유형·엔진 적용 계획·묶인 결정을 찾아 갈래를 정한다. 원문 변경은 규칙 근거의 출처 ID·파일·줄·인용으로 규칙에 이어진다. 인용 검증에 실패한 근거(`quoteVerification.verified`가 false)는 연결과 수정안 근거에 쓰지 않는다.
+  - 데이터 수정(`DATA`): 엔진 적용 계획이 `existing`·`existing_extend`면 기존 경로(Delta v2 → 승인 판정 → 샌드박스)를 탄다.
+  - 코드 수정(`CODE`): 엔진 적용 계획이 새 처리기(`new_handler`)·분류 단계(`classify_stage`)면 데이터를 고치지 않고 사람 확인 필요(`route: CODE`)로 끝낸다.
+  - 사람 확인(`HUMAN`): 해석에 기댄 결정(`is_interpretation`=1)에 묶인 규칙, 엔진 적용 계획이 없는 유형(`out_of_scope`·`deferred_*`·`not_a_rule`), 표준 로직 유형을 모르는 규칙, 검증된 근거가 없는 규칙. 연구 에이전트에도 맡기지 않는다.
+  - 예외: 기준 값이 있는 규칙 유형의 숫자 상한만 바뀐 변경(UPDATE `value`)은 해석이 바뀌지 않으므로 묶인 결정이나 새 처리기·분류 단계 계획이어도 데이터 수정이다. 묶인 결정은 수정안에 적어 검토자가 확인하게 한다.
+  - 일본 설계 규칙과 이어지지 않는 변경은 계획이 없고 기존 경로 그대로다. 계획은 `logic-plans.json`과 변경 보고서의 "표준 로직 유형별 처리"에 남는다(`proposal.json`에는 넣지 않는다).
 - **3. CODE 경로:** 엔진에 없는 유형(기준 커밋의 capability 목록에 없음)이 필요한 변경은 CODE 경로로 표시하고 사람 확인 필요로 끝낸다(#271 결정: 실제 BE MVP는 DATA와 ESCALATE).
 - **4. 적용·검증:** delta마다 `delta_apply.apply_delta`로 적용하고 `RepoRunner`로 검증한다. 승인 가능이 아닌 delta(근거 발췌 불일치, 미해결 질문 등)와 `basePolicyCommit`이 실행의 기준 커밋과 다른 delta는 적용하지 않는다.
 - **5. 수정안 합치기:** 검증 통과한 delta들을 diff 하나의 DATA 수정안으로 합친다. 둘 이상이면 합친 사본을 한 번 더 검증한다. 같은 파일을 바꾸는 항목이 겹치면 뒤의 것은 사람 확인 필요다. 검증 통과 항목이 없고 검증 실패 항목만 있으면 그것을 검증 실패 수정안으로 남긴다.
