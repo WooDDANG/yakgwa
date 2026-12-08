@@ -704,3 +704,51 @@ def test_answer_that_contradicts_itself_goes_to_people(tmp_path, sources):
     client, _ = fake_model(tmp_path, {EN: [answer]})
     result = triage([outcome], None, None, sources, client, NOW)
     assert result.dismissed == [] and reasons(result) == ["LLM_INCONSISTENT"]
+
+
+@pytest.mark.parametrize("overlap", [True, False], ids=["same-ingredient", "different-scope"])
+def test_new_rule_compares_another_official_source(tmp_path, sources, overlap):
+    quote = "Tapentadol is a narcotic: you need a permit before you enter Japan."
+    existing = {
+        "regulation_id": "jp-existing",
+        "rule_id": "jp-existing:tapentadol" if overlap else "jp-existing:*",
+        "country": "JP",
+        "direction": "IMPORT",
+        "ingredient_inn": "tapentadol" if overlap else "*",
+        "condition_type": "approval_required" if overlap else "days_supply_limit",
+        "source_ids": [JP],
+        "applies_to": None if overlap else {"type": "DESTINATION_CLASS"},
+    }
+    outcome = Outcome(
+        EN,
+        sources[EN].url,
+        "changed",
+        lines=[],
+        hunks=[
+            {
+                "op": "insert",
+                "removed": [],
+                "added": [quote],
+                "context_before": [],
+                "context_after": [],
+            }
+        ],
+    )
+    client, _ = fake_model(
+        tmp_path, {EN: [item(1, "NEW_RULE", quote, "approval_required", "tapentadol")]}
+    )
+    ruleset = RuleSet(rules=[existing], format="policy-source")
+    result = triage([outcome], None, ruleset, sources, client, NOW)
+
+    if overlap:
+        assert result.changes == []
+        [review] = result.needs_review
+        assert review["reason"] == "EXISTING_POLICY_COMPARISON"
+        [candidate] = review["policy_candidates"]
+        assert candidate["regulation_id"] == "jp-existing"
+        assert candidate["source_ids"] == [JP]
+    else:
+        [change] = result.changes
+        assert change["op"] == "ADD"
+        assert result.needs_review == []
+    assert errors("check-result", build_report(NOW, [outcome], llm=result)) == []
