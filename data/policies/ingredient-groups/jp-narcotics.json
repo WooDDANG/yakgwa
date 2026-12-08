@@ -1,11 +1,17 @@
 {
   "ingredients": [
+    "alfentanil",
+    "dronabinol",
+    "fentanyl",
+    "hydrocodone",
+    "hydromorphone",
+    "ketamine",
+    "methadone",
     "morphine",
     "oxycodone",
-    "hydromorphone",
     "pethidine",
-    "fentanyl",
-    "tapentadol",
-    "ketamine"
+    "remifentanil",
+    "sufentanil",
+    "tapentadol"
   ]
 }

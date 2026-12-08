@@ -1,0 +1,85 @@
+{
+  "direction": "IMPORT",
+  "effectiveFrom": "2026-12-09",
+  "effectiveTo": null,
+  "target": {
+    "type": "INGREDIENTS",
+    "ingredients": ["clobazam"]
+  },
+  "ruleType": "quantity_limit",
+  "parameters": {
+    "maximum": 2400,
+    "unit": "mg",
+    "onExceed": "APPROVAL_REQUIRED",
+    "requiredProcedure": "DOCTOR_CERTIFICATE"
+  },
+  "evidence": [
+    {
+      "sourceId": "jp-narcotics-act",
+      "locator": "第五十条の八 · 확정 규칙 jp-narcotics_psychotropics-psychotropic-within-table-amount · 근거 np-b22 · D1, D4, D9",
+      "quote": "次に掲げる者でなければ、向精神薬を輸入してはならない。\n一 向精神薬輸入業者\n二 本邦に入国する者のうち、自己の疾病の治療の目的で向精神薬を携帯して輸入する者であつて厚生労働省令で定めるもの",
+      "quoteLocation": {
+        "locator": "第五十条の八",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 401,
+        "lineEnd": 403
+      },
+      "grade": "law",
+      "translation": "다음 자가 아니면 향정신약을 수입해서는 안 된다: 1) 향정신약수입업자 2) 입국자 중 자기 질병 치료 목적으로 향정신약을 휴대 수입하는 자로서 후생노동성령이 정하는 자",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 401
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-act-rules",
+      "locator": "第二十七条 · 확정 규칙 jp-narcotics_psychotropics-psychotropic-within-table-amount · 근거 np-b23 · D1, D4, D9",
+      "quote": "法第五十条の八第二号に規定する厚生労働省令で定める者は、次のとおりとする。\n一 別表第一の中欄に掲げる向精神薬であつて、その成分たる向精神薬の分量がそれぞれ同表の下欄に掲げる分量以下であるもの（注射剤を除く。）を携帯して輸入する者\n二 別表第一の中欄に掲げる向精神薬であつて、その成分たる向精神薬の分量がそれぞれ同表の下欄に掲げる分量を超えるもの又は同表の中欄に掲げる向精神薬であつて注射剤であるものを携帯して輸入する者のうち、これらの向精神薬を携帯して輸入することが、自己の疾病の治療のため特に必要であることを証する書類を所持する者",
+      "quoteLocation": {
+        "locator": "第二十七条",
+        "file": "normalized/laws/egov-narcotics-act-rules.md",
+        "lineStart": 294,
+        "lineEnd": 296
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "법 제50조의8 제2호의 자: 1) 별표 제1 중란의 향정신약으로서 성분 향정신약 분량이 각각 하란 분량 이하인 것(주사제 제외)을 휴대 수입하는 자 2) 하란 분량을 초과하거나 주사제인 것을 휴대 수입하는 자 중 자기 질병 치료에 특히 필요함을 증명하는 서류를 소지한 자",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 294
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-act",
+      "locator": "別表第三第十一号・第十二号 · 확정 규칙 jp-narcotics_psychotropics-psychotropic-within-table-amount · 근거 np-b28 · D1, D4, D9",
+      "quote": "十一 前各号に掲げる物と同種の濫用のおそれがあり、かつ、同種の有害作用がある物であつて、政令で定めるもの\n十二 前各号に掲げる物のいずれかを含有する物",
+      "quoteLocation": {
+        "locator": "別表第三第十一号・第十二号",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 1020,
+        "lineEnd": 1021
+      },
+      "grade": "law",
+      "translation": "11. 같은 종류의 남용 우려가 있는 물질로 정령이 정하는 것 12. 전 각호 물질 중 어느 것을 함유하는 물질",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 1020
+      }
+    },
+    {
+      "sourceId": "kantoshinetsu-psychotropics-total",
+      "locator": "医療用向精神薬を携帯して出入国する際の総量一覧表(更新日 2025年2月28日) · 第3種向精神薬 · クロバザム 二・四ｇ"
+    },
+    {
+      "sourceId": "ncd-application",
+      "locator": "#psychotropics 1–2항(표 이하는 의사 증명서·허가 불필요, 초과 시 의사 증명서 지참)과 각주 *2(증명서 기재 사항)"
+    },
+    {
+      "sourceId": "jp-narcotics-act-rules",
+      "locator": "제27조 제1호(한도 이하·주사제 제외는 절차 없음)·제2호(초과 시 치료에 필요함을 증명하는 서류 소지), 별표 제1 第三種向精神薬 クロバザム(その塩類及びこれらを含有する物) 二・四ｇ"
+    }
+  ],
+  "nextActions": {
+    "APPROVAL_REQUIRED": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
+    "NO_RESTRICTION_FOUND": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
+  }
+}

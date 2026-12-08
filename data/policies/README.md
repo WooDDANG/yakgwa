@@ -125,18 +125,22 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
   - `{ "type": "INGREDIENTS", "ingredients": ["<WHO INN>", …] }`
   - `{ "type": "INGREDIENTS", "ingredientGroup": "<성분군 이름>" }`
 - `ruleType`과 `parameters`는 판단 엔진이 아는 규칙 유형이어야 합니다.
-  - `prohibited`, `approval_required`, `no_restriction_found`: 파라미터는 `{}`입니다.
+  - `prohibited`, `no_restriction_found`: 파라미터는 `{}`입니다.
+  - `approval_required`: `{ "requiredProcedure": "NARCOTICS_IMPORT_PERMIT" }`처럼 필요 절차를 선택으로 선언합니다(`IMPORT_CONFIRMATION`, `NARCOTICS_IMPORT_PERMIT`, `STIMULANT_RAW_MATERIALS_IMPORT_PERMIT`, `DOCTOR_CERTIFICATE`, ADR-0013). 절차를 적지 않으면 필요 절차가 없는 승인 필요입니다.
   - `requires_review`: 파라미터는 `{}`입니다. 공식 근거는 있지만 현재 입력으로 자동 확정할 수 없는 기준이고, 판단 보류(`UNKNOWN`)로 판정합니다.
   - `quantity_limit`: `{ "maximum": "4000", "unit": "mg", "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED" }`
     - `target.type`이 `INGREDIENTS`일 때만 적재할 수 있습니다.
     - 담은 약 전체에서 대상 성분의 양을 합쳐 `maximum`과 비교합니다. 넘으면 `onExceed`, 같거나 적으면 제한 미발견입니다. 품목 함량에 표시된 질량(염 포함)을 그대로 씁니다(예: 일본 향정신성의약품, #176).
     - 수량이나 함량을 모르는 품목이 있으면 확인된 합계가 이미 넘을 때만 초과이고, 아니면 판단 보류입니다.
     - 제형(주사제 등)으로 대상을 고르지 않습니다. 제형별 기준은 아직 판정하지 않습니다.
-  - `days_supply_limit`: `{ "maxDays": 30, "doseSource": "APPROVED_MAX" | "TRAVELER", "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED" }`
+  - `days_supply_limit`: `{ "maxDays": 30, "doseSource": "APPROVED_MAX" | "TRAVELER", "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED", "requiredProcedure"?, "excludedDosageForms"?: ["topical", …], "excludedIngredients"?: ["<WHO INN>", …] }`
+    - `excludedDosageForms`(선택)에 든 제형의 품목에는 이 기준을 적용하지 않습니다. 제형을 모르면 적용합니다(외용제를 개수 기준이 맡는 일본 60일분, #461).
+    - `excludedIngredients`(선택)가 든 품목에는 이 기준을 적용하지 않습니다. 허가를 받아 휴대하는 마약·각성제 원료는 며칠분과 상관없이 허가가 우선하기 때문입니다(일본 #461).
     - 며칠분(반입 수량 ÷ 1일 복용량)이 `maxDays`를 넘으면 `onExceed`로 판정합니다.
     - `APPROVED_MAX`는 품목의 `maxDaily`(허가 1일 최대 복용량)를 쓰고, `TRAVELER`는 본인 1일 복용량을 추가 질문으로 받습니다(ADR-0008).
     - 목적지 국가의 처방약 범주로 기준을 나눌 때는 `target`의 `DESTINATION_CLASS`를 씁니다(예: 일본 30일분·60일분, #175).
-  - `concentration_limit`: `{ "maximum": 10, "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED" }`
+  - `concentration_limit`: `{ "maximum": 10, "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED", "requiredProcedure"? }`
+    - `requiredProcedure`(선택)는 기준을 넘을 때만 필요 절차로 나옵니다.
     - 대상 성분의 함유 비율(`percentage`, %) 합계가 `maximum`을 넘으면 `onExceed`, 이하면 제한 미발견입니다. 비율을 모르는 성분이 있으면 확인된 합계가 이미 넘을 때만 초과이고 아니면 판단 보류입니다.
     - `calculation`(선택)을 적으면 `percentage` 대신 성분 함량과 `unitTotal`로 비율을 계산하고 **성분별로 따로** 비교합니다(합산하지 않습니다). `numerator`는 `FREE_BASE`(표시 염 함량 × 환산계수, 환산계수는 `freeBaseFactors`에 `성분 INN → 염 형태 → 계수`로 적습니다. 염 형태가 없는 성분은 1)나 `LABELED_SALT`(표시 염 함량 그대로)이고, `denominator`는 `UNIT_TOTAL_WEIGHT`(제제 1단위 총중량)입니다. 총중량이 없거나 질량 단위가 아니면(액제의 mL 등), 함량이나 염 형태의 환산계수가 없으면 판단 보류입니다. `maximum`과 같으면 이하(경계 포함)입니다.
     - 법령이 한 호에 묶어 합쳐 재는 성분만 한 규정에 넣고, 따로 재는 성분은 규정을 나눕니다(예: 일본 에페드린·슈도에페드린은 별표 제1호, 메틸에페드린은 제3호).

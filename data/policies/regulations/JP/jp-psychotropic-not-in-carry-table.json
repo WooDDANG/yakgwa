@@ -1,0 +1,118 @@
+{
+  "direction": "IMPORT",
+  "effectiveFrom": "2026-12-09",
+  "effectiveTo": null,
+  "target": {
+    "type": "INGREDIENTS",
+    "ingredientGroup": "jp-psychotropics-prohibited"
+  },
+  "ruleType": "prohibited",
+  "parameters": {},
+  "evidence": [
+    {
+      "sourceId": "jp-narcotics-act",
+      "locator": "第五十条の八 · 확정 규칙 jp-narcotics_psychotropics-psychotropic-not-in-carry-table · 근거 np-b22 · D6",
+      "quote": "次に掲げる者でなければ、向精神薬を輸入してはならない。\n一 向精神薬輸入業者\n二 本邦に入国する者のうち、自己の疾病の治療の目的で向精神薬を携帯して輸入する者であつて厚生労働省令で定めるもの",
+      "quoteLocation": {
+        "locator": "第五十条の八",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 401,
+        "lineEnd": 403
+      },
+      "grade": "law",
+      "translation": "다음 자가 아니면 향정신약을 수입해서는 안 된다: 1) 향정신약수입업자 2) 입국자 중 자기 질병 치료 목적으로 향정신약을 휴대 수입하는 자로서 후생노동성령이 정하는 자",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 401
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-act-rules",
+      "locator": "第二十七条 · 확정 규칙 jp-narcotics_psychotropics-psychotropic-not-in-carry-table · 근거 np-b23 · D6",
+      "quote": "法第五十条の八第二号に規定する厚生労働省令で定める者は、次のとおりとする。\n一 別表第一の中欄に掲げる向精神薬であつて、その成分たる向精神薬の分量がそれぞれ同表の下欄に掲げる分量以下であるもの（注射剤を除く。）を携帯して輸入する者\n二 別表第一の中欄に掲げる向精神薬であつて、その成分たる向精神薬の分量がそれぞれ同表の下欄に掲げる分量を超えるもの又は同表の中欄に掲げる向精神薬であつて注射剤であるものを携帯して輸入する者のうち、これらの向精神薬を携帯して輸入することが、自己の疾病の治療のため特に必要であることを証する書類を所持する者",
+      "quoteLocation": {
+        "locator": "第二十七条",
+        "file": "normalized/laws/egov-narcotics-act-rules.md",
+        "lineStart": 294,
+        "lineEnd": 296
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "법 제50조의8 제2호의 자: 1) 별표 제1 중란의 향정신약으로서 성분 향정신약 분량이 각각 하란 분량 이하인 것(주사제 제외)을 휴대 수입하는 자 2) 하란 분량을 초과하거나 주사제인 것을 휴대 수입하는 자 중 자기 질병 치료에 특히 필요함을 증명하는 서류를 소지한 자",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 294
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-designation-order",
+      "locator": "第四条第七十三号 · 확정 규칙 jp-narcotics_psychotropics-psychotropic-not-in-carry-table · 근거 np-b31 · D6",
+      "quote": "七十三 二―メチル―三―（二―トリル）―四（三Ｈ）―キナゾリノン（別名メタカロン）及びその塩類",
+      "quoteLocation": {
+        "locator": "第四条第七十三号",
+        "file": "normalized/laws/egov-narcotics-designation-order.md",
+        "lineStart": 265,
+        "lineEnd": 265
+      },
+      "grade": "cabinet_order",
+      "translation": "73. 메타콸론 및 그 염류 (향정신약 지정)",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 265
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-designation-order",
+      "locator": "第四条第七十九号 · 확정 규칙 jp-narcotics_psychotropics-psychotropic-not-in-carry-table · 근거 np-b32 · D6",
+      "quote": "ベンゾジアゼピン―四―イル｝プロパノエイト（別名レミマゾラム）及びその塩類",
+      "quoteLocation": {
+        "locator": "第四条第七十九号",
+        "file": "normalized/laws/egov-narcotics-designation-order.md",
+        "lineStart": 271,
+        "lineEnd": 271
+      },
+      "grade": "cabinet_order",
+      "translation": "79. …(별명 레미마졸람) 및 그 염류 (향정신약 지정)",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 271
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-designation-order",
+      "locator": "第四条第六十五号 · 확정 규칙 jp-narcotics_psychotropics-psychotropic-not-in-carry-table · 근거 np-b33 · D6",
+      "quote": "メチルペンチル（別名カリソプロドール）及びその塩類",
+      "quoteLocation": {
+        "locator": "第四条第六十五号",
+        "file": "normalized/laws/egov-narcotics-designation-order.md",
+        "lineStart": 257,
+        "lineEnd": 257
+      },
+      "grade": "cabinet_order",
+      "translation": "65. …(별명 카리소프로돌) 및 그 염류 (향정신약 지정)",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 257
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-designation-order",
+      "locator": "第四条第十六号 · 확정 규칙 jp-narcotics_psychotropics-psychotropic-not-in-carry-table · 근거 np-b82 · D6",
+      "quote": "十六 七―クロロ―五―（二―クロロフェニル）―一・三―ジヒドロ―一―メチル―二Ｈ―一・四―ベンゾジアゼピン―二―オン及びその塩類",
+      "quoteLocation": {
+        "locator": "第四条第十六号",
+        "file": "normalized/laws/egov-narcotics-designation-order.md",
+        "lineStart": 208,
+        "lineEnd": 208
+      },
+      "grade": "cabinet_order",
+      "translation": "16. 7-클로로-5-(2-클로로페닐)-1,3-디히드로-1-메틸-2H-1,4-벤조디아제핀-2-온(통칭 디클라제팜) 및 그 염류",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 208
+      }
+    }
+  ],
+  "nextActions": {
+    "PROHIBITED": "일본 법령의 향정신성의약품 휴대 상한표에 없는 성분이라 반입할 수 없습니다. 본국 처방약이라도 휴대해 들어갈 수 없으니 가져가지 마세요."
+  }
+}

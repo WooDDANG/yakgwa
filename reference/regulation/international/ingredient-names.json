@@ -2,6 +2,22 @@
   "$schema": "../schemas/ingredient-names.schema.json",
   "ingredients": [
     {
+      "inn": "alfentanil",
+      "names": [
+        {
+          "text": "alfentanil",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-narcotics의 대상 성분 alfentanil",
+              "repoRef": "data/policies/regulations/JP/jp-narcotics.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "inn": "alprazolam",
       "names": [
         {
@@ -56,6 +72,70 @@
       ]
     },
     {
+      "inn": "armodafinil",
+      "names": [
+        {
+          "text": "armodafinil",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-ingredient-link-interpretation의 대상 성분 armodafinil",
+              "repoRef": "data/policies/regulations/JP/jp-ingredient-link-interpretation.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "baricitinib",
+      "names": [
+        {
+          "text": "baricitinib",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-unapproved-ingredients의 대상 성분 baricitinib",
+              "repoRef": "data/policies/regulations/JP/jp-unapproved-ingredients.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "bromazepam",
+      "names": [
+        {
+          "text": "bromazepam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-bromazepam의 대상 성분 bromazepam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-bromazepam.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "bromazolam",
+      "names": [
+        {
+          "text": "bromazolam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-not-in-carry-table의 대상 성분 bromazolam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-not-in-carry-table.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "inn": "buprenorphine",
       "names": [
         {
@@ -64,8 +144,120 @@
           "evidence": [
             {
               "sourceId": "jp-narcotics-act",
-              "locator": "규정 jp-psychotropics-review의 대상 성분 buprenorphine",
-              "repoRef": "data/policies/regulations/JP/jp-psychotropics-review.json"
+              "locator": "규정 jp-psychotropic-buprenorphine의 대상 성분 buprenorphine",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-buprenorphine.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "cannabinol",
+      "names": [
+        {
+          "text": "cannabinol",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-designated-substances-ordinance",
+              "locator": "규정 jp-designated-substances의 대상 성분 cannabinol",
+              "repoRef": "data/policies/regulations/JP/jp-designated-substances.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "carisoprodol",
+      "names": [
+        {
+          "text": "carisoprodol",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-not-in-carry-table의 대상 성분 carisoprodol",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-not-in-carry-table.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "chlordiazepoxide",
+      "names": [
+        {
+          "text": "chlordiazepoxide",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-chlordiazepoxide의 대상 성분 chlordiazepoxide",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-chlordiazepoxide.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "clobazam",
+      "names": [
+        {
+          "text": "clobazam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-clobazam의 대상 성분 clobazam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-clobazam.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "clobenzorex",
+      "names": [
+        {
+          "text": "clobenzorex",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-unapproved-ingredients의 대상 성분 clobenzorex",
+              "repoRef": "data/policies/regulations/JP/jp-unapproved-ingredients.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "clonazepam",
+      "names": [
+        {
+          "text": "clonazepam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-clonazepam의 대상 성분 clonazepam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-clonazepam.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "clonazolam",
+      "names": [
+        {
+          "text": "clonazolam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-not-in-carry-table의 대상 성분 clonazolam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-not-in-carry-table.json"
             }
           ]
         }
@@ -191,6 +383,38 @@
       ]
     },
     {
+      "inn": "diclazepam",
+      "names": [
+        {
+          "text": "diclazepam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-not-in-carry-table의 대상 성분 diclazepam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-not-in-carry-table.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "diethylpropion",
+      "names": [
+        {
+          "text": "diethylpropion",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-diethylpropion의 대상 성분 diethylpropion",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-diethylpropion.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "inn": "dihydrocodeine",
       "names": [
         {
@@ -229,6 +453,33 @@
       ]
     },
     {
+      "inn": "dronabinol",
+      "names": [
+        {
+          "text": "dronabinol",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-cannabinoid-review의 대상 성분 dronabinol",
+              "repoRef": "data/policies/regulations/JP/jp-cannabinoid-review.json"
+            }
+          ]
+        },
+        {
+          "text": "Δ9 THC",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "ncd-controlled-list",
+              "locator": "N 표시 행 Δ9 THC(대마 유래 제외) — 드로나비놀은 delta-9-tetrahydrocannabinol의 INN",
+              "repoRef": "data/policies/regulations/JP/jp-narcotics.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "inn": "ephedrine",
       "names": [
         {
@@ -239,6 +490,102 @@
               "sourceId": "jp-stimulants-act",
               "locator": "규정 jp-ephedrine-pseudoephedrine의 대상 성분 ephedrine",
               "repoRef": "data/policies/regulations/JP/jp-ephedrine-pseudoephedrine.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "esketamine",
+      "names": [
+        {
+          "text": "esketamine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-ingredient-link-interpretation의 대상 성분 esketamine",
+              "repoRef": "data/policies/regulations/JP/jp-ingredient-link-interpretation.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "eszopiclone",
+      "names": [
+        {
+          "text": "eszopiclone",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-ingredient-link-interpretation의 대상 성분 eszopiclone",
+              "repoRef": "data/policies/regulations/JP/jp-ingredient-link-interpretation.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "ethyl loflazepate",
+      "names": [
+        {
+          "text": "ethyl loflazepate",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-ethyl-loflazepate의 대상 성분 ethyl loflazepate",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-ethyl-loflazepate.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "etizolam",
+      "names": [
+        {
+          "text": "etizolam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-etizolam의 대상 성분 etizolam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-etizolam.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "etomidate",
+      "names": [
+        {
+          "text": "etomidate",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-designated-substances-ordinance",
+              "locator": "규정 jp-designated-substances의 대상 성분 etomidate",
+              "repoRef": "data/policies/regulations/JP/jp-designated-substances.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "favipiravir",
+      "names": [
+        {
+          "text": "favipiravir",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-unapproved-ingredients의 대상 성분 favipiravir",
+              "repoRef": "data/policies/regulations/JP/jp-unapproved-ingredients.json"
             }
           ]
         }
@@ -283,6 +630,86 @@
       ]
     },
     {
+      "inn": "flualprazolam",
+      "names": [
+        {
+          "text": "flualprazolam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-not-in-carry-table의 대상 성분 flualprazolam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-not-in-carry-table.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "flubromazolam",
+      "names": [
+        {
+          "text": "flubromazolam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-not-in-carry-table의 대상 성분 flubromazolam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-not-in-carry-table.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "flunitrazepam",
+      "names": [
+        {
+          "text": "flunitrazepam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-flunitrazepam의 대상 성분 flunitrazepam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-flunitrazepam.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "flurazepam",
+      "names": [
+        {
+          "text": "flurazepam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-flurazepam의 대상 성분 flurazepam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-flurazepam.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "hydrocodone",
+      "names": [
+        {
+          "text": "hydrocodone",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-narcotics의 대상 성분 hydrocodone",
+              "repoRef": "data/policies/regulations/JP/jp-narcotics.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "inn": "hydromorphone",
       "names": [
         {
@@ -321,6 +748,22 @@
       ]
     },
     {
+      "inn": "isotretinoin",
+      "names": [
+        {
+          "text": "isotretinoin",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-unapproved-ingredients의 대상 성분 isotretinoin",
+              "repoRef": "data/policies/regulations/JP/jp-unapproved-ingredients.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "inn": "ketamine",
       "names": [
         {
@@ -342,6 +785,38 @@
               "sourceId": "jp-narcotics-designation-order",
               "locator": "指定政令 제1조 제34호 ケタミン",
               "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "lenalidomide",
+      "names": [
+        {
+          "text": "lenalidomide",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-unapproved-ingredients의 대상 성분 lenalidomide",
+              "repoRef": "data/policies/regulations/JP/jp-unapproved-ingredients.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "levamfetamine",
+      "names": [
+        {
+          "text": "levamfetamine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-prohibited의 대상 성분 levamfetamine",
+              "repoRef": "data/policies/regulations/JP/jp-prohibited.json"
             }
           ]
         }
@@ -391,6 +866,22 @@
       ]
     },
     {
+      "inn": "mazindol",
+      "names": [
+        {
+          "text": "mazindol",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-mazindol의 대상 성분 mazindol",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-mazindol.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "inn": "metamfetamine",
       "names": [
         {
@@ -426,8 +917,8 @@
           "evidence": [
             {
               "sourceId": "ncd-controlled-list",
-              "locator": "규정 jp-methadone-review의 대상 성분 methadone",
-              "repoRef": "data/policies/regulations/JP/jp-methadone-review.json"
+              "locator": "규정 jp-narcotics의 대상 성분 methadone",
+              "repoRef": "data/policies/regulations/JP/jp-narcotics.json"
             }
           ]
         },
@@ -515,6 +1006,54 @@
       ]
     },
     {
+      "inn": "midazolam",
+      "names": [
+        {
+          "text": "midazolam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-midazolam의 대상 성분 midazolam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-midazolam.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "mifepristone",
+      "names": [
+        {
+          "text": "mifepristone",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-unapproved-ingredients의 대상 성분 mifepristone",
+              "repoRef": "data/policies/regulations/JP/jp-unapproved-ingredients.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "misoprostol",
+      "names": [
+        {
+          "text": "misoprostol",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-unapproved-ingredients의 대상 성분 misoprostol",
+              "repoRef": "data/policies/regulations/JP/jp-unapproved-ingredients.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "inn": "modafinil",
       "names": [
         {
@@ -536,6 +1075,22 @@
               "sourceId": "jp-narcotics-act-rules",
               "locator": "별표 제1 제1종 モダフィニル 6g",
               "repoRef": "docs/research/japan-rules/172-psychotropics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "molnupiravir",
+      "names": [
+        {
+          "text": "molnupiravir",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-unapproved-ingredients의 대상 성분 molnupiravir",
+              "repoRef": "data/policies/regulations/JP/jp-unapproved-ingredients.json"
             }
           ]
         }
@@ -580,6 +1135,38 @@
       ]
     },
     {
+      "inn": "nabiximols",
+      "names": [
+        {
+          "text": "nabiximols",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-cannabinoid-review의 대상 성분 nabiximols",
+              "repoRef": "data/policies/regulations/JP/jp-cannabinoid-review.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "nitrous oxide",
+      "names": [
+        {
+          "text": "nitrous oxide",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-designated-substances-ordinance",
+              "locator": "규정 jp-designated-substances의 대상 성분 nitrous oxide",
+              "repoRef": "data/policies/regulations/JP/jp-designated-substances.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "inn": "norephedrine",
       "names": [
         {
@@ -590,6 +1177,22 @@
               "sourceId": "jp-stimulant-raw-materials-order",
               "locator": "규정 jp-norephedrine의 대상 성분 norephedrine",
               "repoRef": "data/policies/regulations/JP/jp-norephedrine.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "opium",
+      "names": [
+        {
+          "text": "opium",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-prohibited의 대상 성분 opium",
+              "repoRef": "data/policies/regulations/JP/jp-prohibited.json"
             }
           ]
         }
@@ -642,8 +1245,24 @@
           "evidence": [
             {
               "sourceId": "jp-narcotics-act",
-              "locator": "규정 jp-psychotropics-review의 대상 성분 pentazocine",
-              "repoRef": "data/policies/regulations/JP/jp-psychotropics-review.json"
+              "locator": "규정 jp-psychotropic-pentazocine의 대상 성분 pentazocine",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-pentazocine.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "pentobarbital",
+      "names": [
+        {
+          "text": "pentobarbital",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-psychotropic-one-month의 대상 성분 pentobarbital",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-one-month.json"
             }
           ]
         }
@@ -677,6 +1296,38 @@
       ]
     },
     {
+      "inn": "phendimetrazine",
+      "names": [
+        {
+          "text": "phendimetrazine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-psychotropic-one-month의 대상 성분 phendimetrazine",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-one-month.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "phenobarbital",
+      "names": [
+        {
+          "text": "phenobarbital",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-psychotropic-one-month의 대상 성분 phenobarbital",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-one-month.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "inn": "phentermine",
       "names": [
         {
@@ -704,6 +1355,54 @@
       ]
     },
     {
+      "inn": "phenylacetic acid",
+      "names": [
+        {
+          "text": "phenylacetic acid",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-stimulants-act",
+              "locator": "규정 jp-phenylacetic-acid의 대상 성분 phenylacetic acid",
+              "repoRef": "data/policies/regulations/JP/jp-phenylacetic-acid.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "phenylpropanolamine",
+      "names": [
+        {
+          "text": "phenylpropanolamine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-stimulants-act",
+              "locator": "규정 jp-norephedrine의 대상 성분 phenylpropanolamine",
+              "repoRef": "data/policies/regulations/JP/jp-norephedrine.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "pomalidomide",
+      "names": [
+        {
+          "text": "pomalidomide",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-unapproved-ingredients의 대상 성분 pomalidomide",
+              "repoRef": "data/policies/regulations/JP/jp-unapproved-ingredients.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "inn": "pseudoephedrine",
       "names": [
         {
@@ -720,6 +1419,38 @@
       ]
     },
     {
+      "inn": "remifentanil",
+      "names": [
+        {
+          "text": "remifentanil",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-narcotics의 대상 성분 remifentanil",
+              "repoRef": "data/policies/regulations/JP/jp-narcotics.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "remimazolam",
+      "names": [
+        {
+          "text": "remimazolam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-psychotropic-not-in-carry-table의 대상 성분 remimazolam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-not-in-carry-table.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "inn": "selegiline",
       "names": [
         {
@@ -730,6 +1461,22 @@
               "sourceId": "jp-stimulant-raw-materials-order",
               "locator": "규정 jp-selegiline-lisdexamfetamine의 대상 성분 selegiline",
               "repoRef": "data/policies/regulations/JP/jp-selegiline-lisdexamfetamine.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "sufentanil",
+      "names": [
+        {
+          "text": "sufentanil",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-narcotics-act",
+              "locator": "규정 jp-narcotics의 대상 성분 sufentanil",
+              "repoRef": "data/policies/regulations/JP/jp-narcotics.json"
             }
           ]
         }
@@ -768,6 +1515,86 @@
               "sourceId": "jp-narcotics-designation-order",
               "locator": "조사 문서의 성분 표 타펜타돌",
               "repoRef": "docs/research/japan-rules/195-narcotics.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "temazepam",
+      "names": [
+        {
+          "text": "temazepam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-psychotropic-one-month의 대상 성분 temazepam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-one-month.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "thalidomide",
+      "names": [
+        {
+          "text": "thalidomide",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-unapproved-ingredients의 대상 성분 thalidomide",
+              "repoRef": "data/policies/regulations/JP/jp-unapproved-ingredients.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "tiletamine",
+      "names": [
+        {
+          "text": "tiletamine",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-designated-substances-ordinance",
+              "locator": "규정 jp-designated-substances의 대상 성분 tiletamine",
+              "repoRef": "data/policies/regulations/JP/jp-designated-substances.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "triazolam",
+      "names": [
+        {
+          "text": "triazolam",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-psychotropic-one-month의 대상 성분 triazolam",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-one-month.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "inn": "zipeprol",
+      "names": [
+        {
+          "text": "zipeprol",
+          "language": "en",
+          "evidence": [
+            {
+              "sourceId": "jp-pmd-act-rules",
+              "locator": "규정 jp-psychotropic-one-month의 대상 성분 zipeprol",
+              "repoRef": "data/policies/regulations/JP/jp-psychotropic-one-month.json"
             }
           ]
         }

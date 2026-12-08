@@ -1,6 +1,6 @@
 {
   "direction": "IMPORT",
-  "effectiveFrom": "2026-12-06",
+  "effectiveFrom": "2026-12-09",
   "effectiveTo": null,
   "target": {
     "type": "INGREDIENTS",
@@ -10,20 +10,140 @@
   "parameters": {},
   "evidence": [
     {
-      "sourceId": "ncd-controlled-list",
-      "locator": "Prohibited Substance ✔ 행 · p. 2 Amphetamine (INN: Dexamphetamine), p. 5 Heroin, p. 6 Methamphetamine, p. 6 Methaqualone"
-    },
-    {
-      "sourceId": "ncd-application",
-      "locator": "#prohibited · 본국 처방약이라도 휴대 수출입할 수 없는 성분(Heroin, Opium powder, Methamphetamine and Amphetamine, Methaqualone)"
-    },
-    {
-      "sourceId": "jp-stimulants-act",
-      "locator": "제2조 제1항 제1호(フエニルアミノプロパン·フエニルメチルアミノプロパン), 제13조(覚醒剤의 수출입 금지)"
+      "sourceId": "jp-narcotics-act",
+      "locator": "第十二条第一項 · 확정 규칙 jp-narcotics_psychotropics-heroin-prohibited · 근거 np-b04",
+      "quote": "ジアセチルモルヒネ、その塩類又はこれらのいずれかを含有する麻薬（以下「ジアセチルモルヒネ等」という。）は、何人も、輸入し、輸出し、製造し、製剤し、小分けし、譲り渡し、譲り受け、交付し、施用し、所持し、又は廃棄してはならない。",
+      "quoteLocation": {
+        "locator": "第十二条第一項",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 117,
+        "lineEnd": 117
+      },
+      "grade": "law",
+      "translation": "디아세틸모르핀(헤로인), 그 염류 또는 이를 함유하는 마약은 누구도 수입·수출·제조·제제·소분·양도·양수·교부·시용·소지·폐기해서는 안 된다.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 117
+      }
     },
     {
       "sourceId": "jp-narcotics-act",
-      "locator": "제12조 제1항(ジアセチルモルヒネ의 수출입 금지), 제13조 제1항 괄호(휴대 수입 허가 대상에서 제외)"
+      "locator": "第十二条第二項 · 확정 규칙 jp-narcotics_psychotropics-opium-powder-prohibited · 근거 np-b05",
+      "quote": "何人も、あへん末を輸入し、又は輸出してはならない。",
+      "quoteLocation": {
+        "locator": "第十二条第二項",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 118,
+        "lineEnd": 118
+      },
+      "grade": "law",
+      "translation": "누구도 아편말(あへん末)을 수입하거나 수출해서는 안 된다.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 118
+      }
+    },
+    {
+      "sourceId": "jp-stimulants-act",
+      "locator": "覚醒剤取締法 第二条第一項第一号 · 확정 규칙 jp-stimulants_cannabis-amphetamine-methamphetamine-ban · 근거 sc-b01 · D9",
+      "quote": "フエニルアミノプロパン、フエニルメチルアミノプロパン及び各その塩類",
+      "quoteLocation": {
+        "locator": "覚醒剤取締法 第二条第一項第一号",
+        "file": "normalized/laws/egov-stimulants-act.md",
+        "lineStart": 11,
+        "lineEnd": 11
+      },
+      "grade": "law",
+      "translation": "페닐아미노프로판(암페타민), 페닐메틸아미노프로판(메탐페타민) 및 각각의 염류",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 11
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-act",
+      "locator": "第十三条第一項 · 확정 규칙 jp-narcotics_psychotropics-heroin-prohibited · 근거 np-b06",
+      "quote": "麻薬輸入業者でなければ、麻薬（ジアセチルモルヒネ等及び前条第二項に規定する麻薬を除く。以下第十九条の二までにおいて同じ。）を輸入してはならない。ただし、本邦に入国する者が、厚生労働大臣の許可を受けて、自己の疾病の治療の目的で携帯して輸入する場合は、この限りでない。",
+      "quoteLocation": {
+        "locator": "第十三条第一項",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 123,
+        "lineEnd": 123
+      },
+      "grade": "law",
+      "translation": "마약수입업자가 아니면 마약을 수입해서는 안 된다. 다만 일본에 입국하는 자가 후생노동대신의 허가를 받아 자기 질병 치료 목적으로 휴대하여 수입하는 경우는 그러하지 아니하다.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 123
+      }
+    },
+    {
+      "sourceId": "jp-stimulants-act",
+      "locator": "覚醒剤取締法 第二条第一項第二号 · 확정 규칙 jp-stimulants_cannabis-amphetamine-methamphetamine-ban · 근거 sc-b02 · D9",
+      "quote": "前号に掲げる物と同種の覚醒作用を有する物であつて政令で指定するもの",
+      "quoteLocation": {
+        "locator": "覚醒剤取締法 第二条第一項第二号",
+        "file": "normalized/laws/egov-stimulants-act.md",
+        "lineStart": 12,
+        "lineEnd": 12
+      },
+      "grade": "law",
+      "translation": "전호의 물질과 같은 종류의 각성작용을 가진 물질로서 정령으로 지정하는 것",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 12
+      }
+    },
+    {
+      "sourceId": "ncd-application",
+      "locator": "Prohibited Substances · 확정 규칙 jp-narcotics_psychotropics-heroin-prohibited · 근거 np-b71",
+      "quote": "No individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in yourcountry;\n・Heroin\n・Opium powder\n・Methamphetamine and Amphetamine(INN:Dexamphetamine, Levamfetamine)\n・Methaqualone",
+      "quoteLocation": {
+        "locator": "Prohibited Substances",
+        "file": "normalized/docs/ncd-carry-en__application2.txt",
+        "lineStart": 111,
+        "lineEnd": 115
+      },
+      "grade": "official_guidance_en",
+      "translation": "자국 처방약이라도 다음 성분 함유 의약품은 개인 여행자가 수출입할 수 없다: 헤로인, 아편말, 메탐페타민·암페타민, 메타콸론.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 111
+      }
+    },
+    {
+      "sourceId": "ncd-controlled-list",
+      "locator": "Controlled Substances List: Opium row · 확정 규칙 jp-narcotics_psychotropics-opium-powder-prohibited · 근거 new-1",
+      "quote": "Opium (INN:Opium powder, Opium tincture) O ✔",
+      "quoteLocation": {
+        "locator": "Controlled Substances List: Opium row",
+        "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+        "lineStart": 351,
+        "lineEnd": 351
+      },
+      "grade": "guidance",
+      "translation": "아편(아편말·아편팅크) — ✔(수출입 금지).",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 351
+      }
+    },
+    {
+      "sourceId": "jp-stimulants-act",
+      "locator": "覚醒剤取締法 第二条第一項第三号 · 확정 규칙 jp-stimulants_cannabis-amphetamine-methamphetamine-ban · 근거 sc-b03 · D9",
+      "quote": "前二号に掲げる物のいずれかを含有する物",
+      "quoteLocation": {
+        "locator": "覚醒剤取締法 第二条第一項第三号",
+        "file": "normalized/laws/egov-stimulants-act.md",
+        "lineStart": 13,
+        "lineEnd": 13
+      },
+      "grade": "law",
+      "translation": "전 2호의 물질 중 어느 것이라도 함유하는 물질(함량 하한 없음)",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 13
+      }
     }
   ],
   "nextActions": {

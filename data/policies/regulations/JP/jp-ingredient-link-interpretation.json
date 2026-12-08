@@ -1,0 +1,50 @@
+{
+  "direction": "IMPORT",
+  "effectiveFrom": "2026-12-09",
+  "effectiveTo": null,
+  "target": {
+    "type": "INGREDIENTS",
+    "ingredientGroup": "jp-link-interpretations"
+  },
+  "ruleType": "requires_review",
+  "parameters": {},
+  "evidence": [
+    {
+      "sourceId": "jp-narcotics-act",
+      "locator": "第五十条の八 · 확정 규칙 jp-narcotics_psychotropics-psychotropic-within-table-amount · 근거 np-b22 · D1, D4, D9",
+      "quote": "次に掲げる者でなければ、向精神薬を輸入してはならない。\n一 向精神薬輸入業者\n二 本邦に入国する者のうち、自己の疾病の治療の目的で向精神薬を携帯して輸入する者であつて厚生労働省令で定めるもの",
+      "quoteLocation": {
+        "locator": "第五十条の八",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 401,
+        "lineEnd": 403
+      },
+      "grade": "law",
+      "translation": "다음 자가 아니면 향정신약을 수입해서는 안 된다: 1) 향정신약수입업자 2) 입국자 중 자기 질병 치료 목적으로 향정신약을 휴대 수입하는 자로서 후생노동성령이 정하는 자",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 401
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-act",
+      "locator": "第二条第一項第一号・第一号の二 · 확정 규칙 jp-narcotics_psychotropics-narcotic-classification · 근거 np-b01",
+      "quote": "麻薬別表第一に掲げる物及び大麻をいう。\n一の二 大麻大麻草の栽培の規制に関する法律（昭和二十三年法律第百二十四号）第二条第二項に規定する大麻をいう。",
+      "quoteLocation": {
+        "locator": "第二条第一項第一号・第一号の二",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 11,
+        "lineEnd": 12
+      },
+      "grade": "law",
+      "translation": "(1호) 마약: 별표 제1에 게기된 물질 및 대마를 말한다. (1호의2) 대마: 대마초 재배 규제법 제2조 제2항에 규정된 대마를 말한다.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 11
+      }
+    }
+  ],
+  "nextActions": {
+    "UNKNOWN": "식약처 성분을 일본 목록 물질로 이은 연결이 광학 이성질체 해석이라 자동 판정하지 않습니다. 입국 공항을 관할하는 마약취체부에 문의하세요."
+  }
+}

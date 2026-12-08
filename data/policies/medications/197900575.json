@@ -7,15 +7,20 @@
   "ingredients": [
     {
       "whoInn": "pseudoephedrine",
-      "amount": null,
-      "amountUnit": null,
+      "amount": "60",
+      "amountUnit": "mg",
       "basisQuantity": "1",
       "basisUnit": "tablet",
-      "percentage": "20.92"
+      "percentage": "20.92",
+      "saltForm": "hydrochloride"
     }
   ],
   "maxDaily": {
     "quantity": "4",
     "unit": "tablet"
+  },
+  "unitTotal": {
+    "amount": "235",
+    "unit": "mg"
   }
 }

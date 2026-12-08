@@ -1,6 +1,6 @@
 {
   "direction": "IMPORT",
-  "effectiveFrom": "2026-12-06",
+  "effectiveFrom": "2026-12-09",
   "effectiveTo": null,
   "target": {
     "type": "DESTINATION_CLASS",
@@ -10,7 +10,25 @@
   "parameters": {
     "maxDays": 30,
     "doseSource": "APPROVED_MAX",
-    "onExceed": "APPROVAL_REQUIRED"
+    "onExceed": "APPROVAL_REQUIRED",
+    "requiredProcedure": "IMPORT_CONFIRMATION",
+    "excludedIngredients": [
+      "alfentanil",
+      "dronabinol",
+      "fentanyl",
+      "hydrocodone",
+      "hydromorphone",
+      "ketamine",
+      "lisdexamfetamine",
+      "methadone",
+      "morphine",
+      "oxycodone",
+      "pethidine",
+      "remifentanil",
+      "selegiline",
+      "sufentanil",
+      "tapentadol"
+    ]
   },
   "evidence": [
     {

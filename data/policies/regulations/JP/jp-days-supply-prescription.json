@@ -1,6 +1,6 @@
 {
   "direction": "IMPORT",
-  "effectiveFrom": "2026-12-06",
+  "effectiveFrom": "2026-12-09",
   "effectiveTo": null,
   "target": {
     "type": "DESTINATION_CLASS",
@@ -9,12 +9,113 @@
   "ruleType": "days_supply_limit",
   "parameters": {
     "maxDays": 30,
-    "doseSource": "TRAVELER",
+    "doseSource": "APPROVED_MAX",
     "onExceed": "APPROVAL_REQUIRED",
     "requiredProcedure": "IMPORT_CONFIRMATION",
-    "reviewAtMaximumForIngredients": ["modafinil"]
+    "excludedIngredients": [
+      "alfentanil",
+      "dronabinol",
+      "fentanyl",
+      "hydrocodone",
+      "hydromorphone",
+      "ketamine",
+      "lisdexamfetamine",
+      "methadone",
+      "morphine",
+      "oxycodone",
+      "pethidine",
+      "remifentanil",
+      "selegiline",
+      "sufentanil",
+      "tapentadol"
+    ]
   },
   "evidence": [
+    {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "施行規則 第二百十八条の二の四第一項の表 第二行 · 확정 규칙 jp-pmd_personal_import-rx-poison-1month · 근거 new-30 · D3, D5, D9, D13, D15",
+      "quote": "毒薬、劇薬及び処方箋医薬品 用法及び用量からみて一月間の使用数量",
+      "quoteLocation": {
+        "locator": "施行規則 第二百十八条の二の四第一項の表 第二行",
+        "file": "normalized/laws/egov-pmd-act-rules.md",
+        "lineStart": 5251,
+        "lineEnd": 5251
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "독약·극약·처방전의약품: 용법·용량상 1개월간 사용 수량.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 5251
+      }
+    },
+    {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "施行規則 第二百十八条の二の四第二項第一号 · 확정 규칙 jp-pmd_personal_import-rx-poison-1month · 근거 new-31 · D3, D5, D9, D13, D15",
+      "quote": "申請者が自ら使用する目的で輸入する場合であつて、前項の表の上欄に掲げる医薬品（数量にかかわらず医薬品を自ら使用する目的で輸入する場合に該当するか否かについて確認する必要があるものを除く。）で、それぞれ同表の下欄に定める使用数量以下のものを携帯して輸入し",
+      "quoteLocation": {
+        "locator": "施行規則 第二百十八条の二の四第二項第一号",
+        "file": "normalized/laws/egov-pmd-act-rules.md",
+        "lineStart": 5254,
+        "lineEnd": 5254
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "자기 사용 목적으로, 표의 의약품(수량과 무관하게 확인이 필요한 것 제외)을 각 사용수량 이하로 휴대 수입하는 경우는 確認 불요.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 5254
+      }
+    },
+    {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "施行規則第二百十八条の二の四第一項 · 확정 규칙 jp-pmd_personal_import-rx-poison-1month · 근거 pm-b14 · D3, D5, D9, D13, D15",
+      "quote": "法第五十六条の二第三項第二号の厚生労働省令で定める数量は、次の表の上欄に掲げる医薬品（これらに準ずるものを含む。）に応じ、それぞれ同表の下欄に定める使用数量とする。",
+      "quoteLocation": {
+        "locator": "施行規則第二百十八条の二の四第一項",
+        "file": "normalized/laws/egov-pmd-act-rules.md",
+        "lineStart": 5248,
+        "lineEnd": 5248
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "확인 불요 수량은 다음 표 상란 의약품(이에 준하는 것 포함)에 따라 하란의 사용수량으로 한다(표는 raw XML에서 인용).",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 5248
+      }
+    },
+    {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "施行規則 第二百十八条の二の二第三項第三号 · 확정 규칙 jp-pmd_personal_import-rx-poison-1month · 근거 new-28 · D3, D5, D9, D13, D15",
+      "quote": "三 申請者が個人的使用に供する目的で医薬品を輸入する場合にあつては、次に掲げる書類\nイ 医師（外国において医師に相当する資格を有する者を含む。）又は歯科医師（外国において歯科医師に相当する資格を有する者を含む。）の処方箋若しくは指示書又はこれらに準ずる書類\nロ 商品説明書その他の当該医薬品の詳細を明らかにする書類",
+      "quoteLocation": {
+        "locator": "施行規則 第二百十八条の二の二第三項第三号",
+        "file": "normalized/laws/egov-pmd-act-rules.md",
+        "lineStart": 5223,
+        "lineEnd": 5225
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "개인 사용 목적 수입 시: 의사(외국 의사 포함)의 처방전·지시서 또는 이에 준하는 서류, 상품설명서 등.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 5223
+      }
+    },
+    {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "施行規則 第二百十八条の二の二第三項第一号・第二号 · 확정 규칙 jp-pmd_personal_import-rx-poison-1month · 근거 new-29 · D3, D5, D9, D13, D15",
+      "quote": "(3) 法第五十六条の二第一項の厚生労働省令で定める書類は、次のとおりとする。\n一 当該医薬品の仕入書の写し\n二 当該医薬品の輸入に係る船荷証券若しくは航空運送状の写し又はこれらに準ずる書類",
+      "quoteLocation": {
+        "locator": "施行規則 第二百十八条の二の二第三項第一号・第二号",
+        "file": "normalized/laws/egov-pmd-act-rules.md",
+        "lineStart": 5220,
+        "lineEnd": 5222
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "輸入確認 첨부서류: 인보이스 사본, 선하증권·항공운송장 사본 또는 이에 준하는 서류.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 5220
+      }
+    },
     {
       "sourceId": "jp-pmd-act-rules",
       "locator": "제218조의2의4 제1항 표(毒薬、劇薬及び処方箋医薬品: 用法及び用量からみて一月間の使用数量)"

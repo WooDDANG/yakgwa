@@ -1,0 +1,12 @@
+{
+  "authority": "일본 e-Gov 법령검색",
+  "url": "https://laws.e-gov.go.jp/law/419M60000100014",
+  "jurisdiction": "JP",
+  "kind": "HTML",
+  "language": "ja",
+  "snapshot": {
+    "sha256": "2679bc88de65967383eb19675b6e852d84eb9c7a16f1be1ed364cc9c624396d8",
+    "capturedAt": "2026-12-08T19:34:07.000Z",
+    "location": "https://laws.e-gov.go.jp/api/2/law_file/xml/419M60000100014"
+  }
+}
