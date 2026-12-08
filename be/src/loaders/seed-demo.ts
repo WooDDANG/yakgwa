@@ -13,6 +13,6 @@ const environment = "synthetic-demo";
 await withPrisma(databaseUrl.data, async (prisma) => {
   const release = await seedDemoFixture(prisma, environment);
   console.info(
-    `SERVICE_ENVIRONMENT=${environment}\nPOLICY_COMMIT_SHA=${release.policyCommitSha}`
+    `가상 정책 버전 ${release.id}(커밋 ${release.policyCommitSha})을 적재했습니다`
   );
 });

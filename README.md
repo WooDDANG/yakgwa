@@ -80,7 +80,7 @@ python3 data-pipeline/korea_catalog.py load
 pnpm --filter @yakgwa/be db:load:policies --environment demo --commit HEAD
 ```
 
-명령이 출력한 `SERVICE_ENVIRONMENT`와 `POLICY_COMMIT_SHA`를 `.env`에 넣고 BE를 시작합니다. 검토 품목이 카탈로그 원본과 대조되지 않거나 형식이 틀리면 적재 전체가 실패하고 기존 활성 버전이 유지됩니다. 실제 품목 없이 화면만 확인할 때는 먼저 `pnpm --filter @yakgwa/be build`로 `dist/`를 빌드한 뒤 `pnpm --filter @yakgwa/be db:seed:demo`로 같은 적재 경로에 가상 품목과 가상 정책을 넣습니다.
+BE는 가장 최근에 적재한 정책 버전으로 검색·판정하므로, 적재한 뒤 BE를 (다시) 시작하면 됩니다. 검토 품목이 카탈로그 원본과 대조되지 않거나 형식이 틀리면 적재 전체가 실패하고 기존 활성 버전이 유지됩니다. 실제 품목 없이 화면만 확인할 때는 먼저 `pnpm --filter @yakgwa/be build`로 `dist/`를 빌드한 뒤 `pnpm --filter @yakgwa/be db:seed:demo`로 같은 적재 경로에 가상 품목과 가상 정책을 넣습니다.
 
 운영자 화면(`/maintenance`)의 출처 점검을 확인할 때는 정책 버전을 적재한 뒤 `pnpm --filter @yakgwa/be db:seed:demo-runs`로 가상 유지보수 실행 4건(데이터 수정 가능, 변경 없음, 엔진에 없는 조건, 코드 수정안)을 넣습니다. 이미 있는 실행은 건드리지 않아 여러 번 실행해도 같고, 실제 규정 개정이 아닙니다.
 

@@ -22,8 +22,6 @@ test.skipIf(!databaseUrl)(
       demoFixture(key);
     const config = readConfig({
       DATABASE_URL: databaseUrl,
-      SERVICE_ENVIRONMENT: key,
-      POLICY_COMMIT_SHA: policyCommitSha,
       AI_SERVICE_URL: "http://127.0.0.1:8000",
       AI_INTERNAL_TOKEN: "test-token",
       ASSESSMENT_SESSION_SECRET: "integration-session-secret".repeat(2),
@@ -614,27 +612,6 @@ test.skipIf(!databaseUrl)(
           ).toEqual([withSecond.body.historyId]);
         } finally {
           await close();
-        }
-        const mismatch = composeApp({
-          ...config,
-          POLICY_COMMIT_SHA: "0".repeat(40),
-        });
-        try {
-          await request(mismatch.app)
-            .get("/api/medications")
-            .query({ q: productName })
-            .expect(503);
-          await request(mismatch.app)
-            .post("/api/assessments")
-            .send({
-              destination: "JP",
-              medications: [
-                { medicationId: randomUUID(), quantity: 6, unit: "tablet" },
-              ],
-            })
-            .expect(503);
-        } finally {
-          await mismatch.close();
         }
       } finally {
         await prisma.$transaction(async (db) => {

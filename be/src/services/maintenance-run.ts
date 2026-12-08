@@ -112,15 +112,15 @@ const defaultInput: MaintenanceInput = { kind: "official_sources" };
 export function createMaintenanceRuns({
   repository,
   harness,
-  activeRelease,
+  latestRelease,
   logger = silentLogger,
   newId = randomUUID,
   now = () => new Date(),
 }: {
   repository: MaintenanceRunRepository;
   harness: HarnessRuns;
-  /** 지금 활성인 정책 버전. 실행의 기준 릴리스·커밋이 된다. */
-  activeRelease: () => Promise<ActivePolicyRelease | null>;
+  /** 가장 최근 정책 버전. 실행의 기준 릴리스·커밋이 되며, 조회 API가 쓰는 정책 버전과 같다. */
+  latestRelease: () => Promise<ActivePolicyRelease | null>;
   logger?: Logger;
   newId?: () => string;
   now?: () => Date;
@@ -330,7 +330,7 @@ export function createMaintenanceRuns({
 
   return {
     async start({ input = defaultInput } = {}) {
-      const baseline = await activeRelease();
+      const baseline = await latestRelease();
       if (!baseline) return fail("policy_release_unavailable");
 
       const id = newId();

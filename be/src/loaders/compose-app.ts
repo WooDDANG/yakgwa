@@ -31,12 +31,7 @@ export function composeApp(
     repository: mysql = createMysqlRepository(config.DATABASE_URL, logger),
   }: ComposeOptions = {}
 ) {
-  const catalog = createPolicyCatalog(
-    mysql,
-    config.SERVICE_ENVIRONMENT,
-    config.POLICY_COMMIT_SHA,
-    logger
-  );
+  const catalog = createPolicyCatalog(mysql, logger);
   void catalog.checkPolicyRelease();
   const checkHarness = createHarnessCheck(
     config.AI_SERVICE_URL,
@@ -49,7 +44,7 @@ export function composeApp(
   const maintenanceRuns = createMaintenanceRuns({
     repository: mysql.operations,
     harness,
-    activeRelease: () => mysql.findActiveRelease(config.SERVICE_ENVIRONMENT),
+    latestRelease: () => mysql.findLatestRelease(),
     logger,
   });
   const session = createAssessmentSession(config);

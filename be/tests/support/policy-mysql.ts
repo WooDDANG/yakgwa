@@ -125,16 +125,10 @@ export async function commitPolicyFiles(
  * 서비스 환경과 정책 커밋으로 판정 API를 부르는 앱을 조립한다. 앱은 처음 확인한 활성 정책 버전을
  * 프로세스 수명 동안 고정하므로, 정책 버전을 바꾼 뒤에는 새 커밋으로 새 앱(실행본)을 조립한다(ADR-0005).
  */
-export function composePolicyApp(
-  databaseUrl: string,
-  environment: string,
-  commitSha: string
-) {
+export function composePolicyApp(databaseUrl: string) {
   const { app, close } = composeApp(
     readConfig({
       DATABASE_URL: databaseUrl,
-      SERVICE_ENVIRONMENT: environment,
-      POLICY_COMMIT_SHA: commitSha,
       AI_SERVICE_URL: "http://127.0.0.1:8000",
       AI_INTERNAL_TOKEN: "test-token",
       ASSESSMENT_SESSION_SECRET: "integration-session-secret".repeat(2),
@@ -210,7 +204,7 @@ export async function loadRepositoryPolicy(
       policy: parsePolicyFiles(committed),
       environment,
     });
-    const policyApp = composePolicyApp(databaseUrl, environment, commitSha);
+    const policyApp = composePolicyApp(databaseUrl);
 
     return {
       ...policyApp,

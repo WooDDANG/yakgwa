@@ -149,8 +149,6 @@ test.skipIf(!databaseUrl)(
       const { app, close } = composeApp(
         readConfig({
           DATABASE_URL: databaseUrl,
-          SERVICE_ENVIRONMENT: environment,
-          POLICY_COMMIT_SHA: commitSha,
           AI_SERVICE_URL: "http://127.0.0.1:8000",
           AI_INTERNAL_TOKEN: "test-token",
           ASSESSMENT_SESSION_SECRET: "integration-session-secret".repeat(2),

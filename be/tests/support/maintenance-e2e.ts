@@ -265,7 +265,7 @@ export async function runCases(
   const runs = (late.runs = createMaintenanceRuns({
     repository: backend.repository,
     harness: createHarnessRuns(ai.url, testInternalToken),
-    activeRelease: async () => backend.baseline,
+    latestRelease: async () => backend.baseline,
   }));
 
   /** BE로 운영 실행(`official_sources`)을 시작하고, 결과가 BE에 저장될 때까지 기다린다. */

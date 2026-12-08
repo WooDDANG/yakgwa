@@ -103,7 +103,7 @@ export function inMemoryPolicyRepository({
     );
 
   return {
-    async findActiveRelease() {
+    async findLatestRelease() {
       return release;
     },
     async loadDestinationRegulations(releaseId) {
@@ -172,11 +172,6 @@ export function inMemoryPolicyRepository({
 }
 
 export interface InMemoryCatalogOptions {
-  /**
-   * 실행본 커밋. 생략하면 활성 정책 버전의 커밋을 써서 정책 버전이 준비된 상태가 된다.
-   * null이면 실행본 커밋이 설정되지 않은 상태(not_configured)다.
-   */
-  expectedCommit?: string | null;
   /** 저장소 조회를 바꿔 끼운다. 저장소 오류를 재현할 때 쓴다. */
   repository?: Partial<PolicyCatalogRepository>;
   logger?: Logger;
@@ -185,16 +180,10 @@ export interface InMemoryCatalogOptions {
 /** fixture 데이터로 동작하는 정책 카탈로그. 정책 버전 고정과 조회 로직은 운영 구현과 같다. */
 export function inMemoryPolicyCatalog(
   fixture: PolicyFixture = {},
-  { expectedCommit, repository, logger }: InMemoryCatalogOptions = {}
+  { repository, logger }: InMemoryCatalogOptions = {}
 ): PolicyCatalog {
-  const commit =
-    expectedCommit === undefined
-      ? (fixture.release?.policyCommitSha ?? testPolicyCommitSha)
-      : (expectedCommit ?? undefined);
   return createPolicyCatalog(
     { ...inMemoryPolicyRepository(fixture), ...repository },
-    "test",
-    commit,
     logger
   );
 }

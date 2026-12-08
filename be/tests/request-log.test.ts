@@ -205,11 +205,7 @@ test("검색 중 DB 오류는 같은 요청 ID로 오류 객체를 남기고 500
   );
 });
 
-test.each([
-  ["no_active_release", { release: null }, {}],
-  ["mismatch", {}, { expectedCommit: "b".repeat(40) }],
-  ["not_configured", {}, { expectedCommit: null }],
-] as const)(
+test.each([["no_active_release", { release: null }, {}]] as const)(
   "정책 버전 상태 %s로 거절한 요청은 그 상태를 원인으로 남긴다",
   async (status, release, options) => {
     const { logger, lines } = captureLogs();

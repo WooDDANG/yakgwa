@@ -37,7 +37,7 @@ BE 로그의 `../.env not found. Continuing without it.`는 worktree에서 `be`�
 
 ## 처음 DB를 준비할 때
 
-MySQL 기동과 카탈로그 적재는 [README](../../README.md)의 순서를 따른다. 검색·조회 API가 503을 돌려주면 활성 정책 버전이 없는 것이다. `pnpm app db:migrate` 뒤 `pnpm app db:load:policies --environment demo --commit HEAD`를 실행하고, 명령이 출력한 `SERVICE_ENVIRONMENT`·`POLICY_COMMIT_SHA`를 환경 변수 파일에 넣는 일은 사람에게 요청한다.
+MySQL 기동과 카탈로그 적재는 [README](../../README.md)의 순서를 따른다. 검색·조회 API가 503을 돌려주면 적재한 정책 버전이 없는 것이다. `pnpm app db:migrate` 뒤 `pnpm app db:load:policies --environment demo --commit HEAD`를 실행하고 BE를 다시 띄운다. BE는 가장 최근에 적재한 정책 버전을 쓰므로 환경 변수 파일은 고치지 않는다.
 
 ## 유지보수 실행을 실제 모델로 끝까지 돌릴 때
 
