@@ -4,6 +4,7 @@
 
 ## 1. 아키텍처 및 유지보수 계획 (`architecture/`, `adr/`, `assets/`)
 
+- [약과(Yakgwa) 유저 플로우 및 FE · BE · AI 전체 동작 구조](./architecture/system-flows-and-architecture.md) — 실제 코드 기반 End-to-End 아키텍처, 여행자·관리자 유저 플로우, FE·BE·AI 동작 구조 Mermaid 다이어그램
 - [약과 (YakGwa) FE-BE API 명세서](./api-spec.md) — FE 화면 계획과 BE 코드 기준 합의 API 계약
 - [백엔드 코드 가이드](./architecture/backend-guide.md) — ADR-0004 기반 BE 레이어별 책임·의존 방향·호환성 체크리스트
 - [약과 전체 백엔드 ERD](./architecture/backend-erd.md) — 카탈로그, 정책 릴리스, 사용자 판정 이력, 디버깅, 유지보수·배포
