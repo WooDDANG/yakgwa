@@ -227,7 +227,7 @@ export function assessSelection(
     counts[status]++;
     const unclassified = classifyIngredients(data)
       .filter(({ code }) => code === "UNCLASSIFIABLE")
-      .map(({ whoInn }) => whoInn);
+      .map(({ whoInn, ingredientId }) => whoInn || ingredientId);
     return {
       medicationId: input.medicationId,
       medicationDataVersion: data.medicationDataVersion,

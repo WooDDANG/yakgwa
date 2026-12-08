@@ -41,14 +41,17 @@ export interface ListedClassification {
   basis: ClassificationBasis[];
 }
 
-/** WHO INN → 분류. 목적지 한 나라의 목록이다. 목록에 없는 성분은 분류할 수 없다. */
+/** WHO INN → 분류. 목적지 한 나라의 목록이다. */
 export type IngredientClassificationList = Record<string, ListedClassification>;
 
-/** 판정 맥락에 들어가는 성분별 분류 결과. 목록에 없으면 `UNCLASSIFIABLE`이다. */
+/**
+ * 판정 맥락에 들어가는 성분별 분류 결과. WHO INN이 없으면 `UNCLASSIFIABLE`(판단 보류), INN이 있는데
+ * 목록에 없으면 `NOT_IN_LIST`(분류 단계가 판정을 바꾸지 않음)다.
+ */
 export interface IngredientClassification {
   ingredientId: string;
   whoInn: string;
-  code: ClassificationCode | "UNCLASSIFIABLE";
+  code: ClassificationCode | "NOT_IN_LIST" | "UNCLASSIFIABLE";
   schedule: PsychotropicSchedule | null;
   basis: ClassificationBasis[];
 }
