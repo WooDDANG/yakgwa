@@ -50,4 +50,7 @@ class RunConfig:
         replay_dir = path(REPLAY_DIR_ENV)
         if mode == REPLAY and replay_dir is None:
             raise ConfigError(f"{COLLECT_MODE_ENV}={REPLAY}이면 {REPLAY_DIR_ENV}가 필요하다")
+        if mode == REPLAY and not replay_dir.is_dir():
+            # 없는 폴더로 시작하면 모든 출처가 404가 되어 원인을 찾기 어렵다
+            raise ConfigError(f"{REPLAY_DIR_ENV}가 가리키는 폴더가 없다: {replay_dir}")
         return cls(path(SNAPSHOT_DIR_ENV) or repo / "data" / "snapshots", mode, replay_dir)
