@@ -211,6 +211,8 @@ model PolicyRelease {
   originChangeProposalVersionId String?                @unique @map("origin_change_proposal_version_id") @db.Char(36)
   /// 나라 코드 → 규제 영역별 커버리지 상태 JSON
   coverageJson                  Json                   @map("coverage_json")
+  /// 나라 코드 → 성분 분류 목록(WHO INN → 분류 코드·종별·근거) JSON. 분류 목록을 적재하기 전의 정책 버전은 null이다
+  classificationJson            Json?                  @map("classification_json")
   /// 적재 시각. 조회 API와 유지보수 실행은 가장 최근에 적재한 정책 버전을 쓴다
   createdAt                     DateTime               @default(now()) @map("created_at")
   originChangeProposalVersion   ChangeProposalVersion? @relation(fields: [originChangeProposalVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)

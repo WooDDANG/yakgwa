@@ -3,11 +3,20 @@ import { decimal } from "./decimal.js";
 import { coverageStatuses, type CountryCoverage } from "./coverage.js";
 import { decisionStatuses } from "./decision-status.js";
 import {
+  evidenceQuoteFields,
+  hasQuoteFieldsWithoutQuote,
+} from "./evidence-quote.js";
+import {
   countryCodePattern,
   destinationClasses,
   destinationClassTargets,
   type DestinationClassTarget,
 } from "./destination-class.js";
+import {
+  classificationCodes,
+  psychotropicSchedules,
+  type IngredientClassificationList,
+} from "./ingredient-classification.js";
 import type { NextActions } from "./regulation.js";
 
 const calendarDate = z.iso.date();
@@ -114,6 +123,54 @@ export const ingredientGroupFile = z.strictObject({
   ingredients: z.array(nonEmptyText).min(1),
 });
 
+/**
+ * 규정 근거 한 건. `locator`는 사람이 읽는 위치 설명이고, 나머지는 원문 인용(#450)이다.
+ * 인용문(`quote`)은 연결된 원문 스냅샷에 실제로 있어야 한다(적재가 검사한다). 원문 위치·번역·등급은
+ * 인용문과 함께 적는다.
+ */
+const regulationEvidence = z
+  .strictObject({
+    sourceId: nonEmptyText,
+    locator: nonEmptyText,
+    ...evidenceQuoteFields,
+  })
+  .refine((evidence) => !hasQuoteFieldsWithoutQuote(evidence), {
+    message:
+      "quoteLocation·grade·translation·quoteVerification은 quote와 함께 적어야 함",
+  });
+
+/**
+ * 성분 분류 목록(`ingredient-classifications/<나라 코드>.json`). WHO INN마다 분류 코드와 근거를 적는다.
+ * 향정신성의약품(`P`)은 종별(`schedule`)이 필수이고, 다른 분류에는 종별을 적지 않는다.
+ */
+export const ingredientClassificationFile = z.strictObject({
+  ingredients: z
+    .record(
+      nonEmptyText,
+      z
+        .strictObject({
+          code: z.enum(classificationCodes),
+          schedule: z.enum(psychotropicSchedules).nullish(),
+          basis: z
+            .array(
+              z.strictObject({ sourceId: nonEmptyText, locator: nonEmptyText })
+            )
+            .min(1),
+        })
+        .superRefine(({ code, schedule }, ctx) => {
+          if ((code === "P") !== (schedule != null))
+            ctx.addIssue({
+              code: "custom",
+              path: ["schedule"],
+              message: "P(향정) 분류에만 종별(schedule)을 적는다",
+            });
+        })
+    )
+    .refine((ingredients) => Object.keys(ingredients).length > 0, {
+      message: "성분이 하나 이상 필요함",
+    }),
+});
+
 export const regulationFile = z.strictObject({
   direction: z.enum(["IMPORT", "EXPORT"]),
   effectiveFrom: calendarDate,
@@ -139,9 +196,7 @@ export const regulationFile = z.strictObject({
   ]),
   ruleType: nonEmptyText,
   parameters: z.record(z.string(), z.unknown()),
-  evidence: z
-    .array(z.strictObject({ sourceId: nonEmptyText, locator: nonEmptyText }))
-    .min(1),
+  evidence: z.array(regulationEvidence).min(1),
   nextActions: nextActions.optional(),
 });
 
@@ -165,6 +220,8 @@ export type PolicySourceSet = {
   reviewedOn: string;
   /** 나라 코드 → 영역별 coverage */
   coverage: Record<string, CountryCoverage>;
+  /** 나라 코드 → 성분 분류 목록. 목록이 없는 나라는 분류 단계를 적용하지 않는다. */
+  classifications: Record<string, IngredientClassificationList>;
   medications: PolicyMedication[];
   sources: PolicySource[];
   regulations: PolicyRegulation[];

@@ -4,6 +4,7 @@ import { join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
 import {
+  ingredientClassificationFile,
   ingredientGroupFile,
   medicationFile,
   regulationFile,
@@ -15,6 +16,7 @@ import {
   type PolicySourceSet,
 } from "../../entity/policy-source.js";
 import { ruleHandlerFor } from "../../policies/rule-handlers.js";
+import type { SnapshotTextLookup } from "./snapshot-text.js";
 
 /**
  * Git 정책 원본(`data/policies/`)의 항목별 JSON 파일 형식(ADR-0006 보충).
@@ -27,6 +29,7 @@ const paths = {
   medication: /^medications\/(\d{9})\.json$/,
   source: /^sources\/([a-z0-9][a-z0-9-]*)\.json$/,
   group: /^ingredient-groups\/([a-z0-9][a-z0-9-]*)\.json$/,
+  classification: /^ingredient-classifications\/([A-Z]{2})\.json$/,
   regulation: /^regulations\/([A-Z]{2})\/([a-z0-9][a-z0-9-]*)\.json$/,
 };
 /** 정책 원본이 아닌 설명 파일. 커밋에서 읽을 때 건너뛴다. */
@@ -59,14 +62,33 @@ class PolicyFileErrors {
   }
 }
 
+/** 원문 인용문을 비교할 때 쓰는 정규화: NFKC로 바꾸고 모든 공백을 지운다. */
+export function normalizeQuote(text: string) {
+  return text.normalize("NFKC").replace(/\s+/gu, "");
+}
+
+export interface ParsePolicyOptions {
+  /**
+   * 원문 스냅샷 해시로 본문을 찾는 함수. 주면 근거의 인용문(`quote`)이 연결된 원문 스냅샷에 실제로
+   * 있는지(NFKC 정규화, 공백 무시 정확 일치) 검사하고, 없거나 본문을 찾지 못하면 실패한다(#450).
+   * 주지 않으면 인용문의 모양만 검사한다(적재 전 점검처럼 원문 스냅샷 폴더가 없는 곳).
+   */
+  snapshotText?: SnapshotTextLookup;
+}
+
 /** `data/policies/` 기준 경로 → 내용 목록을 검증해 적재할 정책 원본으로 바꾼다. */
-export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
+export function parsePolicyFiles(
+  files: ReadonlyMap<string, string>,
+  { snapshotText }: ParsePolicyOptions = {}
+) {
   const errors = new PolicyFileErrors();
   let reviewedOn: string | null = null;
   let coverage: PolicySourceSet["coverage"] = {};
   const medications: PolicyMedication[] = [];
   const sources = new Map<string, PolicySource>();
   const groups = new Map<string, string[]>();
+  const classifications: PolicySourceSet["classifications"] = {};
+  const classificationPaths = new Map<string, string>();
   const parsedRegulations: (z.infer<typeof regulationFile> & {
     id: string;
     countryCode: string;
@@ -90,6 +112,17 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
     } else if ((match = path.match(paths.group))) {
       const group = errors.parse(path, ingredientGroupFile, contents);
       if (group) groups.set(match[1], group.ingredients);
+    } else if ((match = path.match(paths.classification))) {
+      const list = errors.parse(path, ingredientClassificationFile, contents);
+      if (list) {
+        classifications[match[1]] = Object.fromEntries(
+          Object.entries(list.ingredients).map(([whoInn, entry]) => [
+            whoInn,
+            { ...entry, schedule: entry.schedule ?? null },
+          ])
+        );
+        classificationPaths.set(match[1], path);
+      }
     } else if ((match = path.match(paths.regulation))) {
       const regulation = errors.parse(path, regulationFile, contents);
       if (regulation) {
@@ -105,6 +138,24 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
     }
   }
   if (!reviewedOn) errors.add("release.json", "검토일(reviewedOn)이 필요함");
+
+  for (const [country, list] of Object.entries(classifications)) {
+    for (const [whoInn, { basis }] of Object.entries(list)) {
+      for (const { sourceId } of basis) {
+        const source = sources.get(sourceId);
+        if (!source)
+          errors.add(
+            classificationPaths.get(country)!,
+            `${whoInn}의 근거 출처 ${sourceId}가 없음`
+          );
+        else if (!source.snapshot)
+          errors.add(
+            classificationPaths.get(country)!,
+            `${whoInn}의 근거 출처 ${sourceId}는 원문 스냅샷이 없는 참조 출처라 근거가 될 수 없음`
+          );
+      }
+    }
+  }
 
   const regulationIds = new Set<string>();
   const regulations = parsedRegulations.map(({ path, target, ...rule }) => {
@@ -123,7 +174,7 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
         );
       }
     }
-    for (const { sourceId } of rule.evidence) {
+    for (const { sourceId, quote } of rule.evidence) {
       const source = sources.get(sourceId);
       if (!source) errors.add(path, `출처 ${sourceId}가 없음`);
       else if (!source.snapshot) {
@@ -131,6 +182,22 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
           path,
           `출처 ${sourceId}는 원문 스냅샷이 없는 참조 출처라 근거가 될 수 없음`
         );
+      } else if (quote !== undefined && snapshotText) {
+        const text = snapshotText(source.snapshot.sha256);
+        if (text === undefined) {
+          errors.add(
+            path,
+            `출처 ${sourceId}의 원문 스냅샷(${source.snapshot.sha256})을 찾지 못해 인용문을 확인할 수 없음`
+          );
+        } else if (
+          !normalizeQuote(quote) ||
+          !normalizeQuote(text).includes(normalizeQuote(quote))
+        ) {
+          errors.add(
+            path,
+            `출처 ${sourceId}의 원문 스냅샷에 인용문이 없음: ${quote.slice(0, 60)}`
+          );
+        }
       }
     }
     let targetIngredients: string[] = [];
@@ -159,6 +226,7 @@ export function parsePolicyFiles(files: ReadonlyMap<string, string>) {
   return {
     reviewedOn: reviewedOn!,
     coverage,
+    classifications,
     medications,
     sources: [...sources.values()],
     regulations,

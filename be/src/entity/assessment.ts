@@ -3,6 +3,12 @@ import type {
   DestinationClassesByCountry,
   DestinationClassTarget,
 } from "./destination-class.js";
+import type {
+  EvidenceGrade,
+  QuoteLocation,
+  QuoteVerification,
+} from "./evidence-quote.js";
+import type { IngredientClassificationList } from "./ingredient-classification.js";
 import type { NextActions } from "./regulation.js";
 
 export const assessmentDisclaimer =
@@ -103,6 +109,16 @@ export interface RuleEvidence {
   locator: string;
   authority?: string;
   checkedOn?: string;
+  /** 원문 인용문. 원문 스냅샷에 실제로 있는 문장이다. 없으면 인용 없이 출처 위치만 있다. */
+  quote?: string;
+  /** 인용문의 원문 위치(파일·줄 또는 조문 locator) */
+  quoteLocation?: QuoteLocation;
+  /** 근거 등급(법률 > 정령 > 성령 > 告示·통지 > 안내문 > 참고) */
+  grade?: EvidenceGrade;
+  /** 인용문의 한국어 번역 */
+  translation?: string;
+  /** 인용문의 원문 대조 결과 */
+  quoteVerification?: QuoteVerification;
 }
 
 /** 정책 버전에 담긴 기준(규정 버전) 한 건 */
@@ -140,6 +156,8 @@ export interface AssessmentData {
   destinationClass: DestinationClassTarget;
   ingredients: MedicationIngredient[];
   rules: AssessmentRule[];
+  /** 정책 버전에 적은 판정 목적지의 성분 분류 목록. 목록이 없으면 분류 단계를 적용하지 않는다. */
+  ingredientClassificationList?: IngredientClassificationList | null;
   /** 정책 버전에 적은 판정 목적지의 영역별 coverage. 적지 않은 영역은 UNSUPPORTED로 본다. */
   coverage?: Partial<CountryCoverage>;
 }
@@ -151,7 +169,12 @@ export interface AssessmentSelection {
 
 export type AssessmentPolicy = Pick<
   AssessmentData,
-  "policyVersion" | "policyCommitSha" | "reviewedOn" | "rules" | "coverage"
+  | "policyVersion"
+  | "policyCommitSha"
+  | "reviewedOn"
+  | "rules"
+  | "coverage"
+  | "ingredientClassificationList"
 >;
 
 export type AssessmentMedicationData = Omit<

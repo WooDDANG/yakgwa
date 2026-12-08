@@ -8,7 +8,8 @@ data/policies/
 ├── medications/<품목기준코드 9자리>.json     # 검토 품목 데이터
 ├── regulations/<나라 코드>/<규정 ID>.json    # 규정
 ├── sources/<출처 ID>.json                  # 출처 레코드(원문 근거와 참조 출처)
-└── ingredient-groups/<이름>.json           # 성분군
+├── ingredient-groups/<이름>.json           # 성분군
+└── ingredient-classifications/<나라 코드>.json  # 성분 분류 목록
 ```
 
 ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `decimal` 필드(품목 함량, 기준 수량, 함유 비율, 1일 최대 복용량, `quantity_limit.maximum`)는 숫자나 `"500"` 같은 십진수 문자열 둘 다 허용하지만, `concentration_limit.maximum`과 `days_supply_limit.maxDays`는 JSON 숫자만 허용합니다. 정의되지 않은 필드가 있으면 적재가 실패합니다.
@@ -136,6 +137,14 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
     - 대상 성분의 함유 비율(`percentage`, %) 합계가 `maximum`을 넘으면 `onExceed`, 이하면 제한 미발견입니다. 비율을 모르는 성분이 있으면 확인된 합계가 이미 넘을 때만 초과이고 아니면 판단 보류입니다.
     - 법령이 한 호에 묶어 합쳐 재는 성분만 한 규정에 넣고, 따로 재는 성분은 규정을 나눕니다(예: 일본 에페드린·슈도에페드린은 별표 제1호, 메틸에페드린은 제3호).
 - `evidence`는 하나 이상이어야 하고, 없는 출처를 가리키면 적재가 실패합니다.
+  - 근거 한 건은 `sourceId`와 사람이 읽는 위치 설명 `locator` 외에 원문 인용(선택, #450, D24)을 담을 수 있습니다. 이름과 값은 규제 지식 DB(`legal_basis`)와 호환됩니다.
+    - `quote`: 원문 인용문(`quote`).
+    - `quoteLocation`: 원문 위치 객체. `locator`(조문 표기, DB `locator`), `file`(DB `file`), `lineStart`·`lineEnd`(DB `line_start`·`line_end`) 중 하나 이상이고, `lineEnd`는 `lineStart` 이상입니다.
+    - `grade`: 근거 등급(DB `authority`). `law` > `cabinet_order` > `ministerial_ordinance` > `notice`·`official_list` > `guidance`·`official_guidance` > `official_faq` > `official_guidance_en` > `reference`.
+    - `translation`: 한국어 번역(DB `translation_ko`).
+    - `quoteVerification`: 검증 결과 `{ verified, foundLine?, note? }`(DB `quote_verified`·`quote_found_line`·`verify_note`). 원문 대조를 마친 기록이고, 적재가 하는 스냅샷 대조와는 따로 검사합니다.
+    - `quote` 외의 필드는 `quote`와 함께만 적습니다. 값은 공백뿐일 수 없습니다.
+  - `pnpm --filter @yakgwa/be db:load:policies`는 `quote`가 근거 출처의 원문 스냅샷에 실제로 있는지 검사합니다. 변경 점검기가 저장한 원문 스냅샷 폴더(`data/snapshots/`, 바꾸려면 `YAKGWA_SNAPSHOT_DIR`)에서 출처의 `snapshot.sha256`과 같은 원문의 본문(`.txt`)을 찾아 NFKC 정규화·공백 무시로 정확히 일치하는지 봅니다. 없거나 원문 스냅샷을 찾지 못하면 적재가 실패합니다. 인용문은 규정 버전의 내용이라 바뀌면 새 규정 버전이 되고, 정책 버전에 묶여 고정됩니다. 판정 응답과 의약품 상세의 근거(`evidence`)에 `quote`·`quoteLocation`·`grade`·`translation`·`quoteVerification`이 함께 나갑니다(인용이 없는 근거는 필드가 없습니다).
 - `nextActions`(선택)는 판정 상태별 다음 행동 문구입니다. 키는 `PROHIBITED`, `UNKNOWN`, `APPROVAL_REQUIRED`, `NO_RESTRICTION_FOUND` 중 필요한 것만 두고, 값은 빈 문자열이 아니어야 합니다. 다른 키나 값이 있으면 적재가 실패합니다.
   - 판정 응답의 기준별 항목에는 그 기준이 판정된 상태의 문구가 나오고, 문구가 없으면 `null`입니다.
   - 품목의 대표 다음 행동은 대표 판정과 같은 상태로 판정된 기준의 문구를 쓰고, 그런 문구가 없으면 상태별 기본 문구를 씁니다.
@@ -153,3 +162,34 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
 ```
 
 적재할 때 성분군을 쓰는 규정의 대상 성분 목록으로 펼칩니다. 구성원이 바뀌면 그 성분군을 쓰는 규정의 새 버전이 생깁니다.
+
+## `ingredient-classifications/<나라 코드>.json`
+
+```json
+{
+  "ingredients": {
+    "zolpidem": {
+      "code": "P",
+      "schedule": "P3",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "별표 제1 第三種向精神薬 ゾルピデム"
+        }
+      ]
+    },
+    "paracetamol": {
+      "code": "NOT_LISTED",
+      "basis": [{ "sourceId": "ncd-controlled-list", "locator": "목록에 없음" }]
+    }
+  }
+}
+```
+
+판정 전 **분류 단계**(classify)가 읽는 나라별 성분 분류 목록입니다. 판정 엔진은 품목의 성분마다 이 목록에서 분류 코드를 한 번 정하고, 판정 규칙은 그 결과를 입력으로 씁니다. 평가 순서는 classify → verdict → combine입니다.
+
+- 키는 WHO INN이고, `code`는 일본 규제 목록 DB의 분류 코드 `N`(마약), `N_DEEMED`(마약으로 보는 물질), `P`(향정), `S`(각성제), `SRM`(각성제 원료), `C`(대마), `O`(아편), `DS`(지정약물)와 `NOT_LISTED`(목록을 검토해 어느 목록에도 들지 않음을 확인) 중 하나입니다. 한 성분이 분류 둘에 드는 경우(대마·마약)는 아직 표현하지 않습니다.
+- `schedule`(`P1`~`P3`, DB의 향정 종별 코드)은 `P`에만 적고, `P`이면 반드시 적습니다.
+- `basis`는 근거 목록(1건 이상)이고, `sourceId`는 원문 스냅샷이 있는 출처여야 합니다.
+- 나라의 목록 파일이 있는데 품목의 성분이 거기 없으면 그 성분은 **분류 불가**이고, 그 품목은 판단 보류(`UNKNOWN`)입니다(금지 판정이 있으면 금지가 우선). 목록 파일이 없는 나라는 분류 단계를 적용하지 않습니다.
+- 적재하면 정책 버전의 `classification_json`에 남아, 그 정책 버전으로 판정할 때 같은 분류가 재현됩니다.
