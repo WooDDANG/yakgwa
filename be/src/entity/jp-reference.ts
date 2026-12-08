@@ -1,5 +1,11 @@
 import { z } from "zod";
 import { evidenceGrades, evidenceQuoteFields } from "./evidence-quote.js";
+import {
+  jpDesignForeignKeys,
+  jpDesignPrimaryKeys,
+  jpDesignProblems,
+  jpDesignRows,
+} from "./jp-design.js";
 
 /**
  * 일본 참조 데이터(#458)의 정책 원본 형식. `data/policies/jp-reference/<테이블 이름>.json`이 테이블 하나이고
@@ -12,8 +18,8 @@ const text = z.string().nullable();
 const int = z.number().int();
 const intOrNull = int.nullable();
 
-/** 테이블마다 행 형식(알 수 없는 열이 있으면 실패한다). */
-export const jpReferenceRows = {
+/** 참조 데이터 15개 테이블의 행 형식(알 수 없는 열이 있으면 실패한다). */
+const jpListRows = {
   sources: z.strictObject({
     source_id: str.min(1),
     publisher: text,
@@ -148,6 +154,12 @@ export const jpReferenceRows = {
   }),
 } as const;
 
+/**
+ * 테이블마다 행 형식. 참조 데이터 15개(#458)와 판정 설계·검수 기록 23개(#460, `jp-design.ts`)이고
+ * 같은 묶음으로 적재한다.
+ */
+export const jpReferenceRows = { ...jpListRows, ...jpDesignRows } as const;
+
 export type JpReferenceTable = keyof typeof jpReferenceRows;
 export const jpReferenceTables = Object.keys(
   jpReferenceRows
@@ -164,6 +176,7 @@ export const jpReferenceFile = (table: JpReferenceTable) =>
 
 /** 테이블의 기본 키 열 */
 export const jpPrimaryKeys: { [T in JpReferenceTable]: string[] } = {
+  ...jpDesignPrimaryKeys,
   sources: ["source_id"],
   source_files: ["path"],
   legal_basis: ["basis_id"],
@@ -188,6 +201,12 @@ export const jpForeignKeys: [
   JpReferenceTable,
   string[],
 ][] = [
+  ...(jpDesignForeignKeys as [
+    JpReferenceTable,
+    string[],
+    JpReferenceTable,
+    string[],
+  ][]),
   ["source_files", ["source_id"], "sources", ["source_id"]],
   ["legal_basis", ["source_id"], "sources", ["source_id"]],
   ["lists", ["source_id"], "sources", ["source_id"]],
@@ -302,7 +321,7 @@ export function legalBasisProblems(row: JpReferenceRow<"legal_basis">) {
 }
 
 /**
- * 테이블 15개를 교차 검사한다: 기본 키 중복, 외래 키 끊김, 근거 인용 검증. 문제는 모아서 돌려준다.
+ * 테이블 전체를 교차 검사한다: 기본 키 중복, 외래 키 끊김, 근거 인용 검증. 문제는 모아서 돌려준다.
  */
 export function jpReferenceProblems(reference: JpReference) {
   const problems: string[] = [];
@@ -343,5 +362,6 @@ export function jpReferenceProblems(reference: JpReference) {
       problems.push(`legal_basis ${row.basis_id}: ${problem}`);
     }
   }
+  problems.push(...jpDesignProblems(reference));
   return problems;
 }

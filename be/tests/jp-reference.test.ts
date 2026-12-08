@@ -61,6 +61,30 @@ describe("일본 참조 데이터(정책 JSON)", () => {
       psychotropic_carry_limits_law: 82,
       psychotropic_carry_limits_ncd: 81,
       no_quantity_items: 142,
+      // 판정 설계·검수 기록(#460)
+      evaluation_stages: 3,
+      verdict_vocabulary: 7,
+      verdict_precedence: 6,
+      verdict_engine_mapping: 6,
+      canonical_logic_types: 14,
+      decisions: 29,
+      draft_logic_types: 30,
+      draft_logic_type_basis: 240,
+      draft_logic_type_canonical_map: 44,
+      draft_rules: 71,
+      draft_rule_basis: 429,
+      draft_rule_exceptions: 47,
+      draft_decision_rules: 64,
+      draft_rule_parameter_overrides: 64,
+      curated_rules: 38,
+      curated_rule_decisions: 76,
+      curated_rule_merges: 26,
+      curated_dropped: 9,
+      curated_open_items: 9,
+      open_questions: 38,
+      data_requirements: 42,
+      table_provenance: 55,
+      substance_chembl_candidates: 1794,
     });
   });
 
@@ -119,7 +143,7 @@ describe("일본 참조 데이터(정책 JSON)", () => {
     for (const id of linkedIds) expect(byId.has(id)).toBe(true);
   });
 
-  test("정책 JSON 테이블 15개와 내용 해시가 항상 같다", async () => {
+  test("정책 JSON 테이블 38개와 내용 해시가 항상 같다", async () => {
     const { reference } = await realReference();
     const again = (await realReference()).reference;
     expect(jpReferenceSha256(reference)).toBe(jpReferenceSha256(again));
