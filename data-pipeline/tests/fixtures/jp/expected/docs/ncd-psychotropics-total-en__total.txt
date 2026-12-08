@@ -1,0 +1,48 @@
+source_id: ncd-psychotropics-total-en
+source_path: raw/ncd-psychotropics-total-en/2026-12-09/total.pdf
+
+=== page 1 ===
+Table (List of Psychotropics)
+Schedule I Schedule III
+Zipeprol 9 g Tetrazepam 12 g
+Secobarbital 6 g Temazepam 900 mg
+Fenetylline 3 g Delorazepam 180 mg
+Phenmetrazine 2.25 g Triazolam 15 mg
+Mecloqualone 9 g Nitrazepam 450 mg
+Methylphenidate 2.16 g Nimetazepam 150 mg
+Modafinil 6 g Nordazepam 450 mg
+Schedule II Halazepam 4.8 g
+Amobarbital 9 g Barbital 18 g
+Cathine 1.5 g Haloxazolam 300 mg
+Glutethimide 15 g Pinazepam 600 mg
+Cyclobarbital 6.75 g Vinylbital 4.5 g
+Flunitrazepam 60 mg Pipradrol 180 mg
+Butalbital 4.5 g Pyrovalerone 2.4 g
+Buprenorphine 80 mg Phenazepam 300 mg
+Pentazocine 18 g Phenobarbital 6 g
+Pentobarbital 4.5 g Fencamfamine 1.8 g
+Schedule III Phentermine 1.125 g
+Alprazolam 72 mg Fenproporex 360 mg
+Aminorex 300 mg Butobarbital 6 g
+Allobarbital 3 g Prazepam 600 mg
+Amfepramone 2.25 g Fludiazepam 22.5 mg
+Ethchlorvynol 22.5 g Flurazepam 900 mg
+Estazolam 120 mg Propylhexedrine 2.25 g
+Etizolam 90 mg Brotizolam 15 mg
+Ethinamate 30 g Bromazepam 450 mg
+Etilamfetamine 1.8 g Pemoline 6 g
+Oxazepam 2.7 g Benzfetamine 1.5 g
+Oxazolam 1.8 g Mazindol 90 mg
+Camazepam 1.8 g Midazolam 450 mg
+Quazepam 900 mg Mesocarb 900 mg
+Cloxazolam 360 mg Medazepam 900 mg
+Clotiazepam 900 mg Methyprylon 12 g
+Clonazepam 180 mg Methylphenobarbital 12 g
+Clobazam 2.4 g Mefenorex 1.41 g
+Clorazepate 900 mg Meprobamate 18 g
+Chlordiazepoxide 1.8 g Lefetamine 3 g
+Ketazolam 1.8 g Ethyl loflazepate 60 mg
+Diazepam 1.2 g Loprazolam 60 mg
+Secbutabarbital 3.6 g Lorazepam 90 mg
+Zopiclone 300 mg Lormetazepam 60 mg
+Zolpidem 300 mg

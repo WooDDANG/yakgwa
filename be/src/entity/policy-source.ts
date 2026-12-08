@@ -59,6 +59,8 @@ export const medicationFile = z.strictObject({
   imageUrl: z.url().nullish(),
   medicationClass,
   maxDaily: z.strictObject({ quantity: decimal, unit: nonEmptyText }).nullish(),
+  /** 제제 1단위의 총중량(함유 비율의 분모). 질량 단위(mg·g)여야 분모로 쓴다. */
+  unitTotal: z.strictObject({ amount: decimal, unit: nonEmptyText }).nullish(),
   ingredients: z
     .array(
       z.strictObject({
@@ -68,6 +70,8 @@ export const medicationFile = z.strictObject({
         basisQuantity: decimal,
         basisUnit: nonEmptyText,
         percentage: decimal.nullish(),
+        /** 표시된 염 형태(hydrochloride 등). 염 없이 유리 염기로 표시되면 생략한다. */
+        saltForm: nonEmptyText.nullish(),
       })
     )
     .min(1),

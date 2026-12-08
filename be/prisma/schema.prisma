@@ -118,9 +118,12 @@ model MedicationVersion {
   medicationClass    MedicationClass     @map("medication_class")
   maxDailyQuantity   Decimal?            @map("max_daily_quantity") @db.Decimal(20, 8)
   maxDailyUnit       String?             @map("max_daily_unit")
+  /// 제제 1단위의 총중량(함유 비율의 분모). 질량 단위(mg·g)일 때만 분모로 쓴다.
+  unitTotalAmount    Decimal?            @map("unit_total_amount") @db.Decimal(20, 8)
+  unitTotalUnit      String?             @map("unit_total_unit") @db.VarChar(16)
   /// 나라 코드 → 목적지 분류(PRESCRIPTION_CATEGORY | OTHER). 검토하지 않은 나라는 없다.
   destinationClasses Json?               @map("destination_classes")
-  /// 불변 성분 함량 목록: [{ whoInn, amount, amountUnit, basisQuantity, basisUnit, percentage }]
+  /// 불변 성분 함량 목록: [{ whoInn, amount, amountUnit, basisQuantity, basisUnit, percentage, saltForm }]
   ingredientsJson    Json                @map("ingredients_json")
   medication         Medication          @relation(fields: [medicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   catalogEntry       CatalogEntry        @relation(fields: [medicationId, catalogEntryId], references: [medicationId, id], onDelete: Restrict, onUpdate: Restrict)

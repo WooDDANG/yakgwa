@@ -70,6 +70,7 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
 - `medicationClass`는 `OTC`(일반) 또는 `PRESCRIPTION`(전문)입니다. `maxDaily`는 허가 용법·용량의 1일 최대 복용량이며, 모르면 `null`로 둡니다.
 - `destinationClasses`(선택)는 나라 코드별 **목적지 분류**입니다. 값은 `PRESCRIPTION_CATEGORY`(그 나라의 처방약 범주, 일본은 毒薬·劇薬·処方箋医薬品) 또는 `OTHER`(그 외)입니다. 사람이 검토하지 않은 나라는 적지 않으며, 그 품목은 그 나라에서 검토 안 됨(`UNREVIEWED`)으로 판정합니다. 한국 전문/일반 구분(`medicationClass`)과 다릅니다.
 - 성분의 `percentage`(선택)는 함유 비율(%)입니다. 함유 비율 기준(`concentration_limit`)이 이 값을 씁니다. 계산 기준은 규정마다 근거 위치에 적습니다(예: 일본 각성제 원료는 유리 염기 질량 ÷ 정제 전체 질량, 코데인류는 표시된 염 질량 ÷ 정제 전체 질량). 모르면 `null`로 두며, 그 기준만 판단 보류가 됩니다.
+- 품목의 `unitTotal`(선택, `{ "amount", "unit" }`)은 제제 1단위(정·캡슐 1개)의 총중량이고, 성분의 `saltForm`(선택)은 표시된 염 형태(`hydrochloride` 등, 식약처 `salt_suffix_en`)입니다. 함유 비율 기준이 `calculation`을 선언하면 이 둘과 성분 함량으로 비율을 계산합니다. 모르면 생략하며, 그 기준만 판단 보류가 됩니다.
 - 성분 함량은 WHO INN 기준으로 기록합니다. 염·수화물 함량과 유리 염기 함량 중 무엇을 쓰는지는 적용할 규정의 기준을 따릅니다.
 
 ## `sources/<출처 ID>.json`
@@ -136,6 +137,7 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
     - 목적지 국가의 처방약 범주로 기준을 나눌 때는 `target`의 `DESTINATION_CLASS`를 씁니다(예: 일본 30일분·60일분, #175).
   - `concentration_limit`: `{ "maximum": 10, "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED" }`
     - 대상 성분의 함유 비율(`percentage`, %) 합계가 `maximum`을 넘으면 `onExceed`, 이하면 제한 미발견입니다. 비율을 모르는 성분이 있으면 확인된 합계가 이미 넘을 때만 초과이고 아니면 판단 보류입니다.
+    - `calculation`(선택)을 적으면 `percentage` 대신 성분 함량과 `unitTotal`로 비율을 계산하고 **성분별로 따로** 비교합니다(합산하지 않습니다). `numerator`는 `FREE_BASE`(표시 염 함량 × 환산계수, 환산계수는 `freeBaseFactors`에 `성분 INN → 염 형태 → 계수`로 적습니다. 염 형태가 없는 성분은 1)나 `LABELED_SALT`(표시 염 함량 그대로)이고, `denominator`는 `UNIT_TOTAL_WEIGHT`(제제 1단위 총중량)입니다. 총중량이 없거나 질량 단위가 아니면(액제의 mL 등), 함량이나 염 형태의 환산계수가 없으면 판단 보류입니다. `maximum`과 같으면 이하(경계 포함)입니다.
     - 법령이 한 호에 묶어 합쳐 재는 성분만 한 규정에 넣고, 따로 재는 성분은 규정을 나눕니다(예: 일본 에페드린·슈도에페드린은 별표 제1호, 메틸에페드린은 제3호).
 - `evidence`는 하나 이상이어야 하고, 없는 출처를 가리키면 적재가 실패합니다.
   - 근거 한 건은 `sourceId`와 사람이 읽는 위치 설명 `locator` 외에 원문 인용(선택, #450, D24)을 담을 수 있습니다. 이름과 값은 규제 지식 DB(`legal_basis`)와 호환됩니다.

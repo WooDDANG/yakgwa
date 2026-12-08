@@ -75,6 +75,7 @@ const storedIngredient = z.object({
   basisQuantity: z.string(),
   basisUnit: z.string(),
   percentage: z.string().nullable().optional(),
+  saltForm: z.string().nullable().optional(),
 });
 const storedIngredients = z.array(storedIngredient);
 
@@ -211,6 +212,13 @@ function toMedicationView(
             unit: medication.maxDailyUnit,
           }
         : null,
+    unitTotal:
+      medication.unitTotalAmount && medication.unitTotalUnit
+        ? {
+            amount: medication.unitTotalAmount,
+            unit: medication.unitTotalUnit,
+          }
+        : null,
     destinationClasses: storedDestinationClasses.parse(
       medication.destinationClasses
     ),
@@ -224,6 +232,7 @@ function toMedicationView(
         basisQuantity: item.basisQuantity,
         basisUnit: item.basisUnit,
         percentage: item.percentage ?? null,
+        saltForm: item.saltForm ?? null,
       })),
   };
 }

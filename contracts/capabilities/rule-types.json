@@ -126,7 +126,7 @@
     },
     {
       "ruleType": "concentration_limit",
-      "description": "대상 성분의 함유 비율(%) 합계가 상한(maximum)을 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다.",
+      "description": "대상 성분의 함유 비율(%)이 상한(maximum)을 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다. 비율은 품목 데이터의 함유 비율 합계를 쓰거나, calculation으로 비율의 분자 기준(유리 염기 환산 또는 표시 염 그대로)과 분모 기준(단위 총중량)을 선언해 성분 함량에서 계산한다. 단위 총중량이 없거나 액제처럼 무게가 아니면 판단 보류다.",
       "acceptedTargets": [
         "ALL",
         "INGREDIENTS",
@@ -148,6 +148,48 @@
               "PROHIBITED",
               "APPROVAL_REQUIRED"
             ]
+          },
+          "calculation": {
+            "type": "object",
+            "properties": {
+              "numerator": {
+                "type": "string",
+                "enum": [
+                  "FREE_BASE",
+                  "LABELED_SALT"
+                ]
+              },
+              "denominator": {
+                "type": "string",
+                "enum": [
+                  "UNIT_TOTAL_WEIGHT"
+                ]
+              },
+              "freeBaseFactors": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "additionalProperties": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            },
+            "required": [
+              "numerator",
+              "denominator"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -157,7 +199,10 @@
         "additionalProperties": false
       },
       "possibleInputs": [
-        "ingredient.percentage"
+        "ingredient.percentage",
+        "ingredient.amount",
+        "ingredient.saltForm",
+        "medication.unitTotal"
       ]
     },
     {
