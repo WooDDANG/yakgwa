@@ -17,8 +17,8 @@ from core.delta_apply import allowed, same_json
 from core.delta_v2 import INGREDIENT_GROUPS_REF, REGULATIONS_REF
 from core.target import DATA_DIR
 
-_REGULATION = re.compile(rf"{REGULATIONS_REF}/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+\.json")
-_GROUP = re.compile(rf"{INGREDIENT_GROUPS_REF}/[A-Za-z0-9_-]+\.json")
+_REGULATION = re.compile(rf"{REGULATIONS_REF}/[A-Z]{{2}}/[a-z0-9][a-z0-9-]*\.json")
+_GROUP = re.compile(rf"{INGREDIENT_GROUPS_REF}/[a-z0-9][a-z0-9-]*\.json")
 _MODE = re.compile(
     r"^(?:(?:new|deleted) file mode 100644|index [0-9a-f]+\.\.[0-9a-f]+(?: 100644)?)$", re.MULTILINE
 )
@@ -81,19 +81,24 @@ def validate_data_patch(base: dict[str, bytes], files: dict[str, bytes | None]) 
             raise PatchError(f"정책 파일을 JSON으로 읽을 수 없다: {path}") from exc
         if not isinstance(before, dict) or not isinstance(after, dict):
             raise PatchError(f"정책 파일의 JSON 객체가 필요하다: {path}")
+        if same_json(before, after):
+            raise PatchError(f"정책 파일의 값이 바뀌지 않는다: {path}")
         _check_fields(before, after, "", path, group)
 
 
+def _allowed_field(pointer: str, group: bool) -> bool:
+    return pointer == "/ingredients" if group else allowed(pointer)
+
+
 def _check_fields(before, after, pointer: str, path: str, group: bool) -> None:
-    permitted = pointer == "/ingredients" if group else allowed(pointer)
-    if permitted or same_json(before, after):
+    if _allowed_field(pointer, group) or same_json(before, after):
         return
     if isinstance(before, dict) and isinstance(after, dict):
         for key in sorted(before.keys() | after.keys()):
             token = key.replace("~", "~0").replace("/", "~1")
             child = f"{pointer}/{token}"
             if key not in before or key not in after:
-                if not (child == "/ingredients" if group else allowed(child)):
+                if not _allowed_field(child, group):
                     raise PatchError(f"DATA 허용 필드 밖을 바꾼다: {path}{child}")
             else:
                 _check_fields(before[key], after[key], child, path, group)
