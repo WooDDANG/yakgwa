@@ -896,8 +896,8 @@ model JpDraftRule {
   targetRef                    String?                    @map("target_ref") @db.Text
   targetNote                   String?                    @map("target_note") @db.Text
   parametersJson               Json?                      @map("parameters_json")
-  verdict                      String                     @db.VarChar(48)
-  verdictOtherwise             String?                    @map("verdict_otherwise") @db.VarChar(48)
+  verdict                      String                     @db.VarChar(255)
+  verdictOtherwise             String?                    @map("verdict_otherwise") @db.VarChar(255)
   documentsRequiredJson        Json?                      @map("documents_required_json")
   priorityNote                 String?                    @map("priority_note") @db.Text
   effectiveFrom                String?                    @map("effective_from") @db.VarChar(16)
