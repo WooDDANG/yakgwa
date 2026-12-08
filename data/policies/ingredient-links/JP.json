@@ -1,0 +1,2079 @@
+{
+  "substances": {
+    "15": {
+      "listId": "narcotics_act_appendix1",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [
+        "コデイン・エチルモルヒネ・その他モルヒネのエーテル及びその塩類",
+        "コデイン"
+      ],
+      "namesEn": []
+    },
+    "22": {
+      "listId": "narcotics_act_appendix1",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [
+        "ジヒドロコデイノン・そのエステル及びこれらの塩類",
+        "ヒドロコドン"
+      ],
+      "namesEn": []
+    },
+    "23": {
+      "listId": "narcotics_act_appendix1",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [
+        "ジヒドロコデイン・そのエステル及びこれらの塩類",
+        "ジヒドロコデイン"
+      ],
+      "namesEn": []
+    },
+    "25": {
+      "listId": "narcotics_act_appendix1",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [
+        "ジヒドロヒドロキシコデイノン・そのエステル及びこれらの塩類",
+        "オキシコドン"
+      ],
+      "namesEn": []
+    },
+    "28": {
+      "listId": "narcotics_act_appendix1",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [
+        "ジヒドロモルヒノン・そのエステル及びこれらの塩類",
+        "ヒドロモルフォン"
+      ],
+      "namesEn": []
+    },
+    "72": {
+      "listId": "narcotics_act_appendix1",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": ["モルヒネ及びその塩類"],
+      "namesEn": []
+    },
+    "99": {
+      "listId": "narcotics_order_art1",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [
+        "N-[1-[2-(4-エチル-5-オキソ-2-テトラゾリン-1-イル)エチル]-4-(メトキシメチル)-4-ピペリジル]プロピオンアニリド及びその塩類",
+        "アルフェンタニル"
+      ],
+      "namesEn": []
+    },
+    "112": {
+      "listId": "narcotics_order_art1",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [
+        "2-(2-クロロフェニル)-2-(メチルアミノ)シクロヘキサノン及びその塩類",
+        "ケタミン"
+      ],
+      "namesEn": []
+    },
+    "139": {
+      "listId": "narcotics_order_art1",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [
+        "3-[(1R,2R)-3-(ジメチルアミノ)-1-エチル-2-メチルプロピル]フェノール及びその塩類",
+        "タペンタドール"
+      ],
+      "namesEn": []
+    },
+    "174": {
+      "listId": "narcotics_order_art1",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [
+        "N-(1-フェネチル-4-ピペリジル)プロピオンアニリド及びその塩類",
+        "フェンタニル"
+      ],
+      "namesEn": []
+    },
+    "239": {
+      "listId": "narcotics_order_art1",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [
+        "1-(2-メトキシカルボニルエチル)-4-(フェニルプロピオニルアミノ)ピペリジン-4-カルボン酸メチルエステル及びその塩類",
+        "レミフェンタニル"
+      ],
+      "namesEn": []
+    },
+    "252": {
+      "listId": "psychotropics_act_appendix3",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "5―エチル―5―フェニルバルビツール酸及びその塩類",
+        "フェノバルビタール"
+      ],
+      "namesEn": []
+    },
+    "253": {
+      "listId": "psychotropics_act_appendix3",
+      "categories": ["P"],
+      "scheduleCode": "P2",
+      "namesJa": [
+        "5―エチル―5―(1―メチルブチル)バルビツール酸及びその塩類",
+        "ペントバルビタール"
+      ],
+      "namesEn": []
+    },
+    "254": {
+      "listId": "psychotropics_act_appendix3",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "7―クロロ―1,3―ジヒドロ―1―メチル―5―フェニル―2H―1,4―ベンゾジアゼピン―2―オン及びその塩類",
+        "ジアゼパム"
+      ],
+      "namesEn": []
+    },
+    "257": {
+      "listId": "psychotropics_act_appendix3",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "7―クロロ―2―メチルアミノ―5―フェニル―3H―1,4―ベンゾジアゼピン―4―オキシド及びその塩類",
+        "クロルジアゼポキシド"
+      ],
+      "namesEn": []
+    },
+    "260": {
+      "listId": "psychotropics_act_appendix3",
+      "categories": ["P"],
+      "scheduleCode": "P1",
+      "namesJa": [
+        "2―フェニル―2―(2―ピペリジル)酢酸メチルエステル及びその塩類",
+        "メチルフェニデート"
+      ],
+      "namesEn": []
+    },
+    "261": {
+      "listId": "psychotropics_act_appendix3",
+      "categories": ["P"],
+      "scheduleCode": "P2",
+      "namesJa": [
+        "1,2,3,4,5,6―ヘキサヒドロ―6,11―ジメチル―3―(3―メチル―2―ブテニル)―2,6―メタノ―3―ベンザゾシン―8―オール及びその塩類",
+        "ペンタゾシン"
+      ],
+      "namesEn": []
+    },
+    "274": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "7-クロロ-5-(2-クロロフェニル)-1,3-ジヒドロ-3-ヒドロキシ-2H-1,4-ベンゾジアゼピン-2-オン及びその塩類",
+        "ロラゼパム"
+      ],
+      "namesEn": []
+    },
+    "279": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "8-クロロ-6-(2-クロロフェニル)-1-メチル-4H-s-トリアゾロ〔4,3-a〕〔1,4〕ベンゾジアゼピン及びその塩類",
+        "トリアゾラム"
+      ],
+      "namesEn": []
+    },
+    "280": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "7-クロロ-1-〔2-(ジエチルアミノ)エチル〕-5-(2-フルオロフェニル)-1,3-ジヒドロ-2H-1,4-ベンゾジアゼピン-2-オン及びその塩類",
+        "フルラゼパム"
+      ],
+      "namesEn": []
+    },
+    "286": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "7-クロロ-1,3-ジヒドロ-3-ヒドロキシ-1-メチル-5-フェニル-2H-1,4-ベンゾジアゼピン-2-オン及びその塩類",
+        "テマゼパム"
+      ],
+      "namesEn": []
+    },
+    "293": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "4-(2-クロロフェニル)-2-エチル-9-メチル-6H-チエノ[3,2-f][1,2,4]トリアゾロ[4,3-a][1,4]ジアゼピン及びその塩類",
+        "エチゾラム"
+      ],
+      "namesEn": []
+    },
+    "294": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "5-(4-クロロフェニル)-2,5-ジヒドロ-3H-イミダゾ〔2,1-a〕イソインドール-5-オール及びその塩類",
+        "マジンドール"
+      ],
+      "namesEn": []
+    },
+    "295": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "5-(2-クロロフェニル)-1,3-ジヒドロ-7-ニトロ-2H-1,4-ベンゾジアゼピン-2-オン及びその塩類",
+        "クロナゼパム"
+      ],
+      "namesEn": []
+    },
+    "303": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "8-クロロ-6-(2-フルオロフェニル)-1-メチル-4H-イミダゾ〔1,5-a〕〔1,4〕ベンゾジアゼピン及びその塩類",
+        "ミダゾラム"
+      ],
+      "namesEn": []
+    },
+    "306": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "8-クロロ-1-メチル-6-フェニル-4H-s-トリアゾロ〔4,3-a〕〔1,4〕-ベンゾジアゼピン及びその塩類",
+        "アルプラゾラム"
+      ],
+      "namesEn": []
+    },
+    "307": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "7-クロロ-1-メチル-5-フェニル-1H-1,5-ベンゾジアゼピン-2,4(3H,5H)-ジオン及びその塩類",
+        "クロバザム"
+      ],
+      "namesEn": []
+    },
+    "311": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P2",
+      "namesJa": [
+        "21-シクロプロピル-7-α-〔(S)-1-ヒドロキシ-1,2,2-トリメチルプロピル〕-6,14-エンド-エタノ-6,7,8,14-テトラヒドロオリパビン及びその塩類",
+        "ブプレノルフィン"
+      ],
+      "namesEn": []
+    },
+    "316": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P1",
+      "namesJa": [
+        "2-[(ジフェニルメチル)スルフィニル]アセタミド及びその塩類",
+        "モダフィニル"
+      ],
+      "namesEn": []
+    },
+    "319": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "3,4-ジメチル-2-フェニルモルフォリン及びその塩類",
+        "フェンジメトラジン"
+      ],
+      "namesEn": []
+    },
+    "320": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": ["α,α-ジメチルフェネチルアミン及びその塩類", "フェンテルミン"],
+      "namesEn": []
+    },
+    "321": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "N,N,6-トリメチル-2-パラ-トリルイミダゾ〔1,2-a〕ピリジン-3-アセタミド及びその塩類",
+        "ゾルピデム"
+      ],
+      "namesEn": []
+    },
+    "325": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P2",
+      "namesJa": [
+        "5-(2-フルオロフェニル)-1,3-ジヒドロ-1-メチル-7-ニトロ-2H-1,4-ベンゾジアゼピン-2-オン及びその塩類",
+        "フルニトラゼパム"
+      ],
+      "namesEn": []
+    },
+    "329": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "7-ブロモ-1,3-ジヒドロ-5-(2-ピリジル)-2H-1,4-ベンゾジアゼピン-2-オン及びその塩類",
+        "ブロマゼパム"
+      ],
+      "namesEn": []
+    },
+    "340": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P3",
+      "namesJa": [
+        "メチル=3-{(4S)-8-ブロモ-1-メチル-6-ピリジン-2-イル-4H-イミダゾ[1,2-a][1,4]ベンゾジアゼピン-4-イル}プロパノエイト及びその塩類",
+        "レミマゾラム"
+      ],
+      "namesEn": []
+    },
+    "341": {
+      "listId": "psychotropics_order_art4",
+      "categories": ["P"],
+      "scheduleCode": "P1",
+      "namesJa": [
+        "α-(α-メトキシベンジル)-4-(β-メトキシフェネチル)-1-ピペラジンエタノール及びその塩類",
+        "ジペプロール"
+      ],
+      "namesEn": []
+    },
+    "398": {
+      "listId": "designated_individual",
+      "categories": ["DS"],
+      "scheduleCode": null,
+      "namesJa": ["一酸化二窒素", "亜酸化窒素、 Nitrous oxide"],
+      "namesEn": ["Nitrous oxide", "SIVAGUS"]
+    },
+    "408": {
+      "listId": "designated_individual",
+      "categories": ["DS"],
+      "scheduleCode": null,
+      "namesJa": [
+        "2-(エチルアミノ)-2-(チオフェン-2-イル)シクロヘキサノン及びその塩類",
+        "チレタミン (Tiletamine)"
+      ],
+      "namesEn": ["2-(Ethylamino)-2-(thiophen-2-yl)cyclohexanone", "Tiletamine"]
+    },
+    "423": {
+      "listId": "designated_individual",
+      "categories": ["DS"],
+      "scheduleCode": null,
+      "namesJa": [
+        "エチル=1-(1-フェニルエチル)-1H-イミダゾール-5-カルボキシラート及びその塩類",
+        "エトミデート(Etomidate)"
+      ],
+      "namesEn": [
+        "Ethyl 1-(1-phenylethyl)-1H-imidazole-5-carboxylate",
+        "Etomidate"
+      ]
+    },
+    "857": {
+      "listId": "ncd_controlled_en",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": [
+        "1-methyl-4-phenylpiperidine-4-carboxylic acid ester",
+        "Pethidine, Properidine"
+      ]
+    },
+    "911": {
+      "listId": "ncd_controlled_en",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Alfentanil"]
+    },
+    "914": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Alprazolam"]
+    },
+    "916": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Amfepramone"]
+    },
+    "930": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Bromazepam"]
+    },
+    "934": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Buprenorphine"]
+    },
+    "948": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Chlordiazepoxide"]
+    },
+    "951": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Clobazam"]
+    },
+    "952": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Clonazepam"]
+    },
+    "960": {
+      "listId": "ncd_controlled_en",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": [
+        "Codeine, Ethylmorphine, other morphine ether (*Any substances containing 1% or less of codeine or its salt are excluded.)"
+      ]
+    },
+    "972": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Diazepam"]
+    },
+    "976": {
+      "listId": "ncd_controlled_en",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": [
+        "Dihydrocodeine, its ester (*Any substances containing 1% or less of dihydrocodeine or its salt are excluded.)"
+      ]
+    },
+    "996": {
+      "listId": "ncd_controlled_en",
+      "categories": ["SRM"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": [
+        "Ephedrine, Pseudoephedrine (*Any substances containing 10% or less of ephedrine or pseudoephedrine are excluded.)"
+      ]
+    },
+    "1003": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Ethylloflazepate"]
+    },
+    "1008": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Etizolam"]
+    },
+    "1018": {
+      "listId": "ncd_controlled_en",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Fentanyl"]
+    },
+    "1022": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Flunitrazepam"]
+    },
+    "1023": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Flurazepam"]
+    },
+    "1032": {
+      "listId": "ncd_controlled_en",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Hydrocodone, its ester"]
+    },
+    "1034": {
+      "listId": "ncd_controlled_en",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Hydromorphone, its ester"]
+    },
+    "1041": {
+      "listId": "ncd_controlled_en",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Ketamine"]
+    },
+    "1047": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Lorazepam"]
+    },
+    "1051": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Mazindol"]
+    },
+    "1076": {
+      "listId": "ncd_controlled_en",
+      "categories": ["SRM"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": [
+        "Methylephedrine, Methylpseudoephedrine (*Any substances containing 10% or less of methylephedrine are excluded.)"
+      ]
+    },
+    "1078": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Methylphenidate"]
+    },
+    "1084": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Midazolam"]
+    },
+    "1086": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Modafinil"]
+    },
+    "1089": {
+      "listId": "ncd_controlled_en",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Morphine"]
+    },
+    "1112": {
+      "listId": "ncd_controlled_en",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Oxycodone, its ester"]
+    },
+    "1116": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Pentazocine"]
+    },
+    "1118": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Pentobarbital"]
+    },
+    "1129": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Phendimetrazine"]
+    },
+    "1131": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Phenobarbital"]
+    },
+    "1134": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Phentermine"]
+    },
+    "1155": {
+      "listId": "ncd_controlled_en",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Remifentanil"]
+    },
+    "1156": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Remimazolam"]
+    },
+    "1160": {
+      "listId": "ncd_controlled_en",
+      "categories": ["SRM"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Selegiline, Deprenyl"]
+    },
+    "1161": {
+      "listId": "ncd_controlled_en",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Sufentanil"]
+    },
+    "1162": {
+      "listId": "ncd_controlled_en",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Tapentadol"]
+    },
+    "1163": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Temazepam"]
+    },
+    "1174": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Triazolam"]
+    },
+    "1181": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Zipeprol"]
+    },
+    "1182": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Zolpidem"]
+    },
+    "1183": {
+      "listId": "ncd_controlled_en",
+      "categories": ["P"],
+      "scheduleCode": null,
+      "namesJa": [],
+      "namesEn": ["Zopiclone"]
+    }
+  },
+  "ingredients": {
+    "M040102": {
+      "nameKr": "디아제팜",
+      "nameEn": "Diazepam",
+      "baseNameEn": "diazepam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 254,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 972,
+          "method": "base:chembl_inn",
+          "matchKey": "diazepam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M040349": {
+      "nameKr": "아산화질소",
+      "nameEn": "Nitrous Oxide",
+      "baseNameEn": "nitrous oxide",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 398,
+          "method": "base:chembl_pref_name",
+          "matchKey": "nitrousoxide",
+          "interpretation": false
+        }
+      ]
+    },
+    "M040685": {
+      "nameKr": "페노바르비탈",
+      "nameEn": "Phenobarbital",
+      "baseNameEn": "phenobarbital",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 252,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1131,
+          "method": "base:chembl_inn",
+          "matchKey": "phenobarbital",
+          "interpretation": false
+        }
+      ]
+    },
+    "M040700": {
+      "nameKr": "펜토바르비탈나트륨",
+      "nameEn": "Pentobarbital Sodium",
+      "baseNameEn": "pentobarbital",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 253,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.96",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1118,
+          "method": "base:chembl_inn",
+          "matchKey": "pentobarbital",
+          "interpretation": false
+        }
+      ]
+    },
+    "M050833": {
+      "nameKr": "염산슈도에페드린",
+      "nameEn": "Pseudoephedrine Hydrochloride",
+      "baseNameEn": "pseudoephedrine",
+      "nameEnMethod": "elimination_round_3",
+      "links": [
+        {
+          "substanceId": 996,
+          "method": "base:en_name",
+          "matchKey": "pseudoephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M051460": {
+      "nameKr": "염산케타민",
+      "nameEn": "Ketamine Hydrochloride",
+      "baseNameEn": "ketamine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 112,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1041,
+          "method": "base:chembl_inn",
+          "matchKey": "ketamine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M051537": {
+      "nameKr": "클로바잠",
+      "nameEn": "Clobazam",
+      "baseNameEn": "clobazam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 307,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 951,
+          "method": "base:chembl_inn",
+          "matchKey": "clobazam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M051574": {
+      "nameKr": "테마제팜",
+      "nameEn": "Temazepam",
+      "baseNameEn": "temazepam",
+      "nameEnMethod": "elimination_round_5",
+      "links": [
+        {
+          "substanceId": 286,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1163,
+          "method": "base:chembl_inn",
+          "matchKey": "temazepam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M051738": {
+      "nameKr": "펜타조신",
+      "nameEn": "Pentazocine",
+      "baseNameEn": "pentazocine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 261,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1116,
+          "method": "base:chembl_inn",
+          "matchKey": "pentazocine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M088371": {
+      "nameKr": "에티졸람",
+      "nameEn": "Etizolam",
+      "baseNameEn": "etizolam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 293,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.94",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1008,
+          "method": "base:chembl_inn",
+          "matchKey": "etizolam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M088374": {
+      "nameKr": "로라제팜",
+      "nameEn": "Lorazepam",
+      "baseNameEn": "lorazepam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 274,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1047,
+          "method": "base:chembl_inn",
+          "matchKey": "lorazepam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M088375": {
+      "nameKr": "플루니트라제팜",
+      "nameEn": "Flunitrazepam",
+      "baseNameEn": "flunitrazepam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 325,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.96",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1022,
+          "method": "base:chembl_inn",
+          "matchKey": "flunitrazepam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M088380": {
+      "nameKr": "트리아졸람",
+      "nameEn": "Triazolam",
+      "baseNameEn": "triazolam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 279,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.94",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1174,
+          "method": "base:chembl_inn",
+          "matchKey": "triazolam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M088392": {
+      "nameKr": "주석산졸피뎀",
+      "nameEn": "Zolpidem Tartrate",
+      "baseNameEn": "zolpidem",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 321,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.93",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1182,
+          "method": "base:chembl_inn",
+          "matchKey": "zolpidem",
+          "interpretation": false
+        }
+      ]
+    },
+    "M088400": {
+      "nameKr": "구연산수펜타닐",
+      "nameEn": "Sufentanil Citrate",
+      "baseNameEn": "sufentanil",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 1161,
+          "method": "base:chembl_inn",
+          "matchKey": "sufentanil",
+          "interpretation": false
+        }
+      ]
+    },
+    "M088403": {
+      "nameKr": "클로르디아제폭시드",
+      "nameEn": "Chlordiazepoxide",
+      "baseNameEn": "chlordiazepoxide",
+      "nameEnMethod": "romanization",
+      "links": [
+        {
+          "substanceId": 257,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.97",
+          "interpretation": false
+        },
+        {
+          "substanceId": 948,
+          "method": "base:chembl_inn",
+          "matchKey": "chlordiazepoxide",
+          "interpretation": false
+        }
+      ]
+    },
+    "M088410": {
+      "nameKr": "브로마제팜",
+      "nameEn": "Bromazepam",
+      "baseNameEn": "bromazepam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 329,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 930,
+          "method": "base:chembl_inn",
+          "matchKey": "bromazepam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M088434": {
+      "nameKr": "미다졸람",
+      "nameEn": "Midazolam",
+      "baseNameEn": "midazolam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 303,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.95",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1084,
+          "method": "base:chembl_inn",
+          "matchKey": "midazolam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M088929": {
+      "nameKr": "에토미데이트",
+      "nameEn": "Etomidate",
+      "baseNameEn": "etomidate",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 423,
+          "method": "base:chembl_inn",
+          "matchKey": "etomidate",
+          "interpretation": false
+        }
+      ]
+    },
+    "M092419": {
+      "nameKr": "마진돌",
+      "nameEn": "Mazindol",
+      "baseNameEn": "mazindol",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 294,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.94",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1051,
+          "method": "base:chembl_inn",
+          "matchKey": "mazindol",
+          "interpretation": false
+        }
+      ]
+    },
+    "M093594": {
+      "nameKr": "클로나제팜",
+      "nameEn": "Clonazepam",
+      "baseNameEn": "clonazepam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 295,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 952,
+          "method": "base:chembl_inn",
+          "matchKey": "clonazepam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M100572": {
+      "nameKr": "모다피닐",
+      "nameEn": "Modafinil",
+      "baseNameEn": "modafinil",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 316,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1086,
+          "method": "base:chembl_inn",
+          "matchKey": "modafinil",
+          "interpretation": false
+        }
+      ]
+    },
+    "M101851": {
+      "nameKr": "부프레노르핀",
+      "nameEn": "Buprenorphine",
+      "baseNameEn": "buprenorphine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 311,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.95",
+          "interpretation": false
+        },
+        {
+          "substanceId": 934,
+          "method": "base:chembl_inn",
+          "matchKey": "buprenorphine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M110297": {
+      "nameKr": "슈도에페드린황산염",
+      "nameEn": "Pseudoephedrine Sulfate",
+      "baseNameEn": "pseudoephedrine",
+      "nameEnMethod": "romanization",
+      "links": [
+        {
+          "substanceId": 996,
+          "method": "base:en_name",
+          "matchKey": "pseudoephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M203364": {
+      "nameKr": "슈도에페드린염산염",
+      "nameEn": "Pseudoephedrine Hydrochloride",
+      "baseNameEn": "pseudoephedrine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 996,
+          "method": "base:en_name",
+          "matchKey": "pseudoephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M204422": {
+      "nameKr": "dl-메틸에페드린염산염",
+      "nameEn": "DL-Methylephedrine Hydrochloride",
+      "baseNameEn": "methylephedrine",
+      "nameEnMethod": "elimination_round_2",
+      "links": [
+        {
+          "substanceId": 1076,
+          "method": "base:chembl_pref_name",
+          "matchKey": "methylephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M210478": {
+      "nameKr": "구연산펜타닐",
+      "nameEn": "Fentanyl Citrate",
+      "baseNameEn": "fentanyl",
+      "nameEnMethod": "romanization",
+      "links": [
+        {
+          "substanceId": 174,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1018,
+          "method": "base:chembl_inn",
+          "matchKey": "fentanyl",
+          "interpretation": false
+        }
+      ]
+    },
+    "M211313": {
+      "nameKr": "알프라졸람",
+      "nameEn": "Alprazolam",
+      "baseNameEn": "alprazolam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 306,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.95",
+          "interpretation": false
+        },
+        {
+          "substanceId": 914,
+          "method": "base:chembl_inn",
+          "matchKey": "alprazolam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M217088": {
+      "nameKr": "페노바르비탈나트륨",
+      "nameEn": "Phenobarbital Sodium",
+      "baseNameEn": "phenobarbital",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 252,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1131,
+          "method": "base:chembl_inn",
+          "matchKey": "phenobarbital",
+          "interpretation": false
+        }
+      ]
+    },
+    "M222760": {
+      "nameKr": "미다졸람",
+      "nameEn": "Midazolam",
+      "baseNameEn": "midazolam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 303,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.95",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1084,
+          "method": "base:chembl_inn",
+          "matchKey": "midazolam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M222864": {
+      "nameKr": "셀레길린염산염",
+      "nameEn": "Selegiline Hydrochloride",
+      "baseNameEn": "selegiline",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 1160,
+          "method": "base:chembl_inn",
+          "matchKey": "selegiline",
+          "interpretation": false
+        }
+      ]
+    },
+    "M222865": {
+      "nameKr": "수도에페드린염산염",
+      "nameEn": "Pseudoephedrine Hydrochloride",
+      "baseNameEn": "pseudoephedrine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 996,
+          "method": "base:en_name",
+          "matchKey": "pseudoephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M223025": {
+      "nameKr": "메틸페니데이트염산염",
+      "nameEn": "Methylphenidate Hydrochloride",
+      "baseNameEn": "methylphenidate",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 260,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.92",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1078,
+          "method": "base:chembl_inn",
+          "matchKey": "methylphenidate",
+          "interpretation": false
+        }
+      ]
+    },
+    "M223034": {
+      "nameKr": "모르핀황산염수화물",
+      "nameEn": "Morphine Sulfate Hydrate",
+      "baseNameEn": "morphine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 72,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.91",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1089,
+          "method": "base:chembl_pref_name",
+          "matchKey": "morphine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M223155": {
+      "nameKr": "에페드린염산염",
+      "nameEn": "Ephedrine Hydrochloride",
+      "baseNameEn": "ephedrine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 996,
+          "method": "base:chembl_pref_name",
+          "matchKey": "ephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M223186": {
+      "nameKr": "케타민염산염",
+      "nameEn": "Ketamine Hydrochloride",
+      "baseNameEn": "ketamine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 112,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1041,
+          "method": "base:chembl_inn",
+          "matchKey": "ketamine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M223188": {
+      "nameKr": "코데인인산염수화물",
+      "nameEn": "Codeine Phosphate Hydrate",
+      "baseNameEn": "codeine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 15,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 960,
+          "method": "base:chembl_pref_name",
+          "matchKey": "codeine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M223206": {
+      "nameKr": "클로르디아제폭시드염산염",
+      "nameEn": "Chlordiazepoxide Hydrochloride",
+      "baseNameEn": "chlordiazepoxide",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 257,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.97",
+          "interpretation": false
+        },
+        {
+          "substanceId": 948,
+          "method": "base:chembl_inn",
+          "matchKey": "chlordiazepoxide",
+          "interpretation": false
+        }
+      ]
+    },
+    "M223282": {
+      "nameKr": "페티딘염산염",
+      "nameEn": "Pethidine Hydrochloride",
+      "baseNameEn": "pethidine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 857,
+          "method": "base:chembl_inn",
+          "matchKey": "pethidine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M223286": {
+      "nameKr": "펜타닐시트르산염",
+      "nameEn": "Fentanyl Citrate",
+      "baseNameEn": "fentanyl",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 174,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1018,
+          "method": "base:chembl_inn",
+          "matchKey": "fentanyl",
+          "interpretation": false
+        }
+      ]
+    },
+    "M223321": {
+      "nameKr": "플루라제팜염산염",
+      "nameEn": "Flurazepam Hydrochloride",
+      "baseNameEn": "flurazepam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 280,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.95",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1023,
+          "method": "base:chembl_inn",
+          "matchKey": "flurazepam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M230151": {
+      "nameKr": "펜타닐",
+      "nameEn": "Fentanyl",
+      "baseNameEn": "fentanyl",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 174,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1018,
+          "method": "base:chembl_inn",
+          "matchKey": "fentanyl",
+          "interpretation": false
+        }
+      ]
+    },
+    "M230781": {
+      "nameKr": "디에틸프로피온염산염",
+      "nameEn": "Diethylpropion Hydrochloride",
+      "baseNameEn": "diethylpropion",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 916,
+          "method": "base:chembl_pref_name",
+          "matchKey": "diethylpropion",
+          "interpretation": false
+        }
+      ]
+    },
+    "M230784": {
+      "nameKr": "펜디메트라진타르타르산염",
+      "nameEn": "Phendimetrazine Tartrate",
+      "baseNameEn": "phendimetrazine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 319,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1129,
+          "method": "base:chembl_inn",
+          "matchKey": "phendimetrazine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M230907": {
+      "nameKr": "모르핀염산염수화물",
+      "nameEn": "Morphine Hydrochloride Hydrate",
+      "baseNameEn": "morphine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 72,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.91",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1089,
+          "method": "base:chembl_pref_name",
+          "matchKey": "morphine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M238042": {
+      "nameKr": "옥시코돈염산염",
+      "nameEn": "Oxycodone Hydrochloride",
+      "baseNameEn": "oxycodone",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 25,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.95",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1112,
+          "method": "base:chembl_inn",
+          "matchKey": "oxycodone",
+          "interpretation": false
+        }
+      ]
+    },
+    "M238557": {
+      "nameKr": "펜터민염산염",
+      "nameEn": "Phentermine Hydrochloride",
+      "baseNameEn": "phentermine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 320,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1134,
+          "method": "base:chembl_inn",
+          "matchKey": "phentermine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M239566": {
+      "nameKr": "졸피뎀타르타르산염",
+      "nameEn": "Zolpidem Tartrate",
+      "baseNameEn": "zolpidem",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 321,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.93",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1182,
+          "method": "base:chembl_inn",
+          "matchKey": "zolpidem",
+          "interpretation": false
+        }
+      ]
+    },
+    "M247958": {
+      "nameKr": "알펜타닐염산염",
+      "nameEn": "Alfentanil Hydrochloride",
+      "baseNameEn": "alfentanil",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 99,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 911,
+          "method": "base:chembl_inn",
+          "matchKey": "alfentanil",
+          "interpretation": false
+        }
+      ]
+    },
+    "M247989": {
+      "nameKr": "수펜타닐시트르산염",
+      "nameEn": "Sufentanil Citrate",
+      "baseNameEn": "sufentanil",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 1161,
+          "method": "base:chembl_inn",
+          "matchKey": "sufentanil",
+          "interpretation": false
+        }
+      ]
+    },
+    "M247991": {
+      "nameKr": "히드로모르폰염산염",
+      "nameEn": "Hydromorphone Hydrochloride",
+      "baseNameEn": "hydromorphone",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 28,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1034,
+          "method": "base:chembl_inn",
+          "matchKey": "hydromorphone",
+          "interpretation": false
+        }
+      ]
+    },
+    "M249060": {
+      "nameKr": "디히드로코데인타르타르산염",
+      "nameEn": "Dihydrocodeine Tartrate",
+      "baseNameEn": "dihydrocodeine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 23,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 976,
+          "method": "base:chembl_inn",
+          "matchKey": "dihydrocodeine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M252145": {
+      "nameKr": "타펜타돌염산염",
+      "nameEn": "Tapentadol Hydrochloride",
+      "baseNameEn": "tapentadol",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 139,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.95",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1162,
+          "method": "base:chembl_inn",
+          "matchKey": "tapentadol",
+          "interpretation": false
+        }
+      ]
+    },
+    "M254500": {
+      "nameKr": "지페프롤염산염",
+      "nameEn": "Zipeprol Hydrochloride",
+      "baseNameEn": "zipeprol",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 341,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1181,
+          "method": "base:chembl_inn",
+          "matchKey": "zipeprol",
+          "interpretation": false
+        }
+      ]
+    },
+    "M259588": {
+      "nameKr": "펜타닐시트르산염(미분화)",
+      "nameEn": "Fentanyl Citrate Micronized",
+      "baseNameEn": "fentanyl",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 174,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1018,
+          "method": "base:chembl_inn",
+          "matchKey": "fentanyl",
+          "interpretation": false
+        }
+      ]
+    },
+    "M260418": {
+      "nameKr": "레미펜타닐염산염",
+      "nameEn": "Remifentanil Hydrochloride",
+      "baseNameEn": "remifentanil",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 239,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1155,
+          "method": "base:chembl_inn",
+          "matchKey": "remifentanil",
+          "interpretation": false
+        }
+      ]
+    },
+    "M260898": {
+      "nameKr": "히드로코돈타르타르산염",
+      "nameEn": "Hydrocodone Tartrate",
+      "baseNameEn": "hydrocodone",
+      "nameEnMethod": "elimination_round_2",
+      "links": [
+        {
+          "substanceId": 22,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.95",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1032,
+          "method": "base:chembl_inn",
+          "matchKey": "hydrocodone",
+          "interpretation": false
+        }
+      ]
+    },
+    "M260950": {
+      "nameKr": "틸레타민염산염",
+      "nameEn": "Tiletamine Hydrochloride",
+      "baseNameEn": "tiletamine",
+      "nameEnMethod": "romanization",
+      "links": [
+        {
+          "substanceId": 408,
+          "method": "base:chembl_inn",
+          "matchKey": "tiletamine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M261044": {
+      "nameKr": "에틸로플라제페이트",
+      "nameEn": "Ethyl Loflazepate",
+      "baseNameEn": "ethyl loflazepate",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 1003,
+          "method": "base:en_name",
+          "matchKey": "ethylloflazepate",
+          "interpretation": false
+        }
+      ]
+    },
+    "M261072": {
+      "nameKr": "디히드로코데인타르타르산염",
+      "nameEn": "Dihydrocodeine Tartrate",
+      "baseNameEn": "dihydrocodeine",
+      "nameEnMethod": "elimination_round_3",
+      "links": [
+        {
+          "substanceId": 23,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 976,
+          "method": "base:chembl_inn",
+          "matchKey": "dihydrocodeine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M261073": {
+      "nameKr": "펜타닐",
+      "nameEn": "Fentanyl",
+      "baseNameEn": "fentanyl",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 174,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1018,
+          "method": "base:chembl_inn",
+          "matchKey": "fentanyl",
+          "interpretation": false
+        }
+      ]
+    },
+    "M264046": {
+      "nameKr": "DL-메틸에페드린염산염",
+      "nameEn": "DL-Methylephedrine Hydrochloride",
+      "baseNameEn": "methylephedrine",
+      "nameEnMethod": "elimination_round_2",
+      "links": [
+        {
+          "substanceId": 1076,
+          "method": "base:chembl_pref_name",
+          "matchKey": "methylephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M265122": {
+      "nameKr": "에스케타민염산염",
+      "nameEn": "Esketamine Hydrochloride",
+      "baseNameEn": "esketamine",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 112,
+          "method": "base:stereoisomer_es:kana_romaji_confirmed",
+          "matchKey": "0.88",
+          "interpretation": true
+        },
+        {
+          "substanceId": 1041,
+          "method": "stereoisomer_es:chembl_inn",
+          "matchKey": "ketamine",
+          "interpretation": true
+        }
+      ]
+    },
+    "M266042": {
+      "nameKr": "아모다피닐",
+      "nameEn": "Armodafinil",
+      "baseNameEn": "armodafinil",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 316,
+          "method": "base:stereoisomer_ar:kana_romaji_confirmed",
+          "matchKey": "0.90",
+          "interpretation": true
+        },
+        {
+          "substanceId": 1086,
+          "method": "stereoisomer_ar:chembl_inn",
+          "matchKey": "modafinil",
+          "interpretation": true
+        }
+      ]
+    },
+    "M266948": {
+      "nameKr": "레미마졸람베실산염",
+      "nameEn": "Remimazolam Besylate",
+      "baseNameEn": "remimazolam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 340,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.96",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1156,
+          "method": "base:chembl_inn",
+          "matchKey": "remimazolam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M268000": {
+      "nameKr": "에스조피클론",
+      "nameEn": "Eszopiclone",
+      "baseNameEn": "eszopiclone",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 1183,
+          "method": "stereoisomer_es:chembl_inn",
+          "matchKey": "zopiclone",
+          "interpretation": true
+        }
+      ]
+    },
+    "M269540": {
+      "nameKr": "dl-메틸에페드린말레산염",
+      "nameEn": "DL-Methylephedrine Maleate",
+      "baseNameEn": "methylephedrine",
+      "nameEnMethod": "elimination_round_3",
+      "links": [
+        {
+          "substanceId": 1076,
+          "method": "base:chembl_pref_name",
+          "matchKey": "methylephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M270039": {
+      "nameKr": "dl-메틸에페드린염산염",
+      "nameEn": "DL-Methylephedrine Hydrochloride",
+      "baseNameEn": "methylephedrine",
+      "nameEnMethod": "elimination_round_2",
+      "links": [
+        {
+          "substanceId": 1076,
+          "method": "base:chembl_pref_name",
+          "matchKey": "methylephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M279586": {
+      "nameKr": "dl-메틸에페드린염산염",
+      "nameEn": "DL-Methylephedrine Hydrochloride",
+      "baseNameEn": "methylephedrine",
+      "nameEnMethod": "elimination_round_3",
+      "links": [
+        {
+          "substanceId": 1076,
+          "method": "base:chembl_pref_name",
+          "matchKey": "methylephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M279681": {
+      "nameKr": "dl-메틸에페드린염산염",
+      "nameEn": "DL-Methylephedrine Hydrochloride",
+      "baseNameEn": "methylephedrine",
+      "nameEnMethod": "elimination_round_3",
+      "links": [
+        {
+          "substanceId": 1076,
+          "method": "base:chembl_pref_name",
+          "matchKey": "methylephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M279921": {
+      "nameKr": "dl-메틸에페드린염산염",
+      "nameEn": "DL-Methylephedrine Hydrochloride",
+      "baseNameEn": "methylephedrine",
+      "nameEnMethod": "elimination_round_3",
+      "links": [
+        {
+          "substanceId": 1076,
+          "method": "base:chembl_pref_name",
+          "matchKey": "methylephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M280105": {
+      "nameKr": "dl-메틸에페드린염산염",
+      "nameEn": "DL-Methylephedrine Hydrochloride",
+      "baseNameEn": "methylephedrine",
+      "nameEnMethod": "elimination_round_3",
+      "links": [
+        {
+          "substanceId": 1076,
+          "method": "base:chembl_pref_name",
+          "matchKey": "methylephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M280362": {
+      "nameKr": "dl-메틸에페드린염산염",
+      "nameEn": "DL-Methylephedrine Hydrochloride",
+      "baseNameEn": "methylephedrine",
+      "nameEnMethod": "elimination_round_3",
+      "links": [
+        {
+          "substanceId": 1076,
+          "method": "base:chembl_pref_name",
+          "matchKey": "methylephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M280814": {
+      "nameKr": "dl-메틸에페드린염산염",
+      "nameEn": "DL-Methylephedrine Hydrochloride",
+      "baseNameEn": "methylephedrine",
+      "nameEnMethod": "elimination_round_3",
+      "links": [
+        {
+          "substanceId": 1076,
+          "method": "base:chembl_pref_name",
+          "matchKey": "methylephedrine",
+          "interpretation": false
+        }
+      ]
+    },
+    "M283216": {
+      "nameKr": "알프라졸람(미분화)",
+      "nameEn": "Alprazolam Micronized",
+      "baseNameEn": "alprazolam",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 306,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "0.95",
+          "interpretation": false
+        },
+        {
+          "substanceId": 914,
+          "method": "base:chembl_inn",
+          "matchKey": "alprazolam",
+          "interpretation": false
+        }
+      ]
+    },
+    "M283949": {
+      "nameKr": "아모다피닐(미분화)",
+      "nameEn": "Armodafinil micronized",
+      "baseNameEn": "armodafinil",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 316,
+          "method": "base:stereoisomer_ar:kana_romaji_confirmed",
+          "matchKey": "0.90",
+          "interpretation": true
+        },
+        {
+          "substanceId": 1086,
+          "method": "stereoisomer_ar:chembl_inn",
+          "matchKey": "modafinil",
+          "interpretation": true
+        }
+      ]
+    }
+  }
+}

@@ -9,7 +9,8 @@ data/policies/
 ├── regulations/<나라 코드>/<규정 ID>.json    # 규정
 ├── sources/<출처 ID>.json                  # 출처 레코드(원문 근거와 참조 출처)
 ├── ingredient-groups/<이름>.json           # 성분군
-└── ingredient-classifications/<나라 코드>.json  # 성분 분류 목록
+├── ingredient-classifications/<나라 코드>.json  # 성분 분류 목록
+└── ingredient-links/<나라 코드>.json            # 식약처 성분 → 일본 목록 물질 연결표
 ```
 
 ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `decimal` 필드(품목 함량, 기준 수량, 함유 비율, 1일 최대 복용량, `quantity_limit.maximum`)는 숫자나 `"500"` 같은 십진수 문자열 둘 다 허용하지만, `concentration_limit.maximum`과 `days_supply_limit.maxDays`는 JSON 숫자만 허용합니다. 정의되지 않은 필드가 있으면 적재가 실패합니다.
@@ -193,3 +194,51 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
 - `basis`는 근거 목록(1건 이상)이고, `sourceId`는 원문 스냅샷이 있는 출처여야 합니다.
 - 나라의 목록 파일이 있는데 품목의 성분이 거기 없으면 그 성분은 **분류 불가**이고, 그 품목은 판단 보류(`UNKNOWN`)입니다(금지 판정이 있으면 금지가 우선). 목록 파일이 없는 나라는 분류 단계를 적용하지 않습니다.
 - 적재하면 정책 버전의 `classification_json`에 남아, 그 정책 버전으로 판정할 때 같은 분류가 재현됩니다.
+
+## `ingredient-links/<나라 코드>.json`
+
+식약처 원료코드(M코드)를 그 나라 규제 목록의 물질에 잇는 **연결표**입니다([ADR-0015](../../docs/adr/0015-mfds-ingredient-links.md)). 식약처 카탈로그의 성분(`catalog_entry_ingredient`)이 어느 목록 물질인지 찾는 데 씁니다. 파일은 규제 지식 DB(yakgwa_docs `db/jp_rules.sqlite`)에서 `node scripts/export-ingredient-links.mjs <jp_rules.sqlite>`로 만듭니다(DB는 읽기 전용으로만 엽니다).
+
+```json
+{
+  "substances": {
+    "174": {
+      "listId": "narcotics_order_art1",
+      "categories": ["N"],
+      "scheduleCode": null,
+      "namesJa": [
+        "N-(1-フェネチル-4-ピペリジル)プロピオンアニリド及びその塩類",
+        "フェンタニル"
+      ],
+      "namesEn": []
+    }
+  },
+  "ingredients": {
+    "M230151": {
+      "nameKr": "펜타닐",
+      "nameEn": "Fentanyl",
+      "baseNameEn": "fentanyl",
+      "nameEnMethod": "single_ingredient",
+      "links": [
+        {
+          "substanceId": 174,
+          "method": "base:kana_romaji_confirmed",
+          "matchKey": "1.00",
+          "interpretation": false
+        },
+        {
+          "substanceId": 1018,
+          "method": "base:chembl_inn",
+          "matchKey": "fentanyl",
+          "interpretation": false
+        }
+      ]
+    }
+  }
+}
+```
+
+- `substances`의 키(`substanceId`)는 규제 지식 DB의 `substances.substance_id`와 같은 값이고, 일본어 이름(`namesJa`)을 함께 적습니다. 물질 1,207행을 옮기는 후속 작업이 같은 ID로 이어 붙입니다. `listId`가 `ncd_controlled_en`이면 NCD 영문 목록, 그 밖이면 일본 법령 목록(일본어 이름만 있음)입니다.
+- `links[].method`는 연결 방법입니다: `base:en_name`(영문 기본명이 목록의 영문 이름과 정확히 같음), `base:chembl_inn`·`base:chembl_pref_name`(ChEMBL 후보의 INN·대표 이름과 정확히 같음), `base:kana_romaji_confirmed`(가타카나 이름을 로마자로 바꿔 비교하고, 같은 성분이 영문 경로로 같은 분류에 이미 이어진 경우만 받음. 일본 법령 목록을 직접 가리킴), `stereoisomer_<es|lev|dex|ar>:…`와 `base:stereoisomer_…`(광학 이성질체 접두사를 떼고 맞춤).
+- 광학 이성질체로 이은 연결은 해석이라 `interpretation`이 `true`이고(방법과 어긋나면 적재가 실패합니다), 그 성분은 판단 보류 대상입니다. 에스케타민→케타민, 아모다피닐→모다피닐이 그 예입니다.
+- **연결표에 없는 원료코드는 "제한 없음"이 아니라 판단 보류입니다.** 영문명을 확정하지 못한 성분(문서 DB 기준 1,669개)과 일본 목록에 이어지지 않은 성분이 모두 여기에 듭니다. 연결표는 이어진 성분만 담습니다(`resolveIngredientLink`).

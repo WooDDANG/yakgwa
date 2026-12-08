@@ -213,6 +213,8 @@ model PolicyRelease {
   coverageJson                  Json                   @map("coverage_json")
   /// 나라 코드 → 성분 분류 목록(WHO INN → 분류 코드·종별·근거) JSON. 분류 목록을 적재하기 전의 정책 버전은 null이다
   classificationJson            Json?                  @map("classification_json")
+  /// 나라 코드 → 식약처 원료코드(M코드)→일본 규제 목록 물질 연결표 JSON(ADR-0015). 연결표를 적재하기 전의 정책 버전은 null이다
+  ingredientLinkJson            Json?                  @map("ingredient_link_json")
   /// 적재 시각. 조회 API와 유지보수 실행은 가장 최근에 적재한 정책 버전을 쓴다
   createdAt                     DateTime               @default(now()) @map("created_at")
   originChangeProposalVersion   ChangeProposalVersion? @relation(fields: [originChangeProposalVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
