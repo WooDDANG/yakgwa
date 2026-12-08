@@ -20,6 +20,7 @@ import json
 import re
 import unicodedata
 from collections.abc import Callable
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import date
 from functools import partial
@@ -449,15 +450,15 @@ def _shown(value: float | None):
 FIELDS = RESPONSE_SCHEMA["properties"]["items"]["items"]["required"]
 
 
-def normalise_finding(raw: dict) -> dict:
+def normalise_finding(raw: dict, capabilities: Capabilities | None = None) -> dict:
     finding = {key: str(raw.get(key) or "").strip() for key in FIELDS if key != "change"}
     finding["change"] = raw.get("change")
     finding["ingredient"] = finding["ingredient"].lower()
-    finding["condition_type"] = condition_of(finding["condition_type"])
+    finding["condition_type"] = condition_of(finding["condition_type"], capabilities)
     return finding
 
 
-def condition_of(name: str) -> str:
+def condition_of(name: str, capabilities: Capabilities | None = None) -> str:
     """모델이 적은 조건 유형을 판정 엔진의 ruleType으로 맞춘다.
 
     저장해 둔 예전 답의 이름(PERMIT_REQUIRED 등)은 옮기고, 엔진에 없는 이름(예전의
@@ -465,7 +466,8 @@ def condition_of(name: str) -> str:
     빈 값과 NONE은 그대로다.
     """
     condition = engine_condition(name)
-    if condition in ("", "NONE", *CONDITION_TYPES):
+    known = CONDITION_TYPES if capabilities is None else capabilities.rule_types
+    if condition in ("", "NONE", *known):
         return condition
     return NOT_IN_ENGINE
 
@@ -549,6 +551,8 @@ class _SourceTriage:
         }
 
     def review(self, kind: str, reason: str, note: str, entry: dict) -> None:
+        if self.incomplete_policy and self.incomplete_policy != note:
+            note = f"{note}. {self.incomplete_policy}"
         self.result.needs_review.append({"type": kind, "reason": reason, "note": note, **entry})
 
     def run(self) -> None:
@@ -558,21 +562,17 @@ class _SourceTriage:
             if item is None:
                 continue  # 없는 번호를 가리키는 답은 버린다(그 구간은 아래에서 사람에게 간다)
             classified.add(item.number)
-            finding = normalise_finding(raw)
-            condition = finding["condition_type"]
-            if (
-                self.capabilities is not None
-                and condition in CONDITION_TYPES
-                and self.capabilities.get(condition) is None
-            ):
-                finding["condition_type"] = NOT_IN_ENGINE
+            finding = normalise_finding(raw, self.capabilities)
             self.route(finding, item, verify(finding, item))
         for number, item in self.items.items():
             if number not in classified:
                 self.unclassified(item)
 
     def unclassified(self, item: Item) -> None:
-        back_to_people(self.result, self.source, self.url, item, "모델이 이 구간을 분류하지 않았다")
+        why = "모델이 이 구간을 분류하지 않았다"
+        if self.incomplete_policy:
+            why = f"{why}. {self.incomplete_policy}"
+        back_to_people(self.result, self.source, self.url, item, why)
 
     def route(self, finding: dict, item: Item, checks: dict) -> None:
         entry = self.entry(finding, item, checks)
@@ -613,9 +613,6 @@ class _SourceTriage:
             failed = [name for name, ok in checks.items() if not ok]
             self.review("UNCLEAR", "LLM_CHECK_FAILED", f"코드 검사 실패: {failed}", entry)
             return
-        if self.incomplete_policy is not None:
-            self.review("UNCLEAR", "INCOMPLETE_POLICY_COMPARISON", self.incomplete_policy, entry)
-            return
         if condition == NOT_IN_ENGINE:
             self.review(
                 "NEW_CONDITION_TYPE",
@@ -624,6 +621,9 @@ class _SourceTriage:
                 " 조건이다(예: 서류·제형 조건). 사람이 규정과 엔진 지원 여부를 확인한다",
                 entry,
             )
+            return
+        if self.incomplete_policy is not None:
+            self.review("UNCLEAR", "INCOMPLETE_POLICY_COMPARISON", self.incomplete_policy, entry)
             return
         if kind == "RULE_REMOVED":
             self.review("UNCLEAR", "LLM_RULE_REMOVED", "규칙 삭제는 사람이 확인한다", entry)
@@ -844,7 +844,12 @@ def _ask_model(
     capabilities: Capabilities | None = None,
 ) -> LlmAnswer:
     messages = build_messages(source, url, batch, rules, capabilities)
-    return client.complete_json(messages, SCHEMA_NAME, RESPONSE_SCHEMA)
+    schema = RESPONSE_SCHEMA
+    if capabilities is not None:
+        schema = deepcopy(RESPONSE_SCHEMA)
+        fields = schema["properties"]["items"]["items"]["properties"]
+        fields["condition_type"]["enum"] = [*capabilities.rule_types, NOT_IN_ENGINE, "NONE"]
+    return client.complete_json(messages, SCHEMA_NAME, schema)
 
 
 def _why(error: LlmError) -> str:
@@ -950,6 +955,8 @@ def triage(
                     budget_note = str(piece.error)
                 why = _why(piece.error)
                 result.skipped[source.id] = why
+                if incomplete_policy:
+                    why = f"{why}. {incomplete_policy}"
                 for item in piece.items:
                     back_to_people(result, source, url, item, why)
     if client is not None:

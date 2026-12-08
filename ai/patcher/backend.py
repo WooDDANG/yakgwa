@@ -499,7 +499,17 @@ class BackendHarness:
             if reason := item.get("llm_status"):
                 reasons.append(reason)
             item_id = f"check_result/needs_review/{i}"
-            if researcher is not None:
+            code = (
+                item.get("type") == "NEW_CONDITION_TYPE"
+                and item.get("reason") == "LLM_NEW_CONDITION"
+            )
+            if code:
+                reasons.insert(0, CODE_REASON)
+            must_review = code or item.get("reason") in {
+                "INCOMPLETE_POLICY_COMPARISON",
+                "EXISTING_POLICY_COMPARISON",
+            }
+            if researcher is not None and not must_review:
                 target = _regulation_of(item.get("rule_id"), base)
                 found = researcher.run(ResearchItem(item_id, reasons, item, target), conversion)
                 if found is None:
@@ -509,7 +519,7 @@ class BackendHarness:
                 _item(
                     item_id,
                     "ESCALATED",
-                    "ESCALATE",
+                    "CODE" if code else "ESCALATE",
                     reasons,
                     target_rule_id=item.get("rule_id"),
                 )
