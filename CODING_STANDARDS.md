@@ -4,7 +4,7 @@
 
 ## 보수적 판정 원칙
 
-- 근거가 부족하거나 공식 출처가 충돌하거나 `PolicyInput` 지원 범위 밖 조건이 입력되면 `NO_RESTRICTION_FOUND`로 추정하지 않고 반드시 `UNKNOWN`을 반환한다.
+- 근거가 부족하거나 공식 출처가 충돌하거나 표준 판단 입력(`AssessmentInput`)의 지원 범위 밖 조건이 입력되면 `NO_RESTRICTION_FOUND`로 추정하지 않고 반드시 `UNKNOWN`을 반환한다.
 - 모든 사용자 판단 응답과 결과 화면에는 적용 조건, 공식 출처 URL, 확인 일자, 정책 버전, 법적 면책 고지(Disclaimer)를 함께 포함한다.
 
 ## 보안 및 경계 준수

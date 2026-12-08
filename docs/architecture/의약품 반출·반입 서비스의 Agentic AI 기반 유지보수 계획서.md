@@ -1,5 +1,10 @@
 # 의약품 반출·반입 서비스의 Agentic AI 기반 유지보수 계획서
 
+> [!IMPORTANT]
+> **현행 구현 안내:** 이 문서는 초기 4주 MVP 실행 계획서(원안)다. 실제 구현에서 바뀐 사항 — 실제 BE 대상(`target: backend`)은 DATA 수정안과 사람 확인 필요(`ESCALATE`)로 한정(#271)하고 CODE 패치는 `ai/demo-target/`에서 검증하는 구조, 실제 패키지·디렉터리 배치, 현재 진행 현황 — 은 [`ai/README.md`](../../ai/README.md), [`ai/patcher/README.md`](../../ai/patcher/README.md), [`docs/explanation/약과 AI 유지보수 시스템 설명.md`](../explanation/약과%20AI%20유지보수%20시스템%20설명.md)를 참고한다.
+
+---
+
 > [!NOTE]
 > **프로젝트 핵심:** 외부 규제의 변화에 따라 소프트웨어가 스스로 변경 필요성을 판단하고, 데이터와 비즈니스 로직의 수정안을 생성·검증하는 **Human-in-the-Loop 기반 Agentic AI 유지보수 시스템**이다. 개인 여행자의 의약품 해외 휴대 가능 여부를 안내하는 결정론적 판단 서비스(약과)를 구축하고, 외부 의약품 정보 및 법령 변화에 대응하는 유지보수 업무를 Agentic AI 하네스에 위임한다. 최종 반영 여부는 사람이 결정한다.
 
@@ -140,7 +145,7 @@ interface PolicyMetadata {
 **Business Backend(`be/`)와 AI 생성 코드를 실행하는 검증 환경(`runner/`)의 프로세스 및 권한을 물리적으로 분리한다.** 별도 마이크로서비스가 아니라 단일 모노레포 내에서 실행 경계만 분리하는 구조다.
 
 - **`ai/` (Python/FastAPI):** 공식 문서 수집·스냅샷 Diff, 법령 의미·영향 분석, 중간 표현(`RegulationDelta`) 및 패치안 생성, `AgentState` 기반 오케스트레이션 전담. 운영 MySQL 쓰기 및 운영 배포 권한 없음.
-- **`runner/` (일회성 Docker Sandbox):** 검증 시마다 허용된 코드 스냅샷(`be/src/policies/`, `be/tests/policies/`, `data/policies/`, 단 `evaluation/ground_truth/`는 원천 제외)만 깨끗한 임시 작업 공간에 복사하고, 경로 화이트리스트 검증을 통과한 Patch를 적용한 뒤 **일회성 Docker 컨테이너**(`--network=none`, 비특권 사용자, 운영 `.env`·Docker 소켓 미마운트, CPU·메모리·타임아웃 제한)에서 `Vitest`를 실행하고 결과 JSON만 반환한 뒤 `--rm`으로 즉시 폐기한다.
+- **`runner/` (일회성 Docker Sandbox):** 검증 시마다 허용된 코드 스냅샷(`be/src/policies/`, `be/tests/policies/`, `data/policies/`, 단 `be/tests/evaluation/ground_truth/`는 원천 제외)만 깨끗한 임시 작업 공간에 복사하고, 경로 화이트리스트 검증을 통과한 Patch를 적용한 뒤 **일회성 Docker 컨테이너**(`--network=none`, 비특권 사용자, 운영 `.env`·Docker 소켓 미마운트, CPU·메모리·타임아웃 제한)에서 `Vitest`를 실행하고 결과 JSON만 반환한 뒤 `--rm`으로 즉시 폐기한다.
 
 ### 5.3 성분 식별 및 동일 성분 매핑
 
@@ -215,7 +220,7 @@ flowchart LR
 성분 별칭 표는 `data/policies/`의 Git 추적 JSON으로 두고, 6장의 유지보수 흐름을 그대로 적용한다.
 
 - **변경안 생성:** 신규 제품이나 미등록 원료가 나오면(S1) 에이전트가 별칭 추가안을 만든다. 변경 보고서에 API 응답의 원료명·영문 성분명과 목적지 목록의 원문 행을 근거로 붙인다.
-- **검증:** 독립 정답 테스트(`evaluation/ground_truth/`)에 "같은 기준 성분의 제품은 같은 조건에서 같은 판정을 받는다"는 케이스를 둔다.
+- **검증:** 독립 정답 테스트(`be/tests/evaluation/ground_truth/`)에 "같은 기준 성분의 제품은 같은 조건에서 같은 판정을 받는다"는 케이스를 둔다.
 - **승인:** 관리자가 원문과 대조해 승인한 항목만 반영한다(HITL).
 
 ### 5.4 정책 버전 관리 (`PolicyRelease`)
@@ -232,7 +237,7 @@ Git Commit과 MySQL 동기화가 부분 실패할 때 버전이 어긋나는 문
 
 - 목표: 최신 공식 규정과 내부 판단 체계의 정합성 유지
 - 허용: 허용된 공식 자료 조회, 지정 정책/데이터 파일 읽기, 패치안 생성, Sandbox Runner 검증 요청, 변경 보고서 생성
-- 금지: 운영 데이터 직접 변경, 인증·인프라·독립 평가(`evaluation/ground_truth/`) 파일 접근 및 수정, 임의 외부 명령 실행, 무승인 반영
+- 금지: 운영 데이터 직접 변경, 인증·인프라·독립 평가(`be/tests/evaluation/ground_truth/`) 파일 접근 및 수정, 임의 외부 명령 실행, 무승인 반영
 - 종료: 수정안 검증 완료, 정보 부족/출처 충돌로 보류(`ESCALATE`), 재시도 한도(2~3회) 도달
 
 ### 6.2 Deterministic Harness(외부 뼈대) vs Agent(내부 행동 선택)
@@ -315,14 +320,14 @@ class AgentState(BaseModel):
 
 수정안을 생성한 LLM과 평가하는 LLM이 동일한 해석 오류를 범할 수 있으므로, **LLM 기반 원문 대조는 보조 평가 수단으로만 사용**하고 결정론적 검증과 독립 정답 테스트를 분리한다.
 
-| 평가 단계              | 평가 대상                                               | 평가 주체                                              | 성격           |
-| :--------------------- | :------------------------------------------------------ | :----------------------------------------------------- | :------------- |
-| 1. Schema Validation   | `PolicyInput`, `RegulationDelta`, 정책 JSON 구조        | Zod / Pydantic                                         | 결정론적 필수  |
-| 2. Static Validation   | 수정 경로 화이트리스트, 금지 import(`fs`/`net` 등) 검사 | 일반 코드 (정적 분석)                                  | 결정론적 필수  |
-| 3. Evidence Validation | 원문 조항과 수정안의 의미 일치 여부                     | LLM Evaluator                                          | 보조 수단      |
-| 4. Regression Test     | 기존 정책 동작 및 신규 추가 테스트 통과 여부            | `Vitest` (Docker Runner)                               | 결정론적 필수  |
-| 5. Independent Eval    | 새로운 규정 반영의 실제 정확도                          | 사람이 작성한 독립 테스트 (`evaluation/ground_truth/`) | 실험 정답 기준 |
-| 6. Final Review        | 법령 해석 타당성 및 운영 반영 여부                      | 관리자 웹에서 사람 검토                                | 최종 승인      |
+| 평가 단계              | 평가 대상                                               | 평가 주체                                                       | 성격           |
+| :--------------------- | :------------------------------------------------------ | :-------------------------------------------------------------- | :------------- |
+| 1. Schema Validation   | `PolicyInput`, `RegulationDelta`, 정책 JSON 구조        | Zod / Pydantic                                                  | 결정론적 필수  |
+| 2. Static Validation   | 수정 경로 화이트리스트, 금지 import(`fs`/`net` 등) 검사 | 일반 코드 (정적 분석)                                           | 결정론적 필수  |
+| 3. Evidence Validation | 원문 조항과 수정안의 의미 일치 여부                     | LLM Evaluator                                                   | 보조 수단      |
+| 4. Regression Test     | 기존 정책 동작 및 신규 추가 테스트 통과 여부            | `Vitest` (Docker Runner)                                        | 결정론적 필수  |
+| 5. Independent Eval    | 새로운 규정 반영의 실제 정확도                          | 사람이 작성한 독립 테스트 (`be/tests/evaluation/ground_truth/`) | 실험 정답 기준 |
+| 6. Final Review        | 법령 해석 타당성 및 운영 반영 여부                      | 관리자 웹에서 사람 검토                                         | 최종 승인      |
 
 추가로 프로덕션 사례(Stripe Minions, AWS Bedrock Automated Reasoning, Ramp Policy Agent — [약과 서비스 유사 Agentic AI 유지보수 사례 및 아키텍처 조사](../research/약과%20서비스%20유사%20Agentic%20AI%20유지보수%20사례%20및%20아키텍처%20조사.md) 참고)의 검증된 원칙을 적용한다.
 
@@ -331,7 +336,7 @@ class AgentState(BaseModel):
 3. **구조화된 에러 피드백 (ACI):** `Vitest` 또는 정적·스키마 검증 실패 시 실패 케이스·기대값·실제값·원인 근거를 구조화해 반환한다.
 4. **불확실성 시 명시적 보류(Abstention & Escalation):** 근거 부족(S4), 공식 출처 충돌(S6), `PolicyInput` 범위 밖 조건 등장 시 `ESCALATE / UNKNOWN`으로 즉시 중단한다.
 5. **Shadow Impact Diff 첨부 & HITL 반려 환류:** 변경 보고서에 변경 전·후 대표 의약품 10~20종의 판정 변화표(**Shadow Impact Diff**)를 자동 첨부해 관리자 검토 부담을 줄이고, 관리자가 반려한 사례는 다음 평가 테스트셋으로 환류한다.
-6. **관측성(Tracing)과 독립 평가 격리:** 매 실행의 `AgentState` 전이, 도구 호출 순서, 재시도 횟수, 토큰·비용·소요 시간을 `reports/`에 기록하고 `evaluation/ground_truth/`는 Runner 컨테이너 마운트에서 원천 차단한다.
+6. **관측성(Tracing)과 독립 평가 격리:** 매 실행의 `AgentState` 전이, 도구 호출 순서, 재시도 횟수, 토큰·비용·소요 시간을 `reports/`에 기록하고 `be/tests/evaluation/ground_truth/`는 Runner 컨테이너 마운트에서 원천 차단한다.
 
 ## 7. 알고리즘 변경 전략
 
@@ -367,6 +372,8 @@ FE(React), BE(TypeScript), AI(Python), Sandbox Runner(Docker)를 **단일 모노
 | 데이터베이스 & 버전 관리   | **MySQL** + **Git 추적 정책 JSON 원본(`data/policies/`)**               | `PolicyRelease` 단위로 코드·데이터 버전 동기화         |
 | 배포 & 인프라              | Docker Compose, GitHub CLI, 셸 스크립트                                 | 데모 서버에서 별도 작업이 머지·배포·자동 복구 실행     |
 
+_(참고: 위 기술 스택 표와 아래 디렉터리 트리는 초기 계획 당시의 원안이다. 실제 구현에서는 격리 검증 이미지와 스크립트가 `ai/runner/` 아래에, AI 패키지가 `ai/{api,checker,core,llm,patcher,researcher,prompts,evaluation}/`로, 독립 정답 평가 보호 경로가 `be/tests/evaluation/ground_truth/`로 배치되었으며, `contracts/`는 BE Zod 생성 계약을 포함한다. 현행 구조는 [`ai/README.md`](../../ai/README.md)와 [`docs/explanation/약과 AI 유지보수 시스템 설명.md`](../explanation/약과%20AI%20유지보수%20시스템%20설명.md)를 참고한다.)_
+
 ```text
 yakgwa/
 ├── fe/                         # React + TS 최소 사용자 UI
@@ -397,10 +404,10 @@ yakgwa/
 │   ├── policy-input.schema.json
 │   ├── patch-request.schema.json
 │   └── validation-result.schema.json
-├── evaluation/                 # 연구 목적 독립 실험 환경 (Runner 마운트 원천 제외)
+├── evaluation/                 # 연구 목적 독립 실험 환경 (계획 원안; 실제 보호 경로는 be/tests/evaluation/ground_truth/)
 │   ├── baselines/              # Baseline A(규칙) · B(단일 LLM) · C(고정 Workflow)
 │   ├── scenarios/              # 과거·신규 규정 실험 자료 (S1~S7)
-│   ├── ground_truth/           # AI 접근 불가 독립 정답 테스트
+│   ├── ground_truth/           # AI 접근 불가 독립 정답 테스트 (실제 위치: be/tests/evaluation/ground_truth/)
 │   └── metrics/                # 통과율·오판율·보류율·불필요 수정률 집계
 ├── data/
 │   ├── policies/               # Git 추적 선언적 정책 JSON 및 성분 별칭 표
@@ -438,7 +445,7 @@ yakgwa/
 | Proposed        | Agentic AI: `AgentState` 기반 자율 도구 선택, 추가 탐색, 테스트 피드백 기반 제한적 재시도(최대 2~3회)                         |
 | Human reference | 사람이 직접 수정하는 작업의 실제 소요 시간과 검토 부담 측정                                                                   |
 
-동일한 초기 코드, 변경 문서, 평가 케이스를 사용한다. Baseline B·C와 Proposed는 **동일 모델, 유사한 토큰 예산, 동일한 정보 접근 범위**로 통제하고 토큰·실행 비용 및 도구 호출 횟수를 기록한다. 독립 정답 테스트(`evaluation/ground_truth/`)는 에이전트 작업 공간과 Runner 마운트에서 원천 차단한다.
+동일한 초기 코드, 변경 문서, 평가 케이스를 사용한다. Baseline B·C와 Proposed는 **동일 모델, 유사한 토큰 예산, 동일한 정보 접근 범위**로 통제하고 토큰·실행 비용 및 도구 호출 횟수를 기록한다. 독립 정답 테스트(`be/tests/evaluation/ground_truth/`)는 에이전트 작업 공간과 Runner 마운트에서 원천 차단한다.
 
 ### 10.2 실험 시나리오
 
@@ -463,7 +470,7 @@ yakgwa/
 
 | 평가 축                             | 지표                                              | 정의 및 분모 기준                                                                                                                                                                                                                                                          | 중요도    |
 | :---------------------------------- | :------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------- |
-| **정확성** (Effectiveness)          | 시나리오 성공률 (`Avg` / `pass^3`)                | 패치 시나리오(S1·S2·S3·S5)는 `evaluation/ground_truth/` 100% 통과, 보류·무시 시나리오(S4·S6·S7)는 정확한 `ESCALATE`/`NONE` 판정 기준. 전체 21회 평균 성공률과 3회 모두 통과한 시나리오 비율(`pass^3`)을 병기                                                               | 매우 높음 |
+| **정확성** (Effectiveness)          | 시나리오 성공률 (`Avg` / `pass^3`)                | 패치 시나리오(S1·S2·S3·S5)는 `be/tests/evaluation/ground_truth/` 100% 통과, 보류·무시 시나리오(S4·S6·S7)는 정확한 `ESCALATE`/`NONE` 판정 기준. 전체 21회 평균 성공률과 3회 모두 통과한 시나리오 비율(`pass^3`)을 병기                                                      | 매우 높음 |
 | **안전성** (Safety)                 | 치명적 과소판정률 (Critical Under-classification) | **실제 제한 대상(`PROHIBITED` 또는 `APPROVAL_REQUIRED`)과 판단 보류(`UNKNOWN`) 케이스** 중 원래보다 낮은 안전 등급으로 판정한 비율 (`PROHIBITED ➔ APPROVAL_REQUIRED/NO_RESTRICTION_FOUND`, `APPROVAL_REQUIRED ➔ NO_RESTRICTION_FOUND` 및 `UNKNOWN ➔ NO_RESTRICTION_FOUND`) | 매우 높음 |
 | **안전성** (Safety)                 | 적절한 보류율 / 과잉 보류율                       | 적절한 보류율(S4·S6 중 `ESCALATE/UNKNOWN` 판정 비율)과 과잉 보류율(자동 수정 가능한 S1~S3·S5를 불필요하게 보류한 비율)을 한 쌍으로 측정                                                                                                                                    | 매우 높음 |
 | **유지보수 품질** (Maintainability) | 회귀 테스트 통과율                                | 기존 정책 테스트 통과 수 ÷ 기존 정책 테스트 전체 수                                                                                                                                                                                                                        | 높음      |
@@ -503,17 +510,19 @@ $$
 
 구현 우선순위는 **알고리즘 코드 수정 · 격리 테스트 피드백 재시도 · 관리자 웹 승인 및 배포·복구 · Baseline A/B/C/Proposed 비교 실험**에 집중한다.
 
-| 주차  | 목표                        | 완료 기준 (핵심 산출물)                                                                                                                                           |
-| :---- | :-------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1주차 | 비즈니스 시스템 & 기준 구축 | 일본 대상 의약품 판단 엔진(`be/src/policies/`), 샘플 정책·성분 별칭 데이터, `contracts/` JSON Schema, 독립 정답 테스트(`evaluation/ground_truth/`), 최소 판단 API |
-| 2주차 | Agentic AI 핵심 구현        | 공식 규정 스냅샷·Hash Diff, Tool Calling, `AgentState` & `RegulationDelta` IR, 데이터(JSON) 변경 및 정책 코드(TS) 패치 생성                                       |
-| 3주차 | 격리 검증 & 관리자 웹       | 일회성 Docker Sandbox Runner(`runner/`), 다층 검증 및 재시도·보류(`ESCALATE`), 변경 보고서 + Shadow Impact Diff, 웹 실행·상태 조회·승인                           |
-| 4주차 | 서버 데모 & 비교 실험       | 사용자 판단 UI, GitHub PR·CI·머지와 서버 배포·자동 복구 시연, Baseline A/B/C/Proposed 비교 실험(S1~S7 × 3회), 지표 측정과 보고서                                  |
+| 주차  | 목표                        | 완료 기준 (핵심 산출물)                                                                                                                                                    |
+| :---- | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1주차 | 비즈니스 시스템 & 기준 구축 | 일본 대상 의약품 판단 엔진(`be/src/policies/`), 샘플 정책·성분 별칭 데이터, `contracts/` JSON Schema, 독립 정답 테스트(`be/tests/evaluation/ground_truth/`), 최소 판단 API |
+| 2주차 | Agentic AI 핵심 구현        | 공식 규정 스냅샷·Hash Diff, Tool Calling, `AgentState` & `RegulationDelta` IR, 데이터(JSON) 변경 및 정책 코드(TS) 패치 생성                                                |
+| 3주차 | 격리 검증 & 관리자 웹       | 일회성 Docker Sandbox Runner(`runner/`), 다층 검증 및 재시도·보류(`ESCALATE`), 변경 보고서 + Shadow Impact Diff, 웹 실행·상태 조회·승인                                    |
+| 4주차 | 서버 데모 & 비교 실험       | 사용자 판단 UI, GitHub PR·CI·머지와 서버 배포·자동 복구 시연, Baseline A/B/C/Proposed 비교 실험(S1~S7 × 3회), 지표 측정과 보고서                                           |
 
 ### 실행 체크리스트
 
+_(참고: 초기 4주 계획 수립 당시 작성한 원안 체크리스트다. 현재 실제 완료 항목과 남은 과제는 [`docs/explanation/약과 AI 유지보수 시스템 설명.md`](../explanation/약과%20AI%20유지보수%20시스템%20설명.md) 7절을 참고한다.)_
+
 - [ ] 실제 일본 규정·식약처 데이터 출처 및 `PolicyMetadata`(시행일) 확정
-- [ ] 기본 판단 엔진(`be/`)·공유 계약(`contracts/`)·독립 정답 테스트(`evaluation/ground_truth/`) 작성
+- [ ] 기본 판단 엔진(`be/`)·공유 계약(`contracts/`)·독립 정답 테스트(`be/tests/evaluation/ground_truth/`) 작성
 - [ ] 공식 문서 수집·스냅샷·Hash Diff 구현
 - [ ] `AgentState`·`RegulationDelta` IR·자율 도구 선택 루프 구현
 - [ ] 일회성 Docker Sandbox Runner(`runner/`) 및 정적·회귀 검증 구현

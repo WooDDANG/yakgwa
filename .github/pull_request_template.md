@@ -16,7 +16,7 @@
 - [ ] `be/` (백엔드 · 판단 엔진 · 리뷰)
 - [ ] `ai/` (Python 유지보수 하네스 · 격리 검증 샌드박스)
 - [ ] `data/policies/` (정책 JSON 원본)
-- [ ] `fixtures/` · `reports/` (실험 자료 · 결과)
+- [ ] `contracts/` · `reference/` · `reports/` (공유 계약 · 규제 참조 데이터 · 결과)
 - [ ] `infra/` · `.github/` (인프라 · CI)
 - [ ] 문서 (`README.md`, `GLOSSARY.md`, `docs/`)
 

@@ -1,6 +1,6 @@
 # 정책 원본 (`data/policies/`)
 
-결정론적 판단 엔진이 쓰는 검토된 정책 데이터의 Git 정본입니다. 항목 하나를 JSON 파일 하나로 두고, 파일 이름(확장자 제외)을 안정 ID로 씁니다([ADR-0006](../../docs/adr/0006-git-policy-source-and-release-loading.md)). `pnpm --filter @yakgwa/be db:load:policies`가 지정한 커밋의 파일을 읽어 정책 버전(`PolicyRelease`)으로 적재합니다. 이미 적재한 커밋을 다시 지정하면 새 행 없이 그 정책 버전을 다시 활성화합니다(롤백). 이 README와 `.gitkeep`은 적재하지 않습니다.
+결정론적 판단 엔진이 쓰는 검토된 정책 데이터의 Git 정본입니다. 항목 하나를 JSON 파일 하나로 두고, 파일 이름(확장자 제외)을 안정 ID로 씁니다([ADR-0006](../../docs/adr/0006-git-policy-source-and-release-loading.md)). `pnpm --filter @yakgwa/be db:load:policies`가 지정한 커밋의 파일을 읽어 정책 버전(`PolicyRelease`)으로 적재합니다. 이미 적재한 커밋을 다시 지정하면 새 행 없이 그 정책 버전을 다시 활성화합니다(롤백). 모든 `*.md` 파일과 `.gitkeep`은 적재하지 않습니다.
 
 ```text
 data/policies/
@@ -11,7 +11,7 @@ data/policies/
 └── ingredient-groups/<이름>.json           # 성분군
 ```
 
-ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫자 값(함량, 기준 수량, 1일 최대 복용량)은 숫자나 `"500"` 같은 십진수 문자열로 적습니다. 정의되지 않은 필드가 있으면 적재가 실패합니다.
+ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `decimal` 필드(품목 함량, 기준 수량, 함유 비율, 1일 최대 복용량, `quantity_limit.maximum`)는 숫자나 `"500"` 같은 십진수 문자열 둘 다 허용하지만, `concentration_limit.maximum`과 `days_supply_limit.maxDays`는 JSON 숫자만 허용합니다. 정의되지 않은 필드가 있으면 적재가 실패합니다.
 
 ## `release.json`
 
@@ -88,7 +88,7 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫
 
 모든 출처 레코드의 원본은 이 폴더입니다([ADR-0011](../../docs/adr/0011-be-owns-source-records.md)). AI의 변경 점검기, 규제 지식 레지스트리(`reference/regulation/`), Delta v2, 연구 에이전트는 여기 있는 출처 ID만 씁니다.
 
-- `jurisdiction`은 관할 나라 코드이고, 특정 나라의 자료가 아닌 국제 참조 자료(INCB, WCO 등)는 `null`입니다. `kind`는 `HTML`이나 `PDF`, `language`는 `ja`·`en`·`ko` 중 하나입니다. 한 주소에는 출처 ID가 하나입니다.
+- `url`은 HTTPS(`https://`) 주소여야 합니다. `jurisdiction`은 관할 나라 코드이고, 특정 나라의 자료가 아닌 국제 참조 자료(INCB, WCO 등)는 `null`입니다. `kind`는 `HTML`이나 `PDF`, `language`는 `ja`·`en`·`ko` 중 하나입니다. 한 주소에는 출처 ID를 하나만 둡니다(단일 파일 Zod 스키마는 교차 중복을 검사하지 않지만, `be/tests/contracts.test.ts`와 `ai/tests/test_source_catalog.py`가 카탈로그 전체의 URL 1:1 유일성을 CI에서 자동 검증합니다).
 - `snapshot`이 있으면 규정이 근거로 쓸 수 있는 승인된 출처이고, `null`이면 참조 출처입니다. 규정의 `evidence`가 참조 출처를 가리키면 적재가 실패합니다. 참조 출처는 출처 문서 행만 적재합니다.
 - 출처 레코드를 더하거나 고치면 `pnpm run contracts:generate`로 출처 목록(`contracts/source/catalog.json`)을 다시 만들어 함께 커밋합니다. `contracts:check`가 어긋남을 잡습니다.
 - 이미 적재한 예전 커밋을 다시 적재할 수 있도록, 적재는 `jurisdiction`·`kind`·`language`가 없는 예전 형식도 받습니다.
@@ -112,6 +112,7 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫
 }
 ```
 
+- `direction`은 `IMPORT`(반입) 또는 `EXPORT`(반출)입니다.
 - `target`은 다음 중 하나입니다.
   - `{ "type": "ALL" }`
   - `{ "type": "MEDICATION_CLASS", "medicationClass": "OTC" }`
@@ -122,6 +123,7 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. 숫
   - `prohibited`, `approval_required`, `no_restriction_found`: 파라미터는 `{}`입니다.
   - `requires_review`: 파라미터는 `{}`입니다. 공식 근거는 있지만 현재 입력으로 자동 확정할 수 없는 기준이고, 판단 보류(`UNKNOWN`)로 판정합니다.
   - `quantity_limit`: `{ "maximum": "4000", "unit": "mg", "onExceed": "PROHIBITED" | "APPROVAL_REQUIRED" }`
+    - `target.type`이 `INGREDIENTS`일 때만 적재할 수 있습니다.
     - 담은 약 전체에서 대상 성분의 양을 합쳐 `maximum`과 비교합니다. 넘으면 `onExceed`, 같거나 적으면 제한 미발견입니다. 품목 함량에 표시된 질량(염 포함)을 그대로 씁니다(예: 일본 향정신성의약품, #176).
     - 수량이나 함량을 모르는 품목이 있으면 확인된 합계가 이미 넘을 때만 초과이고, 아니면 판단 보류입니다.
     - 제형(주사제 등)으로 대상을 고르지 않습니다. 제형별 기준은 아직 판정하지 않습니다.
