@@ -28,6 +28,10 @@ describe("parseCsv", () => {
     ]);
   });
 
+  test("UTF-8 BOM으로 시작해도 첫 열 이름을 바르게 읽는다", () => {
+    expect(parseCsv("\uFEFFa,b\n1,2\n")).toEqual([{ a: "1", b: "2" }]);
+  });
+
   test("열 개수가 다른 행은 행 번호와 함께 실패한다", () => {
     expect(() => parseCsv("a,b\n1,2\n3\n")).toThrow(/3행/);
   });
@@ -216,5 +220,22 @@ describe("식약처 카탈로그 변환", () => {
     ]) {
       expect(dosageFormClasses).toContain(form);
     }
+  });
+
+  test("같은 품목·성분·순번의 성분 행이 겹치거나 존재하지 않는 날짜면 거부한다", async () => {
+    const texts = await readFixture();
+    const row = texts.productIngredients.split("\n")[1];
+    expect(() =>
+      buildMfdsCatalog({
+        ...texts,
+        productIngredients: `${texts.productIngredients}${row}\n`,
+      })
+    ).toThrow(/중복/);
+    expect(() =>
+      buildMfdsCatalog({
+        ...texts,
+        products: texts.products.replace(",20250701,", ",20250231,"),
+      })
+    ).toThrow(/날짜/);
   });
 });

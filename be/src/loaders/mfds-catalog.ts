@@ -24,7 +24,8 @@ export interface MfdsCatalogTexts {
 }
 
 /** 첫 줄을 열 이름으로 읽는 CSV 파서(RFC 4180: 따옴표 안의 쉼표·줄바꿈·이중 따옴표). 열 개수가 다른 행은 실패한다. */
-export function parseCsv(text: string): Record<string, string>[] {
+export function parseCsv(input: string): Record<string, string>[] {
+  const text = input.replace(/^\uFEFF/, "");
   const records: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -64,11 +65,12 @@ export function parseCsv(text: string): Record<string, string>[] {
 }
 
 const text = z.string();
-const optionalText = text.transform((value) => value || null);
+const optionalText = (max: number) =>
+  text.max(max).transform((value) => value || null);
 const decimal = text.pipe(
   z
     .string()
-    .regex(/^\d+(\.\d+)?$/)
+    .regex(/^\d{1,12}(\.\d{1,8})?$/)
     .or(z.literal(""))
     .transform((value) => value || null)
 );
@@ -77,6 +79,19 @@ const day = text.pipe(
   z
     .string()
     .regex(/^\d{8}$/)
+    .refine((value) => {
+      const date = new Date(
+        `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6)}T00:00:00Z`
+      );
+      return (
+        !Number.isNaN(date.getTime()) &&
+        date
+          .toISOString()
+          .startsWith(
+            `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6)}`
+          )
+      );
+    }, "존재하지 않는 날짜")
     .or(z.literal(""))
     .transform((value) =>
       value
@@ -90,46 +105,46 @@ const day = text.pipe(
 const productRow = z.object({
   item_seq: z.string().regex(/^\d{9}$/),
   item_name: z.string().min(1),
-  entp_name: optionalText,
+  entp_name: optionalText(191),
   etc_otc: z.enum(["전문의약품", "일반의약품"]),
-  narcotic_kind_kr: optionalText,
+  narcotic_kind_kr: optionalText(191),
   status: z.string().min(1),
   cancel_date: day,
   permit_date: day,
-  unit_total_text: optionalText,
-  unit_kind: optionalText,
+  unit_total_text: optionalText(65535),
+  unit_kind: optionalText(16),
   unit_total_amount: decimal,
-  unit_total_unit: optionalText,
+  unit_total_unit: optionalText(16),
   unit_total_method: z.enum(unitTotalMethods),
   dosage_form_class: z.enum(dosageFormClasses),
   external_24_candidate: z.enum(["0", "1"]),
-  dosage_form_method: optionalText,
+  dosage_form_method: optionalText(64),
 });
 
 const ingredientRow = z.object({
-  m_code: z.string().min(1),
-  name_en: optionalText,
-  name_en_method: z.string().min(1),
-  base_name_en: optionalText,
-  salt_suffix_en: optionalText,
+  m_code: z.string().min(1).max(32),
+  name_en: optionalText(512),
+  name_en_method: z.string().min(1).max(32),
+  base_name_en: optionalText(512),
+  salt_suffix_en: optionalText(64),
 });
 
 const productIngredientRow = z.object({
   item_seq: z.string().regex(/^\d{9}$/),
-  m_code: z.string().min(1),
-  tamt_seq: z.string().min(1),
-  amount: optionalText,
-  unit_kr: optionalText,
-  ingredient_name_kr: z.string().min(1),
+  m_code: z.string().min(1).max(32),
+  tamt_seq: z.string().min(1).max(16),
+  amount: optionalText(64),
+  unit_kr: optionalText(32),
+  ingredient_name_kr: z.string().min(1).max(512),
 });
 
 const dosageRow = z.object({
   item_seq: z.string().regex(/^\d{9}$/),
   max_daily_amount: decimal,
-  max_daily_unit: optionalText,
+  max_daily_unit: optionalText(16),
   max_daily_units: decimal,
   unit_strength_mg: decimal,
-  parse_method: z.string().min(1),
+  parse_method: z.string().min(1).max(64),
 });
 
 /** 식약처 단위 이름 → 표준 단위. 표준에 없는 단위는 원문 그대로 둔다. */
@@ -210,6 +225,17 @@ export function buildMfdsCatalog(
       nameEnMethod: ingredient.name_en_method,
     };
     const rows = ingredientRows.get(row.item_seq);
+    if (
+      rows?.some(
+        (other) =>
+          other.materialCode === parsed.materialCode &&
+          other.totalAmountSequence === parsed.totalAmountSequence
+      )
+    ) {
+      throw new Error(
+        `mfds_product_ingredients.csv: 품목 ${row.item_seq}의 성분 ${row.m_code}(순번 ${row.tamt_seq}) 중복`
+      );
+    }
     if (rows) rows.push(parsed);
     else ingredientRows.set(row.item_seq, [parsed]);
   }

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { importCatalog } from "../repositories/catalog.js";
 import { mysqlUrl, withPrisma } from "../repositories/prisma.js";
 import { buildMfdsCatalog, mfdsCatalogFiles } from "./mfds-catalog.js";
@@ -9,7 +9,10 @@ import { buildMfdsCatalog, mfdsCatalogFiles } from "./mfds-catalog.js";
  * 식약처 정규화 CSV 4종이 든 폴더를 카탈로그로 적재한다(ADR-0014). 파일은 저장소에 없고 로컬 폴더에서 읽는다.
  * 원본 해시는 파일별 해시를 이어 붙여 만든다. 같은 해시의 적재본이 있으면 다시 쓰지 않는다.
  */
-const [inputDirectory, sourceLocation = inputDirectory] = process.argv.slice(2);
+const [
+  inputDirectory,
+  sourceLocation = basename(resolve(inputDirectory ?? "")),
+] = process.argv.slice(2);
 if (!inputDirectory) {
   throw new Error("식약처 정규화 CSV 폴더 경로를 지정하세요.");
 }
