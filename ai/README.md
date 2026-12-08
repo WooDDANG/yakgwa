@@ -40,6 +40,8 @@ uv run ruff check . && uv run ruff format --check .
 
 ## LLM 단계 (`llm/client.py`, `checker/triage.py`)
 
+시스템 프롬프트 본문은 코드가 아니라 `prompts/*.txt`(`triage_system`: 점검기의 바뀐 구간 분류, `codegen_system`: 패치 하네스의 처리기 생성, `research_system`: 연구 에이전트)에 있고 `llm/prompts.py`의 `load_prompt`가 읽는다(#358). 끼워 넣는 값은 템플릿에서 `{{이름}}`으로 적고, 템플릿의 홑 중괄호는 그대로 쓴다. 채우지 않은 자리표시자나 템플릿에 없는 값은 바로 실패한다. 템플릿은 파일 그대로(앞뒤 공백·줄바꿈 포함) 쓰므로, 고치면 모델에 보내는 문자열이 바뀌어 응답 캐시가 맞지 않게 된다. `tests/test_prompts.py`가 옮기기 전 문자열(`tests/fixtures/prompts/`)과 같은지 본다. 프롬프트를 일부러 바꿀 때는 그 기준 파일도 함께 바꾼다.
+
 LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네스·평가 실행기가 함께 쓰는 공용 패키지 `ai/llm/`에 있다(`llm/client.py`, `llm/nvidia_scheduler.py`, `.env` 읽기는 `llm/env.py`). 모든 LLM 호출은 `build_llm_client()`가 조립한 클라이언트를 거친다. 공용 패키지 밖의 코드가 LLM API 주소(`chat/completions` 등)를 직접 부르면 `tests/test_llm_harness.py`가 실패한다(#307).
 
 - 모델: 주 모델은 Nemotron 3.5 Super다. `NVIDIA_API_KEY`가 있으면 NVIDIA API 카탈로그(build.nvidia.com)의 `nvidia/nemotron-3.5-super-vl-120b-a12b`를, 없으면 OpenRouter 무료 모델 `nvidia/nemotron-3.5-super-vl:free`를 부른다. 주 모델이 답하지 못하면 OpenRouter의 `baidu/ernie-5.5-flash-preview:free`를 부른다. 요청마다 모델과 제공자를 고정한다(OpenRouter는 `allow_fallbacks: false`).
