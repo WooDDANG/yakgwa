@@ -11,7 +11,7 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient
-from test_api import HEADERS, TOKEN, harness_factory
+from test_api import HEADERS, TOKEN
 from test_api import target as target  # noqa: F401 - pytest fixture
 from test_contracts import errors
 from test_delta_apply import (
@@ -48,8 +48,8 @@ FAILED = ValidationResult(
 class Inline:
     """유지보수 실행을 그 자리에서 하고 끝난 프로세스."""
 
-    def __init__(self, folder, make_harness, make_backend, **makers):
-        worker.run(folder, make_harness, make_backend, **makers)
+    def __init__(self, folder, make_backend, **makers):
+        worker.run(folder, make_backend, **makers)
 
     def poll(self):
         return 0
@@ -72,14 +72,13 @@ class Sandbox(Recorder):
         return self.result, {}
 
 
-def client_for(tmp_path, root, store, sandbox, demo_target=None, **makers):
+def client_for(tmp_path, root, store, sandbox, **makers):
     def make_backend(run_id, on_stage):
         return BackendHarness(sandbox, store, root, on_stage=on_stage, log=lambda _: None)
 
-    make_harness = harness_factory(demo_target) if demo_target else None
     manager = RunManager(
         root=tmp_path / "runs",
-        launch=lambda folder: Inline(folder, make_harness, make_backend, **makers),
+        launch=lambda folder: Inline(folder, make_backend, **makers),
         cleanup=lambda run_id: True,
         stop_worker=lambda folder: True,
     )
@@ -393,7 +392,7 @@ def test_operation_requests_that_point_at_the_demo_target_fail(tmp_path, repo, s
     for body in bad:
         response = client.post("/runs", json=body, headers=HEADERS)
         assert response.status_code == 422, (body, response.json())
-    assert "운영 요청" in client.post("/runs", json=bad[2], headers=HEADERS).json()["detail"]
+    assert "target" in str(client.post("/runs", json=bad[2], headers=HEADERS).json()["errors"])
     # 실행 API를 거치지 않은 요청도 실행 프로세스가 실패로 끝낸다
     folder = tmp_path / "direct"
     folder.mkdir()
@@ -413,34 +412,6 @@ def test_a_demo_request_on_the_backend_is_never_approvable(tmp_path, repo_with_c
     assert (run["purpose"], run["target"]) == ("demo", "backend")
     assert (run["result"], run["approvable"], proposal["approvable"]) == ("VALIDATED", False, False)
     assert any("시연 요청" in note for note in proposal["notes"])
-
-
-@pytest.mark.parametrize(
-    ("scenario_id", "result"),
-    [("S1", "VALIDATED"), ("S4", "ESCALATED"), ("S7", "NO_CHANGE")],
-)
-def test_test_scenarios_still_run_on_the_demo_target(
-    tmp_path,
-    repo,
-    store,
-    target,
-    scenario_id,
-    result,  # noqa: F811
-):
-    root, _ = repo
-    sandbox = Sandbox()
-    client = client_for(tmp_path, root, store, sandbox, demo_target=target)
-    body = {"input": {"kind": "scenario", "scenario_id": scenario_id}}
-    run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
-    run, proposal, _ = results(client, run_id)
-    assert errors("maintenance-run", run) == []
-    assert (run["purpose"], run["target"], run["result"]) == ("demo", "demo", result)
-    assert run["approvable"] is False and run["delta_results"] == []
-    assert len(run["base_fingerprint"]) == 64
-    assert sandbox.calls == []  # 실제 BE 대상 하네스를 부르지 않는다
-    if proposal:
-        assert errors("change-proposal", proposal) == []
-        assert (proposal["target_kind"], proposal["purpose"]) == ("demo", "demo")
 
 
 # 실제 저장소 사본 검증(이미지가 있을 때만) --------------------------------------------------
@@ -662,4 +633,4 @@ def test_revalidation_requests_are_checked_before_starting(tmp_path, repo_with_c
     with_research = post(revalidation(patch, base, options={"research": True}))
     assert with_research.status_code == 422 and "모델을 부르지 않아" in str(with_research.json())
     demo = post(revalidation(patch, base, target="demo", purpose="demo"))
-    assert demo.status_code == 422 and "재검증" in str(demo.json())
+    assert demo.status_code == 422 and "target" in str(demo.json()["errors"])

@@ -11,6 +11,8 @@
 
 유지보수 실행 요청은 운영 요청(`purpose: operation`)과 시연 요청(`purpose: demo`, 기본)으로 나뉜다. 운영 요청은 실제 BE 대상의 4종 입력(`official_sources`, `check_result`, `deltas_v2`, `revalidation`)만 받고, 데모 대상이나 시험 시나리오(`scenario`)·`deltas`를 가리키면 `422`(실행 프로세스에서는 실행 오류)다. 승인 가능은 실제 BE 대상 운영 요청의 검증 통과 수정안뿐이다.
 
+유지보수 실행 API는 실제 BE 대상으로 실행한다. 기존 데모 코드 생성 실험은 `legacy-demo-before-415` 태그의 CLI와 아래 재현 절차를 사용한다.
+
 ## 흐름
 
 - **1. 변경 읽기**

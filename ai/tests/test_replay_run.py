@@ -47,7 +47,7 @@ class Inline:
     """유지보수 실행을 그 자리에서 하고 끝난 프로세스(수집과 연구는 서버 설정대로 만든다)."""
 
     def __init__(self, folder, make_backend):
-        worker.run(folder, None, make_backend)
+        worker.run(folder, make_backend)
 
     def poll(self):
         return 0

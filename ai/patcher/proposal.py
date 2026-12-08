@@ -17,12 +17,15 @@ import difflib
 import hashlib
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from checker.pipeline import now_utc
-from core.runner import DockerRunner
-from core.target import AI, Target
-from patcher.harness import AgentState, validation_record
-from patcher.truth import check_truth, passed
+from core.target import AI
+from patcher.state import AgentState, validation_record
+
+if TYPE_CHECKING:
+    from core.runner import DockerRunner
+    from core.target import Target
 
 REPORTS = AI.parent / "reports" / "patches"
 STATUS_KO = {
@@ -244,6 +247,8 @@ def render_report(state: AgentState, patch: str) -> str:
             for row in truth["cases"]:
                 mark = "맞음" if row["ok"] else ("틀림: 과소판정" if row["under"] else "틀림")
                 lines.append(f"| {row['label_ko']} | {row['expect']} | {row['got']} | {mark} |")
+        from patcher.truth import passed
+
         if not passed(truth):
             lines += ["", "**틀린 판정이 있어 이 수정안은 승인할 수 없다.**"]
     if state.validation_attempts:
@@ -320,6 +325,8 @@ def load_state(folder: Path) -> AgentState:
 
 def check_proposal(folder: Path, target: Target, truth: dict, runner: DockerRunner) -> dict:
     """저장한 수정안을 정답으로 검사하고 proposal.json과 report.md에 결과를 더한다."""
+    from patcher.truth import check_truth, passed
+
     if not (folder / "proposal.json").is_file():
         raise ValueError("수정안이 없는 실행 결과다(수정안은 검증 통과와 검증 실패에만 있다)")
     proposal = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))

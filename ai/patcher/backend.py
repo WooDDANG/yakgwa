@@ -52,13 +52,13 @@ from core.delta_v2 import deltas_from_check_result
 from core.patch_apply import PatchConflict, PatchError, apply_patch
 from core.runner import SimulationError, ValidationResult, repo_snapshot
 from core.target import DATA_DIR, REPO
-from patcher.harness import AgentState
 from patcher.simulation import (
     RepoSimulator,
     SimulatorFactory,
     impact_rows,
     representative_fixtures,
 )
+from patcher.state import AgentState
 from researcher.agent import Researcher, ResearchItem, ResearchOutcome
 
 TARGET_DISPLAY = "."  # 결과에 적는 실제 BE 대상의 위치(저장소 루트)
