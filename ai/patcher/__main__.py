@@ -29,7 +29,6 @@ import httpx
 from checker.fetch import USER_AGENT
 from llm.client import (
     LlmSettings,
-    ResponseCache,
     add_llm_args,
     build_llm_client,
 )
@@ -146,22 +145,14 @@ def cmd_evaluate(args) -> int:
     rows: list[dict] = []
     titles: dict[str, str] = {}
     model = "없음(--no-llm)"
-    with (
-        httpx.Client(headers={"User-Agent": USER_AGENT}) as http,
-        tempfile.TemporaryDirectory(prefix="patcher-eval-cache-") as tmp,
-    ):
+    with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
         for name in names:
             meta, deltas = load_deltas(SCENARIOS / f"{name}.json")
             titles[name] = meta.get("title", "")
             truth = truth_for(name)
             for run in range(1, args.repeat + 1):
-                # 반복마다 빈 캐시: 같은 프롬프트라도 모델을 다시 불러 흔들림을 잰다
-                client, why = build_llm_client(
-                    LlmSettings.from_args(args, REPO),
-                    LLM_STATE,
-                    http,
-                    cache=ResponseCache(Path(tmp) / f"{name}-{run}"),
-                )
+                # 응답 캐시가 없어 같은 프롬프트라도 매번 모델을 다시 불러 흔들림을 잰다
+                client, why = build_llm_client(LlmSettings.from_args(args, REPO), LLM_STATE, http)
                 with client or nullcontext():
                     if client is not None:
                         model = client.models[0].id
@@ -199,7 +190,7 @@ def cmd_evaluate(args) -> int:
 
 
 def cmd_examples(args) -> int:
-    """시나리오마다 새 응답 캐시로 한 번씩 실행해 계약 예시를 만든다.
+    """시나리오마다 새로 한 번씩 실행해 계약 예시를 만든다.
 
     예시마다 변경 보고서와 검증 로그를, 수정안이 있는 실행 결과(검증 통과·검증 실패)면
     수정안(proposal.json, patch.diff)도 남긴다.
@@ -213,12 +204,7 @@ def cmd_examples(args) -> int:
     ):
         for name in names:
             meta, deltas = load_deltas(SCENARIOS / f"{name}.json")
-            client, why = build_llm_client(
-                LlmSettings.from_args(args, REPO),
-                LLM_STATE,
-                http,
-                cache=ResponseCache(Path(tmp) / f"cache-{name}"),
-            )
+            client, why = build_llm_client(LlmSettings.from_args(args, REPO), LLM_STATE, http)
             with client or nullcontext():
                 if client is None:
                     print(

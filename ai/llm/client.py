@@ -273,9 +273,10 @@ def build_llm_client(
     now_ms: Callable[[], int] | None = None,
     sleep: Callable[[float], None] = time.sleep,
 ) -> tuple[LlmClient | None, str]:
-    """설정 객체만 보고 예산·캐시·NVIDIA 키 풀·동시성 스케줄러를 조립한다.
+    """설정 객체만 보고 예산·NVIDIA 키 풀·동시성 스케줄러를 조립한다.
 
-    예산·캐시는 `state_dir` 아래에 두지만, 키 풀·스케줄러 DB는 `state_dir`과 무관하게
+    응답 캐시는 기본으로 끄고, `cache`를 줘야 켠다(점검기·패처·평가는 주지 않는다).
+    예산은 `state_dir` 아래에 두지만, 키 풀·스케줄러 DB는 `state_dir`과 무관하게
     공용 경로(`scheduler_db_path()`)를 써서 모든 프로세스가 같은 한도를 나눈다.
     `now_ms`·`sleep`은 시계를 바꿔 끼울 때(시험)만 준다.
     """
@@ -324,7 +325,7 @@ def build_llm_client(
         keys,
         http,
         budgets,
-        cache or ResponseCache(state_dir / "cache"),
+        cache,
         models=models,
         retries=settings.retries,
         sleep=sleep,
@@ -380,7 +381,7 @@ def make_budget(folder: Path, api: Api, daily_limit: int | None = None) -> Budge
 
 
 class ResponseCache:
-    """요청 본문의 해시를 키로 응답을 저장한다."""
+    """요청 본문의 해시를 키로 응답을 저장한다. 기본 경로는 쓰지 않고, 직접 줘야 켜진다."""
 
     def __init__(self, folder: Path) -> None:
         self.folder = folder
@@ -455,7 +456,7 @@ class LlmClient:
         keys: dict[str, str] | str,
         http: httpx.Client,
         budgets: dict[str, Budget] | Budget,
-        cache: ResponseCache,
+        cache: ResponseCache | None = None,  # 기본 끔: 같은 요청도 매번 새로 부른다
         models: tuple[ModelChoice, ...] = DEFAULT_MODELS,
         min_interval: float = 3.2,  # OpenRouter 분당 20회 한도 아래로(NVIDIA는 약 40회)
         retries: int = 2,
@@ -539,18 +540,19 @@ class LlmClient:
     def complete_json(
         self, messages: list[dict], name: str, schema: dict, max_tokens: int = 24_000
     ) -> LlmAnswer:
-        """JSON 답을 받는다. 캐시 → 주 모델(재시도) → 예비 모델 순서.
+        """JSON 답을 받는다. 주 모델(재시도) → 예비 모델 순서(캐시는 켰을 때만 맨 앞).
 
         모두 실패하면 LlmError다. 그중 답이 잘린 모델이 있으면(키 오류가 없을 때) LlmCutOff를
         던져, 부른 쪽이 묶음을 나눠 다시 부를 수 있게 한다. 모든 모델의 API가 오늘 한도를 다
         썼으면 BudgetExhausted다. 키·계정 오류가 난 API는 이번 실행에서 다시 부르지 않는다.
         """
         payloads = [(m, self.payload(m, messages, name, schema, max_tokens)) for m in self.models]
-        for _model, body in payloads:
-            cached = self.cache.get(ResponseCache.key(body))
-            if cached is not None:
-                self.usage.cached += 1
-                return LlmAnswer(**cached, cached=True)
+        if self.cache is not None:
+            for _model, body in payloads:
+                cached = self.cache.get(ResponseCache.key(body))
+                if cached is not None:
+                    self.usage.cached += 1
+                    return LlmAnswer(**cached, cached=True)
         errors: list[str] = []
         spent: list[str] = []  # 한도를 다 쓴 API의 문장
         cut_off = blocked = False
@@ -574,6 +576,8 @@ class LlmClient:
                     blocked = True
                 cut_off = cut_off or isinstance(exc, LlmCutOff)
                 continue
+            if self.cache is None:
+                return answer
             stored = {k: v for k, v in answer.__dict__.items() if k != "cached"}
             # 답에 든 키 원문(요청에 쓰지 않은 키 포함)은 캐시에 남기지 않는다
             stored = json.loads(self._redact(json.dumps(stored, ensure_ascii=False)))

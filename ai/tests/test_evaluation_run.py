@@ -10,7 +10,7 @@ import httpx
 
 from checker.pipeline import analyze
 from checker.triage import ask_in_halves, build_items
-from evaluation.run import Answers, read_page
+from evaluation.run import Answers, markdown, read_page, score
 from llm.client import BACKUP, PRIMARY, Budget, LlmClient, ResponseCache
 
 
@@ -116,3 +116,39 @@ def test_checker_setup_uses_the_backup_answer_for_a_cut_off_batch(tmp_path, sour
     assert piece.label == "" and piece.answer.model == BACKUP.id
     assert combined.notes == ["B-1: ernie의 답을 씀"]
     assert [call["model"] for call in combined.calls] == [PRIMARY.id, BACKUP.id]
+
+
+def test_live_run_ignores_saved_answers_and_reports_zero_cached(tmp_path, sources):
+    source, items = case_b(sources)
+    folder = tmp_path / "answers"
+    old = {
+        "model": PRIMARY.id,
+        "served_by": "옛 답",
+        "data": {"items": [finding(n) for n in range(1, 9)]},
+    }
+    (folder / "nemotron").mkdir(parents=True)
+    (folder / "nemotron" / "B-1.json").write_text(json.dumps(old), encoding="utf-8")
+    client, asked = verbose_nemotron(tmp_path, most=8)
+    live = Answers("nemotron", client, folder=tmp_path / "new")
+    (piece,) = ask_in_halves(items, partial(live, "B", source, 1))
+    assert len(asked) == 1 and piece.answer.served_by != "옛 답"  # 저장된 답이 있어도 새로 부른다
+    assert not piece.answer.cached and client.usage.cached == 0
+    # 이미 있는 답 파일은 그대로다
+    assert json.loads((folder / "nemotron" / "B-1.json").read_text(encoding="utf-8")) == old
+
+    totals = score({"rows": [], "calls": live.calls, "offline": False})
+    assert (totals["mode"], totals["cached"], totals["requests"]) == ("live", 0, 1)
+    report = markdown({"model": "m", "rows": [], "notes": []}, {**totals, "review_load": None})
+    assert "캐시에서 온 답 0회(모두 새 호출)" in report
+
+
+def test_offline_run_reports_replay_mode(tmp_path, sources):
+    source, items = case_b(sources)
+    folder = tmp_path / "answers"
+    client, _ = verbose_nemotron(tmp_path, most=8)
+    live = Answers("nemotron", client, folder=folder)
+    ask_in_halves(items, partial(live, "B", source, 1))
+    offline = Answers("nemotron", None, folder=folder)
+    ask_in_halves(items, partial(offline, "B", source, 1))
+    totals = score({"rows": [], "calls": offline.calls, "offline": True})
+    assert (totals["mode"], totals["cached"]) == ("offline", 0)
