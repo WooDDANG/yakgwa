@@ -673,13 +673,27 @@ class _SourceTriage:
                 or rule["ingredient_inn"] == "*"
             ]
             if candidates:
-                ids = sorted({rule.get("regulation_id") or rule["rule_id"] for rule in candidates})
+                comparisons = [
+                    {
+                        "regulation_id": rule["regulation_id"],
+                        "condition_type": rule["condition_type"],
+                        "applies_to": rule.get("applies_to"),
+                        "ingredient_inn": rule["ingredient_inn"],
+                        "value": rule.get("value"),
+                        "unit": rule.get("unit"),
+                        "effective_from": rule.get("effective_from"),
+                        "effective_until": rule.get("effective_until"),
+                        "source_ids": rule["source_ids"],
+                    }
+                    for rule in candidates
+                ]
+                ids = sorted({candidate["regulation_id"] for candidate in comparisons})
                 self.review(
                     "UNCLEAR",
                     "EXISTING_POLICY_COMPARISON",
                     "신규 규정인지 확인하려면 기존 규정의 적용 범위와 근거를 대조해야 한다: "
                     + ", ".join(ids),
-                    entry,
+                    {**entry, "policy_candidates": comparisons},
                 )
                 return
         rule_id = f"{self.source.country}-IMPORT-{rule_slug(inn)}-{RULE_SUFFIX[condition]}"
@@ -802,11 +816,21 @@ def triage(
         rules = [rule for rule in ruleset.rules if cites(rule, source, url)]
         if ruleset.format == "policy-source":
             cited_ids = {rule["rule_id"] for rule in rules}
-            rules += [
-                rule
+            comparison_rules = [
+                (rule, ruleset.terms(rule["ingredient_inn"]))
                 for rule in ruleset.import_rules(source.country)
                 if rule["rule_id"] not in cited_ids
             ]
+            changed_lines = [line for item in items for line in (*item.added, *item.removed)]
+            mentioned = rule_terms(
+                changed_lines, frozenset(key for _, keys in comparison_rules for key in keys if key)
+            )
+            candidates = [
+                rule
+                for rule, keys in comparison_rules
+                if rule["ingredient_inn"] == "*" or mentioned.intersection(keys)
+            ]
+            rules = candidates + rules
         related = {item.rule_id for item in items if item.rule_id}
         if related:
             rules = [rule for rule in rules if rule["rule_id"] in related] + [
