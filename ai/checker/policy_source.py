@@ -47,6 +47,31 @@ class PolicySource:
     reviewed_on: str | None = None
 
 
+def regulation_record(
+    country: str, regulation_id: str, data: dict, groups: dict[str, list[str]]
+) -> dict:
+    """점검과 연구가 함께 쓰는 기준 정책의 규정, 적용 대상, 성분군 및 근거."""
+    target = data.get("target") or {}
+    return {
+        "regulationId": regulation_id,
+        "path": f"data/policies/regulations/{country}/{regulation_id}.json",
+        "jurisdiction": country,
+        "direction": data.get("direction"),
+        "ruleType": data.get("ruleType"),
+        "target": target,
+        "ingredients": list(
+            target.get("ingredients") or groups.get(target.get("ingredientGroup"), [])
+        ),
+        "parameters": data.get("parameters"),
+        "effectiveFrom": data.get("effectiveFrom"),
+        "effectiveTo": data.get("effectiveTo"),
+        "evidence": [
+            {"sourceId": item["sourceId"], "locator": item.get("locator")}
+            for item in data.get("evidence") or []
+        ],
+    }
+
+
 def is_policy_source(path: Path) -> bool:
     """정책 원본 폴더인가(regulations/ 폴더가 있으면 그렇다)."""
     return path.is_dir() and (path / "regulations").is_dir()
@@ -176,6 +201,7 @@ class _Adapter:
             "effective_from": data.get("effectiveFrom"),
             "effective_until": data.get("effectiveTo"),
             "source_ids": source_ids,
+            "policy_record": regulation_record(country, regulation_id, data, self.groups),
         }
         return [
             {"rule_id": f"{regulation_id}:{ingredient}", "ingredient_inn": ingredient, **base}

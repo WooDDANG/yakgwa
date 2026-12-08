@@ -315,8 +315,10 @@ def build_messages(source: Source, url: str, items: list[Item], rules: list[dict
                 f"- {rule['rule_id']}: {rule['condition_type']} {rule['ingredient_inn']}{value}"
             )
             if "regulation_id" in rule:
+                policy = rule.get("policy_record") or {}
+                scope = policy.get("target", rule.get("applies_to"))
                 lines.append(
-                    f"  scope={rule.get('applies_to')} "
+                    f"  scope={scope} "
                     f"effective={rule.get('effective_from')}..{rule.get('effective_until')} "
                     f"verdict={rule.get('verdict_if_triggered')} sources={rule.get('source_ids')}"
                 )
@@ -687,6 +689,7 @@ class _SourceTriage:
                         "effective_from": rule.get("effective_from"),
                         "effective_until": rule.get("effective_until"),
                         "source_ids": rule["source_ids"],
+                        "policy_record": rule.get("policy_record"),
                     }
                     for rule in candidates
                 ]

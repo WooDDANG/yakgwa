@@ -752,3 +752,45 @@ def test_new_rule_compares_another_official_source(tmp_path, sources, overlap):
         assert change["op"] == "ADD"
         assert result.needs_review == []
     assert errors("check-result", build_report(NOW, [outcome], llm=result)) == []
+
+
+def test_policy_candidates_above_prompt_limit_go_to_review(tmp_path, sources):
+    quote = "Tapentadol is a narcotic: you need a permit before you enter Japan."
+    outcome = Outcome(
+        EN,
+        sources[EN].url,
+        "changed",
+        lines=[],
+        hunks=[
+            {
+                "op": "insert",
+                "removed": [],
+                "added": [quote],
+                "context_before": [],
+                "context_after": [],
+            }
+        ],
+    )
+    ruleset = RuleSet(
+        format="policy-source",
+        rules=[
+            {
+                "regulation_id": f"jp-{index:02}",
+                "rule_id": f"jp-{index:02}:tapentadol",
+                "country": "JP",
+                "direction": "IMPORT",
+                "ingredient_inn": "tapentadol",
+                "condition_type": "approval_required",
+                "source_ids": [JP],
+            }
+            for index in range(31)
+        ],
+    )
+    client, prompts = fake_model(tmp_path, {})
+    result = triage([outcome], None, ruleset, sources, client, NOW)
+
+    assert prompts == []
+    assert result.changes == []
+    [review] = result.needs_review
+    assert "누락 후보: jp-30" in review["llm_status"]
+    assert errors("check-result", build_report(NOW, [outcome], llm=result)) == []
