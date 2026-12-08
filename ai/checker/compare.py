@@ -403,6 +403,15 @@ class _TableComparison:
                         rows=[row],
                     )
                     continue
+                if len(known) > 1:
+                    self.review(
+                        "NOTATION_AMBIGUOUS",
+                        "새로 추가된 행의 표기가 서로 다른 INN 여러 개에 이어진다. 어느 INN인지 "
+                        f"확인해 표를 고친 뒤 규칙을 추가한다(INN: {', '.join(known)}, "
+                        f"표기: {', '.join(row['aliases'])})",
+                        rows=[row],
+                    )
+                    continue
                 inn = known[0]
             for exp in expected:
                 suffix = RULE_SUFFIX[exp.condition_type]
