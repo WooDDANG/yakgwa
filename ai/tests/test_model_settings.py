@@ -40,7 +40,6 @@ MESSAGES = [{"role": "user", "content": "공개 규정 글"}]
 SETTING_NAMES = (
     "LLM_PROVIDER",
     "LLM_MODEL",
-    "MAX_RETRY_COUNT",
     "MAX_COST_USD",
     "LLM_PRICE_INPUT_PER_MTOK",
     "LLM_PRICE_OUTPUT_PER_MTOK",
@@ -65,20 +64,19 @@ def settings_from(tmp_path, env_text="", **fields):
 def test_defaults_when_nothing_is_set(tmp_path):
     settings = settings_from(tmp_path)
     assert (settings.api, settings.models) == ("auto", None)
-    assert settings.max_retry_count == 3 and settings.max_cost_usd == 1.0
+    assert settings.max_cost_usd == 1.0
 
 
-def test_reads_the_four_settings_from_env_file_and_environment_wins(tmp_path, monkeypatch):
-    text = "LLM_PROVIDER=openrouter\nMAX_RETRY_COUNT=2\nMAX_COST_USD=0.5\nLLM_MODEL=a/b:free\n"
+def test_reads_the_settings_from_env_file_and_environment_wins(tmp_path, monkeypatch):
+    text = "LLM_PROVIDER=openrouter\nMAX_COST_USD=0.5\nLLM_MODEL=a/b:free\n"
     settings = settings_from(tmp_path, text)
-    assert settings.api == "openrouter" and settings.max_retry_count == 2
+    assert settings.api == "openrouter"
     assert settings.max_cost_usd == 0.5
     assert [m.id for m in settings.models] == ["a/b:free"]
-    monkeypatch.setenv("MAX_RETRY_COUNT", "1")
     monkeypatch.setenv("LLM_PROVIDER", "nvidia")
     monkeypatch.setenv("LLM_MODEL", "nvidia/x")
     settings = settings_from(tmp_path, text)
-    assert settings.max_retry_count == 1 and settings.api == "nvidia"
+    assert settings.api == "nvidia"
     assert [m.id for m in settings.models] == ["nvidia/x"] and settings.models[0].api == NVIDIA
 
 
@@ -122,9 +120,6 @@ def test_openrouter_custom_model_pins_the_vendor_as_provider(tmp_path):
 @pytest.mark.parametrize(
     ("text", "reason"),
     [
-        ("MAX_RETRY_COUNT=0\n", "MAX_RETRY_COUNT"),
-        ("MAX_RETRY_COUNT=4\n", "MAX_RETRY_COUNT"),
-        ("MAX_RETRY_COUNT=three\n", "MAX_RETRY_COUNT는 정수"),
         ("MAX_COST_USD=0\n", "MAX_COST_USD"),
         ("MAX_COST_USD=-1\n", "MAX_COST_USD"),
         ("MAX_COST_USD=nan\n", "MAX_COST_USD"),
@@ -162,8 +157,6 @@ def test_price_from_settings_makes_an_unknown_paid_model_usable(tmp_path):
 
 def test_settings_object_rejects_bad_values_too():
     for fields in (
-        {"max_retry_count": True},
-        {"max_retry_count": 0},
         {"max_cost_usd": True},
         {"max_cost_usd": 0.0},
         {"api": "other"},
@@ -308,7 +301,7 @@ def test_built_clients_carry_the_limit_and_price_known_models(tmp_path):
 
 def test_existing_free_defaults_have_free_prices():
     assert all(m.price == FREE for m in (NEMOTRON, ERNIE, NEMOTRON_NVIDIA))
-    assert not GPT_4O_MINI.price.free
+    assert GPT_4O_MINI.price != FREE
 
 
 def test_documented_settings_exist_in_readme_and_env_example():
@@ -333,16 +326,3 @@ def test_price_override_applies_to_the_default_openai_model_and_half_prices_are_
     assert (model.id, model.price) == ("gpt-4o-mini", Price(5.0, 15.0))
     with pytest.raises(ValueError, match="LLM_PRICE_OUTPUT_PER_MTOK"):
         settings_from(tmp_path, "LLM_PROVIDER=openai\nLLM_PRICE_INPUT_PER_MTOK=5\n")
-
-
-def test_cli_attempts_override_the_setting_and_stay_in_range():
-    from patcher.__main__ import _attempts, build_parser  # noqa: PLC0415
-
-    parser = build_parser()
-    settings = LlmSettings(max_retry_count=2)
-    assert _attempts(parser.parse_args(["propose", "--scenario", "S3"]), settings) == 2
-    args = parser.parse_args(["propose", "--scenario", "S3", "--max-attempts", "1"])
-    assert _attempts(args, settings) == 1
-    for bad in ("0", "4"):
-        with pytest.raises(SystemExit):
-            parser.parse_args(["propose", "--scenario", "S3", "--max-attempts", bad])

@@ -7,6 +7,7 @@ import json
 from checker.capabilities import Capabilities
 from checker.policy_source import regulation_record
 from checker.tables import term_key
+from core.target import DATA_DIR
 from researcher.tools._common import (
     NULLABLE_STRING,
     SOURCE_ID_SCHEMA,
@@ -15,7 +16,7 @@ from researcher.tools._common import (
     array,
     obj,
 )
-from researcher.tools.context import COMMIT, JURISDICTION, POLICY_DIR, ResearchContext, ToolError
+from researcher.tools.context import COMMIT, JURISDICTION, ResearchContext, ToolError
 
 MAX_RULES = 40
 MAX_CANDIDATES = 10
@@ -28,7 +29,7 @@ def _regulations(ctx: ResearchContext) -> list[dict]:
     groups = {
         path.rsplit("/", 1)[-1].removesuffix(".json"): json.loads(content).get("ingredients", [])
         for path, content in files.items()
-        if path.startswith(f"{POLICY_DIR}/ingredient-groups/") and path.endswith(".json")
+        if path.startswith(f"{DATA_DIR}/ingredient-groups/") and path.endswith(".json")
     }
     found = []
     for path in sorted(files):
@@ -69,10 +70,10 @@ def _policy_ingredients(ctx: ResearchContext) -> dict[str, set[str]]:
         for name in rule["ingredients"]:
             found.setdefault(name, set()).add(f"regulation:{rule['regulationId']}")
     for path, content in ctx.base_files.items():
-        if path.startswith(f"{POLICY_DIR}/ingredient-groups/") and path.endswith(".json"):
+        if path.startswith(f"{DATA_DIR}/ingredient-groups/") and path.endswith(".json"):
             for name in json.loads(content).get("ingredients", []):
                 found.setdefault(name, set()).add(f"ingredient-group:{path.rsplit('/', 1)[-1]}")
-        elif path.startswith(f"{POLICY_DIR}/medications/") and path.endswith(".json"):
+        elif path.startswith(f"{DATA_DIR}/medications/") and path.endswith(".json"):
             for item in json.loads(content).get("ingredients", []):
                 if item.get("whoInn"):
                     found.setdefault(item["whoInn"], set()).add("medication")

@@ -8,7 +8,6 @@ import {
   destinationClassTargets,
   type DestinationClassTarget,
 } from "./destination-class.js";
-import type { ActivePolicyRelease } from "./policy-release.js";
 import type { NextActions } from "./regulation.js";
 
 const calendarDate = z.iso.date();
@@ -178,10 +177,3 @@ export type PolicySourceSet = {
 export type PolicyReleaseTarget =
   | { environment: string; changeProposalVersionId?: undefined }
   | { changeProposalVersionId: string; environment?: undefined };
-
-export type StorePolicyRelease = (
-  input: {
-    commitSha: string;
-    policy: PolicySourceSet;
-  } & PolicyReleaseTarget
-) => Promise<ActivePolicyRelease>;

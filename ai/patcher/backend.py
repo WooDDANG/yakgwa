@@ -39,7 +39,6 @@ import tempfile
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
 from pathlib import Path
 
 from checker.capabilities import CAPABILITIES_REF, Capabilities
@@ -47,7 +46,7 @@ from checker.pipeline import now_utc
 from checker.sampling import mark_dismissed_samples, sample_size_from
 from checker.store import SnapshotStore
 from core.admission import CODE, CODE_REASON, STALE, Admission, admit
-from core.delta_apply import DataProposal, Validator, apply_delta, unified_diff
+from core.delta_apply import DataProposal, Validator, apply_delta, unified_diff, validate_overlay
 from core.delta_v2 import deltas_from_check_result
 from core.patch_apply import (
     PatchConflict,
@@ -71,7 +70,7 @@ TARGET_DISPLAY = "."  # 결과에 적는 실제 BE 대상의 위치(저장소 �
 
 
 def fingerprint(files: dict[str, bytes]) -> str:
-    """저장소 사본 전체의 해시(core.target.Target.fingerprint와 같은 방식)."""
+    """저장소 사본 전체의 해시."""
     digest = hashlib.sha256()
     for path, content in sorted(files.items()):
         digest.update(path.encode() + b"\0" + hashlib.sha256(content).digest())
@@ -246,12 +245,46 @@ class BackendHarness:
             if assessment_impact and simulator is not None and state.status == "VALIDATED":
                 self._assessment_impact(state, base, simulator)
         finally:
-            state.approvable = state.status == "VALIDATED" and purpose == "operation"
-            if state.status == "VALIDATED" and purpose != "operation":
-                state.notes.append("시연 요청의 수정안이라 승인할 수 없다(운영 요청만 승인 가능)")
-            state.runner_runs = len(counting.calls)
-            state.seconds = round(time.monotonic() - started, 1)
+            self._finalize(state, purpose, counting, started)
         return state, patch
+
+    @staticmethod
+    def _finalize(state: AgentState, purpose: str, counting: _Counting, started: float) -> None:
+        state.approvable = state.status == "VALIDATED" and purpose == "operation"
+        if state.status == "VALIDATED" and purpose != "operation":
+            state.notes.append("시연 요청의 수정안이라 승인할 수 없다(운영 요청만 승인 가능)")
+        state.runner_runs = len(counting.calls)
+        state.seconds = round(time.monotonic() - started, 1)
+
+    @staticmethod
+    def _record_attempt(
+        state: AgentState,
+        started_at: str,
+        finished_at: str,
+        result: ValidationResult,
+        **extra,
+    ) -> None:
+        state.add_validation_attempt(
+            "SANDBOX",
+            started_at,
+            finished_at,
+            result.ok,
+            {**result.as_dict(), "output": result.output},
+            **extra,
+        )
+
+    def _run_sandbox(
+        self,
+        state: AgentState,
+        base: dict[str, bytes],
+        files: dict[str, bytes | None],
+        validator: _Counting,
+    ) -> tuple[ValidationResult, dict[str, bytes | None]]:
+        result, updated = validate_overlay(base, files, validator)
+        started_at, finished_at, _ = validator.calls[-1]
+        self._record_attempt(state, started_at, finished_at, result)
+        state.validation = result.as_dict()
+        return result, updated
 
     def _state(
         self,
@@ -266,7 +299,7 @@ class BackendHarness:
             run_id=run_id,
             goal=goal,
             target=TARGET_DISPLAY,
-            created_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            created_at=now_utc(),
             base_fingerprint=fingerprint(base),
             deltas=[],
             routes={},
@@ -344,11 +377,7 @@ class BackendHarness:
                 if simulator is not None:
                     self._assessment_impact(state, base, simulator)
         finally:
-            state.approvable = state.status == "VALIDATED" and purpose == "operation"
-            if state.status == "VALIDATED" and purpose != "operation":
-                state.notes.append("시연 요청의 수정안이라 승인할 수 없다(운영 요청만 승인 가능)")
-            state.runner_runs = len(counting.calls)
-            state.seconds = round(time.monotonic() - started, 1)
+            self._finalize(state, purpose, counting, started)
         return state, new_patch
 
     @staticmethod
@@ -372,21 +401,7 @@ class BackendHarness:
             state.notes.append(state.run_error)
             return ""
         self.on_stage("VALIDATING", "새 기준 커밋에 적용한 수정안을 샌드박스에서 검증한다")
-        work = {**base, **{p: c for p, c in files.items() if c is not None}}
-        for path in [p for p, c in files.items() if c is None]:
-            work.pop(path, None)
-        format_paths = sorted(p for p, c in files.items() if c is not None)
-        result, formatted = counting.validate(work, format_paths)
-        started_at, finished_at, _ = counting.calls[-1]
-        state.add_validation_attempt(
-            "SANDBOX",
-            started_at,
-            finished_at,
-            result.ok,
-            {**result.as_dict(), "output": result.output},
-        )
-        files = {**files, **{p: formatted[p] for p in format_paths if p in formatted}}
-        state.validation = result.as_dict()
+        result, files = self._run_sandbox(state, base, files, counting)
         state.status = "VALIDATED" if result.ok else "FAILED"
         reasons = [] if result.ok else [x for x in result.feedback().splitlines() if x]
         diff = unified_diff(base, files)
@@ -612,13 +627,8 @@ class BackendHarness:
             proposal = apply_delta(admission, validator=validator)
             self.log(f"{proposal.delta_id}: {proposal.status} {'; '.join(proposal.reasons)}")
             for started_at, finished_at, result in validator.calls[calls:]:
-                state.add_validation_attempt(
-                    "SANDBOX",
-                    started_at,
-                    finished_at,
-                    result.ok,
-                    {**result.as_dict(), "output": result.output},
-                    delta=proposal.delta_id,
+                self._record_attempt(
+                    state, started_at, finished_at, result, delta=proposal.delta_id
                 )
             route = "ESCALATE" if proposal.status == "ESCALATED" else "DATA"
             state.delta_results.append(
@@ -738,21 +748,8 @@ class BackendHarness:
     ) -> str:
         """검증 통과한 항목들을 합친 사본을 한 번 더 검증한다(합쳐서 깨지는지)."""
         self.on_stage("VALIDATING", "합친 DATA 수정안을 샌드박스에서 검증한다")
-        work = {**base, **{p: c for p, c in files.items() if c is not None}}
-        for path in [p for p, c in files.items() if c is None]:
-            work.pop(path, None)
-        format_paths = sorted(p for p, c in files.items() if c is not None)
-        result, formatted = validator.validate(work, format_paths)
-        started_at, finished_at, _ = validator.calls[-1]
-        state.add_validation_attempt(
-            "SANDBOX",
-            started_at,
-            finished_at,
-            result.ok,
-            {**result.as_dict(), "output": result.output},
-        )
-        state.validation = result.as_dict()
-        files.update({p: formatted[p] for p in format_paths if p in formatted})
+        result, updated = self._run_sandbox(state, base, files, validator)
+        files.update(updated)
         if result.ok:
             return "VALIDATED"
         state.notes.append(f"합친 수정안의 검증 실패:\n{result.feedback()}")

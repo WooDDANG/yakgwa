@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import Badge from "../Badge/Badge";
 import Icon from "../Icon/Icon";
 
 function TravelTip() {
@@ -9,7 +8,9 @@ function TravelTip() {
       aria-labelledby="travel-tip-title"
     >
       <div>
-        <Badge>출입국 팁</Badge>
+        <span className="inline-block rounded-full bg-mint px-3 py-1 text-xs/normal font-semibold text-teal">
+          출입국 팁
+        </span>
         <h2
           id="travel-tip-title"
           className="mt-[0.45rem] mb-[0.3rem] text-sm/normal font-semibold"

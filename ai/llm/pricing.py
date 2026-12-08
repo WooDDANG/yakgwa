@@ -25,10 +25,6 @@ class Price:
             if value == float("inf"):
                 raise ValueError(f"{label} 토큰 가격이 너무 크다: {value!r}")
 
-    @property
-    def free(self) -> bool:
-        return self.input_per_mtok == 0 and self.output_per_mtok == 0
-
     def cost(self, prompt_tokens: int, completion_tokens: int) -> float:
         return (
             prompt_tokens * self.input_per_mtok + completion_tokens * self.output_per_mtok

@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import calendar
 import copy
 import functools
 import io
@@ -46,13 +47,9 @@ _EXAMPLES = re.compile(r"\bEx\.\s*([^()]+)")  # "(Ex. Pethidine, Properidine)"
 _SALTS_MARK = re.compile(r"\s*(\*\*|\*2|※2?)$")
 # "Heroin, other morphine ester"의 "other morphine ester"처럼 성분명이 아닌 나열 항목.
 _GENERIC = re.compile(r"^(other|its|and|their)\b", re.IGNORECASE)
-_MONTHS = (
-    "January February March April May June July August September October November December"
-).split()
+_MONTH_NUM = {m: i for i, m in enumerate(calendar.month_abbr[1:], 1)}
 # "12 December. 2024", "31 May, 2023", "7. Aug. 2020"
-_DATE = re.compile(
-    r"\b(\d{1,2})\.?\s+(" + "|".join(m[:3] for m in _MONTHS) + r")[a-z]*\.?,?\s+(\d{4})\b"
-)
+_DATE = re.compile(rf"\b(\d{{1,2}})\.?\s+({'|'.join(_MONTH_NUM)})[a-z]*\.?,?\s+(\d{{4}})\b")
 # 두 단 수량 표의 단 머리글("Schedule II", "Schedule III")이 다음 성분명 앞에 붙어 읽힌다.
 _SCHEDULE_HEADING = re.compile(r"^Schedule\s+(?:I{1,3}|IV)\s+(?=\S)")
 _AMOUNT = re.compile(r"([A-Za-z][A-Za-z' \-]*?)\s+(\d+(?:\.\d+)?)\s*(mg|g)\b")
@@ -229,8 +226,7 @@ def edition_date(lines: Iterable[str]) -> str | None:
         match = _DATE.search(line)
         if match:
             day, month, year = match.groups()
-            month_number = [m[:3] for m in _MONTHS].index(month) + 1
-            return f"{year}-{month_number:02d}-{int(day):02d}"
+            return f"{year}-{_MONTH_NUM[month]:02d}-{int(day):02d}"
     return None
 
 

@@ -30,6 +30,7 @@ import json
 
 from jsonschema import Draft202012Validator
 
+from core.contracts import format_errors
 from researcher.tools import documents, policy, regulation, simulation, web
 from researcher.tools._common import MAX_LINES, Tool
 from researcher.tools.context import (
@@ -103,17 +104,11 @@ def call_tool(ctx: ResearchContext, name: str, arguments: object) -> dict:
     tool = TOOLS.get(name)
     if tool is None:
         return failed("UNKNOWN_TOOL", f"없는 도구다: {name}", {"tools": sorted(TOOLS)})
-    errors = sorted(
-        Draft202012Validator(tool.input_schema).iter_errors(arguments), key=lambda e: e.path
+    errors = format_errors(
+        Draft202012Validator(tool.input_schema), arguments, root="(입력)", limit=5
     )
     if errors:
-        return failed(
-            "INVALID_INPUT",
-            "; ".join(
-                f"{'/'.join(map(str, e.absolute_path)) or '(입력)'}: {e.message}"
-                for e in errors[:5]
-            ),
-        )
+        return failed("INVALID_INPUT", "; ".join(errors))
     try:
         output = tool.run(ctx, arguments)
     except ToolError as exc:

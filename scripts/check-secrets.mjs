@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 // 스테이징 또는 추적 파일에서 하드코딩된 시크릿·키 패턴을 탐지한다.
 export const SECRET_PATTERNS = [
@@ -121,8 +120,7 @@ function runCli() {
 
 const isMain =
   process.argv[1] &&
-  path.resolve(process.argv[1]) ===
-    path.resolve(fileURLToPath(import.meta.url));
+  path.resolve(process.argv[1]) === path.resolve(import.meta.filename);
 
 if (isMain) {
   runCli();

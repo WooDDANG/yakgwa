@@ -49,12 +49,7 @@ export function composeApp(
   const maintenanceRuns = createMaintenanceRuns({
     repository: mysql.operations,
     harness,
-    activeRelease: async () => {
-      const release = await mysql.findActiveRelease(config.SERVICE_ENVIRONMENT);
-      return (
-        release && { id: release.id, policyCommitSha: release.policyCommitSha }
-      );
-    },
+    activeRelease: () => mysql.findActiveRelease(config.SERVICE_ENVIRONMENT),
     logger,
   });
   const session = createAssessmentSession(config);

@@ -1,7 +1,5 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 // commit-msg 단계에서 브랜치 이름의 이슈 번호와 커밋 메시지가 닫는 이슈 번호를 비교한다.
 // 같은 worktree에서 다른 세션이 브랜치를 바꾼 사이 엉뚱한 브랜치에 커밋이 올라가는 것을 막는다(#163).
@@ -11,12 +9,12 @@ const CLOSING_KEYWORD =
 
 // `fix/125-policy-release-retry`처럼 경로 조각이 번호로 시작하는 브랜치만 이슈 브랜치로 본다.
 // `feat/frontier-batch-1`처럼 끝에 붙은 숫자는 이슈 번호가 아니다.
-export function branchIssueNumber(branch) {
+function branchIssueNumber(branch) {
   const match = /(?:^|\/)(\d+)(?:-|\/|$)/.exec(branch ?? "");
   return match ? match[1] : null;
 }
 
-export function closingIssueNumbers(message) {
+function closingIssueNumbers(message) {
   const numbers = [];
   for (const line of message.split("\n")) {
     if (line.startsWith("# ------------------------ >8")) break;
@@ -29,7 +27,7 @@ export function closingIssueNumbers(message) {
 }
 
 // 문제가 없으면 null, 있으면 사용자에게 보여 줄 오류 문장을 돌려준다.
-export function findMismatch(branch, message) {
+function findMismatch(branch, message) {
   const branchNumber = branchIssueNumber(branch);
   if (!branchNumber) return null;
   const closing = closingIssueNumbers(message);
@@ -68,9 +66,4 @@ function main() {
   }
 }
 
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))
-) {
-  main();
-}
+main();

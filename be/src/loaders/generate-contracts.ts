@@ -14,7 +14,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   buildGeneratedFiles,
   contractGroupNames,
@@ -25,10 +24,7 @@ import {
 import { readSourceRecords } from "./source-records.js";
 
 // src/loaders와 dist/loaders 모두 저장소 루트에서 세 단계 아래다.
-const contractsDir = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  "../../../contracts"
-);
+const contractsDir = resolve(import.meta.dirname, "../../../contracts");
 
 function readIfExists(path: string): string | null {
   try {

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import { blockedReason } from "../.claude/hooks/guard-protected-paths.mjs";
 
-const HOOK = fileURLToPath(
-  new URL("../.claude/hooks/guard-protected-paths.mjs", import.meta.url)
+const HOOK = path.resolve(
+  import.meta.dirname,
+  "../.claude/hooks/guard-protected-paths.mjs"
 );
 
 test("독립 정답 평가 테스트에 닿는 셸 명령을 막는다", () => {

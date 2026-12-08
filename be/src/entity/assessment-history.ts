@@ -262,31 +262,6 @@ export interface HistorySummary extends Pick<
   >[];
 }
 
-type SnapshotJson =
-  | string
-  | number
-  | boolean
-  | null
-  | readonly SnapshotJson[]
-  | { readonly [key: string]: SnapshotJson | undefined };
-
-export interface AssessmentRecordInput {
-  sessionId: string;
-  origin: string;
-  destination: string;
-  policyReleaseId: string;
-  traceId: string;
-  input: SnapshotJson;
-  result: SnapshotJson;
-  evidence: SnapshotJson;
-}
-
-export interface AssessmentRecord extends AssessmentRecordInput {
-  id: string;
-  assessedAt: Date;
-  deletedAt: Date | null;
-}
-
 export interface DebugTrace {
   startedAt: Date;
   durationMs: number;
@@ -297,13 +272,4 @@ export interface DebugTrace {
     durationMs: number;
     errorCode?: string | null;
   }[];
-}
-
-export interface DebugTraceRecord extends Omit<DebugTrace, "events"> {
-  traceId: string;
-  policyReleaseId: string;
-}
-
-export interface DebugTraceDetail extends DebugTraceRecord {
-  events: DebugTrace["events"][number][];
 }

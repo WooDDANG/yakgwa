@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections import Counter
 from typing import NamedTuple
 
 from checker.config import Source
@@ -94,7 +95,7 @@ def plan_request(request: dict, *, allow_replay: bool = False) -> Plan:
         return Plan(purpose, target, goal, check_result=result)
     if kind == "deltas_v2":
         ids = [str(delta.get("id")) for delta in spec["deltas"]]
-        duplicates = sorted({i for i in ids if ids.count(i) > 1})
+        duplicates = sorted(i for i, count in Counter(ids).items() if count > 1)
         if duplicates:
             raise InputError(f"Delta v2 ID가 겹친다: {', '.join(duplicates)}")
         goal = f"Delta v2 {len(ids)}건"

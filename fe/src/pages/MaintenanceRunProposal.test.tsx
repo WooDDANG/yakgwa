@@ -20,10 +20,7 @@ function proposal(change: Partial<ProposalVersion> = {}): ProposalVersion {
     changes: [
       {
         id: "D1",
-        op: "UPDATE",
-        targetRuleId: "jp-import-limit",
         summaryKo: "반입 한도를 30일로 바꾼다",
-        effect: "looser",
       },
     ],
     evidence: [
@@ -44,7 +41,6 @@ function proposal(change: Partial<ProposalVersion> = {}): ProposalVersion {
         after: "APPROVAL_REQUIRED",
         changed: true,
         looser: true,
-        rulesAfter: ["jp-import-limit"],
       },
       {
         id: "y",
@@ -53,12 +49,10 @@ function proposal(change: Partial<ProposalVersion> = {}): ProposalVersion {
         after: "PROHIBITED",
         changed: false,
         looser: false,
-        rulesAfter: [],
       },
     ],
     humanChecks: [],
     groundTruth: {
-      source: "S3.json",
       total: 2,
       failed: 0,
       under: 0,
@@ -78,7 +72,6 @@ function proposal(change: Partial<ProposalVersion> = {}): ProposalVersion {
       {
         kind: "BASELINE",
         startedAt: "2026-12-08T01:01:00.000Z",
-        finishedAt: "2026-12-08T01:02:00.000Z",
         passed: true,
         delta: null,
         attempt: null,
@@ -86,7 +79,6 @@ function proposal(change: Partial<ProposalVersion> = {}): ProposalVersion {
       {
         kind: "CODE_PATCH",
         startedAt: "2026-12-08T01:02:00.000Z",
-        finishedAt: "2026-12-08T01:03:00.000Z",
         passed: true,
         delta: "D1",
         attempt: 1,
@@ -94,7 +86,6 @@ function proposal(change: Partial<ProposalVersion> = {}): ProposalVersion {
       {
         kind: "SANDBOX",
         startedAt: "2026-12-08T01:03:00.000Z",
-        finishedAt: "2026-12-08T01:04:00.000Z",
         passed: true,
         delta: null,
         attempt: null,
@@ -102,7 +93,6 @@ function proposal(change: Partial<ProposalVersion> = {}): ProposalVersion {
       {
         kind: "GROUND_TRUTH",
         startedAt: "2026-12-08T01:04:00.000Z",
-        finishedAt: "2026-12-08T01:05:00.000Z",
         passed: true,
         delta: null,
         attempt: null,
@@ -126,13 +116,11 @@ function detail(
     errorMessage: null,
     startedAt: "2026-12-08T01:00:00.000Z",
     finishedAt: "2026-12-08T01:05:00.000Z",
-    eventCount: 0,
     latestStage: null,
     applyModes: [],
     events: [],
     reportText: null,
     proposals: [],
-    snapshots: [],
     sourceChecks: [],
     sourceChecksOverview: null,
     revalidates: null,
@@ -216,7 +204,6 @@ test("검증 실패한 수정안은 실패한 시도와 승인할 수 없는 이
             { ...base.validationAttempts[3]!, passed: false },
           ],
           groundTruth: {
-            source: "S3.json",
             total: 2,
             failed: 1,
             under: 1,
@@ -267,13 +254,11 @@ test("가상 규칙과 사람이 답할 질문 때문에 승인할 수 없으면
           notApprovable: ["HYPOTHETICAL_RULE", "UNRESOLVED_QUESTIONS"],
           humanChecks: [
             {
-              kind: "UNRESOLVED_QUESTION",
               changeId: "D1",
               text: "시행일을 확인해 주세요",
               retryable: null,
             },
             {
-              kind: "ESCALATION",
               changeId: "D2",
               text: "근거가 충돌한다",
               retryable: true,

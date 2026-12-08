@@ -1,24 +1,23 @@
 import { Link, useParams } from "react-router";
 import { apiFailureMessage } from "../api/failureMessages";
+import { useApiGet } from "../api/useApiGet";
 import RunOutcomeBadge from "../components/RunOutcomeBadge/RunOutcomeBadge";
 import RunProposal from "../components/RunProposal/RunProposal";
 import SourceChecks from "../components/SourceChecks/SourceChecks";
 import {
   formatDateTime,
   inputKindLabels,
+  isInProgress,
   outcomeDescriptions,
   outcomeOf,
+  pollIntervalMs,
   stageLabels,
   targetLabels,
 } from "../features/maintenance/format";
 import type { MaintenanceRunDetail } from "../features/maintenance/types";
-import { useMaintenanceRun } from "../features/maintenance/useMaintenanceRuns";
-
-const buttonClassName =
-  "min-h-10 rounded-full border border-solid border-border bg-white px-4 py-[0.55rem] text-sm/normal font-semibold whitespace-nowrap text-teal hover:border-teal hover:bg-mint";
 
 const backLink = (
-  <Link className={`${buttonClassName} no-underline`} to="/maintenance">
+  <Link className="pill-btn no-underline" to="/maintenance">
     ← 유지보수 실행 목록
   </Link>
 );
@@ -129,7 +128,10 @@ function RunDetail({ run }: { run: MaintenanceRunDetail }) {
 
 function MaintenanceRunPage() {
   const { runId = "" } = useParams();
-  const run = useMaintenanceRun(runId);
+  const run = useApiGet<MaintenanceRunDetail>(
+    `/maintenance-runs/${encodeURIComponent(runId)}`,
+    { intervalMs: pollIntervalMs, while: isInProgress }
+  );
 
   if (run.status === "loading") {
     return <p role="status">유지보수 실행을 불러오는 중이에요.</p>;
@@ -149,11 +151,7 @@ function MaintenanceRunPage() {
         <div className="flex gap-2">
           {backLink}
           {run.failure !== "not-found" && (
-            <button
-              type="button"
-              className={buttonClassName}
-              onClick={run.retry}
-            >
+            <button type="button" className="pill-btn" onClick={run.retry}>
               다시 시도
             </button>
           )}

@@ -8,7 +8,7 @@ from docker_gate import DOCKER_MARKERS, REQUIRE_REPO_RUNNER_ENV, docker_tests_se
 from checker.config import load_sources
 from checker.rules import load_rules
 from checker.tables import controlled_substances_from_cells, parse_table
-from core.runner import DockerRunner, RepoRunner
+from core.runner import RepoRunner
 from llm.client import LlmClient
 from llm.nvidia_scheduler import SCHEDULER_DB_ENV
 
@@ -44,8 +44,7 @@ def pytest_collection_modifyitems(config, items):
                 )
             )
         else:
-            runner = RepoRunner() if marker == "repo_runner" else DockerRunner()
-            problem = runner.problem()
+            problem = RepoRunner().problem()
             if problem is None:
                 continue
             what = "실제 저장소 검증 이미지" if marker == "repo_runner" else "검증 이미지"

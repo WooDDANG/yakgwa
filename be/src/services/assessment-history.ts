@@ -12,10 +12,14 @@ import {
   type StoredAssessmentSnapshot,
 } from "../entity/assessment-history.js";
 import type { AssessmentResult } from "../entity/assessment-result.js";
-import {
-  recordDebugTrace,
-  type DebugTraceWriter,
-} from "./assessment-persistence.js";
+
+export interface DebugTraceWriter {
+  record(
+    traceId: string,
+    policyReleaseId: string,
+    trace: DebugTrace
+  ): Promise<unknown>;
+}
 
 /** 조회 기록 Service가 저장소에 요구하는 저장 계약 */
 export interface AssessmentHistoryRepository {
@@ -125,14 +129,14 @@ export function createAssessmentHistory(
         "조회 기록 저장 완료"
       );
       if (debug && trace) {
-        const write = recordDebugTrace(
-          debug,
-          { traceId, policyReleaseId: snapshot.policyVersion },
-          trace
-        ).then(({ status }) => {
-          if (status === "unavailable")
-            logger.warn({ traceId }, "판정 실행 추적을 저장하지 못했습니다");
-        });
+        const write = Promise.resolve()
+          .then(() => debug.record(traceId, snapshot.policyVersion, trace))
+          .then(
+            () => undefined,
+            () => {
+              logger.warn({ traceId }, "판정 실행 추적을 저장하지 못했습니다");
+            }
+          );
         pendingDebugWrites.add(write);
         void write.then(() => pendingDebugWrites.delete(write));
       }

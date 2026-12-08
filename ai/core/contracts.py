@@ -87,3 +87,17 @@ def contract_validator(name: str) -> Draft202012Validator:
     if schema_id not in schemas:
         raise KeyError(f"계약 {schema_id}가 없다")
     return Draft202012Validator(schemas[schema_id], registry=registry)
+
+
+def format_errors(
+    validator: Draft202012Validator,
+    data: object,
+    *,
+    root: str = "(root)",
+    limit: int | None = None,
+) -> list[str]:
+    """JSON Schema 검증 오류를 `경로: 메시지` 목록으로 정리한다."""
+    errors = sorted(validator.iter_errors(data), key=lambda e: [str(p) for p in e.absolute_path])
+    if limit is not None:
+        errors = errors[:limit]
+    return [f"{'/'.join(map(str, e.absolute_path)) or root}: {e.message}" for e in errors]

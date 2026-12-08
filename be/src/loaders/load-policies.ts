@@ -1,8 +1,10 @@
 import { parseArgs } from "node:util";
-import { loadPolicyRelease } from "./policy-release/load-policy-release.js";
-import { createPolicyReleaseStore } from "../repositories/policy-release.js";
+import { storePolicyRelease } from "../repositories/policy-release.js";
 import { mysqlUrl, withPrisma } from "../repositories/prisma.js";
-import { readPolicyFilesAtCommit } from "./policy-release/policy-files.js";
+import {
+  parsePolicyFiles,
+  readPolicyFilesAtCommit,
+} from "./policy-release/policy-files.js";
 
 // 사용:
 //   초기 자료를 적재·활성화한다. 이미 적재한 이전 커밋을 다시 주면 그 정책 버전을 다시 활성화한다(롤백).
@@ -31,12 +33,12 @@ const { commitSha, files } = await readPolicyFilesAtCommit(
   process.cwd(),
   values.commit
 );
+const policy = parsePolicyFiles(files);
 await withPrisma(databaseUrl.data, async (prisma) => {
-  const store = createPolicyReleaseStore(prisma);
   if (environment === undefined) {
-    const release = await loadPolicyRelease(store, {
+    const release = await storePolicyRelease(prisma, {
       commitSha,
-      files,
+      policy,
       changeProposalVersionId: proposal!,
     });
     console.info(
@@ -44,9 +46,9 @@ await withPrisma(databaseUrl.data, async (prisma) => {
     );
     return;
   }
-  const release = await loadPolicyRelease(store, {
+  const release = await storePolicyRelease(prisma, {
     commitSha,
-    files,
+    policy,
     environment,
   });
   console.info(

@@ -20,7 +20,6 @@ function unconditionalHandler(
     description,
     parameterSchema: noParameters,
     acceptedTargets: ruleTargetTypes,
-    requiredInputs: () => [],
     possibleInputs: [],
     evaluate: () => ({ status, reason: statusReasons[status] }),
   });

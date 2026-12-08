@@ -12,7 +12,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
 function git(args, cwd = process.cwd()) {
   return spawnSync("git", args, { cwd, encoding: "utf8" });
@@ -134,46 +134,45 @@ function fail(message) {
 }
 
 /** 옵션을 읽는다. 값이 잘못되면 안전장치가 조용히 꺼지지 않도록 실패한다. */
-function parseArgs(argv) {
-  const options = {
-    apply: false,
-    fetch: true,
-    base: "origin/main",
-    minAgeHours: 24,
-  };
-  for (let i = 0; i < argv.length; i += 1) {
-    const [name, inline] = argv[i].split(/=(.*)/s);
-    const takeValue = () => inline ?? argv[(i += 1)];
-    if (name === "--apply") {
-      options.apply = true;
-    } else if (name === "--no-fetch") {
-      options.fetch = false;
-    } else if (name === "--base") {
-      const value = takeValue();
-      if (!value || value.startsWith("--")) {
-        fail(
-          "--base에는 기준 브랜치 이름이 필요합니다(예: --base origin/main)."
-        );
-      }
-      options.base = value;
-    } else if (name === "--min-age-hours") {
-      const value = takeValue();
-      const hours = value === undefined || value === "" ? NaN : Number(value);
-      if (!Number.isFinite(hours) || hours < 0) {
-        fail(
-          `--min-age-hours에는 0 이상의 숫자가 필요합니다(받은 값: ${value ?? "없음"}).`
-        );
-      }
-      options.minAgeHours = hours;
-    } else {
-      fail(`알 수 없는 옵션입니다: ${argv[i]}`);
+function parseOptions(argv) {
+  let values;
+  try {
+    ({ values } = parseArgs({
+      args: argv,
+      options: {
+        apply: { type: "boolean", default: false },
+        "no-fetch": { type: "boolean", default: false },
+        base: { type: "string", default: "origin/main" },
+        "min-age-hours": { type: "string", default: "24" },
+      },
+      allowPositionals: false,
+    }));
+  } catch (error) {
+    if (error.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") {
+      fail(`알 수 없는 옵션입니다: ${error.message}`);
     }
+    fail(error.message);
   }
-  return options;
+  if (!values.base || values.base.startsWith("--")) {
+    fail("--base에는 기준 브랜치 이름이 필요합니다(예: --base origin/main).");
+  }
+  const rawHours = values["min-age-hours"];
+  const minAgeHours = rawHours === "" ? NaN : Number(rawHours);
+  if (!Number.isFinite(minAgeHours) || minAgeHours < 0) {
+    fail(
+      `--min-age-hours에는 0 이상의 숫자가 필요합니다(받은 값: ${rawHours || "없음"}).`
+    );
+  }
+  return {
+    apply: values.apply,
+    fetch: !values["no-fetch"],
+    base: values.base,
+    minAgeHours,
+  };
 }
 
 function main() {
-  const options = parseArgs(process.argv.slice(2));
+  const options = parseOptions(process.argv.slice(2));
   const cwd = process.cwd();
 
   if (options.fetch && options.base.includes("/")) {
@@ -263,6 +262,6 @@ function main() {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] === import.meta.filename) {
   main();
 }

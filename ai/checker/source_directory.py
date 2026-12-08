@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 import json
-import tomllib
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -29,7 +28,7 @@ from checker.config import (
     Source,
     SourceRecord,
     load_catalog,
-    load_sources,
+    load_sources_config,
 )
 
 DEFAULT_REFERENCE = Path(__file__).resolve().parents[2] / "reference" / "regulation"
@@ -69,11 +68,8 @@ class SourceDirectory:
     ) -> SourceDirectory:
         """세 원본을 읽는다. sources.toml이 BE 출처 목록과 맞지 않으면 ValueError."""
         records = load_catalog(catalog)
-        collected = load_sources(sources, records)
+        collected, former, reused = load_sources_config(sources, records)
         by_id = {s.id: s for s in collected}
-        data = tomllib.loads(sources.read_text(encoding="utf-8"))
-        former: dict[str, str] = dict(data.get("former_ids", {}))
-        reused: dict[str, str] = dict(data.get("reused_ids", {}))
         areas: dict[str, tuple[str, ...]] = {}
         for registry in sorted((reference / "jurisdictions").glob("*/sources.json")):
             for item in json.loads(registry.read_text(encoding="utf-8"))["sources"]:

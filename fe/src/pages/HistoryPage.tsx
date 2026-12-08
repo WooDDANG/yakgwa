@@ -9,7 +9,6 @@ import type { AssessmentRequest } from "../features/assessment/types";
 import { useAssessment } from "../features/assessment/useAssessment";
 import { countryName, useCountries } from "../features/countries/useCountries";
 import type { Countries } from "../features/countries/useCountries";
-import { assessmentTitle } from "../features/assessment/format";
 import {
   historyItemPath,
   useHistoryList,
@@ -22,9 +21,6 @@ import {
 } from "../features/history/historyDetail";
 
 const HISTORY_PAGE_SIZE = 10;
-
-const buttonClassName =
-  "min-h-10 rounded-full border border-solid border-border bg-white px-4 py-[0.55rem] text-sm/normal font-semibold whitespace-nowrap text-teal hover:border-teal hover:bg-mint disabled:cursor-not-allowed disabled:opacity-50";
 
 const assessedAtFormat = new Intl.DateTimeFormat("ko-KR", {
   dateStyle: "medium",
@@ -46,9 +42,6 @@ type HistoryCardProps = {
   onDelete: () => Promise<void>;
 };
 
-const dangerButtonClassName =
-  "min-h-10 rounded-full border-0 bg-danger-bg px-4 py-[0.55rem] text-sm/normal font-semibold whitespace-nowrap text-danger hover:bg-[color-mix(in_srgb,var(--color-danger-bg)_90%,var(--color-danger))] disabled:cursor-not-allowed disabled:opacity-50";
-
 // 실수로 지우지 않도록 삭제 버튼을 누르면 카드 안에서 한 번 더 확인한다.
 function DeleteControl({ onDelete }: { onDelete: () => Promise<void> }) {
   const [step, setStep] = useState<"idle" | "confirming" | "deleting">("idle");
@@ -57,7 +50,7 @@ function DeleteControl({ onDelete }: { onDelete: () => Promise<void> }) {
     return (
       <button
         type="button"
-        className={dangerButtonClassName}
+        className="pill-btn-danger"
         onClick={() => setStep("confirming")}
       >
         삭제
@@ -70,7 +63,7 @@ function DeleteControl({ onDelete }: { onDelete: () => Promise<void> }) {
       <span className="text-sm/normal text-danger">이 기록을 삭제할까요?</span>
       <button
         type="button"
-        className={dangerButtonClassName}
+        className="pill-btn-danger"
         disabled={step === "deleting"}
         onClick={() => {
           setStep("deleting");
@@ -82,7 +75,7 @@ function DeleteControl({ onDelete }: { onDelete: () => Promise<void> }) {
       </button>
       <button
         type="button"
-        className={buttonClassName}
+        className="pill-btn"
         disabled={step === "deleting"}
         onClick={() => setStep("idle")}
       >
@@ -130,12 +123,12 @@ function HistoryCard({
           ))}
         </ul>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" className={buttonClassName} onClick={onDetails}>
+          <button type="button" className="pill-btn" onClick={onDetails}>
             상세보기
           </button>
           <button
             type="button"
-            className={buttonClassName}
+            className="pill-btn"
             disabled={reassessing}
             onClick={onReassess}
           >
@@ -181,7 +174,7 @@ function HistorySnapshot({
 }: HistorySnapshotProps) {
   const snapshot = useApiGet<HistoryDetail>(historyItemPath(historyId));
   const backButton = (
-    <button type="button" className={buttonClassName} onClick={onBack}>
+    <button type="button" className="pill-btn" onClick={onBack}>
       기록 목록으로
     </button>
   );
@@ -204,7 +197,7 @@ function HistorySnapshot({
   return (
     <AssessmentReport
       result={result}
-      title={assessmentTitle(countries, result.destination ?? "")}
+      title={`${countryName(countries, result.destination ?? "")} 입국 판정 결과`}
       description={
         <p className="!m-0 !mt-1 text-sm/normal">
           {result.assessedAt && (
@@ -227,7 +220,7 @@ function HistorySnapshot({
             {backButton}
             <button
               type="button"
-              className={buttonClassName}
+              className="pill-btn"
               disabled={reassessing}
               onClick={() => onReassess(historyRequest(result))}
             >
@@ -309,13 +302,9 @@ function HistoryPage() {
     return (
       <AssessmentReport
         result={result}
-        title={assessmentTitle(countries, result.destination ?? "")}
+        title={`${countryName(countries, result.destination ?? "")} 입국 판정 결과`}
         actions={
-          <button
-            type="button"
-            className={buttonClassName}
-            onClick={backToList}
-          >
+          <button type="button" className="pill-btn" onClick={backToList}>
             기록 목록으로
           </button>
         }
@@ -365,7 +354,7 @@ function HistoryPage() {
           </p>
           <button
             type="button"
-            className={buttonClassName}
+            className="pill-btn"
             onClick={() => void history.reload()}
           >
             다시 시도
@@ -404,7 +393,7 @@ function HistoryPage() {
             {list.nextCursor && (
               <button
                 type="button"
-                className={`${buttonClassName} justify-self-center`}
+                className="pill-btn justify-self-center"
                 disabled={list.loadingMore}
                 onClick={() => void history.loadMore()}
               >

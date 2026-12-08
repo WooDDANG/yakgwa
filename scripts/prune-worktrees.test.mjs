@@ -4,13 +4,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 
 import { parseWorktrees, selectPrunable } from "./prune-worktrees.mjs";
 
-const SCRIPT_PATH = fileURLToPath(
-  new URL("./prune-worktrees.mjs", import.meta.url)
-);
+const SCRIPT_PATH = path.join(import.meta.dirname, "prune-worktrees.mjs");
 
 test("porcelain 출력을 읽는다(경로에 공백, 분리된 HEAD, 잠김)", () => {
   const text = [

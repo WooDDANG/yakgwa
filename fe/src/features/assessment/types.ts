@@ -3,7 +3,6 @@
 import type {
   AssessmentRequest,
   AssessmentResult,
-  FollowUpQuestion,
 } from "../../contracts/assessment.generated";
 
 export type {
@@ -37,9 +36,6 @@ export type AssessmentScope = AssessmentResult["scope"];
  */
 export type DisplayedAssessment = Omit<AssessmentResult, "coverage" | "scope"> &
   Partial<Pick<AssessmentResult, "coverage" | "scope">>;
-
-/** 추가 질문의 상태. 답변 대기는 질문의 상태이고 판정 상태가 아니다. */
-export type FollowUpQuestionState = FollowUpQuestion["state"];
 
 /**
  * 판정 응답(`POST /api/assessments`)과 조회 기록 스냅샷. 판정 결과 계약에 조회 기록 필드를 더한

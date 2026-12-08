@@ -48,7 +48,7 @@ from checker.source_directory import default_directory
 from checker.store import SnapshotStore
 from core.runner import RepoRunner
 from core.target import LLM_STATE, REPO
-from llm.client import LlmError, LlmSettings, build_llm_client
+from llm.client import LlmClient, LlmError, LlmSettings, build_llm_client
 from llm.env import load_env
 from patcher import official
 from patcher.backend import BackendHarness, Collect, ResearchFactory, RunError
@@ -86,6 +86,21 @@ def run_config() -> RunConfig:
     return RunConfig.from_env(load_env(REPO), REPO)
 
 
+def _llm_client(options: dict, resources: ExitStack) -> tuple[LlmClient | None, str]:
+    http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
+    settings = LlmSettings.from_repo(REPO, enabled=options.get("use_llm", True))
+    client, why = build_llm_client(settings, LLM_STATE, http)
+    if client is not None:
+        resources.enter_context(client)
+    return client, why
+
+
+def _snapshot_store(
+    snapshot_dir: Path | None = None, config: RunConfig | None = None
+) -> SnapshotStore:
+    return SnapshotStore(snapshot_dir or (config or run_config()).snapshot_dir)
+
+
 def default_backend(
     run_id: str, on_stage: Callable[[str, str], None], snapshot_dir: Path | None = None
 ) -> BackendHarness:
@@ -93,7 +108,7 @@ def default_backend(
     runner = RepoRunner(name_prefix=container_prefix(run_id))
     return BackendHarness(
         runner,
-        SnapshotStore(snapshot_dir or run_config().snapshot_dir),
+        _snapshot_store(snapshot_dir),
         REPO,
         on_stage=on_stage,
         simulator_for=lambda base: RepoSimulator(runner, base),
@@ -119,19 +134,15 @@ def default_collector(
     resources: ExitStack,
     replay: ReplayRun | None = None,
 ) -> Collect:
-    config = run_config()
     if replay is not None:
         return _replay_collector(sources, options, emit, resources, replay)
+    config = run_config()
     if config.collect_mode == REPLAY:
         fetch_client = resources.enter_context(replay_client(config.replay_dir, sources))
     else:
         fetch_client = resources.enter_context(make_client())
-    http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
-    settings = LlmSettings.from_repo(REPO, enabled=options.get("use_llm", True))
-    client, why = build_llm_client(settings, LLM_STATE, http)
-    if client is not None:
-        resources.enter_context(client)
-    store = SnapshotStore(config.snapshot_dir)
+    client, why = _llm_client(options, resources)
+    store = _snapshot_store(config=config)
 
     def collect(policy_root: Path) -> tuple[dict, list[dict], list[dict]]:
         collected = official.collect(
@@ -159,12 +170,8 @@ def _replay_collector(
     case = replay.case
     before = resources.enter_context(pages_client({case.source: case.before}, sources))
     after = resources.enter_context(pages_client({case.source: case.after}, sources))
-    http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
-    settings = LlmSettings.from_repo(REPO, enabled=options.get("use_llm", True))
-    client, why = build_llm_client(settings, LLM_STATE, http)
-    if client is not None:
-        resources.enter_context(client)
-    store = SnapshotStore(replay.snapshot_dir)
+    client, why = _llm_client(options, resources)
+    store = _snapshot_store(replay.snapshot_dir)
 
     def collect(policy_root: Path) -> tuple[dict, list[dict], list[dict]]:
         emit("CHECKING_SOURCES", f"보관본 재생 사례 {case.id}: 기준 판을 기준 스냅샷으로 심는다")
@@ -216,19 +223,15 @@ def default_research(
     if not options.get("research"):
         return None
     budget = ResearchBudget.from_env(load_env(REPO))
-    http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
     transport = None
     if replay is not None:
         entry = default_directory().resolve(replay.case.source)
         pages = {entry.record.url: replay.case.after} if entry is not None else {}
         transport = OverlayTransport(pages, httpx.HTTPTransport())
     web = resources.enter_context(web_client(transport))  # 리다이렉트를 스스로 따라가지 않는다
-    settings = LlmSettings.from_repo(REPO, enabled=options.get("use_llm", True))
-    client, why = build_llm_client(settings, LLM_STATE, http)
-    if client is not None:
-        resources.enter_context(client)
+    client, why = _llm_client(options, resources)
     model = client if client is not None else _NoModel(why or "LLM을 쓸 수 없다")
-    store = SnapshotStore(replay.snapshot_dir if replay else run_config().snapshot_dir)
+    store = _snapshot_store(replay.snapshot_dir if replay else None)
 
     def factory(commit: str) -> Researcher:
         ctx = ResearchContext(commit, store=store, http_client=web)
@@ -311,7 +314,7 @@ def run(
         if state.run_error:
             finish(folder, "ERROR", error=clean(state.run_error))
             return
-        write_outputs(state, None, folder, patch=patch)
+        write_outputs(state, folder, patch=patch)
         finish(
             folder,
             "DONE",

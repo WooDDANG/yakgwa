@@ -18,7 +18,6 @@ from checker.rules import load_rules
 from checker.tables import parse_psychotropic_limits
 
 POLICIES = Path(__file__).parents[2] / "data" / "policies"
-DEMO_POLICIES = Path(__file__).parents[1] / "demo-target" / "data" / "policies"
 PAGES = Path(__file__).parent / "fixtures" / "pages"
 
 
@@ -94,15 +93,15 @@ def test_cites_follows_evidence_source_ids(policies):
 
     # 같은 출처 ID
     narcotics_act = source("jp-narcotics-act", "https://example.invalid/other")
-    assert cites(codeine, narcotics_act, narcotics_act.url)
+    assert cites(codeine, narcotics_act)
     # 점검 출처 ID가 달라도 evidence 출처 파일과 같은 문서(URL)면 가리킨다
     application = source("ncd-application", sources["ncd-application"]["url"])
-    assert cites(codeine, application, application.url)
+    assert cites(codeine, application)
     # evidence에 없는 출처
     limits = source("ncd-psychotropics-list", sources["ncd-psychotropics-list"]["url"])
-    assert not cites(codeine, limits, limits.url)
+    assert not cites(codeine, limits)
     (zolpidem,) = rules_of(ruleset, "jp-psychotropic-zolpidem")
-    assert cites(zolpidem, limits, limits.url)
+    assert cites(zolpidem, limits)
 
 
 def test_real_rules_are_compared_with_the_controlled_substances_table(
@@ -219,12 +218,6 @@ def test_folder_without_known_format_fails_instead_of_reading_zero_rules(tmp_pat
     write(tmp_path / "medications" / "1.json", {"productName": "x"})
     with pytest.raises(ValueError, match="알 수 없는 형식"):
         load_rules(tmp_path)
-
-
-def test_demo_format_still_loads():
-    ruleset = load_rules(DEMO_POLICIES)
-    assert ruleset.loaded() == {"format": "demo", "regulations": None, "rules": 20}
-    assert ruleset.release == "demo-2026-12-03"
 
 
 def test_report_keeps_how_many_rules_were_read(policies, tmp_path, monkeypatch, capsys):

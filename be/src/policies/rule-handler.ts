@@ -64,15 +64,7 @@ export interface RuleHandler<Schema extends z.ZodType = z.ZodType> {
   parameterSchema: Schema;
   /** 이 규칙 유형을 적용할 수 있는 규정 적용 대상 유형 */
   acceptedTargets: readonly RuleTargetType[];
-  /**
-   * 파라미터에서 이 기준이 요구하는 입력을 도출한다.
-   * 정책 원본에 `requiredInputs`를 따로 저장하지 않는다.
-   */
-  requiredInputs(params: z.output<Schema>): RequiredInput[];
-  /**
-   * 파라미터에 따라 `requiredInputs`가 요구할 수 있는 입력 전체. capability 목록에 쓴다.
-   * `requiredInputs`의 결과는 언제나 이 목록 안에 있어야 한다.
-   */
+  /** 이 규칙 유형이 요구할 수 있는 입력 전체. capability 목록에 쓴다. */
   possibleInputs: readonly RequiredInput[];
   /**
    * 검증한 파라미터로 기준을 평가한다. 판정 요청 입력이 없어 평가할 수 없으면

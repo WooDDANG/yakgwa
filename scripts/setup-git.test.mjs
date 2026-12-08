@@ -4,9 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 
-const SCRIPT_PATH = fileURLToPath(new URL("./setup-git.mjs", import.meta.url));
+const SCRIPT_PATH = path.join(import.meta.dirname, "setup-git.mjs");
 
 function git(cwd, args) {
   return execFileSync("git", args, {

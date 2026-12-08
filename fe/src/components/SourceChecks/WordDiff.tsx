@@ -34,17 +34,23 @@ function differences(before: string[], after: string[]) {
   return { removed, added };
 }
 
+const lineClassName = "!m-0 !leading-normal !text-ink";
+const labelClassName = "mr-2 text-xs text-muted";
+const removedClassName =
+  "rounded-sm bg-danger-bg px-0.5 text-danger line-through";
+const addedClassName = "rounded-sm bg-mint px-0.5 font-semibold text-teal";
+
 function Words({
   words,
   marked,
   className,
 }: {
   words: string[];
-  marked: Set<number>;
+  marked?: Set<number>;
   className: string;
 }): ReactNode {
   return words.map((word, index) =>
-    marked.has(index) && word.trim() !== "" ? (
+    (!marked || marked.has(index)) && word.trim() !== "" ? (
       <mark key={index} className={className}>
         {word}
       </mark>
@@ -54,40 +60,45 @@ function Words({
   );
 }
 
-/** 이전 문장. 현재 문장에 없는 낱말에 취소선을 긋는다. */
-export function PreviousText({
+/** 이전·현재 문장의 차이를 한 번 계산해 줄마다 달라진 낱말만 표시한다. */
+function WordDiff({
   previous,
   current,
 }: {
-  previous: string;
-  current: string;
+  previous: string | null;
+  current: string | null;
 }) {
-  const words = tokens(previous);
-  const { removed } = differences(words, tokens(current));
+  if (previous !== null && current !== null) {
+    const before = tokens(previous);
+    const after = tokens(current);
+    const { removed, added } = differences(before, after);
+    return (
+      <>
+        <p className={lineClassName}>
+          <span className={labelClassName}>이전</span>
+          <Words words={before} marked={removed} className={removedClassName} />
+        </p>
+        <p className={lineClassName}>
+          <span className={labelClassName}>현재</span>
+          <Words words={after} marked={added} className={addedClassName} />
+        </p>
+      </>
+    );
+  }
+  if (current !== null) {
+    return (
+      <p className={lineClassName}>
+        <span className={labelClassName}>새로 생김</span>
+        {current}
+      </p>
+    );
+  }
   return (
-    <Words
-      words={words}
-      marked={removed}
-      className="rounded-sm bg-danger-bg px-0.5 text-danger line-through"
-    />
+    <p className={lineClassName}>
+      <span className={labelClassName}>없어짐</span>
+      <Words words={tokens(previous ?? "")} className={removedClassName} />
+    </p>
   );
 }
 
-/** 현재 문장. 이전 문장에 없던 낱말을 강조한다. */
-export function CurrentText({
-  previous,
-  current,
-}: {
-  previous: string;
-  current: string;
-}) {
-  const words = tokens(current);
-  const { added } = differences(tokens(previous), words);
-  return (
-    <Words
-      words={words}
-      marked={added}
-      className="rounded-sm bg-mint px-0.5 font-semibold text-teal"
-    />
-  );
-}
+export default WordDiff;

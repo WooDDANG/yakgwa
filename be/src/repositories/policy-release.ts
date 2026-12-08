@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
-import { regulatoryAreas } from "../entity/coverage.js";
+import type { ActivePolicyRelease } from "../entity/policy-release.js";
 import type {
   PolicyMedication,
   PolicyRegulation,
+  PolicyReleaseTarget,
   PolicySource,
-  StorePolicyRelease,
+  PolicySourceSet,
 } from "../entity/policy-source.js";
 
 type Transaction = Prisma.TransactionClient;
@@ -242,69 +243,69 @@ const activeRelease = {
  * 같은 커밋을 다시 적재하면 기존 정책 버전을 돌려준다(ADR-0006). 서비스 환경을 주면 그 정책 버전을
  * 다시 활성화하므로 이전 커밋을 다시 적재하는 것이 롤백이다.
  */
-export function createPolicyReleaseStore(
-  prisma: PrismaClient
-): StorePolicyRelease {
-  return ({ commitSha, policy, environment, changeProposalVersionId }) =>
-    prisma.$transaction(
-      async (db) => {
-        const existing = await db.policyRelease.findUnique({
-          where: { policyCommitSha: commitSha },
-          select: activeRelease,
-        });
-        if (existing) {
-          if (environment !== undefined)
-            await activate(db, environment, existing.id);
-          return existing;
-        }
-        const context: LoadContext = {
-          snapshotIds: await loadSources(db, policy.sources),
-          sourcesById: new Map(
-            policy.sources.map((source) => [source.id, source])
-          ),
-        };
-        const medications = [];
-        for (const medication of policy.medications) {
-          medications.push(await loadMedication(db, medication));
-        }
-        const regulationVersionIds = [];
-        for (const regulation of policy.regulations) {
-          regulationVersionIds.push(
-            await loadRegulation(db, regulation, context)
-          );
-        }
-        const coverageJson = Object.fromEntries(
-          Object.entries(policy.coverage).map(([countryCode, areas]) => [
-            countryCode,
-            Object.fromEntries(
-              regulatoryAreas.map((area) => [area, areas[area]])
-            ),
-          ])
-        ) as Prisma.InputJsonValue;
-        const release = await db.policyRelease.create({
-          data: {
-            policyCommitSha: commitSha,
-            reviewedOn: new Date(policy.reviewedOn),
-            ...(changeProposalVersionId === undefined
-              ? { creationPath: "INITIAL_SEED" }
-              : {
-                  creationPath: "CHANGE_PROPOSAL",
-                  originChangeProposalVersionId: changeProposalVersionId,
-                }),
-            coverageJson,
-            medications: { create: medications },
-            regulations: {
-              create: regulationVersionIds.map((regulationVersionId) => ({
-                regulationVersionId,
-              })),
-            },
-          },
-          select: activeRelease,
-        });
+export function storePolicyRelease(
+  prisma: PrismaClient,
+  {
+    commitSha,
+    policy,
+    environment,
+    changeProposalVersionId,
+  }: {
+    commitSha: string;
+    policy: PolicySourceSet;
+  } & PolicyReleaseTarget
+): Promise<ActivePolicyRelease> {
+  return prisma.$transaction(
+    async (db) => {
+      const existing = await db.policyRelease.findUnique({
+        where: { policyCommitSha: commitSha },
+        select: activeRelease,
+      });
+      if (existing) {
         if (environment !== undefined)
-          await activate(db, environment, release.id);
-        return release;
-      },
-      { timeout: 120_000 }
-    );
+          await activate(db, environment, existing.id);
+        return existing;
+      }
+      const context: LoadContext = {
+        snapshotIds: await loadSources(db, policy.sources),
+        sourcesById: new Map(
+          policy.sources.map((source) => [source.id, source])
+        ),
+      };
+      const medications = [];
+      for (const medication of policy.medications) {
+        medications.push(await loadMedication(db, medication));
+      }
+      const regulationVersionIds = [];
+      for (const regulation of policy.regulations) {
+        regulationVersionIds.push(
+          await loadRegulation(db, regulation, context)
+        );
+      }
+      const release = await db.policyRelease.create({
+        data: {
+          policyCommitSha: commitSha,
+          reviewedOn: new Date(policy.reviewedOn),
+          ...(changeProposalVersionId === undefined
+            ? { creationPath: "INITIAL_SEED" }
+            : {
+                creationPath: "CHANGE_PROPOSAL",
+                originChangeProposalVersionId: changeProposalVersionId,
+              }),
+          coverageJson: policy.coverage as Prisma.InputJsonValue,
+          medications: { create: medications },
+          regulations: {
+            create: regulationVersionIds.map((regulationVersionId) => ({
+              regulationVersionId,
+            })),
+          },
+        },
+        select: activeRelease,
+      });
+      if (environment !== undefined)
+        await activate(db, environment, release.id);
+      return release;
+    },
+    { timeout: 120_000 }
+  );
 }

@@ -4,9 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 
-const SCRIPTS_DIR = fileURLToPath(new URL(".", import.meta.url));
+const SCRIPTS_DIR = import.meta.dirname;
 const GENERATED = "contracts/assessment/result.schema.json";
 
 // 훅이 물려준 GIT_DIR·GIT_INDEX_FILE 등이 남으면 임시 저장소가 아니라 이 저장소를 건드린다.

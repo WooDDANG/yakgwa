@@ -27,10 +27,6 @@ import { statusReasons, type RuleDecision } from "./rule-decision.js";
 import { evaluateWithHandler, type RuleInput } from "./rule-handler.js";
 import { ruleHandlerFor } from "./rule-handlers.js";
 
-export type { RuleInput } from "./rule-handler.js";
-export { ruleParameterSchemas } from "./rule-handlers.js";
-export { quantityLimit } from "./quantity-limit.js";
-
 const reasons = statusReasons;
 const actions: Record<DecisionStatus, string> = {
   PROHIBITED: "해당 의약품의 반입을 피하고 공식 안내를 확인하세요.",

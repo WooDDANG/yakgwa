@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 
 from core.runner import SimulationError
+from core.target import DATA_DIR
 from researcher.tools._common import NULLABLE_STRING, Tool, array, obj
-from researcher.tools.context import JURISDICTION, POLICY_DIR, ResearchContext, ToolError
+from researcher.tools.context import JURISDICTION, ResearchContext, ToolError
 
 REGULATION_PATH = r"^data/policies/regulations/[A-Z]{2}/[a-z0-9]+(-[a-z0-9]+)*\.json$"
 
@@ -17,7 +18,7 @@ def simulate_assessment(ctx: ResearchContext, args: dict) -> dict:
     known = {
         path.rsplit("/", 1)[-1].removesuffix(".json")
         for path in base
-        if path.startswith(f"{POLICY_DIR}/medications/")
+        if path.startswith(f"{DATA_DIR}/medications/")
     }
     unknown = sorted({m["medicationId"] for f in fixtures for m in f["medications"]} - known)
     if unknown:

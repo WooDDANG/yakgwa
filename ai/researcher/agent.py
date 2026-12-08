@@ -48,10 +48,10 @@ from jsonschema import Draft202012Validator
 from checker.normalize import squash
 from core.admission import BLOCKED, STALE, admit
 from core.delta_v2 import REGULATIONS_REF, locate
-from core.text import clip
 from llm.client import LlmError
 from llm.prompts import load_prompt
 from researcher.tools import TOOLS, ResearchContext, ToolError, call_tool, tool_specs
+from researcher.tools._common import STRINGS, clip, obj
 
 MAX_CALLS_PER_TURN = 4
 MAX_TOKENS = 8_000
@@ -144,50 +144,46 @@ class ResearchOutcome:
 # 모델과 주고받는 형식
 
 
-def _strings() -> dict:
-    return {"type": "array", "items": {"type": "string"}}
-
-
-def _object(properties: dict) -> dict:
-    return {
-        "type": "object",
-        "additionalProperties": False,
-        "required": list(properties),
-        "properties": properties,
-    }
-
-
 # 모든 필드를 늘 채운다(구조화 응답의 strict 모드). 쓰지 않는 필드는 빈 값이다.
-STEP_SCHEMA = _object(
+STEP_SCHEMA = obj(
     {
         "action": {"enum": ["call_tools", "submit_proposal", "escalate"]},
         "note": {"type": "string"},
         "toolCalls": {
             "type": "array",
-            "items": _object({"name": {"type": "string"}, "argumentsJson": {"type": "string"}}),
+            "items": obj(
+                {"name": {"type": "string"}, "argumentsJson": {"type": "string"}},
+                ("name", "argumentsJson"),
+            ),
         },
         "proposalJson": {"type": "string"},
         "supportingDocuments": {
             "type": "array",
-            "items": _object({"url": {"type": "string"}, "excerpt": {"type": "string"}}),
+            "items": obj(
+                {"url": {"type": "string"}, "excerpt": {"type": "string"}},
+                ("url", "excerpt"),
+            ),
         },
-        "escalation": _object(
+        "escalation": obj(
             {
-                "reasons": _strings(),
-                "missingInfo": _strings(),
+                "reasons": STRINGS,
+                "missingInfo": STRINGS,
                 "evidence": {
                     "type": "array",
-                    "items": _object(
+                    "items": obj(
                         {
                             "sourceId": {"type": "string"},
                             "url": {"type": "string"},
                             "excerpt": {"type": "string"},
-                        }
+                        },
+                        ("sourceId", "url", "excerpt"),
                     ),
                 },
-            }
+            },
+            ("reasons", "missingInfo", "evidence"),
         ),
-    }
+    },
+    ("action", "note", "toolCalls", "proposalJson", "supportingDocuments", "escalation"),
 )
 STEP_VALIDATOR = Draft202012Validator(STEP_SCHEMA)
 
@@ -208,10 +204,6 @@ def _external(kind: str, payload: dict) -> dict:
             ensure_ascii=False,
         ),
     }
-
-
-def _clip(text: object, limit: int = MAX_TEXT) -> str:
-    return clip(text, limit)
 
 
 # ---------------------------------------------------------------------------
@@ -352,7 +344,7 @@ class _Session:
         except _BudgetHit as hit:
             return self._outcome("ESCALATED", [hit.reason, "부분 근거와 함께 사람 확인 필요"])
         except LlmError as exc:
-            return self._outcome("ESCALATED", [f"모델을 부르지 못했다: {_clip(exc, 300)}"])
+            return self._outcome("ESCALATED", [f"모델을 부르지 못했다: {clip(exc, 300)}"])
         except ToolError as exc:  # 기준 커밋을 읽지 못함 등
             return self._outcome("ESCALATED", [f"연구 도구를 쓸 수 없다: {exc.message}"])
 
@@ -446,8 +438,8 @@ class _Session:
         self.trace.append(
             {
                 "iteration": self.iterations,
-                "tool": _clip(name, 100),
-                "arguments": _clip(arguments, MAX_TRACE_ARGS),
+                "tool": clip(name, 100),
+                "arguments": clip(arguments, MAX_TRACE_ARGS),
                 "ok": ok,
                 "error": code,
             }
@@ -505,7 +497,7 @@ class _Session:
 
     def _verify(self, evidence: dict) -> dict:
         """모델이 적은 부분 근거 하나를 원문에서 다시 찾는다. 못 찾아도 verified: false로 남긴다."""
-        excerpt = _clip(evidence.get("excerpt", ""))
+        excerpt = clip(evidence.get("excerpt", ""), MAX_TEXT)
         out = {
             "sourceId": evidence.get("sourceId") or None,
             "url": evidence.get("url") or None,
@@ -533,7 +525,7 @@ class _Session:
             outcome.blockers = blockers
             outcome.evidence = [{**e, "verified": True} for e in delta["evidence"]]
             return outcome
-        self.rejected.append({"problems": problems, "proposal": _clip(step["proposalJson"], 4000)})
+        self.rejected.append({"problems": problems, "proposal": clip(step["proposalJson"], 4000)})
         if self.retries >= self.budget.max_patch_retries:
             reasons = [
                 f"코드 검사를 통과한 Delta v2를 만들지 못했다"
@@ -619,11 +611,11 @@ class _Session:
         return admission.delta, problems, admission.notes, blockers
 
     def _escalated_by_model(self, escalation: dict) -> ResearchOutcome:
-        reasons = [_clip(r) for r in escalation["reasons"] if r.strip()]
+        reasons = [clip(r, MAX_TEXT) for r in escalation["reasons"] if r.strip()]
         outcome = self._outcome(
             "ESCALATED", reasons or ["모델이 이유 없이 사람 확인 필요로 넘겼다"]
         )
-        outcome.missing_info = [_clip(m) for m in escalation["missingInfo"] if m.strip()]
+        outcome.missing_info = [clip(m, MAX_TEXT) for m in escalation["missingInfo"] if m.strip()]
         outcome.evidence = [self._verify(e) for e in escalation["evidence"][:20]]
         return outcome
 

@@ -28,6 +28,7 @@ from functools import partial
 from checker.capabilities import (
     CAPABILITIES,
     NOT_IN_ENGINE,
+    RULE_TYPES,
     VALUE_TYPES,
     Capabilities,
     engine_condition,
@@ -35,8 +36,9 @@ from checker.capabilities import (
 from checker.compare import RULE_SUFFIX, VERDICT_OF, cites, rule_slug
 from checker.config import Source
 from checker.normalize import squash
-from checker.rules import CONDITION_TYPES, RuleSet
+from checker.rules import RuleSet
 from checker.tables import _GREEK, clean, term_key
+from checker.tables import number as parse_number
 from llm.client import BudgetExhausted, LlmAnswer, LlmClient, LlmCutOff, LlmError
 from llm.prompts import load_prompt
 
@@ -62,7 +64,6 @@ MIN_QUOTE_CHARS = 8  # 이보다 짧은 인용은 바뀐 줄 전체일 때만 �
 # "2 month"를 60으로 적은 것을 따른다(jp-days-supply-*). 팀 확인이 필요한 매핑이다.
 DAYS_OF = {"day": 1, "days": 1, "week": 7, "weeks": 7, "month": 30, "months": 30}
 SCHEMA_NAME = "regulation_changes"
-SCHEMA_VERSION = 1
 
 _TEXT = {"type": "string"}
 RESPONSE_SCHEMA = {
@@ -93,7 +94,7 @@ RESPONSE_SCHEMA = {
                     "kind": {"type": "string", "enum": [*RULE_KINDS, *DISMISS_KINDS]},
                     "condition_type": {
                         "type": "string",
-                        "enum": [*CONDITION_TYPES, NOT_IN_ENGINE, "NONE"],
+                        "enum": [*RULE_TYPES, NOT_IN_ENGINE, "NONE"],
                     },
                     "ingredient": _TEXT,
                     "applies_to": _TEXT,
@@ -436,17 +437,11 @@ def ask_in_halves(
     return pieces
 
 
-def _number(text: str) -> float | None:
+def _number(text: str) -> int | float | None:
     try:
-        return float(text)
+        return parse_number(text)
     except ValueError:
         return None
-
-
-def _shown(value: float | None):
-    if value is None:
-        return None
-    return int(value) if value.is_integer() else value
 
 
 FIELDS = RESPONSE_SCHEMA["properties"]["items"]["items"]["required"]
@@ -468,7 +463,7 @@ def condition_of(name: str, capabilities: Capabilities | None = None) -> str:
     빈 값과 NONE은 그대로다.
     """
     condition = engine_condition(name)
-    known = CONDITION_TYPES if capabilities is None else capabilities.rule_types
+    known = RULE_TYPES if capabilities is None else capabilities.rule_types
     if condition in ("", "NONE", *known):
         return condition
     return NOT_IN_ENGINE
@@ -493,10 +488,9 @@ def verify(finding: dict, item: Item) -> dict:
     for name in ("old_value", "new_value"):
         if finding[name] and _number(finding[name]) is None:
             checks["values_are_numbers"] = False
-    if value and _number(value) is not None:
-        number = _shown(_number(value))
+    if value and (parsed := _number(value)) is not None:
         quote_text = unicodedata.normalize("NFKC", finding["quote"])
-        pattern = rf"(?<![\d.]){re.escape(str(number))}(?![\d])"
+        pattern = rf"(?<![\d.]){re.escape(str(parsed))}(?![\d])"
         checks["number_in_quote"] = re.search(pattern, quote_text) is not None
     if finding["effective_from"]:
         try:
@@ -533,7 +527,7 @@ class _SourceTriage:
         self.ingredients = frozenset(
             name
             for rule in ruleset.rules
-            if cites(rule, source, url)
+            if cites(rule, source)
             for name in ruleset.terms(rule.get("ingredient_inn") or "")
             if name
         )
@@ -634,12 +628,12 @@ class _SourceTriage:
         new_value = _number(finding["new_value"]) if finding["new_value"] else None
         shared = [] if rule is not None else self.shared_target_rules(finding)
         if rule is not None and condition in VALUE_TYPES and new_value is not None:
-            self.update_value(rule, finding, entry, _shown(new_value))
+            self.update_value(rule, finding, entry, new_value)
         elif shared and new_value is not None:
             for found, value in shared:
                 self.update_value(found, {**finding, "unit": found["unit"]}, entry, value)
         elif rule is None and finding["ingredient"] and self.addable(condition, new_value):
-            self.add_rule(finding, entry, _shown(new_value))
+            self.add_rule(finding, entry, new_value)
         else:
             self.review(
                 "UNCLEAR",
@@ -654,7 +648,7 @@ class _SourceTriage:
         key = term_key(finding["ingredient"])
         for rule in self.ruleset.rules:
             if (
-                cites(rule, self.source, self.url)
+                cites(rule, self.source)
                 and rule["condition_type"] == finding["condition_type"]
                 and key in self.ruleset.terms(rule["ingredient_inn"])
             ):
@@ -671,14 +665,14 @@ class _SourceTriage:
             if (
                 rule.get("ingredient_inn") != "*"
                 or rule["condition_type"] != condition
-                or not cites(rule, self.source, self.url)
+                or not cites(rule, self.source)
             ):
                 continue
             old = _in_unit(finding["old_value"], finding["unit"], rule.get("unit"))
             new = _in_unit(finding["new_value"], finding["unit"], rule.get("unit"))
             value = rule.get("value")
             if None not in (old, new, value) and float(value) == old:
-                found.append((rule, _shown(new)))
+                found.append((rule, parse_number(new)))
         return found
 
     @staticmethod
@@ -913,7 +907,7 @@ def triage(
         if client is None or budget_note:
             result.skipped[source.id] = budget_note or disabled_reason
             continue
-        rules = [rule for rule in ruleset.rules if cites(rule, source, url)]
+        rules = [rule for rule in ruleset.rules if cites(rule, source)]
         if ruleset.format == "policy-source":
             cited_ids = {rule["rule_id"] for rule in rules}
             comparison_rules = [

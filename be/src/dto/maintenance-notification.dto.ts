@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { maintenanceStatuses } from "../entity/maintenance-run.js";
+import {
+  maintenanceStatuses,
+  type MaintenanceStatus,
+} from "../entity/maintenance-run.js";
 
 /**
  * AI가 유지보수 실행 상태가 바뀌었다고 알리는 본문. 알림은 "바뀌었다"는 신호일 뿐이라 BE는
@@ -11,11 +14,7 @@ export const maintenanceNotification = z.object({
 });
 
 /** 알림을 처리한 뒤 BE가 저장한 실행 상태 */
-export const maintenanceNotificationResult = z.object({
-  run_id: z.string(),
-  status: z.enum(maintenanceStatuses),
-});
-
-export type MaintenanceNotificationResponse = z.infer<
-  typeof maintenanceNotificationResult
->;
+export interface MaintenanceNotificationResponse {
+  run_id: string;
+  status: MaintenanceStatus;
+}

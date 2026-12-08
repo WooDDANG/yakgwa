@@ -20,7 +20,6 @@ API 키는 환경 변수나 저장소 루트의 .env(NVIDIA_API_KEY, OPENROUTER_
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import re
@@ -102,8 +101,6 @@ OPENAI = Api(
 APIS = (NVIDIA, OPENROUTER, OPENAI)
 AUTO_APIS = (NVIDIA, OPENROUTER)
 PROVIDERS = tuple(api.name for api in APIS)
-DEFAULT_MAX_RETRY_COUNT = 3  # 코드 수정 시도 횟수(계획서: 재시도 2~3회)
-MAX_MAX_RETRY_COUNT = 3  # 요청 계약(patch-request의 max_attempts)과 같은 상한
 DEFAULT_MAX_COST_USD = 1.0  # 실행당 비용 한도
 MAX_MAX_COST_USD = 1000.0
 
@@ -251,8 +248,6 @@ class LlmSettings:
     retries: int = 2
     # OpenRouter만 부르는 요청에도 프로세스 간 FIFO 동시성 슬롯을 쓸지(기본: 쓴다)
     openrouter_fifo: bool = True
-    # 코드 수정 시도 횟수(`MAX_RETRY_COUNT`). 패치 하네스가 쓴다(`retries`와 다르다)
-    max_retry_count: int = DEFAULT_MAX_RETRY_COUNT
     # 실행당 비용 한도(`MAX_COST_USD`, 미국 달러). 클라이언트 하나가 한 실행의 비용을 센다
     max_cost_usd: float = DEFAULT_MAX_COST_USD
 
@@ -261,9 +256,6 @@ class LlmSettings:
             raise ValueError(
                 f"LLM 공급자(LLM_PROVIDER)는 {', '.join(PROVIDERS)} 중 하나여야 한다: {self.api!r}"
             )
-        _check_count(
-            self.max_retry_count, MAX_MAX_RETRY_COUNT, "코드 수정 시도 횟수(MAX_RETRY_COUNT)"
-        )
         cost = self.max_cost_usd
         if (
             isinstance(cost, bool)
@@ -320,7 +312,6 @@ class LlmSettings:
             "nvidia_keys": nvidia_keys,
             "openrouter_key": env.get(OPENROUTER.key_name, "").strip() or None,
             "openai_key": env.get(OPENAI.key_name, "").strip() or None,
-            "max_retry_count": _int_setting(env, "MAX_RETRY_COUNT", DEFAULT_MAX_RETRY_COUNT),
             "nvidia_requests_per_minute": _int_setting(
                 env, "NVIDIA_REQUESTS_PER_MINUTE", DEFAULT_REQUESTS_PER_MINUTE
             ),
@@ -397,13 +388,11 @@ def build_llm_client(
     state_dir: Path,
     http: httpx.Client,
     *,
-    cache: ResponseCache | None = None,
     now_ms: Callable[[], int] | None = None,
     sleep: Callable[[float], None] = time.sleep,
 ) -> tuple[LlmClient | None, str]:
     """설정 객체만 보고 예산·NVIDIA 키 풀·동시성 스케줄러를 조립한다.
 
-    응답 캐시는 기본으로 끄고, `cache`를 줘야 켠다(점검기·패처·평가는 주지 않는다).
     예산은 `state_dir` 아래에 두지만, 키 풀·스케줄러 DB는 `state_dir`과 무관하게
     공용 경로(`scheduler_db_path()`)를 써서 모든 프로세스가 같은 한도를 나눈다.
     `now_ms`·`sleep`은 시계를 바꿔 끼울 때(시험)만 준다.
@@ -453,7 +442,6 @@ def build_llm_client(
         keys,
         http,
         budgets,
-        cache,
         models=models,
         retries=settings.retries,
         sleep=sleep,
@@ -507,28 +495,6 @@ def make_budget(folder: Path, api: Api, daily_limit: int | None = None) -> Budge
     """API의 하루 요청 수 파일과 한도(주지 않으면 API의 기본 한도)."""
     limit = api.daily_limit if daily_limit is None else daily_limit
     return Budget(folder / api.usage_file, limit, label=api.label)
-
-
-class ResponseCache:
-    """요청 본문의 해시를 키로 응답을 저장한다. 기본 경로는 쓰지 않고, 직접 줘야 켜진다."""
-
-    def __init__(self, folder: Path) -> None:
-        self.folder = folder
-
-    @staticmethod
-    def key(payload: dict) -> str:
-        canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False)
-        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-
-    def get(self, key: str) -> dict | None:
-        path = self.folder / f"{key}.json"
-        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
-
-    def put(self, key: str, value: dict) -> None:
-        self.folder.mkdir(parents=True, exist_ok=True)
-        (self.folder / f"{key}.json").write_text(
-            json.dumps(value, ensure_ascii=False, indent=1), encoding="utf-8"
-        )
 
 
 @dataclass
@@ -593,7 +559,6 @@ class LlmClient:
         keys: dict[str, str] | str,
         http: httpx.Client,
         budgets: dict[str, Budget] | Budget,
-        cache: ResponseCache | None = None,  # 기본 끔: 같은 요청도 매번 새로 부른다
         models: tuple[ModelChoice, ...] = DEFAULT_MODELS,
         min_interval: float = 3.2,  # OpenRouter 분당 20회 한도 아래로(NVIDIA는 약 40회)
         retries: int = 2,
@@ -621,7 +586,6 @@ class LlmClient:
         self.keys = {name: keys[name] for name in keyed}
         self.budgets = {name: budgets[name] for name in sorted(apis)}
         self.http = http
-        self.cache = cache
         self.models = models
         self.min_interval = min_interval
         self.retries = retries
@@ -687,12 +651,6 @@ class LlmClient:
         """
         self._raise_if_cost_limit_reached()
         payloads = [(m, self.payload(m, messages, name, schema, max_tokens)) for m in self.models]
-        if self.cache is not None:
-            for _model, body in payloads:
-                cached = self.cache.get(ResponseCache.key(body))
-                if cached is not None:
-                    self.usage.cached += 1
-                    return LlmAnswer(**cached, cached=True)
         errors: list[str] = []
         spent: list[str] = []  # 한도를 다 쓴 API의 문장
         cut_off = blocked = False
@@ -702,7 +660,7 @@ class LlmClient:
                 blocked = True
                 continue
             try:
-                answer = self._call_with_retries(model, body)
+                return self._call_with_retries(model, body)
             except CostLimitReached:  # 예비 모델도 부르지 않는다
                 raise
             except BudgetExhausted as exc:
@@ -718,13 +676,6 @@ class LlmClient:
                     blocked = True
                 cut_off = cut_off or isinstance(exc, LlmCutOff)
                 continue
-            if self.cache is None:
-                return answer
-            stored = {k: v for k, v in answer.__dict__.items() if k != "cached"}
-            # 답에 든 키 원문(요청에 쓰지 않은 키 포함)은 캐시에 남기지 않는다
-            stored = json.loads(self._redact(json.dumps(stored, ensure_ascii=False)))
-            self.cache.put(ResponseCache.key(body), stored)
-            return LlmAnswer(**stored)
         if len(spent) == len(payloads):
             raise BudgetExhausted("; ".join(dict.fromkeys(spent)))
         raise (LlmCutOff if cut_off and not blocked else LlmError)("; ".join(errors))

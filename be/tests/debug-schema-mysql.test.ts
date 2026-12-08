@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { createAssessmentRepository } from "../src/repositories/assessment.js";
+import { createAssessmentHistoryRepository } from "../src/repositories/assessment-history.js";
 import { createDebugRepository } from "../src/repositories/debug.js";
-import { recordAssessmentWithTrace } from "../src/services/assessment-persistence.js";
+import { createAssessmentHistory } from "../src/services/assessment-history.js";
 import { withTestPrisma } from "./support/mysql.js";
 
 const appUrl = process.env.TEST_DATABASE_URL;
@@ -10,7 +10,7 @@ test.skipIf(!appUrl)(
   "앱 DB의 debug_trace에 실행 단계를 남기고 기록 장애 중에도 이력을 저장한다",
   async () => {
     await withTestPrisma(async (db) => {
-      const assessments = createAssessmentRepository(db);
+      const repo = createAssessmentHistoryRepository(db);
       const debug = createDebugRepository(db);
       const release = await db.policyRelease.create({
         data: {
@@ -20,15 +20,30 @@ test.skipIf(!appUrl)(
           coverageJson: {},
         },
       });
-      const snapshot = {
-        sessionId: crypto.randomUUID(),
-        origin: "KR",
+      const sessionId = crypto.randomUUID();
+      const input = {
         destination: "JP",
-        policyReleaseId: release.id,
-        traceId: crypto.randomUUID(),
-        input: { quantity: 1 },
-        result: { status: "UNKNOWN" },
-        evidence: [],
+        medications: [{ medicationId: crypto.randomUUID(), quantity: 1 }],
+      };
+      const result = {
+        policyVersion: release.id,
+        policyCommitSha: release.policyCommitSha,
+        medicationDataVersion: crypto.randomUUID(),
+        reviewedOn: "2026-12-04",
+        referenceSources: [],
+        medications: [],
+        counts: {
+          NO_RESTRICTION_FOUND: 0,
+          APPROVAL_REQUIRED: 0,
+          PROHIBITED: 0,
+          UNKNOWN: 0,
+        },
+        ingredientTotals: [],
+        ingredientDecisions: [],
+        questions: [],
+        coverage: { complete: true, areas: [] },
+        scope: { included: [], excluded: "" },
+        disclaimer: "안내",
       };
       const trace = {
         startedAt: new Date(),
@@ -43,54 +58,59 @@ test.skipIf(!appUrl)(
           },
         ],
       };
-      const recorded = await recordAssessmentWithTrace(
-        assessments,
-        debug,
-        snapshot,
-        trace
-      );
-      await expect(recorded.debugRecording).resolves.toMatchObject({
-        status: "recorded",
+
+      const history = createAssessmentHistory(repo, debug);
+      const recorded = await history.record(sessionId, input, result, trace);
+      await history.drainDebugWrites();
+      const { traceId } = await db.assessmentHistory.findUniqueOrThrow({
+        where: { id: recorded.historyId },
+        select: { traceId: true },
       });
-      expect(await debug.find(snapshot.traceId)).toMatchObject({
+      expect(
+        await db.debugTrace.findUnique({ where: { traceId } })
+      ).toMatchObject({
         policyReleaseId: release.id,
-        events: [{ stage: "decision", durationMs: 5 }],
+        eventsJson: [
+          expect.objectContaining({ stage: "decision", durationMs: 5 }),
+        ],
       });
 
       let finishDebug!: () => void;
       const delayed = new Promise<void>((resolve) => {
         finishDebug = resolve;
       });
-      const pending = await recordAssessmentWithTrace(
-        assessments,
-        { record: () => delayed },
-        { ...snapshot, traceId: crypto.randomUUID() },
+      const delayedHistory = createAssessmentHistory(repo, {
+        record: () => delayed,
+      });
+      const pending = await delayedHistory.record(
+        sessionId,
+        input,
+        result,
         trace
       );
       expect(
         await db.assessmentHistory.findUnique({
-          where: { id: pending.history.id },
+          where: { id: pending.historyId },
         })
       ).not.toBeNull();
       finishDebug();
-      await expect(pending.debugRecording).resolves.toMatchObject({
-        status: "recorded",
-      });
+      await delayedHistory.drainDebugWrites();
 
-      const saved = await recordAssessmentWithTrace(
-        assessments,
-        { record: () => Promise.reject(new Error("debug unavailable")) },
-        { ...snapshot, traceId: crypto.randomUUID() },
+      const failingHistory = createAssessmentHistory(repo, {
+        record: () => Promise.reject(new Error("debug unavailable")),
+      });
+      const saved = await failingHistory.record(
+        sessionId,
+        input,
+        result,
         trace
       );
-      await expect(saved.debugRecording).resolves.toMatchObject({
-        status: "unavailable",
-      });
+      await failingHistory.drainDebugWrites();
       expect(
         await db.assessmentHistory.findUnique({
-          where: { id: saved.history.id },
+          where: { id: saved.historyId },
         })
-      ).toMatchObject({ result: snapshot.result });
+      ).not.toBeNull();
     });
   }
 );

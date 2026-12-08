@@ -4,9 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 
-const HOOK_PATH = fileURLToPath(new URL("../.husky/pre-push", import.meta.url));
+const HOOK_PATH = path.resolve(import.meta.dirname, "../.husky/pre-push");
 
 // 가짜 pnpm으로 훅이 넘기는 인자와 GIT_DIR을 기록하고, 지정한 종료 코드로 끝낸다.
 function runHook(t, { pnpmExitCode = 0 } = {}) {

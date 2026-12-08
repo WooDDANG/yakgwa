@@ -1,9 +1,5 @@
 import { Router } from "express";
-import type {
-  ConnectionHealthResponse,
-  HealthResponse,
-  PolicyReleaseHealthResponse,
-} from "../../dto/health.dto.js";
+import type { HealthResponse } from "../../dto/health.dto.js";
 import { requireInternalToken } from "../../middlewares/internal-token.js";
 import {
   isReady,
@@ -26,9 +22,7 @@ export function createHealthRouter(
     requireInternalToken(internalToken),
     async (_request, response) => {
       const release = await catalog.checkPolicyRelease();
-      response
-        .status(release.status === "ready" ? 200 : 503)
-        .json(release satisfies PolicyReleaseHealthResponse);
+      response.status(release.status === "ready" ? 200 : 503).json(release);
     }
   );
   router.get(
@@ -36,9 +30,7 @@ export function createHealthRouter(
     requireInternalToken(internalToken),
     async (_request, response) => {
       const status = await checkConnections();
-      response
-        .status(isReady(status) ? 200 : 503)
-        .json(status satisfies ConnectionHealthResponse);
+      response.status(isReady(status) ? 200 : 503).json(status);
     }
   );
   return router;

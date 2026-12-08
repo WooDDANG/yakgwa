@@ -1,24 +1,15 @@
 import { describe, expect, test } from "vitest";
-import { ruleParameterSchemas } from "../src/policies/assessment.js";
 import { ruleHandlerFor, ruleHandlers } from "../src/policies/rule-handlers.js";
 
-/** 규칙 handler descriptor(#275): ruleType으로 찾고, 파라미터에서 필요 입력을 도출한다. */
+/** 규칙 handler descriptor(#275): ruleType으로 찾고, 파라미터 스키마와 가능한 입력을 제공한다. */
 describe("규칙 handler descriptor", () => {
   test("ruleType마다 handler는 하나다", () => {
     const types = ruleHandlers.map(({ ruleType }) => ruleType);
     expect(new Set(types).size).toBe(types.length);
   });
 
-  test("정책 원본 적재는 handler의 파라미터 스키마로 검증한다", () => {
-    for (const handler of ruleHandlers) {
-      expect(ruleParameterSchemas.get(handler.ruleType)).toBe(
-        handler.parameterSchema
-      );
-    }
-  });
-
-  test("모든 규칙 유형이 handler로 평가되고, 파라미터 스키마는 handler 목록에서만 만든다", () => {
-    expect([...ruleParameterSchemas.keys()].sort()).toEqual([
+  test("모든 규칙 유형이 handler로 등록돼 있고 모르는 유형은 없다", () => {
+    expect(ruleHandlers.map(({ ruleType }) => ruleType).sort()).toEqual([
       "approval_required",
       "concentration_limit",
       "days_supply_limit",
@@ -27,6 +18,10 @@ describe("규칙 handler descriptor", () => {
       "quantity_limit",
       "requires_review",
     ]);
+    for (const handler of ruleHandlers) {
+      expect(ruleHandlerFor(handler.ruleType)).toBe(handler);
+      expect(handler.description.trim(), handler.ruleType).not.toBe("");
+    }
     expect(ruleHandlerFor("unknown_rule")).toBeUndefined();
   });
 
@@ -36,55 +31,6 @@ describe("규칙 handler descriptor", () => {
         handler.ruleType === "quantity_limit"
           ? ["INGREDIENTS"]
           : ["ALL", "DESTINATION_CLASS", "INGREDIENTS", "MEDICATION_CLASS"]
-      );
-    }
-  });
-
-  test("필요 입력은 파라미터에서 도출한다", () => {
-    const inputs = (ruleType: string, parameters: unknown) => {
-      const handler = ruleHandlerFor(ruleType)!;
-      return handler.requiredInputs(handler.parameterSchema.parse(parameters));
-    };
-    expect(inputs("prohibited", {})).toEqual([]);
-    expect(inputs("requires_review", {})).toEqual([]);
-    expect(
-      inputs("quantity_limit", {
-        maximum: "100",
-        unit: "mg",
-        onExceed: "APPROVAL_REQUIRED",
-      })
-    ).toEqual(["medication.quantity", "ingredient.amount"]);
-    expect(
-      inputs("concentration_limit", {
-        maximum: 10,
-        onExceed: "APPROVAL_REQUIRED",
-      })
-    ).toEqual(["ingredient.percentage"]);
-  });
-
-  test("규칙 유형마다 설명이 있고, 필요 입력은 언제나 capability의 가능한 입력 안에 있다", () => {
-    const samples: Record<string, unknown[]> = {
-      quantity_limit: [
-        { maximum: "100", unit: "mg", onExceed: "APPROVAL_REQUIRED" },
-      ],
-      concentration_limit: [{ maximum: 10, onExceed: "APPROVAL_REQUIRED" }],
-      days_supply_limit: [
-        { maxDays: 30, doseSource: "APPROVED_MAX", onExceed: "PROHIBITED" },
-        { maxDays: 30, doseSource: "TRAVELER", onExceed: "PROHIBITED" },
-      ],
-    };
-    for (const handler of ruleHandlers) {
-      expect(handler.description.trim(), handler.ruleType).not.toBe("");
-      const required = (samples[handler.ruleType] ?? [{}]).flatMap(
-        (parameters) =>
-          handler.requiredInputs(handler.parameterSchema.parse(parameters))
-      );
-      // 표본 파라미터의 필요 입력을 모으면 가능한 입력과 같다(빠진 것도, 남는 것도 없다)
-      expect(
-        new Set(required.map((input) => JSON.stringify(input))),
-        handler.ruleType
-      ).toEqual(
-        new Set(handler.possibleInputs.map((input) => JSON.stringify(input)))
       );
     }
   });
@@ -112,33 +58,9 @@ describe("규칙 handler descriptor", () => {
           maxDays: 30,
           doseSource: "TRAVELER",
           onExceed: "PROHIBITED",
-          requiredInputs: [],
+          unknownField: [],
         }).success
       ).toBe(false);
-    });
-
-    test("허가 1일 최대 복용량 기준은 반입 수량과 검토 품목 데이터를 요구한다", () => {
-      const params = parse({
-        maxDays: 60,
-        doseSource: "APPROVED_MAX",
-        onExceed: "APPROVAL_REQUIRED",
-      }).data;
-      expect(handler.requiredInputs(params)).toEqual([
-        "medication.quantity",
-        "medication.maxDaily",
-      ]);
-    });
-
-    test("본인 1일 복용량 기준은 반입 수량과 추가 질문을 요구한다", () => {
-      const params = parse({
-        maxDays: 30,
-        doseSource: "TRAVELER",
-        onExceed: "APPROVAL_REQUIRED",
-      }).data;
-      expect(handler.requiredInputs(params)).toEqual([
-        "medication.quantity",
-        "medication.dailyDose",
-      ]);
     });
 
     test("현재 판정이 받는 적용 대상 유형을 모두 받는다", () => {

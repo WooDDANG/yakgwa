@@ -1,10 +1,9 @@
 import { useRef, useState } from "react";
-import { classifyApiFailure } from "../../api/client";
+import { classifyApiFailure, getJson } from "../../api/client";
 import type {
   AssessmentRequest,
   AssessmentRequestItem,
 } from "../assessment/types";
-import { fetchMedication } from "./api";
 import { medicationUnits } from "./format";
 import type { Medication } from "./types";
 
@@ -116,7 +115,7 @@ export function useMedicationSearch(
 
     const results = await Promise.allSettled(
       search.medications.map(({ medicationId }) =>
-        fetchMedication(medicationId)
+        getJson<Medication>(`/medications/${encodeURIComponent(medicationId)}`)
       )
     );
     if (stale()) return;

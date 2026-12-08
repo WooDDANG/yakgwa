@@ -18,12 +18,7 @@ const mysql = createMysqlRepository(config.DATABASE_URL, logger);
 const runs = createMaintenanceRuns({
   repository: mysql.operations,
   harness: createHarnessRuns(config.AI_SERVICE_URL, config.AI_INTERNAL_TOKEN),
-  activeRelease: async () => {
-    const release = await mysql.findActiveRelease(config.SERVICE_ENVIRONMENT);
-    return (
-      release && { id: release.id, policyCommitSha: release.policyCommitSha }
-    );
-  },
+  activeRelease: () => mysql.findActiveRelease(config.SERVICE_ENVIRONMENT),
   logger,
 });
 

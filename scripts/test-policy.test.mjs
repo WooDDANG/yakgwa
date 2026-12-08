@@ -3,9 +3,8 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const ROOT = path.resolve(import.meta.dirname, "..");
 const BE_TESTS = path.join(ROOT, "be/tests");
 // 독립 정답 평가 테스트(ADR-0003)는 사람이 관리하는 별도 경계라 이 검사에서 열어 보지 않는다.
 const EVALUATION = path.join(BE_TESTS, "evaluation");

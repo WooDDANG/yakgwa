@@ -13,19 +13,12 @@
 
 from __future__ import annotations
 
-import difflib
 import hashlib
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-from checker.pipeline import now_utc
 from core.target import AI
-from patcher.state import AgentState, validation_record
-
-if TYPE_CHECKING:
-    from core.runner import DockerRunner
-    from core.target import Target
+from patcher.state import AgentState
 
 REPORTS = AI.parent / "reports" / "patches"
 STATUS_KO = {
@@ -45,32 +38,13 @@ def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def diff_text(target: Target, files: dict[str, str]) -> str:
-    chunks = []
-    for path, new in files.items():
-        old_path = target.root / path
-        old = old_path.read_text(encoding="utf-8") if old_path.exists() else ""
-        chunks += difflib.unified_diff(
-            old.splitlines(keepends=True),
-            new.splitlines(keepends=True),
-            fromfile=f"a/{path}" if old_path.exists() else "/dev/null",
-            tofile=f"b/{path}",
-        )
-    return "".join(chunks)
-
-
-def write_outputs(
-    state: AgentState, target: Target | None, out: Path = REPORTS, patch: str | None = None
-) -> Path:
+def write_outputs(state: AgentState, out: Path = REPORTS, *, patch: str = "") -> Path:
     """변경 보고서와 검증 로그를 쓰고, 수정안이 있는 실행 결과면 수정안도 쓴다(폴더를 돌려준다).
 
-    patch가 없으면 대상(target)의 지금 파일과 비교해 만든다. 실제 BE 대상은 기준 커밋의 사본과
-    비교한 diff를 patch로 준다(작업 트리를 보지 않는다).
+    실제 BE 대상은 기준 커밋의 사본과 비교한 diff를 patch로 준다(작업 트리를 보지 않는다).
     """
     folder = out / state.run_id
     folder.mkdir(parents=True, exist_ok=False)
-    if patch is None:
-        patch = diff_text(target, state.files)
     changed = bool(state.files or state.deleted_files)
     state.proposal_hash = _sha(patch) if changed else None
     for path, text in state.logs.items():
@@ -252,9 +226,7 @@ def render_report(state: AgentState, patch: str) -> str:
             for row in truth["cases"]:
                 mark = "맞음" if row["ok"] else ("틀림: 과소판정" if row["under"] else "틀림")
                 lines.append(f"| {row['label_ko']} | {row['expect']} | {row['got']} | {mark} |")
-        from patcher.truth import passed
-
-        if not passed(truth):
+        if truth.get("error") or truth.get("failed"):
             lines += ["", "**틀린 판정이 있어 이 수정안은 승인할 수 없다.**"]
     if state.validation_attempts:
         lines += [
@@ -317,44 +289,3 @@ def _effective_label(effective: dict | None) -> str:
 def _rule_of(state: AgentState, item_id: str) -> str:
     item = next((i for i in state.delta_results if i["id"] == item_id), None)
     return (item or {}).get("target_rule_id") or ""
-
-
-def load_state(folder: Path) -> AgentState:
-    """저장한 수정안을 실행 상태로 되살린다(보고서를 다시 쓸 때)."""
-    data = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
-    data["files"] = {
-        path: (folder / "files" / path).read_text(encoding="utf-8") for path in data["files"]
-    }
-    return AgentState(**data)
-
-
-def check_proposal(folder: Path, target: Target, truth: dict, runner: DockerRunner) -> dict:
-    """저장한 수정안을 정답으로 검사하고 proposal.json과 report.md에 결과를 더한다."""
-    from patcher.truth import check_truth, passed
-
-    if not (folder / "proposal.json").is_file():
-        raise ValueError("수정안이 없는 실행 결과다(수정안은 검증 통과와 검증 실패에만 있다)")
-    proposal = json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
-    if not proposal["files"]:
-        raise ValueError("바꾼 파일이 없는 수정안이다")
-    if target.fingerprint() != proposal["base_fingerprint"]:
-        raise ValueError("수정안을 만든 뒤 대상 코드가 바뀌었다. propose를 다시 실행한다")
-    files = dict(target.snapshot())
-    for path in proposal["files"]:
-        files[path] = (folder / "files" / path).read_bytes()
-    started_at = now_utc()
-    result = check_truth(runner, files, truth)
-    proposal["ground_truth"] = result
-    attempts = proposal.setdefault("validation_attempts", [])
-    record, path, text = validation_record(
-        len(attempts) + 1, "GROUND_TRUTH", started_at, now_utc(), passed(result), result
-    )
-    (folder / path).parent.mkdir(parents=True, exist_ok=True)
-    (folder / path).write_text(text, encoding="utf-8")
-    attempts.append(record)
-    (folder / "proposal.json").write_text(
-        json.dumps(proposal, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
-    )
-    patch = (folder / "patch.diff").read_text(encoding="utf-8")
-    (folder / "report.md").write_text(render_report(load_state(folder), patch), encoding="utf-8")
-    return result

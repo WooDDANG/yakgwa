@@ -137,7 +137,3 @@ def diff_rows(old: list[dict], new: list[dict]) -> dict:
             result["removed"].append(row)
     result["added"] = [row for row in only_new if id(row) not in renamed_new]
     return result
-
-
-def is_empty(diff: dict) -> bool:
-    return not any(diff.values())

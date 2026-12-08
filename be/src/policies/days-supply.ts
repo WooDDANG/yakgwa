@@ -8,11 +8,7 @@ import type {
 } from "../entity/assessment.js";
 import { exceedStatuses } from "../entity/decision-status.js";
 import { followUpQuestionFor, questionIdFor } from "./input-registry.js";
-import {
-  insufficientRuleReason,
-  type RuleDecision,
-  type RuleParameterSource,
-} from "./rule-decision.js";
+import type { RuleDecision, RuleParameterSource } from "./rule-decision.js";
 import {
   defineRuleHandler,
   readHandlerParameters,
@@ -42,7 +38,6 @@ export function travelerDoseQuestionId(medicationId: string) {
 }
 
 export const daysSupplyReasons = {
-  insufficient: insufficientRuleReason,
   awaitingAnswer: "본인 1일 복용량에 답하면 며칠분을 확인할 수 있습니다.",
   dontKnow: "본인 1일 복용량을 알 수 없어 며칠분 기준을 판단 보류합니다.",
   noQuantity: "반입 수량이 없어 며칠분을 계산할 수 없습니다.",
@@ -215,10 +210,6 @@ export const daysSupplyHandler = defineRuleHandler({
     "반입 수량이 며칠분인지(반입 수량 ÷ 1일 복용량) 보고 maxDays를 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다.",
   parameterSchema: daysSupplyParameters,
   acceptedTargets: ruleTargetTypes,
-  requiredInputs: ({ doseSource }) => [
-    "medication.quantity",
-    doseSource === "APPROVED_MAX" ? "medication.maxDaily" : dailyDoseFieldId,
-  ],
   possibleInputs: [
     "medication.quantity",
     "medication.maxDaily",

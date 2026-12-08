@@ -20,10 +20,12 @@ import {
   assessmentResult,
 } from "../../src/dto/assessment.dto.js";
 import { composeApp } from "../../src/loaders/compose-app.js";
-import { loadPolicyRelease } from "../../src/loaders/policy-release/load-policy-release.js";
-import { createPolicyReleaseStore } from "../../src/repositories/policy-release.js";
+import { storePolicyRelease } from "../../src/repositories/policy-release.js";
 import { createPrisma } from "../../src/repositories/prisma.js";
-import { readPolicyFilesAtCommit } from "../../src/loaders/policy-release/policy-files.js";
+import {
+  parsePolicyFiles,
+  readPolicyFilesAtCommit,
+} from "../../src/loaders/policy-release/policy-files.js";
 
 /**
  * 정책 원본 MySQL 통합 테스트 도구(#206).
@@ -203,9 +205,9 @@ export async function loadRepositoryPolicy(
 
     const { commitSha, files: committed } = await commitPolicyFiles(files);
     const environment = key;
-    const release = await loadPolicyRelease(createPolicyReleaseStore(prisma), {
+    const release = await storePolicyRelease(prisma, {
       commitSha,
-      files: committed,
+      policy: parsePolicyFiles(committed),
       environment,
     });
     const policyApp = composePolicyApp(databaseUrl, environment, commitSha);

@@ -4,9 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 
-const SCRIPT_PATH = fileURLToPath(new URL("./check-adr.mjs", import.meta.url));
+const SCRIPT_PATH = path.join(import.meta.dirname, "check-adr.mjs");
 
 function runCheck(files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "check-adr-"));
