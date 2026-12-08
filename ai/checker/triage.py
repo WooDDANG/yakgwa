@@ -300,17 +300,30 @@ def build_items(outcome, comparison) -> list[Item]:
     return items
 
 
+MAX_PROMPT_RULES = 30
+
+
 def build_messages(source: Source, url: str, items: list[Item], rules: list[dict]) -> list[dict]:
     lines = [f"Page: {source.id} ({url})", f"Country: {source.country}", ""]
-    lines.append("Rules the app currently has from this page:")
+    lines.append("Existing rules relevant to this page:")
     if rules:
-        for rule in rules[:30]:
+        for rule in rules[:MAX_PROMPT_RULES]:
             value = (
                 f" {rule.get('value')} {rule.get('unit')}" if rule.get("value") is not None else ""
             )
             lines.append(
                 f"- {rule['rule_id']}: {rule['condition_type']} {rule['ingredient_inn']}{value}"
             )
+            if "regulation_id" in rule:
+                policy = rule.get("policy_record") or {}
+                scope = policy.get("target", rule.get("applies_to"))
+                lines.append(
+                    f"  scope={scope} "
+                    f"effective={rule.get('effective_from')}..{rule.get('effective_until')} "
+                    f"verdict={rule.get('verdict_if_triggered')} sources={rule.get('source_ids')}"
+                )
+        if len(rules) > MAX_PROMPT_RULES:
+            lines.append("- Additional existing rules were omitted.")
     else:
         lines.append("- none")
     for item in items:
@@ -656,6 +669,39 @@ class _SourceTriage:
     def add_rule(self, finding: dict, entry: dict, new_value) -> None:
         condition = finding["condition_type"]
         inn = finding["ingredient"]
+        if self.ruleset.format == "policy-source":
+            key = term_key(inn)
+            candidates = [
+                rule
+                for rule in self.ruleset.import_rules(self.source.country)
+                if key in self.ruleset.terms(rule["ingredient_inn"])
+                or (rule["ingredient_inn"] == "*" and rule["condition_type"] == condition)
+            ]
+            if candidates:
+                comparisons = [
+                    {
+                        "regulation_id": rule["regulation_id"],
+                        "condition_type": rule["condition_type"],
+                        "applies_to": rule.get("applies_to"),
+                        "ingredient_inn": rule["ingredient_inn"],
+                        "value": rule.get("value"),
+                        "unit": rule.get("unit"),
+                        "effective_from": rule.get("effective_from"),
+                        "effective_until": rule.get("effective_until"),
+                        "source_ids": rule["source_ids"],
+                        "policy_record": rule.get("policy_record"),
+                    }
+                    for rule in candidates
+                ]
+                ids = sorted({candidate["regulation_id"] for candidate in comparisons})
+                self.review(
+                    "UNCLEAR",
+                    "EXISTING_POLICY_COMPARISON",
+                    "신규 규정인지 확인하려면 기존 규정의 적용 범위와 근거를 대조해야 한다: "
+                    + ", ".join(ids),
+                    {**entry, "policy_candidates": comparisons},
+                )
+                return
         rule_id = f"{self.source.country}-IMPORT-{rule_slug(inn)}-{RULE_SUFFIX[condition]}"
         if any(rule["rule_id"] == rule_id for rule in self.ruleset.rules):
             self.review("UNCLEAR", "RULE_ID_TAKEN", f"제안할 rule_id가 이미 있다: {rule_id}", entry)
@@ -774,6 +820,25 @@ def triage(
             result.skipped[source.id] = budget_note or disabled_reason
             continue
         rules = [rule for rule in ruleset.rules if cites(rule, source, url)]
+        if ruleset.format == "policy-source":
+            cited_ids = {rule["rule_id"] for rule in rules}
+            comparison_rules = [
+                (rule, ruleset.terms(rule["ingredient_inn"]))
+                for rule in ruleset.import_rules(source.country)
+                if rule["rule_id"] not in cited_ids
+            ]
+            changed_lines = [line for item in items for line in (*item.added, *item.removed)]
+            mentioned = rule_terms(
+                changed_lines, frozenset(key for _, keys in comparison_rules for key in keys if key)
+            )
+            candidates = [
+                rule
+                for rule, keys in comparison_rules
+                if rule["ingredient_inn"] == "*" or mentioned.intersection(keys)
+            ]
+            rules = candidates + rules
+        else:
+            candidates = []
         related = {item.rule_id for item in items if item.rule_id}
         if related:
             rules = [rule for rule in rules if rule["rule_id"] in related] + [
@@ -781,6 +846,23 @@ def triage(
             ]
         result.handled_sources.add(source.id)
         result.replaced_reviews += [item.review for item in items if item.review is not None]
+        # 새로 더한 비교 후보가 프롬프트에 못 들어갈 때만 사람에게 넘긴다. 이 출처를 인용하는
+        # 규칙은 후보 뒤에 붙고 예전처럼 한도까지만 보인다(인용 규칙이 많은 출처의 모든 변경이
+        # 사람 확인으로 가지 않게 한다).
+        if ruleset.format == "policy-source" and len(candidates) > MAX_PROMPT_RULES:
+            omitted = sorted(
+                {
+                    rule.get("regulation_id") or rule["rule_id"]
+                    for rule in candidates[MAX_PROMPT_RULES:]
+                }
+            )
+            why = (
+                f"비교 후보 {len(candidates)}건을 모두 제시할 수 없어 사람 확인이 필요하다. "
+                f"누락 후보: {', '.join(omitted)}"
+            )
+            for item in items:
+                back_to_people(result, source, url, item, why)
+            continue
         ask = partial(_ask_model, client, source, url, rules)
         too_long = partial(prompt_too_long, source, url, rules)
         for start in range(0, len(items), MAX_CHANGES_PER_CALL):

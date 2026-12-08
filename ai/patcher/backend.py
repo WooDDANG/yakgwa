@@ -494,6 +494,10 @@ class BackendHarness:
             what = llm.get("summary_ko") or item.get("note") or item.get("reason") or ""
             reason = "모델 분류를 사람이 확인해야 하는 변경 후보"
             reasons = [f"{reason}: {what}".rstrip(": ")]
+            if item.get("policy_candidates") and (note := item.get("note")) and note != what:
+                reasons.append(note)
+            if reason := item.get("llm_status"):
+                reasons.append(reason)
             item_id = f"check_result/needs_review/{i}"
             if researcher is not None:
                 target = _regulation_of(item.get("rule_id"), base)

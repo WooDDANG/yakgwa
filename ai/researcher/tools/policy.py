@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from checker.capabilities import Capabilities
+from checker.policy_source import regulation_record
 from checker.tables import term_key
 from researcher.tools._common import (
     NULLABLE_STRING,
@@ -12,7 +13,6 @@ from researcher.tools._common import (
     STRINGS,
     Tool,
     array,
-    evidence_refs,
     obj,
 )
 from researcher.tools.context import COMMIT, JURISDICTION, POLICY_DIR, ResearchContext, ToolError
@@ -35,25 +35,10 @@ def _regulations(ctx: ResearchContext) -> list[dict]:
         parts = path.split("/")
         if len(parts) != 5 or parts[2] != "regulations" or not path.endswith(".json"):
             continue
-        data = json.loads(files[path])
-        target = data.get("target") or {}
-        ingredients = list(
-            target.get("ingredients") or groups.get(target.get("ingredientGroup"), [])
-        )
         found.append(
-            {
-                "regulationId": parts[4].removesuffix(".json"),
-                "path": path,
-                "jurisdiction": parts[3],
-                "direction": data.get("direction"),
-                "ruleType": data.get("ruleType"),
-                "target": target,
-                "ingredients": ingredients,
-                "parameters": data.get("parameters"),
-                "effectiveFrom": data.get("effectiveFrom"),
-                "effectiveTo": data.get("effectiveTo"),
-                "evidence": evidence_refs(data.get("evidence")),
-            }
+            regulation_record(
+                parts[3], parts[4].removesuffix(".json"), json.loads(files[path]), groups
+            )
         )
     return found
 

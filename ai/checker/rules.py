@@ -72,6 +72,14 @@ class RuleSet:
             keys += self.names.keys_of(inn)
         return list(dict.fromkeys(keys))
 
+    def import_rules(self, country: str) -> list[dict]:
+        """같은 국가에서 수입 규정과 비교할 수 있는 규칙 행."""
+        return [
+            rule
+            for rule in self.rules
+            if rule.get("country") == country and rule.get("direction") in ("IMPORT", "BOTH")
+        ]
+
 
 def stricter(old_verdict: str, new_verdict: str) -> bool:
     """새 판정이 이전보다 엄격한가(같으면 False)."""
