@@ -12,7 +12,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 - `regulation-delta.schema.json`: 규정 변경 하나(`RegulationDelta`)와 판정 상태 코드(`DecisionStatus`)
 - `validation-result.schema.json`: 격리 검증 샌드박스에서 한 번 검증한 결과(`ValidationResult`). 실제 저장소 검증(`RepoRunner`)은 정책 적재 검증 결과(`policy_load`)를 더한다
 - `change-proposal.schema.json`: 유지보수 실행의 수정안(`ChangeProposal`). 실행 결과가 검증 통과나 검증 실패일 때만 있다
-- `examples/requests/`: 요청 예시 3개(시험 시나리오, 변경 목록, 공식 출처 점검). 실행 ID는 예시 값이다. 점검 결과 입력은 공식 출처를 하나 이상 확인한 것이어야 하고, 변경 ID는 겹치면 안 된다
+- `examples/requests/`: 요청 예시 4개(시험 시나리오, 변경 목록, 공식 출처 점검, 점검 결과). 점검 결과 예시의 `llm_dismissed`에는 확인용 표본(`sample: true`, #369) 항목과 아닌 항목이 하나씩 있다. 실행 ID는 예시 값이다. 점검 결과 입력은 공식 출처를 하나 이상 확인한 것이어야 하고, 변경 ID는 겹치면 안 된다
 - `examples/<시나리오>/`: 시나리오마다 실제로 한 번 실행한 결과: `run.json`(유지보수 실행 상태와 단계 이벤트), `report.md`(변경 보고서), `logs/`(검증 시도의 로그). 수정안이 있는 실행 결과(S1, S2, S3)에만 `proposal.json`(수정안)과 `patch.diff`가 있다
 
 스키마는 JSON Schema 2020-12이고, 서로 `$id`(`urn:yakgwa:contract:…`)로 참조하므로 검증기에 여섯 스키마를 함께 등록해야 한다. 위 유지보수 계약의 필드 이름은 snake_case다.

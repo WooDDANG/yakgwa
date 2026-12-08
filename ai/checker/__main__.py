@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from contextlib import nullcontext
 from pathlib import Path
@@ -24,6 +25,7 @@ from checker.fetch import USER_AGENT, make_client
 from checker.pipeline import analyze, now_utc, run
 from checker.report import build_report, write_report
 from checker.rules import RuleSet, load_rules
+from checker.sampling import mark_dismissed_samples, sample_size_from
 from checker.source_directory import SourceDirectory
 from checker.store import SnapshotStore
 from checker.triage import triage
@@ -58,7 +60,7 @@ def _load_rules(path: Path | None) -> RuleSet | None:
 
 
 def _report(checked_at, outcomes, comparison, ruleset: RuleSet | None, llm) -> dict:
-    return build_report(
+    report = build_report(
         checked_at,
         outcomes,
         comparison,
@@ -66,6 +68,8 @@ def _report(checked_at, outcomes, comparison, ruleset: RuleSet | None, llm) -> d
         llm,
         ruleset.loaded() if ruleset else None,
     )
+    # 점검기를 직접 돌릴 때는 실행 ID가 없어 점검 결과 ID(점검 시각)를 시드로 쓴다
+    return mark_dismissed_samples(report, report["report_id"], sample_size_from(os.environ))
 
 
 def _print_rules(ruleset: RuleSet | None, file=None) -> None:

@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import tempfile
 import time
@@ -42,6 +43,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from checker.capabilities import Capabilities
+from checker.sampling import mark_dismissed_samples, sample_size_from
 from checker.store import SnapshotStore
 from patcher.admission import CODE, CODE_REASON, STALE, Admission, admit
 from patcher.delta_apply import DataProposal, Validator, apply_delta, unified_diff
@@ -218,6 +220,8 @@ class BackendHarness:
             if collect is not None:
                 with policy_copy(base) as policy_root:
                     check_result, state.snapshots = collect(policy_root)
+                # 걸러진 구간의 확인용 표본: 표시만 하고 검토 항목·실행 결과는 바꾸지 않는다(#369)
+                mark_dismissed_samples(check_result, run_id, sample_size_from(os.environ))
                 text = json.dumps(check_result, ensure_ascii=False, indent=1) + "\n"
                 state.logs[CHECK_RESULT_LOG] = text
             wanted = research is not None or assessment_impact
