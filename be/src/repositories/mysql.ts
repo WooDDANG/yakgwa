@@ -5,6 +5,7 @@ import { createPolicyOperationsRepository } from "./policy-operations.js";
 import { createMaintenanceRunViewRepository } from "./maintenance-run-view.js";
 import { createJudgementSessionRepository } from "./judgement-session.js";
 import { silentLogger, type Logger } from "../config/logger.js";
+import { evidenceGrades } from "../entity/evidence-grade.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { createPrisma } from "./prisma.js";
 import type { AssessmentBatch } from "../entity/assessment.js";
@@ -60,6 +61,11 @@ const storedEvidence = z.array(
     sourceId: z.string(),
     sourceSnapshotId: z.string(),
     locator: z.string(),
+    // 원문 인용(#450). 이 필드가 생기기 전에 적재한 규정 버전에는 없다.
+    quote: z.string().optional(),
+    quoteLocation: z.string().optional(),
+    grade: z.enum(evidenceGrades).optional(),
+    translation: z.string().optional(),
   })
 );
 
@@ -138,6 +144,10 @@ function toRuleView(
       locator: item.locator,
       url: doc.url,
       authority: doc.authority,
+      quote: item.quote,
+      quoteLocation: item.quoteLocation,
+      grade: item.grade,
+      translation: item.translation,
     };
   });
   return {

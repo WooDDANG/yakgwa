@@ -39,6 +39,28 @@ export interface AssessmentResult {
     locator: string;
     authority?: string;
     checkedOn?: string;
+    /**
+     * 원문 인용문. 연결된 원문 스냅샷에 실제로 있는 문장입니다. 인용이 없는 근거에는 없습니다.
+     */
+    quote?: string;
+    /**
+     * 인용문의 원문 위치(파일·줄 또는 조문 locator)
+     */
+    quoteLocation?: string;
+    /**
+     * 근거 등급. 법률(LAW) > 정령(CABINET_ORDER) > 성령(MINISTERIAL_ORDINANCE) > 告示·통지(NOTICE) > 안내문(GUIDANCE) > 참고(REFERENCE)
+     */
+    grade?:
+      | "LAW"
+      | "CABINET_ORDER"
+      | "MINISTERIAL_ORDINANCE"
+      | "NOTICE"
+      | "GUIDANCE"
+      | "REFERENCE";
+    /**
+     * 인용문의 한국어 번역
+     */
+    translation?: string;
   }[];
   medications: {
     medicationId: string;
@@ -69,6 +91,28 @@ export interface AssessmentResult {
         locator: string;
         authority?: string;
         checkedOn?: string;
+        /**
+         * 원문 인용문. 연결된 원문 스냅샷에 실제로 있는 문장입니다. 인용이 없는 근거에는 없습니다.
+         */
+        quote?: string;
+        /**
+         * 인용문의 원문 위치(파일·줄 또는 조문 locator)
+         */
+        quoteLocation?: string;
+        /**
+         * 근거 등급. 법률(LAW) > 정령(CABINET_ORDER) > 성령(MINISTERIAL_ORDINANCE) > 告示·통지(NOTICE) > 안내문(GUIDANCE) > 참고(REFERENCE)
+         */
+        grade?:
+          | "LAW"
+          | "CABINET_ORDER"
+          | "MINISTERIAL_ORDINANCE"
+          | "NOTICE"
+          | "GUIDANCE"
+          | "REFERENCE";
+        /**
+         * 인용문의 한국어 번역
+         */
+        translation?: string;
       }[];
       status:
         "PROHIBITED" | "UNKNOWN" | "APPROVAL_REQUIRED" | "NO_RESTRICTION_FOUND";
@@ -93,6 +137,28 @@ export interface AssessmentResult {
           locator: string;
           authority?: string;
           checkedOn?: string;
+          /**
+           * 원문 인용문. 연결된 원문 스냅샷에 실제로 있는 문장입니다. 인용이 없는 근거에는 없습니다.
+           */
+          quote?: string;
+          /**
+           * 인용문의 원문 위치(파일·줄 또는 조문 locator)
+           */
+          quoteLocation?: string;
+          /**
+           * 근거 등급. 법률(LAW) > 정령(CABINET_ORDER) > 성령(MINISTERIAL_ORDINANCE) > 告示·통지(NOTICE) > 안내문(GUIDANCE) > 참고(REFERENCE)
+           */
+          grade?:
+            | "LAW"
+            | "CABINET_ORDER"
+            | "MINISTERIAL_ORDINANCE"
+            | "NOTICE"
+            | "GUIDANCE"
+            | "REFERENCE";
+          /**
+           * 인용문의 한국어 번역
+           */
+          translation?: string;
         }[];
       }[];
     }[];

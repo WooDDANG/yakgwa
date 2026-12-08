@@ -203,3 +203,47 @@ test("판정 상태가 같은 기준은 규정 ID 순으로 읽어, 파일 순�
     "시험용 jp-test-tie-a 2",
   ]);
 });
+
+test("인용이 있는 근거는 판정 결과의 규칙별 근거에 인용문과 위치를 담고 기존 필드를 유지한다(#450)", async () => {
+  const files = await policyFiles("0");
+  files.set(
+    `medications/${itemCode}.json`,
+    JSON.stringify({
+      ...JSON.parse(medication("0")),
+      destinationClasses: { JP: "OTHER" },
+      ingredients: [
+        {
+          whoInn: "paracetamol",
+          amount: "500",
+          amountUnit: "mg",
+          basisQuantity: "1",
+          basisUnit: "tablet",
+        },
+      ],
+    })
+  );
+  const report = simulatePolicyFiles(files, [fixture], "base");
+  if (!report.ok) throw new Error("격리 판정 실행이 실패함");
+  const outcome = report.results[0]!;
+  if (!("result" in outcome)) throw new Error(outcome.error);
+  const rules = outcome.result.medications[0]!.rules;
+  const rule = rules.find(({ id }) => id === "jp-days-supply-other");
+  expect(rule?.evidence).toContainEqual({
+    url: expect.stringContaining("mhlw.go.jp"),
+    authority: "일본 후생노동성",
+    checkedOn: expect.any(String),
+    locator: expect.stringContaining("Other Drugs, Quasi drugs"),
+    quote: "Other Drugs, Quasi drugs : Up to 2 month supply",
+    quoteLocation: "mhlw-personal-import 본문 line:29",
+    grade: "GUIDANCE",
+    translation: "그 밖의 의약품·의약부외품: 2개월분까지",
+  });
+  // 인용이 없는 근거는 기존 응답 모양 그대로다
+  const plain = rule?.evidence.find(({ quote }) => quote === undefined);
+  expect(Object.keys(plain!).sort()).toEqual([
+    "authority",
+    "checkedOn",
+    "locator",
+    "url",
+  ]);
+});

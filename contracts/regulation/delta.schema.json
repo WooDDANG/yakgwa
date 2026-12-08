@@ -292,6 +292,29 @@
                               "locator": {
                                 "type": "string",
                                 "minLength": 1
+                              },
+                              "quote": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "quoteLocation": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "grade": {
+                                "type": "string",
+                                "enum": [
+                                  "LAW",
+                                  "CABINET_ORDER",
+                                  "MINISTERIAL_ORDINANCE",
+                                  "NOTICE",
+                                  "GUIDANCE",
+                                  "REFERENCE"
+                                ]
+                              },
+                              "translation": {
+                                "type": "string",
+                                "minLength": 1
                               }
                             },
                             "required": [
@@ -895,6 +918,29 @@
                                 "minLength": 1
                               },
                               "locator": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "quote": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "quoteLocation": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "grade": {
+                                "type": "string",
+                                "enum": [
+                                  "LAW",
+                                  "CABINET_ORDER",
+                                  "MINISTERIAL_ORDINANCE",
+                                  "NOTICE",
+                                  "GUIDANCE",
+                                  "REFERENCE"
+                                ]
+                              },
+                              "translation": {
                                 "type": "string",
                                 "minLength": 1
                               }

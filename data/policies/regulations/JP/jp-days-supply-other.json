@@ -19,7 +19,11 @@
     },
     {
       "sourceId": "mhlw-personal-import",
-      "locator": "1. Drugs, Quasi drugs · Other Drugs, Quasi drugs: Up to 2 month supply · Application for Import Confirmation"
+      "locator": "1. Drugs, Quasi drugs · Other Drugs, Quasi drugs: Up to 2 month supply · Application for Import Confirmation",
+      "quote": "Other Drugs, Quasi drugs : Up to 2 month supply",
+      "quoteLocation": "mhlw-personal-import 본문 line:29",
+      "grade": "GUIDANCE",
+      "translation": "그 밖의 의약품·의약부외품: 2개월분까지"
     }
   ],
   "nextActions": {

@@ -486,3 +486,61 @@ test.skipIf(!databaseUrl)(
     });
   }
 );
+
+test.skipIf(!databaseUrl)(
+  "근거의 인용문·위치·등급·번역을 규정 버전에 담고, 인용문이 바뀌면 새 규정 버전이 된다(#450)",
+  async () => {
+    await withTestPrisma(async (prisma) => {
+      const { key, files, catalogSha256 } = await catalogAndFiles(prisma);
+      const path = `regulations/JP/${key}-direct.json`;
+      const rule = JSON.parse(files.get(path)!);
+      const quoted = (quote: string) => {
+        const changed = new Map(files);
+        changed.set(
+          path,
+          json({
+            ...rule,
+            evidence: [
+              {
+                sourceId: key,
+                locator: "제1조",
+                quote,
+                quoteLocation: "line:1",
+                grade: "LAW",
+                translation: "번역",
+              },
+            ],
+          })
+        );
+        return changed;
+      };
+      const store = async (quote: string) =>
+        storePolicyRelease(prisma, {
+          commitSha: commit(),
+          policy: parsePolicyFiles(quoted(quote), {
+            snapshotText: (sha256) =>
+              sha256 === catalogSha256
+                ? "원문 첫 문장\n원문 둘째 문장"
+                : undefined,
+          }),
+          environment: randomUUID(),
+        });
+      await store("원문 첫 문장");
+      await store("원문 둘째 문장");
+      const versions = await prisma.regulationVersion.findMany({
+        where: { regulationId: `${key}-direct` },
+        select: { evidenceJson: true },
+      });
+      expect(versions).toHaveLength(2);
+      expect(versions.map(({ evidenceJson }) => evidenceJson)).toContainEqual([
+        expect.objectContaining({
+          sourceId: key,
+          quote: "원문 첫 문장",
+          quoteLocation: "line:1",
+          grade: "LAW",
+          translation: "번역",
+        }),
+      ]);
+    });
+  }
+);

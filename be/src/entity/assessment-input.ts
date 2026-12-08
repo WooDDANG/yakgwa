@@ -1,5 +1,6 @@
 import { Decimal } from "decimal.js";
 import type { AssessmentMedicationData, AssessmentRule } from "./assessment.js";
+import type { EvidenceGrade } from "./evidence-grade.js";
 import {
   destinationClassFor,
   type DestinationClassesByCountry,
@@ -49,6 +50,10 @@ export interface RuleView {
     locator: string;
     url: string;
     authority: string;
+    quote?: string;
+    quoteLocation?: string;
+    grade?: EvidenceGrade;
+    translation?: string;
   }[];
   nextActions: NextActions;
 }
@@ -69,11 +74,28 @@ export function toAssessmentRule(
     targetDestinationClass: rule.targetDestinationClass,
     targetIngredientIds: inIngredientOrder(rule.targetIngredientIds),
     evidence: inEvidenceOrder(rule.evidence, (item) => item).map(
-      ({ locator, url, authority }) => ({
+      ({
+        locator,
+        url,
+        authority,
+        quote,
+        quoteLocation,
+        grade,
+        translation,
+      }) => ({
         locator,
         url,
         authority,
         checkedOn: reviewedOn,
+        // 인용이 없는 근거는 필드를 만들지 않아 기존 응답과 같다
+        ...(quote === undefined
+          ? {}
+          : {
+              quote,
+              ...(quoteLocation === undefined ? {} : { quoteLocation }),
+              ...(grade === undefined ? {} : { grade }),
+              ...(translation === undefined ? {} : { translation }),
+            }),
       })
     ),
     nextActions: rule.nextActions,

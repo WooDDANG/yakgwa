@@ -11,11 +11,13 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { promisify } from "node:util";
-import { expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import {
   parsePolicyFiles,
   readPolicyFilesAtCommit,
 } from "../src/loaders/policy-release/policy-files.js";
+import { snapshotTextFromDirectory } from "../src/loaders/policy-release/snapshot-text.js";
+import { createHash } from "node:crypto";
 
 const run = promisify(execFile);
 const json = (value: unknown) => JSON.stringify(value, null, 2);
@@ -432,4 +434,109 @@ test("작업 트리가 아니라 지정한 커밋의 정책 파일을 읽는다"
   } finally {
     await rm(repo, { recursive: true, force: true });
   }
+});
+
+describe("근거 인용문 검사(#450)", () => {
+  const regulationPath = "regulations/JP/stimulants.json";
+  const sourceText = "第七十八条　千分中十分以下の\nコデイン   を含有する物";
+  const withQuote = (evidence: Record<string, unknown>) => {
+    const files = validFiles();
+    const rule = JSON.parse(files.get(regulationPath)!);
+    files.set(
+      regulationPath,
+      json({
+        ...rule,
+        evidence: [{ ...rule.evidence[0], ...evidence }],
+      })
+    );
+    return files;
+  };
+  const lookup = (text: string | undefined) => (sha256: string) =>
+    sha256 === "b".repeat(64) ? text : undefined;
+
+  test("인용문·위치·등급·번역을 적재할 정책 원본에 담는다", () => {
+    const evidence = {
+      quote: "千分中十分以下の",
+      quoteLocation: "line:1",
+      grade: "LAW",
+      translation: "천분의 십 이하의",
+    };
+    const policy = parsePolicyFiles(withQuote(evidence), {
+      snapshotText: lookup(sourceText),
+    });
+    expect(policy.regulations[0].evidence).toEqual([
+      { sourceId: "jp-mhlw", locator: "제1조", ...evidence },
+    ]);
+  });
+
+  test("NFKC 정규화와 공백 무시로 비교한다", () => {
+    // 전각 숫자·전각 공백·줄바꿈 차이는 같은 문장으로 본다
+    const policy = parsePolicyFiles(
+      withQuote({ quote: "第７８条 千分中十分以下の コデイン を含有する物" }),
+      { snapshotText: lookup(sourceText.replace("七十八", "７８")) }
+    );
+    expect(policy.regulations).toHaveLength(1);
+  });
+
+  test("원문 스냅샷에 인용문이 없으면 적재가 실패한다", () => {
+    expect(() =>
+      parsePolicyFiles(withQuote({ quote: "원문에 없는 문장" }), {
+        snapshotText: lookup(sourceText),
+      })
+    ).toThrow(/jp-mhlw의 원문 스냅샷에 인용문이 없음/);
+  });
+
+  test("원문 스냅샷 본문을 찾지 못하면 적재가 실패한다", () => {
+    expect(() =>
+      parsePolicyFiles(withQuote({ quote: "千分中十分以下の" }), {
+        snapshotText: lookup(undefined),
+      })
+    ).toThrow(/원문 스냅샷\(b{64}\)을 찾지 못해/);
+  });
+
+  test("인용문 없이 위치·번역·등급만 적으면 거절한다", () => {
+    expect(() => parsePolicyFiles(withQuote({ translation: "번역" }))).toThrow(
+      /quote와 함께/
+    );
+    expect(() => parsePolicyFiles(withQuote({ grade: "법률" }))).toThrow(
+      /evidence\.0\.grade/
+    );
+  });
+
+  test("인용이 없는 근거는 스냅샷 본문을 찾지 않는다", () => {
+    const lookupFn = vi.fn();
+    parsePolicyFiles(validFiles(), { snapshotText: lookupFn });
+    expect(lookupFn).not.toHaveBeenCalled();
+  });
+
+  test("원문 스냅샷 폴더에서 원문 해시로 정규화한 본문을 찾는다", async () => {
+    const root = await mkdtemp(join(tmpdir(), "yakgwa-snap-"));
+    try {
+      const raw = "<html>raw</html>";
+      const sha = createHash("sha256").update(raw).digest("hex");
+      await mkdir(join(root, "jp-a/history"), { recursive: true });
+      await writeFile(join(root, "jp-a/latest.html"), raw);
+      await writeFile(join(root, "jp-a/latest.txt"), "지금 본문");
+      await writeFile(join(root, "jp-a/state.json"), "{}");
+      await writeFile(
+        join(root, "jp-a/history/2026-12-01T00-00-00Z.pdf"),
+        "old"
+      );
+      await writeFile(
+        join(root, "jp-a/history/2026-12-01T00-00-00Z.txt"),
+        "옛 본문"
+      );
+      const find = snapshotTextFromDirectory(root);
+      expect(find(sha)).toBe("지금 본문");
+      expect(find(createHash("sha256").update("old").digest("hex"))).toBe(
+        "옛 본문"
+      );
+      expect(find("0".repeat(64))).toBeUndefined();
+      expect(
+        snapshotTextFromDirectory(join(root, "없음"))(sha)
+      ).toBeUndefined();
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

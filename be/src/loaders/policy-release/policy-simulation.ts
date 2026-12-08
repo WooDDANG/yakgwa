@@ -95,12 +95,12 @@ function toRuleView(
     targetDestinationClass: regulation.targetDestinationClass,
     // 적재기는 성분을 WHO INN을 ID로 저장한다
     targetIngredientIds: regulation.targetIngredients,
-    evidence: regulation.evidence.map(({ sourceId, locator }) => {
+    evidence: regulation.evidence.map(({ sourceId, ...evidence }) => {
       // parsePolicyFiles가 출처 참조를 검증했다
       const source = sources.get(sourceId)!;
       return {
         sourceId,
-        locator,
+        ...evidence,
         url: source.url,
         authority: source.authority,
       };

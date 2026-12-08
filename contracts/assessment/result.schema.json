@@ -36,6 +36,30 @@
             "type": "string",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "quote": {
+            "description": "원문 인용문. 연결된 원문 스냅샷에 실제로 있는 문장입니다. 인용이 없는 근거에는 없습니다.",
+            "type": "string"
+          },
+          "quoteLocation": {
+            "description": "인용문의 원문 위치(파일·줄 또는 조문 locator)",
+            "type": "string"
+          },
+          "grade": {
+            "description": "근거 등급. 법률(LAW) > 정령(CABINET_ORDER) > 성령(MINISTERIAL_ORDINANCE) > 告示·통지(NOTICE) > 안내문(GUIDANCE) > 참고(REFERENCE)",
+            "type": "string",
+            "enum": [
+              "LAW",
+              "CABINET_ORDER",
+              "MINISTERIAL_ORDINANCE",
+              "NOTICE",
+              "GUIDANCE",
+              "REFERENCE"
+            ]
+          },
+          "translation": {
+            "description": "인용문의 한국어 번역",
+            "type": "string"
           }
         },
         "required": [
@@ -173,6 +197,30 @@
                         "type": "string",
                         "format": "date",
                         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "quote": {
+                        "description": "원문 인용문. 연결된 원문 스냅샷에 실제로 있는 문장입니다. 인용이 없는 근거에는 없습니다.",
+                        "type": "string"
+                      },
+                      "quoteLocation": {
+                        "description": "인용문의 원문 위치(파일·줄 또는 조문 locator)",
+                        "type": "string"
+                      },
+                      "grade": {
+                        "description": "근거 등급. 법률(LAW) > 정령(CABINET_ORDER) > 성령(MINISTERIAL_ORDINANCE) > 告示·통지(NOTICE) > 안내문(GUIDANCE) > 참고(REFERENCE)",
+                        "type": "string",
+                        "enum": [
+                          "LAW",
+                          "CABINET_ORDER",
+                          "MINISTERIAL_ORDINANCE",
+                          "NOTICE",
+                          "GUIDANCE",
+                          "REFERENCE"
+                        ]
+                      },
+                      "translation": {
+                        "description": "인용문의 한국어 번역",
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -262,6 +310,30 @@
                               "type": "string",
                               "format": "date",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "quote": {
+                              "description": "원문 인용문. 연결된 원문 스냅샷에 실제로 있는 문장입니다. 인용이 없는 근거에는 없습니다.",
+                              "type": "string"
+                            },
+                            "quoteLocation": {
+                              "description": "인용문의 원문 위치(파일·줄 또는 조문 locator)",
+                              "type": "string"
+                            },
+                            "grade": {
+                              "description": "근거 등급. 법률(LAW) > 정령(CABINET_ORDER) > 성령(MINISTERIAL_ORDINANCE) > 告示·통지(NOTICE) > 안내문(GUIDANCE) > 참고(REFERENCE)",
+                              "type": "string",
+                              "enum": [
+                                "LAW",
+                                "CABINET_ORDER",
+                                "MINISTERIAL_ORDINANCE",
+                                "NOTICE",
+                                "GUIDANCE",
+                                "REFERENCE"
+                              ]
+                            },
+                            "translation": {
+                              "description": "인용문의 한국어 번역",
+                              "type": "string"
                             }
                           },
                           "required": [

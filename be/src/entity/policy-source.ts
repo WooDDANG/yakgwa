@@ -2,6 +2,7 @@ import { z } from "zod";
 import { decimal } from "./decimal.js";
 import { coverageStatuses, type CountryCoverage } from "./coverage.js";
 import { decisionStatuses } from "./decision-status.js";
+import { evidenceGrades } from "./evidence-grade.js";
 import {
   countryCodePattern,
   destinationClasses,
@@ -114,6 +115,29 @@ export const ingredientGroupFile = z.strictObject({
   ingredients: z.array(nonEmptyText).min(1),
 });
 
+/**
+ * 규정 근거 한 건. `locator`는 사람이 읽는 위치 설명이고, 나머지는 원문 인용(#450)이다.
+ * 인용문(`quote`)은 연결된 원문 스냅샷에 실제로 있어야 한다(적재가 검사한다). 원문 위치·번역·등급은
+ * 인용문과 함께 적는다.
+ */
+const regulationEvidence = z
+  .strictObject({
+    sourceId: nonEmptyText,
+    locator: nonEmptyText,
+    quote: nonEmptyText.optional(),
+    quoteLocation: nonEmptyText.optional(),
+    grade: z.enum(evidenceGrades).optional(),
+    translation: nonEmptyText.optional(),
+  })
+  .refine(
+    ({ quote, quoteLocation, grade, translation }) =>
+      quote !== undefined ||
+      (quoteLocation === undefined &&
+        grade === undefined &&
+        translation === undefined),
+    { message: "quoteLocation·grade·translation은 quote와 함께 적어야 함" }
+  );
+
 export const regulationFile = z.strictObject({
   direction: z.enum(["IMPORT", "EXPORT"]),
   effectiveFrom: calendarDate,
@@ -139,9 +163,7 @@ export const regulationFile = z.strictObject({
   ]),
   ruleType: nonEmptyText,
   parameters: z.record(z.string(), z.unknown()),
-  evidence: z
-    .array(z.strictObject({ sourceId: nonEmptyText, locator: nonEmptyText }))
-    .min(1),
+  evidence: z.array(regulationEvidence).min(1),
   nextActions: nextActions.optional(),
 });
 

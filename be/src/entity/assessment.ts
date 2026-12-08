@@ -3,6 +3,7 @@ import type {
   DestinationClassesByCountry,
   DestinationClassTarget,
 } from "./destination-class.js";
+import type { EvidenceGrade } from "./evidence-grade.js";
 import type { NextActions } from "./regulation.js";
 
 export const assessmentDisclaimer =
@@ -103,6 +104,14 @@ export interface RuleEvidence {
   locator: string;
   authority?: string;
   checkedOn?: string;
+  /** 원문 인용문. 원문 스냅샷에 실제로 있는 문장이다. 없으면 인용 없이 출처 위치만 있다. */
+  quote?: string;
+  /** 인용문의 원문 위치(파일·줄 또는 조문 locator) */
+  quoteLocation?: string;
+  /** 근거 등급(법률 > 정령 > 성령 > 告示·통지 > 안내문 > 참고) */
+  grade?: EvidenceGrade;
+  /** 인용문의 한국어 번역 */
+  translation?: string;
 }
 
 /** 정책 버전에 담긴 기준(규정 버전) 한 건 */
