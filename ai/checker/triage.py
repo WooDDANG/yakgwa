@@ -670,7 +670,7 @@ class _SourceTriage:
                 rule
                 for rule in self.ruleset.import_rules(self.source.country)
                 if key in self.ruleset.terms(rule["ingredient_inn"])
-                or rule["ingredient_inn"] == "*"
+                or (rule["ingredient_inn"] == "*" and rule["condition_type"] == condition)
             ]
             if candidates:
                 comparisons = [
