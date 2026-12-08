@@ -6,7 +6,8 @@ import type { IngredientClassification } from "../entity/ingredient-classificati
  * 읽은 것(`data.ingredientClassificationList`)만 쓴다. 목적지의 목록이 없으면 분류 단계를 적용하지
  * 않으므로 빈 결과다. 성분의 WHO INN이 없으면(INN 미매핑) `UNCLASSIFIABLE`이다. INN이 있는데 목록에
  * 없는 성분은 `NOT_IN_LIST`이며 분류 단계가 판정을 바꾸지 않는다(목록이 아직 일부만 담고 있어 목록에
- * 없다는 것만으로 판단 보류로 보면 기존 판정이 퇴행한다. 전체 목록은 #461에서 연결한다).
+ * 없다는 것만으로 판단 보류로 보면 기존 판정이 퇴행한다. 목록은 성분 연결표(#456)에서 해석 필요 표시가 없는
+ * 성분을 모두 담는다. 목록과 연결표의 일치는 `ingredient-classification.test.ts`가 지킨다).
  */
 export function classifyIngredients(
   data: Pick<AssessmentData, "ingredients" | "ingredientClassificationList">

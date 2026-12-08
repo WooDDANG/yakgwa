@@ -208,3 +208,54 @@ describe("days_supply_limit의 제외 제형", () => {
     expect(unknownForm.status).toBe("APPROVAL_REQUIRED");
   });
 });
+
+describe("days_supply_limit의 제외 성분", () => {
+  const rule = {
+    id: "jp-days-supply-prescription",
+    type: "days_supply_limit",
+    parameters: {
+      maxDays: 30,
+      doseSource: "APPROVED_MAX",
+      onExceed: "APPROVAL_REQUIRED",
+      requiredProcedure: "IMPORT_CONFIRMATION",
+      excludedIngredients: ["codeine"],
+    },
+  };
+
+  test("파라미터 스키마가 제외 성분을 받고 빈 목록은 거부한다", () => {
+    const handler = ruleHandlerFor("days_supply_limit")!;
+    expect(handler.parameterSchema.safeParse(rule.parameters).success).toBe(
+      true
+    );
+    expect(
+      handler.parameterSchema.safeParse({
+        ...rule.parameters,
+        excludedIngredients: [],
+      }).success
+    ).toBe(false);
+  });
+
+  test("제외 성분이 든 품목에는 이 기준을 적용하지 않는다(허가를 받으면 수입확인증이 필요 없다)", async () => {
+    const medication = await assess(appWith(rule), 500);
+    expect(medication.rules).toEqual([]);
+  });
+
+  test("제외 성분이 없는 품목에는 그대로 적용한다", async () => {
+    const medication = await assess(
+      appWith(rule, {
+        ingredients: [
+          {
+            ingredientId: "paracetamol",
+            whoInn: "paracetamol",
+            amount: "500",
+            amountUnit: "mg",
+            basisQuantity: "1",
+            basisUnit: "tablet",
+          },
+        ],
+      }),
+      31
+    );
+    expect(medication.status).toBe("APPROVAL_REQUIRED");
+  });
+});
