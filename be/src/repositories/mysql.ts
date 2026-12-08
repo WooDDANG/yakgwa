@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createAssessmentHistoryRepository } from "./assessment-history.js";
+import { createPolicyOperationsRepository } from "./policy-operations.js";
 import { createJudgementSessionRepository } from "./judgement-session.js";
 import { silentLogger, type Logger } from "../config/logger.js";
 import type { Prisma } from "../generated/prisma/client.js";
@@ -191,6 +192,7 @@ export function createMysqlRepository(
   return {
     history: createAssessmentHistoryRepository(prisma),
     judgementSessions: createJudgementSessionRepository(prisma),
+    operations: createPolicyOperationsRepository(prisma),
     async findActiveRelease(
       environment: string
     ): Promise<ActivePolicyRelease | null> {

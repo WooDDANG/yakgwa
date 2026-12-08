@@ -50,7 +50,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 - **한 번에 한 실행:** 유지보수 실행이 진행 중일 때 시작을 요청하면 `409`와 `running_run_id`를 돌려준다. 같은 실행 ID를 다시 쓰면 `409`다.
 - **종료와 재시작:** 하네스가 끝날 때 진행 중인 실행은 실행 프로세스와 검증 컨테이너를 멈추고 `ERROR`로 닫는다. 다시 시작하면 끝나지 않은 채 남은 실행의 프로세스와 컨테이너를 찾아 멈춘 뒤 `ERROR`로 닫는다. 남은 것이 없음을 확인하지 못하면(`ps`나 `docker`에 묻지 못함) 확인될 때까지 새 실행 요청에 `409`로 답하고, `running_run_id`는 그 이전 실행이다.
 - **운영·시연 요청과 대상(#290):** `purpose`가 `operation`이면 운영 요청, 없거나 `demo`면 시연 요청이다. `target`이 `backend`면 실제 BE 대상(저장소의 정책 원본과 BE, `ai/patcher/backend.py`), `demo`면 데모 판단 엔진(`ai/demo-target`)이다. 대상이 없으면 `official_sources`·`check_result`·`deltas_v2`는 실제 BE, `scenario`·`deltas`는 데모 대상이다. 운영 요청이 데모 대상이나 시험 시나리오를 가리키면 `422`다. `scenario`·`deltas`는 데모 대상에서만, `official_sources`·`deltas_v2`는 실제 BE 대상에서만 실행하고, `base_commit`은 실제 BE 대상에만 쓴다(없으면 하네스 저장소의 HEAD). 승인 가능은 실제 BE 대상 운영 요청의 검증 통과 수정안뿐이다.
-- **입력 검사:** 계약에 맞지 않거나 없는 시나리오를 요청하면 `422`와 `errors` 목록을 돌려준다. 오류마다 필드 경로가 붙는다(예: `input/check_result/changes/0: 'rule' is a required property`). 점검 결과 입력은 `check-result.schema.json`으로 항목의 모양까지 검사한다. 공식 출처 점검 입력의 `source_ids`는 점검기 공식 출처 목록(`ai/checker/sources.toml`)의 ID여야 하고, 모르는 ID는 `422`다(없으면 전부). 요청마다 콜백 주소를 받지 않는다(3단계에서 AI가 `BE_INTERNAL_URL`로 보낸다). 없는 실행은 `404`다.
+- **입력 검사:** 계약에 맞지 않거나 없는 시나리오를 요청하면 `422`와 `errors` 목록을 돌려준다. 오류마다 필드 경로가 붙는다(예: `input/check_result/changes/0: 'rule' is a required property`). 점검 결과 입력은 `check-result.schema.json`으로 항목의 모양까지 검사한다. 공식 출처 점검 입력의 `source_ids`는 점검기 공식 출처 목록(`ai/checker/sources.toml`)의 ID여야 하고, 모르는 ID는 `422`다(없으면 전부). 요청마다 콜백 주소를 받지 않는다(AI가 `BE_INTERNAL_URL`의 내부 알림 경로로 보낸다. 아래 "BE 내부 알림 경로"). 없는 실행은 `404`다.
 - **제한 시간:** 실행마다 15분이다(`AI_RUN_TIMEOUT`, 초). 넘기면 실행 프로세스와 그 실행의 검증 컨테이너를 멈추고 `ERROR`로 끝낸다. 마감 시각(`run.json`의 `deadline_at`)을 넘겨 끝난 실행도 결과를 버리고 `ERROR`로 적는다(감시 주기 사이에 끝났더라도).
 - **공식 출처 점검 입력(#291):** 한 실행이 공식 출처 수집 → 원문 스냅샷 → 규칙 대조·LLM 분류로 점검 결과를 만든 뒤, 점검 결과 입력과 같은 실제 BE 대상 경로(Delta v2 → 적용·검증 → 수정안·변경 보고서)로 이어진다. 규칙 대조는 기준 커밋의 정책 원본 사본으로 한다. 출처마다 점검 결과와 재시도, 일부 출처 수집 실패는 `CHECKING_SOURCES` 단계 이벤트로 남는다. 수집하지 못한 출처는 `delta_results`에 사람 확인 필요 항목(`check_result/source_alerts/<n>`)이 되고, 요청한 출처를 하나도 수집하지 못하면 실행 오류(`ERROR`)다. 실행 API가 실행을 멈추면 그때 단계로 중단 이벤트를 남긴다. 만든 점검 결과는 결과 폴더의 `logs/check-result.json`, 비교한 원문 스냅샷은 수정안의 `snapshots`와 변경 보고서의 "공식 출처 점검"에 남는다.
 - **공식 출처 점검 입력(#291):** 한 실행이 공식 출처 수집 → 원문 스냅샷 → 규칙 대조·LLM 분류로 점검 결과를 만든 뒤, 점검 결과 입력과 같은 실제 BE 대상 경로(Delta v2 → 적용·검증 → 수정안·변경 보고서)로 이어진다. 규칙 대조는 기준 커밋의 정책 원본 사본으로 한다. 출처마다 점검 결과와 재시도, 일부 출처 수집 실패는 `CHECKING_SOURCES` 단계 이벤트로 남는다. 수집하지 못한 출처는 `delta_results`에 사람 확인 필요 항목(`check_result/source_alerts/<n>`)이 되고, 요청한 출처를 하나도 수집하지 못하면 실행 오류(`ERROR`)다. 실행 API가 실행을 멈추면 그때 단계로 중단 이벤트를 남긴다. 만든 점검 결과는 결과 폴더의 `logs/check-result.json`, 비교한 원문 스냅샷은 수정안의 `snapshots`와 변경 보고서의 "공식 출처 점검"에 남는다.
@@ -61,6 +61,27 @@ curl -s -X POST http://127.0.0.1:8000/runs \
   -H "x-internal-token: $AI_INTERNAL_TOKEN" -H "Content-Type: application/json" \
   -d '{"input": {"kind": "scenario", "scenario_id": "S1"}}'
 ```
+
+## BE 내부 알림 경로 (3단계, #387)
+
+AI는 실행 상태가 바뀔 때(단계가 넘어갈 때, 끝났을 때) `BE_INTERNAL_URL`의 이 경로를 부른다. 경로는 내부망 전용이고 BE가 받는다. 알림은 "바뀌었다"는 신호일 뿐이고 상태를 실어 보내는 것이 아니다.
+
+- **요청:** `POST {BE_INTERNAL_URL}/internal/maintenance-runs/notifications`, 헤더 `x-internal-token`(`AI_INTERNAL_TOKEN`, 틀리거나 없으면 `401 UNAUTHORIZED`), 본문 JSON(4 KB 이하)
+
+  ```json
+  { "run_id": "0d2f…", "status": "DONE" }
+  ```
+
+  - `run_id`(필수): 하네스 실행 ID. `PatchRequest.run_id`와 같은 형식이다. BE가 시작한 실행이면 BE가 정한 ID다
+  - `status`(선택): 알리는 쪽이 본 `MaintenanceRun.status`. 사람이 읽는 힌트일 뿐 BE는 저장하지 않는다
+
+- **BE의 처리:** 알림을 받으면 AI `GET /runs/{run_id}`로 전체를 다시 읽어 상태·결과·`approvable`·`input_kind`·`target`·`error`와 `events`를 저장한다. 이벤트는 `events` 배열의 위치(0부터)를 순번으로 한 번씩만 더하고, 끝난 실행(`DONE`·`ERROR`)은 종료 시각을 남기며 이후 알림에 바뀌지 않는다. 같은 알림을 다시 받아도 한 번 받은 것과 결과가 같다.
+- **응답:** `200`과 BE가 저장한 상태 `{ "run_id": "…", "status": "DONE" }`. 실패는 `{ "code": "…" }` 본문이다.
+  - `400 INVALID_MAINTENANCE_NOTIFICATION`: 본문 형식이 틀림(`issues`에 필드별 상세)
+  - `404 MAINTENANCE_RUN_NOT_FOUND`: BE가 모르는 실행 ID. 다시 보내도 같다
+  - `503 MAINTENANCE_HARNESS_UNAVAILABLE`: BE가 AI에서 상태를 읽지 못함. 알림을 놓친 것이 아니라 BE가 읽지 못한 것이니 AI가 잠시 뒤 다시 보내도 된다
+- **알림을 놓쳐도:** BE는 같은 코드로 실행 ID를 조회해 따라잡는다(알림 없이 `GET /runs/{id}`를 읽어 저장). AI는 알림 전달 실패로 실행을 멈추지 않는다.
+- **BE가 AI에 거는 시작 요청:** `POST /runs`의 본문은 `run_id`(BE가 만든 UUID), `input`(`{"kind": "official_sources"}` 기본), `purpose: "operation"`, `target: "backend"`, `base_release`(BE의 기준 `PolicyRelease` ID), `base_commit`(그 릴리스의 정책 커밋 SHA)다. AI가 `409`(다른 실행 진행 중, 같은 실행 ID)나 `422`(계약 위반)로 답하면 BE는 그 실행을 `ERROR`로 남기고 이유(`detail`과 `errors`)를 돌려준다.
 
 ## 예시 결과
 

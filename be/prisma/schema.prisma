@@ -351,7 +351,8 @@ model UserAccount {
   accessGrant  AccessGrant?
   historyReads HistoryAccessAudit[]
 
-  decisions ReviewDecision[]
+  decisions       ReviewDecision[]
+  maintenanceRuns MaintenanceRun[]
 
   @@map("user_account")
 }
@@ -421,15 +422,35 @@ model MaintenanceRun {
   status            MaintenanceRunStatus    @default(RUNNING)
   result            MaintenanceRunResult?
   errorCode         String?                 @map("error_code")
+  inputKind         String?                 @map("input_kind") @db.VarChar(32)
+  target            String?                 @db.VarChar(16)
+  approvable        Boolean?
+  errorMessage      String?                 @map("error_message") @db.Text
+  startedById       String?                 @map("started_by_id") @db.Char(36)
   startedAt         DateTime                @default(now()) @map("started_at")
   finishedAt        DateTime?               @map("finished_at")
   baselineRelease   PolicyRelease           @relation(fields: [baselineReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  startedBy         UserAccount?            @relation(fields: [startedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  events            MaintenanceRunEvent[]
   snapshots         RunSnapshot[]
   proposals         ChangeProposalVersion[]
 
   lock PolicyOperationLock?
 
   @@map("maintenance_run")
+}
+
+/// AI가 알려 준 유지보수 실행의 단계 이벤트. 순번은 AI 응답 `events` 배열의 위치(0부터)다.
+model MaintenanceRunEvent {
+  maintenanceRunId String         @map("maintenance_run_id") @db.Char(36)
+  seq              Int            @db.UnsignedInt
+  occurredAt       DateTime       @map("occurred_at")
+  stage            String         @db.VarChar(32)
+  message          String         @db.Text
+  maintenanceRun   MaintenanceRun @relation(fields: [maintenanceRunId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([maintenanceRunId, seq])
+  @@map("maintenance_run_event")
 }
 
 model RunSnapshot {

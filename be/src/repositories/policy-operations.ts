@@ -1,3 +1,11 @@
+import {
+  isFinished,
+  type HarnessRun,
+  type MaintenanceInputKind,
+  type MaintenanceRunState,
+  type MaintenanceStatus,
+  type MaintenanceTarget,
+} from "../entity/maintenance-run.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 
 const lockId = 1;
@@ -13,7 +21,35 @@ type MaintenanceCompletion =
       status: "DONE";
       result: "VALIDATED" | "NO_CHANGE" | "ESCALATED" | "FAILED";
     }
-  | { status: "ERROR"; errorCode: string };
+  | { status: "ERROR"; errorCode: string; errorMessage?: string };
+
+interface MaintenanceStart {
+  /** BE가 정한 실행 ID. AI의 `run_id`로도 쓴다. 없으면 만든다. */
+  id?: string;
+  inputKind?: MaintenanceInputKind;
+  target?: MaintenanceTarget;
+  startedById?: string;
+}
+
+const maintenanceInclude = { _count: { select: { events: true } } } as const;
+
+function toMaintenanceState(
+  run: Prisma.MaintenanceRunGetPayload<{ include: typeof maintenanceInclude }>
+): MaintenanceRunState {
+  return {
+    id: run.id,
+    status: run.status,
+    result: run.result,
+    approvable: run.approvable,
+    inputKind: run.inputKind as MaintenanceInputKind | null,
+    target: run.target as MaintenanceTarget | null,
+    errorMessage: run.errorMessage,
+    startedById: run.startedById,
+    startedAt: run.startedAt,
+    finishedAt: run.finishedAt,
+    eventCount: run._count.events,
+  };
+}
 
 export function createPolicyOperationsRepository(db: PrismaClient) {
   function withLock<T>(work: (tx: Prisma.TransactionClient) => Promise<T>) {
@@ -68,12 +104,15 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
   }
 
   return {
-    startMaintenance: (baselineReleaseId: string) =>
+    startMaintenance: (
+      baselineReleaseId: string,
+      { id, inputKind, target, startedById }: MaintenanceStart = {}
+    ) =>
       withLock(async (tx) => {
         const lock = await readLock(tx);
         if (lock.maintenanceRunId || lock.deploymentAttemptId) return null;
         const run = await tx.maintenanceRun.create({
-          data: { baselineReleaseId },
+          data: { id, baselineReleaseId, inputKind, target, startedById },
         });
         await tx.policyOperationLock.update({
           where: { id: lockId },
@@ -95,6 +134,65 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
           data: { maintenanceRunId: null },
         });
         return true;
+      }),
+
+    findMaintenance: async (
+      id: string
+    ): Promise<MaintenanceRunState | null> => {
+      const run = await db.maintenanceRun.findUnique({
+        where: { id },
+        include: maintenanceInclude,
+      });
+      return run && toMaintenanceState(run);
+    },
+
+    /**
+     * AI가 알려 준 실행 전체를 저장한다(#387). 알림이 와도, 알림 없이 조회해도 같은 코드를 쓴다.
+     * 이벤트는 (실행 ID, 순번)으로 한 번만 남기고, 끝난 실행은 더 바꾸지 않으므로 같은 값을 몇 번 저장해도
+     * 한 번 저장한 것과 같다. 끝났다고 알려 주면 결과와 종료 시각을 남기고 잠금을 푼다.
+     */
+    recordMaintenance: (id: string, run: HarnessRun) =>
+      withLock(async (tx) => {
+        const stored = await tx.maintenanceRun.findUnique({ where: { id } });
+        if (!stored) return null;
+        if (!isFinished(stored.status)) {
+          const status: MaintenanceStatus = run.status;
+          const finished = isFinished(status);
+          await tx.maintenanceRun.update({
+            where: { id },
+            data: {
+              status,
+              result: run.result,
+              approvable: run.approvable,
+              inputKind: run.inputKind,
+              target: run.target,
+              errorCode: status === "ERROR" ? "HARNESS_RUN_ERROR" : null,
+              errorMessage: run.errorMessage,
+              finishedAt: finished ? (run.finishedAt ?? new Date()) : null,
+            },
+          });
+          if (finished) {
+            await tx.policyOperationLock.updateMany({
+              where: { id: lockId, maintenanceRunId: id },
+              data: { maintenanceRunId: null },
+            });
+          }
+          await tx.maintenanceRunEvent.createMany({
+            data: run.events.map((event, seq) => ({
+              maintenanceRunId: id,
+              seq,
+              occurredAt: event.at,
+              stage: event.stage,
+              message: event.message,
+            })),
+            skipDuplicates: true,
+          });
+        }
+        const saved = await tx.maintenanceRun.findUniqueOrThrow({
+          where: { id },
+          include: maintenanceInclude,
+        });
+        return toMaintenanceState(saved);
       }),
 
     reject: ({ reviewerId, proposalId, reason }: Review) =>

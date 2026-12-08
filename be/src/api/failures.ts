@@ -89,6 +89,45 @@ export const failures = {
     code: "ASSESSMENT_HISTORY_UNAVAILABLE",
     description: "조회 기록 저장소를 사용할 수 없습니다.",
   },
+  invalid_maintenance_notification: {
+    status: 400,
+    code: "INVALID_MAINTENANCE_NOTIFICATION",
+    description: "유지보수 실행 알림 형식이 잘못되었습니다.",
+    issues: true,
+  },
+  maintenance_run_not_found: {
+    status: 404,
+    code: "MAINTENANCE_RUN_NOT_FOUND",
+    description: "유지보수 실행을 찾을 수 없습니다.",
+  },
+  maintenance_in_progress: {
+    status: 409,
+    code: "MAINTENANCE_IN_PROGRESS",
+    description:
+      "다른 유지보수 실행이나 반영 작업이 진행 중입니다. 유지보수 실행과 반영 작업은 합쳐 한 건만 진행합니다.",
+  },
+  maintenance_conflict: {
+    status: 409,
+    code: "MAINTENANCE_CONFLICT",
+    description:
+      "AI 하네스가 이미 다른 실행을 진행 중이거나 같은 실행 ID가 있습니다.",
+    detail: {
+      reason: z.string().meta({ description: "AI 하네스가 알려 준 이유" }),
+    },
+  },
+  maintenance_rejected: {
+    status: 422,
+    code: "MAINTENANCE_REJECTED",
+    description: "AI 하네스가 실행 요청을 받지 않았습니다.",
+    detail: {
+      reason: z.string().meta({ description: "AI 하네스가 알려 준 이유" }),
+    },
+  },
+  maintenance_harness_unavailable: {
+    status: 503,
+    code: "MAINTENANCE_HARNESS_UNAVAILABLE",
+    description: "AI 유지보수 하네스를 사용할 수 없습니다.",
+  },
   // 아래는 어느 경로에서든 날 수 있는 공통 실패다.
   invalid_request: {
     status: 400,
