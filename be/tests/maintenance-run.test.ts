@@ -318,6 +318,14 @@ const migration = readFileSync(
   ),
   "utf8"
 );
+// 입력 종류의 CHECK는 #387 이후 마이그레이션이 넓혀 왔으므로 가장 나중 것을 읽는다.
+const inputKindMigration = readFileSync(
+  resolve(
+    import.meta.dirname,
+    "../prisma/migrations/20261208200000_maintenance_run_revalidation_input/migration.sql"
+  ),
+  "utf8"
+);
 const sqlList = (values: readonly string[]) =>
   values.map((value) => `'${value}'`).join(", ");
 
@@ -328,6 +336,8 @@ test("저장하는 값 목록은 계약과 마이그레이션의 CHECK 제약과
   expect([...maintenanceStatuses]).toEqual(run.properties.status.enum);
   expect([...maintenanceTargets]).toEqual(run.properties.target.enum);
   expect(migration).toContain(`IN (${sqlList(maintenanceStages)})`);
-  expect(migration).toContain(`IN (${sqlList(maintenanceInputKinds)})`);
+  expect(inputKindMigration).toContain(
+    `IN (${sqlList(maintenanceInputKinds)})`
+  );
   expect(migration).toContain(`IN (${sqlList(maintenanceTargets)})`);
 });

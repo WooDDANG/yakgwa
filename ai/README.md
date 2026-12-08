@@ -186,6 +186,8 @@ BE 알림(#187): 환경 변수 `BE_INTERNAL_URL`(예: `http://127.0.0.1:3000`)�
 
 요청의 `base_commit`은 두 대상 모두 받는다. 실제 BE 대상은 그 커밋의 저장소 사본(`repo_snapshot`)에서, 데모 대상은 그 커밋의 `ai/demo-target`을 임시 폴더에 꺼낸 사본(`core/target.py`의 `prepare_target`)에서 기준 검증과 수정을 한다. 커밋 내용만 읽으므로 원래 저장소의 작업 트리·브랜치는 바뀌지 않는다. 수정안의 `base_commit`은 요청의 커밋이고 `target`은 데모 대상이면 `ai/demo-target`이다. 없는 커밋이거나 그 커밋에 대상이 없으면 검증 실패가 아닌 실행 오류(`ERROR`)로 끝나고, 사본은 실행이 어떻게 끝나든 지운다. `base_commit`이 없으면 데모 대상은 `ai/demo-target` 폴더 그대로 쓰고, 그 폴더가 커밋된 그대로일 때만 HEAD를 기준 커밋으로 적는다. 시험은 임시 저장소에서 한다(`tests/test_demo_base_commit.py`).
 
+**재검증(`input.kind: revalidation`, #190):** 승인 전에 기준 커밋이 바뀐 수정안은 모델을 부르지 않고 같은 diff를 새 기준 커밋에 적용해 다시 검증한다. 입력은 이전 수정안의 `patch.diff` 전문(`input.patch`, 선택으로 `input.proposal_hash`: 주면 patch의 SHA-256과 맞는지 확인하고 다르면 `422`)과 새 기준 커밋(`base_commit`, 없으면 `422`)이다. 실제 BE 대상 전용이고 정책 원본(`data/policies/`) 파일만 바꾸는 diff만 받으며, 연구 에이전트(`options.research`)와는 함께 쓸 수 없다. `core/patch_apply.py`가 새 기준의 파일 사본에 `git apply`로 diff를 적용하고(저장소 작업 트리는 건드리지 않는다), 깨끗이 적용되면 바뀐 파일을 검증 샌드박스(정책 적재 검증과 BE 정책 시험)에서 검증해 새 기준 커밋과 새 수정안 해시(새 diff의 SHA-256)를 가진 수정안을 낸다(`BackendHarness.revalidate`, 운영 요청이면 승인 가능). diff가 적용되지 않으면 실행 결과는 사람 확인 필요(`ESCALATED`)이고 항목(`delta_results`의 `revalidation`)의 까닭에 충돌한 파일이 적힌다. 실제 BE 대상에는 독립 정답 평가가 없어 정답 평가 단계는 없다. 시험은 `tests/test_backend_run.py`(가짜 모델이 호출되지 않음 포함)에 있다.
+
 ## 격리 판정 실행 (`patcher/simulation.py`, #323)
 
 기준 정책과 후보 정책으로 대표 입력을 실제 BE 판단 엔진에서 판정해 비교한다. 실제 BE는 MySQL에 적재한 정책 버전으로 판정하지만, 여기서는 정책 원본 파일 묶음을 BE의 격리 판정 진입점(`be/src/loaders/simulate-assessments.ts`)에 넣는다. 진입점은 적재와 같은 `parsePolicyFiles`로 정책 원본을 검증하고 판정 API와 같은 `assessSelection`으로 판정해 JSON을 낸다. MySQL에 적재한 판정과 같은 결과임은 BE의 CI MySQL 시험(`be/tests/policy-simulation-mysql.test.ts`)이 확인한다.

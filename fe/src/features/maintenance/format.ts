@@ -66,6 +66,7 @@ export const inputKindLabels: Record<RunInputKind, string> = {
   check_result: "점검 결과",
   deltas: "규정 변경 목록(Delta)",
   deltas_v2: "규정 변경 목록(Delta v2)",
+  revalidation: "기준 커밋 재검증",
 };
 
 export const targetLabels: Record<RunTarget, string> = {

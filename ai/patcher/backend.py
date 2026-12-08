@@ -49,6 +49,7 @@ from checker.store import SnapshotStore
 from core.admission import CODE, CODE_REASON, STALE, Admission, admit
 from core.delta_apply import DataProposal, Validator, apply_delta, unified_diff
 from core.delta_v2 import deltas_from_check_result
+from core.patch_apply import PatchConflict, PatchError, apply_patch
 from core.runner import SimulationError, ValidationResult, repo_snapshot
 from core.target import DATA_DIR, REPO
 from patcher.harness import AgentState
@@ -202,19 +203,7 @@ class BackendHarness:
         started = time.monotonic()
         commit = resolve_commit(self.root, base_commit or "HEAD")
         base = repo_snapshot(self.root, commit)
-        state = AgentState(
-            run_id=run_id,
-            goal=goal,
-            target=TARGET_DISPLAY,
-            created_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            base_fingerprint=fingerprint(base),
-            deltas=[],
-            routes={},
-            base_commit=commit,
-            base_release=base_release,
-            target_kind="backend",
-            purpose=purpose,
-        )
+        state = self._state(goal, run_id, purpose, commit, base, base_release)
         sample_size = 0
         if collect is not None:
             try:  # 수집과 모델 호출 비용을 쓰기 전에 설정이 틀렸는지 먼저 본다
@@ -254,6 +243,137 @@ class BackendHarness:
             state.runner_runs = len(counting.calls)
             state.seconds = round(time.monotonic() - started, 1)
         return state, patch
+
+    def _state(
+        self,
+        goal: str,
+        run_id: str,
+        purpose: str,
+        commit: str,
+        base: dict[str, bytes],
+        base_release: str | None,
+    ) -> AgentState:
+        return AgentState(
+            run_id=run_id,
+            goal=goal,
+            target=TARGET_DISPLAY,
+            created_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            base_fingerprint=fingerprint(base),
+            deltas=[],
+            routes={},
+            base_commit=commit,
+            base_release=base_release,
+            target_kind="backend",
+            purpose=purpose,
+        )
+
+    def revalidate(
+        self,
+        goal: str,
+        *,
+        run_id: str,
+        purpose: str,
+        patch: str,
+        base_commit: str,
+        base_release: str | None = None,
+        assessment_impact: bool = False,
+    ) -> tuple[AgentState, str]:
+        """이전 수정안의 diff를 새 기준 커밋에 적용해 모델 없이 다시 검증한다(#190).
+
+        diff가 깨끗이 적용되면 바뀐 파일을 샌드박스에서 검증해 새 기준 커밋과 새 수정안 해시를 가진
+        수정안을 낸다. 적용되지 않으면 사람 확인 필요로 끝나고 까닭에 충돌한 파일이 적힌다.
+        모델을 부르지 않는다(연구 에이전트도 쓰지 않는다). 돌려주는 값은 (실행 상태, 새 diff)다.
+        """
+        started = time.monotonic()
+        commit = resolve_commit(self.root, base_commit)
+        base = repo_snapshot(self.root, commit)
+        state = self._state(goal, run_id, purpose, commit, base, base_release)
+        counting = _Counting(self.validator)
+        new_patch = ""
+        try:
+            self.on_stage(
+                "DATA_PATCH", f"이전 수정안의 diff를 새 기준 커밋 {commit[:12]}에 적용한다"
+            )
+            try:
+                files = apply_patch(base, patch)
+            except PatchError as exc:
+                raise RunError(str(exc)) from exc
+            except PatchConflict as exc:
+                reason = (
+                    f"diff가 새 기준 커밋에 적용되지 않는다. 충돌한 파일: {', '.join(exc.files)}"
+                )
+                if exc.detail:
+                    state.notes.append(exc.detail)
+                self._escalate_revalidation(state, reason)
+                return state, ""
+            new_patch = self._validate_revalidated(state, base, files, counting)
+            if assessment_impact and state.status == "VALIDATED":
+                simulator = self._simulator(base, state, True)
+                if simulator is not None:
+                    self._assessment_impact(state, base, simulator)
+        finally:
+            state.approvable = state.status == "VALIDATED" and purpose == "operation"
+            if state.status == "VALIDATED" and purpose != "operation":
+                state.notes.append("시연 요청의 수정안이라 승인할 수 없다(운영 요청만 승인 가능)")
+            state.runner_runs = len(counting.calls)
+            state.seconds = round(time.monotonic() - started, 1)
+        return state, new_patch
+
+    @staticmethod
+    def _escalate_revalidation(state: AgentState, reason: str) -> None:
+        state.status = "ESCALATED"
+        state.delta_results.append(_item("revalidation", "ESCALATED", "ESCALATE", [reason]))
+        state.routes = {"revalidation": {"kind": "ESCALATE", "reason": reason}}
+        state.escalations = [{"delta": "revalidation", "reason": reason, "retryable": False}]
+
+    def _validate_revalidated(
+        self,
+        state: AgentState,
+        base: dict[str, bytes],
+        files: dict[str, bytes | None],
+        counting: _Counting,
+    ) -> str:
+        """새 기준에 적용된 파일을 검증해 상태를 채우고 새 diff를 돌려준다."""
+        problem = getattr(self.validator, "problem", None)
+        if problem is not None and problem():
+            state.run_error = f"검증할 수 없음: {problem()}"
+            state.notes.append(state.run_error)
+            return ""
+        self.on_stage("VALIDATING", "새 기준 커밋에 적용한 수정안을 샌드박스에서 검증한다")
+        work = {**base, **{p: c for p, c in files.items() if c is not None}}
+        for path in [p for p, c in files.items() if c is None]:
+            work.pop(path, None)
+        format_paths = sorted(p for p, c in files.items() if c is not None)
+        result, formatted = counting.validate(work, format_paths)
+        started_at, finished_at, _ = counting.calls[-1]
+        state.add_validation_attempt(
+            "SANDBOX",
+            started_at,
+            finished_at,
+            result.ok,
+            {**result.as_dict(), "output": result.output},
+        )
+        files = {**files, **{p: formatted[p] for p in format_paths if p in formatted}}
+        state.validation = result.as_dict()
+        state.status = "VALIDATED" if result.ok else "FAILED"
+        reasons = [] if result.ok else [x for x in result.feedback().splitlines() if x]
+        diff = unified_diff(base, files)
+        state.files = {p: c.decode("utf-8") for p, c in sorted(files.items()) if c is not None}
+        state.deleted_files = sorted(p for p, c in files.items() if c is None)
+        if result.ok:
+            state.actions.append(f"이전 수정안 재검증: {', '.join(sorted(files))}")
+        state.delta_results.append(
+            {
+                **_item("revalidation", state.status, "DATA", reasons),
+                "changed_files": sorted(files),
+                "diff": diff,
+                "validation": result.as_dict(),
+            }
+        )
+        state.routes = {
+            "revalidation": {"kind": "DATA", "reason": "; ".join(reasons) or "검증 통과"}
+        }
+        return diff
 
     def _simulator(
         self, base: dict[str, bytes], state: AgentState, wanted: bool

@@ -6,6 +6,7 @@
 저장소 사본을 정책 적재 검증과 BE 정책 시험으로도 검증한다.
 """
 
+import hashlib
 import json
 
 import pytest
@@ -47,8 +48,8 @@ FAILED = ValidationResult(
 class Inline:
     """유지보수 실행을 그 자리에서 하고 끝난 프로세스."""
 
-    def __init__(self, folder, make_harness, make_backend):
-        worker.run(folder, make_harness, make_backend)
+    def __init__(self, folder, make_harness, make_backend, **makers):
+        worker.run(folder, make_harness, make_backend, **makers)
 
     def poll(self):
         return 0
@@ -71,14 +72,14 @@ class Sandbox(Recorder):
         return self.result, {}
 
 
-def client_for(tmp_path, root, store, sandbox, demo_target=None):
+def client_for(tmp_path, root, store, sandbox, demo_target=None, **makers):
     def make_backend(run_id, on_stage):
         return BackendHarness(sandbox, store, root, on_stage=on_stage, log=lambda _: None)
 
     make_harness = harness_factory(demo_target) if demo_target else None
     manager = RunManager(
         root=tmp_path / "runs",
-        launch=lambda folder: Inline(folder, make_harness, make_backend),
+        launch=lambda folder: Inline(folder, make_harness, make_backend, **makers),
         cleanup=lambda run_id: True,
         stop_worker=lambda folder: True,
     )
@@ -521,3 +522,144 @@ def test_a_malformed_sample_size_fails_before_collecting(
     with pytest.raises(RunError, match="AI_DISMISSED_SAMPLE_SIZE"):
         harness.propose("점검", run_id="run-369", purpose="operation", collect=collect)
     assert collected == []  # 수집하는 비용을 쓰기 전에 거절했다
+
+
+# 재검증(#190): 기준 커밋이 바뀐 수정안의 같은 diff를 새 기준에 적용해 모델 없이 검증한다 ------
+def revalidation(patch, base, **fields) -> dict:
+    return {
+        "purpose": "operation",
+        "input": {"kind": "revalidation", "patch": patch},
+        "base_commit": base,
+        **fields,
+    }
+
+
+def first_proposal(client, store, base) -> str:
+    """zolpidem 상한을 150으로 낮추는 수정안을 만들어 그 diff를 돌려준다."""
+    delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
+    run_id = client.post("/runs", json=operation(delta), headers=HEADERS).json()["run_id"]
+    return client.get(f"/runs/{run_id}/diff", headers=HEADERS).text
+
+
+def commit_other_change(root, path=PRESCRIPTION_DAYS, value=21) -> str:
+    data = json.loads((root / path).read_text(encoding="utf-8"))
+    data["parameters"]["maxDays"] = value
+    (root / path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    git(root, "commit", "-q", "-am", "later")
+    return git(root, "rev-parse", "HEAD")
+
+
+def test_revalidation_applies_the_same_diff_to_the_new_base_without_a_model(
+    tmp_path, repo_with_capabilities, store, monkeypatch
+):
+    root, base = repo_with_capabilities
+    sandbox = Sandbox()
+    patch = first_proposal(client_for(tmp_path, root, store, sandbox), store, base)
+    new_base = commit_other_change(root)  # 다른 파일이 바뀌어 기준 커밋이 달라졌다
+    model_calls = []
+
+    def no_model(*args, **kwargs):  # 모델(연구·수집·LLM 클라이언트)을 만들거나 부르면 기록한다
+        model_calls.append(args)
+        raise AssertionError("재검증은 모델을 부르지 않는다")
+
+    monkeypatch.setattr(worker, "build_llm_client", no_model)
+    client = client_for(
+        tmp_path / "second", root, store, sandbox, make_research=no_model, make_collector=no_model
+    )
+    proposal_hash = hashlib.sha256(patch.encode()).hexdigest()
+    body = revalidation(patch, new_base)
+    body["input"]["proposal_hash"] = proposal_hash
+    sandbox.calls.clear()
+    run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
+    run, proposal, report = results(client, run_id)
+    assert errors("maintenance-run", run) == [] and errors("change-proposal", proposal) == []
+    assert (run["status"], run["result"], run["approvable"]) == ("DONE", "VALIDATED", True)
+    assert run["input_kind"] == "revalidation" and run["base_commit"] == new_base
+    assert model_calls == [] and proposal["llm_usage"] is None
+    assert proposal["base_commit"] == new_base and base != new_base
+    assert list(proposal["files"]) == [ZOLPIDEM] and len(sandbox.calls) == 1
+    checked, _ = sandbox.calls[0]
+    assert json.loads(checked[ZOLPIDEM])["parameters"]["maximum"] == 150
+    assert json.loads(checked[PRESCRIPTION_DAYS])["parameters"]["maxDays"] == 21  # 새 기준 위에서
+    # 승인자가 본 변경과 같다: 바뀐 파일과 값이 같고, 새 수정안 해시는 새 diff의 해시다
+    new_patch = client.get(f"/runs/{run_id}/diff", headers=HEADERS).text
+    assert proposal["proposal_hash"] == hashlib.sha256(new_patch.encode()).hexdigest()
+    assert '-    "maximum": 300' in new_patch and '+    "maximum": 150' in new_patch
+    assert "재검증" in report
+
+
+def test_revalidation_fails_when_the_new_base_validation_fails(
+    tmp_path, repo_with_capabilities, store
+):
+    root, base = repo_with_capabilities
+    client = client_for(tmp_path, root, store, Sandbox())
+    patch = first_proposal(client, store, base)
+    new_base = commit_other_change(root)
+    failing = client_for(tmp_path / "again", root, store, Sandbox(fail_paths=[ZOLPIDEM]))
+    run_id = failing.post("/runs", json=revalidation(patch, new_base), headers=HEADERS)
+    run, proposal, _ = results(failing, run_id.json()["run_id"])
+    assert (run["result"], run["approvable"]) == ("FAILED", False)
+    assert proposal is not None and proposal["status"] == "FAILED"
+
+
+def test_revalidation_that_does_not_apply_ends_as_escalated_with_the_conflicting_file(
+    tmp_path, repo_with_capabilities, store
+):
+    root, base = repo_with_capabilities
+    sandbox = Sandbox()
+    client = client_for(tmp_path, root, store, sandbox)
+    patch = first_proposal(client, store, base)
+    data = json.loads((root / ZOLPIDEM).read_text(encoding="utf-8"))
+    data["parameters"]["maximum"] = 200  # 같은 줄이 다른 값으로 바뀌었다
+    (root / ZOLPIDEM).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    git(root, "commit", "-q", "-am", "conflict")
+    new_base = git(root, "rev-parse", "HEAD")
+    sandbox.calls.clear()
+    run_id = client.post("/runs", json=revalidation(patch, new_base), headers=HEADERS)
+    run, proposal, report = results(client, run_id.json()["run_id"])
+    assert (run["status"], run["result"], run["approvable"]) == ("DONE", "ESCALATED", False)
+    assert run["base_commit"] == new_base and proposal is None and sandbox.calls == []
+    [item] = run["delta_results"]
+    assert item["status"] == "ESCALATED" and ZOLPIDEM in " ".join(item["reasons"])
+    assert "충돌한 파일" in item["reasons"][0] and "새 기준 커밋" in item["reasons"][0]
+    assert ZOLPIDEM in report
+    # BE는 새 실행을 시작할 수 있다(앞 실행이 끝났다)
+    retry = update(store, new_base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 200, 150))
+    assert client.post("/runs", json=operation(retry), headers=HEADERS).status_code == 202
+
+
+@pytest.mark.parametrize(
+    ("patch", "message"),
+    [
+        ("diff --git a/be/src/x.ts b/be/src/x.ts\n--- a/be/src/x.ts\n+++ b/be/src/x.ts\n", "밖을"),
+        ("not a diff", "찾지 못했다"),
+    ],
+    ids=["outside-policy-data", "no-files"],
+)
+def test_revalidation_rejects_a_diff_that_is_not_a_policy_data_change(
+    tmp_path, repo_with_capabilities, store, patch, message
+):
+    root, base = repo_with_capabilities
+    client = client_for(tmp_path, root, store, Sandbox())
+    run_id = client.post("/runs", json=revalidation(patch, base), headers=HEADERS)
+    run, proposal, _ = results(client, run_id.json()["run_id"])
+    assert run["status"] == "ERROR" and message in run["error"] and proposal is None
+
+
+def test_revalidation_requests_are_checked_before_starting(tmp_path, repo_with_capabilities, store):
+    root, base = repo_with_capabilities
+    client = client_for(tmp_path, root, store, Sandbox())
+    patch = first_proposal(client, store, base)
+    post = lambda body: client.post("/runs", json=body, headers=HEADERS)  # noqa: E731
+    no_base = {"purpose": "operation", "input": {"kind": "revalidation", "patch": patch}}
+    assert post(no_base).status_code == 422  # 새 기준 커밋이 없다
+    assert post({**no_base, "base_commit": None}).status_code == 422
+    assert post({"input": {"kind": "revalidation"}, "base_commit": base}).status_code == 422
+    wrong_hash = revalidation(patch, base)
+    wrong_hash["input"]["proposal_hash"] = "0" * 64
+    mismatch = post(wrong_hash)
+    assert mismatch.status_code == 422 and "proposal_hash" in str(mismatch.json())
+    with_research = post(revalidation(patch, base, options={"research": True}))
+    assert with_research.status_code == 422 and "모델을 부르지 않아" in str(with_research.json())
+    demo = post(revalidation(patch, base, target="demo", purpose="demo"))
+    assert demo.status_code == 422 and "재검증" in str(demo.json())
