@@ -25,7 +25,8 @@ def _archive(folder: Path, source_id: str) -> bytes | None:
 
 def replay_client(folder: Path, sources: list[Source]) -> httpx.Client:
     """출처 주소로 온 요청에 보관본을 답하는 클라이언트(네트워크를 쓰지 않는다)."""
-    by_url = {source.url: source.id for source in sources}
+    # httpx는 요청 주소의 비ASCII 글자와 공백을 퍼센트 인코딩하므로 양쪽을 같은 모양으로 맞춘다
+    by_url = {str(httpx.URL(source.url)): source.id for source in sources}
 
     def handler(request: httpx.Request) -> httpx.Response:
         source_id = by_url.get(str(request.url))
