@@ -13,6 +13,7 @@ import pytest
 from test_contracts import errors
 
 from checker import triage as triage_module
+from checker.capabilities import Capabilities
 from checker.compare import compare
 from checker.pipeline import Outcome, analyze
 from checker.report import build_report
@@ -786,11 +787,57 @@ def test_policy_candidates_above_prompt_limit_go_to_review(tmp_path, sources):
             for index in range(31)
         ],
     )
-    client, prompts = fake_model(tmp_path, {})
+    client, _ = fake_model(
+        tmp_path, {EN: [item(1, "NEW_RULE", quote, "approval_required", "tapentadol")]}
+    )
     result = triage([outcome], None, ruleset, sources, client, NOW)
 
-    assert prompts == []
     assert result.changes == []
     [review] = result.needs_review
-    assert "누락 후보: jp-30" in review["llm_status"]
+    assert "누락 후보: jp-30" in review["note"]
     assert errors("check-result", build_report(NOW, [outcome], llm=result)) == []
+
+
+def test_triage_escalates_a_type_missing_from_the_base_capabilities(tmp_path, sources):
+    capabilities = Capabilities.parse(
+        json.dumps(
+            {
+                "ruleTypes": [
+                    {
+                        "ruleType": "prohibited",
+                        "description": "기준 커밋의 금지 규칙",
+                        "acceptedTargets": ["INGREDIENTS"],
+                        "parameters": {},
+                        "possibleInputs": [],
+                    }
+                ]
+            }
+        )
+    )
+    quote = "Tapentadol is a narcotic: you need a permit before you enter Japan."
+    outcome = Outcome(
+        EN,
+        sources[EN].url,
+        "changed",
+        lines=[],
+        hunks=[
+            {
+                "op": "insert",
+                "removed": [],
+                "added": [quote],
+                "context_before": [],
+                "context_after": [],
+            }
+        ],
+    )
+    client, _ = fake_model(
+        tmp_path, {EN: [item(1, "NEW_RULE", quote, "approval_required", "tapentadol")]}
+    )
+
+    result = triage([outcome], None, None, sources, client, NOW, capabilities=capabilities)
+
+    assert result.changes == []
+    [review] = result.needs_review
+    assert review["type"] == "NEW_CONDITION_TYPE"
+    messages = build_messages(sources[EN], sources[EN].url, [], [], capabilities)
+    assert "기준 커밋의 금지 규칙" in messages[0]["content"]
