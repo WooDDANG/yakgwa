@@ -14,7 +14,6 @@ import {
   type PolicySource,
   type PolicySourceSet,
 } from "../../entity/policy-source.js";
-import { normalizeQuote } from "../../entity/evidence-grade.js";
 import { ruleHandlerFor } from "../../policies/rule-handlers.js";
 import type { SnapshotTextLookup } from "./snapshot-text.js";
 
@@ -59,6 +58,11 @@ class PolicyFileErrors {
       throw new Error(`정책 원본 검증 실패\n${this.messages.join("\n")}`);
     }
   }
+}
+
+/** 원문 인용문을 비교할 때 쓰는 정규화: NFKC로 바꾸고 모든 공백을 지운다. */
+export function normalizeQuote(text: string) {
+  return text.normalize("NFKC").replace(/\s+/gu, "");
 }
 
 export interface ParsePolicyOptions {
@@ -152,7 +156,10 @@ export function parsePolicyFiles(
             path,
             `출처 ${sourceId}의 원문 스냅샷(${source.snapshot.sha256})을 찾지 못해 인용문을 확인할 수 없음`
           );
-        } else if (!normalizeQuote(text).includes(normalizeQuote(quote))) {
+        } else if (
+          !normalizeQuote(quote) ||
+          !normalizeQuote(text).includes(normalizeQuote(quote))
+        ) {
           errors.add(
             path,
             `출처 ${sourceId}의 원문 스냅샷에 인용문이 없음: ${quote.slice(0, 60)}`

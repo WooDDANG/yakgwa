@@ -486,6 +486,14 @@ describe("근거 인용문 검사(#450)", () => {
     ).toThrow(/jp-mhlw의 원문 스냅샷에 인용문이 없음/);
   });
 
+  test("공백뿐인 인용문은 거절한다", () => {
+    expect(() =>
+      parsePolicyFiles(withQuote({ quote: "\u3000 " }), {
+        snapshotText: lookup(sourceText),
+      })
+    ).toThrow(/quote/);
+  });
+
   test("원문 스냅샷 본문을 찾지 못하면 적재가 실패한다", () => {
     expect(() =>
       parsePolicyFiles(withQuote({ quote: "千分中十分以下の" }), {
