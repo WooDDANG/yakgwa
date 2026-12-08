@@ -294,3 +294,46 @@ def test_folder_without_reference_data_reads_as_empty(tmp_path):
     from checker.policy_source import read_jp_reference
 
     assert read_jp_reference(tmp_path) == {}
+
+
+def test_reads_the_design_records_from_the_policy_json_alone(policies):
+    """판정 설계·검수 기록(#460)도 정책 원본만으로 읽는다."""
+    from checker.policy_source import (
+        draft_rule_places,
+        read_jp_reference,
+    )
+
+    tables = read_jp_reference(policies)
+    assert len(tables["canonical_logic_types"]) == 14
+    assert {d["decision_id"] for d in tables["decisions"]} == {f"D{i}" for i in range(1, 30)}
+    assert len(tables["draft_rules"]) == 71
+    # 초안 71개는 확정 규칙 36·흡수 26·삭제 9로 각각 정확히 한 곳에 있다
+    places = draft_rule_places(tables)
+    assert all(len(where) == 1 for where in places.values())
+    counts = {
+        kind: sum(w == [kind] for w in places.values()) for kind in ("curated", "merged", "dropped")
+    }
+    assert counts == {"curated": 36, "merged": 26, "dropped": 9}
+    # ChEMBL 후보는 모두 미검증이고 릴리스가 적혀 있다
+    candidates = tables["substance_chembl_candidates"]
+    assert candidates and all(c["verified"] == 0 and c["chembl_release"] for c in candidates)
+
+
+def test_interpretation_bound_rules_for_the_human_confirmation_branch(policies):
+    from checker.policy_source import interpretation_bound_rules, read_jp_reference
+
+    tables = read_jp_reference(policies)
+    bound = interpretation_bound_rules(tables)
+    assert len(bound) == 20
+    assert list(bound) == sorted(bound)
+    assert bound["jp-narcotics_psychotropics-ergot-precursor-exemption"] == ["D1", "D2"]
+    interpretation = {d["decision_id"] for d in tables["decisions"] if d["is_interpretation"] == 1}
+    assert interpretation == {"D1", "D2", "D3", "D4", "D6", "D7", "D8", "D15"}
+    assert all(set(ids) <= interpretation for ids in bound.values())
+
+
+def test_interpretation_lookup_needs_the_design_tables(tmp_path):
+    from checker.policy_source import interpretation_bound_rules
+
+    with pytest.raises(ValueError, match="decisions.json"):
+        interpretation_bound_rules({})

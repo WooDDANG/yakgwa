@@ -11,7 +11,7 @@ data/policies/
 ├── ingredient-groups/<이름>.json           # 성분군
 ├── ingredient-classifications/<나라 코드>.json  # 성분 분류 목록
 ├── ingredient-links/<나라 코드>.json            # 식약처 성분 → 일본 목록 물질 연결표
-└── jp-reference/<테이블 이름>.json              # 일본 참조 데이터(규칙 DB 테이블 15개)
+└── jp-reference/<테이블 이름>.json              # 일본 참조 데이터 15개와 판정 설계·검수 기록 23개
 ```
 
 ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `decimal` 필드(품목 함량, 기준 수량, 함유 비율, 1일 최대 복용량, `quantity_limit.maximum`)는 숫자나 `"500"` 같은 십진수 문자열 둘 다 허용하지만, `concentration_limit.maximum`과 `days_supply_limit.maxDays`는 JSON 숫자만 허용합니다. 정의되지 않은 필드가 있으면 적재가 실패합니다.
@@ -267,7 +267,26 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
 | `no_quantity_items`                                      | 142     | `item_id`                       | 수량 무관 목록(성분 35, 제품 107)                                                               |
 
 - **다시 만들기:** `python3 -I data-pipeline/jp_rules/cli.py export-reference --db <jp_rules.sqlite>`. 손으로 고치지 않고 DB를 고친 뒤 다시 내보냅니다. `--check`는 저장소의 JSON이 DB와 같은지만 봅니다. 이 폴더는 prettier가 다시 쓰지 않습니다(`.prettierignore`).
-- 식약처 `mfds_*` 테이블, ChEMBL 후보, 판정 규칙·설계 기록은 넣지 않습니다.
-- **적재:** 폴더가 있으면 15개 파일이 모두 있어야 합니다. 열이 맞지 않거나 기본 키가 겹치거나 외래 키가 끊기면 적재가 실패하고, `quote_verified`가 1이 아니거나 인용 필드(#450)가 형식에 맞지 않는 근거는 거부합니다. `ingredient-classifications/JP.json`의 분류 코드·종별은 `control_categories`·`psychotropic_schedules`에, `ingredient-links/JP.json`의 물질은 `substances`의 목록·분류·종별과 같아야 합니다.
+- 식약처 `mfds_*` 테이블과 규칙 본문(조건·예외·근거 연결, #461)은 넣지 않습니다. 설계·검수 기록은 아래 절에 있습니다.
+- **적재:** 폴더가 있으면 38개 파일(참조 15 + 설계 기록 23)이 모두 있어야 합니다. 열이 맞지 않거나 기본 키가 겹치거나 외래 키가 끊기면 적재가 실패하고, `quote_verified`가 1이 아니거나 인용 필드(#450)가 형식에 맞지 않는 근거는 거부합니다. `ingredient-classifications/JP.json`의 분류 코드·종별은 `control_categories`·`psychotropic_schedules`에, `ingredient-links/JP.json`의 물질은 `substances`의 목록·분류·종별과 같아야 합니다.
 - 적재하면 정책 버전이 가리키는 묶음(`jp_reference_set`) 아래 `jp_*` 테이블에 들어갑니다. 내용이 같으면 묶음을 다시 씁니다.
 - patcher(`ai/checker/policy_source.py`의 `read_jp_reference`)는 이 폴더의 JSON만 읽습니다.
+
+### 판정 설계·검수 기록 (#460)
+
+엔진은 읽지 않고 patcher와 검수가 쓰는 기록입니다([ADR-0017](../../docs/adr/0017-jp-design-records.md)). `jp-reference/` 폴더에 같은 모양(`{ "rows": [ ... ] }`)으로 있고 같은 묶음으로 적재됩니다. JSON 문서 열(`*_json`)은 문자열이 아니라 JSON 값입니다.
+
+| 파일                                                                            | 행            | 기본 키                                     | 내용                                                                          |
+| ------------------------------------------------------------------------------- | ------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
+| `canonical_logic_types`, `evaluation_stages`                                    | 14, 3         | `canonical_id`, `stage`                     | 표준 로직 유형(평가 단계, 엔진 지원, `engine_plan`)과 평가 단계               |
+| `verdict_vocabulary`, `verdict_precedence`, `verdict_engine_mapping`            | 7, 6, 6       | `verdict`                                   | 결과값, 결합 우선순위, 결과값 → 엔진 판정 상태와 필요 절차(D20)               |
+| `decisions`                                                                     | 29            | `decision_id`                               | 결정 D1~D29. `is_interpretation`이 1이면 원문에 명시가 없어 정책으로 정한 것  |
+| `draft_rules` 외 `draft_*` 7개                                                  | 71 외         | `rule_id` 등                                | 초안 규칙 71개와 근거·예외·로직 유형·결정 연결(판정에는 쓰지 않고 보존)       |
+| `curated_rules`, `curated_rule_decisions`                                       | 38, 76        | `rule_id`                                   | 확정 규칙 38개의 머리글(결과값, 검수 상태)과 규칙 ↔ 결정 연결                 |
+| `curated_rule_merges`, `curated_dropped`                                        | 26, 9         | `(rule_id, draft_rule_id)`, `draft_rule_id` | 확정 규칙에 흡수된 초안, 삭제된 초안과 이유                                   |
+| `curated_open_items`, `open_questions`, `data_requirements`, `table_provenance` | 9, 38, 42, 55 |                                             | 미결 9건(D29)과 미결 질문, 품목 데이터 요구사항, 테이블마다 출처·검증 상태    |
+| `substance_chembl_candidates`                                                   | 1,794         | `candidate_id`                              | ChEMBL INN·ATC 후보. **모두 `verified = 0`(미검증)**이고 판정에 쓰지 않습니다 |
+
+- **초안 71개는 확정 규칙 36·흡수 26·삭제 9 중 정확히 한 곳에만 있습니다.** 없거나 둘 이상이면 적재가 실패합니다(확정 규칙 38개 중 나머지 2개는 새 규칙).
+- **해석에 기댄 결정(D1·D2·D3·D4·D6·D7·D8·D15)에 묶인 규칙**은 `interpretationBoundRules`(BE) · `interpretation_bound_rules`(`ai/checker/policy_source.py`) · `findInterpretationBoundRules`(MySQL)로 조회합니다. patcher는 이 규칙을 자동으로 고치지 않고 사람 확인으로 넘깁니다.
+- **ChEMBL 후보는 CC BY-SA 3.0입니다.** 행마다 `chembl_id`와 릴리스(`chembl_release`, 내보낼 때 더한 유일한 열, 현재 `ChEMBL 37`)를 표기하고, `verified = 1`인 행은 적재가 거부합니다.

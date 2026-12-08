@@ -1,0 +1,11 @@
+{
+ "rows": [
+  {"verdict": "ALLOWED", "description_ko": "이 규칙 기준으로 제한 없음 (다른 규칙은 별도 평가)"},
+  {"verdict": "DOCUMENTS_REQUIRED", "description_ko": "허가·확인 불필요, 서류(처방전 사본 등) 휴대 필요"},
+  {"verdict": "IMPORT_CONFIRMATION_REQUIRED", "description_ko": "輸入確認証 사전 취득 필요"},
+  {"verdict": "PERMIT_REQUIRED", "description_ko": "사전 허가 필요 (예: 지방후생국장의 휴대수입 허가)"},
+  {"verdict": "PROHIBITED", "description_ko": "반입 불가 (허가 제도가 없거나 개인은 불가)"},
+  {"verdict": "REQUIRES_REVIEW", "description_ko": "데이터·원문만으로 자동 판정 불가"},
+  {"verdict": "_COMBINE_RULE", "description_ko": "최종 결과는 precedence가 가장 앞선 결과이며, 필요한 절차(허가·확인증·서류)는 전부 나열한다. 이 결합 규칙은 법령 근거가 아니라 서비스 설계상 결정이다(2026-12-09 합의)."}
+ ]
+}
