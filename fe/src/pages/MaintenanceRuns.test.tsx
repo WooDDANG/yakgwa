@@ -51,6 +51,7 @@ function detail(
     reportText: null,
     proposals: [],
     snapshots: [],
+    sourceChecks: [],
     revalidates: null,
     ...change,
   };

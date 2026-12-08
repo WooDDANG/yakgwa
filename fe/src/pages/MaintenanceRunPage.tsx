@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router";
 import { apiFailureMessage } from "../api/failureMessages";
 import RunOutcomeBadge from "../components/RunOutcomeBadge/RunOutcomeBadge";
 import RunProposal from "../components/RunProposal/RunProposal";
+import SourceChecks from "../components/SourceChecks/SourceChecks";
 import {
   formatDateTime,
   inputKindLabels,
@@ -97,6 +98,7 @@ function RunDetail({ run }: { run: MaintenanceRunDetail }) {
           ))}
         </ol>
       )}
+      <SourceChecks sources={run.sourceChecks} />
       {(run.status === "QUEUED" || run.status === "RUNNING") && (
         <p role="status">진행 중이에요. 단계가 바뀌면 이 화면이 갱신돼요.</p>
       )}
