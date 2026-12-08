@@ -1,174 +1,100 @@
 import { expect, test } from "vitest";
-import { createAssessmentRepository } from "../src/repositories/assessment.js";
-
+import { createAssessmentHistoryRepository } from "../src/repositories/assessment-history.js";
 import { createPolicyOperationsRepository } from "../src/repositories/policy-operations.js";
 import { withTestPrisma } from "./support/mysql.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
 test.skipIf(!databaseUrl)(
-  "삭제한 판정은 소유자 목록에서 숨기고 운영진 열람은 감사 기록에 남긴다",
+  "익명 세션 기반 판정 이력을 저장하고 소프트 삭제 시 목록에서 숨긴다",
   async () => {
     await withTestPrisma(async (db) => {
-      const repo = createAssessmentRepository(db);
-      const owner = await db.userAccount.create({
-        data: {
-          identities: {
-            create: { provider: "KAKAO", providerSubject: crypto.randomUUID() },
-          },
-        },
-      });
-      const reviewer = await db.userAccount.create({
-        data: { accessGrant: { create: {} } },
-      });
+      const repo = createAssessmentHistoryRepository(db);
       const release = await db.policyRelease.create({
         data: {
           policyCommitSha: crypto.randomUUID(),
           reviewedOn: new Date(),
           creationPath: "INITIAL_SEED",
+          coverageJson: {},
         },
       });
-      const saved = await repo.record({
-        sessionId: crypto.randomUUID(),
-        userId: owner.id,
-        origin: "KR",
-        destination: "JP",
-        policyReleaseId: release.id,
-        traceId: crypto.randomUUID(),
-        input: { quantity: 1 },
-        result: { status: "UNKNOWN" },
-        evidence: [{ locator: "제1조" }],
-      });
-      expect(await repo.findOwned(owner.id, saved.id)).toMatchObject({
-        result: { status: "UNKNOWN" },
-      });
-      expect(await repo.findOwned(reviewer.id, saved.id)).toBeNull();
-      expect(await repo.softDelete(owner.id, saved.id)).toBe(true);
-      expect(await repo.listOwned(owner.id)).toEqual([]);
-      expect(await repo.findForReview(owner.id, { id: saved.id })).toBeNull();
-      expect(
-        await repo.findForReview(reviewer.id, { traceId: saved.traceId })
-      ).toMatchObject({
-        traceId: saved.traceId,
-      });
-      expect(
-        await db.historyAccessAudit.findFirstOrThrow({
-          where: { reviewerId: reviewer.id },
-        })
-      ).toMatchObject({ assessmentHistoryId: saved.id, action: "DETAIL" });
+      const sessionId = crypto.randomUUID();
+      const historyId = crypto.randomUUID();
+      const medicationId = crypto.randomUUID();
+      await repo.save(
+        sessionId,
+        { destination: "JP", medications: [{ medicationId, quantity: 1 }] },
+        {
+          historyId,
+          origin: "KR",
+          destination: "JP",
+          assessedAt: new Date().toISOString(),
+          policyVersion: release.id,
+          policyCommitSha: release.policyCommitSha,
+          medicationDataVersion: crypto.randomUUID(),
+          reviewedOn: "2026-12-04",
+          referenceSources: [],
+          medications: [],
+          counts: {
+            NO_RESTRICTION_FOUND: 0,
+            APPROVAL_REQUIRED: 0,
+            PROHIBITED: 0,
+            UNKNOWN: 0,
+          },
+          ingredientTotals: [],
+          ingredientDecisions: [],
+          questions: [],
+          coverage: { complete: true, areas: [] },
+          scope: { included: [], excluded: "" },
+          disclaimer: "안내",
+        },
+        crypto.randomUUID()
+      );
+      expect(await repo.find(sessionId, historyId)).not.toBeNull();
+      expect(await repo.find(crypto.randomUUID(), historyId)).toBeNull();
+      expect(await repo.remove(sessionId, historyId)).toBe(true);
+      expect(await repo.list(sessionId, 10)).toEqual([]);
     });
   }
 );
 
 test.skipIf(!databaseUrl)(
-  "원문 비교, 수정안 승인 및 배포를 추적하고 오래된 복구를 거절한다",
+  "유지보수 실행·수정안 버전과 릴리스 출처 CHECK 제약을 검증한다",
   async () => {
     await withTestPrisma(async (db) => {
       const operations = createPolicyOperationsRepository(db);
-      const reviewer = await db.userAccount.create({
-        data: { accessGrant: { create: {} } },
-      });
       const seed = {
         policyCommitSha: crypto.randomUUID(),
         reviewedOn: new Date(),
         creationPath: "INITIAL_SEED" as const,
+        coverageJson: {},
       };
       const baseline = await db.policyRelease.create({ data: seed });
-      const env = await db.serviceEnvironment.create({
-        data: { id: crypto.randomUUID(), activeReleaseId: baseline.id },
+      await db.maintenanceRun.updateMany({
+        where: { status: { in: ["QUEUED", "RUNNING"] } },
+        data: {
+          status: "ERROR",
+          errorCode: "TEST_RESET",
+          finishedAt: new Date(),
+        },
       });
       const started = await operations.startMaintenance(baseline.id);
       expect(started).not.toBeNull();
       const run = started!;
       expect(await operations.startMaintenance(baseline.id)).toBeNull();
-      const firstDocument = await db.sourceDocument.create({
-        data: {
-          id: crypto.randomUUID(),
-          authority: "기관",
-          url: "https://example.test/rule",
-        },
-      });
-      const secondDocument = await db.sourceDocument.create({
-        data: {
-          id: crypto.randomUUID(),
-          authority: "기관",
-          url: "https://example.test/other",
-        },
-      });
-      const snapshot = {
-        capturedAt: new Date(),
-        sourceLocation: "test/file.pdf",
-        sourceSha256: "a".repeat(64),
-      };
-      const previous = await db.sourceSnapshot.create({
-        data: { ...snapshot, sourceDocumentId: firstDocument.id },
-      });
-      const current = await db.sourceSnapshot.create({
-        data: { ...snapshot, sourceDocumentId: firstDocument.id },
-      });
-      const compare = {
-        maintenanceRunId: run.id,
-        sourceDocumentId: firstDocument.id,
-        sourceSnapshotId: current.id,
-        role: "CURRENT" as const,
-      };
-      await db.runSnapshot.create({ data: compare });
-      await db.runSnapshot.create({
-        data: { ...compare, sourceSnapshotId: previous.id, role: "PREVIOUS" },
-      });
-      await expect(
-        db.runSnapshot.create({ data: compare })
-      ).rejects.toMatchObject({ code: "P2002" });
-      await expect(
-        db.runSnapshot.create({
-          data: { ...compare, sourceDocumentId: secondDocument.id },
-        })
-      ).rejects.toMatchObject({ code: "P2003" });
 
-      const proposalData = {
-        approvable: true,
-        maintenanceRunId: run.id,
-        baselineCommitSha: baseline.policyCommitSha,
-        proposalJson: { run_id: run.id },
-        patchText: "patch",
-        patchSha256: "b".repeat(64),
-        reportText: "report",
-        reportSha256: "c".repeat(64),
-      };
       const proposal = await db.changeProposalVersion.create({
-        data: { ...proposalData, version: 1 },
-      });
-      const revision = await db.changeProposalVersion.create({
-        data: { ...proposalData, approvable: false, version: 2 },
-      });
-      await db.validationAttempt.createMany({
-        data: [
-          {
-            changeProposalVersionId: proposal.id,
-            kind: "SANDBOX",
-            passed: false,
-            startedAt: new Date(0),
-            finishedAt: new Date(0),
-          },
-          {
-            changeProposalVersionId: proposal.id,
-            kind: "SANDBOX",
-            passed: true,
-            finishedAt: new Date(),
-          },
-        ],
-      });
-      expect(
-        await db.validationAttempt.count({
-          where: { changeProposalVersionId: proposal.id },
-        })
-      ).toBe(2);
-      await db.validationAttempt.create({
         data: {
-          changeProposalVersionId: proposal.id,
-          kind: "GROUND_TRUTH",
-          passed: true,
-          finishedAt: new Date(),
+          approvable: true,
+          maintenanceRunId: run.id,
+          version: 1,
+          baselineCommitSha: baseline.policyCommitSha,
+          proposalJson: { run_id: run.id },
+          patchText: "patch",
+          patchSha256: "b".repeat(64),
+          reportText: "report",
+          reportSha256: "c".repeat(64),
+          validationsJson: [],
         },
       });
       expect(
@@ -178,46 +104,19 @@ test.skipIf(!databaseUrl)(
         })
       ).toBe(true);
 
-      const request = {
-        reviewerId: reviewer.id,
-        proposalId: proposal.id,
-        environmentId: env.id,
-        reason: "검증 확인",
-      };
-      expect(
-        await operations.approve({ ...request, proposalId: revision.id })
-      ).toBeNull();
-      const [approved, duplicate] = await Promise.all([
-        operations.approve(request),
-        operations.approve(request),
-      ]);
-      expect(approved?.id).toBe(duplicate?.id);
-      const attempt = approved!;
-      expect(attempt.targetReleaseId).toBeNull();
-      expect(await operations.startMaintenance(baseline.id)).toBeNull();
-      await expect(
-        db.reviewDecision.create({
-          data: {
-            reviewerId: reviewer.id,
-            changeProposalVersionId: proposal.id,
-            outcome: "REJECTED",
-            baselineCommitSha: proposal.baselineCommitSha,
-            patchSha256: proposal.patchSha256,
-            reason: "중복",
-          },
-        })
-      ).rejects.toMatchObject({ code: "P2002" });
+      // CHANGE_PROPOSAL인데 originChangeProposalVersionId가 없으면 CHECK 제약으로 거절된다.
       await expect(
         db.policyRelease.create({
           data: {
             ...seed,
             policyCommitSha: crypto.randomUUID(),
             creationPath: "CHANGE_PROPOSAL",
-            originChangeProposalVersionId: revision.id,
           },
         })
-      ).rejects.toMatchObject({ code: "P2003" });
-      const release = await db.policyRelease.create({
+      ).rejects.toThrow();
+
+      // 수정안 버전을 연결한 CHANGE_PROPOSAL 릴리스는 생성된다.
+      const nextRelease = await db.policyRelease.create({
         data: {
           ...seed,
           policyCommitSha: crypto.randomUUID(),
@@ -225,57 +124,7 @@ test.skipIf(!databaseUrl)(
           originChangeProposalVersionId: proposal.id,
         },
       });
-      expect(await operations.linkRelease(attempt.id, release.id)).toBe(false);
-      expect(
-        await operations.finishDeployment(attempt.id, "FAILED", "CI 실패")
-      ).toBe(true);
-      const retry = await operations.retry(
-        attempt.reviewDecisionId,
-        reviewer.id
-      );
-      expect(retry?.id).not.toBe(attempt.id);
-      expect(retry?.targetReleaseId).toBeNull();
-      const retryId = retry!.id;
-      expect(
-        await operations.recordPullRequest(retryId, 42, "a".repeat(40))
-      ).toBe(true);
-      expect(await operations.recordCi(retryId, "b".repeat(40), true)).toBe(
-        false
-      );
-      expect(await operations.recordCi(retryId, "a".repeat(40), true)).toBe(
-        true
-      );
-      expect(
-        await operations.recordMerge(
-          retryId,
-          "b".repeat(40),
-          release.policyCommitSha
-        )
-      ).toBe(false);
-      expect(
-        await operations.recordMerge(
-          retryId,
-          "a".repeat(40),
-          release.policyCommitSha
-        )
-      ).toBe(true);
-      expect(await operations.linkRelease(retryId, release.id)).toBe(true);
-      expect(await operations.activate(retryId)).toBe(true);
-      expect(await operations.activate(retryId)).toBe(false);
-      await db.serviceEnvironment.update({
-        where: { id: env.id },
-        data: { activationGeneration: { increment: 1 } },
-      });
-      expect(await operations.restore(retryId)).toBe(false);
-      expect(
-        await operations.finishDeployment(retryId, "FAILED", "환경 세대 변경")
-      ).toBe(true);
-      expect(
-        await operations.retry(attempt.reviewDecisionId, reviewer.id)
-      ).toBeNull();
-      expect(
-        await db.serviceEnvironment.findUnique({ where: { id: env.id } })
-      ).toMatchObject({ activeReleaseId: release.id, activationGeneration: 2 });
+      expect(nextRelease.originChangeProposalVersionId).toBe(proposal.id);
     });
   }
 );

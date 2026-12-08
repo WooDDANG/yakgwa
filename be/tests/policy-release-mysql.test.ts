@@ -298,9 +298,7 @@ test.skipIf(!databaseUrl)(
           where: { id: releaseId },
           include: {
             medications: { include: { medicationVersion: true } },
-            regulations: {
-              include: { regulationVersion: { include: { targets: true } } },
-            },
+            regulations: { include: { regulationVersion: true } },
           },
         });
         return {
@@ -321,17 +319,22 @@ test.skipIf(!databaseUrl)(
       const before = await linked(first.id);
       const after = await linked(second.id);
       // coverage는 정책 버전마다 적재해, 다음 버전이 바꿔도 이전 버전의 값이 그대로 재현된다.
-      const coverageOf = async (policyReleaseId: string) =>
-        Object.fromEntries(
-          (
-            await prisma.releaseCoverage.findMany({
-              where: { policyReleaseId },
-            })
-          ).map(({ countryCode, area, status }) => [
-            `${countryCode}:${area}`,
-            status,
-          ])
+      const coverageOf = async (policyReleaseId: string) => {
+        const { coverageJson } = await prisma.policyRelease.findUniqueOrThrow({
+          where: { id: policyReleaseId },
+          select: { coverageJson: true },
+        });
+        return Object.fromEntries(
+          Object.entries(
+            coverageJson as Record<string, Record<string, string>>
+          ).flatMap(([countryCode, areas]) =>
+            Object.entries(areas).map(([area, status]) => [
+              `${countryCode}:${area}`,
+              status,
+            ])
+          )
         );
+      };
       expect(await coverageOf(first.id)).toEqual({
         "JP:CUSTOMS": "PARTIAL",
         "JP:PHARMACEUTICAL": "REVIEWED",
@@ -353,7 +356,7 @@ test.skipIf(!databaseUrl)(
       const group = after.regulations.get(`${key}-group`)!;
       expect(group.id).not.toBe(before.regulations.get(`${key}-group`)!.id);
       expect(group.ingredientGroupName).toBe(key);
-      expect(group.targets.map((t) => t.ingredientId)).toContain(groupInn);
+      expect(group.targetIngredientsJson).toContain(groupInn);
       const service = await prisma.serviceEnvironment.findUniqueOrThrow({
         where: { id: environment },
       });
@@ -468,16 +471,21 @@ test.skipIf(!databaseUrl)(
           environment,
         }
       );
-      const evidence = await prisma.regulationEvidence.findMany({
-        where: {
-          regulationVersion: {
-            releases: { some: { policyReleaseId: release.id } },
-          },
-        },
-        include: { sourceSnapshot: { include: { sourceDocument: true } } },
+      const regulations = await prisma.regulationVersion.findMany({
+        where: { releases: { some: { policyReleaseId: release.id } } },
+        select: { evidenceJson: true },
       });
-      expect(evidence).toHaveLength(2);
-      for (const { sourceSnapshot } of evidence) {
+      const snapshotIds = regulations.flatMap(({ evidenceJson }) =>
+        (evidenceJson as { sourceSnapshotId: string }[]).map(
+          ({ sourceSnapshotId }) => sourceSnapshotId
+        )
+      );
+      expect(snapshotIds).toHaveLength(2);
+      const snapshots = await prisma.sourceSnapshot.findMany({
+        where: { id: { in: snapshotIds } },
+        include: { sourceDocument: true },
+      });
+      for (const sourceSnapshot of snapshots) {
         expect(sourceSnapshot.sourceLocation).toBe(`snapshots/${key}-v2.html`);
         expect(sourceSnapshot.sourceDocument.url).toBe(
           `https://example.test/${key}/fixed`

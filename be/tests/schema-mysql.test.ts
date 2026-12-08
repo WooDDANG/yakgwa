@@ -44,37 +44,29 @@ test.skipIf(!databaseUrl)(
             contentSha256: "b".repeat(64),
             productName: "검토 품목",
             medicationClass: "OTC" as const,
-          };
-          const ingredient = await db.ingredient.create({
-            data: { id: "test-paracetamol", whoInn: "paracetamol" },
-          });
-          const version = await db.medicationVersion.create({
-            data: {
-              ...review,
-              ingredients: {
-                create: {
-                  ingredientId: ingredient.id,
-                  amount: "2.5",
-                  amountUnit: "mg",
-                  basisQuantity: "1",
-                  basisUnit: "tablet",
-                },
+            ingredientsJson: [
+              {
+                whoInn: "paracetamol",
+                amount: "2.5",
+                amountUnit: "mg",
+                basisQuantity: "1",
+                basisUnit: "tablet",
+                percentage: null,
               },
-            },
-          });
+            ],
+          };
+          const version = await db.medicationVersion.create({ data: review });
           const stored = await db.medicationVersion.findUniqueOrThrow({
             where: { id: version.id },
             include: {
               catalogEntry: { include: { catalogImport: true } },
-              ingredients: { include: { ingredient: true } },
             },
           });
           expect(stored.catalogEntry.itemCode).toBe("000000001");
           expect(stored.catalogEntry.catalogImport.sourceSha256).toBe(
             source.sourceSha256
           );
-          expect(stored.ingredients[0]?.ingredient.whoInn).toBe("paracetamol");
-          expect(stored.ingredients[0]?.amount?.toString()).toBe("2.5");
+          expect(stored.ingredientsJson).toEqual(review.ingredientsJson);
           expect(
             await db.catalogEntry.count({
               where: { productName: original.productName },
@@ -127,24 +119,22 @@ test.skipIf(!databaseUrl)(
               productName: "릴리스 품목",
             },
           });
-          const ingredient = await db.ingredient.create({
-            data: { id: "test-release-ingredient", whoInn: "ibuprofen" },
-          });
           const review = {
             medicationId: medication.id,
             catalogEntryId: original.id,
             contentSha256: "d".repeat(64),
             productName: "검토 품목",
             medicationClass: "OTC" as const,
-            ingredients: {
-              create: {
-                ingredientId: ingredient.id,
+            ingredientsJson: [
+              {
+                whoInn: "ibuprofen",
                 amount: "200",
                 amountUnit: "mg",
                 basisQuantity: "1",
                 basisUnit: "tablet",
+                percentage: null,
               },
-            },
+            ],
           };
           const version = await db.medicationVersion.create({ data: review });
           const revised = await db.medicationVersion.create({
@@ -165,29 +155,31 @@ test.skipIf(!databaseUrl)(
               sourceSha256: "f".repeat(64),
             },
           });
-          const regulation = await db.countryRegulation.create({
-            data: { id: "test-regulation" },
-          });
           const regulationVersion = await db.regulationVersion.create({
             data: {
-              regulationId: regulation.id,
+              regulationId: "test-regulation",
               contentSha256: "1".repeat(64),
               countryCode: "JP",
               direction: "IMPORT",
               effectiveFrom: new Date("2026-01-01"),
               targetType: "INGREDIENTS",
+              targetIngredientsJson: ["ibuprofen"],
               ruleType: "TEST_RULE",
               parameters: {},
-              targets: { create: { ingredientId: ingredient.id } },
-              evidence: {
-                create: { sourceSnapshotId: snapshot.id, locator: "제1조" },
-              },
+              evidenceJson: [
+                {
+                  sourceId: document.id,
+                  sourceSnapshotId: snapshot.id,
+                  locator: "제1조",
+                },
+              ],
             },
           });
           const releaseData = {
             policyCommitSha: "2".repeat(40),
             reviewedOn: new Date("2026-01-01"),
             creationPath: "INITIAL_SEED" as const,
+            coverageJson: {},
           };
           const release = await db.policyRelease.create({
             data: {
@@ -218,16 +210,7 @@ test.skipIf(!databaseUrl)(
               activeRelease: {
                 include: {
                   medications: true,
-                  regulations: {
-                    include: {
-                      regulationVersion: {
-                        include: {
-                          targets: true,
-                          evidence: { include: { sourceSnapshot: true } },
-                        },
-                      },
-                    },
-                  },
+                  regulations: { include: { regulationVersion: true } },
                 },
               },
             },
@@ -237,11 +220,14 @@ test.skipIf(!databaseUrl)(
             stored.activeRelease?.medications[0]?.medicationVersionId
           ).toBe(version.id);
           const rule = stored.activeRelease?.regulations[0]?.regulationVersion;
-          expect(rule?.targets[0]?.ingredientId).toBe(ingredient.id);
-          expect(rule?.evidence[0]?.locator).toBe("제1조");
-          expect(rule?.evidence[0]?.sourceSnapshot.sourceSha256).toBe(
-            snapshot.sourceSha256
-          );
+          expect(rule?.targetIngredientsJson).toEqual(["ibuprofen"]);
+          expect(rule?.evidenceJson).toEqual([
+            {
+              sourceId: document.id,
+              sourceSnapshotId: snapshot.id,
+              locator: "제1조",
+            },
+          ]);
 
           await expect(
             db.policyRelease.create({ data: releaseData })

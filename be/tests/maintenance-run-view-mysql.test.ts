@@ -14,6 +14,7 @@ test.skipIf(!databaseUrl)(
           policyCommitSha: crypto.randomUUID(),
           reviewedOn: new Date(),
           creationPath: "INITIAL_SEED",
+          coverageJson: {},
         },
       });
       const older = await db.maintenanceRun.create({
@@ -23,6 +24,8 @@ test.skipIf(!databaseUrl)(
           result: "NO_CHANGE",
           inputKind: "official_sources",
           target: "backend",
+          eventsJson: [],
+          snapshotsJson: [],
           startedAt: new Date("2030-01-01T00:00:00Z"),
           finishedAt: new Date("2030-01-01T00:05:00Z"),
         },
@@ -33,20 +36,18 @@ test.skipIf(!databaseUrl)(
           status: "RUNNING",
           inputKind: "official_sources",
           target: "backend",
+          eventsJson: [
+            ["BASELINE", "기준 검증"],
+            ["CHECKING_SOURCES", "공식 출처 점검"],
+          ].map(([stage, message], seq) => ({
+            seq,
+            occurredAt: `2030-01-02T00:0${seq}:00.000Z`,
+            stage: stage!,
+            message: message!,
+          })),
+          snapshotsJson: [],
           startedAt: new Date("2030-01-02T00:00:00Z"),
         },
-      });
-      await db.maintenanceRunEvent.createMany({
-        data: [
-          ["BASELINE", "기준 검증"],
-          ["CHECKING_SOURCES", "공식 출처 점검"],
-        ].map(([stage, message], seq) => ({
-          maintenanceRunId: newer.id,
-          seq,
-          occurredAt: new Date(`2030-01-02T00:0${seq}:00Z`),
-          stage: stage!,
-          message: message!,
-        })),
       });
 
       const views = createMaintenanceRunViewRepository(db);
@@ -89,6 +90,7 @@ test.skipIf(!databaseUrl)(
           policyCommitSha: crypto.randomUUID(),
           reviewedOn: new Date(),
           creationPath: "INITIAL_SEED",
+          coverageJson: {},
         },
       });
       const sourceId = crypto.randomUUID();
@@ -115,14 +117,14 @@ test.skipIf(!databaseUrl)(
           status: "DONE",
           result: "VALIDATED",
           reportText: "수정안 버전이 있으면 쓰지 않는 보고서",
-        },
-      });
-      await db.runSnapshot.create({
-        data: {
-          maintenanceRunId: original.id,
-          sourceDocumentId: sourceId,
-          sourceSnapshotId: snapshot.id,
-          role: "CURRENT",
+          eventsJson: [],
+          snapshotsJson: [
+            {
+              sourceDocumentId: sourceId,
+              sourceSnapshotId: snapshot.id,
+              role: "CURRENT",
+            },
+          ],
         },
       });
       const stored = await db.changeProposalVersion.create({
@@ -136,26 +138,22 @@ test.skipIf(!databaseUrl)(
           reportText: "# 보고서",
           reportSha256: "c".repeat(64),
           approvable: false,
+          validationsJson: [
+            {
+              kind: "CODE_PATCH",
+              passed: true,
+              startedAt: "2030-01-01T00:01:00.000Z",
+              finishedAt: "2030-01-01T00:02:00.000Z",
+              resultJson: { delta: "D1", attempt: 1 },
+            },
+            {
+              kind: "BASELINE",
+              passed: true,
+              startedAt: "2030-01-01T00:00:00.000Z",
+              finishedAt: "2030-01-01T00:01:00.000Z",
+            },
+          ],
         },
-      });
-      await db.validationAttempt.createMany({
-        data: [
-          {
-            changeProposalVersionId: stored.id,
-            kind: "CODE_PATCH",
-            passed: true,
-            startedAt: new Date("2030-01-01T00:01:00Z"),
-            finishedAt: new Date("2030-01-01T00:02:00Z"),
-            resultJson: { delta: "D1", attempt: 1 },
-          },
-          {
-            changeProposalVersionId: stored.id,
-            kind: "BASELINE",
-            passed: true,
-            startedAt: new Date("2030-01-01T00:00:00Z"),
-            finishedAt: new Date("2030-01-01T00:01:00Z"),
-          },
-        ],
       });
       const again = await db.maintenanceRun.create({
         data: {
@@ -164,6 +162,8 @@ test.skipIf(!databaseUrl)(
           result: "NO_CHANGE",
           inputKind: "revalidation",
           reportText: "변경 없음 보고서",
+          eventsJson: [],
+          snapshotsJson: [],
           revalidatesProposalId: stored.id,
         },
       });
@@ -220,6 +220,7 @@ test.skipIf(!databaseUrl)(
           policyCommitSha: crypto.randomUUID(),
           reviewedOn: new Date(),
           creationPath: "INITIAL_SEED",
+          coverageJson: {},
         },
       });
       const sourceId = `src-${crypto.randomUUID()}`;
@@ -249,6 +250,8 @@ test.skipIf(!databaseUrl)(
           baselineReleaseId: baseline.id,
           status: "DONE",
           result: "NO_CHANGE",
+          eventsJson: [],
+          snapshotsJson: [],
         },
       });
       expect(
@@ -274,6 +277,8 @@ test.skipIf(!databaseUrl)(
           baselineReleaseId: baseline.id,
           status: "DONE",
           result: "NO_CHANGE",
+          eventsJson: [],
+          snapshotsJson: [],
         },
       });
       expect(await operations.storeReport(bare.id, "변경 없음", null)).toBe(
@@ -287,6 +292,8 @@ test.skipIf(!databaseUrl)(
           baselineReleaseId: baseline.id,
           status: "DONE",
           result: "VALIDATED",
+          eventsJson: [],
+          snapshotsJson: [],
         },
       });
       expect(

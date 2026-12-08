@@ -31,8 +31,7 @@ if [ -s .harness/format-files.txt ]; then
 fi
 
 cd "$work/be" || exit 2
-{ "$bebin/prisma" generate && "$bebin/prisma" generate --config prisma-debug.config.ts; } \
-  > "$work/.results/generate.txt" 2>&1
+"$bebin/prisma" generate > "$work/.results/generate.txt" 2>&1
 echo $? > "$work/.results/generate.code"
 
 "$bebin/tsc" --noEmit -p tsconfig.json --pretty false > "$work/.results/tsc.txt" 2>&1

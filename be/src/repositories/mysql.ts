@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createAssessmentHistoryRepository } from "./assessment-history.js";
+import { createDebugRepository } from "./debug.js";
 import { createPolicyOperationsRepository } from "./policy-operations.js";
 import { createMaintenanceRunViewRepository } from "./maintenance-run-view.js";
 import { createJudgementSessionRepository } from "./judgement-session.js";
@@ -13,6 +14,11 @@ import {
   type MedicationView,
   type RuleView,
 } from "../entity/assessment-input.js";
+import {
+  coverageStatuses,
+  regulatoryAreas,
+  type CountryCoverage,
+} from "../entity/coverage.js";
 import type { ActivePolicyRelease } from "../entity/policy-release.js";
 import {
   inRegulationOrder,
@@ -37,44 +43,49 @@ const storedDestinationClasses = z
   .record(z.string().regex(countryCodePattern), z.enum(destinationClasses))
   .nullable() satisfies z.ZodType<DestinationClassesByCountry | null>;
 
-const assessmentIngredients = {
-  include: { ingredient: true },
-} satisfies Prisma.MedicationVersion$ingredientsArgs;
+const storedIngredient = z.object({
+  whoInn: z.string(),
+  amount: z.string().nullable(),
+  amountUnit: z.string().nullable(),
+  basisQuantity: z.string(),
+  basisUnit: z.string(),
+  percentage: z.string().nullable().optional(),
+});
+const storedIngredients = z.array(storedIngredient);
 
-// 성분 함량을 만드는 데 필요한 열. 검색처럼 필요한 열만 고르는 조회가 쓴다.
-const ingredientStrength = {
-  ingredient: { select: { whoInn: true } },
-  amount: true,
-  amountUnit: true,
-  basisQuantity: true,
-  basisUnit: true,
-} satisfies Prisma.MedicationIngredientSelect;
+const storedTargetIngredients = z.array(z.string());
+
+const storedEvidence = z.array(
+  z.object({
+    sourceId: z.string(),
+    sourceSnapshotId: z.string(),
+    locator: z.string(),
+  })
+);
+
+const storedCoverage = z.record(
+  z.string(),
+  z.partialRecord(z.enum(regulatoryAreas), z.enum(coverageStatuses))
+);
 
 /** DB의 날짜 값을 판정에 쓰는 UTC 날짜 문자열(`YYYY-MM-DD`)로 바꾼다. */
 function toUtcDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/**
- * 성분 함량 행의 `Decimal`을 정밀도를 유지하는 문자열로 바꾼다.
- * 함량을 확인하지 못한 성분은 `amount`가 `null`이다.
- */
-function toIngredientStrength({
-  ingredient,
-  amount,
-  amountUnit,
-  basisQuantity,
-  basisUnit,
-}: Prisma.MedicationIngredientGetPayload<{
-  select: typeof ingredientStrength;
-}>): MedicationSearchResult["strengths"][number] {
-  return {
-    whoInn: ingredient.whoInn,
-    amount: amount?.toString() ?? null,
-    amountUnit,
-    basisQuantity: basisQuantity.toString(),
-    basisUnit,
-  };
+function toIngredientStrengths(
+  ingredientsJson: Prisma.JsonValue
+): MedicationSearchResult["strengths"] {
+  return storedIngredients
+    .parse(ingredientsJson)
+    .sort((a, b) => a.whoInn.localeCompare(b.whoInn))
+    .map(({ whoInn, amount, amountUnit, basisQuantity, basisUnit }) => ({
+      whoInn,
+      amount,
+      amountUnit,
+      basisQuantity,
+      basisUnit,
+    }));
 }
 
 function releaseRegulations(destination?: string) {
@@ -88,16 +99,7 @@ function releaseRegulations(destination?: string) {
       { regulationVersionId: "asc" },
     ],
     select: {
-      regulationVersion: {
-        include: {
-          targets: true,
-          evidence: {
-            include: {
-              sourceSnapshot: { include: { sourceDocument: true } },
-            },
-          },
-        },
-      },
+      regulationVersion: true,
     },
   } as const satisfies Prisma.PolicyRelease$regulationsArgs;
 }
@@ -105,6 +107,8 @@ function releaseRegulations(destination?: string) {
 type RegulationVersion = Prisma.ReleaseRegulationGetPayload<
   Pick<ReturnType<typeof releaseRegulations>, "select">
 >["regulationVersion"];
+
+type SourceMeta = { id: string; url: string; authority: string };
 
 /**
  * 정책 버전의 규정을 판정 엔진이 읽는 순서(규정 ID 순)로 늘어놓는다. DB 정렬 규칙에 기대지 않도록
@@ -120,7 +124,22 @@ function regulationOrder<T extends { regulationVersion: RegulationVersion }>(
 }
 
 /** 규정 버전 행에서 판정 입력 매핑(`entity/assessment-input.ts`)이 받는 기준 view를 만든다. */
-function toRuleView(rule: RegulationVersion): RuleView {
+function toRuleView(
+  rule: RegulationVersion,
+  sourcesById: ReadonlyMap<string, SourceMeta>
+): RuleView {
+  const evidence = storedEvidence.parse(rule.evidenceJson).map((item) => {
+    const doc = sourcesById.get(item.sourceId);
+    if (!doc) {
+      throw new Error(`규정 근거의 출처 문서(${item.sourceId})를 찾지 못함`);
+    }
+    return {
+      sourceId: doc.id,
+      locator: item.locator,
+      url: doc.url,
+      authority: doc.authority,
+    };
+  });
   return {
     id: rule.id,
     ruleType: rule.ruleType,
@@ -130,22 +149,17 @@ function toRuleView(rule: RegulationVersion): RuleView {
     targetType: rule.targetType,
     targetMedicationClass: rule.targetMedicationClass,
     targetDestinationClass: rule.targetDestinationClass,
-    targetIngredientIds: rule.targets.map(({ ingredientId }) => ingredientId),
-    evidence: rule.evidence.map(({ locator, sourceSnapshot }) => ({
-      sourceId: sourceSnapshot.sourceDocument.id,
-      locator,
-      url: sourceSnapshot.sourceDocument.url,
-      authority: sourceSnapshot.sourceDocument.authority,
-    })),
+    targetIngredientIds: storedTargetIngredients.parse(
+      rule.targetIngredientsJson
+    ),
+    evidence,
     nextActions: storedNextActions.parse(rule.nextActions),
   };
 }
 
 /** 품목 버전 행에서 판정 입력 매핑이 받는 품목 view를 만든다. */
 function toMedicationView(
-  medication: Prisma.MedicationVersionGetPayload<{
-    include: { ingredients: typeof assessmentIngredients };
-  }>
+  medication: Prisma.MedicationVersionGetPayload<Record<string, never>>
 ): MedicationView {
   return {
     medicationDataVersion: medication.id,
@@ -162,15 +176,17 @@ function toMedicationView(
     destinationClasses: storedDestinationClasses.parse(
       medication.destinationClasses
     ),
-    ingredients: medication.ingredients.map((item) => ({
-      ingredientId: item.ingredientId,
-      whoInn: item.ingredient.whoInn,
-      amount: item.amount,
-      amountUnit: item.amountUnit,
-      basisQuantity: item.basisQuantity,
-      basisUnit: item.basisUnit,
-      percentage: item.percentage,
-    })),
+    ingredients: storedIngredients
+      .parse(medication.ingredientsJson)
+      .map((item) => ({
+        ingredientId: item.whoInn,
+        whoInn: item.whoInn,
+        amount: item.amount,
+        amountUnit: item.amountUnit,
+        basisQuantity: item.basisQuantity,
+        basisUnit: item.basisUnit,
+        percentage: item.percentage ?? null,
+      })),
   };
 }
 
@@ -190,8 +206,29 @@ export function createMysqlRepository(
     logger.warn({ prisma: message }, "DB 클라이언트 경고");
   });
 
+  async function loadSourcesFor(
+    regulations: readonly { regulationVersion: RegulationVersion }[]
+  ): Promise<Map<string, SourceMeta>> {
+    const sourceIds = [
+      ...new Set(
+        regulations.flatMap(({ regulationVersion }) =>
+          storedEvidence
+            .parse(regulationVersion.evidenceJson)
+            .map(({ sourceId }) => sourceId)
+        )
+      ),
+    ];
+    if (sourceIds.length === 0) return new Map();
+    const docs = await prisma.sourceDocument.findMany({
+      where: { id: { in: sourceIds } },
+      select: { id: true, url: true, authority: true },
+    });
+    return new Map(docs.map((doc) => [doc.id, doc]));
+  }
+
   return {
     history: createAssessmentHistoryRepository(prisma),
+    debug: createDebugRepository(prisma),
     judgementSessions: createJudgementSessionRepository(prisma),
     operations: createPolicyOperationsRepository(prisma),
     maintenanceRunViews: createMaintenanceRunViewRepository(prisma),
@@ -249,36 +286,38 @@ export function createMysqlRepository(
         select: {
           policyCommitSha: true,
           reviewedOn: true,
+          coverageJson: true,
           regulations: releaseRegulations(destination),
-          coverage: {
-            where: { countryCode: destination },
-            select: { area: true, status: true },
-          },
           medications: {
             where: { medicationId: { in: [...medicationIds] } },
             select: {
               medicationId: true,
-              medicationVersion: {
-                include: { ingredients: assessmentIngredients },
-              },
+              medicationVersion: true,
             },
           },
         },
       });
       if (!release) return null;
       const reviewedOn = toUtcDate(release.reviewedOn);
+      const sourcesById = release.medications.length
+        ? await loadSourcesFor(release.regulations)
+        : new Map<string, SourceMeta>();
+      const allCoverage = storedCoverage.parse(release.coverageJson);
+      const destinationCoverage = (allCoverage[destination] ??
+        {}) as Partial<CountryCoverage>;
       return {
         policy: {
           policyVersion: releaseId,
           policyCommitSha: release.policyCommitSha,
           reviewedOn,
-          coverage: Object.fromEntries(
-            release.coverage.map(({ area, status }) => [area, status])
-          ),
+          coverage: destinationCoverage,
           rules: release.medications.length
             ? regulationOrder(release.regulations).map(
                 ({ regulationVersion }) =>
-                  toAssessmentRule(toRuleView(regulationVersion), reviewedOn)
+                  toAssessmentRule(
+                    toRuleView(regulationVersion, sourcesById),
+                    reviewedOn
+                  )
               )
             : [],
         },
@@ -308,7 +347,6 @@ export function createMysqlRepository(
           medicationVersion: {
             include: {
               catalogEntry: { select: { approvedDosage: true } },
-              ingredients: assessmentIngredients,
             },
           },
           policyRelease: {
@@ -323,6 +361,7 @@ export function createMysqlRepository(
       if (!entry) return "medication_not_found" as const;
       const { medicationVersion, policyRelease } = entry;
       const reviewedOn = toUtcDate(policyRelease.reviewedOn);
+      const sourcesById = await loadSourcesFor(policyRelease.regulations);
       const data = {
         policyVersion: releaseId,
         policyCommitSha: policyRelease.policyCommitSha,
@@ -332,7 +371,10 @@ export function createMysqlRepository(
       const rules = regulationOrder(policyRelease.regulations).map(
         ({ regulationVersion }) => ({
           countryCode: regulationVersion.countryCode,
-          rule: toAssessmentRule(toRuleView(regulationVersion), reviewedOn),
+          rule: toAssessmentRule(
+            toRuleView(regulationVersion, sourcesById),
+            reviewedOn
+          ),
         })
       );
       return {
@@ -345,7 +387,7 @@ export function createMysqlRepository(
           approvedDosage: medicationVersion.catalogEntry.approvedDosage,
           category: medicationVersion.category,
           imageUrl: medicationVersion.imageUrl,
-          strengths: medicationVersion.ingredients.map(toIngredientStrength),
+          strengths: toIngredientStrengths(medicationVersion.ingredientsJson),
         },
         data,
         rules,
@@ -376,10 +418,7 @@ export function createMysqlRepository(
               dosageForm: true,
               category: true,
               imageUrl: true,
-              ingredients: {
-                orderBy: [{ ingredientId: "asc" }, { id: "asc" }],
-                select: ingredientStrength,
-              },
+              ingredientsJson: true,
             },
           },
         },
@@ -391,7 +430,7 @@ export function createMysqlRepository(
         dosageForm: medicationVersion.dosageForm,
         category: medicationVersion.category,
         imageUrl: medicationVersion.imageUrl,
-        strengths: medicationVersion.ingredients.map(toIngredientStrength),
+        strengths: toIngredientStrengths(medicationVersion.ingredientsJson),
       }));
     },
     async check() {

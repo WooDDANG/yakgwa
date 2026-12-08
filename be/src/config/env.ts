@@ -17,10 +17,6 @@ const environmentSchema = z
       .regex(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/)
       .optional(),
     DATABASE_URL: z.url({ protocol: /^mysql$/, hostname: /.+/ }),
-    DEBUG_DATABASE_URL: z
-      .url({ protocol: /^mysql$/, hostname: /.+/ })
-      .optional()
-      .catch(undefined),
     ASSESSMENT_SESSION_SECRET: z.string().min(minimumSecretLength).optional(),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
     LOG_LEVEL: z

@@ -261,7 +261,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
   - `policyVersion`은 활성 `PolicyRelease`의 UUID이며, `reviewedOn`(ISO 날짜 `YYYY-MM-DD`)과 `disclaimer`를 포함한다.
   - `countrySummaries`는 `noRestrictionOrConditional`(`NO_RESTRICTION_FOUND`, `APPROVAL_REQUIRED`), `restricted`(`PROHIBITED`, `summary` 대신 `reason`), `undetermined`(`UNKNOWN`) 세 배열로 구분되며, 각 항목은 `conditions`(수량 상한 조건 배열: `maximum`, `unit`, `onExceed`, `ingredients`)와 `evidence` 배열을 포함한다.
   - `recentUpdates[].sourceAuthority`는 `string | null`이다.
-  - `countrySummaries`와 `recentUpdates`는 현재 활성 `PolicyRelease`의 `RegulationVersion`, `RegulationEvidence`, `SourceDocument`에서 수량 무관(성분·품목·목적지 분류 기준)으로 동적 집계한다.
+  - `countrySummaries`와 `recentUpdates`는 현재 활성 `PolicyRelease`의 `RegulationVersion`(`evidence_json` 포함)과 `SourceDocument`에서 수량 무관(성분·품목·목적지 분류 기준)으로 동적 집계한다.
 - **에러**: `400` (`INVALID_MEDICATION_ID`), `404` (`MEDICATION_NOT_FOUND`), `503` (`POLICY_RELEASE_UNAVAILABLE`)
 
 ---
@@ -654,7 +654,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 
 - **Method & Path**: `POST /internal/maintenance-runs/notifications`
 - **인증**: 헤더 `x-internal-token` 필수
-- **용도**: AI 유지보수 하네스가 실행 상태 변경을 알리는 웹훅 경로. 알림 본문의 `status`를 그대로 신뢰하지 않고 BE가 AI `GET /runs/{run_id}`를 다시 읽어 DB(`MaintenanceRun`, `MaintenanceRunEvent`, 수정안·검증·스냅샷)에 동기화한다.
+- **용도**: AI 유지보수 하네스가 실행 상태 변경을 알리는 웹훅 경로. 알림 본문의 `status`를 그대로 신뢰하지 않고 BE가 AI `GET /runs/{run_id}`를 다시 읽어 DB(`MaintenanceRun`, `ChangeProposalVersion`, `SourceSnapshot`)에 동기화한다.
 - **Request Body** (최대 4 KB):
 
 ```json
@@ -688,6 +688,6 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 2. **사용자 인증 및 기록 이관**:
    - `/api/auth/*` (카카오 로그인 연동 및 익명 브라우저 세션 조회 기록의 `userId` 계정 이관)
 3. **관리자 인증 기반 유지보수 실행·승인·반려·배포 경로 (`be/src/review/`)**:
-   - `AccessGrant` 권한 확인을 거친 유지보수 실행 시작, 수정안 승인·반려(`ReviewDecision`), 반영 작업(`DeploymentAttempt`) 트리거 및 운영자 전체 조회 기록 열람(`HistoryAccessAudit`) HTTP API
+   - 관리자 권한 확인을 거친 유지보수 실행 시작, 수정안 승인·반려, 반영 작업 트리거 및 운영자 전체 조회 기록 열람·감사 HTTP API
 4. **여행 예정일 기준 시행일 적용**:
    - 판정 요청에 여행 예정일을 받아 `reviewedOn` 대신 해당 날짜 기준 규정을 적용하는 확장([#255](https://github.com/WooDDANG/yakgwa/issues/255))

@@ -1,7 +1,9 @@
-import type {
-  MaintenanceInputKind,
-  MaintenanceStage,
-  MaintenanceTarget,
+import { z } from "zod";
+import {
+  validationKinds,
+  type MaintenanceInputKind,
+  type MaintenanceStage,
+  type MaintenanceTarget,
 } from "../entity/maintenance-run.js";
 import {
   applyModes,
@@ -12,15 +14,61 @@ import {
 } from "../entity/maintenance-run-view.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import type { MaintenanceRunViewRepository } from "../services/maintenance-run-view.js";
+import {
+  storedMaintenanceEvents,
+  storedRunSnapshots,
+} from "./policy-operations.js";
 
-const listInclude = {
-  _count: { select: { events: true } },
-  events: { orderBy: { seq: "desc" }, take: 1, select: { stage: true } },
-} satisfies Prisma.MaintenanceRunInclude;
+const storedValidations = z.array(
+  z.object({
+    kind: z.enum(validationKinds),
+    startedAt: z.string(),
+    finishedAt: z.string().nullable(),
+    passed: z.boolean().nullable(),
+    resultJson: z.unknown().optional(),
+    resultSha256: z.string().nullable().optional(),
+  })
+);
+
+function parseEvents(eventsJson: Prisma.JsonValue) {
+  const parsed = storedMaintenanceEvents.safeParse(eventsJson);
+  if (!parsed.success) return [];
+  return [...parsed.data]
+    .sort((a, b) => a.seq - b.seq)
+    .map((event) => ({
+      seq: event.seq,
+      at: new Date(event.occurredAt),
+      stage: event.stage as MaintenanceStage,
+      message: event.message,
+    }));
+}
+
+function parseSnapshots(snapshotsJson: Prisma.JsonValue) {
+  const parsed = storedRunSnapshots.safeParse(snapshotsJson);
+  return parsed.success ? parsed.data : [];
+}
+
+function parseValidations(validationsJson: Prisma.JsonValue) {
+  const parsed = storedValidations.safeParse(validationsJson);
+  return parsed.success ? parsed.data : [];
+}
 
 function toSummary(
-  run: Prisma.MaintenanceRunGetPayload<{ include: typeof listInclude }>
+  run: Pick<
+    Prisma.MaintenanceRunGetPayload<Record<string, never>>,
+    | "id"
+    | "status"
+    | "result"
+    | "inputKind"
+    | "target"
+    | "errorMessage"
+    | "startedAt"
+    | "finishedAt"
+    | "sourceChecksJson"
+    | "eventsJson"
+  >
 ): MaintenanceRunSummary {
+  const events = parseEvents(run.eventsJson);
   return {
     id: run.id,
     status: run.status,
@@ -30,8 +78,8 @@ function toSummary(
     errorMessage: run.errorMessage,
     startedAt: run.startedAt,
     finishedAt: run.finishedAt,
-    eventCount: run._count.events,
-    latestStage: (run.events[0]?.stage as MaintenanceStage | undefined) ?? null,
+    eventCount: events.length,
+    latestStage: events.at(-1)?.stage ?? null,
     applyModes: applyModesOf(run.sourceChecksJson),
   };
 }
@@ -55,7 +103,7 @@ export function applyModesOf(json: unknown): ApplyMode[] {
   return applyModes.filter((mode) => found.has(mode));
 }
 
-/** `ValidationAttempt.resultJson`(AI의 `validation_attempts` 항목)에서 대상 변경과 시도 순번을 꺼낸다. */
+/** `validationsJson` 항목의 `resultJson`에서 대상 변경과 시도 순번을 꺼낸다. */
 function attemptTarget(resultJson: unknown) {
   const raw =
     resultJson && typeof resultJson === "object"
@@ -71,15 +119,12 @@ function attemptTarget(resultJson: unknown) {
 }
 
 const detailInclude = {
-  events: { orderBy: { seq: "asc" } },
-  snapshots: { include: { sourceSnapshot: true, sourceDocument: true } },
   revalidatesProposal: {
     select: { version: true, maintenanceRunId: true },
   },
   proposals: {
     orderBy: { version: "asc" },
     include: {
-      validations: true,
       revalidations: {
         orderBy: [{ startedAt: "asc" }, { id: "asc" }],
         select: { id: true },
@@ -116,7 +161,6 @@ export function createMaintenanceRunViewRepository(
       const runs = await db.maintenanceRun.findMany({
         orderBy: [{ startedAt: "desc" }, { id: "desc" }],
         take: limit,
-        include: listInclude,
       });
       return runs.map(toSummary);
     },
@@ -127,15 +171,22 @@ export function createMaintenanceRunViewRepository(
         include: detailInclude,
       });
       if (!run) return null;
-      const events = run.events.map((event) => ({
-        seq: event.seq,
-        at: event.occurredAt,
-        stage: event.stage as MaintenanceStage,
-        message: event.message,
-      }));
+      const events = parseEvents(run.eventsJson);
+      const rawSnapshots = parseSnapshots(run.snapshotsJson);
+      const snapshotIds = [
+        ...new Set(rawSnapshots.map((item) => item.sourceSnapshotId)),
+      ];
+      const snapshotRows = snapshotIds.length
+        ? await db.sourceSnapshot.findMany({
+            where: { id: { in: snapshotIds } },
+            include: { sourceDocument: true },
+          })
+        : [];
+      const snapshotsById = new Map(snapshotRows.map((row) => [row.id, row]));
+
       const sourceIds = [
         ...new Set([
-          ...run.snapshots.map((snapshot) => snapshot.sourceDocumentId),
+          ...rawSnapshots.map((snapshot) => snapshot.sourceDocumentId),
           ...sourceIdsInChecks(run.sourceChecksJson),
         ]),
       ];
@@ -159,33 +210,41 @@ export function createMaintenanceRunViewRepository(
           proposalJson: proposal.proposalJson,
           patchText: proposal.patchText,
           reportText: proposal.reportText,
-          validationAttempts: proposal.validations.map((attempt) => ({
-            kind: attempt.kind,
-            startedAt: attempt.startedAt,
-            finishedAt: attempt.finishedAt,
-            passed: attempt.passed,
-            ...attemptTarget(attempt.resultJson),
-          })),
-          revalidatedByRunIds: proposal.revalidations.map(({ id }) => id),
+          validationAttempts: parseValidations(proposal.validationsJson).map(
+            (attempt) => ({
+              kind: attempt.kind,
+              startedAt: new Date(attempt.startedAt),
+              finishedAt: attempt.finishedAt
+                ? new Date(attempt.finishedAt)
+                : null,
+              passed: attempt.passed,
+              ...attemptTarget(attempt.resultJson),
+            })
+          ),
+          revalidatedByRunIds: proposal.revalidations.map(
+            ({ id: runId }) => runId
+          ),
         })
       );
       return {
-        ...toSummary({
-          ...run,
-          _count: { events: events.length },
-          events: run.events.slice(-1),
-        }),
+        ...toSummary(run),
         events,
         reportText: proposals.length > 0 ? null : run.reportText,
         proposals,
-        snapshots: run.snapshots
-          .map((snapshot) => ({
-            sourceId: snapshot.sourceDocumentId,
-            sourceUrl: snapshot.sourceDocument.url,
-            role: snapshot.role,
-            sha256: snapshot.sourceSnapshot.sourceSha256,
-            capturedAt: snapshot.sourceSnapshot.capturedAt,
-          }))
+        snapshots: rawSnapshots
+          .flatMap((snapshot) => {
+            const row = snapshotsById.get(snapshot.sourceSnapshotId);
+            if (!row) return [];
+            return [
+              {
+                sourceId: snapshot.sourceDocumentId,
+                sourceUrl: row.sourceDocument.url,
+                role: snapshot.role,
+                sha256: row.sourceSha256,
+                capturedAt: row.capturedAt,
+              },
+            ];
+          })
           .sort(
             (a, b) =>
               a.sourceId.localeCompare(b.sourceId) ||

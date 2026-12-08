@@ -16,7 +16,7 @@ WORKDIR /opt/repo
 # 의존성 정의와 lockfile(정본), BE 설치 후 스크립트(prisma generate)가 읽는 Prisma 설정
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY fe/package.json fe/
-COPY be/package.json be/prisma-env.ts be/prisma7.config.ts be/prisma-debug.config.ts be/
+COPY be/package.json be/prisma-env.ts be/prisma7.config.ts be/
 COPY be/prisma be/prisma
 RUN pnpm install --frozen-lockfile --filter yakgwa --filter @yakgwa/be \
   && pnpm store prune && rm -rf /root/.cache /root/.local/share/pnpm

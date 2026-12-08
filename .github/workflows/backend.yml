@@ -73,20 +73,6 @@ jobs:
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
-      mysql-debug:
-        image: mysql:8.4
-        env:
-          MYSQL_ROOT_PASSWORD: yakgwa_debug_ci_root
-          MYSQL_DATABASE: yakgwa_debug
-          MYSQL_USER: yakgwa_debug
-          MYSQL_PASSWORD: yakgwa_debug_ci
-        ports:
-          - 3306/tcp
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -136,13 +122,10 @@ jobs:
           test "$preserved_code" = migration-fixture
           preserved_release=$("${mysql[@]}" -e "SELECT r.policy_commit_sha FROM service_environment e JOIN policy_release r ON r.id = e.active_release_id WHERE e.id = 'migration-environment';")
           test "$preserved_release" = migration-release
-          DEBUG_DATABASE_URL="$TEST_DEBUG_DATABASE_URL" pnpm --filter @yakgwa/be db:migrate:debug
-          DEBUG_DATABASE_URL="$TEST_DEBUG_DATABASE_URL" pnpm --filter @yakgwa/be db:migrate:debug
           pnpm --filter @yakgwa/be test
         env:
           MYSQL_CONTAINER_ID: ${{ job.services.mysql.id }}
           # CI 전용 MySQL의 첫 인증에서 RSA 공개키를 가져올 수 있도록 허용한다.
           TEST_DATABASE_URL: mysql://yakgwa:yakgwa_ci@127.0.0.1:${{ job.services.mysql.ports[3306] }}/yakgwa?allowPublicKeyRetrieval=true
-          TEST_DEBUG_DATABASE_URL: mysql://yakgwa_debug:yakgwa_debug_ci@127.0.0.1:${{ job.services.mysql-debug.ports[3306] }}/yakgwa_debug?allowPublicKeyRetrieval=true
       - run: pnpm --filter @yakgwa/be build
       - run: pnpm --filter @yakgwa/be test:startup

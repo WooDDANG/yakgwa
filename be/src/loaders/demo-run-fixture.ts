@@ -309,30 +309,11 @@ export async function seedDemoRuns(db: PrismaClient) {
   const created: string[] = [];
   for (const run of demoRuns) {
     if (await db.maintenanceRun.findUnique({ where: { id: run.id } })) continue;
-    await db.maintenanceRun.create({
-      data: {
-        id: run.id,
-        baselineReleaseId: baseline.id,
-        status: "DONE",
-        result: run.result,
-        inputKind: run.inputKind,
-        target: run.target,
-        approvable: false,
-        reportText: run.proposal ? null : run.reportText,
-        sourceChecksJson: run.sourceChecks as Prisma.InputJsonObject,
-        startedAt: run.startedAt,
-        finishedAt: new Date(run.startedAt.getTime() + 5 * 60_000),
-      },
-    });
-    await db.maintenanceRunEvent.createMany({
-      data: run.stages.map(([stage, message], seq) => ({
-        maintenanceRunId: run.id,
-        seq,
-        stage,
-        message,
-        occurredAt: new Date(run.startedAt.getTime() + (seq + 1) * 60_000),
-      })),
-    });
+    const snapshotsJson: {
+      sourceDocumentId: string;
+      sourceSnapshotId: string;
+      role: "PREVIOUS" | "CURRENT";
+    }[] = [];
     for (const checked of run.sourceChecks.sources as {
       source_id: string;
       previous_hash: string | null;
@@ -346,16 +327,37 @@ export async function seedDemoRuns(db: PrismaClient) {
         const snapshot = await db.sourceSnapshot.findFirstOrThrow({
           where: { sourceDocumentId: checked.source_id, sourceSha256: hash },
         });
-        await db.runSnapshot.create({
-          data: {
-            maintenanceRunId: run.id,
-            sourceDocumentId: checked.source_id,
-            sourceSnapshotId: snapshot.id,
-            role,
-          },
+        snapshotsJson.push({
+          sourceDocumentId: checked.source_id,
+          sourceSnapshotId: snapshot.id,
+          role,
         });
       }
     }
+    await db.maintenanceRun.create({
+      data: {
+        id: run.id,
+        baselineReleaseId: baseline.id,
+        status: "DONE",
+        result: run.result,
+        inputKind: run.inputKind,
+        target: run.target,
+        approvable: false,
+        reportText: run.proposal ? null : run.reportText,
+        sourceChecksJson: run.sourceChecks as Prisma.InputJsonObject,
+        eventsJson: run.stages.map(([stage, message], seq) => ({
+          seq,
+          stage,
+          message,
+          occurredAt: new Date(
+            run.startedAt.getTime() + (seq + 1) * 60_000
+          ).toISOString(),
+        })) as Prisma.InputJsonValue,
+        snapshotsJson: snapshotsJson as Prisma.InputJsonValue,
+        startedAt: run.startedAt,
+        finishedAt: new Date(run.startedAt.getTime() + 5 * 60_000),
+      },
+    });
     if (run.proposal) {
       await db.changeProposalVersion.create({
         data: {
@@ -368,6 +370,7 @@ export async function seedDemoRuns(db: PrismaClient) {
           reportText: run.reportText,
           reportSha256: sha256(run.reportText),
           approvable: false,
+          validationsJson: [],
         },
       });
     }
