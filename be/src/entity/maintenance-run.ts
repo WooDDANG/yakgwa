@@ -69,6 +69,7 @@ export interface MaintenanceRunState {
   target: MaintenanceTarget | null;
   errorMessage: string | null;
   startedById: string | null;
+  startedAt: Date;
   finishedAt: Date | null;
   eventCount: number;
 }

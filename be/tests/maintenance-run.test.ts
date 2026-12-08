@@ -113,19 +113,74 @@ test.each([
   }
 );
 
-test("AI에 연결하지 못하면 실행 오류로 남기고 잠금을 푼다", async () => {
+test("AI에 연결하지 못해 수락 여부를 모르면 잠금을 유지하고, 조회로 따라잡아 닫는다", async () => {
   const { harness, store, baseline } = await maintenanceFixture();
   harness.stop();
+  const clock = new Date();
   const runs = createMaintenanceRuns({
     repository: store.repository,
     harness: createHarnessRuns(harness.url, "harness-token"),
     activeRelease: async () => baseline,
+    now: () => clock,
   });
   expect(await runs.start()).toMatchObject({
     ok: false,
     failure: "maintenance_harness_unavailable",
   });
-  expect([...store.states.values()][0]).toMatchObject({ status: "ERROR" });
+  const id = [...store.states.keys()][0]!;
+  expect(store.lockHolder()).toBe(id);
+  expect((await runs.start()).ok).toBe(false);
+});
+
+test("AI가 시작 요청에 답하지 못했어도 실행을 받았다면 그 실행을 이어 간다", async () => {
+  const { harness, store, baseline } = await maintenanceFixture();
+  const runs = createMaintenanceRuns({
+    repository: store.repository,
+    harness: createHarnessRuns(harness.url, "harness-token"),
+    activeRelease: async () => baseline,
+    newId: () => "run-adopt",
+  });
+  harness.failNextStart(500, { detail: "응답 전에 끊김" });
+  harness.runs.set("run-adopt", {
+    run_id: "run-adopt",
+    status: "RUNNING",
+    result: null,
+    approvable: null,
+    error: null,
+    finished_at: null,
+    events: [],
+    input_kind: "official_sources",
+    target: "backend",
+  });
+  expect(await runs.start()).toMatchObject({
+    ok: true,
+    value: { id: "run-adopt", status: "RUNNING" },
+  });
+  expect(store.lockHolder()).toBe("run-adopt");
+});
+
+test("시작 직후 AI가 모른다고 해도 실행을 닫지 않고, 시간이 지난 뒤에야 닫는다", async () => {
+  const { harness, store, baseline } = await maintenanceFixture();
+  let clock = new Date();
+  const runs = createMaintenanceRuns({
+    repository: store.repository,
+    harness: createHarnessRuns(harness.url, "harness-token"),
+    activeRelease: async () => baseline,
+    now: () => clock,
+  });
+  await runs.start();
+  const id = [...store.states.keys()][0]!;
+  harness.runs.clear();
+  expect(await runs.sync(id)).toMatchObject({
+    ok: true,
+    value: { status: "RUNNING" },
+  });
+  expect(store.lockHolder()).toBe(id);
+  clock = new Date(clock.getTime() + 61_000);
+  expect(await runs.sync(id)).toMatchObject({
+    ok: true,
+    value: { status: "ERROR" },
+  });
   expect(store.lockHolder()).toBeNull();
 });
 
@@ -219,18 +274,6 @@ test("알림이 없어도 실행 ID로 조회해 저장 상태를 따라잡는�
   expect(synced).toMatchObject({
     ok: true,
     value: { status: "ERROR", errorMessage: "제한 시간을 넘겼다" },
-  });
-  expect(store.lockHolder()).toBeNull();
-});
-
-test("AI가 알지 못하는 실행은 실행 오류로 닫아 잠금을 푼다", async () => {
-  const { harness, runs, store } = await maintenanceFixture();
-  await runs.start();
-  const id = [...store.states.keys()][0]!;
-  harness.runs.clear();
-  expect(await runs.sync(id)).toMatchObject({
-    ok: true,
-    value: { status: "ERROR" },
   });
   expect(store.lockHolder()).toBeNull();
 });

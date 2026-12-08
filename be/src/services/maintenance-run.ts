@@ -83,6 +83,9 @@ export interface MaintenanceRuns {
   sync(runId: string): Promise<Result<MaintenanceRunState, SyncFailure>>;
 }
 
+/** 시작한 지 이만큼 지나야 AI가 모르는 실행을 잃어버린 것으로 본다. */
+const startGraceMs = 60_000;
+
 const defaultInput: MaintenanceInput = { kind: "official_sources" };
 
 export function createMaintenanceRuns({
@@ -91,6 +94,7 @@ export function createMaintenanceRuns({
   activeRelease,
   logger = silentLogger,
   newId = randomUUID,
+  now = () => new Date(),
 }: {
   repository: MaintenanceRunRepository;
   harness: HarnessClient;
@@ -98,6 +102,7 @@ export function createMaintenanceRuns({
   activeRelease: () => Promise<BaselineRelease | null>;
   logger?: Logger;
   newId?: () => string;
+  now?: () => Date;
 }): MaintenanceRuns {
   async function abandon(id: string, code: string, message: string) {
     const closed = await repository.finishMaintenance(id, {
@@ -122,12 +127,21 @@ export function createMaintenanceRuns({
       });
       if (!started) return fail("maintenance_in_progress");
 
-      const response = await harness.start({
+      let response = await harness.start({
         runId: id,
         input,
         baseRelease: baseline.id,
         baseCommit: baseline.policyCommitSha,
       });
+      if (!response.ok && response.failure === "unavailable") {
+        // 응답을 못 받았어도 AI가 실행을 받았을 수 있다. 확인되기 전에는 잠금을 풀지 않는다.
+        const existing = await harness.read(id);
+        if (existing.ok) response = existing;
+        else if (existing.failure === "unavailable") {
+          logger.warn({ runId: id }, "AI의 실행 수락 여부를 확인하지 못했다");
+          return fail("maintenance_harness_unavailable");
+        }
+      }
       if (!response.ok) {
         await abandon(
           id,
@@ -161,6 +175,9 @@ export function createMaintenanceRuns({
       if (!response.ok) {
         if (response.failure === "unavailable")
           return fail("maintenance_harness_unavailable");
+        // 시작 요청이 AI에 닿기 전일 수 있으니 시작 직후에는 닫지 않는다.
+        if (now().getTime() - stored.startedAt.getTime() < startGraceMs)
+          return ok(stored);
         // AI에 없는 실행은 더 진행되지 않으니 실행 오류로 닫아 잠금을 푼다.
         await abandon(
           runId,

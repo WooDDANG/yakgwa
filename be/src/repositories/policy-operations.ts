@@ -45,6 +45,7 @@ function toMaintenanceState(
     target: run.target as MaintenanceTarget | null,
     errorMessage: run.errorMessage,
     startedById: run.startedById,
+    startedAt: run.startedAt,
     finishedAt: run.finishedAt,
     eventCount: run._count.events,
   };
