@@ -28,6 +28,7 @@ jobs:
           script: |
             const prefixes = [
               "be/",
+              "ai/",
               "contracts/",
               "data/",
               "data-pipeline/",
@@ -98,6 +99,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version-file: .python-version
+      # BE 구간 전체 시험(be/tests/maintenance-e2e.test.ts)이 AI 보관본 재생 서버를 uv로 띄운다.
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: ai/uv.lock
+      - run: uv sync --locked
+        working-directory: ai
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @yakgwa/be db:validate
       - run: pnpm --filter @yakgwa/be typecheck
