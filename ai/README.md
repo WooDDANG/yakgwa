@@ -69,7 +69,8 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
   - 공급자: `LLM_PROVIDER`, `nvidia`·`openrouter`·`openai` 중 하나(대소문자 무관), 기본은 비어 있음(auto: NVIDIA 키가 있으면 NVIDIA, 없으면 OpenRouter). 명령행 `--llm-api`가 있으면 그것이 이긴다. `openai`는 유료라 auto에는 끼지 않고 이 값으로 골라야만 부른다
   - 모델: `LLM_MODEL`, 기본은 비어 있음(공급자의 기본 모델과 예비 모델: nvidia·openrouter는 Nemotron 3.5 Super와 ERNIE, openai는 `gpt-4o-mini`). 주면 그 모델 하나만 쓰고 예비 모델은 없다. `LLM_PROVIDER` 없이 줄 수 없다. OpenRouter 모델은 id 앞부분(`vendor/model`의 `vendor`)을 제공자로 고정한다
   - 코드 수정 시도 횟수: `MAX_RETRY_COUNT`, 1..3, 기본 3. 패치 하네스가 모델에게 정책 코드를 다시 쓰게 하는 최대 횟수다(실행 요청의 `options.max_attempts`와 명령행 `--max-attempts`가 있으면 그것이 이긴다). 일시적 오류(네트워크·5xx) 재시도(`retries`, 기본 2)와는 다르다
-  - 실행당 비용 한도: `MAX_COST_USD`, 0 초과 1000 이하(달러), 기본 1.00
+  - 실행당 비용 한도: `MAX_COST_USD`, 0 초과 1000 이하(달러), 기본 1.00. 비용은 `LlmClient` 하나(점검기·패치 하네스의 한 실행, 평가·`examples`는 반복마다)가 따로 센다
+  - 옛 `.env.example`은 `LLM_PROVIDER=openai`·`LLM_MODEL=gpt-4o-mini`를 켠 채로 두었다. 그 값을 복사해 둔 `.env`는 이제 유료 OpenAI 경로로 바뀌고(`gemini` 같은 모르는 공급자는 거절), 무료 경로로 돌아가려면 두 줄을 지운다. OpenAI 요청의 `max_tokens`는 모델 상한(`gpt-4o-mini` 16,384)에 맞춰 줄이며, 실제 OpenAI 호출은 이 저장소 시험에서 해 보지 않았다
   - 가격: 무료 모델(OpenRouter `:free`, NVIDIA)은 0이다. 유료 모델은 가격표(`llm/pricing.py`, 지금은 `gpt-4o-mini`만)나 `LLM_PRICE_INPUT_PER_MTOK`·`LLM_PRICE_OUTPUT_PER_MTOK`(100만 토큰당 달러, 둘 다)로 가격을 알아야 하고, 모르면 실행 전에 거절한다. 설정에서 준 가격이 가격표보다 우선한다
   - NVIDIA 분당 요청 수: `NVIDIA_REQUESTS_PER_MINUTE`, 1..60000, 기본 40
   - 동시성 슬롯 수: `AI_CALL_CONCURRENCY`, 1..16, 기본은 NVIDIA 키 수 - 1(최소 1). 남는 키 하나는 다른 키가 429·403으로 쉴 때 넘어갈 비상용이다

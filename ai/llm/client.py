@@ -115,6 +115,7 @@ class ModelChoice:
     seed: bool = False  # seed를 받는가(OpenRouter는 require_parameters라 맞춰야 한다)
     api: Api = OPENROUTER
     price: Price | None = FREE  # 100만 토큰당 가격. None이면 모른다(유료 모델은 거절 대상)
+    max_output_tokens: int | None = None  # 모델의 출력 토큰 상한(요청의 max_tokens를 여기에 맞춘다)
 
 
 # 2026-12-02 OpenRouter 모델 목록 기준(둘 다 무료, response_format·structured_outputs 지원).
@@ -128,7 +129,12 @@ NEMOTRON_NVIDIA = ModelChoice(
     "nvidia/nemotron-3.5-super-vl-120b-a12b", "NVIDIA", seed=True, api=NVIDIA
 )
 GPT_4O_MINI = ModelChoice(
-    "gpt-4o-mini", "OpenAI", seed=True, api=OPENAI, price=price_for("openai", "gpt-4o-mini")
+    "gpt-4o-mini",
+    "OpenAI",
+    seed=True,
+    api=OPENAI,
+    price=price_for("openai", "gpt-4o-mini"),
+    max_output_tokens=16_384,
 )
 KNOWN_MODELS = (NEMOTRON, ERNIE, NEMOTRON_NVIDIA, GPT_4O_MINI)
 # 2026-12-02 평가의 구성(OpenRouter만)
@@ -331,13 +337,16 @@ class LlmSettings:
             read["max_cost_usd"] = max_cost
         merged = {**read, **fields}
         model = env.get("LLM_MODEL", "").strip()
+        override = _price_override(env)  # 반쪽만 줘도 모델과 상관없이 거절한다
+        if override is not None and not model and merged.get("api") == OPENAI.name:
+            model = GPT_4O_MINI.id  # 가격만 바꿀 때: 기본 모델에 그 가격을 쓴다
         if model and "models" not in fields:
             if merged.get("api", "auto") == "auto":
                 raise ValueError(
                     f"LLM_MODEL({model})을 쓰려면 LLM_PROVIDER도 정해야 한다"
                     f"({', '.join(PROVIDERS)})"
                 )
-            merged["models"] = (custom_model(merged["api"], model, _price_override(env)),)
+            merged["models"] = (custom_model(merged["api"], model, override),)
         return cls(**merged)
 
     @classmethod
@@ -651,7 +660,7 @@ class LlmClient:
             "model": model.id,
             "messages": messages,
             "temperature": 0,
-            "max_tokens": max_tokens,
+            "max_tokens": min(max_tokens, model.max_output_tokens or max_tokens),
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {"name": name, "strict": True, "schema": schema},

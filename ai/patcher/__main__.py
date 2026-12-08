@@ -35,6 +35,7 @@ from core.runner import (
 )
 from core.target import DEMO_TARGET, LLM_STATE, REPO, Target
 from llm.client import (
+    MAX_MAX_RETRY_COUNT,
     LlmSettings,
     add_llm_args,
     build_llm_client,
@@ -102,7 +103,7 @@ def cmd_propose(args) -> int:
                 target,
                 DockerRunner(),
                 client,
-                max_attempts=args.max_attempts or settings.max_retry_count,
+                max_attempts=_attempts(args, settings),
             )
             run_id = f"{meta.get('id', source.stem)}-{_stamp()}"
             hypothetical = bool(meta.get("hypothetical"))
@@ -163,7 +164,7 @@ def cmd_evaluate(args) -> int:
                         target,
                         DockerRunner(),
                         client,
-                        max_attempts=args.max_attempts or settings.max_retry_count,
+                        max_attempts=_attempts(args, settings),
                         log=lambda message: print(f"  {message}", flush=True),
                     )
                     state = harness.propose(
@@ -222,7 +223,7 @@ def cmd_examples(args) -> int:
                     target,
                     DockerRunner(),
                     client,
-                    max_attempts=args.max_attempts or settings.max_retry_count,
+                    max_attempts=_attempts(args, settings),
                     on_stage=on_stage,
                 )
                 goal = f"{meta['id']}: {meta['title']}"
@@ -275,12 +276,18 @@ def cmd_examples(args) -> int:
     return 0
 
 
+def _attempts(args, settings: LlmSettings) -> int:
+    """코드 수정 시도 횟수: 명령행 `--max-attempts`가 `MAX_RETRY_COUNT`보다 우선한다."""
+    return settings.max_retry_count if args.max_attempts is None else args.max_attempts
+
+
 def _llm_options(command: argparse.ArgumentParser, out: Path = REPORTS) -> None:
     command.add_argument("--target", type=Path, default=DEMO_TARGET, help="판단 엔진 폴더")
     command.add_argument("--out", type=Path, default=out, help="결과를 쓸 폴더")
     command.add_argument(
         "--max-attempts",
         type=int,
+        choices=range(1, MAX_MAX_RETRY_COUNT + 1),
         default=None,
         help="코드 수정 시도 횟수(기본: MAX_RETRY_COUNT, 없으면 3)",
     )

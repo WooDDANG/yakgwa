@@ -3,6 +3,7 @@
 네트워크 없음, 가짜 키와 가짜 응답.
 """
 
+import json
 import re
 from pathlib import Path
 
@@ -316,3 +317,32 @@ def test_documented_settings_exist_in_readme_and_env_example():
     for name in SETTING_NAMES:
         assert name in readme, f"ai/README.md의 런타임 설정에 {name}이 없다"
         assert name in example, f".env.example에 {name}이 없다"
+
+
+def test_openai_request_clamps_max_tokens_to_the_model_limit(tmp_path):
+    client, seen = paid_client(tmp_path, [reply()], limit=5.0, models=(GPT_4O_MINI,))
+    client.complete_json(MESSAGES, "check", SCHEMA)  # 기본 max_tokens는 24,000
+    assert json.loads(seen[0].content)["max_tokens"] == 16_384
+
+
+def test_price_override_applies_to_the_default_openai_model_and_half_prices_are_rejected(
+    tmp_path,
+):
+    text = "LLM_PROVIDER=openai\nLLM_PRICE_INPUT_PER_MTOK=5\nLLM_PRICE_OUTPUT_PER_MTOK=15\n"
+    (model,) = settings_from(tmp_path, text).models
+    assert (model.id, model.price) == ("gpt-4o-mini", Price(5.0, 15.0))
+    with pytest.raises(ValueError, match="LLM_PRICE_OUTPUT_PER_MTOK"):
+        settings_from(tmp_path, "LLM_PROVIDER=openai\nLLM_PRICE_INPUT_PER_MTOK=5\n")
+
+
+def test_cli_attempts_override_the_setting_and_stay_in_range():
+    from patcher.__main__ import _attempts, build_parser  # noqa: PLC0415
+
+    parser = build_parser()
+    settings = LlmSettings(max_retry_count=2)
+    assert _attempts(parser.parse_args(["propose", "--scenario", "S3"]), settings) == 2
+    args = parser.parse_args(["propose", "--scenario", "S3", "--max-attempts", "1"])
+    assert _attempts(args, settings) == 1
+    for bad in ("0", "4"):
+        with pytest.raises(SystemExit):
+            parser.parse_args(["propose", "--scenario", "S3", "--max-attempts", bad])
