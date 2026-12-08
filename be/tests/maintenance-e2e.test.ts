@@ -57,13 +57,17 @@ async function startAi(notifyUrl: string | undefined): Promise<Ai> {
         ...process.env,
         AI_INTERNAL_TOKEN: testInternalToken,
         PYTHONWARNINGS: "ignore::DeprecationWarning",
-        BE_INTERNAL_URL: notifyUrl ?? "",
+        ...(notifyUrl && { BE_INTERNAL_URL: notifyUrl }),
       },
       stdio: ["ignore", "pipe", "inherit"],
     }
   );
   onTestFinished(() => {
-    if (child.pid) process.kill(-child.pid);
+    try {
+      if (child.pid) process.kill(-child.pid);
+    } catch {
+      // 이미 끝난 프로세스 그룹이다
+    }
   });
   const lines = createInterface({ input: child.stdout! });
   const [line] = (await Promise.race([

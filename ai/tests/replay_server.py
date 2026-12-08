@@ -50,8 +50,12 @@ class ThreadRun:
     def _run(self, folder, make_backend):
         try:
             worker.run(folder, None, make_backend)
-        finally:
             self._code = 0
+        except Exception:
+            import traceback
+
+            traceback.print_exc()
+            self._code = 1
 
     def poll(self):
         return self._code
