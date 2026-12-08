@@ -103,7 +103,7 @@ test("분류할 수 없는 성분이 있으면 그 품목은 판단 보류가 �
     selectionOf(batch, "202200407", (ingredients) => {
       ingredients[0] = {
         ...ingredients[0],
-        whoInn: "unmapped-inn",
+        whoInn: "",
         ingredientId: "unmapped-inn",
       };
     })
@@ -117,7 +117,7 @@ test("분류할 수 없는 성분이 있어도 금지 판정은 판단 보류보
     selectionOf(batch, "202200407", (ingredients) => {
       ingredients.push({
         ...ingredients[0],
-        whoInn: "unmapped-inn",
+        whoInn: "",
         ingredientId: "unmapped-inn",
       });
       ingredients.push({
@@ -183,7 +183,7 @@ test("분류 불가 성분이 있으면 결합 우선순위는 금지 > 분류 �
   const [{ data }] = selectionOf(batch, "202200407", (ingredients) => {
     ingredients[0] = {
       ...ingredients[0],
-      whoInn: "unmapped-inn",
+      whoInn: "",
       ingredientId: "unmapped-inn",
     };
   });
@@ -213,7 +213,7 @@ test("분류 불가 성분이 판단 보류의 이유 문구에 드러난다", a
     selectionOf(batch, "202200407", (ingredients) => {
       ingredients[0] = {
         ...ingredients[0],
-        whoInn: "unmapped-inn",
+        whoInn: "",
         ingredientId: "unmapped-inn",
       };
     })
@@ -230,4 +230,29 @@ test("목록의 분류 코드와 향정 종별은 일본 규제 목록 DB의 코
   expect(list.pentazocine).toMatchObject({ code: "P", schedule: "P2" });
   expect(list.zolpidem).toMatchObject({ code: "P", schedule: "P3" });
   expect(list.pseudoephedrine.code).toBe("SRM");
+});
+
+test("INN이 있는데 목록에 없는 성분은 분류 단계가 판정을 바꾸지 않는다", async () => {
+  const { batch } = await japan();
+  const baseline = assessSelection(selectionOf(batch, "202200407"));
+  const result = assessSelection(
+    selectionOf(batch, "202200407", (ingredients) => {
+      ingredients.push({
+        ...ingredients[0],
+        whoInn: "loxoprofen",
+        ingredientId: "loxoprofen",
+      });
+    })
+  );
+  expect(result.medications[0].status).toBe(baseline.medications[0].status);
+  const [{ data }] = selectionOf(batch, "202200407", (ingredients) => {
+    ingredients.push({
+      ...ingredients[0],
+      whoInn: "loxoprofen",
+      ingredientId: "loxoprofen",
+    });
+  });
+  expect(
+    classifyIngredients(data).find((c) => c.whoInn === "loxoprofen")
+  ).toMatchObject({ code: "NOT_IN_LIST" });
 });

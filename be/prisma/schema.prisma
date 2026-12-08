@@ -472,7 +472,7 @@ model JpSourceFile {
   path            String             @db.VarChar(255)
   sourceId        String             @map("source_id") @db.VarChar(64)
   sha256          String?            @db.Char(64)
-  bytes           Int?
+  bytes           BigInt?
   fetchedAt       String?            @map("fetched_at") @db.VarChar(40)
   set             JpReferenceSet     @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   source          JpSource           @relation(fields: [referenceSetId, sourceId], references: [referenceSetId, sourceId], onDelete: Restrict, onUpdate: Restrict)
