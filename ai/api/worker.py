@@ -178,20 +178,9 @@ def default_harness(
 ) -> Harness:
     from patcher.harness import Harness
 
-    http = resources.enter_context(httpx.Client(headers={"User-Agent": USER_AGENT}))
-    settings = LlmSettings.from_repo(REPO, enabled=options.get("use_llm", True))
-    client, why = build_llm_client(settings, LLM_STATE, http)
-    if client is None:
-        print(f"LLM 없음: {why}. 정책 코드가 필요한 변경은 사람 확인 필요로 넘긴다", flush=True)
-    else:
-        resources.enter_context(client)
-    runner = DockerRunner(name_prefix=container_prefix(run_id))
-    max_attempts = options.get("max_attempts", settings.max_retry_count)
     return Harness(
         Target(DEMO_TARGET),
-        runner,
-        client,
-        max_attempts=max_attempts,
+        DockerRunner(name_prefix=container_prefix(run_id)),
         on_stage=on_stage,
         allow_code_generation=False,
     )

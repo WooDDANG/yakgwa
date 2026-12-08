@@ -30,7 +30,6 @@ from core.target import (
 )
 from llm.client import LlmClient, LlmError
 from patcher.checks import check_code, handler_path, test_path
-from patcher.codegen import ask_for_condition
 from patcher.data_patch import apply_data, new_rule
 from patcher.delta import Delta, number_or_text
 from patcher.route import LIMIT_FIELDS, Route, route_all
@@ -320,6 +319,8 @@ class Harness:
             self.log(f"{d.id} 코드 패치 시도 {number}/{self.max_attempts}: 모델에게 묻는 중")
             self.on_stage("CODE_PATCH", f"{d.id} 정책 코드 수정 시도 {number}/{self.max_attempts}")
             try:
+                from patcher.codegen import ask_for_condition
+
                 answer = ask_for_condition(
                     self.client, self.target, d, conditions, feedback, previous, why
                 )
