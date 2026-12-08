@@ -10,7 +10,7 @@
 
 ## 세션 전용 worktree
 
-에이전트 세션은 각자 `.claude/worktrees/<이름>`(이름은 작업 브랜치의 `/`를 `-`로 바꾼 값, 예: `ticket-152-worktree-guide`)에 전용 worktree를 만들어 시작하고, 브랜치 전환은 자기 worktree 안에서만 한다. 다른 세션이 쓰는 worktree의 브랜치는 그 세션의 것으로 둔다. 이는 작업 공간만 나누는 규칙이며, 이슈는 여전히 하나씩 차례로 진행한다.
+에이전트 세션은 각자 `.claude/worktrees/<이름>`(이름은 작업 브랜치의 `/`를 `-`로 바꾼 값, 예: `ticket-152-worktree-guide`)에 전용 worktree를 만들어 시작하고, 브랜치 전환은 자기 worktree 안에서만 한다. 다른 세션이 쓰는 worktree의 브랜치는 그 세션의 것으로 둔다. `git fetch` 뒤 `origin/main`에서 만들고 `pnpm setup:git`으로 훅을 설치한다. 이슈는 기본적으로 하나씩 차례로 진행하고, 사용자가 병렬을 요청하면 선행 이슈가 없고 서로 다른 영역을 고치는 티켓만 티켓마다 worktree로 나눈다. 만들기·병렬 지시서 틀·검토·정리는 [docs/agents/worktree.md](docs/agents/worktree.md)를 참고한다.
 
 ## 앱 실행
 
