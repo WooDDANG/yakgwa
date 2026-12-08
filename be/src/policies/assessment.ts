@@ -64,7 +64,7 @@ export function assessMedicationRules(
   totals: IngredientTotal[],
   input?: RuleInput
 ): RuleEvaluation[] {
-  // classify → verdict: 판정 규칙이 읽을 성분 분류는 규칙마다 따로 확인하지 않고 한 번만 정한다.
+  // classify → verdict: 판정 규칙이 읽을 성분 분류는 규칙마다 따로 확인하지 않고 품목마다 한 번 정해 맥락으로 넘긴다.
   const ingredientClassifications = classifyIngredients(data);
   return data.rules
     .filter((rule) => applies(rule, data))
