@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import type { AssessmentSelection } from "../src/entity/assessment.js";
@@ -255,4 +257,40 @@ test("INN이 있는데 목록에 없는 성분은 분류 단계가 판정을 바
   expect(
     classifyIngredients(data).find((c) => c.whoInn === "loxoprofen")
   ).toMatchObject({ code: "NOT_IN_LIST" });
+});
+
+test("성분 연결표에서 해석이 필요 없는 성분은 모두 연결된 물질의 분류 코드로 분류되어 있다", async () => {
+  const { policy } = await japan();
+  const list = policy.classifications.JP;
+  const links = JSON.parse(
+    await readFile(join(policyRoot, "ingredient-links/JP.json"), "utf8")
+  ) as {
+    substances: Record<string, { categories: string[] }>;
+    ingredients: Record<
+      string,
+      {
+        baseNameEn: string;
+        links: { substanceId: number; interpretation: boolean }[];
+      }
+    >;
+  };
+  const checked: string[] = [];
+  for (const [
+    materialCode,
+    { baseNameEn, links: ingredientLinks },
+  ] of Object.entries(links.ingredients)) {
+    const direct = ingredientLinks.filter(
+      ({ interpretation }) => !interpretation
+    );
+    if (!baseNameEn || !direct.length) continue;
+    const categories = direct.flatMap(
+      ({ substanceId }) => links.substances[String(substanceId)]!.categories
+    );
+    expect(list[baseNameEn], `${materialCode} ${baseNameEn}`).toBeDefined();
+    expect(categories, `${materialCode} ${baseNameEn}`).toContain(
+      list[baseNameEn]!.code
+    );
+    checked.push(baseNameEn);
+  }
+  expect(checked.length).toBeGreaterThan(50);
 });

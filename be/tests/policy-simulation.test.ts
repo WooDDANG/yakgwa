@@ -9,25 +9,28 @@ import { readPolicyFilesFromDirectory } from "../src/loaders/policy-release/poli
  */
 
 const itemCode = "123456789";
-const medication = (percentage: string) =>
+/** 슈도에페드린염산염 `amount`mg이 든 220mg 정제. 일본 규정은 유리 염기 환산 비율(10% 기준)로 판정한다(D1). */
+const medication = (amount: string) =>
   JSON.stringify({
     catalogSha256: "0".repeat(64),
     productName: "가상 감기약",
     medicationClass: "OTC",
+    dosageForm: "tablet",
     maxDaily: { quantity: "4", unit: "tablet" },
+    unitTotal: { amount: "220", unit: "mg" },
     ingredients: [
       {
         whoInn: "pseudoephedrine",
-        amount: null,
-        amountUnit: null,
+        amount,
+        amountUnit: "mg",
         basisQuantity: "1",
         basisUnit: "tablet",
-        percentage,
+        saltForm: "hydrochloride",
       },
     ],
   });
 
-async function policyFiles(percentage = "12") {
+async function policyFiles(amount = "60") {
   const files = new Map(
     [
       ...(await readPolicyFilesFromDirectory(
@@ -35,7 +38,7 @@ async function policyFiles(percentage = "12") {
       )),
     ].filter(([path]) => !path.startsWith("medications/"))
   );
-  files.set(`medications/${itemCode}.json`, medication(percentage));
+  files.set(`medications/${itemCode}.json`, medication(amount));
   return files;
 }
 
@@ -157,6 +160,7 @@ test("판정 상태가 같은 기준은 규정 ID 순으로 읽어, 파일 순�
       catalogSha256: "0".repeat(64),
       productName: "가상 금지약",
       medicationClass: "OTC",
+      dosageForm: "tablet",
       ingredients: [
         {
           whoInn: "testtieium",

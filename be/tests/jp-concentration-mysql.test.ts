@@ -6,9 +6,12 @@ import {
 } from "./support/policy-mysql.js";
 
 /**
- * 일본 각성제 원료·코데인 함유 비율 판정(#209). 품목의 성분별 함유 비율(`percentage`)을
- * 기준과 비교한다. 저장소 정책 원본을 MySQL에 적재하고 판정 API로 확인한다.
- * 결정: #177(각성제 원료), #178(코데인), #204(마약 허가 문구)
+ * 일본 각성제 원료·코데인 함유 비율 판정(#209, #461). 성분 함량·제제 총중량·염 형태로 유리 염기(각성제 원료)
+ * 또는 표시 염(코데인류) 비율을 계산해 기준과 성분별로 비교한다. 저장소 정책 원본을 MySQL에 적재하고 판정 API로 확인한다.
+ * 결정: #177(각성제 원료), #178(코데인), #204(마약 허가 문구), D1(유리 염기 환산)
+ *
+ * #461에서 함유 비율(`percentage`) 직접 입력은 계산식으로 바뀌었다. 같은 호의 성분을 합산하던 비교도
+ * 성분별 비교가 되었다(`calculation`이 성분별로 따로 잰다).
  */
 const stimulantPermit =
   "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다.";
@@ -17,16 +20,23 @@ const belowStimulantLimit =
 const narcoticPermit =
   "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다.";
 
-const tablet = (whoInn: string, percentage: string | null): TestMedication => ({
+const tablet = (
+  whoInn: string,
+  amount: string | null,
+  unitTotal: string | null,
+  saltForm: string | null = null
+): TestMedication => ({
   medicationClass: "OTC",
+  dosageForm: "tablet",
+  unitTotal: unitTotal ? { amount: unitTotal, unit: "mg" } : null,
   ingredients: [
     {
       whoInn,
-      amount: "30",
-      amountUnit: "mg",
+      amount,
+      amountUnit: amount ? "mg" : null,
       basisQuantity: "1",
       basisUnit: "tablet",
-      percentage,
+      saltForm,
     },
   ],
 });
@@ -37,16 +47,21 @@ beforeAll(async () => {
   if (!testDatabaseUrl) return;
   policy = await loadRepositoryPolicy(testDatabaseUrl, {
     medications: {
-      // 슈다페드정·타이레놀콜드-에스정의 슈도에페드린 비율(유리 염기 ÷ 정제 전체 질량)
-      sudafed: tablet("pseudoephedrine", "20.92"),
-      coldS: tablet("pseudoephedrine", "5.20"),
-      unknownRatio: tablet("pseudoephedrine", null),
-      codeineAtLimit: tablet("codeine", "1"),
-      codeineOver: tablet("dihydrocodeine", "1.01"),
-      selegiline: tablet("selegiline", null),
-      // 에페드린·슈도에페드린은 같은 호(별표 제1호)라 함유 비율을 합쳐 비교한다.
+      // 슈다페드정: 슈도에페드린염산염 60mg ÷ 정제 235mg, 유리 염기 환산 0.8192 → 20.92%
+      sudafed: tablet("pseudoephedrine", "60", "235", "hydrochloride"),
+      // 염산염 30mg × 0.8192 ÷ 정제 473mg → 5.196%
+      coldS: tablet("pseudoephedrine", "30", "473", "hydrochloride"),
+      // 정제 총중량을 모르면 비율을 계산할 수 없다
+      unknownRatio: tablet("pseudoephedrine", "60", null, "hydrochloride"),
+      // 코데인류는 표시 염 질량 ÷ 정제 총중량이고 1%는 경계 이하다
+      codeineAtLimit: tablet("codeine", "10", "1000"),
+      codeineOver: tablet("dihydrocodeine", "10.1", "1000"),
+      selegiline: tablet("selegiline", null, null),
+      // 같은 규정의 성분이라도 성분별로 따로 잰다(합산하지 않는다): 각 4.1%
       ephedrines: {
         medicationClass: "OTC",
+        dosageForm: "tablet",
+        unitTotal: { amount: "200", unit: "mg" },
         ingredients: [
           {
             whoInn: "ephedrine",
@@ -54,7 +69,7 @@ beforeAll(async () => {
             amountUnit: "mg",
             basisQuantity: "1",
             basisUnit: "tablet",
-            percentage: "6",
+            saltForm: "hydrochloride",
           },
           {
             whoInn: "pseudoephedrine",
@@ -62,13 +77,15 @@ beforeAll(async () => {
             amountUnit: "mg",
             basisQuantity: "1",
             basisUnit: "tablet",
-            percentage: "6",
+            saltForm: "hydrochloride",
           },
         ],
       },
-      // 메틸에페드린은 다른 호(별표 제3호)라 따로 비교한다.
+      // 메틸에페드린은 다른 규정이라 따로 비교한다.
       ephedrineAndMethylephedrine: {
         medicationClass: "OTC",
+        dosageForm: "tablet",
+        unitTotal: { amount: "200", unit: "mg" },
         ingredients: [
           {
             whoInn: "ephedrine",
@@ -76,7 +93,7 @@ beforeAll(async () => {
             amountUnit: "mg",
             basisQuantity: "1",
             basisUnit: "tablet",
-            percentage: "6",
+            saltForm: "hydrochloride",
           },
           {
             whoInn: "methylephedrine",
@@ -84,7 +101,7 @@ beforeAll(async () => {
             amountUnit: "mg",
             basisQuantity: "1",
             basisUnit: "tablet",
-            percentage: "6",
+            saltForm: "hydrochloride",
           },
         ],
       },
@@ -117,7 +134,7 @@ test.skipIf(!testDatabaseUrl)(
       nextAction: stimulantPermit,
       evidence: expect.arrayContaining([
         expect.objectContaining({
-          locator: expect.stringContaining("별표 제1호"),
+          locator: expect.stringContaining("別表第一号"),
         }),
       ]),
     });
@@ -129,7 +146,7 @@ test.skipIf(!testDatabaseUrl)(
   async () => {
     expect(await ruleOf("coldS", "concentration_limit")).toMatchObject({
       status: "NO_RESTRICTION_FOUND",
-      reason: expect.stringContaining("5.2%"),
+      reason: expect.stringContaining("5.19"),
       nextAction: belowStimulantLimit,
     });
   }
@@ -156,7 +173,7 @@ test.skipIf(!testDatabaseUrl)(
       nextAction: narcoticPermit,
       evidence: expect.arrayContaining([
         expect.objectContaining({
-          locator: expect.stringContaining("제78호"),
+          locator: expect.stringContaining("別表第一第二十三号"),
         }),
       ]),
     });
@@ -164,11 +181,10 @@ test.skipIf(!testDatabaseUrl)(
 );
 
 test.skipIf(!testDatabaseUrl)(
-  "같은 호의 성분은 함유 비율을 합쳐 비교하고 다른 호의 성분은 따로 비교한다",
+  "같은 규정의 성분도 성분별로 따로 비교하고 다른 규정의 성분도 따로 비교한다",
   async () => {
     expect(await ruleOf("ephedrines", "concentration_limit")).toMatchObject({
-      status: "APPROVAL_REQUIRED",
-      reason: expect.stringContaining("12%"),
+      status: "NO_RESTRICTION_FOUND",
     });
     const result = await policy.assess({
       destination: "JP",

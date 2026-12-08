@@ -13,8 +13,6 @@ const doNotBring =
   "일본에 반입할 수 없습니다. 본국에서 처방받은 약이라도 휴대해 들어갈 수 없으니 가져가지 마세요.";
 const narcoticPermit =
   "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다.";
-const methadoneInquiry =
-  "치료 목적에 따라 반입 금지 또는 사전 허가 대상이므로 마약취체부에 문의하세요.";
 
 const tablet = (whoInn: string, amount: string): TestMedication => ({
   medicationClass: "PRESCRIPTION",
@@ -102,36 +100,49 @@ test.skipIf(!testDatabaseUrl)(
 );
 
 test.skipIf(!testDatabaseUrl)(
-  "메타돈은 판단 보류이고 마약취체부 문의 안내가 나온다",
+  "메타돈은 마약 휴대 수입 허가 대상이다(#461에서 판단 보류에서 바뀜)",
   async () => {
     const medication = await assessOne("methadone", 10);
-    expect(medication.status).toBe("UNKNOWN");
-    expect(medication.nextAction).toBe(methadoneInquiry);
+    expect(medication.status).toBe("APPROVAL_REQUIRED");
+    expect(medication.nextAction).toBe(narcoticPermit);
     expect(medication.rules).toContainEqual(
       expect.objectContaining({
-        type: "requires_review",
-        targetIngredientIds: ["methadone"],
-        status: "UNKNOWN",
-        nextAction: methadoneInquiry,
+        type: "approval_required",
+        targetIngredientIds: expect.arrayContaining(["methadone"]),
+        status: "APPROVAL_REQUIRED",
+        nextAction: narcoticPermit,
       })
+    );
+    expect(medication.rules.map(({ type }) => type)).not.toContain(
+      "requires_review"
     );
   }
 );
 
 test.skipIf(!testDatabaseUrl)(
-  "한도를 조사하지 않은 향정 펜타조신·부프레노르핀은 판단 보류이고 기준별 다음 행동이 나온다",
+  "향정 펜타조신·부프레노르핀은 성분별 휴대 한도(18,000mg·80mg)로 판정하고 넘으면 의사 증명서를 안내한다(#461에서 판단 보류에서 바뀜)",
   async () => {
-    for (const name of ["pentazocine", "buprenorphine"]) {
-      const medication = await assessOne(name, 10);
-      expect(medication.status).toBe("UNKNOWN");
-      expect(medication.rules).toContainEqual(
-        expect.objectContaining({
-          type: "requires_review",
-          targetIngredientIds: expect.arrayContaining([name]),
-          status: "UNKNOWN",
+    const limits: Record<string, [number, number]> = {
+      pentazocine: [720, 721],
+      buprenorphine: [400, 401],
+    };
+    for (const [name, [atLimit, over]] of Object.entries(limits)) {
+      for (const [quantity, status] of [
+        [atLimit, "NO_RESTRICTION_FOUND"],
+        [over, "APPROVAL_REQUIRED"],
+      ] as const) {
+        const { rules } = await assessOne(name, quantity);
+        const limit = rules.find(
+          (rule) =>
+            rule.type === "quantity_limit" &&
+            rule.targetIngredientIds.includes(name)
+        );
+        expect(limit, `${name} ${quantity}`).toMatchObject({
+          status,
           nextAction: expect.stringMatching(/\S/),
-        })
-      );
+        });
+        expect(rules.map(({ type }) => type)).not.toContain("requires_review");
+      }
     }
   }
 );

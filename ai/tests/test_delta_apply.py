@@ -21,7 +21,7 @@ from core.runner import ValidationResult, repo_snapshot
 from core.target import REPO
 
 ZOLPIDEM = "data/policies/regulations/JP/jp-psychotropic-zolpidem.json"
-PSYCHOTROPICS_REVIEW = "data/policies/regulations/JP/jp-psychotropics-review.json"
+CANNABINOID_REVIEW = "data/policies/regulations/JP/jp-cannabinoid-review.json"
 PRESCRIPTION_DAYS = "data/policies/regulations/JP/jp-days-supply-prescription.json"
 ROWS = [{"key": "zolpidem", "aliases": ["zolpidem"], "text": "시험용 행: Zolpidem 150mg"}]
 
@@ -135,8 +135,8 @@ def applies(root, proposal) -> None:
     [
         (ZOLPIDEM, ("/parameters/maximum", 300, 150)),  # 기존 수치 변경
         (
-            PSYCHOTROPICS_REVIEW,  # 성분군 변경
-            ("/target/ingredients", ["pentazocine", "buprenorphine"], ["pentazocine"]),
+            CANNABINOID_REVIEW,  # 성분군 변경
+            ("/target/ingredients", ["dronabinol", "nabiximols"], ["dronabinol"]),
         ),
         (PRESCRIPTION_DAYS, ("/parameters/maxDays", 30, 14)),  # 분류별 규칙 변경
     ],
@@ -326,9 +326,9 @@ def test_overlapping_changes_are_escalated(repo, store):
     delta = update(
         store,
         base,
-        "jp-psychotropics-review",
-        ("/target/ingredients", ["pentazocine", "buprenorphine"], ["pentazocine"]),
-        ("/target/ingredients/1", "buprenorphine", "x"),
+        "jp-cannabinoid-review",
+        ("/target/ingredients", ["dronabinol", "nabiximols"], ["dronabinol"]),
+        ("/target/ingredients/1", "nabiximols", "x"),
     )
     proposal = apply(delta, store, root, validator=Recorder())
     assert proposal.reasons == ["변경 경로가 겹친다: /target/ingredients, /target/ingredients/1"]
@@ -456,14 +456,14 @@ def test_real_proposal_passes_policy_load_and_be_policy_tests(store, head):
     delta = update(
         store,
         head,
-        "jp-psychotropics-review",
-        ("/target/ingredients", ["pentazocine", "buprenorphine"], ["pentazocine"]),
+        "jp-cannabinoid-review",
+        ("/target/ingredients", ["dronabinol", "nabiximols"], ["dronabinol"]),
     )
     proposal = apply(delta, store)
     assert proposal.status == "VALIDATED", proposal.reasons
     assert proposal.validation.policy_load["ok"]
     # 검증 샌드박스가 저장소 서식(Prettier)으로 맞춘 파일이 수정안이 된다
-    assert b'"ingredients": ["pentazocine"]' in proposal.files[PSYCHOTROPICS_REVIEW]
+    assert b'"ingredients": ["dronabinol"]' in proposal.files[CANNABINOID_REVIEW]
     assert proposal.diff.count("\n-") == proposal.diff.count("\n+") == 2  # 헤더 한 줄씩과 그 줄
 
 

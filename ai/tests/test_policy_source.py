@@ -38,25 +38,23 @@ def rules_of(ruleset, regulation_id: str) -> list[dict]:
     return [rule for rule in ruleset.rules if rule["regulation_id"] == regulation_id]
 
 
-def test_reads_the_19_japanese_regulations(policies):
+def test_reads_the_japanese_regulations(policies):
     ruleset = load_rules(policies)
     loaded = ruleset.loaded()
     assert loaded["format"] == "policy-source"
-    assert loaded["regulations"] == 19
-    assert {rule["regulation_id"] for rule in ruleset.rules} == {
-        file.stem for file in (policies / "regulations" / "JP").glob("*.json")
-    }
+    files = {file.stem for file in (policies / "regulations" / "JP").glob("*.json")}
+    assert loaded["regulations"] == len(files)
+    assert {rule["regulation_id"] for rule in ruleset.rules} == files
     (zolpidem,) = rules_of(ruleset, "jp-psychotropic-zolpidem")
     assert zolpidem["rule_id"] == "jp-psychotropic-zolpidem:zolpidem"
     assert zolpidem["country"] == "JP"
     assert zolpidem["condition_type"] == "quantity_limit"
     assert (zolpidem["value"], zolpidem["unit"]) == (300, "mg")
     assert zolpidem["verdict_if_triggered"] == "APPROVAL_REQUIRED"
-    (review,) = rules_of(ruleset, "jp-methadone-review")
-    assert (review["condition_type"], review["verdict_if_triggered"]) == (
-        "requires_review",
-        "UNKNOWN",
-    )
+    review = rules_of(ruleset, "jp-cannabinoid-review")
+    assert {(rule["condition_type"], rule["verdict_if_triggered"]) for rule in review} == {
+        ("requires_review", "UNKNOWN")
+    }
 
 
 def test_ingredient_group_target_is_expanded_from_the_group_file(policies):
@@ -97,7 +95,7 @@ def test_cites_follows_evidence_source_ids(policies):
     assert cites(codeine, narcotics_act)
     # 점검 출처 ID가 달라도 evidence 출처 파일과 같은 문서(URL)면 가리킨다
     application = source("ncd-application", sources["ncd-application"]["url"])
-    assert cites(codeine, application)
+    assert cites(rules_of(ruleset, "jp-narcotics")[0], application)
     # evidence에 없는 출처
     limits = source("ncd-psychotropics-list", sources["ncd-psychotropics-list"]["url"])
     assert not cites(codeine, limits)
@@ -244,9 +242,10 @@ def test_report_keeps_how_many_rules_were_read(policies, tmp_path, monkeypatch, 
     assert code == 0
     report = json.loads(out.read_text(encoding="utf-8"))
     assert report["rules_loaded"]["format"] == "policy-source"
-    assert report["rules_loaded"]["regulations"] == 19
+    count = len(list((policies / "regulations" / "JP").glob("*.json")))
+    assert report["rules_loaded"]["regulations"] == count
     assert errors("check-result", report) == []
-    assert "규정 19개" in capsys.readouterr().err
+    assert f"규정 {count}개" in capsys.readouterr().err
 
 
 def test_cli_fails_loudly_on_an_empty_policy_source(policies, tmp_path, monkeypatch, capsys):
@@ -279,7 +278,8 @@ def test_reads_the_japanese_reference_data_from_the_policy_json_alone(policies):
     law = {limit["substance_id"] for limit in tables["psychotropic_carry_limits_law"]}
     assert law <= {s["substance_id"] for s in tables["substances"]}
     # 참조 데이터가 있어도 규정 읽기는 그대로다
-    assert load_policy_source(policies).regulation_count == 19
+    count = len(list((policies / "regulations" / "JP").glob("*.json")))
+    assert load_policy_source(policies).regulation_count == count
 
 
 def test_reference_data_with_an_unknown_shape_fails_with_a_reason(policies):
