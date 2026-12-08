@@ -20,7 +20,7 @@
     },
     {
       "ruleType": "approval_required",
-      "description": "대상 의약품이나 성분을 반입하려면 사전 허가나 승인을 받아야 한다.",
+      "description": "대상 의약품이나 성분을 반입하려면 사전 허가나 승인을 받아야 한다. requiredProcedure로 받아야 할 절차(마약 휴대 수입허가 등)를 선언할 수 있다.",
       "acceptedTargets": [
         "ALL",
         "INGREDIENTS",
@@ -30,7 +30,17 @@
       "parameters": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "requiredProcedure": {
+            "type": "string",
+            "enum": [
+              "IMPORT_CONFIRMATION",
+              "NARCOTICS_IMPORT_PERMIT",
+              "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+              "DOCTOR_CERTIFICATE"
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "possibleInputs": []
@@ -149,6 +159,15 @@
               "APPROVAL_REQUIRED"
             ]
           },
+          "requiredProcedure": {
+            "type": "string",
+            "enum": [
+              "IMPORT_CONFIRMATION",
+              "NARCOTICS_IMPORT_PERMIT",
+              "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+              "DOCTOR_CERTIFICATE"
+            ]
+          },
           "calculation": {
             "type": "object",
             "properties": {
@@ -247,6 +266,14 @@
             ]
           },
           "reviewAtMaximumForIngredients": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "excludedDosageForms": {
             "minItems": 1,
             "type": "array",
             "items": {

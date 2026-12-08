@@ -13,7 +13,7 @@ kind:
 
 condition_type: the rule type of the decision engine that the rule means (NONE for WORDING_ONLY and NOT_A_RULE). Descriptions are in Korean:
 - prohibited: 대상 의약품이나 성분은 양과 관계없이 반입 금지다. (the medicine or ingredient may not be brought in at all.)
-- approval_required: 대상 의약품이나 성분을 반입하려면 사전 허가나 승인을 받아야 한다. (a permit or approval must be obtained before travel.)
+- approval_required: 대상 의약품이나 성분을 반입하려면 사전 허가나 승인을 받아야 한다. requiredProcedure로 받아야 할 절차(마약 휴대 수입허가 등)를 선언할 수 있다. (a permit or approval must be obtained before travel.)
 - no_restriction_found: 확인한 공식 기준 범위에서 대상에 별도 반입 제한이 없다. (the official text says the medicine or ingredient is not restricted.)
 - requires_review: 공식 근거는 있지만 현재 입력으로 자동 확정할 수 없어 판단 보류로 둔다. (the official text sets a rule that can only be decided case by case.)
 - quantity_limit: 대상 성분의 합산 함량이 상한(maximum, unit)을 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다. (a limit on the total amount of an ingredient (mg, g).)

@@ -5,6 +5,7 @@ import type {
   AssessmentData,
   MedicationIngredient,
 } from "../entity/assessment.js";
+import { requiredProcedureTypes } from "../entity/assessment-result.js";
 import { exceedStatuses } from "../entity/decision-status.js";
 import type { RuleDecision } from "./rule-decision.js";
 import { Amount, convertAmount, isMassUnit } from "./ingredient-totals.js";
@@ -60,6 +61,8 @@ const calculation = z
 export const concentrationParameters = z.strictObject({
   maximum: z.number().positive().max(100),
   onExceed: z.enum(exceedStatuses),
+  /** 기준을 넘어 허가가 필요할 때 받아야 할 절차(ADR-0013). 기준 이하이거나 판단 보류이면 나오지 않는다. */
+  requiredProcedure: z.enum(requiredProcedureTypes).optional(),
   calculation: calculation.optional(),
 });
 
@@ -67,7 +70,7 @@ type ConcentrationParameters = z.output<typeof concentrationParameters>;
 type Calculation = z.output<typeof calculation>;
 
 function evaluatePercentage(
-  { maximum, onExceed }: ConcentrationParameters,
+  { maximum, onExceed, requiredProcedure }: ConcentrationParameters,
   rule: AssessmentRule,
   data: AssessmentData
 ): RuleDecision {
@@ -85,6 +88,7 @@ function evaluatePercentage(
   if (total.gt(maximum)) {
     return {
       status: onExceed,
+      requiredProcedure,
       reason: `${names} 함유 비율 ${shown}%가 기준 ${maximum}%를 넘습니다.`,
     };
   }
@@ -155,7 +159,12 @@ function calculateRatio(
 }
 
 function evaluateCalculated(
-  { maximum, onExceed, calculation }: ConcentrationParameters,
+  {
+    maximum,
+    onExceed,
+    requiredProcedure,
+    calculation,
+  }: ConcentrationParameters,
   rule: AssessmentRule,
   data: AssessmentData
 ): RuleDecision {
@@ -176,6 +185,7 @@ function evaluateCalculated(
       .join(", ");
     return {
       status: onExceed,
+      requiredProcedure,
       reason: `${detail}가 기준 ${maximum}%를 넘습니다.`,
     };
   }
