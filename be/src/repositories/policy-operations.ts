@@ -5,6 +5,9 @@ import {
   type MaintenanceRunState,
   type MaintenanceStatus,
   type MaintenanceTarget,
+  type ProposalOutput,
+  type SnapshotRef,
+  type StoreProposalOutcome,
 } from "../entity/maintenance-run.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 
@@ -31,7 +34,9 @@ interface MaintenanceStart {
   startedById?: string;
 }
 
-const maintenanceInclude = { _count: { select: { events: true } } } as const;
+const maintenanceInclude = {
+  _count: { select: { events: true, proposals: true } },
+} as const;
 
 function toMaintenanceState(
   run: Prisma.MaintenanceRunGetPayload<{ include: typeof maintenanceInclude }>
@@ -48,6 +53,7 @@ function toMaintenanceState(
     startedAt: run.startedAt,
     finishedAt: run.finishedAt,
     eventCount: run._count.events,
+    outputsStored: run._count.proposals > 0 || run.reportText !== null,
   };
 }
 
@@ -193,6 +199,181 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
           include: maintenanceInclude,
         });
         return toMaintenanceState(saved);
+      }),
+
+    checkSnapshots: async (refs: SnapshotRef[]) => {
+      const sourceIds = [...new Set(refs.map(({ sourceId }) => sourceId))];
+      const known = new Set(
+        (
+          await db.sourceDocument.findMany({
+            where: { id: { in: sourceIds } },
+            select: { id: true },
+          })
+        ).map(({ id }) => id)
+      );
+      const missing: SnapshotRef[] = [];
+      const seen = new Set<string>();
+      for (const ref of refs) {
+        const key = `${ref.sourceId}:${ref.sha256}`;
+        if (!known.has(ref.sourceId) || seen.has(key)) continue;
+        seen.add(key);
+        const found = await db.sourceSnapshot.findFirst({
+          where: { sourceDocumentId: ref.sourceId, sourceSha256: ref.sha256 },
+          select: { id: true },
+        });
+        if (!found) missing.push(ref);
+      }
+      return {
+        unknownSources: sourceIds.filter((id) => !known.has(id)),
+        missing,
+      };
+    },
+
+    /**
+     * 끝난 실행의 수정안을 한 트랜잭션으로 저장한다(#388). 수정안 버전은 실행마다 1번부터 붙고, 이 실행의
+     * 수정안이 이미 있으면 아무것도 바꾸지 않아 같은 수정안을 몇 번 받아도 한 번 받은 것과 같다.
+     * `fetched`에 없는 스냅샷이 BE에도 없으면 원문을 확인하지 못한 것이므로 저장하지 않고 실패한다.
+     */
+    storeProposal: (
+      output: ProposalOutput,
+      fetched: SnapshotRef[]
+    ): Promise<StoreProposalOutcome> =>
+      withLock(async (tx) => {
+        const run = await tx.maintenanceRun.findUnique({
+          where: { id: output.runId },
+          include: { baselineRelease: true },
+        });
+        if (!run) return "run_not_found";
+        if (
+          await tx.changeProposalVersion.findFirst({
+            where: { maintenanceRunId: run.id },
+          })
+        ) {
+          return "exists";
+        }
+        const baselineCommitSha = run.baselineRelease.policyCommitSha;
+        if (output.baseCommit && output.baseCommit !== baselineCommitSha)
+          return "base_commit_mismatch";
+
+        const received = new Set(
+          fetched.map(({ sourceId, sha256 }) => `${sourceId}:${sha256}`)
+        );
+        async function snapshotId(
+          sourceDocumentId: string,
+          sourceSha256: string,
+          capturedAt: Date
+        ) {
+          const found = await tx.sourceSnapshot.findFirst({
+            where: { sourceDocumentId, sourceSha256 },
+            select: { id: true },
+          });
+          if (found) return found.id;
+          if (!received.has(`${sourceDocumentId}:${sourceSha256}`))
+            throw new Error(
+              `확인하지 못한 원문 스냅샷이다: ${sourceDocumentId} ${sourceSha256}`
+            );
+          const created = await tx.sourceSnapshot.create({
+            data: {
+              sourceDocumentId,
+              sourceSha256,
+              sourceLocation: `sha256:${sourceSha256}`,
+              capturedAt,
+            },
+          });
+          return created.id;
+        }
+
+        const runSnapshots: Prisma.RunSnapshotCreateManyInput[] = [];
+        for (const snapshot of output.snapshots) {
+          const base = {
+            maintenanceRunId: run.id,
+            sourceDocumentId: snapshot.sourceId,
+          };
+          runSnapshots.push({
+            ...base,
+            role: "CURRENT",
+            sourceSnapshotId: await snapshotId(
+              snapshot.sourceId,
+              snapshot.newHash,
+              snapshot.fetchedAt
+            ),
+          });
+          if (snapshot.previousHash) {
+            runSnapshots.push({
+              ...base,
+              role: "PREVIOUS",
+              sourceSnapshotId: await snapshotId(
+                snapshot.sourceId,
+                snapshot.previousHash,
+                snapshot.fetchedAt
+              ),
+            });
+          }
+        }
+        await tx.runSnapshot.createMany({ data: runSnapshots });
+        await tx.changeProposalVersion.create({
+          data: {
+            maintenanceRunId: run.id,
+            version: 1,
+            baselineCommitSha,
+            proposalJson: output.proposalJson as Prisma.InputJsonValue,
+            patchText: output.patchText,
+            patchSha256: output.patchSha256,
+            reportText: output.reportText,
+            reportSha256: output.reportSha256,
+            approvable: output.approvable,
+            validations: {
+              create: output.validationAttempts.map((attempt) => ({
+                kind: attempt.kind,
+                startedAt: attempt.startedAt,
+                finishedAt: attempt.finishedAt,
+                passed: attempt.ok,
+                resultJson: attempt.raw as Prisma.InputJsonValue,
+                resultSha256: attempt.logSha256,
+              })),
+            },
+          },
+        });
+        // 실행의 승인 가능 표시는 수정안 버전의 값과 맞춘다(수정안 쪽이 원천이다).
+        await tx.maintenanceRun.update({
+          where: { id: run.id },
+          data: { approvable: output.approvable },
+        });
+        return "stored";
+      }),
+
+    storeReport: (id: string, reportText: string) =>
+      withLock(async (tx) => {
+        const { count } = await tx.maintenanceRun.updateMany({
+          where: { id, reportText: null },
+          data: { reportText },
+        });
+        return (
+          count > 0 || (await tx.maintenanceRun.count({ where: { id } })) > 0
+        );
+      }),
+
+    failMaintenanceOutput: (
+      id: string,
+      { errorCode, errorMessage }: { errorCode: string; errorMessage: string }
+    ) =>
+      withLock(async (tx) => {
+        const { count } = await tx.maintenanceRun.updateMany({
+          where: {
+            id,
+            status: "DONE",
+            reportText: null,
+            proposals: { none: {} },
+          },
+          data: {
+            status: "ERROR",
+            result: null,
+            approvable: false,
+            errorCode,
+            errorMessage,
+          },
+        });
+        return count > 0;
       }),
 
     reject: ({ reviewerId, proposalId, reason }: Review) =>

@@ -72,6 +72,8 @@ export interface MaintenanceRunState {
   startedAt: Date;
   finishedAt: Date | null;
   eventCount: number;
+  /** 끝난 실행의 산출물(수정안 버전 또는 변경 보고서)을 BE가 저장했는가 */
+  outputsStored: boolean;
 }
 
 /** 실행 시작 요청에 실을 입력. 지금은 공식 출처 점검만 받고, 출처를 주지 않으면 전부 점검한다. */
@@ -87,3 +89,62 @@ export interface HarnessStartRequest {
   baseRelease: string;
   baseCommit: string;
 }
+
+/** 수정안이 있는 실행 결과(검증 통과·검증 실패). 그 밖의 결과에는 변경 보고서만 있다. */
+export const hasProposal = (result: MaintenanceResult | null) =>
+  result === "VALIDATED" || result === "FAILED";
+
+export const validationKinds = [
+  "BASELINE",
+  "CODE_PATCH",
+  "SANDBOX",
+  "GROUND_TRUTH",
+] as const;
+export type ValidationKind = (typeof validationKinds)[number];
+
+/** AI `proposal.json`의 `validation_attempts` 항목 하나 */
+export interface ProposalValidationAttempt {
+  kind: ValidationKind;
+  startedAt: Date;
+  finishedAt: Date;
+  ok: boolean;
+  logSha256: string;
+  /** AI가 준 항목 그대로(`ValidationAttempt.resultJson`) */
+  raw: unknown;
+}
+
+/** AI `proposal.json`의 `snapshots` 항목 하나(공식 출처 확인에서 비교한 원문 스냅샷) */
+export interface ProposalSnapshot {
+  sourceId: string;
+  fetchedAt: Date;
+  previousHash: string | null;
+  newHash: string;
+}
+
+/** AI에서 받아 맞춰 본 수정안. 해시는 BE가 받은 본문에서 직접 계산한 값이다. */
+export interface ProposalOutput {
+  runId: string;
+  /** `proposal.json`의 `base_commit`. 대상이 Git에 커밋된 그대로가 아니면 null */
+  baseCommit: string | null;
+  proposalJson: unknown;
+  patchText: string;
+  patchSha256: string;
+  reportText: string;
+  reportSha256: string;
+  approvable: boolean;
+  snapshots: ProposalSnapshot[];
+  validationAttempts: ProposalValidationAttempt[];
+}
+
+export interface SnapshotRef {
+  sourceId: string;
+  sha256: string;
+}
+
+/** 수정안을 저장한 결과 */
+export type StoreProposalOutcome =
+  | "stored"
+  /** 이 실행의 수정안이 이미 있어 아무것도 바꾸지 않았다 */
+  | "exists"
+  | "base_commit_mismatch"
+  | "run_not_found";

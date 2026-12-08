@@ -417,23 +417,28 @@ enum SnapshotRole {
 }
 
 model MaintenanceRun {
-  id                String                  @id @default(uuid()) @db.Char(36)
-  baselineReleaseId String                  @map("baseline_release_id") @db.Char(36)
-  status            MaintenanceRunStatus    @default(RUNNING)
-  result            MaintenanceRunResult?
-  errorCode         String?                 @map("error_code")
-  inputKind         String?                 @map("input_kind") @db.VarChar(32)
-  target            String?                 @db.VarChar(16)
-  approvable        Boolean?
-  errorMessage      String?                 @map("error_message") @db.Text
-  startedById       String?                 @map("started_by_id") @db.Char(36)
-  startedAt         DateTime                @default(now()) @map("started_at")
-  finishedAt        DateTime?               @map("finished_at")
-  baselineRelease   PolicyRelease           @relation(fields: [baselineReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  startedBy         UserAccount?            @relation(fields: [startedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  events            MaintenanceRunEvent[]
-  snapshots         RunSnapshot[]
-  proposals         ChangeProposalVersion[]
+  id                    String                  @id @default(uuid()) @db.Char(36)
+  baselineReleaseId     String                  @map("baseline_release_id") @db.Char(36)
+  status                MaintenanceRunStatus    @default(RUNNING)
+  result                MaintenanceRunResult?
+  errorCode             String?                 @map("error_code")
+  inputKind             String?                 @map("input_kind") @db.VarChar(32)
+  target                String?                 @db.VarChar(16)
+  approvable            Boolean?
+  errorMessage          String?                 @map("error_message") @db.Text
+  /// 수정안 버전이 없는 실행 결과(변경 없음·사람 확인 필요)의 변경 보고서. 수정안 버전이 있으면 그쪽 `reportText`가 본문이다.
+  reportText            String?                 @map("report_text") @db.LongText
+  startedById           String?                 @map("started_by_id") @db.Char(36)
+  /// 재검증 실행이 다시 검증하는 원래 수정안 버전
+  revalidatesProposalId String?                 @map("revalidates_proposal_id") @db.Char(36)
+  startedAt             DateTime                @default(now()) @map("started_at")
+  finishedAt            DateTime?               @map("finished_at")
+  baselineRelease       PolicyRelease           @relation(fields: [baselineReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  startedBy             UserAccount?            @relation(fields: [startedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  revalidatesProposal   ChangeProposalVersion?  @relation("Revalidation", fields: [revalidatesProposalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  events                MaintenanceRunEvent[]
+  snapshots             RunSnapshot[]
+  proposals             ChangeProposalVersion[] @relation("RunProposals")
 
   lock PolicyOperationLock?
 
@@ -471,13 +476,19 @@ model ChangeProposalVersion {
   maintenanceRunId  String              @map("maintenance_run_id") @db.Char(36)
   version           Int                 @db.UnsignedInt
   baselineCommitSha String              @map("baseline_commit_sha") @db.VarChar(64)
-  patchLocation     String              @map("patch_location") @db.Text
+  /// AI의 `proposal.json` 전체
+  proposalJson      Json                @map("proposal_json")
+  /// AI의 `patch.diff` 본문
+  patchText         String              @map("patch_text") @db.LongText
   patchSha256       String              @map("patch_sha256") @db.Char(64)
-  reportLocation    String              @map("report_location") @db.Text
+  /// AI의 변경 보고서(`report.md`) 본문
+  reportText        String              @map("report_text") @db.LongText
   reportSha256      String              @map("report_sha256") @db.Char(64)
+  /// 이 수정안을 승인할 수 있는가. 수정안 단위의 원천이며 AI가 준 값만 담는다(BE가 참으로 바꾸지 않는다).
   approvable        Boolean             @default(false)
-  maintenanceRun    MaintenanceRun      @relation(fields: [maintenanceRunId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  maintenanceRun    MaintenanceRun      @relation("RunProposals", fields: [maintenanceRunId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   validations       ValidationAttempt[]
+  revalidations     MaintenanceRun[]    @relation("Revalidation")
 
   review  ReviewDecision?
   release PolicyRelease?
@@ -493,7 +504,8 @@ model ValidationAttempt {
   startedAt               DateTime              @default(now()) @map("started_at")
   finishedAt              DateTime?             @map("finished_at")
   passed                  Boolean?
-  resultLocation          String?               @map("result_location") @db.Text
+  /// AI의 `validation_attempts` 항목(종류·시각·결과·로그 경로와 해시)
+  resultJson              Json?                 @map("result_json")
   resultSha256            String?               @map("result_sha256") @db.Char(64)
   changeProposalVersion   ChangeProposalVersion @relation(fields: [changeProposalVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 

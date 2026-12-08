@@ -20,8 +20,8 @@ const events = [
 ];
 const done = {
   status: "DONE",
-  result: "VALIDATED",
-  approvable: true,
+  result: "NO_CHANGE",
+  approvable: false,
   finished_at: "2026-12-08T01:05:00Z",
   events,
 } as const;
@@ -211,6 +211,7 @@ test("알림을 받으면 AI에서 전체를 다시 읽어 상태·결과·이�
   const notify = await notifyingApp({ maintenanceRuns: runs });
   await runs.start();
   const id = [...store.states.keys()][0]!;
+  harness.artifacts.set(id, { report: "# 변경 없음" });
   harness.update(id, done);
 
   // 알림 본문의 status는 신호일 뿐이라, 거짓이어도 AI에서 읽은 값을 저장한다.
@@ -219,8 +220,8 @@ test("알림을 받으면 AI에서 전체를 다시 읽어 상태·결과·이�
   expect(await response.json()).toEqual({ run_id: id, status: "DONE" });
   expect(store.states.get(id)).toMatchObject({
     status: "DONE",
-    result: "VALIDATED",
-    approvable: true,
+    result: "NO_CHANGE",
+    approvable: false,
     eventCount: 2,
   });
   expect(store.states.get(id)!.finishedAt).toEqual(
@@ -234,6 +235,7 @@ test("같은 알림이 다시 와도 한 번 받은 것과 결과가 같다", as
   const notify = await notifyingApp({ maintenanceRuns: runs });
   await runs.start();
   const id = [...store.states.keys()][0]!;
+  harness.artifacts.set(id, { report: "# 변경 없음" });
   harness.update(id, done);
   await notify({ run_id: id });
   const once = structuredClone(store.states.get(id));

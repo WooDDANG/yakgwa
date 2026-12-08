@@ -3,8 +3,11 @@ import {
   maintenanceInputKinds,
   maintenanceStages,
   maintenanceTargets,
+  validationKinds,
   type HarnessRun,
   type HarnessStartRequest,
+  type ProposalSnapshot,
+  type ProposalValidationAttempt,
 } from "../entity/maintenance-run.js";
 
 export function createHarnessCheck(serviceUrl: string, token: string) {
@@ -62,6 +65,90 @@ function toHarnessRun(body: z.infer<typeof harnessRun>): HarnessRun {
   };
 }
 
+const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
+const timestamp = z.iso.datetime({ offset: true });
+
+// AI `proposal.json`(contracts/change-proposal.schema.json) 중 BE가 읽는 필드. 나머지는 원문 그대로 저장한다.
+const harnessProposal = z.object({
+  run_id: z.string(),
+  status: z.enum(["VALIDATED", "FAILED"]),
+  base_commit: z
+    .string()
+    .regex(/^[0-9a-f]{40}$/)
+    .nullable(),
+  proposal_hash: sha256.nullable(),
+  approvable: z.boolean(),
+  snapshots: z.array(
+    z.object({
+      source_id: z.string().min(1),
+      fetched_at: timestamp,
+      previous_hash: sha256.nullish(),
+      new_hash: sha256,
+    })
+  ),
+  validation_attempts: z.array(
+    z.object({
+      kind: z.enum(validationKinds),
+      started_at: timestamp,
+      finished_at: timestamp,
+      ok: z.boolean(),
+      log_sha256: sha256,
+    })
+  ),
+});
+
+/** AI가 알려 준 수정안(`proposal.json`) 중 BE가 맞춰 보는 부분과 원문 */
+export interface HarnessProposal {
+  runId: string;
+  status: "VALIDATED" | "FAILED";
+  baseCommit: string | null;
+  proposalHash: string | null;
+  approvable: boolean;
+  snapshots: ProposalSnapshot[];
+  validationAttempts: ProposalValidationAttempt[];
+  raw: unknown;
+}
+
+function toHarnessProposal(
+  body: z.infer<typeof harnessProposal>,
+  raw: unknown
+): HarnessProposal {
+  const attempts = (raw as { validation_attempts: unknown[] })
+    .validation_attempts;
+  return {
+    runId: body.run_id,
+    status: body.status,
+    baseCommit: body.base_commit,
+    proposalHash: body.proposal_hash,
+    approvable: body.approvable,
+    snapshots: body.snapshots.map((snapshot) => ({
+      sourceId: snapshot.source_id,
+      fetchedAt: new Date(snapshot.fetched_at),
+      previousHash: snapshot.previous_hash ?? null,
+      newHash: snapshot.new_hash,
+    })),
+    validationAttempts: body.validation_attempts.map((attempt, index) => ({
+      kind: attempt.kind,
+      startedAt: new Date(attempt.started_at),
+      finishedAt: new Date(attempt.finished_at),
+      ok: attempt.ok,
+      logSha256: attempt.log_sha256,
+      raw: attempts[index],
+    })),
+    raw,
+  };
+}
+
+/** `not_found` AI에 그 산출물이 없음(404), `invalid` 받은 본문이 계약에 맞지 않음 */
+export type HarnessFetchFailure = "not_found" | "unavailable";
+export type HarnessProposalResult =
+  | { ok: true; proposal: HarnessProposal }
+  | { ok: false; failure: HarnessFetchFailure | "invalid" };
+export type HarnessTextResult =
+  { ok: true; text: string } | { ok: false; failure: HarnessFetchFailure };
+export type HarnessBytesResult =
+  { ok: true; bytes: Uint8Array } | { ok: false; failure: HarnessFetchFailure };
+
 export type HarnessStartResult =
   | { ok: true; run: HarnessRun }
   /** `busy` 다른 실행이 진행 중이거나 같은 실행 ID가 있음(409), `rejected` 요청이 계약에 맞지 않음(422) */
@@ -104,6 +191,33 @@ export function createHarnessRuns(serviceUrl: string, token: string) {
     });
     const body: unknown = await response.json().catch(() => null);
     return { status: response.status, body };
+  }
+
+  async function fetchBytes(path: string): Promise<HarnessBytesResult> {
+    try {
+      const response = await fetch(new URL(path, serviceUrl), {
+        headers,
+        redirect: "error",
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (response.status === 404) {
+        await response.body?.cancel();
+        return { ok: false, failure: "not_found" };
+      }
+      if (response.status !== 200) {
+        await response.body?.cancel();
+        return { ok: false, failure: "unavailable" };
+      }
+      return { ok: true, bytes: new Uint8Array(await response.arrayBuffer()) };
+    } catch {
+      return { ok: false, failure: "unavailable" };
+    }
+  }
+
+  async function fetchText(path: string): Promise<HarnessTextResult> {
+    const fetched = await fetchBytes(path);
+    if (!fetched.ok) return fetched;
+    return { ok: true, text: Buffer.from(fetched.bytes).toString("utf8") };
   }
 
   return {
@@ -157,6 +271,35 @@ export function createHarnessRuns(serviceUrl: string, token: string) {
         };
       }
     },
+
+    /** 끝난 실행의 수정안(`GET /runs/{id}/proposal`). 검증 통과·검증 실패 실행에만 있다. */
+    async proposal(runId: string): Promise<HarnessProposalResult> {
+      const fetched = await fetchBytes(
+        `/runs/${encodeURIComponent(runId)}/proposal`
+      );
+      if (!fetched.ok) return fetched;
+      try {
+        const raw: unknown = JSON.parse(
+          Buffer.from(fetched.bytes).toString("utf8")
+        );
+        const parsed = harnessProposal.safeParse(raw);
+        if (!parsed.success) return { ok: false, failure: "invalid" };
+        return { ok: true, proposal: toHarnessProposal(parsed.data, raw) };
+      } catch {
+        return { ok: false, failure: "invalid" };
+      }
+    },
+
+    /** 수정안의 diff(`GET /runs/{id}/diff`) */
+    diff: (runId: string) =>
+      fetchText(`/runs/${encodeURIComponent(runId)}/diff`),
+
+    /** 변경 보고서(`GET /runs/{id}/report`). 수정안이 없는 실행 결과에도 있다. */
+    report: (runId: string) =>
+      fetchText(`/runs/${encodeURIComponent(runId)}/report`),
+
+    /** 원문 스냅샷을 해시로 읽는다(`GET /snapshots/{sha256}`, #186) */
+    snapshot: (hash: string) => fetchBytes(`/snapshots/${hash}`),
 
     async read(runId: string): Promise<HarnessReadResult> {
       try {
