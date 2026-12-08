@@ -21,10 +21,19 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from api.runs import Busy, Duplicate, RunManager, UnknownRun
-from api.worker import SCENARIOS, InputError, plan_request
+from api.planning import InputError, plan_request
+from api.runs import (
+    ArtifactMissing,
+    Busy,
+    Duplicate,
+    NoProposal,
+    RunErrored,
+    RunManager,
+    RunNotFinished,
+    UnknownRun,
+)
 from core.contracts import contract_validator
-from patcher.proposal import HAS_PROPOSAL, STATUS_KO
+from patcher import SCENARIOS
 from patcher.truth import truth_for
 
 TOKEN_HEADER = "x-internal-token"  # BE가 하네스를 부를 때 쓰는 헤더(be/src/clients)
@@ -146,25 +155,15 @@ def create_app(
             raise HTTPException(404, "그런 유지보수 실행이 없다") from exc
 
     def output(run_id: str, name: str) -> Path:
-        """끝난 실행의 결과 파일. 아직 끝나지 않았으면 409, 끝났는데 그 파일이 없으면 404.
-
-        변경 보고서는 끝난 실행(DONE)마다 있고, 수정안(proposal.json, patch.diff)은 실행 결과가
-        검증 통과나 검증 실패일 때만 있다(용어집).
-        """
-        run = run_status(run_id)
-        if run["status"] in ("QUEUED", "RUNNING"):
-            raise HTTPException(409, f"실행이 아직 끝나지 않았다({run['status']})")
-        if run["status"] == "ERROR":
-            raise HTTPException(404, "실행 오류로 끝난 실행에는 변경 보고서와 수정안이 없다")
-        if name != "report.md" and run["result"] not in HAS_PROPOSAL:
-            result = STATUS_KO[run["result"]]
-            raise HTTPException(
-                404, f"수정안이 없는 실행 결과다({result}). 수정안은 검증 통과와 검증 실패에만 있다"
-            )
-        path = manager.output_folder(run_id) / name
-        if not path.is_file():
-            raise HTTPException(404, f"결과 파일이 없다: {name}")
-        return path
+        """산출물 경로. 접근 규칙은 RunManager가 정하고, 여기서는 HTTP 상태 코드로만 옮긴다."""
+        try:
+            return manager.artifact(run_id, name)
+        except UnknownRun as exc:
+            raise HTTPException(404, "그런 유지보수 실행이 없다") from exc
+        except RunNotFinished as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except (RunErrored, NoProposal, ArtifactMissing) as exc:
+            raise HTTPException(404, str(exc)) from exc
 
     @app.get("/runs/{run_id}/proposal")
     def proposal(run_id: str) -> JSONResponse:

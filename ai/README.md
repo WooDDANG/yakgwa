@@ -125,7 +125,7 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 
 패키지는 아래에서 위로만 기댄다: `api → patcher → researcher → core → checker → llm`(`evaluation`은 `checker`·`llm`을 쓴다). 아래 층이 위 층을 import하면(함수 안, `TYPE_CHECKING` 안 포함) `tests/test_dependency_direction.py`가 실패한다.
 
-`api/`는 유지보수 실행 API다(#359): HTTP 앱(`app.py`), 실행 관리(`runs.py`), 실행마다 따로 뜨는 프로세스(`worker.py`, `python -m api.worker <실행 폴더>`), 서버 실행(`python -m api`). `patcher`는 `api`를 import하지 않는다.
+`api/`는 유지보수 실행 API다(#359): HTTP 앱(`app.py`), 실행 관리와 산출물 접근 규칙(`runs.py`의 RunManager), 요청 입력 해석(`planning.py`), 실행마다 따로 뜨는 프로세스(`worker.py`, `python -m api.worker <실행 폴더>`), 서버 실행(`python -m api`). `patcher`는 `api`를 import하지 않는다.
 
 `core/`는 패치 하네스와 연구 에이전트가 함께 쓰는 것이다: 저장소 대상과 허용 경로(`target.py`), 격리 검증 실행과 기준 커밋 저장소 사본 읽기(`runner.py`), 계약 검사(`contracts.py`), Delta v2(`delta_v2.py`), Delta 적용(`delta_apply.py`), 승인 판정(`admission.py`), 글 자르기(`text.py`). `CODEOWNERS`와 PR 경계 검사가 `ai/core/runner.py`·`ai/core/target.py`를 지킨다. 점검기와 패치 하네스가 함께 쓰는 현재 시각 문자열(`now_utc`)은 `checker/pipeline.py`에 하나만 둔다.
 

@@ -41,9 +41,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
+from api.planning import request_target
 from checker.pipeline import now_utc
 from core.runner import stop_containers
 from core.target import AI, REPO
+from patcher.proposal import HAS_PROPOSAL, STATUS_KO
 
 RUNS = REPO / "reports" / "runs"
 RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
@@ -61,21 +63,6 @@ STAGES = (
     "VALIDATING",
     "EVALUATING",
 )
-
-
-BACKEND_KINDS = (
-    "official_sources",
-    "check_result",
-    "deltas_v2",
-)  # 대상이 없으면 실제 BE 대상으로 실행하는 입력
-
-
-def request_target(request: dict) -> tuple[str, str]:
-    """요청의 (요청 종류, 대상). 요청 종류가 없으면 시연 요청, 대상이 없으면 입력에 따라 정한다."""
-    kind = (request.get("input") or {}).get("kind")
-    purpose = request.get("purpose") or "demo"
-    target = request.get("target") or ("backend" if kind in BACKEND_KINDS else "demo")
-    return purpose, target
 
 
 def container_prefix(run_id: str) -> str:
@@ -309,6 +296,40 @@ class UnknownRun(Exception):
     pass
 
 
+class RunNotFinished(Exception):
+    """실행이 아직 끝나지 않아 산출물이 없다(QUEUED·RUNNING)."""
+
+    def __init__(self, status: str) -> None:
+        super().__init__(f"실행이 아직 끝나지 않았다({status})")
+        self.status = status
+
+
+class RunErrored(Exception):
+    """실행 오류(ERROR)로 끝난 실행에는 변경 보고서와 수정안이 없다."""
+
+    def __init__(self) -> None:
+        super().__init__("실행 오류로 끝난 실행에는 변경 보고서와 수정안이 없다")
+
+
+class NoProposal(Exception):
+    """실행 결과가 수정안을 만들지 않는 결과라 수정안이 없다."""
+
+    def __init__(self, result: str) -> None:
+        super().__init__(
+            f"수정안이 없는 실행 결과다({STATUS_KO[result]}). "
+            "수정안은 검증 통과와 검증 실패에만 있다"
+        )
+        self.result = result
+
+
+class ArtifactMissing(Exception):
+    """끝난 실행에 있어야 할 산출물 파일이 디스크에 없다."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__(f"결과 파일이 없다: {name}")
+        self.name = name
+
+
 class RunManager:
     """유지보수 실행을 시작하고 상태를 알려 준다. 한 번에 한 실행, 실행마다 제한 시간."""
 
@@ -470,3 +491,23 @@ class RunManager:
     def output_folder(self, run_id: str) -> Path:
         """실행의 결과 파일 폴더(변경 보고서와, 있으면 수정안)."""
         return self.folder(run_id) / run_id
+
+    def artifact(self, run_id: str, name: str) -> Path:
+        """끝난 실행의 산출물 파일 경로. 접근할 수 없으면 도메인 예외를 올린다.
+
+        변경 보고서(report.md)는 끝난 실행(DONE)마다 있고, 수정안(proposal.json, patch.diff)은
+        실행 결과가 검증 통과나 검증 실패일 때만 있다(용어집).
+        UnknownRun: 그런 실행이 없다. RunNotFinished: 아직 끝나지 않았다. RunErrored: 실행
+        오류로 끝났다. NoProposal: 수정안이 없는 실행 결과다. ArtifactMissing: 파일이 없다.
+        """
+        run = self.status(run_id)
+        if run["status"] in ("QUEUED", "RUNNING"):
+            raise RunNotFinished(run["status"])
+        if run["status"] == "ERROR":
+            raise RunErrored
+        if name != "report.md" and run["result"] not in HAS_PROPOSAL:
+            raise NoProposal(run["result"])
+        path = self.output_folder(run_id) / name
+        if not path.is_file():
+            raise ArtifactMissing(name)
+        return path
