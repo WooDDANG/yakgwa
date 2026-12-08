@@ -63,11 +63,12 @@ uv run python -m evaluation.run --model nemotron --offline
 uv run python -m evaluation.run --model nemotron --fallback ernie --offline
 ```
 
-- 저장된 답(`answers/<모델>/<사례>-<묶음>.json`)이 없는 묶음만 모델을 부른다. 점검기와 같은 API별 하루 요청 한도(OpenRouter 40회, NVIDIA 300회)를 쓴다.
+- 모델을 부르는 실행은 저장된 답이 있어도 모든 묶음을 새로 부른다(응답 캐시도 쓰지 않는다). 점검기와 같은 API별 하루 요청 한도(OpenRouter 40회, NVIDIA 300회)를 쓴다.
 - `--model nemotron-nvidia`는 `.env`의 `NVIDIA_API_KEY`를 쓰고 요청 수를 `usage-nvidia.json`에 센다. NVIDIA 체험판은 하루 한도가 없다(분당 약 40회).
 - 답이 잘린 호출도 `{"cut_off": true}`로 남기고 요청 수에 넣는다. 그 묶음은 반으로 나눠(B-1 → `B-1a`·`B-1b`, 두 번까지) 다시 부르고, 다시 채점할 때도 같은 자리에서 나눈다.
-- `--offline`은 저장된 답만으로 다시 채점한다(요청 0회). `--fallback`은 점검기처럼 주 모델이 답하지 못한(답이 잘렸거나 호출이 실패한) 묶음에 예비 모델의 답을 쓴다.
-- 결과는 `results/<모델>.json`과 `results/<모델>.md`(구간별 표)에 쓴다.
+- `--offline`은 저장된 답(`answers/<모델>/<사례>-<묶음>.json`, 다른 폴더는 `--answers`)만으로 다시 채점한다(요청 0회). `--fallback`은 점검기처럼 주 모델이 답하지 못한(답이 잘렸거나 호출이 실패한) 묶음에 예비 모델의 답을 쓴다.
+- 결과는 실행 시각이 들어간 새 파일 `results/<모델>-<시각>.json`과 `.md`(구간별 표)에 쓴다. 이미 있는 결과 파일은 바뀌지 않는다. 모델을 부른 실행의 답도 `answers/runs/<시각>/<모델>/`에 새로 쓴다. 결과 `totals`의 `mode`(live·offline)와 `cached`(캐시에서 온 답 수, 기본 0)로 모든 응답이 새 호출이었는지 확인한다.
+- 아래 결과 절의 `results/<모델>.*`는 이 변경 전에 저장한 기록이다. 요청 수와 하루 한도 여유는 `ai/README.md`의 '평가' 절에 있다.
 
 ## 결과 (2026-12-02, 모델마다 1회 실행)
 
