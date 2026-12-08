@@ -19,7 +19,8 @@ const countLimit = {
 
 function appWith(
   dosageForm: string | null | undefined,
-  parameters: unknown = countLimit
+  parameters: unknown = countLimit,
+  medicationClass: "OTC" | "PRESCRIPTION" = "OTC"
 ) {
   return createTestApp({
     fixture: {
@@ -30,7 +31,7 @@ function appWith(
           data: {
             medicationDataVersion: "version-1",
             productName: "가상 연고",
-            medicationClass: "OTC",
+            medicationClass,
             maxDaily: null,
             ...(dosageForm !== undefined && { dosageForm }),
             ingredients: [
@@ -153,5 +154,82 @@ describe("개수 상한 기준(count_limit)", () => {
     expect((await assess(app, 24, "tube")).status).toBe("NO_RESTRICTION_FOUND");
     expect((await assess(app, 25, "tube")).status).toBe("APPROVAL_REQUIRED");
     expect((await assess(app, 3, "개")).status).toBe("UNKNOWN");
+  });
+
+  describe("문서 기준(jp-pmd_personal_import-external-24)", () => {
+    // 제형 분류 값(external)과 정답 세트의 단위(unit)로 선언한 규칙
+    const external = {
+      maxCount: 24,
+      dosageForms: ["external"],
+      excludedDosageForms: ["troche", "suppository"],
+      excludedMedicationClasses: ["PRESCRIPTION"],
+      onExceed: "APPROVAL_REQUIRED",
+      requiredProcedure: "IMPORT_CONFIRMATION",
+      countUnit: "unit",
+    };
+
+    test.each([
+      [10, "NO_RESTRICTION_FOUND"],
+      [24, "NO_RESTRICTION_FOUND"],
+      [25, "APPROVAL_REQUIRED"],
+      [30, "APPROVAL_REQUIRED"],
+    ])(
+      "제형 분류 external 일반의약품 %i unit은 %s다",
+      async (count, status) => {
+        const medication = await assess(
+          appWith("external", external),
+          count,
+          "unit"
+        );
+        expect(medication.status).toBe(status);
+      }
+    );
+
+    test("전문의약품 외용제는 24개 이하여도 이 기준으로 제한 없음이 되지 않는다", async () => {
+      const medication = await assess(
+        appWith("external", external, "PRESCRIPTION"),
+        10,
+        "unit"
+      );
+      expect(medication.rules).toEqual([]);
+      expect(medication.status).not.toBe("NO_RESTRICTION_FOUND");
+    });
+
+    test.each(["troche", "suppository", "tablet"])(
+      "제외 제형·비적용 제형 %s에는 적용하지 않는다",
+      async (form) => {
+        const medication = await assess(appWith(form, external), 10, "unit");
+        expect(medication.rules).toEqual([]);
+      }
+    );
+
+    test("제외 대상 목록에도 든 제형은 적용 제형에 있어도 제외한다", async () => {
+      const app = appWith("troche", {
+        ...external,
+        dosageForms: ["external", "troche"],
+      });
+      expect((await assess(app, 10, "unit")).rules).toEqual([]);
+    });
+
+    test("제형을 모르는 전문의약품이 아닌 품목은 판단 보류다", async () => {
+      expect((await assess(appWith(null, external), 10, "unit")).status).toBe(
+        "UNKNOWN"
+      );
+    });
+
+    test("제외 목록 파라미터는 형식을 검증한다", () => {
+      const { parameterSchema } = ruleHandlerFor("count_limit")!;
+      expect(parameterSchema.safeParse(external).success).toBe(true);
+      expect(
+        parameterSchema.safeParse({ ...external, excludedDosageForms: [] })
+          .success
+      ).toBe(false);
+      expect(
+        parameterSchema.safeParse({
+          ...external,
+          excludedMedicationClasses: ["POISON"],
+        }).success
+      ).toBe(false);
+    });
   });
 });
