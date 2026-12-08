@@ -67,12 +67,17 @@ export function parseCsv(input: string): Record<string, string>[] {
 const text = z.string();
 const optionalText = (max: number) =>
   text.max(max).transform((value) => value || null);
+/** 십진수 문자열. 부동소수점 찌꺼기(0.16666999999999998)는 소수 8자리로 반올림한다. */
 const decimal = text.pipe(
   z
     .string()
-    .regex(/^\d{1,12}(\.\d{1,8})?$/)
+    .regex(/^\d{1,12}(\.\d+)?$/)
     .or(z.literal(""))
-    .transform((value) => value || null)
+    .transform((value) =>
+      !value || !/\.\d{9,}$/.test(value)
+        ? value || null
+        : Number(value).toFixed(8).replace(/0+$/, "").replace(/\.$/, "")
+    )
 );
 /** YYYYMMDD → 그날 0시(UTC). 비어 있으면 null */
 const day = text.pipe(

@@ -238,4 +238,13 @@ describe("식약처 카탈로그 변환", () => {
       })
     ).toThrow(/날짜/);
   });
+
+  test("부동소수점 찌꺼기가 붙은 수치는 소수 8자리로 반올림한다", async () => {
+    const texts = await readFixture();
+    const items = buildMfdsCatalog({
+      ...texts,
+      dosage: texts.dosage.replace(",11.25,", ",0.16666999999999998,"),
+    });
+    expect(items.get("202203820")!.mfds!.unitStrengthMg).toBe("0.16667");
+  });
 });
