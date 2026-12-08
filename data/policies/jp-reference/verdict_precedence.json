@@ -1,0 +1,10 @@
+{
+ "rows": [
+  {"verdict": "ALLOWED", "precedence": 6, "description_ko": "제한 없음.", "new_in_engine": 0},
+  {"verdict": "DOCUMENTS_REQUIRED", "precedence": 5, "description_ko": "서류 휴대만 필요.", "new_in_engine": 0},
+  {"verdict": "IMPORT_CONFIRMATION_REQUIRED", "precedence": 4, "description_ko": "輸入確認証 필요.", "new_in_engine": 0},
+  {"verdict": "PERMIT_REQUIRED", "precedence": 3, "description_ko": "사전 허가 필요.", "new_in_engine": 0},
+  {"verdict": "PROHIBITED", "precedence": 1, "description_ko": "하나라도 금지면 최종 금지.", "new_in_engine": 0},
+  {"verdict": "REQUIRES_REVIEW", "precedence": 2, "description_ko": "금지가 아닌 상태에서 판정되지 않은 항목이 하나라도 있으면 최종 '확인 필요'. 이미 알려진 절차는 함께 표시.", "new_in_engine": 0}
+ ]
+}
