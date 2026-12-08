@@ -7,7 +7,9 @@ import { setTimeout } from "node:timers/promises";
 
 const environment = {
   ...process.env,
-  DATABASE_URL: "mysql://yakgwa@127.0.0.1/yakgwa",
+  // 기동 때 정책 버전을 확인하려고 DB에 접속한다. 닿지 않는 DB를 기다리다 종료가 늦어지지 않게 제한을 짧게 둔다.
+  DATABASE_URL:
+    "mysql://yakgwa@127.0.0.1:1/yakgwa?acquireTimeout=250&connectTimeout=250",
   AI_SERVICE_URL: "http://127.0.0.1:8000",
   AI_INTERNAL_TOKEN: "test-token",
 };
