@@ -436,6 +436,30 @@ def test_a_real_operation_run_validates_on_the_repo_runner(tmp_path, store):
 
 
 # 걸러진 구간의 확인용 표본(#369) ---------------------------------------------------------------
+def test_a_rule_type_the_base_commit_lacks_is_recorded_as_code_and_left_to_people(
+    tmp_path, repo_with_capabilities, store
+):
+    """기준 커밋에 없는 규칙 유형은 CODE로 기록하고 사람에게 남긴다."""
+    root, _ = repo_with_capabilities
+    harness = BackendHarness(Sandbox(), store, root, log=lambda _: None)
+    needs_new_type = {
+        "type": "NEW_CONDITION_TYPE",
+        "reason": "LLM_NEW_CONDITION",
+        "source_id": "ncd-application-en",
+        "source_url": "https://example.org/new-type",
+        "checks": {"quote_found": True},
+        "llm": {"quote": "within 3 months", "summary_ko": "진단서 발행 기한"},
+    }
+    report = {**CHECK_RESULT, "needs_review": [needs_new_type]}
+    state, _ = harness.propose(
+        "점검", run_id="run-413", purpose="operation", collect=lambda _: (report, [])
+    )
+    [item] = state.delta_results
+    assert (item["status"], item["route"]) == ("ESCALATED", "CODE")
+    assert any("진단서 발행 기한" in reason for reason in item["reasons"])
+    assert state.approvable is False
+
+
 def _dismissed(n: int) -> list[dict]:
     return [
         {
