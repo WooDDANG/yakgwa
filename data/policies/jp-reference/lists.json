@@ -1,0 +1,207 @@
+{
+  "rows": [
+    {
+      "list_id": "deemed_narcotics_order_art6",
+      "kind": "substance",
+      "title_ja": "同政令 第6条 (麻薬とみなす物)",
+      "law_basis": "麻薬等指定政令 第6条",
+      "source_id": "mhlw-deemed-narcotics-list",
+      "traveller_exception": null,
+      "traveller_exception_text": null,
+      "registry_spec_json": {
+        "file": "normalized/jp_substances.csv",
+        "filter": { "list_id": "deemed_narcotics_order_art6" },
+        "class": "narcotic (deemed)"
+      }
+    },
+    {
+      "list_id": "designated_generic_group",
+      "kind": "substance",
+      "title_ja": "指定薬物省令 包括指定",
+      "law_basis": "指定薬物省令 第1条 (包括指定)",
+      "source_id": "mhlw-designated-substances-ja",
+      "traveller_exception": null,
+      "traveller_exception_text": null,
+      "registry_spec_json": {
+        "file": "normalized/jp_substances.csv",
+        "filter": { "list_id": "designated_generic_group" },
+        "class": "designated"
+      }
+    },
+    {
+      "list_id": "designated_individual",
+      "kind": "substance",
+      "title_ja": "指定薬物省令 個別指定",
+      "law_basis": "指定薬物省令 第1条 (個別指定)",
+      "source_id": "mhlw-designated-substances-ja",
+      "traveller_exception": null,
+      "traveller_exception_text": null,
+      "registry_spec_json": {
+        "file": "normalized/jp_substances.csv",
+        "filter": { "list_id": "designated_individual" },
+        "class": "designated"
+      }
+    },
+    {
+      "list_id": "designated_within_generic",
+      "kind": "substance",
+      "title_ja": "包括指定に含まれる既存指定薬物",
+      "law_basis": "指定薬物省令 第1条 (包括指定に含まれる既存指定薬物)",
+      "source_id": "mhlw-designated-substances-ja",
+      "traveller_exception": null,
+      "traveller_exception_text": null,
+      "registry_spec_json": {
+        "file": "normalized/jp_substances.csv",
+        "filter": { "list_id": "designated_within_generic" },
+        "class": "designated"
+      }
+    },
+    {
+      "list_id": "former_designated_now_narcotic",
+      "kind": "substance",
+      "title_ja": "指定薬物から麻薬に移行した物質 (MHLW 英語表、日本語名なし)",
+      "law_basis": "(EN reference) Former DS, currently Narcotics",
+      "source_id": "mhlw-designated-substances-en",
+      "traveller_exception": null,
+      "traveller_exception_text": null,
+      "registry_spec_json": {
+        "file": "normalized/jp_substances.csv",
+        "filter": { "list_id": "former_designated_now_narcotic" },
+        "class": "narcotic (EN reference names)"
+      }
+    },
+    {
+      "list_id": "narcotics_act_appendix1",
+      "kind": "substance",
+      "title_ja": "麻薬及び向精神薬取締法 別表第一 (麻薬)",
+      "law_basis": "麻薬及び向精神薬取締法 別表第一",
+      "source_id": "mhlw-narcotics-list-act-art2",
+      "traveller_exception": null,
+      "traveller_exception_text": null,
+      "registry_spec_json": {
+        "file": "normalized/jp_substances.csv",
+        "filter": { "list_id": "narcotics_act_appendix1" },
+        "class": "narcotic"
+      }
+    },
+    {
+      "list_id": "narcotics_order_art1",
+      "kind": "substance",
+      "title_ja": "麻薬、麻薬原料植物、向精神薬及び麻薬向精神薬原料を指定する政令 第1条 (麻薬)",
+      "law_basis": "麻薬等指定政令 第1条",
+      "source_id": "mhlw-narcotics-list-order-art1",
+      "traveller_exception": null,
+      "traveller_exception_text": null,
+      "registry_spec_json": {
+        "file": "normalized/jp_substances.csv",
+        "filter": { "list_id": "narcotics_order_art1" },
+        "class": "narcotic"
+      }
+    },
+    {
+      "list_id": "ncd_controlled_en",
+      "kind": "substance",
+      "title_ja": "NCD Controlled Substances List (英語、名称照合用)",
+      "law_basis": "NCD Controlled Substances List (2024-12-12)",
+      "source_id": "ncd-controlled-list-en",
+      "traveller_exception": null,
+      "traveller_exception_text": null,
+      "registry_spec_json": {
+        "file": "normalized/jp_substances.csv",
+        "filter": { "list_id": "ncd_controlled_en" },
+        "class": "name-matching aid; use category (N, P, S, SRM, O, \"C, N\") and prohibited columns"
+      }
+    },
+    {
+      "list_id": "no_quantity_brain_function",
+      "kind": "no_quantity",
+      "title_ja": "脳機能の向上等を標ぼうする医薬品等に含まれる一部の成分",
+      "law_basis": null,
+      "source_id": "mhlw-no-quantity-list-brain",
+      "traveller_exception": 1,
+      "traveller_exception_text": "海外からの入国者が施行規則第218条の2の4第1項の数量以下を国内滞在中の自己の治療に使用する場合は確認不要",
+      "registry_spec_json": {
+        "file": "normalized/jp_no_quantity_lists.csv",
+        "filter": { "list_id": "no_quantity_brain_function" }
+      }
+    },
+    {
+      "list_id": "no_quantity_product",
+      "kind": "no_quantity",
+      "title_ja": "健康被害が報告された製品(別紙)",
+      "law_basis": null,
+      "source_id": "mhlw-no-quantity-list-abortion",
+      "traveller_exception": 0,
+      "traveller_exception_text": "海外からの入国者の例外は規定されていない",
+      "registry_spec_json": {
+        "file": "normalized/jp_no_quantity_lists.csv",
+        "filter": { "list_id": "no_quantity_product" }
+      }
+    },
+    {
+      "list_id": "no_quantity_unapproved_ingredient",
+      "kind": "no_quantity",
+      "title_ja": "医師の適切な指導の下で使用されるべき医薬品(未承認成分)",
+      "law_basis": null,
+      "source_id": "mhlw-no-quantity-list-abortion",
+      "traveller_exception": 0,
+      "traveller_exception_text": "海外からの入国者の例外は規定されていない",
+      "registry_spec_json": {
+        "file": "normalized/jp_no_quantity_lists.csv",
+        "filter": { "list_id": "no_quantity_unapproved_ingredient" }
+      }
+    },
+    {
+      "list_id": "psychotropic_carry_limits_law",
+      "kind": "carry_limit",
+      "title_ja": "麻向法施行規則 別表第一 (向精神薬の携帯上限)",
+      "law_basis": "麻薬及び向精神薬取締法施行規則 第27条 別表第一",
+      "source_id": "egov-narcotics-act-rules",
+      "traveller_exception": null,
+      "traveller_exception_text": null,
+      "registry_spec_json": {
+        "file": "normalized/jp_psychotropic_carry_limits_law.csv",
+        "filter": null,
+        "note": "파일 전체(82행, list_id 열 없음). 매칭 키 name_ja/alias_ja, 상한 amount+unit. NCD 영문표 jp_psychotropic_carry_limits.csv는 사용하지 않음."
+      }
+    },
+    {
+      "list_id": "psychotropic_carry_limits_ncd",
+      "kind": "carry_limit",
+      "title_ja": "NCD 携帯上限表 (英語、参考)",
+      "law_basis": null,
+      "source_id": "ncd-psychotropics-total-en",
+      "traveller_exception": null,
+      "traveller_exception_text": null,
+      "registry_spec_json": null
+    },
+    {
+      "list_id": "psychotropics_act_appendix3",
+      "kind": "substance",
+      "title_ja": "麻薬及び向精神薬取締法 別表第三 (向精神薬)",
+      "law_basis": "麻薬及び向精神薬取締法 別表第三",
+      "source_id": "mhlw-psychotropics-list-act-art2",
+      "traveller_exception": null,
+      "traveller_exception_text": null,
+      "registry_spec_json": {
+        "file": "normalized/jp_substances.csv",
+        "filter": { "list_id": "psychotropics_act_appendix3" },
+        "class": "psychotropic"
+      }
+    },
+    {
+      "list_id": "psychotropics_order_art4",
+      "kind": "substance",
+      "title_ja": "同政令 第4条 (向精神薬)",
+      "law_basis": "麻薬等指定政令 第4条",
+      "source_id": "mhlw-psychotropics-list-order-art4",
+      "traveller_exception": null,
+      "traveller_exception_text": null,
+      "registry_spec_json": {
+        "file": "normalized/jp_substances.csv",
+        "filter": { "list_id": "psychotropics_order_art4" },
+        "class": "psychotropic"
+      }
+    }
+  ]
+}

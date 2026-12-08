@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "schedule_code": "P1",
+      "name_short_ja": "第1種",
+      "name_full_ja": "第一種向精神薬",
+      "roman": "I"
+    },
+    {
+      "schedule_code": "P2",
+      "name_short_ja": "第2種",
+      "name_full_ja": "第二種向精神薬",
+      "roman": "II"
+    },
+    {
+      "schedule_code": "P3",
+      "name_short_ja": "第3種",
+      "name_full_ja": "第三種向精神薬",
+      "roman": "III"
+    }
+  ]
+}
