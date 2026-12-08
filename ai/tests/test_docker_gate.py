@@ -2,8 +2,10 @@
 
 기본 `pytest`는 이 시험을 건너뛰고 도커에 묻지도 않는다. 이미지가 최신인지에 따라 로컬 결과가
 달라지고 컨테이너가 수십 개 뜨는 일을 막는다. 돌리려면 `-m repo_runner`(실제 저장소 검증 이미지)나
-`-m docker`(검증 이미지)를 쓴다. `YAKGWA_REQUIRE_REPO_RUNNER=1`은 repo_runner 시험을 필수로 만든다
-(CI의 `AI repo runner` job은 둘 다 쓴다).
+`-m docker`(검증 이미지)를 쓴다. `YAKGWA_REQUIRE_REPO_RUNNER=1`은 repo_runner 시험을 필수로 만든다.
+
+CI의 `AI repo runner` job은 `-m repo_runner`와 이 변수를 쓴다. `docker` 시험은 CI가 `yakgwa-runner`
+이미지를 만들지 않아 원래 CI에서 건너뛰어지고, 로컬에서 `-m docker`로 돌린다.
 """
 
 import pytest

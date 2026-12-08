@@ -53,4 +53,4 @@ pnpm worktree:prune            # 목록만 본다
 pnpm worktree:prune --apply    # 정리 대상만 지운다(로컬 브랜치는 남긴다)
 ```
 
-`origin/main`에 이미 들어갔고, 변경이 없고, 잠기지 않았고, 24시간 넘게 쓰지 않은 `.claude/worktrees/` 아래의 worktree만 대상이다(`--min-age-hours N`으로 바꾼다). 방금 `origin/main`에서 만든 worktree는 병합된 것처럼 보이므로 마지막 사용 시각으로 거른다. 스쿼시 병합한 브랜치는 병합된 것으로 보이지 않아 남는다.
+`origin/main`에 이미 들어갔고, 변경이 없고, 잠기지 않았고, 24시간 넘게 쓰지 않은 `.claude/worktrees/` 아래의 worktree만 대상이다(`--min-age-hours N`으로 바꾼다). 방금 `origin/main`에서 만든 worktree는 병합된 것처럼 보이므로 마지막 사용 시각으로 거른다. 스쿼시 병합한 브랜치는 병합된 것으로 보이지 않아 남는다. 폴더를 손으로 지워 등록만 남은 worktree는 `폴더 없음`으로 남기니 `git worktree prune`으로 정리한다.

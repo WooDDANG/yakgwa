@@ -1,5 +1,7 @@
 """도커 컨테이너를 띄우는 시험을 돌리라고 요청했는지 판단한다(conftest와 시험이 함께 쓴다)."""
 
+# pytest가 `-m` 식을 해석하는 비공개 API라 pytest를 올릴 때 바뀔 수 있다. 그때는 이 모듈을
+# 가장 먼저 쓰는 tests/test_docker_gate.py가 import나 호출 오류로 먼저 실패해 알려 준다.
 from _pytest.mark.expression import Expression
 
 REQUIRE_REPO_RUNNER_ENV = "YAKGWA_REQUIRE_REPO_RUNNER"
