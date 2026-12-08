@@ -221,7 +221,10 @@ class BackendHarness:
         try:
             if collect is not None:
                 with policy_copy(base) as policy_root:
-                    check_result, state.snapshots = collect(policy_root)
+                    collected = collect(policy_root)
+                check_result, state.snapshots = collected[0], collected[1]
+                # 점검 내역은 있으면 남기는 부가 산출물이다(없어도 실행 결과는 같다)
+                state.source_checks = collected[2] if len(collected) > 2 else None
                 # 걸러진 구간의 확인용 표본: 표시만 하고 검토 항목·실행 결과는 바꾸지 않는다(#369)
                 mark_dismissed_samples(check_result, run_id, sample_size)
                 text = json.dumps(check_result, ensure_ascii=False, indent=1) + "\n"

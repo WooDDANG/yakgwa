@@ -146,7 +146,7 @@ def test_a_replay_run_reads_the_archive_and_writes_only_to_the_set_folder(
         collect = worker.default_collector([SOURCE], {"use_llm": False}, lambda *_: None, resources)
         policy_root = tmp_path / "policies"
         policy_root.mkdir()
-        report, saved = collect(policy_root)
+        report, saved, _ = collect(policy_root)
 
     assert SnapshotStore(snapshots).load(SOURCE.id)[0] is not None  # 설정한 폴더에 기준 스냅샷
     assert saved

@@ -1,0 +1,215 @@
+"""출처 점검 내역(contracts/source-check-summary.schema.json) 만들기.
+
+분류(status, kind, apply_mode)와 이전·현재 문장은 점검기가 이미 낸 값을 그대로 옮기고,
+한국어 번역과 출처 요약만 모델이 쓴다. 모델이 쓴 문장은 코드로 검사한다: 번역에 원문에 없는
+숫자가 있으면 지어낸 것으로 보고 버린다. 모델을 쓸 수 없거나 실패해도 번역 칸만 비고 점검 내역은
+그대로 나간다(점검 내역은 실행 결과에 영향을 주지 않는다).
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections.abc import Sequence
+
+from checker.pipeline import Outcome
+
+MAX_TEXT = 600  # 한 구간 문장의 최대 길이(화면용)
+RULE_KIND_OF_OP = {"ADD": "NEW_RULE", "UPDATE": "VALUE_CHANGED", "REMOVE": "RULE_REMOVED"}
+
+SCHEMA_NAME = "source_check_translations"
+RESPONSE_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["translations", "summaries"],
+    "properties": {
+        "translations": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["id", "ko"],
+                "properties": {"id": {"type": "integer"}, "ko": {"type": "string"}},
+            },
+        },
+        "summaries": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["source_id", "ko"],
+                "properties": {"source_id": {"type": "string"}, "ko": {"type": "string"}},
+            },
+        },
+    },
+}
+
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def numbers(text: str) -> set[str]:
+    """문장 속 숫자 모음(전각 숫자도 같게 본다)."""
+    return {n.replace(",", "") for n in _NUMBER.findall(unicodedata.normalize("NFKC", text))}
+
+
+def grounded(korean: str, *sources: str) -> bool:
+    """번역·요약의 숫자가 모두 원문에 있는가(지어낸 값 걸러내기)."""
+    allowed: set[str] = set()
+    for text in sources:
+        allowed |= numbers(text)
+    return bool(korean.strip()) and numbers(korean) <= allowed
+
+
+def _join(lines: Sequence[str] | None) -> str | None:
+    text = " ".join(line.strip() for line in lines or [] if line.strip())
+    return text[:MAX_TEXT] if text else None
+
+
+def _hunk_finding(removed, added, kind, reason=None, apply_mode=None) -> dict:
+    return {
+        "kind": kind,
+        "locator": None,
+        "previous_text": _join(removed),
+        "current_text": _join(added),
+        "current_text_ko": None,
+        "reason_ko": reason or None,
+        "apply_mode": apply_mode,
+        "change_id": None,
+    }
+
+
+def _key(removed, added) -> tuple:
+    return (tuple(removed or ()), tuple(added or ()))
+
+
+def _classified(report: dict) -> dict[tuple[str, tuple], dict]:
+    """(출처, 바뀐 줄) → 점검기가 낸 분류. 검토 항목과 의미 변화 없음 항목에서 읽는다."""
+    found: dict[tuple[str, tuple], dict] = {}
+    for item in report.get("llm_dismissed", []):
+        change = item.get("change") or {}
+        llm = item.get("llm") or {}
+        found[(item["source_id"], _key(change.get("removed"), change.get("added")))] = {
+            "kind": llm.get("kind") if llm.get("kind") in ("WORDING_ONLY", "NOT_A_RULE") else None,
+            "reason": llm.get("summary_ko"),
+            "apply_mode": None,
+        }
+    for item in report.get("needs_review", []):
+        sid = item.get("source_id")
+        mode = "CODE_REQUIRED" if item.get("type") == "NEW_CONDITION_TYPE" else None
+        reason = (item.get("llm") or {}).get("summary_ko") or item.get("note")
+        changes = [item["change"]] if item.get("change") else item.get("hunks") or []
+        for change in changes:
+            found[(sid, _key(change.get("removed"), change.get("added")))] = {
+                "kind": "NEEDS_REVIEW",
+                "reason": reason,
+                "apply_mode": mode,
+            }
+    return found
+
+
+def findings_of(outcome: Outcome, report: dict, classified: dict) -> list[dict]:
+    rule_changes = [c for c in report.get("changes", []) if c.get("source_id") == outcome.source_id]
+    findings = []
+    for hunk in outcome.hunks:
+        known = classified.get((outcome.source_id, _key(hunk["removed"], hunk["added"])))
+        if known and known["kind"]:
+            findings.append(
+                _hunk_finding(
+                    hunk["removed"],
+                    hunk["added"],
+                    known["kind"],
+                    known["reason"],
+                    known["apply_mode"],
+                )
+            )
+        elif not rule_changes:  # 분류를 못 받은 바뀐 줄은 사람 확인으로 둔다
+            findings.append(_hunk_finding(hunk["removed"], hunk["added"], "NEEDS_REVIEW"))
+    for change in rule_changes:  # 규칙 변경 제안은 근거 문장으로 보여 준다
+        kind = RULE_KIND_OF_OP.get(change.get("op"))
+        if kind is None:
+            continue
+        finding = _hunk_finding([], [change.get("source_quote") or ""], kind, None, "DATA")
+        finding["reason_ko"] = change.get("llm_summary_ko") or None
+        findings.append(finding)
+    return findings
+
+
+def _prompt(sources: list[dict], numbered: list[tuple[int, dict]]) -> list[dict]:
+    lines = [
+        "Translate each numbered official-regulation sentence into Korean, faithfully.",
+        "Do not add, drop or change any number, unit, or condition. Do not explain.",
+        "Then write a one-or-two sentence Korean summary of what changed for each source.",
+        "Use only facts in the given text; keep every number exactly as written.",
+        "",
+    ]
+    for number, finding in numbered:
+        lines.append(f"[{number}] {finding['current_text']}")
+    lines.append("")
+    for source in sources:
+        lines.append(f"Source {source['source_id']} (status {source['status']}):")
+        for finding in source["findings"]:
+            before, after = (
+                finding["previous_text"] or "(none)",
+                finding["current_text"] or "(none)",
+            )
+            lines.append(f"- {finding['kind']}: before: {before} / after: {after}")
+    return [
+        {"role": "system", "content": "You translate Japanese/English regulation text to Korean."},
+        {"role": "user", "content": "\n".join(lines)},
+    ]
+
+
+def translate(sources: list[dict], client) -> None:
+    """모델로 번역·요약을 채운다. 실패하거나 검사에 걸린 문장은 비워 둔다."""
+    numbered = [
+        (number, finding)
+        for number, finding in enumerate(
+            (f for source in sources for f in source["findings"] if f["current_text"]), start=1
+        )
+    ]
+    changed = [s for s in sources if s["findings"]]
+    if client is None or not changed:
+        return
+    try:
+        answer = client.complete_json(_prompt(changed, numbered), SCHEMA_NAME, RESPONSE_SCHEMA)
+        data = answer.data
+    except Exception:  # noqa: BLE001 - 모델 실패는 번역 칸만 비운다
+        return
+    by_number = dict(numbered)
+    for entry in data.get("translations", []):
+        finding = by_number.get(entry.get("id"))
+        if finding and grounded(entry.get("ko", ""), finding["current_text"]):
+            finding["current_text_ko"] = entry["ko"].strip()
+    by_source = {s["source_id"]: s for s in changed}
+    for entry in data.get("summaries", []):
+        source = by_source.get(entry.get("source_id"))
+        if source is None:
+            continue
+        evidence = [
+            t for f in source["findings"] for t in (f["previous_text"], f["current_text"]) if t
+        ]
+        if grounded(entry.get("ko", ""), *evidence):
+            source["summary_ko"] = entry["ko"].strip()
+
+
+def build_source_checks(
+    outcomes: list[Outcome], report: dict, snapshots: list[dict], client=None
+) -> list[dict]:
+    """실행이 확인한 출처마다의 점검 내역(변경 없던 출처 포함). 계약의 `sources`에 해당한다."""
+    by_source = {s["source_id"]: s for s in snapshots}
+    classified = _classified(report)
+    sources = []
+    for outcome in outcomes:
+        snap = by_source.get(outcome.source_id) or {}
+        sources.append(
+            {
+                "source_id": outcome.source_id,
+                "status": outcome.status,
+                "previous_hash": snap.get("previous_hash"),
+                "current_hash": snap.get("new_hash"),
+                "summary_ko": None,
+                "findings": findings_of(outcome, report, classified),
+            }
+        )
+    translate(sources, client)
+    return sources

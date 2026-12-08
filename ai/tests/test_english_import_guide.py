@@ -92,7 +92,7 @@ def test_value_change_of_the_english_guide_becomes_a_delta_of_the_days_supply_ru
     start(client, EN_GUIDE)
     run = start(client, EN_GUIDE)
     assert errors("maintenance-run", run) == []
-    assert asked == [EN_GUIDE]
+    assert asked[0] == EN_GUIDE  # 분류 호출. 그 뒤의 호출은 출처 점검 번역이다
     # 영문 안내를 근거로 한 며칠분 규정 중 이전 값(2개월 = 60일)이 같은 규정 하나와 비교했다
     report = check_result(tmp_path, run)
     assert errors("check-result", report) == []
