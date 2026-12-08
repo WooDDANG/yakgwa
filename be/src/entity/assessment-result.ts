@@ -66,9 +66,10 @@ export const requiredProcedureUrgency = [
 export function procedureUrgencyRank(
   type: (typeof requiredProcedureTypes)[number] | undefined
 ) {
-  return type === undefined
-    ? requiredProcedureUrgency.length
-    : requiredProcedureUrgency.indexOf(type);
+  const index =
+    type === undefined ? -1 : requiredProcedureUrgency.indexOf(type);
+  // 긴급도 목록에 없는 유형은 필요 절차가 없는 것과 같이 맨 뒤로 둔다.
+  return index === -1 ? requiredProcedureUrgency.length : index;
 }
 
 export interface RequiredProcedure {

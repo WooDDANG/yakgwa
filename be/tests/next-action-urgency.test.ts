@@ -1,5 +1,8 @@
 import { expect, test } from "vitest";
-import { requiredProcedureUrgency } from "../src/entity/assessment-result.js";
+import {
+  requiredProcedureTypes,
+  requiredProcedureUrgency,
+} from "../src/entity/assessment-result.js";
 import { representativeNextAction } from "../src/policies/assessment.js";
 
 /** 같은 상태의 기준이 여럿일 때 대표 다음 행동은 필요 절차의 긴급도 순으로 고른다(#451). */
@@ -15,6 +18,21 @@ test("필요 절차의 긴급도는 허가 > 수입확인증 > 의사 증명서 
     "IMPORT_CONFIRMATION",
     "DOCTOR_CERTIFICATE",
   ]);
+});
+
+test("긴급도 목록은 모든 필요 절차 유형을 한 번씩 담는다", () => {
+  expect([...requiredProcedureUrgency].sort()).toEqual(
+    [...requiredProcedureTypes].sort()
+  );
+});
+
+test("마약 허가가 각성제 원료 허가보다 먼저다", () => {
+  expect(
+    representativeNextAction("APPROVAL_REQUIRED", [
+      rule("각성제 허가", "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT"),
+      rule("마약 허가", "NARCOTICS_IMPORT_PERMIT"),
+    ])
+  ).toBe("마약 허가");
 });
 
 test("가장 긴급한 필요 절차를 가진 기준이 앞선 기준보다 먼저 대표가 된다", () => {
