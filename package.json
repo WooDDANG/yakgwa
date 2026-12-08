@@ -18,6 +18,7 @@
     "dev:be": "node scripts/run-app.mjs be",
     "dev:fe": "node scripts/run-app.mjs fe",
     "app": "node scripts/run-app.mjs",
+    "worktree:prune": "node scripts/prune-worktrees.mjs",
     "test:scripts": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {

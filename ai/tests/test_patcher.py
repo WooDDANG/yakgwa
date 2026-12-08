@@ -406,7 +406,8 @@ def test_proposals_never_touch_the_target(target, tmp_path):
     assert state.approvable and state.status == "VALIDATED"
 
 
-docker = pytest.mark.skipif(DockerRunner().problem() is not None, reason="검증 이미지 없음")
+# 컨테이너를 띄우는 시험이라 `-m docker`로 요청할 때만 돈다(이미지가 없으면 conftest가 건너뛴다)
+docker = pytest.mark.docker
 
 
 @docker
