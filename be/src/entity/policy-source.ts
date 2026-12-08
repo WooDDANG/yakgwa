@@ -181,8 +181,10 @@ export const ingredientClassificationFile = z.strictObject({
  */
 const linkedSubstance = z.strictObject({
   listId: nonEmptyText,
-  categories: z.array(nonEmptyText),
-  scheduleCode: nonEmptyText.nullable(),
+  categories: z.array(
+    z.enum(["N", "N_DEEMED", "P", "S", "SRM", "C", "O", "DS"])
+  ),
+  scheduleCode: z.enum(psychotropicSchedules).nullable(),
   namesJa: z.array(nonEmptyText),
   namesEn: z.array(nonEmptyText),
 });

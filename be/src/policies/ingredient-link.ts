@@ -6,6 +6,7 @@ import type {
 /**
  * 식약처 원료코드를 연결표에서 찾는다. 연결표에 없으면 "제한 없음"이 아니라 판단 보류(`UNLINKED`)다.
  * 광학 이성질체로 이은 연결이 하나라도 있으면 해석이므로 판단 보류(`INTERPRETED`)다.
+ * `hold`가 true이면 `substanceIds`를 분류에 쓰지 않고 검토 근거로만 본다.
  */
 export function resolveIngredientLink(
   table: IngredientLinkTable | null | undefined,

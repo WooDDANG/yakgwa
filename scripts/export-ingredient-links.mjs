@@ -62,7 +62,7 @@ export function buildIngredientLinkTable(db) {
       substanceId: l.substance_id,
       method: l.method,
       matchKey: l.match_key,
-      interpretation: l.method.includes("stereoisomer_"),
+      interpretation: /^(base:)?stereoisomer_/.test(l.method),
     });
   }
   return { substances, ingredients };

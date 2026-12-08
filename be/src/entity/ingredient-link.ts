@@ -11,7 +11,7 @@ export type IngredientLinkMethod = string;
 
 /** 연결 방법이 광학 이성질체 접두사(es, lev, dex, ar)를 떼고 맞춘 것인지. 해석이므로 판단 보류 대상이다. */
 export const isStereoisomerMethod = (method: IngredientLinkMethod) =>
-  method.includes("stereoisomer_");
+  /^(base:)?stereoisomer_/.test(method);
 
 /** 연결표가 가리키는 일본 규제 목록의 물질 하나 */
 export interface LinkedSubstance {
