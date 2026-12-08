@@ -139,10 +139,13 @@ def design_problems(tables: dict[str, list[dict]]) -> list[str]:
     for r in tables["curated_rules"]:
         if r["rule_id"] in places:  # 확정 규칙 중 초안 출신(새 규칙은 초안에 없다)
             places[r["rule_id"]].append("확정 규칙")
+    # 초안에 없는 ID를 가리키는 행은 외래 키 검사(foreign_key_check)가 잡는다
     for r in tables["curated_rule_merges"]:
-        places.setdefault(r["draft_rule_id"], []).append("흡수")
+        if r["draft_rule_id"] in places:
+            places[r["draft_rule_id"]].append("흡수")
     for r in tables["curated_dropped"]:
-        places.setdefault(r["draft_rule_id"], []).append("삭제")
+        if r["draft_rule_id"] in places:
+            places[r["draft_rule_id"]].append("삭제")
     for draft, where in sorted(places.items()):
         if len(where) != 1:
             problems.append(

@@ -320,8 +320,11 @@ def draft_rule_places(tables: dict[str, list[dict]]) -> dict[str, list[str]]:
     for rule in tables.get("curated_rules", []):
         if rule["rule_id"] in places:
             places[rule["rule_id"]].append("curated")
+    # 초안에 없는 ID를 가리키는 행은 외래 키 검사가 잡는다(BE의 draftPlaces와 같다)
     for merge in tables.get("curated_rule_merges", []):
-        places.setdefault(merge["draft_rule_id"], []).append("merged")
+        if merge["draft_rule_id"] in places:
+            places[merge["draft_rule_id"]].append("merged")
     for dropped in tables.get("curated_dropped", []):
-        places.setdefault(dropped["draft_rule_id"], []).append("dropped")
+        if dropped["draft_rule_id"] in places:
+            places[dropped["draft_rule_id"]].append("dropped")
     return places

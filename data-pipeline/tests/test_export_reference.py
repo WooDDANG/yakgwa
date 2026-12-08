@@ -225,6 +225,17 @@ def test_design_problems_name_a_draft_that_is_missing_or_in_two_places():
     assert any("초안 규칙 c" in p and "어디에도" in p for p in problems)  # 어디에도 없음
 
 
+def test_design_problems_leave_a_dangling_draft_id_to_the_foreign_key_check():
+    tables = {
+        "draft_rules": [{"rule_id": "a"}],
+        "curated_rules": [{"rule_id": "a"}],
+        "curated_rule_merges": [],
+        "curated_dropped": [{"draft_rule_id": "typo"}],
+        "substance_chembl_candidates": [],
+    }
+    assert export_reference.design_problems(tables) == []
+
+
 def test_chembl_candidates_are_unverified_and_carry_the_release():
     rows = load(POLICY_DIR)["substance_chembl_candidates"]
     assert all(r["verified"] == 0 for r in rows)

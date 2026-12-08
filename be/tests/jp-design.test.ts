@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { jpReferenceRows } from "../src/entity/jp-reference.js";
+import { booleanColumns } from "../src/repositories/jp-reference.js";
 import {
   draftPlaces,
   interpretationBoundRules,
@@ -270,6 +272,25 @@ describe("판정 설계·검수 기록(정책 JSON)", () => {
     );
     for (const row of design.draft_rule_basis)
       expect(verified).toContain(row.basis_id);
+  });
+});
+
+describe("적재기의 불리언 열", () => {
+  test("0/1만 받는 열은 모두 MySQL에서 불리언으로 적재한다(목록에 빠지면 적재가 깨진다)", () => {
+    const flagLike: string[] = [];
+    for (const schema of Object.values(jpReferenceRows)) {
+      for (const [column, field] of Object.entries(schema.shape)) {
+        const accepts = (value: unknown) => field.safeParse(value).success;
+        if (accepts(0) && accepts(1) && !accepts(2) && !accepts(-1))
+          flagLike.push(column);
+      }
+    }
+    for (const column of flagLike) expect(booleanColumns).toContain(column);
+    // 목록의 열은 모두 어떤 테이블에 실제로 있다
+    const all = new Set(
+      Object.values(jpReferenceRows).flatMap((s) => Object.keys(s.shape))
+    );
+    for (const column of booleanColumns) expect(all).toContain(column);
   });
 });
 

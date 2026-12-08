@@ -67,7 +67,7 @@ const writers: Record<JpReferenceTable, (db: Transaction) => Writer> = {
 };
 
 /** 정책 원본에서는 0/1이지만 MySQL에서는 불리언인 열 */
-const booleanColumns = new Set([
+export const booleanColumns = new Set([
   "quote_verified",
   "new_in_engine",
   "is_interpretation",
