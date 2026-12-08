@@ -206,12 +206,17 @@ def test_시작_단계_종료마다_한_번씩_알린다(tmp_path, be):
     manager = manager_for(tmp_path, be, process)
     manager.start({**S1, "run_id": "run-a"})
     folder = manager.folder("run-a")
+    # 알림은 같은 실행의 새 알림이 오면 못 보낸 이전 알림을 버리는 최신 우선이다.
+    # 이 시험은 단계마다 전달을 확인하고 다음 단계로 넘어가 전송 스레드의 속도에 기대지 않는다.
+    assert wait_for(lambda: len(be.received) == 1)
     manager.reap()  # 달라진 것이 없으면 다시 알리지 않는다
     EventLog(folder / "events.jsonl").emit("ROUTING", "경로 결정")
     manager.reap()
     manager.reap()
+    assert wait_for(lambda: len(be.received) == 2)
     EventLog(folder / "events.jsonl").emit("VALIDATING", "검증")
     manager.reap()
+    assert wait_for(lambda: len(be.received) == 3)
     write_result(folder, "DONE", result="VALIDATED", approvable=False)
     process.code = 0
     manager.reap()
