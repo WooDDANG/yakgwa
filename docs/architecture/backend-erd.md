@@ -135,6 +135,8 @@ erDiagram
     %% 유지보수 실행 및 변경 제안
     POLICY_RELEASE ||--o{ MAINTENANCE_RUN : baseline
     MAINTENANCE_RUN ||--o{ RUN_SNAPSHOT : observes
+    MAINTENANCE_RUN ||--o{ MAINTENANCE_RUN_EVENT : logs
+    USER_ACCOUNT |o--o{ MAINTENANCE_RUN : starts
     SOURCE_DOCUMENT ||--o{ RUN_SNAPSHOT : scopes
     SOURCE_SNAPSHOT ||--o{ RUN_SNAPSHOT : input
     MAINTENANCE_RUN ||--o{ CHANGE_PROPOSAL_VERSION : proposes
@@ -152,17 +154,19 @@ erDiagram
     POLICY_RELEASE o|--o{ DEPLOYMENT_ATTEMPT : previously_active
 ```
 
-| 개체                             | 주요 데이터                                                                                                                                                                        |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MaintenanceRun` · `RunSnapshot` | 실행 ID·상태·기준 릴리스, 실행에서 비교한 문서·스냅샷과 그 역할(`PREVIOUS` 또는 `CURRENT`)                                                                                         |
-| `ChangeProposalVersion`          | 실행 ID와 수정안 버전, 검증 기준 커밋, 패치 위치·해시, 변경 보고서 위치                                                                                                            |
-| `ValidationAttempt`              | 수정안 버전, 검증 종류, 시작·종료 시각, 통과 여부, 결과 파일 위치·해시                                                                                                             |
-| `ReviewDecision`                 | 검토한 수정안 버전(고유), 승인 또는 반려, 검토자, 결정 일시와 사유                                                                                                                 |
-| `DeploymentAttempt`              | 승인 기록, 대상 환경, 대상 릴리스와 시작 시점 활성 릴리스(각각 선택), 시작·적용 세대, PR 번호·head SHA, CI 결과, 머지 결과·커밋, 적용 상태, 실패 사유, 복구 결과, 활성화·복구 시각 |
+| 개체                             | 주요 데이터                                                                                                                                                                                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `MaintenanceRun` · `RunSnapshot` | 실행 ID(AI의 `run_id`)·상태·기준 릴리스, 입력 종류(`input_kind`)·대상(`target`)·승인 가능(`approvable`)·실행 오류 메시지(`error_message`), 시작한 관리자(`started_by_id`, 관리자 경로로 시작했을 때만), 실행에서 비교한 문서·스냅샷과 그 역할(`PREVIOUS` 또는 `CURRENT`) |
+| `MaintenanceRunEvent`            | 실행 ID와 순번(AI 응답 `events` 배열의 위치, 0부터), 시각, 단계(`stage`), 메시지. (실행 ID, 순번)이 기본 키라 같은 이벤트를 다시 받아도 한 행만 남는다                                                                                                                   |
+| `ChangeProposalVersion`          | 실행 ID와 수정안 버전, 검증 기준 커밋, 패치 위치·해시, 변경 보고서 위치                                                                                                                                                                                                  |
+| `ValidationAttempt`              | 수정안 버전, 검증 종류, 시작·종료 시각, 통과 여부, 결과 파일 위치·해시                                                                                                                                                                                                   |
+| `ReviewDecision`                 | 검토한 수정안 버전(고유), 승인 또는 반려, 검토자, 결정 일시와 사유                                                                                                                                                                                                       |
+| `DeploymentAttempt`              | 승인 기록, 대상 환경, 대상 릴리스와 시작 시점 활성 릴리스(각각 선택), 시작·적용 세대, PR 번호·head SHA, CI 결과, 머지 결과·커밋, 적용 상태, 실패 사유, 복구 결과, 활성화·복구 시각                                                                                       |
 
 ### 상태 전이와 안전 장치
 
 - **스냅샷 비교 제약:** `RunSnapshot`은 `maintenance_run_id`, `source_document_id`, `source_snapshot_id`, `role`을 보관한다. `(maintenance_run_id, source_document_id, role)`에 `UNIQUE` 제약을 두고, `(source_document_id, source_snapshot_id)`는 `SourceSnapshot`의 같은 조합을 참조하는 복합 외래 키로 묶어 문서와 스냅샷의 불일치를 막는다. 처음 수집한 문서는 `CURRENT` 스냅샷만 가진다.
+- **실행 상태 저장(#387):** AI의 상태 알림은 "바뀌었다"는 신호일 뿐이다. BE는 알림을 받으면(또는 알림 없이 실행 ID로 조회해) AI `GET /runs/{id}`를 다시 읽어 `MaintenanceRun`의 상태·결과·`approvable`·`input_kind`·`target`·`error_message`와 `MaintenanceRunEvent`를 저장한다. 끝난 실행(`DONE`·`ERROR`)은 종료 시각을 남기고 잠금을 풀며 이후 바뀌지 않는다. `input_kind`·`target`·`stage`는 계약(`contracts/maintenance-run.schema.json`)의 값만 `CHECK`로 받고, 이미 있던 행을 위해 `input_kind`·`target`은 비워 둘 수 있다.
 - **불변 결정과 재제출:** 수정안을 다시 제출하거나 검증을 재시도하면 각각 새 버전 또는 새 시도를 남긴다. `ReviewDecision`은 `change_proposal_version_id`에 `UNIQUE` 제약을 두어 수정안 버전마다 결정 하나만 남기며, 기록한 결정은 바꾸지 않는다. 결정을 번복하려면 수정안의 새 버전을 제출해 다시 검토받는다. 승인 기록은 검증된 수정안 버전에 연결한다.
 - **릴리스 출처 추적과 배포 시도 생성:** `PolicyRelease`는 생성 경로를 명시한다. 수정안으로 만든 릴리스에는 `origin_change_proposal_version_id`가 필수이며, 초기 시드에서만 비워 둘 수 있다. 이 컬럼에 `UNIQUE` 제약을 두어 수정안 버전 하나에서 릴리스가 최대 하나만 나오게 한다(시드 릴리스의 `NULL`은 여러 개 허용). 배포 시도는 결정 상태가 승인일 때 승인 기록과 대상 환경으로 먼저 생성해, 머지 전 CI 실패나 릴리스 적재 실패도 같은 시도에 기록한다. PR 머지와 적재로 `PolicyRelease`가 준비되면 대상 릴리스를 연결하고, 활성 전환 전에 승인 기록과 대상 릴리스가 같은 수정안 버전을 참조하는지 검증한다.
 - **중복 작업 차단.** 실행 중인 규정 변경 확인과 반영을 합쳐 서비스 전체에서 한 건만 허용한다. 두 진입점은 같은 DB 잠금 행을 사용해 진행 중인 작업 확인과 작업 등록을 한 트랜잭션에서 처리한다. 승인과 최초 배포 시도는 함께 기록하며, 동일 승인 요청을 다시 받으면 권한 확인 후 기존 시도를 반환한다. 명시적인 재시도도 같은 잠금 아래 등록한다.

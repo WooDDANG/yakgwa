@@ -1,7 +1,10 @@
 import { createAssessmentSession } from "./assessment-session.js";
 import { scheduleJudgementSessionCleanup } from "./judgement-session-cleanup.js";
 import { createApp } from "../app.js";
-import { createHarnessCheck } from "../clients/maintenance-harness.js";
+import {
+  createHarnessCheck,
+  createHarnessRuns,
+} from "../clients/maintenance-harness.js";
 import type { ServerConfig } from "../config/env.js";
 import { silentLogger, type Logger } from "../config/logger.js";
 import { createDebugRepository } from "../repositories/debug.js";
@@ -12,6 +15,7 @@ import {
 import { createAssessment } from "../services/assessment.js";
 import { createAssessmentHistory } from "../services/assessment-history.js";
 import { checkConnections } from "../services/connection-health.js";
+import { createMaintenanceRuns } from "../services/maintenance-run.js";
 import { createPolicyCatalog } from "../services/policy-catalog.js";
 
 interface ComposeOptions {
@@ -38,6 +42,17 @@ export function composeApp(
     config.AI_SERVICE_URL,
     config.AI_INTERNAL_TOKEN
   );
+  const maintenanceRuns = createMaintenanceRuns({
+    repository: mysql.operations,
+    harness: createHarnessRuns(config.AI_SERVICE_URL, config.AI_INTERNAL_TOKEN),
+    activeRelease: async () => {
+      const release = await mysql.findActiveRelease(config.SERVICE_ENVIRONMENT);
+      return (
+        release && { id: release.id, policyCommitSha: release.policyCommitSha }
+      );
+    },
+    logger,
+  });
   const session = createAssessmentSession(config);
   const debug = config.DEBUG_DATABASE_URL
     ? createDebugRepository(config.DEBUG_DATABASE_URL)
@@ -57,6 +72,7 @@ export function composeApp(
     internalToken: config.AI_INTERNAL_TOKEN,
     checkConnections: () => checkConnections(mysql.check, checkHarness),
     catalog,
+    maintenanceRuns,
     assess: createAssessment({
       catalog,
       history,

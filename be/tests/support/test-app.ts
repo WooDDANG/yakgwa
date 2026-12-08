@@ -2,6 +2,8 @@ import type { RequestHandler } from "express";
 import session from "express-session";
 import { createApp } from "../../src/app.js";
 import { silentLogger, type Logger } from "../../src/config/logger.js";
+import { fail } from "../../src/services/result.js";
+import type { MaintenanceRuns } from "../../src/services/maintenance-run.js";
 import { createAssessment } from "../../src/services/assessment.js";
 import {
   createAssessmentHistory,
@@ -90,6 +92,8 @@ export interface TestAppOptions {
   history?: Partial<{ useCase: AssessmentHistory; session: RequestHandler }>;
   checkConnections?: () => Promise<ConnectionHealth>;
   logger?: Logger;
+  /** 유지보수 실행 Service. 생략하면 어떤 실행도 찾지 못한다. */
+  maintenanceRuns?: MaintenanceRuns;
   /** 판정 세션 저장소. 생략하면 앱마다 새 in-memory 저장소를 쓴다. */
   sessions?: JudgementSessionRepository;
   /** 판정 세션의 만료를 판단할 현재 시각 */
@@ -104,6 +108,10 @@ export function createTestApp({
   history = {},
   checkConnections = async () => ({ mysql: "ok", harness: "ok" }),
   sessions = inMemoryJudgementSessions(),
+  maintenanceRuns = {
+    sync: async () => fail("maintenance_run_not_found"),
+    start: async () => fail("maintenance_in_progress"),
+  },
   now,
 }: TestAppOptions = {}) {
   const useCase =
@@ -113,6 +121,7 @@ export function createTestApp({
     internalToken: testInternalToken,
     checkConnections,
     catalog,
+    maintenanceRuns,
     assess: createAssessment({
       catalog,
       history: useCase,

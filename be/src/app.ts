@@ -10,6 +10,8 @@ import swaggerUi from "swagger-ui-express";
 import { openApiDocument } from "./api/openapi.js";
 import { createAssessmentsRouter } from "./api/routes/assessments.route.js";
 import type { Assess } from "./services/assessment.js";
+import { createMaintenanceNotificationRouter } from "./api/routes/maintenance-notification.route.js";
+import type { MaintenanceRuns } from "./services/maintenance-run.js";
 import { createHealthRouter } from "./api/routes/health.route.js";
 import type { PolicyCatalog } from "./services/policy-catalog.js";
 import { createMedicationsRouter } from "./api/routes/medications.route.js";
@@ -35,6 +37,8 @@ interface AppDependencies {
   catalog: PolicyCatalog;
   /** 반입 판정 Service. 조립은 앱 조립 코드가 한다. */
   assess: Assess;
+  /** 유지보수 실행 Service. AI의 상태 알림 경로가 쓴다. */
+  maintenanceRuns: Pick<MaintenanceRuns, "sync">;
   trustProxyHops?: number;
   checkConnections: () => Promise<ConnectionHealth>;
 }
@@ -45,6 +49,7 @@ export function createApp({
   assessmentHistory,
   catalog,
   assess,
+  maintenanceRuns,
   trustProxyHops = 0,
   logger = silentLogger,
 }: AppDependencies) {
@@ -72,6 +77,7 @@ export function createApp({
   );
   app.use(["/api", "/internal"], noStore);
   app.use(createHealthRouter(internalToken, checkConnections, catalog));
+  app.use(createMaintenanceNotificationRouter(internalToken, maintenanceRuns));
   app.use(createCountriesRouter(catalog));
   app.use(createMedicationsRouter(catalog));
   app.use(
