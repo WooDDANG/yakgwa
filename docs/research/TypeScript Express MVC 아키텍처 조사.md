@@ -19,7 +19,7 @@ Service는 유스케이스의 실행 순서와 여러 작업의 조율을 맡는
 
 ## Yakgwa 적용
 
-현재 `/internal/health`는 라우트와 컨트롤러를 별도 파일에 둔다. 라우트에서 경로, 캐시 헤더 설정, 인증 미들웨어를 연결한다. 컨트롤러는 서비스가 모은 MySQL과 하네스 연결 상태를 받아 HTTP `200` 또는 `503`으로 응답한다. [라우트](../../be/src/api/routes/health.route.ts) · [컨트롤러](../../be/src/api/controllers/health.controller.ts) · [연결 상태 서비스](../../be/src/services/connection-health.ts)
+조사 당시 `/internal/health`는 라우트와 컨트롤러(`be/src/api/controllers/health.controller.ts`)를 별도 파일에 두고 라우트에서 경로·캐시 헤더·인증 미들웨어를 연결하는 구조였다. _(현재는 컨트롤러 파일이 제거되고 핸들러가 `health.route.ts`에 통합되어 있다.)_ [라우트](../../be/src/api/routes/health.route.ts) · [연결 상태 서비스](../../be/src/services/connection-health.ts)
 
 의약품 판단 요청의 설계 흐름을 네 레이어에 대응시키면 다음과 같다. [ADR-0004](../adr/0004-layered-backend-architecture.md)
 

@@ -11,7 +11,7 @@
 
 - **사용자 요청 경로 (`be/src/policies/`):** LLM을 호출하지 않고 승인된 정책 데이터(`Medication ➔ Ingredient (WHO INN) ➔ CountryRegulation`)와 순수 결정론적 함수만으로 4단계 `DecisionStatus`(`NO_RESTRICTION_FOUND`, `APPROVAL_REQUIRED`, `PROHIBITED`, `UNKNOWN`)를 산출한다.
 - **외부 변화 유지보수 경로 (`ai/`):** 공식 문서 수집·변경 감지, 영향 분석, 데이터(JSON) 또는 정책 코드(TS) 수정안 생성, Evaluator-Optimizer 검증 루프를 별도 Python/FastAPI 유지보수 하네스로 분리한다.
-- **최종 승인 게이트 (`be/src/review/`):** 에이전트가 생성한 모든 수정안은 격리 검증 통과 후 관리자 최종 승인(HITL)을 거쳐야만 운영에 반영한다.
+- **최종 승인 게이트 (`be/src/review/`):** 에이전트가 생성한 모든 수정안은 격리 검증 통과 후 관리자 최종 승인(HITL)을 거쳐야만 운영에 반영한다. _(보충: `be/src/review/`는 HITL 승인 게이트용 예정 경로이며, 현재 구현된 읽기 전용 유지보수 실행 조회 라우트는 `be/src/api/routes/`에 배치되어 있다.)_
 
 ## 결과
 
