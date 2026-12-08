@@ -50,3 +50,7 @@ reports/runs/
 # Claude Code: 공유 설정(settings.json, hooks/)은 커밋하고 개인 설정과 작업 공간은 뺀다
 .claude/settings.local.json
 .claude/worktrees/
+
+# 일본 판정 데이터 파이프라인(#455): 받은 원본과 정규화 결과는 커밋하지 않는다(D26).
+# 받는 스크립트와 해시 manifest(data-pipeline/jp_rules/manifest.json)만 둔다.
+data-pipeline/work/

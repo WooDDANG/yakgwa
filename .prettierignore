@@ -23,3 +23,9 @@ contracts/*/*.schema.json
 contracts/capabilities/*.json
 # 계약 JSON Schema에서 생성한 FE 타입(생성기 출력 그대로 두어야 생성물 검사가 맞는다)
 fe/src/contracts/*.generated.ts
+
+# 일본 판정 데이터 파이프라인(#455): 원본 표본·해시 manifest·출처 목록은 생성된 그대로 둔다
+data-pipeline/tests/fixtures
+data-pipeline/jp_rules/manifest.json
+data-pipeline/jp_rules/sources.json
+data-pipeline/jp_rules/legal_basis.json

@@ -6,3 +6,6 @@ contracts/*/*.schema.json merge=yakgwa-contracts linguist-generated
 contracts/source/catalog.json merge=yakgwa-contracts linguist-generated
 contracts/capabilities/*.json merge=yakgwa-contracts linguist-generated
 fe/src/contracts/*.generated.ts merge=yakgwa-contracts linguist-generated
+
+# 일본 판정 데이터 파이프라인(#455): 받은 원본 표본과 기대 결과는 바이트 그대로 둔다(CR/LF 변환 금지)
+data-pipeline/tests/fixtures/** -text

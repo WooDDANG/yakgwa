@@ -1,0 +1,1139 @@
+[
+ {
+  "id": "egov-pmd-act",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/335AC0000000145",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "335AC0000000145.xml",
+  "meta": {
+   "law_id": "335AC0000000145"
+  }
+ },
+ {
+  "id": "egov-pmd-act",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/335AC0000000145",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "335AC0000000145.revisions.json",
+  "meta": {
+   "law_id": "335AC0000000145"
+  }
+ },
+ {
+  "id": "egov-pmd-act-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/336CO0000000011",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "336CO0000000011.xml",
+  "meta": {
+   "law_id": "336CO0000000011"
+  }
+ },
+ {
+  "id": "egov-pmd-act-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/336CO0000000011",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "336CO0000000011.revisions.json",
+  "meta": {
+   "law_id": "336CO0000000011"
+  }
+ },
+ {
+  "id": "egov-pmd-act-rules",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/336M50000100001",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "336M50000100001.xml",
+  "meta": {
+   "law_id": "336M50000100001"
+  }
+ },
+ {
+  "id": "egov-pmd-act-rules",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/336M50000100001",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "336M50000100001.revisions.json",
+  "meta": {
+   "law_id": "336M50000100001"
+  }
+ },
+ {
+  "id": "egov-designated-substances-ordinance",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/419M60000100014",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "419M60000100014.xml",
+  "meta": {
+   "law_id": "419M60000100014"
+  }
+ },
+ {
+  "id": "egov-designated-substances-ordinance",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/419M60000100014",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "419M60000100014.revisions.json",
+  "meta": {
+   "law_id": "419M60000100014"
+  }
+ },
+ {
+  "id": "egov-narcotics-act",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/328AC0000000014",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "328AC0000000014.xml",
+  "meta": {
+   "law_id": "328AC0000000014"
+  }
+ },
+ {
+  "id": "egov-narcotics-act",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/328AC0000000014",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "328AC0000000014.revisions.json",
+  "meta": {
+   "law_id": "328AC0000000014"
+  }
+ },
+ {
+  "id": "egov-narcotics-act-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/328CO0000000057",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "328CO0000000057.xml",
+  "meta": {
+   "law_id": "328CO0000000057"
+  }
+ },
+ {
+  "id": "egov-narcotics-act-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/328CO0000000057",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "328CO0000000057.revisions.json",
+  "meta": {
+   "law_id": "328CO0000000057"
+  }
+ },
+ {
+  "id": "egov-narcotics-act-rules",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/328M50000100014",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "328M50000100014.xml",
+  "meta": {
+   "law_id": "328M50000100014"
+  }
+ },
+ {
+  "id": "egov-narcotics-act-rules",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/328M50000100014",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "328M50000100014.revisions.json",
+  "meta": {
+   "law_id": "328M50000100014"
+  }
+ },
+ {
+  "id": "egov-narcotics-designation-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/402CO0000000238",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "402CO0000000238.xml",
+  "meta": {
+   "law_id": "402CO0000000238"
+  }
+ },
+ {
+  "id": "egov-narcotics-designation-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/402CO0000000238",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "402CO0000000238.revisions.json",
+  "meta": {
+   "law_id": "402CO0000000238"
+  }
+ },
+ {
+  "id": "egov-stimulants-act",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/326AC0100000252",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "326AC0100000252.xml",
+  "meta": {
+   "law_id": "326AC0100000252"
+  }
+ },
+ {
+  "id": "egov-stimulants-act",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/326AC0100000252",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "326AC0100000252.revisions.json",
+  "meta": {
+   "law_id": "326AC0100000252"
+  }
+ },
+ {
+  "id": "egov-stimulants-act-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/348CO0000000334",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "348CO0000000334.xml",
+  "meta": {
+   "law_id": "348CO0000000334"
+  }
+ },
+ {
+  "id": "egov-stimulants-act-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/348CO0000000334",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "348CO0000000334.revisions.json",
+  "meta": {
+   "law_id": "348CO0000000334"
+  }
+ },
+ {
+  "id": "egov-stimulants-act-rules",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/326M50000100030",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "326M50000100030.xml",
+  "meta": {
+   "law_id": "326M50000100030"
+  }
+ },
+ {
+  "id": "egov-stimulants-act-rules",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/326M50000100030",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "326M50000100030.revisions.json",
+  "meta": {
+   "law_id": "326M50000100030"
+  }
+ },
+ {
+  "id": "egov-stimulant-raw-materials-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/408CO0000000023",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "408CO0000000023.xml",
+  "meta": {
+   "law_id": "408CO0000000023"
+  }
+ },
+ {
+  "id": "egov-stimulant-raw-materials-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/408CO0000000023",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "408CO0000000023.revisions.json",
+  "meta": {
+   "law_id": "408CO0000000023"
+  }
+ },
+ {
+  "id": "egov-cannabis-act",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/323AC0000000124",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "323AC0000000124.xml",
+  "meta": {
+   "law_id": "323AC0000000124"
+  }
+ },
+ {
+  "id": "egov-cannabis-act",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/323AC0000000124",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "323AC0000000124.revisions.json",
+  "meta": {
+   "law_id": "323AC0000000124"
+  }
+ },
+ {
+  "id": "egov-cannabis-act-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/506CO0000000282",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "506CO0000000282.xml",
+  "meta": {
+   "law_id": "506CO0000000282"
+  }
+ },
+ {
+  "id": "egov-cannabis-act-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/506CO0000000282",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "506CO0000000282.revisions.json",
+  "meta": {
+   "law_id": "506CO0000000282"
+  }
+ },
+ {
+  "id": "egov-cannabis-act-rules",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/506M60000100140",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "506M60000100140.xml",
+  "meta": {
+   "law_id": "506M60000100140"
+  }
+ },
+ {
+  "id": "egov-cannabis-act-rules",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/506M60000100140",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "506M60000100140.revisions.json",
+  "meta": {
+   "law_id": "506M60000100140"
+  }
+ },
+ {
+  "id": "egov-customs-act",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/329AC0000000061",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "329AC0000000061.xml",
+  "meta": {
+   "law_id": "329AC0000000061"
+  }
+ },
+ {
+  "id": "egov-customs-act",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/329AC0000000061",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "329AC0000000061.revisions.json",
+  "meta": {
+   "law_id": "329AC0000000061"
+  }
+ },
+ {
+  "id": "egov-customs-act-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/329CO0000000150",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "329CO0000000150.xml",
+  "meta": {
+   "law_id": "329CO0000000150"
+  }
+ },
+ {
+  "id": "egov-customs-act-order",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/329CO0000000150",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "329CO0000000150.revisions.json",
+  "meta": {
+   "law_id": "329CO0000000150"
+  }
+ },
+ {
+  "id": "egov-customs-act-rules",
+  "url": "https://laws.e-gov.go.jp/api/2/law_file/xml/341M50000040055",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-xml",
+  "filename": "341M50000040055.xml",
+  "meta": {
+   "law_id": "341M50000040055"
+  }
+ },
+ {
+  "id": "egov-customs-act-rules",
+  "url": "https://laws.e-gov.go.jp/api/2/law_revisions/341M50000040055",
+  "lang": "ja",
+  "publisher": "e-Gov",
+  "kind": "law-revisions",
+  "filename": "341M50000040055.revisions.json",
+  "meta": {
+   "law_id": "341M50000040055"
+  }
+ },
+ {
+  "id": "jlt-narcotics-act-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/2849/13/s28Aa000140304je11.0_h07A50.txt",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/2849"
+  ]
+ },
+ {
+  "id": "jlt-narcotics-act-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/2849/14/s28Aa000140304je11.0_h07A50.pdf",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/2849"
+  ]
+ },
+ {
+  "id": "jlt-stimulants-act-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/2814/13/s26Aa002520304je11.0_h05A103.txt",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/2814"
+  ]
+ },
+ {
+  "id": "jlt-stimulants-act-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/2814/14/s26Aa002520304je11.0_h05A103.pdf",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/2814"
+  ]
+ },
+ {
+  "id": "jlt-cannabis-act-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/2594/13/s23Aa001240203je8.0_h11A160.txt",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/2594"
+  ]
+ },
+ {
+  "id": "jlt-cannabis-act-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/2594/14/s23Aa001240203je8.0_h11A160.pdf",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/2594"
+  ]
+ },
+ {
+  "id": "jlt-pmd-act-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/3213/13/s35Aa001450204je8.0_h27A50.txt",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/3213"
+  ]
+ },
+ {
+  "id": "jlt-pmd-act-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/3213/14/s35Aa001450204je8.0_h27A50.pdf",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/3213"
+  ]
+ },
+ {
+  "id": "jlt-pmd-act-order-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/3214/13/s36Bc000110104je8.0_h27C2.txt",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/3214"
+  ]
+ },
+ {
+  "id": "jlt-pmd-act-order-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/3214/14/s36Bc000110104je8.0_h27C2.pdf",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/3214"
+  ]
+ },
+ {
+  "id": "jlt-pmd-act-rules-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/3215/13/s36Coh00010102je8.0_h27O82.txt",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/3215"
+  ]
+ },
+ {
+  "id": "jlt-pmd-act-rules-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/3215/14/s36Coh00010102je8.0_h27O82.pdf",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/3215"
+  ]
+ },
+ {
+  "id": "jlt-customs-act-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/3703/13/s29Aa000610204je14.0_h30A16.txt",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/3703"
+  ]
+ },
+ {
+  "id": "jlt-customs-act-en",
+  "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/3703/14/s29Aa000610204je14.0_h30A16.pdf",
+  "lang": "en",
+  "publisher": "Japanese Law Translation (MOJ)",
+  "kind": "law-translation-unofficial",
+  "warmup": [
+   "https://www.japaneselawtranslation.go.jp/",
+   "https://www.japaneselawtranslation.go.jp/en/laws/view/3703"
+  ]
+ },
+ {
+  "id": "mhlw-drug-abuse-hub",
+  "url": "https://www.mhlw.go.jp/bunya/iyakuhin/yakubuturanyou/",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "html",
+  "filename": "index.html"
+ },
+ {
+  "id": "mhlw-narcotics-list-act-art2",
+  "url": "https://www.mhlw.go.jp/content/11120000/001685509.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list",
+  "meta": {
+   "label": "麻薬の指定状況 麻向法第2条関係 76物質 (R8.9.6)"
+  }
+ },
+ {
+  "id": "mhlw-narcotics-list-act-art2",
+  "url": "https://www.mhlw.go.jp/content/11120000/001685510.xls",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list"
+ },
+ {
+  "id": "mhlw-narcotics-list-order-art1",
+  "url": "https://www.mhlw.go.jp/content/11120000/001733550.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list",
+  "meta": {
+   "label": "麻薬の指定状況 指定政令第1条関係 171物質 (R8.9.6)"
+  }
+ },
+ {
+  "id": "mhlw-narcotics-list-order-art1",
+  "url": "https://www.mhlw.go.jp/content/11120000/001733549.xlsx",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list"
+ },
+ {
+  "id": "mhlw-deemed-narcotics-list",
+  "url": "https://www.mhlw.go.jp/content/11120000/001334662.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list",
+  "meta": {
+   "label": "みなし麻薬 指定政令第6条関係 2物質 (R6.12.12)"
+  }
+ },
+ {
+  "id": "mhlw-deemed-narcotics-list",
+  "url": "https://www.mhlw.go.jp/content/11120000/001334663.xlsx",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list"
+ },
+ {
+  "id": "mhlw-psychotropics-list-act-art2",
+  "url": "https://www.mhlw.go.jp/content/11120000/001597636.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list",
+  "meta": {
+   "label": "向精神薬 麻向法第2条関係 10物質 (R7.10.3)"
+  }
+ },
+ {
+  "id": "mhlw-psychotropics-list-act-art2",
+  "url": "https://www.mhlw.go.jp/content/11120000/001597641.xls",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list"
+ },
+ {
+  "id": "mhlw-psychotropics-list-order-art4",
+  "url": "https://www.mhlw.go.jp/content/11120000/001597642.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list",
+  "meta": {
+   "label": "向精神薬 指定政令第4条関係 80物質 (R7.10.3)"
+  }
+ },
+ {
+  "id": "mhlw-psychotropics-list-order-art4",
+  "url": "https://www.mhlw.go.jp/content/11120000/001597643.xlsx",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list"
+ },
+ {
+  "id": "mhlw-designated-substances-ja",
+  "url": "https://www.mhlw.go.jp/content/11120000/001762929.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list",
+  "meta": {
+   "label": "指定薬物名称・構造式一覧 R8.10.27 2,487物質"
+  }
+ },
+ {
+  "id": "mhlw-designated-substances-ja",
+  "url": "https://www.mhlw.go.jp/content/11120000/001762930.xlsx",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list"
+ },
+ {
+  "id": "mhlw-designated-substances-en",
+  "url": "https://www.mhlw.go.jp/content/11120000/001762926.pdf",
+  "lang": "en",
+  "publisher": "MHLW",
+  "kind": "list"
+ },
+ {
+  "id": "mhlw-designated-substances-en",
+  "url": "https://www.mhlw.go.jp/content/11120000/001762927.xlsx",
+  "lang": "en",
+  "publisher": "MHLW",
+  "kind": "list"
+ },
+ {
+  "id": "mhlw-designated-substances-products",
+  "url": "https://www.mhlw.go.jp/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/yakubuturanyou/shiteiyakubutsu.html",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "html"
+ },
+ {
+  "id": "mhlw-narcotics-product-examples",
+  "url": "https://www.mhlw.go.jp/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/yakubuturanyou/dl/151125-03.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list"
+ },
+ {
+  "id": "mhlw-medical-narcotics-list",
+  "url": "https://www.mhlw.go.jp/content/11120000/001765752.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list",
+  "meta": {
+   "label": "医療用麻薬一覧表 R8.10"
+  }
+ },
+ {
+  "id": "mhlw-travel-carry-ja",
+  "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/yakubuturanyou/index_00005.html",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "html"
+ },
+ {
+  "id": "mhlw-travel-carry-korea-pdf",
+  "url": "https://www.mhlw.go.jp/content/11120000/000578543.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "pdf",
+  "meta": {
+   "label": "韓国 持込規制"
+  }
+ },
+ {
+  "id": "mhlw-travelers-en",
+  "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/yakubuturanyou/gyousei-gaikyo/torishimari_00002.html",
+  "lang": "en",
+  "publisher": "MHLW",
+  "kind": "html"
+ },
+ {
+  "id": "mhlw-travelers-en-docs",
+  "url": "https://www.mhlw.go.jp/content/11120000/001354981.pdf",
+  "lang": "en",
+  "publisher": "MHLW",
+  "kind": "pdf"
+ },
+ {
+  "id": "mhlw-travelers-en-docs",
+  "url": "https://www.mhlw.go.jp/content/11120000/001354984.pdf",
+  "lang": "en",
+  "publisher": "MHLW",
+  "kind": "pdf"
+ },
+ {
+  "id": "mhlw-travelers-en-docs",
+  "url": "https://www.mhlw.go.jp/content/11120000/001354985.pdf",
+  "lang": "en",
+  "publisher": "MHLW",
+  "kind": "pdf"
+ },
+ {
+  "id": "mhlw-travelers-en-docs",
+  "url": "https://www.mhlw.go.jp/content/11120000/001354986.pdf",
+  "lang": "en",
+  "publisher": "MHLW",
+  "kind": "pdf"
+ },
+ {
+  "id": "mhlw-travelers-en-docs",
+  "url": "https://www.mhlw.go.jp/content/11120000/001354988.pdf",
+  "lang": "en",
+  "publisher": "MHLW",
+  "kind": "pdf"
+ },
+ {
+  "id": "mhlw-travelers-en-docs",
+  "url": "https://www.mhlw.go.jp/content/11120000/001682850.pdf",
+  "lang": "en",
+  "publisher": "MHLW",
+  "kind": "pdf"
+ },
+ {
+  "id": "mhlw-travelers-en-docs",
+  "url": "https://www.mhlw.go.jp/content/11120000/001682852.pdf",
+  "lang": "en",
+  "publisher": "MHLW",
+  "kind": "pdf"
+ },
+ {
+  "id": "mhlw-personal-import-index-ja",
+  "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/index.html",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "html"
+ },
+ {
+  "id": "mhlw-personal-import-ja",
+  "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "html"
+ },
+ {
+  "id": "mhlw-personal-import-en",
+  "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+  "lang": "en",
+  "publisher": "MHLW",
+  "kind": "html"
+ },
+ {
+  "id": "mhlw-personal-import-faq-ja",
+  "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryou/topics/bukyoku/iyaku/kojinyunyu/faq.html",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "html"
+ },
+ {
+  "id": "mhlw-personal-import-index21",
+  "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/index_00021.html",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "html"
+ },
+ {
+  "id": "mhlw-personal-import-pdf",
+  "url": "https://www.mhlw.go.jp/topics/0104/dl/tp0401-1b.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "pdf"
+ },
+ {
+  "id": "mhlw-personal-import-pdf",
+  "url": "https://www.mhlw.go.jp/topics/0104/dl/tp0401-1c.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "pdf"
+ },
+ {
+  "id": "kanto-import-procedure-ja",
+  "url": "https://kouseikyoku.mhlw.go.jp/kantoshinetsu/iji/yakkanhp-kaishu-2016-3.html",
+  "lang": "ja",
+  "publisher": "Kanto-Shinetsu RBHW",
+  "kind": "html"
+ },
+ {
+  "id": "kanto-import-qa81",
+  "url": "https://kouseikyoku.mhlw.go.jp/kantoshinetsu/000405204.pdf",
+  "lang": "ja",
+  "publisher": "Kanto-Shinetsu RBHW",
+  "kind": "pdf"
+ },
+ {
+  "id": "kanto-carry-narcotics-ja",
+  "url": "https://kouseikyoku.mhlw.go.jp/kantoshinetsu/shinsei/matori/keitai2.html",
+  "lang": "ja",
+  "publisher": "Kanto-Shinetsu RBHW",
+  "kind": "html"
+ },
+ {
+  "id": "kanto-carry-narcotics-application",
+  "url": "https://kouseikyoku.mhlw.go.jp/kantoshinetsu/shinsei/matori/keitai.html",
+  "lang": "ja",
+  "publisher": "Kanto-Shinetsu RBHW",
+  "kind": "html"
+ },
+ {
+  "id": "ncd-carry-ja",
+  "url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+  "lang": "ja",
+  "publisher": "NCD",
+  "kind": "html"
+ },
+ {
+  "id": "ncd-carry-guide-narcotics-ja",
+  "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/guide_narcotics_jp20241212.pdf",
+  "lang": "ja",
+  "publisher": "NCD",
+  "kind": "pdf"
+ },
+ {
+  "id": "ncd-carry-guide-srm-ja",
+  "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/guide_srm_jp20241212.pdf",
+  "lang": "ja",
+  "publisher": "NCD",
+  "kind": "pdf"
+ },
+ {
+  "id": "ncd-cbd-ja",
+  "url": "https://www.ncd.mhlw.go.jp/cbd.html",
+  "lang": "ja",
+  "publisher": "NCD",
+  "kind": "html"
+ },
+ {
+  "id": "ncd-precursors-ja",
+  "url": "https://www.ncd.mhlw.go.jp/shinsei2.html",
+  "lang": "ja",
+  "publisher": "NCD",
+  "kind": "html"
+ },
+ {
+  "id": "ncd-carry-en",
+  "url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+  "lang": "en",
+  "publisher": "NCD",
+  "kind": "html"
+ },
+ {
+  "id": "ncd-controlled-list-en",
+  "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/cotrolled_substances_list20241212%20.pdf",
+  "lang": "en",
+  "publisher": "NCD",
+  "kind": "list",
+  "filename": "controlled_substances_list20241212.pdf"
+ },
+ {
+  "id": "ncd-psychotropics-total-en",
+  "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/total.pdf",
+  "lang": "en",
+  "publisher": "NCD",
+  "kind": "list"
+ },
+ {
+  "id": "ncd-carry-attention-hnd-nrt-en",
+  "url": "https://www.ncd.mhlw.go.jp/dl_data/keitai/attention_HNDandNRT.pdf",
+  "lang": "en",
+  "publisher": "NCD",
+  "kind": "pdf"
+ },
+ {
+  "id": "customs-1805-ja",
+  "url": "https://www.customs.go.jp/tetsuzuki/c-answer/imtsukan/1805_jr.htm",
+  "lang": "ja",
+  "publisher": "Japan Customs",
+  "kind": "html",
+  "meta": {
+   "encoding": "shift_jis"
+  }
+ },
+ {
+  "id": "customs-1805-en",
+  "url": "https://www.customs.go.jp/english/c-answer_e/imtsukan/1805_e.htm",
+  "lang": "en",
+  "publisher": "Japan Customs",
+  "kind": "html"
+ },
+ {
+  "id": "customs-1806-ja",
+  "url": "https://www.customs.go.jp/tetsuzuki/c-answer/imtsukan/1806_jr.htm",
+  "lang": "ja",
+  "publisher": "Japan Customs",
+  "kind": "html",
+  "meta": {
+   "encoding": "shift_jis"
+  }
+ },
+ {
+  "id": "customs-1806-en",
+  "url": "https://www.customs.go.jp/english/c-answer_e/imtsukan/1806_e.htm",
+  "lang": "en",
+  "publisher": "Japan Customs",
+  "kind": "html"
+ },
+ {
+  "id": "customs-9005-ja",
+  "url": "https://www.customs.go.jp/tetsuzuki/c-answer/sonota/9005_jr.htm",
+  "lang": "ja",
+  "publisher": "Japan Customs",
+  "kind": "html",
+  "meta": {
+   "encoding": "shift_jis"
+  }
+ },
+ {
+  "id": "customs-9005-en",
+  "url": "https://www.customs.go.jp/english/c-answer_e/sonota/9005_e.htm",
+  "lang": "en",
+  "publisher": "Japan Customs",
+  "kind": "html"
+ },
+ {
+  "id": "customs-1806-fax-ja",
+  "url": "https://www.customs.go.jp/tetsuzuki/c-answer/pdf/FAX1806.pdf",
+  "lang": "ja",
+  "publisher": "Japan Customs",
+  "kind": "pdf"
+ },
+ {
+  "id": "incb-travellers-en",
+  "url": "https://www.incb.org/incb/en/travellers/index.html",
+  "lang": "en",
+  "publisher": "INCB",
+  "kind": "html"
+ },
+ {
+  "id": "incb-travellers-general-en",
+  "url": "https://www.incb.org/incb/en/travellers/general-information.html",
+  "lang": "en",
+  "publisher": "INCB",
+  "kind": "html"
+ },
+ {
+  "id": "incb-travellers-country-index-en",
+  "url": "https://www.incb.org/incb/en/travellers/country-regulations.html",
+  "lang": "en",
+  "publisher": "INCB",
+  "kind": "html"
+ },
+ {
+  "id": "incb-travellers-table-en",
+  "url": "https://www.incb.org/documents/Travellers/Travellers_table_ENG.pdf",
+  "lang": "en",
+  "publisher": "INCB",
+  "kind": "pdf"
+ },
+ {
+  "id": "incb-jpn-2014",
+  "url": "https://www.incb.org/documents/Travellers/files/JPN_ENG_2014.pdf",
+  "lang": "en",
+  "publisher": "INCB",
+  "kind": "pdf"
+ },
+ {
+  "id": "incb-jpn-2014",
+  "url": "https://www.incb.org/documents/Travellers/files/JPN_2014_appendix.pdf",
+  "lang": "en",
+  "publisher": "INCB",
+  "kind": "pdf"
+ },
+ {
+  "id": "incb-guidelines-en",
+  "url": "https://www.incb.org/incb/en/publications/guidelines-for-use-by-competent-national-authorities.html",
+  "lang": "en",
+  "publisher": "INCB",
+  "kind": "html"
+ },
+ {
+  "id": "chembl-meta",
+  "url": "https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/latest/LICENSE",
+  "lang": "en",
+  "publisher": "EMBL-EBI ChEMBL",
+  "kind": "meta",
+  "curl": true
+ },
+ {
+  "id": "chembl-meta",
+  "url": "https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/latest/README",
+  "lang": "en",
+  "publisher": "EMBL-EBI ChEMBL",
+  "kind": "meta",
+  "curl": true
+ },
+ {
+  "id": "chembl-meta",
+  "url": "https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/latest/REQUIRED.ATTRIBUTION",
+  "lang": "en",
+  "publisher": "EMBL-EBI ChEMBL",
+  "kind": "meta",
+  "curl": true
+ },
+ {
+  "id": "chembl-meta",
+  "url": "https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/latest/checksums.txt",
+  "lang": "en",
+  "publisher": "EMBL-EBI ChEMBL",
+  "kind": "meta",
+  "curl": true
+ },
+ {
+  "id": "chembl-meta",
+  "url": "https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/latest/chembl_37_release_notes.txt",
+  "lang": "en",
+  "publisher": "EMBL-EBI ChEMBL",
+  "kind": "meta",
+  "curl": true
+ },
+ {
+  "id": "chembl-meta",
+  "url": "https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/latest/schema_documentation.txt",
+  "lang": "en",
+  "publisher": "EMBL-EBI ChEMBL",
+  "kind": "meta",
+  "curl": true
+ },
+ {
+  "id": "chembl-sqlite",
+  "url": "https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/latest/chembl_37_sqlite.tar.gz",
+  "lang": "en",
+  "publisher": "EMBL-EBI ChEMBL",
+  "kind": "database",
+  "meta": {
+   "license": "CC BY-SA 3.0",
+   "release": "ChEMBL 37"
+  },
+  "curl": true
+ },
+ {
+  "id": "mhlw-import-procedure-qa",
+  "url": "https://www.mhlw.go.jp/content/001601120.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "pdf",
+  "meta": {
+   "label": "医薬品等輸入手続質疑応答集(Q&A)"
+  }
+ },
+ {
+  "id": "customs-9005-fax-ja",
+  "url": "https://www.customs.go.jp/tetsuzuki/c-answer/pdf/FAX9005.pdf",
+  "lang": "ja",
+  "publisher": "Japan Customs",
+  "kind": "pdf"
+ },
+ {
+  "id": "customs-1805-fax-ja",
+  "url": "https://www.customs.go.jp/tetsuzuki/c-answer/pdf/FAX1805.pdf",
+  "lang": "ja",
+  "publisher": "Japan Customs",
+  "kind": "pdf"
+ },
+ {
+  "id": "mhlw-no-quantity-list-abortion",
+  "url": "https://www.mhlw.go.jp/content/001623209.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list",
+  "meta": {
+   "label": "数量にかかわらず厚生労働省の確認を必要とする医薬品等 (妊娠中絶薬等)"
+  }
+ },
+ {
+  "id": "mhlw-no-quantity-list-abortion",
+  "url": "https://www.mhlw.go.jp/content/001407593.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list"
+ },
+ {
+  "id": "mhlw-no-quantity-list-brain",
+  "url": "https://www.mhlw.go.jp/content/000452385.pdf",
+  "lang": "ja",
+  "publisher": "MHLW",
+  "kind": "list",
+  "meta": {
+   "label": "脳機能向上等を標ぼうする成分 (海外からの入国者の例外)"
+  }
+ },
+ {
+  "id": "mhlw-no-quantity-list-brain-en",
+  "url": "https://www.mhlw.go.jp/content/001688851.pdf",
+  "lang": "en",
+  "publisher": "MHLW",
+  "kind": "list"
+ }
+]
