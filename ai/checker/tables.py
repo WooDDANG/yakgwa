@@ -53,6 +53,8 @@ _MONTHS = (
 _DATE = re.compile(
     r"\b(\d{1,2})\.?\s+(" + "|".join(m[:3] for m in _MONTHS) + r")[a-z]*\.?,?\s+(\d{4})\b"
 )
+# 두 단 수량 표의 단 머리글("Schedule II", "Schedule III")이 다음 성분명 앞에 붙어 읽힌다.
+_SCHEDULE_HEADING = re.compile(r"^Schedule\s+(?:I{1,3}|IV)\s+(?=\S)")
 _AMOUNT = re.compile(r"([A-Za-z][A-Za-z' \-]*?)\s+(\d+(?:\.\d+)?)\s*(mg|g)\b")
 
 
@@ -290,7 +292,7 @@ def parse_psychotropic_limits(raw: bytes) -> TableParse:
                 if not found:
                     frame.append(line)
                 for name, amount, unit in found:
-                    name = one_line(name)
+                    name = _SCHEDULE_HEADING.sub("", one_line(name))
                     amount_mg = float(amount) * (1000 if unit == "g" else 1)
                     rows.append(
                         {
