@@ -317,3 +317,27 @@ test("시연 화면에는 실행 시작·승인·반려 동작이 없다", async
       .filter((method) => method !== "GET")
   ).toEqual([]);
 });
+
+test("진행 중에 실행이 사라지면(404) 낡은 내용을 두지 않고 찾을 수 없다고 안내한다", async () => {
+  let reads = 0;
+  onApi("GET /api/maintenance-runs/:runId", ({ params }) => {
+    reads += 1;
+    return reads === 1
+      ? jsonResponse(
+          detail(params.runId, {
+            status: "RUNNING",
+            result: null,
+            finishedAt: null,
+          })
+        )
+      : jsonResponse({ code: "MAINTENANCE_RUN_NOT_FOUND" }, 404);
+  });
+  renderApp("/maintenance/run-gone");
+
+  expect(await screen.findByText(/진행 중이에요/)).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(pollIntervalMs));
+  expect(
+    await screen.findByText("이 유지보수 실행을 찾을 수 없어요.")
+  ).toBeTruthy();
+  expect(screen.queryByText(/진행 중이에요/)).toBeNull();
+});

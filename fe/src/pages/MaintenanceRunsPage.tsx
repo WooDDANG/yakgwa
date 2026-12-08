@@ -30,14 +30,16 @@ function RunCard({ run }: { run: MaintenanceRunSummary }) {
             </time>
             {" · "}
             {run.inputKind
-              ? inputKindLabels[run.inputKind]
+              ? (inputKindLabels[run.inputKind] ?? run.inputKind)
               : "입력 종류 기록 없음"}
             {" · "}
-            {run.target ? targetLabels[run.target] : "대상 기록 없음"}
+            {run.target
+              ? (targetLabels[run.target] ?? run.target)
+              : "대상 기록 없음"}
           </p>
           {run.status === "RUNNING" && run.latestStage && (
             <p className="!m-0 text-xs/normal">
-              현재 단계 {stageLabels[run.latestStage]}
+              현재 단계 {stageLabels[run.latestStage] ?? run.latestStage}
             </p>
           )}
         </div>

@@ -42,11 +42,13 @@ function RunDetail({ run }: { run: MaintenanceRunDetail }) {
       <dl className="my-4 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm/normal">
         <dt className="font-semibold">입력 종류</dt>
         <dd className="m-0">
-          {run.inputKind ? inputKindLabels[run.inputKind] : "기록 없음"}
+          {run.inputKind
+            ? (inputKindLabels[run.inputKind] ?? run.inputKind)
+            : "기록 없음"}
         </dd>
         <dt className="font-semibold">대상</dt>
         <dd className="m-0">
-          {run.target ? targetLabels[run.target] : "기록 없음"}
+          {run.target ? (targetLabels[run.target] ?? run.target) : "기록 없음"}
         </dd>
         <dt className="font-semibold">시작</dt>
         <dd className="m-0">
@@ -73,7 +75,7 @@ function RunDetail({ run }: { run: MaintenanceRunDetail }) {
               key={event.seq}
               className="rounded-[12px] border border-solid border-border px-3 py-2 text-sm/normal"
             >
-              <strong>{stageLabels[event.stage]}</strong>
+              <strong>{stageLabels[event.stage] ?? event.stage}</strong>
               <span className="ml-2 text-xs/normal text-muted">
                 <time dateTime={event.at}>{formatDateTime(event.at)}</time>
               </span>
