@@ -18,12 +18,12 @@ from test_research_tools import ctx as ctx  # noqa: F401 - pytest fixture
 from test_research_tools import repo as repo  # noqa: F401 - pytest fixture
 from test_research_tools import store as store  # noqa: F401 - pytest fixture
 
+from api.worker import InputError, default_research, plan_request
 from checker.store import SnapshotStore
 from core.admission import admit
 from core.runner import repo_snapshot
 from llm.client import LlmError
 from patcher.backend import RESEARCH_LOG, BackendHarness
-from patcher.worker import InputError, default_research, plan_request
 from researcher.agent import (
     STEP_SCHEMA,
     SYSTEM_PROMPT,

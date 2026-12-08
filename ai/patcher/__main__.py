@@ -6,7 +6,6 @@ uv run python -m patcher propose --check-result ../reports/changes/<점검 결�
 uv run python -m patcher check <run_id> --ground-truth 기대.json   # 사람이 적은 기대 판정으로 검사
 uv run python -m patcher evaluate --repeat 3            # 시나리오 평가(계획서 10장의 지표)
 uv run python -m patcher examples                       # 계약 예시(contracts/examples) 다시 만들기
-uv run python -m patcher serve                          # 실행 API(.env의 AI_INTERNAL_TOKEN)
 uv run python -m patcher build-runner                   # 검증 컨테이너 이미지 만들기(한 번)
 uv run python -m patcher build-repo-runner              # 실제 저장소 검증 이미지
 uv run python -m patcher build-repo-runner --print-label # 이미지에 붙일 정의 해시 라벨만 출력(CI)
@@ -16,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import shutil
 import sys
 import tempfile
@@ -42,19 +40,15 @@ from llm.client import (
     add_llm_args,
     build_llm_client,
 )
-from llm.env import env_value, read_env_file
-from patcher.api import create_app
+from patcher import SCENARIOS
 from patcher.delta import load_deltas
 from patcher.evaluate import judge, markdown, summarize
 from patcher.harness import MAX_ATTEMPTS, Harness
 from patcher.proposal import HAS_PROPOSAL, REPORTS, STATUS_KO, check_proposal, write_outputs
-from patcher.runs import DEFAULT_TIMEOUT, RunManager
 from patcher.truth import load_truth, passed, truth_for
 
-SCENARIOS = Path(__file__).with_name("scenarios")
 RESULTS = Path(__file__).with_name("results")
 EXAMPLES = REPO / "contracts" / "examples"
-DEFAULT_PORT = 8000  # 저장소 루트 .env.example의 AI_PORT, BE의 AI_SERVICE_URL과 같다
 
 
 def _stamp() -> str:
@@ -287,70 +281,6 @@ def cmd_examples(args) -> int:
     return 0
 
 
-def env_example_value(name: str) -> str | None:
-    """저장소 루트 .env.example에 적힌 예시 값.
-
-    내부 토큰을 예시 값 그대로 쓰지 못하게 비교에만 쓴다.
-    """
-    value = read_env_file(REPO / ".env.example").get(name, "").strip()
-    return value or None
-
-
-def serve_token() -> str:
-    """BE와 같은 내부 토큰(AI_INTERNAL_TOKEN, 환경 변수나 .env).
-
-    없거나 .env.example의 예시 값 그대로면 ValueError.
-    """
-    token = env_value(REPO, "AI_INTERNAL_TOKEN")
-    if not token:
-        raise ValueError(
-            "내부 토큰이 없다: 저장소 루트 .env에 AI_INTERNAL_TOKEN=<길고 무작위인 문자열>을 적는다"
-            "(BE와 같은 값)"
-        )
-    if token == env_example_value("AI_INTERNAL_TOKEN"):
-        raise ValueError(
-            "내부 토큰이 .env.example의 예시 값 그대로다: BE와 함께 길고 무작위인 값으로 바꾼다"
-        )
-    return token
-
-
-def serve_port(cli_port: int | None) -> int:
-    """--port, 없으면 AI_PORT(환경 변수나 .env), 없으면 8000.
-
-    8000은 BE의 AI_SERVICE_URL 기본값과 같다.
-    """
-    if cli_port is not None:
-        return cli_port
-    value = env_value(REPO, "AI_PORT")
-    if not value:
-        return DEFAULT_PORT
-    if not value.isdigit() or not 0 < int(value) < 65536:
-        raise ValueError(f"AI_PORT가 포트 번호가 아니다: {value!r}")
-    return int(value)
-
-
-def cmd_serve(args) -> int:
-    """실행 API를 띄운다. BE와 같은 내부 토큰(AI_INTERNAL_TOKEN)이 없으면 띄우지 않는다."""
-    try:
-        token = serve_token()
-        port = serve_port(args.port)
-    except ValueError as exc:
-        print(exc, file=sys.stderr)
-        return 2
-    origins = env_value(REPO, "AI_CORS_ORIGINS")
-    timeout = float(os.environ.get("AI_RUN_TIMEOUT") or DEFAULT_TIMEOUT)
-    app = create_app(
-        RunManager(timeout=timeout),
-        token,
-        [origin.strip() for origin in (origins or "").split(",") if origin.strip()],
-    )
-    import uvicorn
-
-    print(f"실행 API: http://{args.host}:{port} (요청과 결과의 형식: 저장소 루트 contracts/)")
-    uvicorn.run(app, host=args.host, port=port, log_level="info")
-    return 0
-
-
 def _llm_options(command: argparse.ArgumentParser, out: Path = REPORTS) -> None:
     command.add_argument("--target", type=Path, default=DEMO_TARGET, help="판단 엔진 폴더")
     command.add_argument("--out", type=Path, default=out, help="결과를 쓸 폴더")
@@ -394,10 +324,6 @@ def build_parser() -> argparse.ArgumentParser:
     examples.add_argument("--scenarios", nargs="*", help="이 시나리오만(기본: 모두)")
     _llm_options(examples, EXAMPLES)
 
-    serve = sub.add_parser("serve", help="실행 API를 띄운다(내부망 전용)")
-    serve.add_argument("--host", default="127.0.0.1", help="기본은 이 컴퓨터에서만 받는다")
-    serve.add_argument("--port", type=int, help="기본은 AI_PORT, 없으면 8000")
-
     check = sub.add_parser("check", help="저장한 수정안을 기대 판정으로 검사한다")
     check.add_argument("run_id")
     check.add_argument("--ground-truth", type=Path, required=True, help="기대 판정 JSON")
@@ -422,7 +348,6 @@ def main(argv: list[str] | None = None) -> int:
         "check": cmd_check,
         "evaluate": cmd_evaluate,
         "examples": cmd_examples,
-        "serve": cmd_serve,
         "build-runner": lambda _args: build_image(),
         "build-repo-runner": cmd_build_repo_runner,
     }

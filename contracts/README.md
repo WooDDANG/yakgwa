@@ -36,7 +36,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 
 ## 유지보수 실행 API (2단계)
 
-`ai/`에서 `uv run python -m patcher serve`로 띄운다. 기본 주소는 `http://127.0.0.1:8000`(`AI_PORT`)으로 BE의 `AI_SERVICE_URL` 기본값과 같고, 내부망 전용이다. 요청과 결과의 형식은 이 폴더의 스키마가 정한다. FastAPI가 기본으로 여는 문서 경로(`/docs`, `/redoc`, `/openapi.json`)는 토큰 검사를 받지 않아 껐다.
+`ai/`에서 `uv run python -m api`로 띄운다. 기본 주소는 `http://127.0.0.1:8000`(`AI_PORT`)으로 BE의 `AI_SERVICE_URL` 기본값과 같고, 내부망 전용이다. 요청과 결과의 형식은 이 폴더의 스키마가 정한다. FastAPI가 기본으로 여는 문서 경로(`/docs`, `/redoc`, `/openapi.json`)는 토큰 검사를 받지 않아 껐다.
 
 - `GET /health`: `{"status": "ok"}`. BE의 하네스 연결 점검(#18)이 부른다. 토큰이 맞아야 `200`이다
 - `GET /scenarios`: 시험 시나리오 목록(ID, 제목, 기대 처리 경로, 독립 정답이 있는지)

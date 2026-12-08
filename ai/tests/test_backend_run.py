@@ -26,12 +26,12 @@ from test_delta_apply import repo_with_capabilities as repo_with_capabilities  #
 from test_delta_apply import store as store  # noqa: F401 - pytest fixture
 from test_delta_v2 import COLLECTED_AT, LIMITS_URL
 
+from api import worker
+from api.app import create_app
+from api.runs import RunManager
 from core.runner import RepoRunner, ValidationResult
 from core.target import REPO
-from patcher import worker
-from patcher.api import create_app
 from patcher.backend import BackendHarness
-from patcher.runs import RunManager
 
 FAILED = ValidationResult(
     ok=False,

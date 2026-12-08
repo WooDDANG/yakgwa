@@ -90,10 +90,10 @@ National jurisdiction (JP, KR, SG ...)
 
 | 우선순위 | 기존 코드 / 사실                                                                                  | 해결 방향                                                  |
 | -------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| P0       | `ai/patcher/worker.py`의 기본 실행 대상이 `DEMO_TARGET`                                           | 실제 BE용 Target 및 검증 어댑터 구축                       |
+| P0       | `ai/api/worker.py`의 기본 실행 대상이 `DEMO_TARGET`                                               | 실제 BE용 Target 및 검증 어댑터 구축                       |
 | P0       | `ai/core/target.py`는 `conditions.json`, `registry.ts`, 국가별 단일 JSON을 전제                   | 실제 Git 정책 파일 구조 및 BE 의존성에 맞게 변경           |
 | P0       | AI `ingredient_inn`, `condition_type`, `value` 중심 모델 vs BE `target`, `ruleType`, `parameters` | BE 모델 기반 canonical rule 및 delta 계약 통일             |
-| P0       | `official_sources` 요청은 `worker.py` 및 `api.py`에서 미지원/501                                  | Checker → Research → Patcher의 실제 실행 연결              |
+| P0       | `official_sources` 요청은 `ai/api/worker.py` 및 `ai/api/app.py`에서 미지원/501                    | Checker → Research → Patcher의 실제 실행 연결              |
 | P0       | FE의 `AssessmentRequest`/`FollowUpQuestion`와 BE DTO가 별도 정의                                  | 공통 요청·응답 스키마와 자동 계약 검사                     |
 | P1       | `TRAVELER_DAILY_DOSE` 한 가지 질문 유형에 결합                                                    | field registry, 범용 질문/답변 및 renderer 도입            |
 | P1       | `ai/checker/triage.py` 규칙 매칭은 성분 중심                                                      | ALL/분류/성분군/제형 등 대상 표현 지원 및 미지원 명시      |
@@ -605,8 +605,8 @@ AI의 변경안은 실제 BE의 정책 단위와 일치해야 한다. 기존 `Re
 ### 8.6 실제 BE Target 및 `official_sources` 연동
 
 - `target.py`: `DemoTarget`은 기존 평가 재현용으로 유지. `BackendTarget`이 Git 정본의 파일별 규칙, source, release, 실제 BE 의존성 및 검증 manifest를 제공하도록 분리한다.
-- `worker.py`: 운영 요청과 시연 요청을 명시적으로 분리한다. 운영 입력은 actual BE target이 아니면 실패해야 한다. 시연 결과는 승인 불가.
-- `api.py`: `official_sources` 요청 스키마를 검증하고 비동기 worker에 수집·연구·패치 전체 실행을 연결한다. 부분 수집 실패/재시도/중단 및 오류 상태를 이벤트로 반환한다. 기존 `check_result` 입력도 같은 canonical 변환 경계를 사용한다.
+- `ai/api/worker.py`: 운영 요청과 시연 요청을 명시적으로 분리한다. 운영 입력은 actual BE target이 아니면 실패해야 한다. 시연 결과는 승인 불가.
+- `ai/api/app.py`: `official_sources` 요청 스키마를 검증하고 비동기 worker에 수집·연구·패치 전체 실행을 연결한다. 부분 수집 실패/재시도/중단 및 오류 상태를 이벤트로 반환한다. 기존 `check_result` 입력도 같은 canonical 변환 경계를 사용한다.
 - `runner`: 현재 데모의 package/tsconfig만 가정하는 검증 대신 실제 모노레포의 lockfile, BE entity/import 의존성, 검증 스크립트와 fixture DB/적재 검증을 포함한다. 개발팀이 승인한 고정 runner 이미지 및 독립 테스트를 사용한다. 1차 구현(#289)은 `RepoRunner`와 `ai/runner/repo.Dockerfile`이다. 저장소 lockfile로 BE 의존성을 설치한 이미지에서 Prisma Client 생성, BE 타입 검사, DB 없는 정책 적재 검증(`parsePolicyFiles`), BE 정책 시험을 실행하고 실패를 `ValidationResult`(`policy_load` 포함)로 돌려준다. fixture DB 적재와 실제 BE 대상의 독립 정답 평가는 아직 없다. 대표 입력 판정은 MySQL 없이 같은 이미지에서 BE 격리 판정 진입점을 돌리는 `RepoRunner.assess`로 한다(#323, §8.3).
 - 코드 수정 허용 경로는 명시적 allowlist로 운영한다. 계약 변경, Prisma migration, FE renderer 변경은 초기 자동 적용 대상에서 제외하고 별도 개발자 검토 제안으로만 제공한다.
 
@@ -668,7 +668,7 @@ AI 프로세스에는 운영 DB 수정, Git main 직접 push, 실제 사용자 �
 | T04 | FE      | `features/assessment/types.ts`, `useAssessment.ts` 생성 타입/질문 renderer               | T02           |
 | T05 | AI      | `checker/rules.py`, `triage.py`, `patcher/delta.py`, `data_patch.py` canonical 모델 전환 | T01           |
 | T06 | AI+BE   | `core/target.py`, `runner/`, 실제 정책 적재 및 평가 검증                                 | T03, T05      |
-| T07 | AI      | `patcher/worker.py`, `api.py` official_sources worker 연결                               | T06           |
+| T07 | AI      | `api/worker.py`, `api/app.py` official_sources worker 연결                               | T06           |
 | T08 | AI+정책 | 국제/일본 공식 자료 registry, source snapshot 및 research tools                          | T01           |
 | T09 | AI      | 연구 loop 및 source-grounded proposal, ESCALATE 기준                                     | T07, T08      |
 | T10 | 공동    | FE/BE/AI 계약 CI, 정책 검토·승인·롤백, E2E 및 독립 정답                                  | T04, T06, T09 |

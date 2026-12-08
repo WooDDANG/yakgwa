@@ -11,7 +11,7 @@
 - <실행 ID>/: 결과 파일. 변경 보고서(report.md)와 검증 로그(logs/)는 끝난 실행마다, 수정안
   (proposal.json, patch.diff, files/)은 검증 통과·검증 실패일 때만 있다.
 
-실행은 별도 프로세스(python -m patcher.worker <실행 폴더>)가 맡고, 한 번에 한 실행만 받는다
+실행은 별도 프로세스(python -m api.worker <실행 폴더>)가 맡고, 한 번에 한 실행만 받는다
 (ADR-0005).
 
 - 제한 시간을 넘기면 ERROR를 적고 그 프로세스와 그 실행의 검증 컨테이너를 멈춘다. 프로세스에는
@@ -187,10 +187,10 @@ def run_view(folder: Path) -> dict:
 def worker_processes(folder: Path) -> set[tuple[int, int]] | None:
     """이 실행 폴더를 맡은 실행 프로세스들의 (PID, 프로세스 그룹). ps를 쓰지 못하면 None.
 
-    PID는 다시 쓰일 수 있어 번호를 기록해 두지 않고 명령줄(… -m patcher.worker <실행 폴더>)로
+    PID는 다시 쓰일 수 있어 번호를 기록해 두지 않고 명령줄(… -m api.worker <실행 폴더>)로
     찾는다. 멈춘 프로세스(<defunct>)는 명령줄이 없어 세지 않는다.
     """
-    marker = f"patcher.worker {folder}"
+    marker = f" api.worker {folder}"  # 앞의 공백: 다른 이름의 끝과 겹치지 않게
     try:
         found = subprocess.run(
             ["ps", "-A", "-ww", "-o", "pid=,pgid=,args="],
@@ -274,7 +274,7 @@ class WorkerProcess:
     def __init__(self, folder: Path) -> None:
         with (folder / "worker.log").open("ab") as log:
             self.popen = subprocess.Popen(
-                [sys.executable, "-m", "patcher.worker", str(folder)],
+                [sys.executable, "-m", "api.worker", str(folder)],
                 cwd=AI,
                 stdout=log,
                 stderr=subprocess.STDOUT,
