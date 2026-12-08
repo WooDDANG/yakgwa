@@ -179,3 +179,52 @@ def test_a_new_row_with_an_unknown_notation_goes_to_human_review(sources, editio
     unknown = [r for r in result.needs_review if r["reason"] == "NOTATION_NOT_IN_TABLE"]
     assert unknown and all("표기" in r["note"] for r in unknown)
     assert not [c for c in result.changes if c["op"] == "ADD"]
+
+
+def test_a_new_row_whose_notations_name_two_inns_goes_to_human_review(
+    raw, sources, edition, pdf, policies, tmp_path
+):
+    """한 행의 표기가 서로 다른 INN 둘에 이어지면 첫 INN으로 규칙을 만들지 않고 사람에게 보낸다."""
+    from checker.rowdiff import diff_rows
+
+    old, new = edition("2023-08"), edition("2024-12")
+    diff = diff_rows(old.rows, new.rows)
+    limits = parse_psychotropic_limits(pdf("ncd_psychotropic_limits"))
+
+    def review(**kwargs):
+        return compare(
+            [outcome(sources, LIST_ID, new, diff), outcome(sources, LIMITS_ID, limits)],
+            sources,
+            load_rules(policies, **kwargs),
+            "2026-12-08T00:00:00Z",
+        )
+
+    unknown = {
+        row["name"]
+        for item in review().needs_review
+        if item["reason"] == "NOTATION_NOT_IN_TABLE"
+        for row in item["source_rows"]
+    }
+    rows = [r for r in diff["added"] if r["name"] in unknown and len(r["aliases"]) >= 2]
+    assert rows, "표기가 둘 이상인 새 행이 보관본에 있어야 이 시험이 의미가 있다"
+    row = rows[0]
+
+    # 이미 규칙이 있는 INN이면 그 행은 "규칙이 있는 성분"으로 먼저 건너뛰어지므로, 규칙이 없는
+    # INN 둘을 표에 더해 거기에 이 행의 표기를 하나씩 잇는다
+    table = copy.deepcopy(raw)
+    template = copy.deepcopy(table["ingredients"][0]["names"][0])
+    for inn, alias in zip(("test-inn-alpha", "test-inn-beta"), row["aliases"][:2], strict=True):
+        names_of = []
+        for text in (inn, alias):
+            entry = copy.deepcopy(template)
+            entry["text"], entry["language"] = text, "en"
+            names_of.append(entry)
+        table["ingredients"].append({"inn": inn, "names": names_of})
+
+    result = review(names=load_ingredient_names(write(tmp_path, table)))
+    ambiguous = [r for r in result.needs_review if r["reason"] == "NOTATION_AMBIGUOUS"]
+    assert any(row["name"] == r["source_rows"][0]["name"] for r in ambiguous)
+    assert "test-inn-alpha" in ambiguous[0]["note"] and "test-inn-beta" in ambiguous[0]["note"]
+    assert not [
+        c for c in result.changes if row["name"] in str(c)
+    ]  # 첫 INN으로 규칙을 만들지 않는다
