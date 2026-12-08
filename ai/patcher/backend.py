@@ -49,7 +49,7 @@ from checker.store import SnapshotStore
 from core.admission import CODE, CODE_REASON, STALE, Admission, admit
 from core.delta_apply import DataProposal, Validator, apply_delta, unified_diff
 from core.delta_v2 import deltas_from_check_result
-from core.patch_apply import PatchConflict, apply_patch
+from core.patch_apply import PatchConflict, PatchError, apply_patch
 from core.runner import SimulationError, ValidationResult, repo_snapshot
 from core.target import DATA_DIR, REPO
 from patcher.harness import AgentState
@@ -296,6 +296,8 @@ class BackendHarness:
             )
             try:
                 files = apply_patch(base, patch)
+            except PatchError as exc:
+                raise RunError(str(exc)) from exc
             except PatchConflict as exc:
                 reason = (
                     f"diff가 새 기준 커밋에 적용되지 않는다. 충돌한 파일: {', '.join(exc.files)}"

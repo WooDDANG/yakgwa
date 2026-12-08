@@ -133,7 +133,9 @@ def plan_request(request: dict) -> Plan:
             spec.get("proposal_hash")
             and hashlib.sha256(patch.encode()).hexdigest() != (spec["proposal_hash"])
         ):
-            raise InputError("이전 수정안의 diff가 proposal_hash와 다르다(바뀌었거나 잘못 보냈다)")
+            raise InputError(
+                "이전 수정안의 diff가 proposal_hash와 다르다(바뀌었거나 줄바꿈·인코딩이 달라졌다)"
+            )
         return Plan(
             purpose,
             target,

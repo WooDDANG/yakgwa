@@ -33,7 +33,10 @@ class PatchConflict(Exception):
 def touched_paths(patch: str) -> list[str]:
     """diff가 바꾸는 파일(저장소 기준 경로). 정책 원본 밖이거나 형식이 틀리면 PatchError."""
     paths = []
-    for old, new in _HEADER.findall(patch):
+    headers = _HEADER.findall(patch)
+    if len(headers) != len(re.findall(r"^diff --git ", patch, re.MULTILINE)):
+        raise PatchError("파일 이름에 공백이나 따옴표가 있는 diff는 재검증하지 않는다")
+    for old, new in headers:
         if old != new:
             raise PatchError(f"파일 이름을 바꾸는 diff는 재검증하지 않는다: {old} -> {new}")
         parts = new.split("/")

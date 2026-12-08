@@ -38,6 +38,7 @@ def test_a_conflict_names_the_conflicting_files_only():
         f"diff --git a/{A} b/{A.replace('a.json', '../../../x.json')}\n",
         "diff --git a/data/policies/../../x b/data/policies/../../x\n",
         f"diff --git a/{A} b/{B}\n",
+        f'diff --git a/{A} b/{A}\ndiff --git "a/x y" "b/x y"\n',
     ],
 )
 def test_diffs_outside_policy_data_or_renames_are_not_revalidated(patch):
