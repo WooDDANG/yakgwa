@@ -218,6 +218,16 @@ def test_a_replayed_change_goes_through_the_http_run_to_an_approvable_proposal(l
     assert snapshot["new_hash"] != old_hash
     assert snapshot["previous_hash"] == old_hash
 
+    # 수정안에 적힌 해시(새 판·이전 판)로 원문 스냅샷을 HTTP로 열 수 있다(#186)
+    for digest, page in (
+        (snapshot["new_hash"], "mhlw_en_hypothetical_other-1-month"),
+        (old_hash, "mhlw_en_2026-12-07"),
+    ):
+        served = lab.client.get(f"/snapshots/{digest}", headers=HEADERS)
+        assert served.status_code == 200 and served.headers["content-type"].startswith("text/html")
+        assert hashlib.sha256(served.content).hexdigest() == digest
+        assert served.content == (PAGES / f"{page}.html").read_bytes()
+
     # 시험 전용 폴더만 바뀌고, 공용 스냅샷 폴더와 저장소 작업 트리·시험 저장소 사본은 그대로다
     assert _tree(REAL_REPO / "data" / "snapshots") == shared_before
     assert _git_status() == status_before

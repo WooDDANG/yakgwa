@@ -3,6 +3,7 @@
 실행 프로세스 대신 같은 프로세스에서 실행하는 가짜를 쓰고, LLM과 샌드박스도 가짜다.
 """
 
+import hashlib
 import json
 import shutil
 import signal
@@ -18,8 +19,9 @@ from test_patcher import FakeRunner
 import api.__main__ as serve_cli
 import patcher.__main__ as cli
 from api import worker
-from api.app import create_app
+from api.app import TOKEN_HEADER, create_app
 from api.runs import RunManager, parse_time, stop_worker_group, write_result
+from checker.store import SnapshotStore, SourceState
 from core.target import DEMO_TARGET, Target
 from patcher.harness import Harness
 from patcher.truth import truth_for
@@ -128,10 +130,11 @@ def test_every_route_needs_the_token_and_the_framework_docs_are_off(tmp_path):
         "/runs/{run_id}/proposal",
         "/runs/{run_id}/diff",
         "/runs/{run_id}/report",
+        "/snapshots/{sha256}",
     }
     for route in routes:
         for method in route.methods - {"HEAD"}:
-            path = route.path.replace("{run_id}", "x")
+            path = route.path.replace("{run_id}", "x").replace("{sha256}", "x")
             assert client.request(method, path).status_code == 401, (method, path)
     for path in ("/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"):
         assert client.get(path, headers=HEADERS).status_code == 404, path
@@ -344,6 +347,78 @@ def test_official_sources_requests_that_cannot_run_are_422(tmp_path, fields, mes
     client = api(tmp_path, lambda folder: StuckProcess())
     response = client.post("/runs", json=fields, headers=HEADERS)
     assert response.status_code == 422 and message in response.json()["detail"]
+
+
+def snapshot_api(tmp_path):
+    """스냅샷 저장소(시험 전용 폴더)를 직접 준 실행 API와 저장소."""
+    store = SnapshotStore(tmp_path / "snapshots")
+    manager = RunManager(
+        root=tmp_path / "runs",
+        launch=lambda folder: StuckProcess(),
+        cleanup=lambda run_id: True,
+        stop_worker=lambda folder: True,
+    )
+    return TestClient(create_app(manager, TOKEN, watch=False, snapshots=store)), store
+
+
+def save_snapshot(store, source_id, raw, ext):
+    state = SourceState(url="https://example.test/x", raw_sha256=hashlib.sha256(raw).hexdigest())
+    store.save_version(source_id, state, ["본문"], raw, ext)
+    return state.raw_sha256
+
+
+def test_a_stored_snapshot_is_served_by_hash_in_its_original_format(tmp_path):
+    client, store = snapshot_api(tmp_path)
+    html = b"<p>days supply 2 months</p>"
+    pdf = b"%PDF-1.7 \x00\xff binary"
+    html_hash = save_snapshot(store, "src-html", html, "html")
+    pdf_hash = save_snapshot(store, "src-pdf", pdf, "pdf")
+    got = client.get(f"/snapshots/{html_hash}", headers=HEADERS)
+    assert (got.status_code, got.content) == (200, html)
+    assert got.headers["content-type"].startswith("text/html")
+    assert got.headers["x-content-type-options"] == "nosniff"
+    assert got.headers["content-security-policy"] == "sandbox"
+    got = client.get(f"/snapshots/{pdf_hash}", headers=HEADERS)
+    assert (got.status_code, got.content) == (200, pdf)
+    assert got.headers["content-type"] == "application/pdf"
+    assert "content-security-policy" not in got.headers
+
+
+def test_a_replaced_snapshot_is_still_served_from_history(tmp_path):
+    client, store = snapshot_api(tmp_path)
+    old = save_snapshot(store, "src", b"<p>old</p>", "html")
+    new = save_snapshot(store, "src", b"<p>new</p>", "html")
+    assert client.get(f"/snapshots/{old}", headers=HEADERS).content == b"<p>old</p>"
+    assert client.get(f"/snapshots/{new}", headers=HEADERS).content == b"<p>new</p>"
+
+
+def test_snapshots_need_the_internal_token(tmp_path):
+    client, store = snapshot_api(tmp_path)
+    digest = save_snapshot(store, "src", b"<p>x</p>", "html")
+    assert client.get(f"/snapshots/{digest}").status_code == 401
+    assert client.get(f"/snapshots/{digest}", headers={TOKEN_HEADER: "wrong"}).status_code == 401
+
+
+def test_an_unknown_hash_is_404_and_a_malformed_one_is_rejected_without_reading_files(
+    tmp_path, monkeypatch
+):
+    client, store = snapshot_api(tmp_path)
+    save_snapshot(store, "src", b"<p>x</p>", "html")
+    assert client.get(f"/snapshots/{'0' * 64}", headers=HEADERS).status_code == 404
+    reads = []
+    monkeypatch.setattr(SnapshotStore, "find_raw", lambda self, digest: reads.append(digest))
+    for bad in ("abc", "A" * 64, "g" * 64, "0" * 63, "0" * 65):
+        assert client.get(f"/snapshots/{bad}", headers=HEADERS).status_code == 422, bad
+    for bad in ("..%2F..%2Fetc%2Fpasswd", "%2e%2e"):  # 경로 문자는 어느 쪽이든 저장소에 닿지 않는다
+        assert client.get(f"/snapshots/{bad}", headers=HEADERS).status_code in (404, 422), bad
+    assert reads == []  # 형식이 맞지 않으면 저장소를 읽지 않는다
+
+
+def test_a_tampered_stored_file_is_not_served_under_the_hash(tmp_path):
+    client, store = snapshot_api(tmp_path)
+    digest = save_snapshot(store, "src", b"<p>x</p>", "html")
+    (store.root / "src" / "latest.html").write_bytes(b"<p>changed</p>")
+    assert client.get(f"/snapshots/{digest}", headers=HEADERS).status_code == 404
 
 
 def test_unknown_runs_are_404(tmp_path):

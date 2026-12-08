@@ -18,6 +18,7 @@ uv run ruff check . && uv run ruff format --check .
   - CI의 `AI repo runner` job은 `ai/`·`be/`·`data/policies/`·`contracts/`·루트 의존성 정의가 바뀐 `main` push와 수동 실행(`workflow_dispatch`)에서 이 이미지를 Docker Buildx와 GitHub Actions 레이어 캐시로 빌드하고 `repo_runner` 시험만 돌린다. `YAKGWA_REQUIRE_REPO_RUNNER=1`이라 이 시험을 건너뛰면(이미지 없음·오래됨, 시험 안의 `pytest.skip`) 실패로 바뀌고, 고른 시험이 없어도 실패한다. 4분 남짓 걸려 PR에서는 돌지 않으니, 이미지나 그 시험에 닿는 PR은 머지 전에 Actions 탭에서 수동 실행하거나 로컬에서 확인한다. 로컬에서 같은 확인: `YAKGWA_REQUIRE_REPO_RUNNER=1 uv run pytest -m repo_runner`.
 - 테스트용 API 키는 `testkey-`로 시작한다. 모든 테스트가 끝나면 `tests/conftest.py`의 `key_leak_guard`가 그 테스트의 임시 폴더(캐시, SQLite, 사용량 파일; 키 파일 `.env`는 제외)와 `LlmClient`의 실패·사용량 기록에 이 문자열이 남지 않았는지 확인한다.
 - 스냅샷은 `data/snapshots/<출처 id>/`, 보고서는 `reports/changes/<시각>.json`에 쓴다.
+  - 저장한 원문은 실행 API의 `GET /snapshots/{sha256}`로 해시를 열어 볼 수 있다(내부 토큰 필요, 읽기 전용). 수정안의 `snapshots[].new_hash` 같은 원문 해시로 지금 판과 `history/`의 원문을 모든 출처 폴더에서 찾는다. 해시는 저장된 바이트로 다시 계산해 맞는 것만 내준다.
   - 점검 출처는 `checker/sources.toml`에서 BE 출처 ID로 고른다(ADR-0011). 일본 후생노동성 개인 수입 안내는 영문(`mhlw-personal-import`, 며칠분 규정의 근거)과 일문(`mhlw-personal-import-ja`, 참조 출처)을 모두 모은다(#334).
   - `mhlw-personal-import`는 #324 전 점검기에서 일문 안내의 ID였다(`[reused_ids]`). 그래서 `data/snapshots/mhlw-personal-import/`는 `state.json`의 `url`이 일문 안내의 주소면 일문 안내의 폴더로 읽고, 영문 안내는 그 폴더를 읽지 않는다. 영문 안내를 처음 저장할 때 그 폴더를 `mhlw-personal-import-ja/`로 옮긴다. 두 폴더가 모두 있으면 옮기지 않고 실패하므로 사람이 정리한다. 이 ID를 담은 점검 결과·유지보수 요청은 영문 안내로 읽고, 원문 해시로 찾는 근거는 일문 안내의 스냅샷에서도 찾는다.
 - `--rules`가 없으면 `data/policies/`(실제 정책 원본)를 쓰고, 그곳에 JSON이 없으면 규칙 대조를 건너뛴다.

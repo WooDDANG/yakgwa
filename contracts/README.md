@@ -45,6 +45,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 - `GET /runs/{run_id}/proposal`: `ChangeProposal`. 실행 결과가 검증 통과나 검증 실패일 때만 있다. 실행이 아직 끝나지 않았으면 `409`, 실행 오류이거나 수정안이 없는 실행 결과(변경 없음, 사람 확인 필요)면 `404`
 - `GET /runs/{run_id}/diff`: `patch.diff`(텍스트). 응답 코드는 `/proposal`과 같다
 - `GET /runs/{run_id}/report`: 변경 보고서(Markdown). 끝난 실행(`DONE`)마다 있다. 아직 끝나지 않았으면 `409`, 실행 오류면 `404`
+- `GET /snapshots/{sha256}`: 보관된 원문 스냅샷(ADR-0006)을 읽기 전용으로 돌려준다. 해시는 수정안의 `snapshots[].new_hash`·`previous_hash`나 Delta v2 근거의 `snapshotSha256` 같은 내려받은 원문의 SHA-256(소문자 16진수 64자)이다. 원래 형식의 Content-Type(`text/html`, `application/pdf`)으로 원문 바이트를 내주고, 브라우저가 형식을 추측하거나 실행하지 못하게 `X-Content-Type-Options: nosniff`를 붙이고 HTML에는 `Content-Security-Policy: sandbox`도 붙인다. 해시 형식이 아니면 저장소를 읽지 않고 `422`, 없는 해시나 저장된 파일이 해시와 어긋난 경우는 `404`다. 스냅샷 폴더는 서버 설정(`YAKGWA_SNAPSHOT_DIR`)이 정한다
 
 - **내부 토큰:** BE의 내부 HTTP 계약을 따른다. 모든 요청(`/health` 포함)은 `x-internal-token` 헤더에 BE와 같은 내부 토큰(`AI_INTERNAL_TOKEN`)을 담는다. 하네스는 환경 변수나 저장소 루트 `.env`에서 읽고, 없거나 다르면 `401`로 답한다. `.env.example`의 예시 값 그대로면 하네스를 띄우지 않는다. 토큰 검사는 앱의 모든 라우트에 걸린다. 테스트용 FE도 같은 값을 쓴다.
 - **한 번에 한 실행:** 유지보수 실행이 진행 중일 때 시작을 요청하면 `409`와 `running_run_id`를 돌려준다. 같은 실행 ID를 다시 쓰면 `409`다.
