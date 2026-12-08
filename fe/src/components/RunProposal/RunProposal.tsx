@@ -131,7 +131,11 @@ function RunProposal({
             </p>
             <ul className="m-0 mt-1 grid list-none gap-1 p-0 text-sm/normal">
               {proposal.notApprovable.map((code) => (
-                <li key={code}>{notApprovableLabels[code] ?? code}</li>
+                <li key={code}>
+                  {Object.hasOwn(notApprovableLabels, code)
+                    ? notApprovableLabels[code]
+                    : code}
+                </li>
               ))}
             </ul>
           </>

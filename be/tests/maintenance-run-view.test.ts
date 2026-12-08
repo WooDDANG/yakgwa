@@ -714,6 +714,7 @@ test("PDF 원문은 PDF로 내려 준다", async () => {
     .get(`/api/maintenance-runs/${runId}/snapshots/${hashA}`)
     .expect(200);
   expect(response.headers["content-type"]).toBe("application/pdf");
+  expect(response.headers["content-security-policy"]).not.toBe("sandbox");
 });
 
 test("그 실행의 근거에 없는 해시, 형식이 틀린 해시, 없는 실행은 AI를 부르지 않고 404다", async () => {

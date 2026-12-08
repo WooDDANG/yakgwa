@@ -105,7 +105,11 @@ const decisionLabels: Record<string, string> = {
 };
 
 export const decisionLabel = (code: DecisionCode | null) =>
-  code === null ? "판정 없음" : (decisionLabels[code] ?? code);
+  code === null
+    ? "판정 없음"
+    : Object.hasOwn(decisionLabels, code)
+      ? decisionLabels[code]
+      : code;
 
 /** `http(s)` 주소만 링크로 연다. 그 밖의 형식은 글자로만 보인다. */
 export const isWebUrl = (value: string) => /^https?:\/\//i.test(value);

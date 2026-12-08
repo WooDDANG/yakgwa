@@ -139,7 +139,10 @@ registerPath({
   responses: {
     200: {
       description: "원문 스냅샷 본문(text/plain 또는 application/pdf)",
-      content: { "text/plain": { schema: { type: "string" } } },
+      content: {
+        "text/plain": { schema: { type: "string" } },
+        "application/pdf": { schema: { type: "string", format: "binary" } },
+      },
     },
   },
   failures: maintenanceSnapshotFailures,

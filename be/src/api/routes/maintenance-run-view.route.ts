@@ -74,7 +74,8 @@ export function createMaintenanceRunViewRouter(views: MaintenanceRunViews) {
             ? "application/pdf"
             : "text/plain; charset=utf-8",
           "X-Content-Type-Options": "nosniff",
-          "Content-Security-Policy": "sandbox",
+          // PDF는 브라우저 뷰어가 sandbox CSP에서 열리지 않아 글자로 내려 주는 쪽에만 건다
+          ...(isPdf ? {} : { "Content-Security-Policy": "sandbox" }),
           "Content-Disposition": `inline; filename="${sha256}.${isPdf ? "pdf" : "txt"}"`,
         })
         .send(body);

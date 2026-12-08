@@ -258,7 +258,7 @@ export function summarizeProposal(
       notApprovable.push("HYPOTHETICAL_RULE");
     }
     // 계약상 target_kind가 없으면 데모 대상이다
-    if ((fields.target_kind ?? "demo") === "demo") {
+    if (parsed.success && (fields.target_kind ?? "demo") === "demo") {
       notApprovable.push("DEMO_TARGET");
     }
     if (fields.purpose === "demo") notApprovable.push("DEMO_REQUEST");
