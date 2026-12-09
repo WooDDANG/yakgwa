@@ -46,6 +46,9 @@ beforeAll(async () => {
         maxDaily: { quantity: "8", unit: "tablet" },
         destinationClasses: { JP: "PRESCRIPTION_CATEGORY" },
       }),
+      prescriptionWithoutMaxDaily: tablet({
+        destinationClasses: { JP: "PRESCRIPTION_CATEGORY" },
+      }),
       unreviewed: tablet({ maxDaily: { quantity: "1", unit: "tablet" } }),
     },
   });
@@ -149,6 +152,17 @@ test.skipIf(!testDatabaseUrl)(
     expect(result.questions).toEqual([
       expect.objectContaining({ state: "AWAITING_ANSWER" }),
     ]);
+  }
+);
+
+test.skipIf(!testDatabaseUrl)(
+  "허가 1일 최대 복용량이 없어도 본인 1일 복용량에 답하면 며칠분을 계산한다",
+  async () => {
+    const { rule } = await assessOne("prescriptionWithoutMaxDaily", 31, 1);
+    expect(rule).toMatchObject({
+      status: "APPROVAL_REQUIRED",
+      reason: expect.stringContaining("31일분"),
+    });
   }
 );
 
