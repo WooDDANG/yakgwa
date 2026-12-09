@@ -49,8 +49,9 @@
 - **4. 적용·검증:** delta마다 `delta_apply.apply_delta`로 적용하고 `RepoRunner`로 검증한다. 승인 가능이 아닌 delta(근거 발췌 불일치, 미해결 질문 등)와 `basePolicyCommit`이 실행의 기준 커밋과 다른 delta는 적용하지 않는다.
 - **5. 수정안 합치기:** 검증 통과한 delta들을 diff 하나의 DATA 수정안으로 합친다. 둘 이상이면 합친 사본을 한 번 더 검증한다. 같은 파일을 바꾸는 항목이 겹치면 뒤의 것은 사람 확인 필요다. 검증 통과 항목이 없고 검증 실패 항목만 있으면 그것을 검증 실패 수정안으로 남긴다.
 - **6. 대표 입력 판정 비교(`options.assessment_impact`, #323):** 요청에 `options.assessment_impact: true`가 켜져 있고 수정안이 검증 통과(`VALIDATED`)하면, 격리 판정 실행기(`RepoSimulator`, `patcher/simulation.py`)가 실제 BE 판단 엔진을 MySQL 없이 컨테이너에서 돌려 기준·수정안 정책의 대표 입력 판정을 비교하고 변경 보고서의 Shadow Impact Diff(`impact`)로 남긴다. 판정이 완화되면 `notes`에도 알리고, 검증 이미지가 없거나 오래되면 비교하지 않고 까닭을 `notes`에 남긴다.
-- **7. 결과:** 항목마다 처리 결과(`VALIDATED`·`FAILED`·`ESCALATED`·`NO_CHANGE`), 경로, 까닭을 `delta_results`로 실행 상태(`MaintenanceRun`), 수정안(`ChangeProposal`, 항목별 diff와 검증 결과 포함), 변경 보고서("Delta v2 처리 결과")에 남긴다. 승인은 기존 HITL 흐름이다.
-- **재검증(`BackendHarness.revalidate`, `input.kind: revalidation`, #190):** 승인 전에 기준 커밋이 바뀐 수정안은 모델과 연구 에이전트를 부르지 않고 `core/patch_apply.py`가 이전 수정안의 `patch.diff`를 새 `base_commit`의 저장소 사본에 `git apply`로 적용한다. 깨끗이 적용되면 `RepoRunner`에서 검증(필요 시 `options.assessment_impact` 비교 포함)해 새 기준 커밋과 새 수정안 해시를 가진 수정안을 내고, 충돌이 나면 충돌한 파일을 까닭으로 적은 사람 확인 필요(`ESCALATED`)로 끝낸다.
+- **7. 독립 정답:** 사람이 쓴 실제 BE 대상 정답(`be/tests/evaluation/ground_truth/backend/`, #296)이 있으면 검증 통과한 수정안을 마지막에 그것으로 검사한다(`EVALUATING` 이벤트, 검증 시도 `GROUND_TRUTH`). 수정안이 정답과 다르게 바꾼 판정이 있으면 검증 실패다. 아래 "독립 정답 검사"의 실제 BE 대상을 본다.
+- **8. 결과:** 항목마다 처리 결과(`VALIDATED`·`FAILED`·`ESCALATED`·`NO_CHANGE`), 경로, 까닭을 `delta_results`로 실행 상태(`MaintenanceRun`), 수정안(`ChangeProposal`, 항목별 diff와 검증 결과 포함), 변경 보고서("Delta v2 처리 결과")에 남긴다. 승인은 기존 HITL 흐름이다.
+- **재검증(`BackendHarness.revalidate`, `input.kind: revalidation`, #190):** 승인 전에 기준 커밋이 바뀐 수정안은 모델과 연구 에이전트를 부르지 않고 `core/patch_apply.py`가 이전 수정안의 `patch.diff`를 새 `base_commit`의 저장소 사본에 `git apply`로 적용한다. 깨끗이 적용되면 `RepoRunner`에서 검증(필요 시 `options.assessment_impact` 비교 포함)해 새 기준 커밋과 새 수정안 해시를 가진 수정안을 내고(독립 정답이 있으면 이 수정안도 7처럼 검사한다), 충돌이 나면 충돌한 파일을 까닭으로 적은 사람 확인 필요(`ESCALATED`)로 끝낸다.
 
 원문 스냅샷은 점검기와 같은 스냅샷 저장소(`data/snapshots/`, Git 밖)에 쓴다. Delta v2의 근거가 이 스냅샷을 가리키기 때문이다. 점검기도 BE 출처 ID(`data/policies/sources/`, 생성물 `contracts/source/catalog.json`)를 쓴다([ADR-0011](../../docs/adr/0011-be-owns-source-records.md)). 후보 규정의 근거는 점검 출처가 원문 스냅샷이 있는 BE 출처일 때만 같은 ID로 적고, 아니면 사람 확인 필요로 넘긴다. 예전 점검기 출처 ID로 남은 스냅샷 폴더·점검 결과·Delta v2 근거는 `checker/sources.toml`의 `[former_ids]`로 읽는다.
 
@@ -175,6 +176,50 @@ uv run python -m patcher evaluate --repeat 3           # 시나리오 평가(계
   - 독립 정답: 2/6
   - 과소판정: 2(오래된 진단서를 '확인 범위 내 제한 미발견'으로)
 
+### 실제 BE 대상 (#296)
+
+실제 BE 대상 유지보수 실행도 사람이 쓴 정답이 있으면 검증 통과한 수정안을 마지막에 그것으로 검사한다(`truth.check_backend_truth`, `backend.py`). 재검증(#190)으로 새 기준 커밋에서 검증 통과한 수정안도 같이 검사한다. BE는 AI가 표시한 승인 가능(`approvable`)을 그대로 저장하므로, 검사하지 않으면 재검증 수정안은 정답 검사 없이 승인 가능으로 남는다.
+
+- **위치:** `be/tests/evaluation/ground_truth/backend/*.json`. 사람이 쓰고 고친다(에이전트는 읽지도 고치지도 않는다). 파일이 없으면 평가하지 않고, 파일이 여럿이면 사례를 합친다. 실행 API의 워커가 실행을 시작할 때 서비스 저장소의 작업 트리에서 읽는다.
+- **형식:** 파일마다 `{"reviewed_on": "YYYY-MM-DD", "cases": [...]}`이다(`reviewed_on`과 `note`는 선택). 사례 하나의 모양은 다음과 같다. 꺾쇠 안은 채울 자리이고 실제 판정이 아니다.
+
+  ```json
+  {
+    "id": "<사례 ID, 1~64자, 파일 사이에서도 겹치지 않게>",
+    "label_ko": "<사람이 읽는 이름>",
+    "input": {
+      "destination": "JP",
+      "medications": [
+        {
+          "medicationId": "<9자리 품목기준코드>",
+          "quantity": 30,
+          "unit": "tablet"
+        }
+      ],
+      "answers": [{ "questionId": "<추가 질문 ID>", "value": true }]
+    },
+    "expect": "<PROHIBITED | UNKNOWN | APPROVAL_REQUIRED | NO_RESTRICTION_FOUND>",
+    "sources": [
+      {
+        "sourceId": "<data/policies/sources의 출처 ID>",
+        "locator": "<원문 위치(조항·표·문단)>"
+      }
+    ],
+    "note": "<선택: 판단 근거 메모>"
+  }
+  ```
+
+  `input`은 BE 격리 판정 진입점의 대표 입력(`SimulationFixture`, `be/src/loaders/policy-release/policy-simulation.ts`)에서 `id`를 뺀 것이다. `answers`는 판정 엔진의 추가 질문에 답할 때만 쓴다. `expect`는 대표 판정 상태(품목 판정들의 대표값)이므로 한 사례에 품목 하나를 권한다. 모르는 필드, 9자리가 아닌 품목기준코드, 출처 없는 사례, 파일 사이에서도 겹치는 `id`는 형식 오류다. 형식 오류가 있으면 실행은 시작하자마자 실행 오류로 끝난다. 오류 메시지에는 파일 이름과 필드 위치만 있고 정답 값은 없다.
+
+- **비교:** 같은 격리 판정 실행기(#323)로 기준 정책과 수정안 정책에서 사례마다 판정한다. 컨테이너에는 입력만 들어가고 기대 판정과 출처는 들어가지 않는다.
+  - 맞음: 수정안 정책의 판정이 기대와 같다.
+  - 틀림: 수정안이 정답과 다르게 바꾼 판정, 또는 판정하지 못한 입력. 하나라도 있으면 실행 결과는 검증 실패(`FAILED`)이고 승인할 수 없다. 기대보다 덜 엄격하면 과소판정으로 센다.
+  - 기존 불일치: 기준 정책부터 기대와 달랐고 수정안이 그 판정을 바꾸지 않았다. 이 수정안이 만든 잘못이 아니라 승인을 막지 않지만, 정답이 낡았거나 정책 원본이 틀렸다는 뜻이라 변경 보고서와 `notes`에 따로 적는다.
+- **법령이 실제로 바뀌었을 때:** 바뀐 판정이 정답과 달라 검증 실패가 된다. 사람이 원문을 확인해 정답을 먼저 고치고 다시 실행한다. 에이전트는 정답을 고치지 않는다.
+- **기록:** 결과는 수정안의 `ground_truth`(사례마다 기준 판정 `before`, 수정안 판정 `got`, 기존 불일치 `pre_existing`)와 검증 시도 `GROUND_TRUTH`로 남는다. 틀린 사례가 있거나 검사하지 못하면 실행 결과는 검증 실패이고 승인 가능(`approvable`)은 거짓이다. BE는 이 값을 그대로 저장하고 운영 화면에 까닭 `GROUND_TRUTH_FAILED`를 보인다(`be/src/services/maintenance-run.ts`, `be/src/services/proposal-summary.ts`).
+- **검사하지 못할 때:** 정답은 있는데 격리 판정 실행기를 쓸 수 없으면(검증 이미지 없음 등) 수정안은 검증 실패다.
+- **커밋 전 검사:** `uv run python -m patcher truth-check`가 형식과, 사례가 가리키는 나라·품목·출처가 정책 원본에 있는지 본다. `--assess`를 붙이면 지금 정책 원본으로 판정해 기대와 비교한다(실제 저장소 검증 이미지가 필요하다). 판정과 기대를 화면에 내므로 사람이 실행한다.
+
 ## 평가 (계획서 10장, 2026-12-03)
 
 `uv run python -m patcher evaluate --repeat 3 --llm-api nvidia`로 시나리오마다 3번 돌렸다. 응답 캐시를 쓰지 않아(`cache=None`) 같은 프롬프트라도 매번 모델을 새로 불렀고, 정답은 모델에게 보여 주지 않았다. 모델은 NVIDIA의 Nemotron 3.5 Super다. 실행마다의 결과는 `results/`에, 수정안은 `reports/patches/evaluation-*/`에 있다.
@@ -278,7 +323,7 @@ uv run python -m patcher evaluate --repeat 3           # 시나리오 평가(계
 
 ## 한계
 
-- 위 "흐름"의 코드 패치와 독립 정답 평가는 데모 대상에만 있다. 실제 BE 대상은 DATA 수정안, 정책 적재 검증·BE 정책 시험, 대표 입력 판정 비교(`options.assessment_impact: true`, #323)까지 구현되어 있으며, 실제 BE 대상의 독립 정답 평가(`RepoRunner.evaluate`)는 아직 미구현이다(#296).
+- 위 "흐름"의 코드 패치는 데모 대상에만 있다. 실제 BE 대상은 DATA 수정안과 정책 적재 검증·BE 정책 시험이 기본이고, 요청하면(`options.assessment_impact: true`) 대표 입력 판정 비교(#323)를, 사람이 쓴 정답이 있으면 독립 정답 평가(#296)를 더한다. 정답이 다루지 않는 판정의 의미 오류는 사람 검토만 잡는다.
 - 코드 패치는 새 조건 처리기를 더하는 것만 한다. 기존 처리기를 고쳐야 하는 변경(단위 추가 등)은 사람에게 보낸다.
 - 모델이 쓴 시험은 모델 자신의 해석을 시험한다(S3 4번째 실행처럼 거꾸로 구현해도 통과한다). 독립 정답 검사가 이를 잡지만, 정답이 있는 경우에만이다. 실제 보고서의 수정안은 검토자가 기대 판정을 적어야 한다.
 - 같은 지시문·같은 모델로도 실행마다 결과가 다르다(1차 평가의 S3: 3번 중 2번 거꾸로 구현). 반복 실행과 독립 정답 검사가 필요한 까닭이다.
@@ -287,5 +332,5 @@ uv run python -m patcher evaluate --repeat 3           # 시나리오 평가(계
 
 ## 다음
 
-- 실제 BE 대상의 독립 정답 평가(`RepoRunner.evaluate`, #296).
+- 실제 BE 대상 독립 정답의 사례 작성(사람이 쓴다)과 AI 평가 gold set(#296, #201).
 - 튜닝에 쓰지 않은 보고용 시험 시나리오와 정답표 확장.

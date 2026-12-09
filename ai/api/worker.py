@@ -55,6 +55,7 @@ from patcher.backend import BackendHarness, Collect, ResearchFactory, RunError
 from patcher.proposal import write_outputs
 from patcher.runconfig import REPLAY, RunConfig
 from patcher.simulation import RepoSimulator
+from patcher.truth import load_backend_truth
 from researcher.agent import ResearchBudget, Researcher
 from researcher.tools import ResearchContext
 from researcher.web import make_client as web_client
@@ -112,6 +113,7 @@ def default_backend(
         REPO,
         on_stage=on_stage,
         simulator_for=lambda base: RepoSimulator(runner, base),
+        answer_key=load_backend_truth,  # 사람이 쓴 독립 정답(#296). 파일이 없으면 평가하지 않는다
     )
 
 
