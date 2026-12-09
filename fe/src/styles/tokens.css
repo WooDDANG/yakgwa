@@ -41,3 +41,18 @@
   --font-ticket:
     "Source Code Pro Variable", "Source Code Pro", var(--font-body);
 }
+
+/* 보딩패스 디자인 전용 값. 기존 API 화면의 테마와 별개로 관리한다. */
+@theme static {
+  --color-pass-bg: #eef4fa;
+  --color-pass-navy: #13233a;
+  --color-pass-night: #1d3658;
+  --color-pass-coral: #ee6b4d;
+  --color-pass-blue: #5b9bd5;
+  --color-pass-muted: #50617a;
+  --color-pass-line: #d8e0e9;
+  --color-pass-pale: #f4f8fc;
+  --font-display: "Gowun Batang", "Noto Sans KR Variable", serif;
+  --shadow-pass: 0 14px 24px -6px rgb(19 35 58 / 15%);
+  --shadow-pass-modal: 0 24px 80px rgb(19 35 58 / 28%);
+}

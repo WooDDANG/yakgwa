@@ -1,0 +1,293 @@
+import { StrictMode } from "react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import DesignApp from "./DesignApp";
+
+beforeEach(() => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  vi.spyOn(console, "log").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function openApp(path = "/") {
+  return render(
+    <StrictMode>
+      <MemoryRouter initialEntries={[path]}>
+        <DesignApp />
+      </MemoryRouter>
+    </StrictMode>
+  );
+}
+function click(name: string | RegExp) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+function login() {
+  click(/로그인하고 기록 저장하기/);
+  click("로그인하고 조회 시작하기");
+}
+function prepareTicket(mode = "간략 검색") {
+  click(mode);
+  fireEvent.change(screen.getByRole("combobox", { name: "출발 국가" }), {
+    target: { value: "US" },
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "도착 국가" }), {
+    target: { value: "JP" },
+  });
+  click(/여정 확인/);
+  click("출장");
+  click("14일");
+  click(/체류 기간 확인/);
+}
+function addMedication(letter: string) {
+  const search = screen.getByRole("combobox", {
+    name: "약 이름 또는 성분 검색",
+  });
+  fireEvent.focus(search);
+  fireEvent.change(search, { target: { value: "예시 의약품 " + letter } });
+  click(new RegExp("예시 의약품 " + letter + ".*담기"));
+}
+
+test("시작·로그인 메뉴를 숨기고 비회원에게 조회·안내만 표시한다", () => {
+  openApp();
+  expect(screen.queryByRole("navigation")).toBeNull();
+  click(/로그인하고 기록 저장하기/);
+  expect(screen.queryByRole("navigation")).toBeNull();
+  click("비밀번호 찾기");
+  expect(
+    within(screen.getByRole("dialog")).getByRole("status").textContent
+  ).toContain("비밀번호");
+  click("닫기");
+  click("비회원으로 바로 시작하기");
+  const nav = screen.getByRole("navigation");
+  expect(
+    within(nav)
+      .getAllByRole("link")
+      .map((link) => link.textContent)
+  ).toEqual(["조회", "안내"]);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test("로그인은 회원 메뉴를 표시하며 로그아웃하면 시작 화면으로 돌아간다", () => {
+  openApp();
+  login();
+  const nav = screen.getByRole("navigation");
+  expect(
+    within(nav)
+      .getAllByRole("link")
+      .map((link) => link.textContent)
+  ).toEqual(["조회", "기록", "안내", "내 정보"]);
+  fireEvent.click(within(nav).getByRole("link", { name: "내 정보" }));
+  click("로그아웃");
+  expect(screen.getByRole("heading", { name: "약과", level: 1 })).toBeTruthy();
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(JSON.stringify(vi.mocked(console.log).mock.calls)).not.toContain(
+    "yakgwa-demo"
+  );
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test.each(["간략 검색", "상세 검색"])(
+  "%s는 세 단계로 입력하며 약을 담거나 빼면 즉시 조회 가능 상태가 바뀐다",
+  (mode) => {
+    openApp();
+    click("비회원으로 바로 시작하기");
+    expect(screen.getByText("STEP 1/3")).toBeTruthy();
+    prepareTicket(mode);
+    expect(screen.getByText("STEP 3/3")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /약 목록 확인/ })).toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: /^(티켓 뜯고 )?조회하기$/ })
+        .hasAttribute("disabled")
+    ).toBe(true);
+    addMedication("A");
+    expect(
+      screen
+        .getByRole("button", { name: /^(티켓 뜯고 )?조회하기$/ })
+        .hasAttribute("disabled")
+    ).toBe(false);
+    expect(screen.queryByRole("spinbutton", { name: /소지 수량/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "제품 정보" })).toBeNull();
+    click("예시 의약품 A 500mg 삭제");
+    expect(
+      screen
+        .getByRole("button", { name: /^(티켓 뜯고 )?조회하기$/ })
+        .hasAttribute("disabled")
+    ).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+  }
+);
+test("StrictMode에서도 로딩은 결과와 기록 한 건만 만들고 네 판정 상태를 유지한다", () => {
+  vi.useFakeTimers();
+  openApp();
+  login();
+  prepareTicket();
+  for (const letter of ["A", "B", "C", "D"]) addMedication(letter);
+  click("티켓 뜯고 조회하기");
+  expect(screen.getByRole("progressbar")).toBeTruthy();
+  act(() => {
+    vi.advanceTimersByTime(2300);
+  });
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
+    "약 봉투"
+  );
+  act(() => {
+    vi.advanceTimersByTime(2200);
+  });
+  expect(
+    screen.getByRole("heading", { name: "약 봉투별 반입 조회 결과" })
+  ).toBeTruthy();
+  for (const label of [
+    "확인 범위 내 제한 미발견",
+    "사전 승인·서류 필요",
+    "반입 금지",
+    "판단 보류",
+  ]) {
+    expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+  }
+  expect(screen.getByText(/미국 → 일본/)).toBeTruthy();
+  const card = screen.getByRole("button", {
+    name: "예시 의약품 B 200mg 반입 판정 상세 열기",
+  });
+  card.focus();
+  fireEvent.click(card);
+  expect(screen.getByRole("dialog", { name: "반입 판정 상세" })).toBeTruthy();
+  click("닫기");
+  expect(document.activeElement).toBe(card);
+  fireEvent.click(screen.getByRole("link", { name: "기록" }));
+  expect(screen.getByText("전체 7건")).toBeTruthy();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test("로딩 중 다른 화면으로 이동하면 결과 전환과 기록 추가를 취소한다", () => {
+  vi.useFakeTimers();
+  openApp();
+  login();
+  prepareTicket();
+  addMedication("A");
+  click("티켓 뜯고 조회하기");
+  fireEvent.click(screen.getByRole("link", { name: "기록" }));
+  act(() => {
+    vi.advanceTimersByTime(6000);
+  });
+  expect(screen.getByRole("heading", { name: "이전 조회 기록" })).toBeTruthy();
+  expect(screen.getByText("전체 6건")).toBeTruthy();
+});
+
+test("기록 전체 초기화는 확인 후 반영되고 빈 목록을 안내한다", () => {
+  openApp();
+  login();
+  fireEvent.click(screen.getByRole("link", { name: "내 정보" }));
+  click("기록 초기화");
+  click("취소");
+  expect(screen.getByText("6건")).toBeTruthy();
+  click("기록 초기화");
+  click("모두 초기화");
+  fireEvent.click(screen.getByRole("link", { name: "기록" }));
+  expect(
+    screen.getByRole("heading", { name: "아직 보관된 티켓이 없어요" })
+  ).toBeTruthy();
+});
+
+test.each(["/history", "/profile", "/loading", "/results"])(
+  "직접 진입 %s는 필요한 상태 없이는 보호한다",
+  (path) => {
+    openApp(path);
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "이전 조회 기록" })
+    ).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "약 봉투별 반입 조회 결과" })
+    ).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  }
+);
+
+test("앞 단계를 수정해 국가 선택을 지우면 조회를 막고 담은 약은 유지한다", () => {
+  openApp();
+  click("비회원으로 바로 시작하기");
+  prepareTicket();
+  addMedication("A");
+  click(/출발지 및 도착지.*수정/);
+  fireEvent.change(screen.getByRole("combobox", { name: "도착 국가" }), {
+    target: { value: "" },
+  });
+  expect(
+    screen
+      .getByRole("button", { name: /^(티켓 뜯고 )?조회하기$/ })
+      .hasAttribute("disabled")
+  ).toBe(true);
+  click(/여정 확인/);
+  expect(screen.getByRole("alert").textContent).toBe(
+    "도착 국가를 선택해 주세요."
+  );
+  fireEvent.change(screen.getByRole("combobox", { name: "도착 국가" }), {
+    target: { value: "JP" },
+  });
+  click(/여정 확인/);
+  click(/체류 기간 확인/);
+  expect(
+    screen.getByRole("heading", { name: "예시 의약품 A 500mg" })
+  ).toBeTruthy();
+  expect(
+    screen
+      .getByRole("button", { name: /^(티켓 뜯고 )?조회하기$/ })
+      .hasAttribute("disabled")
+  ).toBe(false);
+});
+
+test("누락 오류는 하단 알림으로 표시하고 새 알림이 이전 만료 시점에 사라지지 않는다", () => {
+  vi.useFakeTimers();
+  openApp();
+  click("비회원으로 바로 시작하기");
+  click(/여정 확인/);
+  expect(screen.getByRole("alert").textContent).toContain("검색 방식");
+  expect(
+    screen
+      .getByRole("region", { name: "의약품 반입 조회" })
+      .contains(screen.getByRole("alert"))
+  ).toBe(false);
+  act(() => {
+    vi.advanceTimersByTime(2000);
+  });
+  click("상세 검색");
+  click(/여정 확인/);
+  expect(screen.getByRole("alert").textContent).toContain("출발 국가");
+  act(() => {
+    vi.advanceTimersByTime(1900);
+  });
+  expect(screen.getByRole("alert").textContent).toContain("출발 국가");
+  act(() => {
+    vi.advanceTimersByTime(2000);
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("체류 기간 입력과 빠른 선택이 날짜 범위를 갱신하고 유효하지 않은 기간을 막는다", () => {
+  openApp();
+  click("비회원으로 바로 시작하기");
+  click("상세 검색");
+  fireEvent.change(screen.getByRole("combobox", { name: "출발 국가" }), {
+    target: { value: "US" },
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "도착 국가" }), {
+    target: { value: "JP" },
+  });
+  click(/여정 확인/);
+  expect(screen.getByText("STEP 2/3")).toBeTruthy();
+  expect(screen.queryByLabelText("입국 예정일")).toBeNull();
+  expect(screen.getByText(/5일 \(2026.12.25 – 12.29\)/)).toBeTruthy();
+  const duration = screen.getByRole("spinbutton", { name: "체류 기간" });
+  fireEvent.change(duration, { target: { value: "0" } });
+  click(/체류 기간 확인/);
+  expect(screen.getByRole("alert").textContent).toContain("체류 기간");
+  click("14일");
+  expect((duration as HTMLInputElement).value).toBe("14");
+  expect(screen.getByText(/14일 \(2026.12.25 – 2027.01.07\)/)).toBeTruthy();
+  click(/체류 기간 확인/);
+  expect(screen.getByText("STEP 3/3")).toBeTruthy();
+});

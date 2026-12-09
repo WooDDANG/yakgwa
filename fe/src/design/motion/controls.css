@@ -1,0 +1,199 @@
+/* 색·크기·배치는 각 컴포넌트의 Tailwind 클래스를 유지하고 반응 효과만 더한다. */
+[data-design-motion] button:not([data-motion="none"]) {
+  transition:
+    translate 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    filter 180ms ease;
+}
+[data-design-motion] button:focus-visible {
+  outline: 2px solid #8fc0ea;
+  outline-offset: 4px;
+}
+[data-design-motion] button:not(:disabled):not([data-motion="none"]):active {
+  translate: 0 1px;
+  scale: 0.975;
+  transition-duration: 80ms;
+}
+[data-design-motion] button[data-button-activated="true"] {
+  filter: brightness(0.95);
+}
+[data-design-motion] button[data-button-tone] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+[data-design-motion] [data-button-label],
+[data-design-motion] [data-button-arrow] {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+[data-design-motion] [data-button-arrow] {
+  display: inline-block;
+  transition: translate 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[data-design-motion] button[data-button-tone="primary"]::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  content: "";
+  background: linear-gradient(
+    112deg,
+    transparent 15%,
+    rgb(255 255 255 / 16%) 47%,
+    transparent 78%
+  );
+  translate: -110% 0;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-design-motion] button:not(:disabled):not([data-motion="none"]):hover {
+    translate: 0 -2px;
+    box-shadow: 0 6px 16px rgb(19 35 58 / 12%);
+  }
+  [data-design-motion] button[data-button-tone="primary"]:not(:disabled):hover {
+    background-color: #f4785c;
+    box-shadow:
+      0 8px 22px rgb(238 107 77 / 24%),
+      0 3px 8px rgb(8 19 35 / 15%);
+  }
+  [data-design-motion]
+    button[data-button-tone="primary"]:not(:disabled):hover::before {
+    translate: 110% 0;
+    transition: translate 620ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-design-motion] button:not(:disabled):hover [data-button-arrow] {
+    translate: 3px 0;
+  }
+  [data-design-motion]
+    button[data-button-tone="secondary"]:not(:disabled):hover {
+    border-color: rgb(255 255 255 / 55%);
+    background-color: rgb(255 255 255 / 8%);
+  }
+}
+[data-design-motion] .pass-button-ripple-clip {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+[data-design-motion] .pass-button-ripple {
+  position: absolute;
+  left: var(--ripple-x);
+  top: var(--ripple-y);
+  width: var(--ripple-size);
+  height: var(--ripple-size);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(143 192 234 / 28%) 0%,
+    rgb(255 255 255 / 16%) 52%,
+    transparent 72%
+  );
+  animation: pass-control-ripple 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes pass-control-ripple {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+[data-design-motion]
+  :is(
+    input:not([type]),
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="search"],
+    input[type="number"],
+    input[type="date"],
+    textarea,
+    select
+  ) {
+  background-image: linear-gradient(90deg, #8fc0ea, #5b9bd5, #8fc0ea);
+  background-repeat: no-repeat;
+  background-position: center calc(100% - 1px);
+  background-size: 0 2px;
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-size 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-design-motion]
+  :is(input, textarea, select)[data-motion-filled="true"]:enabled:not(
+    [readonly]
+  ) {
+  background-color: #f7fafd;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-design-motion]
+    :is(input, textarea, select)[data-motion-filled]:enabled:not(
+      [readonly]
+    ):not(:focus):hover {
+    border-color: #a2bbd4;
+    background-color: #e9f2fa;
+  }
+}
+[data-design-motion]
+  :is(input, textarea, select)[data-motion-filled]:enabled:not(
+    [readonly]
+  ):focus {
+  background-color: #fff;
+  border-color: #5b9bd5;
+  box-shadow:
+    0 0 0 3px rgb(143 192 234 / 20%),
+    0 4px 14px rgb(19 35 58 / 5%);
+  background-size: 35% 2px;
+}
+[data-design-motion]
+  :is(input, textarea, select)[data-motion-filled="true"]:enabled:not(
+    [readonly]
+  ):focus {
+  background-size: calc(100% - 32px) 2px;
+}
+[data-design-motion]
+  :is(input, textarea, select)[data-motion-filled]:focus-visible {
+  outline: 2px solid #326a9b;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-design-motion] button,
+  [data-design-motion] button::before,
+  [data-design-motion] [data-button-arrow],
+  [data-design-motion] :is(input, textarea, select) {
+    transition: none !important;
+  }
+  [data-design-motion] button:not(:disabled):hover,
+  [data-design-motion] button:not(:disabled):active,
+  [data-design-motion] [data-button-arrow] {
+    translate: none !important;
+    scale: none !important;
+  }
+  [data-design-motion] button[data-button-tone="primary"]::before,
+  [data-design-motion] .pass-button-ripple-clip {
+    display: none;
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  [data-design-motion] :is(input, textarea, select) {
+    background-image: none;
+  }
+  [data-design-motion] :is(input, textarea, select):focus-visible {
+    outline-color: Highlight;
+  }
+  [data-design-motion] .pass-button-ripple-clip {
+    display: none;
+  }
+}

@@ -1,0 +1,200 @@
+/* 절취되는 하단만 복제해 움직이고 본문과 절취 안내는 각자 사라진다. */
+.pass-ticket-paper,
+.pass-ticket-retained-edge {
+  transition:
+    opacity 550ms cubic-bezier(0.4, 0, 0.6, 1),
+    transform 550ms cubic-bezier(0.25, 0.286, 0.55, 1);
+}
+
+.pass-lookup-stage[data-phase="fade"] .pass-ticket-paper,
+.pass-lookup-stage[data-phase="fade"] .pass-ticket-retained-edge,
+.pass-lookup-stage[data-phase="pouch"] .pass-ticket-paper,
+.pass-lookup-stage[data-phase="pouch"] .pass-ticket-retained-edge {
+  opacity: 0;
+  transform: translateY(-40px);
+}
+
+.pass-ticket-stub,
+.pass-ticket-retained-edge {
+  mask-image:
+    radial-gradient(circle at 0 12px, transparent 8.75px, #000 9.25px),
+    radial-gradient(circle at 100% 12px, transparent 8.75px, #000 9.25px);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  mask-composite: intersect;
+}
+
+.pass-ticket-stub-fixed {
+  clip-path: polygon(0 12px, 100% 12px, 100% 100%, 0 100%);
+  animation: pass-ticket-cut 350ms cubic-bezier(0.4, 0, 0.6, 1) 250ms both;
+}
+
+.pass-ticket-stub-peeling {
+  transform-origin: left top;
+  animation:
+    pass-ticket-peel 350ms cubic-bezier(0.4, 0, 0.6, 1) 250ms both,
+    pass-ticket-drop 650ms cubic-bezier(0.4, 0, 0.75, 1) 800ms forwards;
+}
+
+.pass-ticket-perforation {
+  animation: pass-perforation-cut 350ms cubic-bezier(0.4, 0, 0.6, 1) 250ms both;
+}
+
+.pass-ticket-guide {
+  transition: opacity 450ms ease;
+}
+
+.pass-lookup-stage[data-phase="pouch"] .pass-ticket-guide {
+  opacity: 0;
+}
+
+.pass-pouch-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 1500ms cubic-bezier(0.25, 0.3, 0.55, 1),
+    transform 1500ms cubic-bezier(0.25, 0.3, 0.55, 1);
+}
+
+.pass-lookup-stage[data-phase="pouch"] .pass-pouch-reveal {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.pass-loading-copy {
+  display: inline-block;
+  animation: pass-lookup-copy-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pass-lookup-progress {
+  animation: pass-lookup-progress-in 650ms cubic-bezier(0.22, 0.72, 0.2, 1) both;
+}
+
+.pass-progress-fill {
+  transition: width 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.pass-progress-plane {
+  transition: left 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.pass-skeleton-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.pass-skeleton-bar::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 85%),
+    transparent
+  );
+  content: "";
+  animation: pass-skeleton-shimmer 1800ms ease-in-out infinite;
+}
+
+@keyframes pass-ticket-cut {
+  from {
+    clip-path: polygon(0 12px, 100% 12px, 100% 100%, 0 100%);
+  }
+  to {
+    clip-path: polygon(100% 12px, 100% 12px, 100% 100%, 100% 100%);
+  }
+}
+
+@keyframes pass-ticket-peel {
+  from {
+    clip-path: polygon(0 12px, 0 12px, 0 100%, 0 100%);
+    transform: translateY(0) skewY(-1.2deg);
+  }
+  to {
+    clip-path: polygon(0 12px, 100% 12px, 100% 100%, 0 100%);
+    transform: translateY(12px) skewY(-1.2deg);
+  }
+}
+
+@keyframes pass-ticket-drop {
+  0% {
+    transform: translateY(12px) skewY(-1.2deg);
+    opacity: 1;
+  }
+  25% {
+    transform: translateY(18px) skewY(-1.2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(12px, 105px) rotate(6deg);
+    opacity: 0;
+  }
+}
+
+@keyframes pass-perforation-cut {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+@keyframes pass-lookup-copy-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pass-lookup-progress-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pass-skeleton-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pass-ticket-paper,
+  .pass-ticket-retained-edge,
+  .pass-ticket-guide,
+  .pass-pouch-reveal,
+  .pass-progress-fill,
+  .pass-progress-plane {
+    transition: none;
+  }
+
+  .pass-ticket-stub,
+  .pass-ticket-perforation,
+  .pass-loading-copy,
+  .pass-lookup-progress,
+  .pass-skeleton-bar::after {
+    animation: none;
+  }
+
+  .pass-ticket-stub-peeling,
+  .pass-lookup-stage[data-phase="pouch"] .pass-ticket {
+    display: none;
+  }
+
+  .pass-pouch-reveal {
+    transform: none;
+  }
+}

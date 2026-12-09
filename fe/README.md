@@ -3,6 +3,23 @@
 React + TypeScript + Tailwind CSS를 사용하는 Vite 프로젝트입니다.
 루트 pnpm 워크스페이스의 패키지이며 의존성은 저장소 루트의 `pnpm-lock.yaml` 하나로 관리합니다.
 
+## 디자인 미리보기
+
+현재 브라우저 진입점은 `src/design/DesignApp.tsx`입니다. 시작 화면에서 비회원으로 시작하거나 예시 계정으로 로그인해 보딩패스·약 봉투 UI를 확인합니다.
+
+- `/`: 시작·로그인, `/lookup`: 세 단계 티켓 입력과 티켓 내부 확인, `/loading`: 절취·낙하·전환 애니메이션, `/results`: 약 봉투 결과와 판정 상세.
+- `/history`·`/profile`은 예시 회원 상태에서만 접근합니다. 비회원 메뉴는 조회·안내이며, 시작·로그인에는 메뉴가 없습니다. PC·모바일 모두 상단 메뉴를 사용합니다.
+- 간략/상세 검색은 같은 입력 흐름입니다. 검색 방식과 출발·도착 국가 선택이 STEP 1, 여행 신분·체류기간이 STEP 2, 약 목록이 STEP 3입니다. 출발·도착 드롭다운은 같은 국가 배열을 사용하며 API 연결은 후속 작업입니다. 약을 한 개 이상 담고 앞 단계 입력이 유효하면 바로 조회할 수 있습니다.
+- 로그인·검색·판정·기록·프로필은 API를 호출하지 않는 화면 데모입니다. 새로고침하면 회원 상태·입력은 초기화되고 기록은 예시 목록으로 돌아옵니다. 진행률과 제품·결과는 실제 분석이나 의약품 판정이 아닙니다.
+- 클릭은 최상위 이벤트 처리에서 `console.log("[약과 UI]", { action, screen })`로 기록하고, 이동·모달·선택 상태·안내로 반응합니다. 로그인 입력값은 기록하지 않습니다.
+- 기존 API 화면 `src/App.tsx`와 `features/`, `api/`, 계약 타입 및 테스트는 보존했습니다. 추가 질문은 기존 BE 발급 계약을 유지하며 데모가 임의 질문을 만들지 않습니다. 유지보수 직접 경로는 기존 읽기 API 화면을 유지합니다.
+- 제목 Gowun Batang은 `public/fonts/gowun-batang/`의 WOFF2 파일로 제공하며 라이선스는 `public/fonts/licenses/gowun-batang.txt`에 있습니다. 출처: [Google Fonts](https://github.com/google/fonts/tree/main/ofl/gowunbatang). 본문은 기존 Noto Sans KR입니다.
+- 디자인 아이콘은 `public/images/design/<이름>.svg`의 원형 placeholder입니다. 파일명과 `viewBox="0 0 24 24"`를 유지하고 내부 도형만 교체하면 `DemoIcon`의 모든 사용처에 반영됩니다. CSS 마스크로 글자색을 적용합니다.
+- 배경·버튼·입력·모달·아코디언·티켓 전환은 제공된 ani-demo의 움직임을 반영했습니다. 효과는 디자인 화면으로 범위를 제한하며 reduced motion 설정과 화면 이동 시 정리를 지원합니다. 입력 오류와 동작 알림은 하단 고정 알림으로 표시합니다.
+- 공통 디자인 값은 기존 `tokens.css`의 `pass-*` 토큰에 추가했습니다. 기존 반응형 기준·빌드 설정·의존성은 유지합니다.
+
+환경 파일이 없는 화면 데모 검증에는 `pnpm --filter @yakgwa/fe build` 후 `pnpm --filter @yakgwa/fe preview`를 사용할 수 있습니다. 아래 API 설명은 보존한 기존 기능의 동작을 설명합니다.
+
 ## 실행
 
 저장소 루트에서 실행합니다.
