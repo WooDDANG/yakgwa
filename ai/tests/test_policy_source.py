@@ -294,3 +294,12 @@ def test_folder_without_reference_data_reads_as_empty(tmp_path):
     from checker.policy_source import read_jp_reference
 
     assert read_jp_reference(tmp_path) == {}
+
+
+@pytest.mark.parametrize("data", [[], "rows", 42, None])
+def test_non_object_reference_data_fails_with_a_reason(policies, data):
+    from checker.policy_source import read_jp_reference
+
+    write(policies / "jp-reference" / "lists.json", data)
+    with pytest.raises(ValueError, match=r"lists\.json: .*객체가 아니다"):
+        read_jp_reference(policies)

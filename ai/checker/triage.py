@@ -344,9 +344,17 @@ def build_messages(
                 scope = policy.get("target", rule.get("applies_to"))
                 parameters = policy.get("parameters")
                 evidence = rule.get("source_ids")
-                if policy.get("evidence"):
+                policy_evidence = policy.get("evidence")
+                if isinstance(policy_evidence, list):
                     # 인용문·번역·위치는 길어 프롬프트 한도를 넘기므로 근거 출처 ID만 보인다(#461)
-                    evidence = list(dict.fromkeys(item["sourceId"] for item in policy["evidence"]))
+                    source_ids = dict.fromkeys(
+                        source_id
+                        for item in policy_evidence
+                        if isinstance(item, dict)
+                        and isinstance(source_id := item.get("sourceId"), str)
+                        and source_id.strip()
+                    )
+                    evidence = list(source_ids) or evidence
                 lines.append(
                     f"  scope={scope} parameters={parameters} "
                     f"effective={rule.get('effective_from')}..{rule.get('effective_until')} "

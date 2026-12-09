@@ -14,14 +14,17 @@ export function classifyIngredients(
 ): IngredientClassification[] {
   const list = data.ingredientClassificationList;
   if (!list) return [];
-  return data.ingredients.map(({ ingredientId, whoInn }) => {
-    const listed = Object.hasOwn(list, whoInn) ? list[whoInn] : undefined;
+  return data.ingredients.map(({ ingredientId, whoInn: rawInn }) => {
+    const whoInn = rawInn ?? "";
+    const hasInn = Boolean(whoInn.trim());
+    const listed =
+      hasInn && Object.hasOwn(list, whoInn) ? list[whoInn] : undefined;
     if (listed)
       return { ingredientId, whoInn, ...listed, basis: [...listed.basis] };
     return {
       ingredientId,
       whoInn,
-      code: whoInn.trim() ? "NOT_IN_LIST" : "UNCLASSIFIABLE",
+      code: hasInn ? "NOT_IN_LIST" : "UNCLASSIFIABLE",
       schedule: null,
       basis: [],
     };

@@ -99,6 +99,40 @@ describe("유리 염기 환산 비율", () => {
     expect(result.reason).toContain("22.34%");
   });
 
+  test("성분과 염 형태의 대소문자와 앞뒤 공백을 무시해 환산한다", () => {
+    const parameters = stimulant(10);
+    const result = evaluate(
+      {
+        ...parameters,
+        calculation: {
+          ...parameters.calculation,
+          freeBaseFactors: { " Ephedrine ": { " Hydrochloride ": 0.8192 } },
+        },
+      },
+      [ingredient(" EPHEDRINE ", "12", " HYDROCHLORIDE ")],
+      tablet("100")
+    );
+    expect(result.status).toBe("NO_RESTRICTION_FOUND");
+  });
+
+  test("정규화한 키에 서로 다른 환산계수가 있으면 판단 보류한다", () => {
+    const parameters = stimulant(10);
+    const result = evaluate(
+      {
+        ...parameters,
+        calculation: {
+          ...parameters.calculation,
+          freeBaseFactors: {
+            ephedrine: { hydrochloride: 0.8192, " Hydrochloride ": 0.9 },
+          },
+        },
+      },
+      [ingredient("ephedrine", "12", "hydrochloride")],
+      tablet("100")
+    );
+    expect(result.status).toBe("UNKNOWN");
+  });
+
   test.each([
     // 10%: 정확히 경계는 이하(제외), 넘으면 허가 필요. 22 mg × 0.8192 / 180.224 mg = 10%
     [
@@ -177,6 +211,7 @@ describe("유리 염기 환산 비율", () => {
     ],
     // 염 형태가 없는 성분은 유리 염기로 보고 1을 곱한다
     ["염 없음", "ephedrine", null, 10, "10", "100", false],
+    ["염 형태가 공백", "ephedrine", "  ", 10, "10", "100", false],
     ["염 없음 초과", "ephedrine", null, 10, "10.1", "100", true],
   ])("%s", (_label, whoInn, salt, maximum, amount, total, exceeds) => {
     const result = evaluate(
