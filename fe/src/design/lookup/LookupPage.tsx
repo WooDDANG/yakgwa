@@ -14,7 +14,7 @@ import SearchModeFields from "./SearchModeFields";
 import StepSection from "./StepSection";
 import TicketFooter from "./TicketFooter";
 import { readyTrip, validItems, validTravel } from "./validation";
-import "./ticket-shape.css";
+import TicketSurface from "./TicketSurface";
 
 export default function LookupPage() {
   const { trip, setTrip, notify } = useDemo();
@@ -89,10 +89,7 @@ export default function LookupPage() {
     >
       <div className="rounded-[25px] shadow-pass">
         <div className="relative isolate z-10">
-          <span
-            aria-hidden="true"
-            className="pass-ticket-notch-surface pointer-events-none absolute inset-0 -z-10 rounded-t-[25px] bg-white [--ticket-notch-edge:100%]"
-          />
+          <TicketSurface part="body" />
           <header className="px-8 pt-7 pb-5 mobile:px-5">
             <p className="m-0 text-right text-[11px] font-bold tracking-widest text-pass-muted">
               YAKGWA PASS

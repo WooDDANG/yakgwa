@@ -1,6 +1,7 @@
 import DemoIcon from "../components/DemoIcon";
 import { countryOf } from "../model/fixtures";
 import type { DemoTrip } from "../model/types";
+import TicketSurface from "./TicketSurface";
 
 export default function TicketFooter({
   trip,
@@ -15,10 +16,7 @@ export default function TicketFooter({
   const origin = countryOf(trip.origin);
   return (
     <footer className="relative isolate rounded-b-[25px] px-8 pb-6 pt-7 text-white mobile:px-5">
-      <span
-        aria-hidden="true"
-        className="pass-ticket-notch-surface pointer-events-none absolute inset-0 -z-10 rounded-b-[25px] bg-pass-navy [--ticket-notch-edge:0%]"
-      />
+      <TicketSurface part="footer" />
       <div
         aria-hidden="true"
         className="absolute top-2.5 right-5 left-5 border-0 border-t border-dashed border-white/40"
