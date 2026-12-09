@@ -225,10 +225,10 @@ export function parsePolicyFiles(
           quoteLocation?.file !== undefined
             ? fileText?.(quoteLocation.file)
             : undefined;
-        // 마크다운 원문 파일의 표 구분자(`|`)는 인용문에 없으므로 비교에서 뺀다.
+        // 마크다운 원문 파일의 표 구분자(`|`)와 줄머리 목록 표시(`- `)는 인용문에 없으므로 비교에서 뺀다.
         const texts = [
           snapshotText(source.snapshot.sha256),
-          fromFile?.replaceAll("|", " "),
+          fromFile?.replaceAll("|", " ").replace(/^[ \t]*[-*][ \t]+/gmu, ""),
         ].filter((text): text is string => text !== undefined);
         if (texts.length === 0) {
           onWarning?.(
