@@ -29,6 +29,30 @@ EXPECTED = {
     "psychotropic_carry_limits_law": 82,
     "psychotropic_carry_limits_ncd": 81,
     "no_quantity_items": 142,
+    # 판정 설계·검수 기록(#460)
+    "evaluation_stages": 3,
+    "verdict_vocabulary": 7,
+    "verdict_precedence": 6,
+    "verdict_engine_mapping": 6,
+    "canonical_logic_types": 14,
+    "decisions": 29,
+    "draft_logic_types": 30,
+    "draft_logic_type_basis": 240,
+    "draft_logic_type_canonical_map": 44,
+    "draft_rules": 71,
+    "draft_rule_basis": 429,
+    "draft_rule_exceptions": 47,
+    "draft_decision_rules": 64,
+    "draft_rule_parameter_overrides": 64,
+    "curated_rules": 38,
+    "curated_rule_decisions": 76,
+    "curated_rule_merges": 26,
+    "curated_dropped": 9,
+    "curated_open_items": 9,
+    "open_questions": 38,
+    "data_requirements": 42,
+    "table_provenance": 55,
+    "substance_chembl_candidates": 1794,
 }
 # 자식 (테이블, 열) -> 부모 (테이블, 열). 열이 null이면 검사하지 않는다.
 FOREIGN_KEYS = [
@@ -55,6 +79,33 @@ FOREIGN_KEYS = [
     ("no_quantity_items", "list_id", "lists", "list_id"),
     ("no_quantity_items", "source_id", "sources", "source_id"),
     ("no_quantity_items", "source_path", "source_files", "path"),
+    ("verdict_precedence", "verdict", "verdict_vocabulary", "verdict"),
+    ("verdict_engine_mapping", "verdict", "verdict_vocabulary", "verdict"),
+    ("canonical_logic_types", "stage", "evaluation_stages", "stage"),
+    ("draft_logic_type_basis", "logic_type_id", "draft_logic_types", "logic_type_id"),
+    ("draft_logic_type_basis", "basis_id", "legal_basis", "basis_id"),
+    ("draft_logic_type_canonical_map", "logic_type_id", "draft_logic_types", "logic_type_id"),
+    ("draft_logic_type_canonical_map", "canonical_id", "canonical_logic_types", "canonical_id"),
+    ("draft_rules", "logic_type_id", "draft_logic_types", "logic_type_id"),
+    ("draft_rule_basis", "rule_id", "draft_rules", "rule_id"),
+    ("draft_rule_basis", "basis_id", "legal_basis", "basis_id"),
+    ("draft_rule_exceptions", "rule_id", "draft_rules", "rule_id"),
+    ("draft_decision_rules", "decision_id", "decisions", "decision_id"),
+    ("draft_decision_rules", "rule_id", "draft_rules", "rule_id"),
+    ("draft_rule_parameter_overrides", "rule_id", "draft_rules", "rule_id"),
+    ("draft_rule_parameter_overrides", "decision_id", "decisions", "decision_id"),
+    ("curated_rules", "canonical_id", "canonical_logic_types", "canonical_id"),
+    ("curated_rules", "verdict", "verdict_vocabulary", "verdict"),
+    ("curated_rules", "verdict_otherwise", "verdict_vocabulary", "verdict"),
+    ("curated_rule_decisions", "rule_id", "curated_rules", "rule_id"),
+    ("curated_rule_decisions", "decision_id", "decisions", "decision_id"),
+    ("curated_rule_merges", "rule_id", "curated_rules", "rule_id"),
+    ("curated_rule_merges", "draft_rule_id", "draft_rules", "rule_id"),
+    ("curated_dropped", "draft_rule_id", "draft_rules", "rule_id"),
+    ("curated_open_items", "rule_id", "curated_rules", "rule_id"),
+    ("open_questions", "decision_id", "decisions", "decision_id"),
+    ("substance_chembl_candidates", "substance_id", "substances", "substance_id"),
+    ("substance_chembl_candidates", "ncd_limit_id", "psychotropic_carry_limits_ncd", "limit_id"),
 ]
 
 
@@ -147,6 +198,63 @@ def test_committed_policy_json_keeps_primary_and_foreign_keys_consistent():
     assert all(r["quote_verified"] == 1 for r in tables["legal_basis"])
 
 
+def test_every_draft_rule_is_in_exactly_one_place():
+    """초안 71개는 확정 규칙 36·흡수 26·삭제 9 중 정확히 한 곳에 있다(DB 없이 정책 JSON만으로)."""
+    tables = load(POLICY_DIR)
+    assert export_reference.design_problems(tables) == []
+    drafts = {r["rule_id"] for r in tables["draft_rules"]}
+    curated = {r["rule_id"] for r in tables["curated_rules"]} & drafts
+    merged = {r["draft_rule_id"] for r in tables["curated_rule_merges"]}
+    dropped = {r["draft_rule_id"] for r in tables["curated_dropped"]}
+    assert (len(curated), len(merged), len(dropped)) == (36, 26, 9)
+    assert curated | merged | dropped == drafts
+    assert not (curated & merged or curated & dropped or merged & dropped)
+
+
+def test_design_problems_name_a_draft_that_is_missing_or_in_two_places():
+    tables = {
+        "draft_rules": [{"rule_id": "a"}, {"rule_id": "b"}, {"rule_id": "c"}],
+        "curated_rules": [{"rule_id": "a"}],
+        "curated_rule_merges": [{"rule_id": "a", "draft_rule_id": "b"}],
+        "curated_dropped": [{"draft_rule_id": "a"}],
+        "substance_chembl_candidates": [],
+    }
+    problems = export_reference.design_problems(tables)
+    assert len(problems) == 2
+    assert any("초안 규칙 a" in p for p in problems)  # 확정 규칙이자 삭제
+    assert any("초안 규칙 c" in p and "어디에도" in p for p in problems)  # 어디에도 없음
+
+
+def test_design_problems_leave_a_dangling_draft_id_to_the_foreign_key_check():
+    tables = {
+        "draft_rules": [{"rule_id": "a"}],
+        "curated_rules": [{"rule_id": "a"}],
+        "curated_rule_merges": [],
+        "curated_dropped": [{"draft_rule_id": "typo"}],
+        "substance_chembl_candidates": [],
+    }
+    assert export_reference.design_problems(tables) == []
+
+
+def test_chembl_candidates_are_unverified_and_carry_the_release():
+    rows = load(POLICY_DIR)["substance_chembl_candidates"]
+    assert all(r["verified"] == 0 for r in rows)
+    assert {r["chembl_release"] for r in rows} == {"ChEMBL 37"}
+    assert all(r["chembl_id"].startswith("CHEMBL") for r in rows if r["chembl_id"])
+    assert all((r["substance_id"] is None) != (r["ncd_limit_id"] is None) for r in rows)
+    verified = [{"candidate_id": 1, "verified": 1}]
+    problems = export_reference.design_problems(
+        {
+            "draft_rules": [],
+            "curated_rules": [],
+            "curated_rule_merges": [],
+            "curated_dropped": [],
+            "substance_chembl_candidates": verified,
+        }
+    )
+    assert problems and "verified" in problems[0]
+
+
 def test_committed_policy_json_matches_the_pipeline_citation_list():
     """파이프라인의 인용 목록(legal_basis.json)과 같은 근거·인용문이다."""
     pipeline = json.loads(
@@ -164,7 +272,7 @@ def test_committed_policy_json_matches_the_pipeline_citation_list():
 
 
 def test_committed_policy_json_stays_small():
-    assert sum(f.stat().st_size for f in POLICY_DIR.glob("*.json")) < 3_000_000
+    assert sum(f.stat().st_size for f in POLICY_DIR.glob("*.json")) < 5_000_000
 
 
 @pytest.mark.skipif(

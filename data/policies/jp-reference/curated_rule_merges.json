@@ -1,0 +1,30 @@
+{
+ "rows": [
+  {"rule_id": "jp-narcotics_psychotropics-medical-narcotic-carry-permit", "draft_rule_id": "jp-customs-narcotics-defer"},
+  {"rule_id": "jp-narcotics_psychotropics-medical-narcotic-carry-permit", "draft_rule_id": "jp-stimulants_cannabis-cannabis-derived-thc-medicines"},
+  {"rule_id": "jp-narcotics_psychotropics-narcotic-mail-or-proxy-prohibited", "draft_rule_id": "jp-customs-controlled-self-carry-only"},
+  {"rule_id": "jp-narcotics_psychotropics-narcotic-mail-or-proxy-prohibited", "draft_rule_id": "jp-narcotics_psychotropics-psychotropic-mail-or-proxy-prohibited"},
+  {"rule_id": "jp-narcotics_psychotropics-narcotic-mail-or-proxy-prohibited", "draft_rule_id": "jp-stimulants_cannabis-srm-personal-carry-only"},
+  {"rule_id": "jp-narcotics_psychotropics-psychotropic-one-month-import-confirmation", "draft_rule_id": "jp-pmd_personal_import-psychotropic-crossref"},
+  {"rule_id": "jp-narcotics_psychotropics-psychotropic-within-table-amount", "draft_rule_id": "jp-customs-psychotropics-carry"},
+  {"rule_id": "jp-narcotics_psychotropics-psychotropic-within-table-amount", "draft_rule_id": "jp-narcotics_psychotropics-psychotropic-over-table-documents"},
+  {"rule_id": "jp-narcotics_psychotropics-thc-residual-limit-exception", "draft_rule_id": "jp-stimulants_cannabis-cbd-only-products-and-medicines"},
+  {"rule_id": "jp-narcotics_psychotropics-thc-residual-limit-exception", "draft_rule_id": "jp-stimulants_cannabis-delta9-thc-residue-aqueous"},
+  {"rule_id": "jp-narcotics_psychotropics-thc-residual-limit-exception", "draft_rule_id": "jp-stimulants_cannabis-delta9-thc-residue-oil-powder"},
+  {"rule_id": "jp-narcotics_psychotropics-thc-residual-limit-exception", "draft_rule_id": "jp-stimulants_cannabis-delta9-thc-residue-other"},
+  {"rule_id": "jp-pmd_personal_import-brain-function-list", "draft_rule_id": "jp-customs-brain-enhancer-rx-only"},
+  {"rule_id": "jp-pmd_personal_import-designated-substance", "draft_rule_id": "jp-customs-designated-substances"},
+  {"rule_id": "jp-pmd_personal_import-designated-substance", "draft_rule_id": "jp-pmd_personal_import-designated-cbn-patient"},
+  {"rule_id": "jp-pmd_personal_import-designated-substance", "draft_rule_id": "jp-pmd_personal_import-designated-therapeutic-jp-approved"},
+  {"rule_id": "jp-pmd_personal_import-designated-substance", "draft_rule_id": "jp-stimulants_cannabis-cbn-products-ban"},
+  {"rule_id": "jp-pmd_personal_import-external-24", "draft_rule_id": "jp-customs-pmd-external-24"},
+  {"rule_id": "jp-pmd_personal_import-other-2month", "draft_rule_id": "jp-customs-pmd-other-2month"},
+  {"rule_id": "jp-pmd_personal_import-quasi-drug", "draft_rule_id": "jp-customs-quasi-drug-as-drug"},
+  {"rule_id": "jp-pmd_personal_import-rx-poison-1month", "draft_rule_id": "jp-customs-pmd-rx-1month"},
+  {"rule_id": "jp-pmd_personal_import-serious-harm-list", "draft_rule_id": "jp-customs-serious-hazard-rx-only"},
+  {"rule_id": "jp-stimulants_cannabis-amphetamine-methamphetamine-ban", "draft_rule_id": "jp-customs-stimulants-prohibited"},
+  {"rule_id": "jp-stimulants_cannabis-cannabis-plant-form-ban", "draft_rule_id": "jp-customs-cannabis-defer"},
+  {"rule_id": "jp-stimulants_cannabis-srm-no-concentration-exclusion", "draft_rule_id": "jp-customs-stimulant-raw-materials-permit"},
+  {"rule_id": "jp-stimulants_cannabis-srm-no-concentration-exclusion", "draft_rule_id": "jp-stimulants_cannabis-srm-carry-import-permit-procedure"}
+ ]
+}

@@ -1,0 +1,1609 @@
+{
+  "scenario": "JP-459",
+  "written": "2026-12-09",
+  "note_ko": "일본 입국자가 의약품을 직접 휴대하는 조건의 독립 정답이다. 사례에 달리 명시하지 않으면 본인 치료용이며 해당 의약품이 요구하는 처방을 받은 상태다. 약품 분류가 입력에 주어진 사례는 일본 분류를 전제한다. 가상 농도 정제는 일본에서 의약품으로 취급하는 처방 제제이고, 통제 여부를 바꿀 다른 성분을 함유하지 않는다고 가정한다. 근거 파일·줄 번호는 yakgwa_docs/normalized 기준이며 CSV의 item_seq는 medicationId로 기록한다. logicType은 원문에서 독립적으로 나눈 판정 조건 14개다. 확인 가능한 capability 목록에는 엔진 규칙 유형 8개가 있다. 기존 정답과 같은 expect 상태 필드를 사용하고 필요 절차는 유형 코드 배열로 기록한다. 허가 신청에 첨부하는 진단서는 독립 휴대 의무가 있는 경우에만 DOCTOR_CERTIFICATE로 기록한다. 세관 확인 등 네 가지 절차 코드 밖의 조치는 배열에 포함하지 않는다.",
+  "cases": [
+    {
+      "id": "adderall",
+      "label_ko": "Adderall 정제 7일분",
+      "logicType": "unconditional_prohibition",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "amphetamine",
+        "productName": "Adderall",
+        "supplyDays": 7,
+        "dosageForm": "tablet"
+      },
+      "expect": "PROHIBITED",
+      "requiredProcedures": [],
+      "reason_ko": "NCD가 처방받은 치료용 Adderall도 각성제에 해당해 휴대 수입할 수 없다고 명시한다.",
+      "sources": [
+        {
+          "file": "laws/egov-stimulants-act.md",
+          "lineStart": 77,
+          "lineEnd": 78
+        },
+        {
+          "file": "docs/ncd-carry-en__application2.txt",
+          "lineStart": 120,
+          "lineEnd": 121
+        }
+      ]
+    },
+    {
+      "id": "msr-morphine",
+      "label_ko": "엠에스알서방정 10mg 14정, 처방에 따른 7일분",
+      "logicType": "narcotics_permit",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "morphine",
+        "medicationId": "199704618",
+        "quantity": 14,
+        "dailyDose": 2,
+        "supplyDays": 7
+      },
+      "expect": "APPROVAL_REQUIRED",
+      "requiredProcedures": ["NARCOTICS_IMPORT_PERMIT"],
+      "reason_ko": "모르핀 및 그 염류는 마약이다. 처방받은 사람이 본인 치료용으로 휴대하려면 사전 허가가 필요하다.",
+      "sources": [
+        {
+          "file": "laws/egov-narcotics-act.md",
+          "lineStart": 122,
+          "lineEnd": 124
+        },
+        {
+          "file": "laws/egov-narcotics-act.md",
+          "lineStart": 991,
+          "lineEnd": 991
+        },
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 14,
+          "lineEnd": 25
+        }
+      ]
+    },
+    {
+      "id": "vyvanse",
+      "label_ko": "Vyvanse 30mg 7캡슐, 처방에 따른 7일분",
+      "logicType": "stimulant_raw_materials_permit",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "lisdexamfetamine",
+        "productName": "Vyvanse 30mg",
+        "quantity": 7,
+        "dailyDose": 1,
+        "supplyDays": 7
+      },
+      "expect": "APPROVAL_REQUIRED",
+      "requiredProcedures": ["STIMULANT_RAW_MATERIALS_IMPORT_PERMIT"],
+      "reason_ko": "NCD가 Vyvanse를 각성제 원료 의약품으로 명시하며 휴대 수입 사전 허가를 요구한다.",
+      "sources": [
+        {
+          "file": "laws/egov-stimulants-act.md",
+          "lineStart": 200,
+          "lineEnd": 201
+        },
+        {
+          "file": "docs/ncd-carry-en__application2.txt",
+          "lineStart": 122,
+          "lineEnd": 123
+        }
+      ]
+    },
+    {
+      "id": "codeine-below",
+      "label_ko": "가상 처방 정제 codeine 0.99% (표시 염), 7일분",
+      "logicType": "narcotic_concentration_1_percent",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "codeine",
+        "fixture": "SYNTHETIC",
+        "dosageForm": "tablet",
+        "quantity": 7,
+        "dailyDose": 1,
+        "supplyDays": 7,
+        "concentrationPercent": 0.99,
+        "concentrationBasis": "LABELED_SALT",
+        "saltForm": "phosphate",
+        "unitTotal": {
+          "value": 100,
+          "unit": "mg"
+        }
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "표시 염 농도가 1% 이하로 해당 통제 분류에서 제외된다. 처방약 1개월분 이내다.",
+      "sources": [
+        {
+          "file": "laws/egov-narcotics-act.md",
+          "lineStart": 997,
+          "lineEnd": 998
+        },
+        {
+          "file": "laws/egov-narcotics-act.md",
+          "lineStart": 122,
+          "lineEnd": 124
+        },
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 14,
+          "lineEnd": 21
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        }
+      ]
+    },
+    {
+      "id": "codeine-at",
+      "label_ko": "가상 처방 정제 codeine 1% (표시 염), 7일분",
+      "logicType": "narcotic_concentration_1_percent",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "codeine",
+        "fixture": "SYNTHETIC",
+        "dosageForm": "tablet",
+        "quantity": 7,
+        "dailyDose": 1,
+        "supplyDays": 7,
+        "concentrationPercent": 1,
+        "concentrationBasis": "LABELED_SALT",
+        "saltForm": "phosphate",
+        "unitTotal": {
+          "value": 100,
+          "unit": "mg"
+        }
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "표시 염 농도가 1% 이하로 해당 통제 분류에서 제외된다. 처방약 1개월분 이내다.",
+      "sources": [
+        {
+          "file": "laws/egov-narcotics-act.md",
+          "lineStart": 997,
+          "lineEnd": 998
+        },
+        {
+          "file": "laws/egov-narcotics-act.md",
+          "lineStart": 122,
+          "lineEnd": 124
+        },
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 14,
+          "lineEnd": 21
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        }
+      ]
+    },
+    {
+      "id": "codeine-above",
+      "label_ko": "가상 처방 정제 codeine 1.01% (표시 염), 7일분",
+      "logicType": "narcotic_concentration_1_percent",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "codeine",
+        "fixture": "SYNTHETIC",
+        "dosageForm": "tablet",
+        "quantity": 7,
+        "dailyDose": 1,
+        "supplyDays": 7,
+        "concentrationPercent": 1.01,
+        "concentrationBasis": "LABELED_SALT",
+        "saltForm": "phosphate",
+        "unitTotal": {
+          "value": 100,
+          "unit": "mg"
+        }
+      },
+      "expect": "APPROVAL_REQUIRED",
+      "requiredProcedures": ["NARCOTICS_IMPORT_PERMIT"],
+      "reason_ko": "표시 염 농도가 1%를 초과해 휴대 수입 허가가 필요하다.",
+      "sources": [
+        {
+          "file": "laws/egov-narcotics-act.md",
+          "lineStart": 997,
+          "lineEnd": 998
+        },
+        {
+          "file": "laws/egov-narcotics-act.md",
+          "lineStart": 122,
+          "lineEnd": 124
+        },
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 14,
+          "lineEnd": 21
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        }
+      ]
+    },
+    {
+      "id": "pseudoephedrine-below",
+      "label_ko": "가상 처방 정제 pseudoephedrine 9.99% (유리 염기 환산), 7일분",
+      "logicType": "stimulant_raw_concentration_10_percent",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "pseudoephedrine",
+        "fixture": "SYNTHETIC",
+        "dosageForm": "tablet",
+        "quantity": 7,
+        "dailyDose": 1,
+        "supplyDays": 7,
+        "concentrationPercent": 9.99,
+        "concentrationBasis": "FREE_BASE",
+        "saltForm": "hydrochloride",
+        "unitTotal": {
+          "value": 100,
+          "unit": "mg"
+        }
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "유리 염기 환산 농도가 10% 이하로 해당 통제 분류에서 제외된다. 처방약 1개월분 이내다.",
+      "sources": [
+        {
+          "file": "laws/egov-stimulants-act.md",
+          "lineStart": 486,
+          "lineEnd": 487
+        },
+        {
+          "file": "laws/egov-stimulants-act.md",
+          "lineStart": 200,
+          "lineEnd": 201
+        },
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 14,
+          "lineEnd": 21
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        },
+        {
+          "file": "docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+          "lineStart": 196,
+          "lineEnd": 198
+        }
+      ]
+    },
+    {
+      "id": "pseudoephedrine-at",
+      "label_ko": "가상 처방 정제 pseudoephedrine 10% (유리 염기 환산), 7일분",
+      "logicType": "stimulant_raw_concentration_10_percent",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "pseudoephedrine",
+        "fixture": "SYNTHETIC",
+        "dosageForm": "tablet",
+        "quantity": 7,
+        "dailyDose": 1,
+        "supplyDays": 7,
+        "concentrationPercent": 10,
+        "concentrationBasis": "FREE_BASE",
+        "saltForm": "hydrochloride",
+        "unitTotal": {
+          "value": 100,
+          "unit": "mg"
+        }
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "유리 염기 환산 농도가 10% 이하로 해당 통제 분류에서 제외된다. 처방약 1개월분 이내다.",
+      "sources": [
+        {
+          "file": "laws/egov-stimulants-act.md",
+          "lineStart": 486,
+          "lineEnd": 487
+        },
+        {
+          "file": "laws/egov-stimulants-act.md",
+          "lineStart": 200,
+          "lineEnd": 201
+        },
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 14,
+          "lineEnd": 21
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        },
+        {
+          "file": "docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+          "lineStart": 196,
+          "lineEnd": 198
+        }
+      ]
+    },
+    {
+      "id": "pseudoephedrine-above",
+      "label_ko": "가상 처방 정제 pseudoephedrine 10.01% (유리 염기 환산), 7일분",
+      "logicType": "stimulant_raw_concentration_10_percent",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "pseudoephedrine",
+        "fixture": "SYNTHETIC",
+        "dosageForm": "tablet",
+        "quantity": 7,
+        "dailyDose": 1,
+        "supplyDays": 7,
+        "concentrationPercent": 10.01,
+        "concentrationBasis": "FREE_BASE",
+        "saltForm": "hydrochloride",
+        "unitTotal": {
+          "value": 100,
+          "unit": "mg"
+        }
+      },
+      "expect": "APPROVAL_REQUIRED",
+      "requiredProcedures": ["STIMULANT_RAW_MATERIALS_IMPORT_PERMIT"],
+      "reason_ko": "유리 염기 환산 농도가 10%를 초과해 휴대 수입 허가가 필요하다.",
+      "sources": [
+        {
+          "file": "laws/egov-stimulants-act.md",
+          "lineStart": 486,
+          "lineEnd": 487
+        },
+        {
+          "file": "laws/egov-stimulants-act.md",
+          "lineStart": 200,
+          "lineEnd": 201
+        },
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 14,
+          "lineEnd": 21
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        },
+        {
+          "file": "docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+          "lineStart": 196,
+          "lineEnd": 198
+        }
+      ]
+    },
+    {
+      "id": "phenylpropanolamine-below",
+      "label_ko": "가상 처방 정제 phenylpropanolamine 49.99% (erythro 유리 염기 환산), 7일분",
+      "logicType": "stimulant_raw_concentration_50_percent",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "phenylpropanolamine",
+        "fixture": "SYNTHETIC",
+        "dosageForm": "tablet",
+        "quantity": 7,
+        "dailyDose": 1,
+        "supplyDays": 7,
+        "concentrationPercent": 49.99,
+        "concentrationBasis": "FREE_BASE",
+        "saltForm": "hydrochloride",
+        "unitTotal": {
+          "value": 100,
+          "unit": "mg"
+        }
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "erythro 유리 염기 환산 농도가 50% 이하로 해당 통제 분류에서 제외된다. 처방약 1개월분 이내다.",
+      "sources": [
+        {
+          "file": "laws/egov-stimulant-raw-materials-order.md",
+          "lineStart": 7,
+          "lineEnd": 9
+        },
+        {
+          "file": "laws/egov-stimulants-act.md",
+          "lineStart": 200,
+          "lineEnd": 201
+        },
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 14,
+          "lineEnd": 21
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        },
+        {
+          "file": "docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+          "lineStart": 39,
+          "lineEnd": 43
+        }
+      ]
+    },
+    {
+      "id": "phenylpropanolamine-at",
+      "label_ko": "가상 처방 정제 phenylpropanolamine 50% (erythro 유리 염기 환산), 7일분",
+      "logicType": "stimulant_raw_concentration_50_percent",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "phenylpropanolamine",
+        "fixture": "SYNTHETIC",
+        "dosageForm": "tablet",
+        "quantity": 7,
+        "dailyDose": 1,
+        "supplyDays": 7,
+        "concentrationPercent": 50,
+        "concentrationBasis": "FREE_BASE",
+        "saltForm": "hydrochloride",
+        "unitTotal": {
+          "value": 100,
+          "unit": "mg"
+        }
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "erythro 유리 염기 환산 농도가 50% 이하로 해당 통제 분류에서 제외된다. 처방약 1개월분 이내다.",
+      "sources": [
+        {
+          "file": "laws/egov-stimulant-raw-materials-order.md",
+          "lineStart": 7,
+          "lineEnd": 9
+        },
+        {
+          "file": "laws/egov-stimulants-act.md",
+          "lineStart": 200,
+          "lineEnd": 201
+        },
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 14,
+          "lineEnd": 21
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        },
+        {
+          "file": "docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+          "lineStart": 39,
+          "lineEnd": 43
+        }
+      ]
+    },
+    {
+      "id": "phenylpropanolamine-above",
+      "label_ko": "가상 처방 정제 phenylpropanolamine 50.01% (erythro 유리 염기 환산), 7일분",
+      "logicType": "stimulant_raw_concentration_50_percent",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "phenylpropanolamine",
+        "fixture": "SYNTHETIC",
+        "dosageForm": "tablet",
+        "quantity": 7,
+        "dailyDose": 1,
+        "supplyDays": 7,
+        "concentrationPercent": 50.01,
+        "concentrationBasis": "FREE_BASE",
+        "saltForm": "hydrochloride",
+        "unitTotal": {
+          "value": 100,
+          "unit": "mg"
+        }
+      },
+      "expect": "APPROVAL_REQUIRED",
+      "requiredProcedures": ["STIMULANT_RAW_MATERIALS_IMPORT_PERMIT"],
+      "reason_ko": "erythro 유리 염기 환산 농도가 50%를 초과해 휴대 수입 허가가 필요하다.",
+      "sources": [
+        {
+          "file": "laws/egov-stimulant-raw-materials-order.md",
+          "lineStart": 7,
+          "lineEnd": 9
+        },
+        {
+          "file": "laws/egov-stimulants-act.md",
+          "lineStart": 200,
+          "lineEnd": 201
+        },
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 14,
+          "lineEnd": 21
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        },
+        {
+          "file": "docs/ncd-carry-guide-srm-ja__guide_srm_jp20241212.txt",
+          "lineStart": 39,
+          "lineEnd": 43
+        }
+      ]
+    },
+    {
+      "id": "codaewon-liquid-weight-missing",
+      "label_ko": "코대원포르테시럽 100mL, 실제 질량과 메틸에페드린 유리 염기 환산값 미확인",
+      "logicType": "narcotic_concentration_1_percent",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "dihydrocodeine",
+        "medicationId": "201309204",
+        "dosageForm": "oral_liquid",
+        "supplyDays": 7,
+        "unitTotal": {
+          "value": 100,
+          "unit": "mL"
+        }
+      },
+      "expect": "UNKNOWN",
+      "requiredProcedures": [],
+      "reason_ko": "MFDS 입력은 100mL당 염 함량이다. 제제 질량 없이 부피를 질량으로 간주하면 디히드로코데인 1%와 메틸에페드린 10% 경계를 확정할 수 없다.",
+      "sources": [
+        {
+          "file": "laws/egov-narcotics-act.md",
+          "lineStart": 997,
+          "lineEnd": 998
+        },
+        {
+          "file": "laws/egov-stimulants-act.md",
+          "lineStart": 486,
+          "lineEnd": 489
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 93648,
+          "lineEnd": 93651
+        }
+      ]
+    },
+    {
+      "id": "provigil-total-5600mg",
+      "label_ko": "프로비질정 200mg 28정, 처방 1일 2정",
+      "logicType": "psychotropic_total_amount",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "modafinil",
+        "medicationId": "200200234",
+        "dosageForm": "tablet",
+        "quantity": 28,
+        "totalAmount": {
+          "value": 5600,
+          "unit": "mg"
+        },
+        "dailyDose": 2,
+        "supplyDays": 14
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "14일분으로 기간 기준 이내다. 총량이 6,000mg을 초과하지 않아 의사 증빙이 면제된다.",
+      "sources": [
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 50,
+          "lineEnd": 63
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 47,
+          "lineEnd": 50
+        },
+        {
+          "file": "docs/ncd-psychotropics-total-en__total.txt",
+          "lineStart": 13,
+          "lineEnd": 13
+        },
+        {
+          "file": "docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+          "lineStart": 325,
+          "lineEnd": 325
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 17491,
+          "lineEnd": 17491
+        }
+      ]
+    },
+    {
+      "id": "provigil-total-6000mg",
+      "label_ko": "프로비질정 200mg 30정, 처방 1일 2정",
+      "logicType": "psychotropic_total_amount",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "modafinil",
+        "medicationId": "200200234",
+        "dosageForm": "tablet",
+        "quantity": 30,
+        "totalAmount": {
+          "value": 6000,
+          "unit": "mg"
+        },
+        "dailyDose": 2,
+        "supplyDays": 15
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "15일분으로 기간 기준 이내다. 총량이 6,000mg을 초과하지 않아 의사 증빙이 면제된다.",
+      "sources": [
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 50,
+          "lineEnd": 63
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 47,
+          "lineEnd": 50
+        },
+        {
+          "file": "docs/ncd-psychotropics-total-en__total.txt",
+          "lineStart": 13,
+          "lineEnd": 13
+        },
+        {
+          "file": "docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+          "lineStart": 325,
+          "lineEnd": 325
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 17491,
+          "lineEnd": 17491
+        }
+      ]
+    },
+    {
+      "id": "provigil-total-6400mg",
+      "label_ko": "프로비질정 200mg 32정, 처방 1일 2정",
+      "logicType": "psychotropic_total_amount",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "modafinil",
+        "medicationId": "200200234",
+        "dosageForm": "tablet",
+        "quantity": 32,
+        "totalAmount": {
+          "value": 6400,
+          "unit": "mg"
+        },
+        "dailyDose": 2,
+        "supplyDays": 16
+      },
+      "expect": "APPROVAL_REQUIRED",
+      "requiredProcedures": ["DOCTOR_CERTIFICATE"],
+      "reason_ko": "16일분으로 기간 기준 이내다. 총량이 6,000mg을 초과하므로 의사 증빙을 휴대한다.",
+      "sources": [
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 50,
+          "lineEnd": 63
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 47,
+          "lineEnd": 50
+        },
+        {
+          "file": "docs/ncd-psychotropics-total-en__total.txt",
+          "lineStart": 13,
+          "lineEnd": 13
+        },
+        {
+          "file": "docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+          "lineStart": 325,
+          "lineEnd": 325
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 17491,
+          "lineEnd": 17491
+        }
+      ]
+    },
+    {
+      "id": "provigil-29days",
+      "label_ko": "프로비질정 200mg 29정, 처방 1일 1정",
+      "logicType": "psychotropic_days_supply",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "modafinil",
+        "medicationId": "200200234",
+        "dosageForm": "tablet",
+        "quantity": 29,
+        "totalAmount": {
+          "value": 5800,
+          "unit": "mg"
+        },
+        "dailyDose": 1,
+        "supplyDays": 29
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "29일분과 총 5,800mg은 일수·총량 기준 이내다.",
+      "sources": [
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 50,
+          "lineEnd": 63
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 47,
+          "lineEnd": 50
+        },
+        {
+          "file": "docs/ncd-psychotropics-total-en__total.txt",
+          "lineStart": 13,
+          "lineEnd": 13
+        },
+        {
+          "file": "docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+          "lineStart": 325,
+          "lineEnd": 325
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 17491,
+          "lineEnd": 17491
+        }
+      ]
+    },
+    {
+      "id": "provigil-30days",
+      "label_ko": "프로비질정 200mg 30정, 처방 1일 1정",
+      "logicType": "psychotropic_days_supply",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "modafinil",
+        "medicationId": "200200234",
+        "dosageForm": "tablet",
+        "quantity": 30,
+        "totalAmount": {
+          "value": 6000,
+          "unit": "mg"
+        },
+        "dailyDose": 1,
+        "supplyDays": 30
+      },
+      "expect": "UNKNOWN",
+      "requiredProcedures": [],
+      "reason_ko": "정확히 1개월분에 대해 MHLW는 초과, NCD 일본어 안내는 이상으로 표현한다. 총 6,000mg은 의사 증빙 기준을 초과하지 않는다.",
+      "sources": [
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 50,
+          "lineEnd": 63
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 47,
+          "lineEnd": 50
+        },
+        {
+          "file": "docs/ncd-psychotropics-total-en__total.txt",
+          "lineStart": 13,
+          "lineEnd": 13
+        },
+        {
+          "file": "docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+          "lineStart": 325,
+          "lineEnd": 325
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 17491,
+          "lineEnd": 17491
+        }
+      ]
+    },
+    {
+      "id": "provigil-31days",
+      "label_ko": "프로비질정 200mg 31정, 처방 1일 1정",
+      "logicType": "psychotropic_days_supply",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "modafinil",
+        "medicationId": "200200234",
+        "dosageForm": "tablet",
+        "quantity": 31,
+        "totalAmount": {
+          "value": 6200,
+          "unit": "mg"
+        },
+        "dailyDose": 1,
+        "supplyDays": 31
+      },
+      "expect": "APPROVAL_REQUIRED",
+      "requiredProcedures": ["IMPORT_CONFIRMATION", "DOCTOR_CERTIFICATE"],
+      "reason_ko": "1개월분과 6,000mg을 모두 초과하므로 수입확인증 신청과 의사 증빙 휴대가 각각 필요하다.",
+      "sources": [
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 50,
+          "lineEnd": 63
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 47,
+          "lineEnd": 50
+        },
+        {
+          "file": "docs/ncd-psychotropics-total-en__total.txt",
+          "lineStart": 13,
+          "lineEnd": 13
+        },
+        {
+          "file": "docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+          "lineStart": 325,
+          "lineEnd": 325
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 17491,
+          "lineEnd": 17491
+        }
+      ]
+    },
+    {
+      "id": "provigil-dose-not-provided",
+      "label_ko": "프로비질정 200mg 31정, 여행자 처방 용량 미입력",
+      "logicType": "psychotropic_days_supply",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "modafinil",
+        "medicationId": "200200234",
+        "dosageForm": "tablet",
+        "quantity": 31,
+        "totalAmount": {
+          "value": 6200,
+          "unit": "mg"
+        }
+      },
+      "expect": "UNKNOWN",
+      "requiredProcedures": ["DOCTOR_CERTIFICATE"],
+      "reason_ko": "처방 용량이 입력되지 않아 1개월분 초과 여부를 확인할 수 없다. 총 6,200mg에 대한 의사 증빙은 필요하다.",
+      "sources": [
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 50,
+          "lineEnd": 63
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 47,
+          "lineEnd": 50
+        },
+        {
+          "file": "docs/ncd-psychotropics-total-en__total.txt",
+          "lineStart": 13,
+          "lineEnd": 13
+        },
+        {
+          "file": "docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+          "lineStart": 325,
+          "lineEnd": 325
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 17491,
+          "lineEnd": 17491
+        }
+      ]
+    },
+    {
+      "id": "midazolam-injection",
+      "label_ko": "부광미다졸람주사 15mg/3mL 1앰플",
+      "logicType": "psychotropic_injection",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "midazolam",
+        "medicationId": "200109948",
+        "dosageForm": "injection",
+        "quantity": 1,
+        "supplyDays": 1,
+        "totalAmount": {
+          "value": 15,
+          "unit": "mg"
+        }
+      },
+      "expect": "APPROVAL_REQUIRED",
+      "requiredProcedures": ["IMPORT_CONFIRMATION", "DOCTOR_CERTIFICATE"],
+      "reason_ko": "미다졸람 15mg은 성분별 한도보다 작지만 주사제는 양과 관계없이 의사 증빙과 수입확인증이 필요하다.",
+      "sources": [
+        {
+          "file": "docs/ncd-carry-ja__shinsei6.txt",
+          "lineStart": 50,
+          "lineEnd": 63
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 47,
+          "lineEnd": 50
+        },
+        {
+          "file": "docs/ncd-psychotropics-total-en__total.txt",
+          "lineStart": 36,
+          "lineEnd": 36
+        },
+        {
+          "file": "docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+          "lineStart": 323,
+          "lineEnd": 323
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 93401,
+          "lineEnd": 93401
+        }
+      ]
+    },
+    {
+      "id": "amoxicillin-29days",
+      "label_ko": "키목신캡슐 250mg 87개, 1일 3개로 29일분",
+      "logicType": "prescription_days_supply",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "amoxicillin",
+        "medicationId": "197500135",
+        "dosageForm": "capsule",
+        "medicationClass": "PRESCRIPTION",
+        "quantity": 87,
+        "dailyDose": 3,
+        "supplyDays": 29
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "일본 분류상 처방약으로 분류된 조건에서 30일 한도를 넘지 않는다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-import-procedure-qa__001601120.txt",
+          "lineStart": 691,
+          "lineEnd": 694
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 37,
+          "lineEnd": 41
+        },
+        {
+          "file": "docs/customs-1806-ja__1806_jr.txt",
+          "lineStart": 7,
+          "lineEnd": 10
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 453,
+          "lineEnd": 453
+        }
+      ]
+    },
+    {
+      "id": "amoxicillin-30days",
+      "label_ko": "키목신캡슐 250mg 90개, 1일 3개로 30일분",
+      "logicType": "prescription_days_supply",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "amoxicillin",
+        "medicationId": "197500135",
+        "dosageForm": "capsule",
+        "medicationClass": "PRESCRIPTION",
+        "quantity": 90,
+        "dailyDose": 3,
+        "supplyDays": 30
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "일본 분류상 처방약으로 분류된 조건에서 30일 한도를 넘지 않는다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-import-procedure-qa__001601120.txt",
+          "lineStart": 691,
+          "lineEnd": 694
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 37,
+          "lineEnd": 41
+        },
+        {
+          "file": "docs/customs-1806-ja__1806_jr.txt",
+          "lineStart": 7,
+          "lineEnd": 10
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 453,
+          "lineEnd": 453
+        }
+      ]
+    },
+    {
+      "id": "amoxicillin-31days",
+      "label_ko": "키목신캡슐 250mg 93개, 1일 3개로 31일분",
+      "logicType": "prescription_days_supply",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "amoxicillin",
+        "medicationId": "197500135",
+        "dosageForm": "capsule",
+        "medicationClass": "PRESCRIPTION",
+        "quantity": 93,
+        "dailyDose": 3,
+        "supplyDays": 31
+      },
+      "expect": "APPROVAL_REQUIRED",
+      "requiredProcedures": ["IMPORT_CONFIRMATION"],
+      "reason_ko": "일본 분류상 처방약으로 분류된 조건에서 30일 한도를 넘어 수입확인증이 필요하다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-import-procedure-qa__001601120.txt",
+          "lineStart": 691,
+          "lineEnd": 694
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 37,
+          "lineEnd": 41
+        },
+        {
+          "file": "docs/customs-1806-ja__1806_jr.txt",
+          "lineStart": 7,
+          "lineEnd": 10
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 453,
+          "lineEnd": 453
+        }
+      ]
+    },
+    {
+      "id": "acetaminophen-59days",
+      "label_ko": "타이레놀정 500mg 472개, 1일 8개로 59일분",
+      "logicType": "ordinary_days_supply",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "acetaminophen",
+        "medicationId": "202106092",
+        "dosageForm": "tablet",
+        "medicationClass": "OTC",
+        "quantity": 472,
+        "dailyDose": 8,
+        "supplyDays": 59
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "일본 분류상 일반 경구약으로 분류된 조건에서 60일 한도를 넘지 않는다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-import-procedure-qa__001601120.txt",
+          "lineStart": 695,
+          "lineEnd": 698
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 37,
+          "lineEnd": 41
+        },
+        {
+          "file": "docs/customs-1806-ja__1806_jr.txt",
+          "lineStart": 7,
+          "lineEnd": 10
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 74452,
+          "lineEnd": 74452
+        }
+      ]
+    },
+    {
+      "id": "acetaminophen-60days",
+      "label_ko": "타이레놀정 500mg 480개, 1일 8개로 60일분",
+      "logicType": "ordinary_days_supply",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "acetaminophen",
+        "medicationId": "202106092",
+        "dosageForm": "tablet",
+        "medicationClass": "OTC",
+        "quantity": 480,
+        "dailyDose": 8,
+        "supplyDays": 60
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "일본 분류상 일반 경구약으로 분류된 조건에서 60일 한도를 넘지 않는다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-import-procedure-qa__001601120.txt",
+          "lineStart": 695,
+          "lineEnd": 698
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 37,
+          "lineEnd": 41
+        },
+        {
+          "file": "docs/customs-1806-ja__1806_jr.txt",
+          "lineStart": 7,
+          "lineEnd": 10
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 74452,
+          "lineEnd": 74452
+        }
+      ]
+    },
+    {
+      "id": "acetaminophen-61days",
+      "label_ko": "타이레놀정 500mg 488개, 1일 8개로 61일분",
+      "logicType": "ordinary_days_supply",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "acetaminophen",
+        "medicationId": "202106092",
+        "dosageForm": "tablet",
+        "medicationClass": "OTC",
+        "quantity": 488,
+        "dailyDose": 8,
+        "supplyDays": 61
+      },
+      "expect": "APPROVAL_REQUIRED",
+      "requiredProcedures": ["IMPORT_CONFIRMATION"],
+      "reason_ko": "일본 분류상 일반 경구약으로 분류된 조건에서 60일 한도를 넘어 수입확인증이 필요하다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-import-procedure-qa__001601120.txt",
+          "lineStart": 695,
+          "lineEnd": 698
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 24
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 37,
+          "lineEnd": 41
+        },
+        {
+          "file": "docs/customs-1806-ja__1806_jr.txt",
+          "lineStart": 7,
+          "lineEnd": 10
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 74452,
+          "lineEnd": 74452
+        }
+      ]
+    },
+    {
+      "id": "fusidic-acid-23-tubes",
+      "label_ko": "후시딘연고 표준 튜브 23개",
+      "logicType": "external_package_count",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "fusidic acid",
+        "medicationId": "197900171",
+        "dosageForm": "ointment",
+        "medicationClass": "OTC",
+        "quantity": 23,
+        "packageUnit": "tube",
+        "standardPackage": true
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "일본 분류상 24개 특례 대상 일반 외용제라는 전제에서 품목당 표준 포장 24개 이내다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 22
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 37,
+          "lineEnd": 39
+        },
+        {
+          "file": "docs/mhlw-import-procedure-qa__001601120.txt",
+          "lineStart": 699,
+          "lineEnd": 706
+        },
+        {
+          "file": "docs/customs-1806-ja__1806_jr.txt",
+          "lineStart": 7,
+          "lineEnd": 8
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 819,
+          "lineEnd": 819
+        }
+      ]
+    },
+    {
+      "id": "fusidic-acid-24-tubes",
+      "label_ko": "후시딘연고 표준 튜브 24개",
+      "logicType": "external_package_count",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "fusidic acid",
+        "medicationId": "197900171",
+        "dosageForm": "ointment",
+        "medicationClass": "OTC",
+        "quantity": 24,
+        "packageUnit": "tube",
+        "standardPackage": true
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "일본 분류상 24개 특례 대상 일반 외용제라는 전제에서 품목당 표준 포장 24개 이내다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 22
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 37,
+          "lineEnd": 39
+        },
+        {
+          "file": "docs/mhlw-import-procedure-qa__001601120.txt",
+          "lineStart": 699,
+          "lineEnd": 706
+        },
+        {
+          "file": "docs/customs-1806-ja__1806_jr.txt",
+          "lineStart": 7,
+          "lineEnd": 8
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 819,
+          "lineEnd": 819
+        }
+      ]
+    },
+    {
+      "id": "fusidic-acid-25-tubes",
+      "label_ko": "후시딘연고 표준 튜브 25개",
+      "logicType": "external_package_count",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "fusidic acid",
+        "medicationId": "197900171",
+        "dosageForm": "ointment",
+        "medicationClass": "OTC",
+        "quantity": 25,
+        "packageUnit": "tube",
+        "standardPackage": true
+      },
+      "expect": "APPROVAL_REQUIRED",
+      "requiredProcedures": ["IMPORT_CONFIRMATION"],
+      "reason_ko": "일본 분류상 24개 특례 대상 일반 외용제라는 전제에서 품목당 표준 포장 24개를 초과해 수입확인증이 필요하다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 22
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 37,
+          "lineEnd": 39
+        },
+        {
+          "file": "docs/mhlw-import-procedure-qa__001601120.txt",
+          "lineStart": 699,
+          "lineEnd": 706
+        },
+        {
+          "file": "docs/customs-1806-ja__1806_jr.txt",
+          "lineStart": 7,
+          "lineEnd": 8
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 819,
+          "lineEnd": 819
+        }
+      ]
+    },
+    {
+      "id": "fusidic-acid-japanese-class-unknown",
+      "label_ko": "후시딘연고 표준 튜브 24개, 일본 의약품 분류와 사용 기간 미확인",
+      "logicType": "external_package_count",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "fusidic acid",
+        "medicationId": "197900171",
+        "dosageForm": "ointment",
+        "quantity": 24,
+        "packageUnit": "tube",
+        "standardPackage": true
+      },
+      "expect": "UNKNOWN",
+      "requiredProcedures": [],
+      "reason_ko": "MFDS의 국내 일반의약품 분류만으로 일본의 처방약·독약·극약 해당 여부를 확정할 수 없다. 일본 분류와 기간 기준에 필요한 용법을 확인해야 한다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 16,
+          "lineEnd": 22
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 37,
+          "lineEnd": 39
+        },
+        {
+          "file": "docs/mhlw-import-procedure-qa__001601120.txt",
+          "lineStart": 699,
+          "lineEnd": 706
+        },
+        {
+          "file": "docs/customs-1806-ja__1806_jr.txt",
+          "lineStart": 7,
+          "lineEnd": 8
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 819,
+          "lineEnd": 819
+        }
+      ]
+    },
+    {
+      "id": "mifeprex-prescribed",
+      "label_ko": "미국 Mifeprex 1정, 의사 처방 확인",
+      "logicType": "confirmation_regardless_of_quantity",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "mifepristone",
+        "productName": "Mifeprex",
+        "quantity": 1,
+        "prescriptionVerified": true
+      },
+      "expect": "APPROVAL_REQUIRED",
+      "requiredProcedures": ["IMPORT_CONFIRMATION"],
+      "reason_ko": "MHLW가 예시한 해외 제품을 휴대한다. 의사 처방을 확인할 수 있어도 수량과 관계없이 수입확인증이 필요하다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-no-quantity-list-abortion__001623209.txt",
+          "lineStart": 208,
+          "lineEnd": 225
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 25,
+          "lineEnd": 26
+        },
+        {
+          "file": "docs/mhlw-import-procedure-qa__001601120.txt",
+          "lineStart": 680,
+          "lineEnd": 688
+        }
+      ]
+    },
+    {
+      "id": "mifeprex-without-prescription",
+      "label_ko": "미국 Mifeprex 1정, 의사 처방이나 지시 없이 자기 판단으로 사용",
+      "logicType": "confirmation_regardless_of_quantity",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "mifepristone",
+        "productName": "Mifeprex",
+        "quantity": 1,
+        "prescriptionVerified": false
+      },
+      "expect": "PROHIBITED",
+      "requiredProcedures": [],
+      "reason_ko": "수량과 관계없이 의사의 처방 등을 확인할 수 없는 일반 개인의 수입은 인정되지 않는다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-no-quantity-list-abortion__001623209.txt",
+          "lineStart": 208,
+          "lineEnd": 225
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 25,
+          "lineEnd": 26
+        },
+        {
+          "file": "docs/customs-1806-ja__1806_jr.txt",
+          "lineStart": 11,
+          "lineEnd": 11
+        }
+      ]
+    },
+    {
+      "id": "tenormin-personal-treatment",
+      "label_ko": "현대테놀민정 50mg 14정, 일본 체류 중 본인 치료에 사용하는 14일분",
+      "logicType": "confirmation_exception_for_traveler",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "atenolol",
+        "medicationId": "198100700",
+        "quantity": 14,
+        "dailyDose": 1,
+        "supplyDays": 14,
+        "stayDays": 14,
+        "personalTreatmentDuringStay": true
+      },
+      "expect": "NO_RESTRICTION_FOUND",
+      "requiredProcedures": [],
+      "reason_ko": "목록에 있는 아테놀롤이지만 해외 입국자가 수량 한도 안에서 일본 체류 중 자신의 치료를 위해 직접 휴대하면 수입확인이 면제된다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-no-quantity-list-brain__000452385.txt",
+          "lineStart": 6,
+          "lineEnd": 14
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 23,
+          "lineEnd": 27
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 1185,
+          "lineEnd": 1185
+        }
+      ]
+    },
+    {
+      "id": "tenormin-treatment-during-stay-unknown",
+      "label_ko": "현대테놀민정 50mg 14정, 일본 체류 중 본인 치료에 쓰는지 미확인",
+      "logicType": "confirmation_exception_for_traveler",
+      "input": {
+        "country": "JP",
+        "direction": "IMPORT",
+        "travelDate": "2026-12-20",
+        "ingredientInn": "atenolol",
+        "medicationId": "198100700",
+        "quantity": 14,
+        "dailyDose": 1,
+        "supplyDays": 14,
+        "stayDays": 14,
+        "personalTreatmentDuringStay": null
+      },
+      "expect": "UNKNOWN",
+      "requiredProcedures": [],
+      "reason_ko": "수량 한도 이내라도 일본 체류 중 본인 치료 목적을 확인해야 예외를 적용할 수 있다.",
+      "sources": [
+        {
+          "file": "docs/mhlw-no-quantity-list-brain__000452385.txt",
+          "lineStart": 6,
+          "lineEnd": 14
+        },
+        {
+          "file": "docs/mhlw-personal-import-ja__tp010401-1.txt",
+          "lineStart": 23,
+          "lineEnd": 27
+        },
+        {
+          "file": "mfds_product_ingredients.csv",
+          "lineStart": 1185,
+          "lineEnd": 1185
+        }
+      ]
+    }
+  ]
+}

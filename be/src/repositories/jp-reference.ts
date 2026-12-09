@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Prisma } from "../generated/prisma/client.js";
+import { bindingsByRule } from "../entity/jp-design.js";
 import {
   jpReferenceTables,
   type JpReference,
@@ -36,7 +37,43 @@ const writers: Record<JpReferenceTable, (db: Transaction) => Writer> = {
   psychotropic_carry_limits_ncd: (db) =>
     db.jpCarryLimitNcd as unknown as Writer,
   no_quantity_items: (db) => db.jpNoQuantityItem as unknown as Writer,
+  evaluation_stages: (db) => db.jpEvaluationStage as unknown as Writer,
+  verdict_vocabulary: (db) => db.jpVerdict as unknown as Writer,
+  verdict_precedence: (db) => db.jpVerdictPrecedence as unknown as Writer,
+  verdict_engine_mapping: (db) =>
+    db.jpVerdictEngineMapping as unknown as Writer,
+  canonical_logic_types: (db) => db.jpLogicType as unknown as Writer,
+  decisions: (db) => db.jpDecision as unknown as Writer,
+  draft_logic_types: (db) => db.jpDraftLogicType as unknown as Writer,
+  draft_logic_type_basis: (db) => db.jpDraftLogicTypeBasis as unknown as Writer,
+  draft_logic_type_canonical_map: (db) =>
+    db.jpDraftLogicTypeMap as unknown as Writer,
+  draft_rules: (db) => db.jpDraftRule as unknown as Writer,
+  draft_rule_basis: (db) => db.jpDraftRuleBasis as unknown as Writer,
+  draft_rule_exceptions: (db) => db.jpDraftRuleException as unknown as Writer,
+  draft_decision_rules: (db) => db.jpDraftDecisionRule as unknown as Writer,
+  draft_rule_parameter_overrides: (db) =>
+    db.jpDraftParameterOverride as unknown as Writer,
+  curated_rules: (db) => db.jpCuratedRule as unknown as Writer,
+  curated_rule_decisions: (db) => db.jpCuratedRuleDecision as unknown as Writer,
+  curated_rule_merges: (db) => db.jpCuratedRuleMerge as unknown as Writer,
+  curated_dropped: (db) => db.jpCuratedDropped as unknown as Writer,
+  curated_open_items: (db) => db.jpCuratedOpenItem as unknown as Writer,
+  open_questions: (db) => db.jpOpenQuestion as unknown as Writer,
+  data_requirements: (db) => db.jpDataRequirement as unknown as Writer,
+  table_provenance: (db) => db.jpTableProvenance as unknown as Writer,
+  substance_chembl_candidates: (db) =>
+    db.jpChemblCandidate as unknown as Writer,
 };
+
+/** 정책 원본에서는 0/1이지만 MySQL에서는 불리언인 열 */
+export const booleanColumns = new Set([
+  "quote_verified",
+  "new_in_engine",
+  "is_interpretation",
+  "verified",
+  "basis_verified",
+]);
 
 /** 정책 원본의 행(DB 열 이름)을 Prisma 쓰기 값으로 바꾼다. */
 function toData(
@@ -45,12 +82,13 @@ function toData(
 ): Record<string, unknown> {
   const data: Record<string, unknown> = { referenceSetId };
   for (const [column, value] of Object.entries(row)) {
-    data[camel(column)] =
-      column === "quote_verified"
-        ? value === 1
-        : column === "registry_spec_json" && value === null
-          ? Prisma.DbNull
-          : value;
+    data[camel(column)] = booleanColumns.has(column)
+      ? value === null
+        ? null
+        : value === 1
+      : column.endsWith("_json") && value === null
+        ? Prisma.DbNull
+        : value;
   }
   return data;
 }
@@ -94,4 +132,19 @@ export async function loadJpReference(
     }
   }
   return id;
+}
+
+/**
+ * 묶음 안에서 해석에 기댄 결정(`is_interpretation`)에 묶인 확정 규칙을 규칙 ID 순으로 읽는다(patcher의 사람
+ * 확인 분기용). 정책 원본에서 같은 값을 내는 `interpretationBoundRules`와 결과가 같다.
+ */
+export async function findInterpretationBoundRules(
+  db: Pick<Transaction, "jpCuratedRuleDecision">,
+  referenceSetId: string
+) {
+  const links = await db.jpCuratedRuleDecision.findMany({
+    where: { referenceSetId, decision: { isInterpretation: true } },
+    select: { ruleId: true, decisionId: true },
+  });
+  return bindingsByRule(links);
 }
