@@ -80,16 +80,19 @@ export function normalizeQuote(text: string) {
 export interface ParsePolicyOptions {
   /**
    * 원문 스냅샷 해시로 본문을 찾는 함수. 주면 근거의 인용문(`quote`)이 연결된 원문 스냅샷에 실제로
-   * 있는지(NFKC 정규화, 공백 무시 정확 일치) 검사하고, 없거나 본문을 찾지 못하면 실패한다(#450).
+   * 있는지(NFKC 정규화, 공백 무시 정확 일치) 검사한다. 본문에 인용문이 없으면 실패하고, 스냅샷 본문 자체를
+   * 찾지 못하면 실패하지 않고 `onWarning`으로 알린다(#450 결정: 스냅샷 없음은 경고).
    * 주지 않으면 인용문의 모양만 검사한다(적재 전 점검처럼 원문 스냅샷 폴더가 없는 곳).
    */
   snapshotText?: SnapshotTextLookup;
+  /** 검증하지 못했지만 적재는 막지 않는 일(스냅샷 본문을 찾지 못함 등)을 알린다. */
+  onWarning?: (message: string) => void;
 }
 
 /** `data/policies/` 기준 경로 → 내용 목록을 검증해 적재할 정책 원본으로 바꾼다. */
 export function parsePolicyFiles(
   files: ReadonlyMap<string, string>,
-  { snapshotText }: ParsePolicyOptions = {}
+  { snapshotText, onWarning }: ParsePolicyOptions = {}
 ) {
   const errors = new PolicyFileErrors();
   let reviewedOn: string | null = null;
@@ -215,9 +218,8 @@ export function parsePolicyFiles(
       } else if (quote !== undefined && snapshotText) {
         const text = snapshotText(source.snapshot.sha256);
         if (text === undefined) {
-          errors.add(
-            path,
-            `출처 ${sourceId}의 원문 스냅샷(${source.snapshot.sha256})을 찾지 못해 인용문을 확인할 수 없음`
+          onWarning?.(
+            `${path}: 출처 ${sourceId}의 원문 스냅샷(${source.snapshot.sha256})을 찾지 못해 인용문을 확인하지 못했습니다`
           );
         } else if (
           !normalizeQuote(quote) ||
