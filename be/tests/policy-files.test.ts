@@ -496,12 +496,16 @@ describe("근거 인용문 검사(#450)", () => {
     ).toThrow(/quote/);
   });
 
-  test("원문 스냅샷 본문을 찾지 못하면 적재가 실패한다", () => {
+  test("원문 스냅샷 본문을 찾지 못하면 적재는 통과하고 경고로 알린다", () => {
+    const warnings: string[] = [];
     expect(() =>
       parsePolicyFiles(withQuote({ quote: "千分中十分以下の" }), {
         snapshotText: lookup(undefined),
+        onWarning: (message) => warnings.push(message),
       })
-    ).toThrow(/원문 스냅샷\(b{64}\)을 찾지 못해/);
+    ).not.toThrow();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/원문 스냅샷\(b{64}\)을 찾지 못해/);
   });
 
   test("인용문 없이 위치·번역·등급만 적으면 거절한다", () => {

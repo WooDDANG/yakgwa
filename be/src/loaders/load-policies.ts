@@ -39,6 +39,7 @@ const { commitSha, files } = await readPolicyFilesAtCommit(
 // 근거 인용문은 변경 점검기가 저장한 원문 스냅샷(data/snapshots/, Git 밖)에 실제로 있어야 적재한다(#450).
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const policy = parsePolicyFiles(files, {
+  onWarning: (message) => console.warn(`경고: ${message}`),
   snapshotText: snapshotTextFromDirectory(
     resolve(repoRoot, process.env.YAKGWA_SNAPSHOT_DIR || "data/snapshots")
   ),
