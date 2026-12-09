@@ -291,3 +291,45 @@ test("체류 기간 입력과 빠른 선택이 날짜 범위를 갱신하고 유
   click(/체류 기간 확인/);
   expect(screen.getByText("STEP 3/3")).toBeTruthy();
 });
+
+test("검색 방식은 STEP 1과 함께 접히고 여정 수정 시 기존 선택으로 다시 열린다", () => {
+  openApp("/lookup");
+  click("상세 검색");
+  fireEvent.change(screen.getByRole("combobox", { name: "출발 국가" }), {
+    target: { value: "US" },
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "도착 국가" }), {
+    target: { value: "JP" },
+  });
+  click(/여정 확인/);
+
+  expect(screen.queryByRole("heading", { name: "검색 방식" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "상세 검색" })).toBeNull();
+  expect(screen.queryByRole("combobox", { name: "출발 국가" })).toBeNull();
+  expect(screen.getByText("STEP 2/3")).toBeTruthy();
+
+  click(/출발지 및 도착지.*수정/);
+  expect(
+    screen
+      .getByRole("button", { name: "상세 검색" })
+      .getAttribute("aria-pressed")
+  ).toBe("true");
+  expect(
+    (screen.getByRole("combobox", { name: "출발 국가" }) as HTMLSelectElement)
+      .value
+  ).toBe("US");
+  expect(
+    (screen.getByRole("combobox", { name: "도착 국가" }) as HTMLSelectElement)
+      .value
+  ).toBe("JP");
+  click("간략 검색");
+  click(/여정 확인/);
+  click(/체류 기간 확인/);
+  addMedication("A");
+  expect(screen.queryByRole("heading", { name: "검색 방식" })).toBeNull();
+  expect(
+    screen
+      .getByRole("button", { name: "티켓 뜯고 조회하기" })
+      .hasAttribute("disabled")
+  ).toBe(false);
+});

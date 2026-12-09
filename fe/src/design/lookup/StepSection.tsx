@@ -54,6 +54,7 @@ export default function StepSection({
         aria-controls={panelId}
         className="flex min-h-[49px] w-full items-center justify-between gap-3 rounded-[17px] border-0 bg-transparent px-5 py-4 text-left text-sm text-pass-navy disabled:cursor-default disabled:text-pass-muted mobile:px-4"
         onClick={onOpen}
+        data-motion="none"
         data-action={`입력 단계 ${index} 열기`}
       >
         <span className="flex min-w-0 items-center gap-2 font-bold">

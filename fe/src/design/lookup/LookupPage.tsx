@@ -108,61 +108,64 @@ export default function LookupPage() {
           </div>
         </header>
         <RouteArtwork trip={trip} />
-        <div className="grid gap-3 px-6 py-6 mobile:px-4 mobile:py-4">
+        <div className="px-6 py-6 mobile:px-4 mobile:py-4">
           <SearchModeFields
+            open={activeStep === 0}
             mode={trip.mode}
             onChange={(mode) => change({ mode })}
           />
-          {titles.map((title, step) => (
-            <StepSection
-              key={title}
-              index={step + 1}
-              title={title}
-              summary={summaries[step]}
-              open={activeStep === step}
-              completed={completed > step || (step === 2 && validItems(trip))}
-              disabled={step > completed}
-              openLabel={
-                step === 2 && trip.items.length
-                  ? trip.items.length + "개 담김"
-                  : "입력 중"
-              }
-              onOpen={() => setActiveStep(step)}
-            >
-              {step === 0 && (
-                <>
-                  <DestinationFields trip={trip} onChange={change} />
-                  <button
-                    type="button"
-                    className={nextButtonClassName}
-                    onClick={() => next(0)}
-                  >
-                    여정 확인 · 다음 단계 →
-                  </button>
-                </>
-              )}
-              {step === 1 && (
-                <>
-                  <TravelFields trip={trip} onChange={change} />
-                  <button
-                    type="button"
-                    className={nextButtonClassName}
-                    onClick={() => next(1)}
-                  >
-                    체류 기간 확인 · 다음 단계 →
-                  </button>
-                </>
-              )}
-              {step === 2 && (
-                <MedicationFields
-                  trip={trip}
-                  onChange={(items) => change({ items })}
-                  notify={notify}
-                />
-              )}
-            </StepSection>
-          ))}
-          {ready && <TicketReview />}
+          <div className="grid gap-3">
+            {titles.map((title, step) => (
+              <StepSection
+                key={title}
+                index={step + 1}
+                title={title}
+                summary={summaries[step]}
+                open={activeStep === step}
+                completed={completed > step || (step === 2 && validItems(trip))}
+                disabled={step > completed}
+                openLabel={
+                  step === 2 && trip.items.length
+                    ? trip.items.length + "개 담김"
+                    : "입력 중"
+                }
+                onOpen={() => setActiveStep(step)}
+              >
+                {step === 0 && (
+                  <>
+                    <DestinationFields trip={trip} onChange={change} />
+                    <button
+                      type="button"
+                      className={nextButtonClassName}
+                      onClick={() => next(0)}
+                    >
+                      여정 확인 · 다음 단계 →
+                    </button>
+                  </>
+                )}
+                {step === 1 && (
+                  <>
+                    <TravelFields trip={trip} onChange={change} />
+                    <button
+                      type="button"
+                      className={nextButtonClassName}
+                      onClick={() => next(1)}
+                    >
+                      체류 기간 확인 · 다음 단계 →
+                    </button>
+                  </>
+                )}
+                {step === 2 && (
+                  <MedicationFields
+                    trip={trip}
+                    onChange={(items) => change({ items })}
+                    notify={notify}
+                  />
+                )}
+              </StepSection>
+            ))}
+            {ready && <TicketReview />}
+          </div>
         </div>
         <TicketFooter trip={trip} ready={ready} onLookup={lookup} />
       </div>
