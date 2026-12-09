@@ -337,3 +337,12 @@ def test_interpretation_lookup_needs_the_design_tables(tmp_path):
 
     with pytest.raises(ValueError, match="decisions.json"):
         interpretation_bound_rules({})
+
+
+@pytest.mark.parametrize("data", [[], "rows", 42, None])
+def test_non_object_reference_data_fails_with_a_reason(policies, data):
+    from checker.policy_source import read_jp_reference
+
+    write(policies / "jp-reference" / "lists.json", data)
+    with pytest.raises(ValueError, match=r"lists\.json: .*객체가 아니다"):
+        read_jp_reference(policies)

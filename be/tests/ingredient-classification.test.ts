@@ -294,3 +294,29 @@ test("성분 연결표에서 해석이 필요 없는 성분은 모두 연결된 
   }
   expect(checked.length).toBeGreaterThan(50);
 });
+
+test("WHO INN이 null인 성분은 분류할 수 없는 성분으로 처리한다", () => {
+  const result = classifyIngredients({
+    ingredients: [
+      {
+        ingredientId: "x",
+        // 기존 데이터에서 전달될 수 있는 런타임 값을 재현한다.
+        whoInn: null as unknown as string,
+        amount: null,
+        amountUnit: null,
+        basisQuantity: "1",
+        basisUnit: "tablet",
+      },
+    ],
+    ingredientClassificationList: {},
+  });
+  expect(result).toEqual([
+    {
+      ingredientId: "x",
+      whoInn: "",
+      code: "UNCLASSIFIABLE",
+      schedule: null,
+      basis: [],
+    },
+  ]);
+});

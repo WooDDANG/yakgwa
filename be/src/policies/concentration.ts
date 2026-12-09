@@ -144,10 +144,20 @@ function calculateRatio(
     return unknown("성분 함량이나 단위 총중량의 값이 올바르지 않습니다");
   }
   let factor = new Amount(1);
-  if (numerator === "FREE_BASE" && saltForm) {
-    const found = Object.hasOwn(freeBaseFactors ?? {}, whoInn)
-      ? freeBaseFactors![whoInn]![saltForm.trim().toLowerCase()]
-      : undefined;
+  const saltKey = saltForm?.trim().toLowerCase();
+  if (numerator === "FREE_BASE" && saltKey) {
+    const innKey = whoInn.trim().toLowerCase();
+    const matches = new Set(
+      Object.entries(freeBaseFactors ?? {})
+        .filter(([inn]) => inn.trim().toLowerCase() === innKey)
+        .flatMap(([, salts]) => Object.entries(salts))
+        .filter(([salt]) => salt.trim().toLowerCase() === saltKey)
+        .map(([, value]) => value)
+    );
+    if (matches.size > 1) {
+      return unknown(`염 형태 ${saltForm}의 환산계수가 정책에서 서로 다릅니다`);
+    }
+    const [found] = matches;
     if (found === undefined) {
       return unknown(`염 형태 ${saltForm}의 환산계수가 정책에 없습니다`);
     }
