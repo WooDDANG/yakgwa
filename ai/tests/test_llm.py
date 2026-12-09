@@ -24,6 +24,7 @@ from llm.client import (
     LlmSettings,
     choose_models,
     make_budget,
+    merge_usage,
 )
 from llm.env import env_value
 
@@ -356,3 +357,60 @@ def test_both_keys_are_read_by_name_and_usage_files_stay_apart(tmp_path, monkeyp
     assert make_budget(tmp_path, OPENROUTER).path == tmp_path / "usage.json"  # 이전 기록 그대로
     nvidia = make_budget(tmp_path, NVIDIA)
     assert (nvidia.path.name, nvidia.daily_limit) == ("usage-nvidia.json", 300)
+
+
+def test_usage_of_each_client_adds_up_to_one_run_usage():
+    """실행 하나가 쓴 클라이언트(점검기, 연구 에이전트)마다의 사용량을 하나로 합친다(시험용 값)."""
+    checker = {
+        "requests": 1,
+        "cached": 0,
+        "prompt_tokens": 2713,
+        "completion_tokens": 11097,
+        "reasoning_tokens": 9000,
+        "models": {NEMOTRON_NVIDIA.id: 1},
+        "failures": [],
+        "providers": {"nvidia": 1},
+        "estimated_cost_usd": 0.0,
+        "max_cost_usd": 1.0,
+        "cost_limit_reached": False,
+        "requests_left_today": {"nvidia": 297, "openrouter": 40},
+    }
+    research = {
+        "requests": 3,
+        "cached": 0,
+        "prompt_tokens": 500,
+        "completion_tokens": 40,
+        "reasoning_tokens": 0,
+        "models": {NEMOTRON_NVIDIA.id: 1, PRIMARY.id: 1},
+        "failures": [f"{NEMOTRON_NVIDIA.id}: HTTP 500"],
+        "providers": {"nvidia": 1, "openrouter": 1},
+        "estimated_cost_usd": 0.0001234,
+        "max_cost_usd": 1.0,
+        "cost_limit_reached": True,
+        "requests_left_today": {"nvidia": 299},
+    }
+    assert merge_usage(checker, None, research) == {
+        "requests": 4,
+        "cached": 0,
+        "prompt_tokens": 3213,
+        "completion_tokens": 11137,
+        "reasoning_tokens": 9000,
+        "models": {NEMOTRON_NVIDIA.id: 2, PRIMARY.id: 1},
+        "failures": [f"{NEMOTRON_NVIDIA.id}: HTTP 500"],
+        "providers": {"nvidia": 2, "openrouter": 1},
+        "estimated_cost_usd": 0.000123,
+        "max_cost_usd": 1.0,
+        "cost_limit_reached": True,
+        "requests_left_today": {"nvidia": 297, "openrouter": 40},  # API마다 가장 작은 값
+    }
+    assert merge_usage(None, {}) is None
+    # 어느 사용량에도 없는 선택 필드는 만들지 않는다(계약의 LlmUsage는 다른 필드를 받지 않는다)
+    assert merge_usage({"requests": 2, "models": {PRIMARY.id: 2}}) == {
+        "requests": 2,
+        "cached": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "reasoning_tokens": 0,
+        "models": {PRIMARY.id: 2},
+        "failures": [],
+    }

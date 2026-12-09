@@ -57,6 +57,7 @@ from core.patch_apply import (
 )
 from core.runner import SimulationError, ValidationResult, repo_snapshot
 from core.target import DATA_DIR, REPO
+from llm.client import LlmClient, merge_usage
 from patcher.simulation import (
     RepoSimulator,
     SimulatorFactory,
@@ -242,6 +243,12 @@ class BackendHarness:
                 if researcher is not None and researcher.records:
                     text = json.dumps(researcher.records, ensure_ascii=False, indent=1) + "\n"
                     state.logs[RESEARCH_LOG] = text
+            # 비용(수정안과 변경 보고서의 llm_usage)은 이 실행이 부른 모델만 센다: 만든 점검 결과의
+            # 사용량과 연구 에이전트 모델의 사용량(점검기와 다른 클라이언트다, api.worker).
+            # 입력으로 받은 점검 결과의 사용량은 그 점검의 비용이라 세지 않는다
+            checked = check_result.get("llm_usage") if collect is not None else None
+            researched = researcher.usage() if researcher is not None else None
+            state.llm_usage = merge_usage(checked, researched)
             if assessment_impact and simulator is not None and state.status == "VALIDATED":
                 self._assessment_impact(state, base, simulator)
         finally:
@@ -779,6 +786,11 @@ class _Research:
         outcome = self.researcher.research(item)
         self.records.append(outcome.as_dict())
         return outcome
+
+    def usage(self) -> dict | None:
+        """연구 에이전트 모델의 사용량. 모델이 LlmClient가 아니면(LLM 없음, 시험 대역) None."""
+        model = self.researcher.model
+        return model.usage.as_dict(model.budgets) if isinstance(model, LlmClient) else None
 
     def adopt(self, outcome: ResearchOutcome, taken: set[str]) -> dict:
         """연구가 낸 delta를 실행에 넣는다. ID가 겹치면 연구 순번을 붙여 나눈다."""

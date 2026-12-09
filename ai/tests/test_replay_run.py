@@ -211,6 +211,9 @@ def test_a_replayed_change_goes_through_the_http_run_to_an_approvable_proposal(l
     assert len(lab.sandbox.calls) == 1
     proposal = lab.client.get(f"/runs/{run['run_id']}/proposal", headers=HEADERS).json()
     assert errors("change-proposal", proposal) == []
+    # 점검 결과와 수정안의 비용은 이 실행이 부른 모델 전부다(분류와 출처 점검 번역)
+    assert report["llm_calls"] == report["llm_usage"]["requests"] == usage.requests
+    assert proposal["llm_usage"] == report["llm_usage"]
     assert list(proposal["files"]) == ["data/policies/regulations/JP/jp-days-supply-other.json"]
     [snapshot] = proposal["snapshots"]
     assert snapshot["new_hash"] != old_hash
