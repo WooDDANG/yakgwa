@@ -508,6 +508,28 @@ describe("근거 인용문 검사(#450)", () => {
     expect(warnings[0]).toMatch(/원문 스냅샷\(b{64}\)을 찾지 못해/);
   });
 
+  test("스냅샷이 없으면 quoteLocation.file의 원문 파일로 인용을 확인한다", () => {
+    const fileText = (path: string) =>
+      path === "normalized/laws/x.md" ? `앞 ${sourceText} 뒤` : undefined;
+    const located = (quote: string) =>
+      withQuote({ quote, quoteLocation: { file: "normalized/laws/x.md" } });
+    const warnings: string[] = [];
+    expect(() =>
+      parsePolicyFiles(located("千分中十分以下の"), {
+        snapshotText: lookup(undefined),
+        fileText,
+        onWarning: (message) => warnings.push(message),
+      })
+    ).not.toThrow();
+    expect(warnings).toHaveLength(0);
+    expect(() =>
+      parsePolicyFiles(located("원문에 없는 문장"), {
+        snapshotText: lookup(undefined),
+        fileText,
+      })
+    ).toThrow(/원문 스냅샷에 인용문이 없음/);
+  });
+
   test("인용문 없이 위치·번역·등급만 적으면 거절한다", () => {
     expect(() => parsePolicyFiles(withQuote({ translation: "번역" }))).toThrow(
       /quote와 함께/

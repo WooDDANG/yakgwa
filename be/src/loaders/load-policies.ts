@@ -7,7 +7,10 @@ import {
   parsePolicyFiles,
   readPolicyFilesAtCommit,
 } from "./policy-release/policy-files.js";
-import { snapshotTextFromDirectory } from "./policy-release/snapshot-text.js";
+import {
+  fileTextFromDirectory,
+  snapshotTextFromDirectory,
+} from "./policy-release/snapshot-text.js";
 
 // 사용:
 //   초기 자료를 적재·활성화한다. 이미 적재한 이전 커밋을 다시 주면 그 정책 버전을 다시 활성화한다(롤백).
@@ -39,6 +42,9 @@ const { commitSha, files } = await readPolicyFilesAtCommit(
 // 근거 인용문은 변경 점검기가 저장한 원문 스냅샷(data/snapshots/, Git 밖)에 실제로 있어야 적재한다(#450).
 const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const policy = parsePolicyFiles(files, {
+  fileText: process.env.YAKGWA_SOURCE_DOCS_DIR
+    ? fileTextFromDirectory(process.env.YAKGWA_SOURCE_DOCS_DIR)
+    : undefined,
   onWarning: (message) => console.warn(`경고: ${message}`),
   snapshotText: snapshotTextFromDirectory(
     resolve(repoRoot, process.env.YAKGWA_SNAPSHOT_DIR || "data/snapshots")
