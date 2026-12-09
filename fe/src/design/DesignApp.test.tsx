@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import DesignApp from "./DesignApp";
 
@@ -12,11 +12,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function LocationProbe() {
+  const { pathname } = useLocation();
+  return (
+    <span hidden data-testid="current-pathname">
+      {pathname}
+    </span>
+  );
+}
 function openApp(path = "/") {
   return render(
     <StrictMode>
       <MemoryRouter initialEntries={[path]}>
         <DesignApp />
+        <LocationProbe />
       </MemoryRouter>
     </StrictMode>
   );
@@ -124,23 +133,40 @@ test.each(["간략 검색", "상세 검색"])(
     expect(fetch).not.toHaveBeenCalled();
   }
 );
-test("StrictMode에서도 로딩은 결과와 기록 한 건만 만들고 네 판정 상태를 유지한다", () => {
+test("StrictMode에서도 같은 티켓에서 조회를 진행하고 결과와 기록 한 건만 만든다", () => {
   vi.useFakeTimers();
   openApp();
   login();
   prepareTicket();
   for (const letter of ["A", "B", "C", "D"]) addMedication(letter);
+  const ticketHeading = screen.getByRole("heading", {
+    name: "의약품 반입 조회",
+  });
+  const medicationHeading = screen.getByRole("heading", {
+    name: "예시 의약품 A 500mg",
+  });
   click("티켓 뜯고 조회하기");
-  expect(screen.getByRole("progressbar")).toBeTruthy();
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
+  expect(document.body.contains(ticketHeading)).toBe(true);
+  expect(document.body.contains(medicationHeading)).toBe(true);
+  expect(screen.getByRole("progressbar", { name: "조회 진행률" })).toBeTruthy();
   act(() => {
     vi.advanceTimersByTime(2300);
   });
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
-    "약 봉투"
-  );
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
+  expect(document.body.contains(ticketHeading)).toBe(true);
+  expect(document.body.contains(medicationHeading)).toBe(true);
+  expect(
+    Number(screen.getByRole("progressbar").getAttribute("aria-valuenow"))
+  ).toBeGreaterThan(0);
   act(() => {
-    vi.advanceTimersByTime(2200);
+    vi.advanceTimersByTime(2099);
   });
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
+  act(() => {
+    vi.advanceTimersByTime(1);
+  });
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/results");
   expect(
     screen.getByRole("heading", { name: "약 봉투별 반입 조회 결과" })
   ).toBeTruthy();
@@ -166,7 +192,7 @@ test("StrictMode에서도 로딩은 결과와 기록 한 건만 만들고 네 �
   expect(fetch).not.toHaveBeenCalled();
 });
 
-test("로딩 중 다른 화면으로 이동하면 결과 전환과 기록 추가를 취소한다", () => {
+test("조회 진행 중 다른 화면으로 이동하면 결과 전환과 기록 추가를 취소한다", () => {
   vi.useFakeTimers();
   openApp();
   login();
@@ -196,7 +222,7 @@ test("기록 전체 초기화는 확인 후 반영되고 빈 목록을 안내한
   ).toBeTruthy();
 });
 
-test.each(["/history", "/profile", "/loading", "/results"])(
+test.each(["/history", "/profile", "/results"])(
   "직접 진입 %s는 필요한 상태 없이는 보호한다",
   (path) => {
     openApp(path);
@@ -210,6 +236,14 @@ test.each(["/history", "/profile", "/loading", "/results"])(
     expect(fetch).not.toHaveBeenCalled();
   }
 );
+
+test("제거된 로딩 경로는 시작 화면으로 돌아간다", () => {
+  openApp("/loading");
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/");
+  expect(screen.getByRole("heading", { name: "약과", level: 1 })).toBeTruthy();
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
+});
 
 test("앞 단계를 수정해 국가 선택을 지우면 조회를 막고 담은 약은 유지한다", () => {
   openApp();

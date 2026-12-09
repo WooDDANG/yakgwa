@@ -1,31 +1,18 @@
-/* 절취되는 하단만 복제해 움직이고 본문과 절취 안내는 각자 사라진다. */
+/* 입력한 티켓을 유지한 채 하단 절취, 본문 fade, 약 봉투 표시를 이어간다. */
 .pass-ticket-paper,
-.pass-ticket-retained-edge {
+.pass-ticket-stub-fixed {
   transition:
     opacity 550ms cubic-bezier(0.4, 0, 0.6, 1),
     transform 550ms cubic-bezier(0.25, 0.286, 0.55, 1);
 }
 
-.pass-lookup-stage[data-phase="fade"] .pass-ticket-paper,
-.pass-lookup-stage[data-phase="fade"] .pass-ticket-retained-edge,
-.pass-lookup-stage[data-phase="pouch"] .pass-ticket-paper,
-.pass-lookup-stage[data-phase="pouch"] .pass-ticket-retained-edge {
+.pass-lookup-stage:is([data-phase="fade"], [data-phase="pouch"])
+  :is(.pass-ticket-paper, .pass-ticket-stub-fixed) {
   opacity: 0;
   transform: translateY(-40px);
 }
 
-.pass-ticket-stub,
-.pass-ticket-retained-edge {
-  mask-image:
-    radial-gradient(circle at 0 12px, transparent 8.75px, #000 9.25px),
-    radial-gradient(circle at 100% 12px, transparent 8.75px, #000 9.25px);
-  mask-size: 100% 100%;
-  mask-repeat: no-repeat;
-  mask-composite: intersect;
-}
-
-.pass-ticket-stub-fixed {
-  clip-path: polygon(0 12px, 100% 12px, 100% 100%, 0 100%);
+.pass-lookup-stage:not([data-phase="idle"]) .pass-ticket-stub-fixed {
   animation: pass-ticket-cut 350ms cubic-bezier(0.4, 0, 0.6, 1) 250ms both;
 }
 
@@ -36,16 +23,18 @@
     pass-ticket-drop 650ms cubic-bezier(0.4, 0, 0.75, 1) 800ms forwards;
 }
 
-.pass-ticket-perforation {
+.pass-lookup-stage:not([data-phase="idle"]) .pass-ticket-perforation {
   animation: pass-perforation-cut 350ms cubic-bezier(0.4, 0, 0.6, 1) 250ms both;
 }
 
-.pass-ticket-guide {
-  transition: opacity 450ms ease;
+.pass-loading-overlay {
+  opacity: 0;
+  transition: opacity 550ms ease;
 }
 
-.pass-lookup-stage[data-phase="pouch"] .pass-ticket-guide {
-  opacity: 0;
+.pass-lookup-stage:is([data-phase="fade"], [data-phase="pouch"])
+  .pass-loading-overlay {
+  opacity: 1;
 }
 
 .pass-pouch-reveal {
@@ -98,20 +87,20 @@
 
 @keyframes pass-ticket-cut {
   from {
-    clip-path: polygon(0 12px, 100% 12px, 100% 100%, 0 100%);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 10px, 0 10px);
   }
   to {
-    clip-path: polygon(100% 12px, 100% 12px, 100% 100%, 100% 100%);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 100% 100%, 100% 10px, 0 10px);
   }
 }
 
 @keyframes pass-ticket-peel {
   from {
-    clip-path: polygon(0 12px, 0 12px, 0 100%, 0 100%);
+    clip-path: polygon(0 10px, 0 10px, 0 100%, 0 100%);
     transform: translateY(0) skewY(-1.2deg);
   }
   to {
-    clip-path: polygon(0 12px, 100% 12px, 100% 100%, 0 100%);
+    clip-path: polygon(0 10px, 100% 10px, 100% 100%, 0 100%);
     transform: translateY(12px) skewY(-1.2deg);
   }
 }
@@ -173,28 +162,25 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pass-ticket-paper,
-  .pass-ticket-retained-edge,
-  .pass-ticket-guide,
+  .pass-ticket-stub-fixed,
+  .pass-loading-overlay,
   .pass-pouch-reveal,
   .pass-progress-fill,
   .pass-progress-plane {
     transition: none;
   }
 
-  .pass-ticket-stub,
-  .pass-ticket-perforation,
+  .pass-lookup-stage:not([data-phase="idle"])
+    :is(.pass-ticket-stub-fixed, .pass-ticket-perforation),
+  .pass-ticket-stub-peeling,
+  .pass-pouch-reveal,
   .pass-loading-copy,
   .pass-lookup-progress,
   .pass-skeleton-bar::after {
     animation: none;
   }
 
-  .pass-ticket-stub-peeling,
-  .pass-lookup-stage[data-phase="pouch"] .pass-ticket {
+  .pass-ticket-stub-peeling {
     display: none;
-  }
-
-  .pass-pouch-reveal {
-    transform: none;
   }
 }

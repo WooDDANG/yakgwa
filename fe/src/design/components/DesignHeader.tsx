@@ -39,7 +39,7 @@ export default function DesignHeader() {
               key={to}
               to={to}
               className={({ isActive }) =>
-                `rounded-full px-4 py-2 text-xs font-semibold no-underline transition-colors mobile:px-3 compact:px-2.5 ${isActive || (to === "/lookup" && ["/loading", "/results"].includes(pathname)) ? "bg-pass-navy text-white" : "text-pass-muted hover:bg-pass-bg"}`
+                `rounded-full px-4 py-2 text-xs font-semibold no-underline transition-colors mobile:px-3 compact:px-2.5 ${isActive || (to === "/lookup" && pathname === "/results") ? "bg-pass-navy text-white" : "text-pass-muted hover:bg-pass-bg"}`
               }
             >
               {label}

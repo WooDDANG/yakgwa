@@ -8,7 +8,6 @@ import LandingPage from "./pages/LandingPage";
 import ProfilePage from "./pages/ProfilePage";
 import GuidePage from "./pages/GuidePage";
 import LookupPage from "./lookup/LookupPage";
-import LoadingPage from "./lookup/LoadingPage";
 import ResultsPage from "./results/ResultsPage";
 import HistoryPage from "./history/HistoryPage";
 import MaintenanceRunsPage from "../pages/MaintenanceRunsPage";
@@ -67,7 +66,6 @@ function DesignRoutes() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/lookup" element={<LookupPage />} />
-          <Route path="/loading" element={<LoadingPage />} />
           <Route path="/results" element={<ResultsPage />} />
           <Route
             path="/history"

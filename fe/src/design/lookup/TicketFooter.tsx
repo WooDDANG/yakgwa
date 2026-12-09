@@ -3,23 +3,21 @@ import { countryOf } from "../model/fixtures";
 import type { DemoTrip } from "../model/types";
 import TicketSurface from "./TicketSurface";
 
-export default function TicketFooter({
-  trip,
-  ready,
-  onLookup,
-}: {
+type FooterContentProps = {
   trip: DemoTrip;
   ready: boolean;
-  onLookup: () => void;
-}) {
+  onLookup?: () => void;
+};
+
+function FooterContent({ trip, ready, onLookup }: FooterContentProps) {
   const country = countryOf(trip.destination);
   const origin = countryOf(trip.origin);
   return (
-    <footer className="relative isolate rounded-b-[25px] px-8 pb-6 pt-7 text-white mobile:px-5">
+    <>
       <TicketSurface part="footer" />
       <div
         aria-hidden="true"
-        className="absolute top-2.5 right-5 left-5 border-0 border-t border-dashed border-white/40"
+        className="pass-ticket-perforation absolute top-2.5 right-5 left-5 border-0 border-t border-dashed border-white/40"
       />
       <div className="flex items-center justify-between gap-4 mobile:flex-col mobile:items-stretch">
         <div className="min-w-0">
@@ -41,6 +39,7 @@ export default function TicketFooter({
         <button
           type="button"
           disabled={!ready}
+          tabIndex={onLookup ? undefined : -1}
           onClick={onLookup}
           className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border-0 bg-pass-coral px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-pass-coral/90 disabled:cursor-not-allowed disabled:bg-white/15 disabled:text-white/45"
         >
@@ -48,6 +47,32 @@ export default function TicketFooter({
           {ready && <DemoIcon name="arrow" size={12} />}
         </button>
       </div>
-    </footer>
+    </>
+  );
+}
+
+export default function TicketFooter({
+  trip,
+  ready,
+  loading,
+  onLookup,
+}: FooterContentProps & { loading: boolean }) {
+  const surfaceClassName =
+    "isolate rounded-b-[25px] px-8 pb-6 pt-7 text-white mobile:px-5";
+  return (
+    <div className="relative">
+      <footer className={`pass-ticket-stub-fixed relative ${surfaceClassName}`}>
+        <FooterContent trip={trip} ready={ready} onLookup={onLookup} />
+      </footer>
+      {loading && (
+        <div
+          aria-hidden="true"
+          inert
+          className={`pass-ticket-stub-peeling pointer-events-none absolute inset-x-0 top-0 z-20 ${surfaceClassName}`}
+        >
+          <FooterContent trip={trip} ready={ready} />
+        </div>
+      )}
+    </div>
   );
 }

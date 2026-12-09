@@ -54,6 +54,7 @@
   --color-pass-pale: #f4f8fc;
   --font-display: "Gowun Batang", "Noto Sans KR Variable", serif;
   --shadow-pass: 0 14px 24px -6px rgb(19 35 58 / 15%);
+  --drop-shadow-pass-ticket: 0 10px 12px rgb(19 35 58 / 15%);
   --shadow-pass-modal: 0 24px 80px rgb(19 35 58 / 28%);
   --color-pass-focus: #8fc0ea;
   --color-pass-coral-hover: #f4785c;
