@@ -119,6 +119,8 @@ CONDITION_HINTS = {
     'excluded").',
     "quantity_limit": "a limit on the total amount of an ingredient (mg, g).",
     "days_supply_limit": "a limit on the days or months of supply.",
+    "count_limit": "a limit on the number of items (e.g. 24 units per item) for given product "
+    "forms such as ointments or eye drops.",
     "requires_review": "the official text sets a rule that can only be decided case by case.",
     "no_restriction_found": "the official text says the medicine or ingredient is not restricted.",
 }
@@ -341,7 +343,18 @@ def build_messages(
                 policy = rule.get("policy_record") or {}
                 scope = policy.get("target", rule.get("applies_to"))
                 parameters = policy.get("parameters")
-                evidence = policy.get("evidence") or rule.get("source_ids")
+                evidence = rule.get("source_ids")
+                policy_evidence = policy.get("evidence")
+                if isinstance(policy_evidence, list):
+                    # 인용문·번역·위치는 길어 프롬프트 한도를 넘기므로 근거 출처 ID만 보인다(#461)
+                    source_ids = dict.fromkeys(
+                        source_id
+                        for item in policy_evidence
+                        if isinstance(item, dict)
+                        and isinstance(source_id := item.get("sourceId"), str)
+                        and source_id.strip()
+                    )
+                    evidence = list(source_ids) or evidence
                 lines.append(
                     f"  scope={scope} parameters={parameters} "
                     f"effective={rule.get('effective_from')}..{rule.get('effective_until')} "

@@ -1,0 +1,7 @@
+{
+ "rows": [
+  {"clause_id": 77, "list_id": "narcotics_act_appendix1", "number": "77", "text_ja": "前各号に掲げる物と同種の濫用のおそれがあり、かつ、同種の有害作用がある物であつて、政令で定めるもの", "note": "catch-all clause of the narcotic list, not a single substance", "source_id": "mhlw-narcotics-list-act-art2", "source_path": "raw/mhlw-narcotics-list-act-art2/2026-12-09/001685510.xls", "source_row": "麻薬（別表）!106"},
+  {"clause_id": 78, "list_id": "narcotics_act_appendix1", "number": "78", "text_ja": "前各号に掲げる物又は大麻のいずれかを含有する物であつて、あへん以外のもの。ただし、次に掲げるものを除く。 イ 千分中十分以下のコデイン、ジヒドロコデイン又はこれらの塩類を含有する物であつて、これら以外の前各号に掲げる物又は大麻を含有しないもの ロ その濫用による保健衛生上の危害が発生しない量として政令で定める量以下の第四十二号に掲げる物(大麻草としての形状を有しないものに限る。)を含有する物であつて、前各号(同号を除く。)に掲げる物又は大麻を含有しないもの ハ 第四十二号又は第四十三号に掲げる物を含有する大麻草の種子若しくは成熟した茎又はそれらの製品(大麻草の種子又は成熟した茎としての形状を有しないもの及び前各号に掲げる物又は大麻を人為的に含有させたものを除く。) ニ 麻薬原料植物又は大麻草以外の植物(その1部分を含む。)", "note": "catch-all clause of the narcotic list, not a single substance", "source_id": "mhlw-narcotics-list-act-art2", "source_path": "raw/mhlw-narcotics-list-act-art2/2026-12-09/001685510.xls", "source_row": "麻薬（別表）!107"},
+  {"clause_id": 710, "list_id": "designated_generic_group", "number": "369", "text_ja": "各号に掲げる物のいずれかを含有する物。ただし、サルビア ディビノラム(直ちに人の身体に使用可能な形状のものに限る。)及びミトラガイナ スペシオーサ(ミトラガイナ属に属する他の種との交雑種を含み、直ちに人の身体に使用可能な形状のものに限る。)以外の植物を除く。", "note": "catch-all clause (products containing designated substances)", "source_id": "mhlw-designated-substances-ja", "source_path": "raw/mhlw-designated-substances-ja/2026-12-09/001762930.xlsx", "source_row": "省令番号363～369号（包括指定）!14"}
+ ]
+}

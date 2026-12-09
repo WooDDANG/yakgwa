@@ -27,6 +27,13 @@ export const daysSupplyParameters = z.strictObject({
   onExceed: z.enum(exceedStatuses),
   requiredProcedure: z.enum(requiredProcedureTypes).optional(),
   reviewAtMaximumForIngredients: z.array(z.string().min(1)).min(1).optional(),
+  /** 이 기준을 적용하지 않는 제형(예: 개수 상한 기준이 맡는 외용제). 글자 그대로 같을 때 제외하고, 제형을 모르면 적용한다. */
+  excludedDosageForms: z.array(z.string().trim().min(1)).min(1).optional(),
+  /**
+   * 이 성분(WHO INN)이 든 품목에는 적용하지 않는다. 허가를 받아 휴대하는 마약·각성제 원료는 며칠분과
+   * 상관없이 허가가 우선하므로 수입확인증을 따로 요구하지 않는다(일본 D4).
+   */
+  excludedIngredients: z.array(z.string().min(1)).min(1).optional(),
 });
 
 /** 본인 1일 복용량의 Input Registry 필드 ID */
@@ -215,6 +222,16 @@ export const daysSupplyHandler = defineRuleHandler({
     "medication.maxDaily",
     dailyDoseFieldId,
   ],
+  appliesTo: (limit, data) => {
+    if (
+      data.ingredients.some(({ whoInn }) =>
+        limit.excludedIngredients?.includes(whoInn)
+      )
+    )
+      return false;
+    const form = data.dosageForm?.trim();
+    return !form || !limit.excludedDosageForms?.includes(form);
+  },
   // 반입 수량이 없는 의약품 상세에서는 평가하지 않는다.
   evaluate: (limit, { data, request }) =>
     request && evaluateDaysSupply(limit, data, request),

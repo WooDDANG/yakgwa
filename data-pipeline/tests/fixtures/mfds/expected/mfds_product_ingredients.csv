@@ -1,0 +1,79 @@
+item_seq,m_code,tamt_seq,amount,unit_kr,ingredient_name_kr,source_path
+195500005,M040702,1,50,그램,포도당,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195500005,M040426,1,9,그램,염화나트륨,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195600004,M040702,1,200,그램,포도당,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195600006,M040702,1,500,그램,포도당,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700004,M040702,1,10,그램,포도당,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700007,M040534,1,.,밀리리터,주사용수,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700008,M040702,1,0.2,그램,포도당,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700009,M040426,1,900,밀리그램,염화나트륨,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700020,M040350,1,100.0,밀리그램,아선약,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700020,M040538,1,150.0,밀리그램,진피,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700020,M040813,1,50.0,밀리그램,후박,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700020,M279284,1,21.0,밀리그램,L-멘톨,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700020,M070048,1,0.06,밀리리터,고추틴크,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700020,M040775,1,180.0,밀리그램,현호색,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700020,M050036,1,30.0,밀리그램,육계,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700020,M040527,1,12.0,밀리그램,정향,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700020,M040007,1,12.0,밀리그램,건강,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700020,M040486,1,6.0,밀리그램,육두구,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195700020,M040548,1,3.0,밀리그램,창출,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900034,M040264,1,0.725,그램,살리실산,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900043,M040308,1,90,밀리그램,건조수산화알루미늄겔,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900043,M040631,1,90,밀리그램,탄산수소나트륨,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900043,M040634,1,40,밀리그램,침강탄산칼슘,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900043,M040629,1,25,밀리그램,탄산마그네슘,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900043,M099577,1,37.5,밀리그램,스코폴리아엑스10배산,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900045,M040135,1,0.67,그램,마황,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900045,M040213,1,0.2,그램,인삼,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900045,M040482,1,0.17,그램,원지,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900045,M040048,1,0.3,그램,길경,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900045,M050058,1,0.07,그램,구아이페네신,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M050729,1,1.5,밀리그램,산사,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M040225,1,2.0,밀리그램,복령,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M040006,1,1.5,밀리그램,감초,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M040004,1,2.5,밀리그램,갈근,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M095260,1,1.5,밀리그램,사인,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M210181,1,1.5,밀리그램,내복자,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M051291,1,10.0,밀리그램,인삼,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M040548,1,5.0,밀리그램,창출,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M040813,1,2.5,밀리그램,후박,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M050891,1,2.5,밀리그램,신곡,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M051394,1,1.5,밀리그램,청피,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M051333,1,1.5,밀리그램,조구등,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M050407,1,2.5,밀리그램,맥아,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M040792,1,1.0,밀리그램,황련,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+195900051,M040538,1,3.5,밀리그램,진피,raw/mfds-main-ingredients/2026-12-09/page-00001.json
+197400233,M203279,1,29.98,밀리그램,살리실산메틸,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M279284,1,36.32,밀리그램,L-멘톨,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M204423,1,15.63,밀리그램,dl-캄파,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M223254,1,0.77,밀리그램,티몰,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M051197,1,1.20,밀리그램,용뇌,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M051197,2,2.46,밀리그램,용뇌,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M279284,2,74.45,밀리그램,L-멘톨,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M203279,2,61.45,밀리그램,살리실산메틸,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M204423,2,31.54,밀리그램,dl-캄파,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M223254,2,1.58,밀리그램,티몰,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M279284,3,148.90,밀리그램,L-멘톨,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M203279,3,122.90,밀리그램,살리실산메틸,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M204423,3,63.08,밀리그램,dl-캄파,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M223254,3,3.16,밀리그램,티몰,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M051197,3,4.92,밀리그램,용뇌,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M279284,4,166.63,밀리그램,L-멘톨,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M203279,4,137.53,밀리그램,살리실산메틸,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M204423,4,70.59,밀리그램,dl-캄파,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M223254,4,3.54,밀리그램,티몰,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M051197,4,5.51,밀리그램,용뇌,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M279284,5,297.80,밀리그램,L-멘톨,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M203279,5,245.80,밀리그램,살리실산메틸,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M204423,5,126.16,밀리그램,dl-캄파,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M223254,5,6.32,밀리그램,티몰,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+197400233,M051197,5,9.84,밀리그램,용뇌,raw/mfds-main-ingredients/2026-12-09/page-00006.json
+196900130,M249060,1,50,밀리그램,디히드로코데인타르타르산염,raw/mfds-permit-detail (MATERIAL_NAME)
+196900130,M204422,1,131,밀리그램,dl-메틸에페드린염산염,raw/mfds-permit-detail (MATERIAL_NAME)
+196900130,M223211,1,15,밀리그램,클로르페니라민말레산염,raw/mfds-permit-detail (MATERIAL_NAME)
+196900130,M040435,1,1000,밀리그램,염화암모늄,raw/mfds-permit-detail (MATERIAL_NAME)
+196900131,M249060,1,50.0,밀리그램,디히드로코데인타르타르산염,raw/mfds-permit-detail (MATERIAL_NAME)
+196900131,M204422,1,131.25,밀리그램,dl-메틸에페드린염산염,raw/mfds-permit-detail (MATERIAL_NAME)
+196900131,M050058,1,375.0,밀리그램,구아이페네신,raw/mfds-permit-detail (MATERIAL_NAME)
+196900131,M223211,1,15.0,밀리그램,클로르페니라민말레산염,raw/mfds-permit-detail (MATERIAL_NAME)

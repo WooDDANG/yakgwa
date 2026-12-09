@@ -20,7 +20,7 @@
     },
     {
       "ruleType": "approval_required",
-      "description": "대상 의약품이나 성분을 반입하려면 사전 허가나 승인을 받아야 한다.",
+      "description": "대상 의약품이나 성분을 반입하려면 사전 허가나 승인을 받아야 한다. requiredProcedure로 받아야 할 절차(마약 휴대 수입허가 등)를 선언할 수 있다.",
       "acceptedTargets": [
         "ALL",
         "INGREDIENTS",
@@ -30,7 +30,17 @@
       "parameters": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "requiredProcedure": {
+            "type": "string",
+            "enum": [
+              "IMPORT_CONFIRMATION",
+              "NARCOTICS_IMPORT_PERMIT",
+              "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+              "DOCTOR_CERTIFICATE"
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "possibleInputs": []
@@ -126,7 +136,7 @@
     },
     {
       "ruleType": "concentration_limit",
-      "description": "대상 성분의 함유 비율(%) 합계가 상한(maximum)을 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다.",
+      "description": "대상 성분의 함유 비율(%)이 상한(maximum)을 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다. 비율은 품목 데이터의 함유 비율 합계를 쓰거나, calculation으로 비율의 분자 기준(유리 염기 환산 또는 표시 염 그대로)과 분모 기준(단위 총중량)을 선언해 성분 함량에서 계산한다. 단위 총중량이 없거나 액제처럼 무게가 아니면 판단 보류다.",
       "acceptedTargets": [
         "ALL",
         "INGREDIENTS",
@@ -148,6 +158,57 @@
               "PROHIBITED",
               "APPROVAL_REQUIRED"
             ]
+          },
+          "requiredProcedure": {
+            "type": "string",
+            "enum": [
+              "IMPORT_CONFIRMATION",
+              "NARCOTICS_IMPORT_PERMIT",
+              "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+              "DOCTOR_CERTIFICATE"
+            ]
+          },
+          "calculation": {
+            "type": "object",
+            "properties": {
+              "numerator": {
+                "type": "string",
+                "enum": [
+                  "FREE_BASE",
+                  "LABELED_SALT"
+                ]
+              },
+              "denominator": {
+                "type": "string",
+                "enum": [
+                  "UNIT_TOTAL_WEIGHT"
+                ]
+              },
+              "freeBaseFactors": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "additionalProperties": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            },
+            "required": [
+              "numerator",
+              "denominator"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -157,7 +218,10 @@
         "additionalProperties": false
       },
       "possibleInputs": [
-        "ingredient.percentage"
+        "ingredient.percentage",
+        "ingredient.amount",
+        "ingredient.saltForm",
+        "medication.unitTotal"
       ]
     },
     {
@@ -208,6 +272,22 @@
               "type": "string",
               "minLength": 1
             }
+          },
+          "excludedDosageForms": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "excludedIngredients": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         },
         "required": [
@@ -221,6 +301,84 @@
         "medication.quantity",
         "medication.maxDaily",
         "medication.dailyDose"
+      ]
+    },
+    {
+      "ruleType": "count_limit",
+      "description": "적용 제형(dosageForms)의 품목을 표준 사이즈로 maxCount개 이내로 휴대하면 제한이 없고, 넘으면 onExceed(반입 금지나 허가 필요)로 판정한다. 제형을 모르면 판단 보류한다.",
+      "acceptedTargets": [
+        "ALL",
+        "INGREDIENTS",
+        "MEDICATION_CLASS",
+        "DESTINATION_CLASS"
+      ],
+      "parameters": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "maxCount": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "dosageForms": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "onExceed": {
+            "type": "string",
+            "enum": [
+              "PROHIBITED",
+              "APPROVAL_REQUIRED"
+            ]
+          },
+          "requiredProcedure": {
+            "type": "string",
+            "enum": [
+              "IMPORT_CONFIRMATION",
+              "NARCOTICS_IMPORT_PERMIT",
+              "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+              "DOCTOR_CERTIFICATE"
+            ]
+          },
+          "countUnit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "excludedDosageForms": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "excludedMedicationClasses": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OTC",
+                "PRESCRIPTION"
+              ]
+            }
+          }
+        },
+        "required": [
+          "maxCount",
+          "dosageForms",
+          "onExceed"
+        ],
+        "additionalProperties": false
+      },
+      "possibleInputs": [
+        "medication.quantity",
+        "medication.dosageForm"
       ]
     }
   ]

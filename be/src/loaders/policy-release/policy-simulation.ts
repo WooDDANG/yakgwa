@@ -95,12 +95,12 @@ function toRuleView(
     targetDestinationClass: regulation.targetDestinationClass,
     // 적재기는 성분을 WHO INN을 ID로 저장한다
     targetIngredientIds: regulation.targetIngredients,
-    evidence: regulation.evidence.map(({ sourceId, locator }) => {
+    evidence: regulation.evidence.map(({ sourceId, ...evidence }) => {
       // parsePolicyFiles가 출처 참조를 검증했다
       const source = sources.get(sourceId)!;
       return {
         sourceId,
-        locator,
+        ...evidence,
         url: source.url,
         authority: source.authority,
       };
@@ -116,7 +116,9 @@ function toMedicationView(medication: PolicyMedication): MedicationView {
     productName: medication.productName,
     imageUrl: medication.imageUrl ?? null,
     medicationClass: medication.medicationClass,
+    dosageForm: medication.dosageForm ?? null,
     maxDaily: medication.maxDaily ?? null,
+    unitTotal: medication.unitTotal ?? null,
     destinationClasses: medication.destinationClasses ?? null,
     // 적재기는 성분을 WHO INN을 ID로 저장한다
     ingredients: medication.ingredients.map((ingredient) => ({
@@ -127,6 +129,7 @@ function toMedicationView(medication: PolicyMedication): MedicationView {
       basisQuantity: ingredient.basisQuantity,
       basisUnit: ingredient.basisUnit,
       percentage: ingredient.percentage ?? null,
+      saltForm: ingredient.saltForm ?? null,
     })),
   };
 }
@@ -144,6 +147,7 @@ export function policyAssessmentBatch(
       policyCommitSha,
       reviewedOn: policy.reviewedOn,
       coverage: policy.coverage[destination] ?? {},
+      ingredientClassificationList: policy.classifications[destination] ?? null,
       // 적재본 조회와 같은 순서(규정 ID 순)로 읽는다. 규정 버전이 없으니 규정 ID로 대신한다.
       rules: inRegulationOrder(
         policy.regulations.filter(

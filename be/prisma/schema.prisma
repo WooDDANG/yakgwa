@@ -34,24 +34,75 @@ model Medication {
 }
 
 model CatalogEntry {
-  id                   String              @id @default(uuid()) @db.Char(36)
-  catalogImportId      String              @map("catalog_import_id") @db.Char(36)
-  medicationId         String              @map("medication_id") @db.Char(36)
-  itemCode             String              @map("item_code") @db.VarChar(32)
-  productName          String              @map("product_name") @db.Text
+  id                   String                   @id @default(uuid()) @db.Char(36)
+  catalogImportId      String                   @map("catalog_import_id") @db.Char(36)
+  medicationId         String                   @map("medication_id") @db.Char(36)
+  itemCode             String                   @map("item_code") @db.VarChar(32)
+  productName          String                   @map("product_name") @db.Text
   manufacturer         String?
-  permitStatus         String?             @map("permit_status")
-  prescriptionClassRaw String?             @map("prescription_class_raw")
-  dosageForm           String?             @map("dosage_form")
-  approvedDosage       String?             @map("approved_dosage") @db.Text
-  ingredientText       String?             @map("ingredient_text") @db.Text
-  catalogImport        CatalogImport       @relation(fields: [catalogImportId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  medication           Medication          @relation(fields: [medicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  permitStatus         String?                  @map("permit_status")
+  prescriptionClassRaw String?                  @map("prescription_class_raw")
+  dosageForm           String?                  @map("dosage_form")
+  approvedDosage       String?                  @map("approved_dosage") @db.Text
+  ingredientText       String?                  @map("ingredient_text") @db.Text
+  /// 전문/일반 구분을 정규화한 값. 원본 문자열은 prescriptionClassRaw에 남는다.
+  medicationClass      MedicationClass?         @map("medication_class")
+  /// 한국 마약류 구분 원문(마약·향정·한외마약 등). 마약류가 아니면 null.
+  narcoticKind         String?                  @map("narcotic_kind")
+  permitDate           DateTime?                @map("permit_date") @db.Date
+  /// 허가 취소·취하·만료일. 정상 품목은 null. 상태는 permitStatus에 남긴다.
+  cancelDate           DateTime?                @map("cancel_date") @db.Date
+  /// 단위 총량 원문("1정(220mg) 중")과 파싱 결과. 방법은 unitTotalMethod에 남긴다.
+  unitTotalText        String?                  @map("unit_total_text") @db.Text
+  unitKind             String?                  @map("unit_kind") @db.VarChar(16)
+  unitTotalAmount      Decimal?                 @map("unit_total_amount") @db.Decimal(20, 8)
+  unitTotalUnit        String?                  @map("unit_total_unit") @db.VarChar(16)
+  unitTotalMethod      String?                  @map("unit_total_method") @db.VarChar(32)
+  /// 제형 분류(tablet, topical 등)와 분류 방법. 판정 입력 `medication.dosageForm`이 이 값을 쓴다(ADR-0014).
+  dosageFormClass      String?                  @map("dosage_form_class") @db.VarChar(32)
+  dosageFormMethod     String?                  @map("dosage_form_method") @db.VarChar(64)
+  /// 외용제 24개 규칙 후보 제형 여부. dosageFormClass가 topical·eye·patch·nasal·ear일 때만 true.
+  external24Candidate  Boolean?                 @map("external_24_candidate")
+  /// 성인 1일 최대량(용법용량 원문에서 추출). 추출하지 못하면 모두 null이고 방법에 사유를 남긴다.
+  maxDailyAmount       Decimal?                 @map("max_daily_amount") @db.Decimal(20, 8)
+  maxDailyUnit         String?                  @map("max_daily_unit") @db.VarChar(16)
+  /// 하루 제품 개수(질량에서 바꾼 값은 근사값)
+  maxDailyUnits        Decimal?                 @map("max_daily_units") @db.Decimal(20, 8)
+  /// 단일 성분 제품의 1단위 함량(mg)
+  unitStrengthMg       Decimal?                 @map("unit_strength_mg") @db.Decimal(20, 8)
+  maxDailyMethod       String?                  @map("max_daily_method") @db.VarChar(64)
+  ingredients          CatalogEntryIngredient[]
+  catalogImport        CatalogImport            @relation(fields: [catalogImportId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  medication           Medication               @relation(fields: [medicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   reviewedVersions     MedicationVersion[]
 
   @@unique([catalogImportId, itemCode])
   @@unique([medicationId, id])
   @@map("catalog_entry")
+}
+
+/// 식약처 품목의 성분별 함량 행. 영문 기본명·염 형태는 성분 코드(M코드)에서 파생한 값이다.
+model CatalogEntryIngredient {
+  id                  String       @id @db.Char(36)
+  catalogEntryId      String       @map("catalog_entry_id") @db.Char(36)
+  materialCode        String       @map("material_code") @db.VarChar(32)
+  totalAmountSequence String       @map("total_amount_sequence") @db.VarChar(16)
+  nameKr              String       @map("name_kr") @db.VarChar(512)
+  /// 함량 원문과 수치. 수치로 읽지 못하면 amountValue는 null이다.
+  amountText          String?      @map("amount_text") @db.VarChar(64)
+  amountValue         Decimal?     @map("amount_value") @db.Decimal(24, 8)
+  unitKr              String?      @map("unit_kr") @db.VarChar(32)
+  /// 표준 단위(mg, g, ug, mL, kg, uL). 표준에 없는 단위는 원문 그대로다.
+  unit                String?      @db.VarChar(32)
+  nameEn              String?      @map("name_en") @db.VarChar(512)
+  /// 염·수화물을 뺀 기본명(소문자)과 뺀 염 부분(hydrochloride 등)
+  baseNameEn          String?      @map("base_name_en") @db.VarChar(512)
+  saltSuffixEn        String?      @map("salt_suffix_en") @db.VarChar(64)
+  nameEnMethod        String       @map("name_en_method") @db.VarChar(32)
+  catalogEntry        CatalogEntry @relation(fields: [catalogEntryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([catalogEntryId, materialCode, totalAmountSequence])
+  @@map("catalog_entry_ingredient")
 }
 
 model MedicationVersion {
@@ -67,9 +118,12 @@ model MedicationVersion {
   medicationClass    MedicationClass     @map("medication_class")
   maxDailyQuantity   Decimal?            @map("max_daily_quantity") @db.Decimal(20, 8)
   maxDailyUnit       String?             @map("max_daily_unit")
+  /// 제제 1단위의 총중량(함유 비율의 분모). 질량 단위(mg·g)일 때만 분모로 쓴다.
+  unitTotalAmount    Decimal?            @map("unit_total_amount") @db.Decimal(20, 8)
+  unitTotalUnit      String?             @map("unit_total_unit") @db.VarChar(16)
   /// 나라 코드 → 목적지 분류(PRESCRIPTION_CATEGORY | OTHER). 검토하지 않은 나라는 없다.
   destinationClasses Json?               @map("destination_classes")
-  /// 불변 성분 함량 목록: [{ whoInn, amount, amountUnit, basisQuantity, basisUnit, percentage }]
+  /// 불변 성분 함량 목록: [{ whoInn, amount, amountUnit, basisQuantity, basisUnit, percentage, saltForm }]
   ingredientsJson    Json                @map("ingredients_json")
   medication         Medication          @relation(fields: [medicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   catalogEntry       CatalogEntry        @relation(fields: [medicationId, catalogEntryId], references: [medicationId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -160,9 +214,16 @@ model PolicyRelease {
   originChangeProposalVersionId String?                @unique @map("origin_change_proposal_version_id") @db.Char(36)
   /// 나라 코드 → 규제 영역별 커버리지 상태 JSON
   coverageJson                  Json                   @map("coverage_json")
+  /// 나라 코드 → 성분 분류 목록(WHO INN → 분류 코드·종별·근거) JSON. 분류 목록을 적재하기 전의 정책 버전은 null이다
+  classificationJson            Json?                  @map("classification_json")
+  /// 이 정책 버전의 일본 참조 데이터 묶음(#458). 참조 데이터를 적재하기 전의 정책 버전은 null이다
+  jpReferenceSetId              String?                @map("jp_reference_set_id") @db.Char(36)
+  /// 나라 코드 → 식약처 원료코드(M코드)→일본 규제 목록 물질 연결표 JSON(ADR-0015). 연결표를 적재하기 전의 정책 버전은 null이다
+  ingredientLinkJson            Json?                  @map("ingredient_link_json")
   /// 적재 시각. 조회 API와 유지보수 실행은 가장 최근에 적재한 정책 버전을 쓴다
   createdAt                     DateTime               @default(now()) @map("created_at")
   originChangeProposalVersion   ChangeProposalVersion? @relation(fields: [originChangeProposalVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  jpReferenceSet                JpReferenceSet?        @relation(fields: [jpReferenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   medications                   ReleaseMedication[]
   regulations                   ReleaseRegulation[]
   environments                  ServiceEnvironment[]
@@ -327,4 +388,743 @@ model ChangeProposalVersion {
 
   @@unique([maintenanceRunId, version])
   @@map("change_proposal_version")
+}
+
+// ---------------------------------------------------------------------------
+// 일본 참조 데이터(#458). 정본은 `data/policies/jp-reference/<테이블>.json`이고, 열과 키(substance_id,
+// basis_id, list_id 등)는 yakgwa_docs의 `jp_rules.sqlite`와 같다. 정책 버전마다 한 묶음(JpReferenceSet)을
+// 가리키고, 내용이 같으면(contentSha256) 묶음을 다시 쓴다. 모든 행의 기본 키·외래 키 앞에 reference_set_id가
+// 붙어 묶음 안에서만 서로를 가리킨다. 정책 버전을 롤백하면 그때의 묶음이 그대로 돌아온다.
+// ---------------------------------------------------------------------------
+
+model JpReferenceSet {
+  id                           String                     @id @default(uuid()) @db.Char(36)
+  contentSha256                String                     @unique @map("content_sha256") @db.Char(64)
+  createdAt                    DateTime                   @default(now()) @map("created_at")
+  releases                     PolicyRelease[]
+  sources                      JpSource[]
+  sourceFiles                  JpSourceFile[]
+  legalBases                   JpLegalBasis[]
+  categories                   JpControlCategory[]
+  schedules                    JpPsychotropicSchedule[]
+  useCodes                     JpMedicalUseCode[]
+  lists                        JpList[]
+  substances                   JpSubstance[]
+  names                        JpSubstanceName[]
+  substanceCategories          JpSubstanceCategory[]
+  substanceUses                JpSubstanceUse[]
+  clauses                      JpListClause[]
+  limitsLaw                    JpCarryLimitLaw[]
+  limitsNcd                    JpCarryLimitNcd[]
+  noQuantityItems              JpNoQuantityItem[]
+  jpEvaluationStageRows        JpEvaluationStage[]
+  jpVerdictRows                JpVerdict[]
+  jpVerdictPrecedenceRows      JpVerdictPrecedence[]
+  jpVerdictEngineMappingRows   JpVerdictEngineMapping[]
+  jpLogicTypeRows              JpLogicType[]
+  jpDecisionRows               JpDecision[]
+  jpDraftLogicTypeRows         JpDraftLogicType[]
+  jpDraftLogicTypeBasisRows    JpDraftLogicTypeBasis[]
+  jpDraftLogicTypeMapRows      JpDraftLogicTypeMap[]
+  jpDraftRuleRows              JpDraftRule[]
+  jpDraftRuleBasisRows         JpDraftRuleBasis[]
+  jpDraftRuleExceptionRows     JpDraftRuleException[]
+  jpDraftDecisionRuleRows      JpDraftDecisionRule[]
+  jpDraftParameterOverrideRows JpDraftParameterOverride[]
+  jpCuratedRuleRows            JpCuratedRule[]
+  jpCuratedRuleDecisionRows    JpCuratedRuleDecision[]
+  jpCuratedRuleMergeRows       JpCuratedRuleMerge[]
+  jpCuratedDroppedRows         JpCuratedDropped[]
+  jpCuratedOpenItemRows        JpCuratedOpenItem[]
+  jpOpenQuestionRows           JpOpenQuestion[]
+  jpDataRequirementRows        JpDataRequirement[]
+  jpTableProvenanceRows        JpTableProvenance[]
+  jpChemblCandidateRows        JpChemblCandidate[]
+
+  @@map("jp_reference_set")
+}
+
+/// 일본 자료의 출처(기관·언어·종류·URL). BE의 `source_document`(규정 근거 출처)와 ID 체계가 다르다.
+model JpSource {
+  referenceSetId  String             @map("reference_set_id") @db.Char(36)
+  sourceId        String             @map("source_id") @db.VarChar(64)
+  publisher       String?            @db.VarChar(128)
+  lang            String?            @db.VarChar(8)
+  kind            String?            @db.VarChar(64)
+  url             String?            @db.Text
+  set             JpReferenceSet     @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  files           JpSourceFile[]
+  legalBases      JpLegalBasis[]
+  lists           JpList[]
+  substances      JpSubstance[]
+  clauses         JpListClause[]
+  limitsLaw       JpCarryLimitLaw[]
+  limitsNcd       JpCarryLimitNcd[]
+  noQuantityItems JpNoQuantityItem[]
+
+  @@id([referenceSetId, sourceId])
+  @@map("jp_source")
+}
+
+/// 받은 원본 파일(경로·sha256·크기·받은 시각). 파일 자체는 Git 밖에 둔다(D26).
+model JpSourceFile {
+  referenceSetId  String             @map("reference_set_id") @db.Char(36)
+  path            String             @db.VarChar(255)
+  sourceId        String             @map("source_id") @db.VarChar(64)
+  sha256          String?            @db.Char(64)
+  bytes           BigInt?
+  fetchedAt       String?            @map("fetched_at") @db.VarChar(40)
+  set             JpReferenceSet     @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  source          JpSource           @relation(fields: [referenceSetId, sourceId], references: [referenceSetId, sourceId], onDelete: Restrict, onUpdate: Restrict)
+  limitsLaw       JpCarryLimitLaw[]
+  limitsNcd       JpCarryLimitNcd[]
+  noQuantityItems JpNoQuantityItem[]
+
+  @@id([referenceSetId, path])
+  @@map("jp_source_file")
+}
+
+/// 근거 마스터(원문 인용). 인용 검증을 통과한(quote_verified = 1) 근거만 적재한다.
+model JpLegalBasis {
+  referenceSetId            String                  @map("reference_set_id") @db.Char(36)
+  basisId                   String                  @map("basis_id") @db.VarChar(32)
+  origin                    String                  @db.VarChar(16)
+  domain                    String?                 @db.VarChar(64)
+  sourceId                  String                  @map("source_id") @db.VarChar(64)
+  file                      String                  @db.VarChar(255)
+  lineStart                 Int?                    @map("line_start")
+  lineEnd                   Int?                    @map("line_end")
+  locator                   String?                 @db.VarChar(255)
+  authority                 String?                 @db.VarChar(32)
+  authorityRank             Int?                    @map("authority_rank")
+  quote                     String                  @db.Text
+  translationKo             String?                 @map("translation_ko") @db.Text
+  quoteVerified             Boolean                 @map("quote_verified")
+  quoteFoundLine            Int?                    @map("quote_found_line")
+  verifyNote                String?                 @map("verify_note") @db.Text
+  set                       JpReferenceSet          @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  source                    JpSource                @relation(fields: [referenceSetId, sourceId], references: [referenceSetId, sourceId], onDelete: Restrict, onUpdate: Restrict)
+  jpDraftLogicTypeBasisRows JpDraftLogicTypeBasis[]
+  jpDraftRuleBasisRows      JpDraftRuleBasis[]
+
+  @@id([referenceSetId, basisId])
+  @@map("jp_legal_basis")
+}
+
+/// 분류 코드(N 마약, P 향정, S 각성제 등). 성분 분류 목록(`ingredient-classifications/JP.json`)의 `code`와 같은 코드다.
+model JpControlCategory {
+  referenceSetId      String                @map("reference_set_id") @db.Char(36)
+  categoryCode        String                @map("category_code") @db.VarChar(16)
+  nameJa              String?               @map("name_ja") @db.VarChar(64)
+  set                 JpReferenceSet        @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  substanceCategories JpSubstanceCategory[]
+
+  @@id([referenceSetId, categoryCode])
+  @@map("jp_control_category")
+}
+
+/// 향정 종별(P1 1종 ~ P3 3종)
+model JpPsychotropicSchedule {
+  referenceSetId String            @map("reference_set_id") @db.Char(36)
+  scheduleCode   String            @map("schedule_code") @db.VarChar(8)
+  nameShortJa    String?           @map("name_short_ja") @db.VarChar(16)
+  nameFullJa     String?           @map("name_full_ja") @db.VarChar(32)
+  roman          String?           @db.VarChar(8)
+  set            JpReferenceSet    @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  substances     JpSubstance[]
+  limitsLaw      JpCarryLimitLaw[]
+  limitsNcd      JpCarryLimitNcd[]
+
+  @@id([referenceSetId, scheduleCode])
+  @@map("jp_schedule")
+}
+
+/// 지정약물 의료 용도 범례
+model JpMedicalUseCode {
+  referenceSetId String           @map("reference_set_id") @db.Char(36)
+  useCode        String           @map("use_code") @db.VarChar(8)
+  textJa         String?          @map("text_ja") @db.Text
+  sourceRow      String?          @map("source_row") @db.VarChar(64)
+  set            JpReferenceSet   @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  substanceUses  JpSubstanceUse[]
+
+  @@id([referenceSetId, useCode])
+  @@map("jp_medical_use_code")
+}
+
+/// 일본 목록 메타(물질·수량 무관·휴대 상한 목록). registrySpecJson은 문서용 JSON이다.
+model JpList {
+  referenceSetId         String             @map("reference_set_id") @db.Char(36)
+  listId                 String             @map("list_id") @db.VarChar(64)
+  kind                   String             @db.VarChar(16)
+  titleJa                String?            @map("title_ja") @db.VarChar(128)
+  lawBasis               String?            @map("law_basis") @db.VarChar(128)
+  sourceId               String?            @map("source_id") @db.VarChar(64)
+  travellerException     Int?               @map("traveller_exception")
+  travellerExceptionText String?            @map("traveller_exception_text") @db.Text
+  registrySpecJson       Json?              @map("registry_spec_json")
+  set                    JpReferenceSet     @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  source                 JpSource?          @relation(fields: [referenceSetId, sourceId], references: [referenceSetId, sourceId], onDelete: Restrict, onUpdate: Restrict)
+  substances             JpSubstance[]
+  clauses                JpListClause[]
+  noQuantityItems        JpNoQuantityItem[]
+
+  @@id([referenceSetId, listId])
+  @@map("jp_list")
+}
+
+/// 일본 규제 물질 1,207행. 향정이면 scheduleCode(종별)가 있다.
+model JpSubstance {
+  referenceSetId        String                  @map("reference_set_id") @db.Char(36)
+  substanceId           Int                     @map("substance_id")
+  listId                String                  @map("list_id") @db.VarChar(64)
+  number                String?                 @db.VarChar(16)
+  scheduleCode          String?                 @map("schedule_code") @db.VarChar(8)
+  prohibited            Int?
+  designatedDate        String?                 @map("designated_date") @db.VarChar(64)
+  note                  String?                 @db.Text
+  sourceId              String                  @map("source_id") @db.VarChar(64)
+  sourcePath            String?                 @map("source_path") @db.VarChar(255)
+  sourceRow             String?                 @map("source_row") @db.VarChar(64)
+  set                   JpReferenceSet          @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  list                  JpList                  @relation(fields: [referenceSetId, listId], references: [referenceSetId, listId], onDelete: Restrict, onUpdate: Restrict)
+  schedule              JpPsychotropicSchedule? @relation(fields: [referenceSetId, scheduleCode], references: [referenceSetId, scheduleCode], onDelete: Restrict, onUpdate: Restrict)
+  source                JpSource                @relation(fields: [referenceSetId, sourceId], references: [referenceSetId, sourceId], onDelete: Restrict, onUpdate: Restrict)
+  names                 JpSubstanceName[]
+  categories            JpSubstanceCategory[]
+  uses                  JpSubstanceUse[]
+  limitsLaw             JpCarryLimitLaw[]
+  jpChemblCandidateRows JpChemblCandidate[]
+
+  @@id([referenceSetId, substanceId])
+  @@index([referenceSetId, listId])
+  @@map("jp_substance")
+}
+
+/// 물질 이름·별칭과 매칭 키(name_key)
+model JpSubstanceName {
+  referenceSetId String         @map("reference_set_id") @db.Char(36)
+  substanceId    Int            @map("substance_id")
+  lang           String         @db.VarChar(8)
+  nameType       String         @map("name_type") @db.VarChar(8)
+  name           String         @db.VarChar(512)
+  nameKey        String         @map("name_key") @db.VarChar(512)
+  set            JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  substance      JpSubstance    @relation(fields: [referenceSetId, substanceId], references: [referenceSetId, substanceId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, substanceId, lang, nameType])
+  @@index([referenceSetId, nameKey(length: 191)])
+  @@map("jp_substance_name")
+}
+
+model JpSubstanceCategory {
+  referenceSetId String            @map("reference_set_id") @db.Char(36)
+  substanceId    Int               @map("substance_id")
+  categoryCode   String            @map("category_code") @db.VarChar(16)
+  set            JpReferenceSet    @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  substance      JpSubstance       @relation(fields: [referenceSetId, substanceId], references: [referenceSetId, substanceId], onDelete: Restrict, onUpdate: Restrict)
+  category       JpControlCategory @relation(fields: [referenceSetId, categoryCode], references: [referenceSetId, categoryCode], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, substanceId, categoryCode])
+  @@map("jp_substance_category")
+}
+
+model JpSubstanceUse {
+  referenceSetId String           @map("reference_set_id") @db.Char(36)
+  substanceId    Int              @map("substance_id")
+  useCode        String           @map("use_code") @db.VarChar(8)
+  partial        Int              @default(0)
+  set            JpReferenceSet   @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  substance      JpSubstance      @relation(fields: [referenceSetId, substanceId], references: [referenceSetId, substanceId], onDelete: Restrict, onUpdate: Restrict)
+  useCodeRow     JpMedicalUseCode @relation(fields: [referenceSetId, useCode], references: [referenceSetId, useCode], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, substanceId, useCode])
+  @@map("jp_substance_use")
+}
+
+/// 포괄 조항(구조식으로만 정의되어 이름으로 대조할 수 없는 지정 조항) 3건
+model JpListClause {
+  referenceSetId String         @map("reference_set_id") @db.Char(36)
+  clauseId       Int            @map("clause_id")
+  listId         String         @map("list_id") @db.VarChar(64)
+  number         String?        @db.VarChar(16)
+  textJa         String?        @map("text_ja") @db.Text
+  note           String?        @db.Text
+  sourceId       String?        @map("source_id") @db.VarChar(64)
+  sourcePath     String?        @map("source_path") @db.VarChar(255)
+  sourceRow      String?        @map("source_row") @db.VarChar(64)
+  set            JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  list           JpList         @relation(fields: [referenceSetId, listId], references: [referenceSetId, listId], onDelete: Restrict, onUpdate: Restrict)
+  source         JpSource?      @relation(fields: [referenceSetId, sourceId], references: [referenceSetId, sourceId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, clauseId])
+  @@map("jp_list_clause")
+}
+
+/// 향정 휴대 상한(법령 82종). 물질(substance_id)에 연결되어 있고 판정 기준이다.
+model JpCarryLimitLaw {
+  referenceSetId String                 @map("reference_set_id") @db.Char(36)
+  limitId        Int                    @map("limit_id")
+  scheduleCode   String                 @map("schedule_code") @db.VarChar(8)
+  nameJa         String?                @map("name_ja") @db.VarChar(255)
+  aliasJa        String?                @map("alias_ja") @db.VarChar(64)
+  amount         Decimal?               @db.Decimal(20, 8)
+  unit           String?                @db.VarChar(16)
+  amountText     String?                @map("amount_text") @db.VarChar(32)
+  substanceId    Int?                   @map("substance_id")
+  sourceId       String                 @map("source_id") @db.VarChar(64)
+  sourcePath     String?                @map("source_path") @db.VarChar(255)
+  normalizedFile String?                @map("normalized_file") @db.VarChar(255)
+  normalizedLine Int?                   @map("normalized_line")
+  set            JpReferenceSet         @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  schedule       JpPsychotropicSchedule @relation(fields: [referenceSetId, scheduleCode], references: [referenceSetId, scheduleCode], onDelete: Restrict, onUpdate: Restrict)
+  substance      JpSubstance?           @relation(fields: [referenceSetId, substanceId], references: [referenceSetId, substanceId], onDelete: Restrict, onUpdate: Restrict)
+  source         JpSource               @relation(fields: [referenceSetId, sourceId], references: [referenceSetId, sourceId], onDelete: Restrict, onUpdate: Restrict)
+  sourceFile     JpSourceFile?          @relation(fields: [referenceSetId, sourcePath], references: [referenceSetId, path], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, limitId])
+  @@map("jp_carry_limit_law")
+}
+
+/// NCD 영문표의 휴대 상한(참고, 81종)
+model JpCarryLimitNcd {
+  referenceSetId        String                 @map("reference_set_id") @db.Char(36)
+  limitId               Int                    @map("limit_id")
+  scheduleCode          String                 @map("schedule_code") @db.VarChar(8)
+  nameEn                String?                @map("name_en") @db.VarChar(255)
+  amount                Decimal?               @db.Decimal(20, 8)
+  unit                  String?                @db.VarChar(16)
+  sourceId              String                 @map("source_id") @db.VarChar(64)
+  sourcePath            String?                @map("source_path") @db.VarChar(255)
+  set                   JpReferenceSet         @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  schedule              JpPsychotropicSchedule @relation(fields: [referenceSetId, scheduleCode], references: [referenceSetId, scheduleCode], onDelete: Restrict, onUpdate: Restrict)
+  source                JpSource               @relation(fields: [referenceSetId, sourceId], references: [referenceSetId, sourceId], onDelete: Restrict, onUpdate: Restrict)
+  sourceFile            JpSourceFile?          @relation(fields: [referenceSetId, sourcePath], references: [referenceSetId, path], onDelete: Restrict, onUpdate: Restrict)
+  jpChemblCandidateRows JpChemblCandidate[]
+
+  @@id([referenceSetId, limitId])
+  @@map("jp_carry_limit_ncd")
+}
+
+/// 수량 무관 목록(성분·제품)의 행. 목록 안에서 번호가 유일하다.
+model JpNoQuantityItem {
+  referenceSetId String         @map("reference_set_id") @db.Char(36)
+  itemId         Int            @map("item_id")
+  listId         String         @map("list_id") @db.VarChar(64)
+  number         String         @db.VarChar(16)
+  nameJa         String?        @map("name_ja") @db.VarChar(255)
+  nameEn         String?        @map("name_en") @db.VarChar(255)
+  maker          String?        @db.VarChar(255)
+  appearance     String?        @db.VarChar(64)
+  parseNote      String?        @map("parse_note") @db.Text
+  sourceId       String         @map("source_id") @db.VarChar(64)
+  sourcePath     String?        @map("source_path") @db.VarChar(255)
+  set            JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  list           JpList         @relation(fields: [referenceSetId, listId], references: [referenceSetId, listId], onDelete: Restrict, onUpdate: Restrict)
+  source         JpSource       @relation(fields: [referenceSetId, sourceId], references: [referenceSetId, sourceId], onDelete: Restrict, onUpdate: Restrict)
+  sourceFile     JpSourceFile?  @relation(fields: [referenceSetId, sourcePath], references: [referenceSetId, path], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, itemId])
+  @@unique([referenceSetId, listId, number])
+  @@map("jp_no_quantity_item")
+}
+
+// ---------------------------------------------------------------------------
+// 일본 판정 설계·검수 기록(#460, ADR-0017). 엔진은 읽지 않고 patcher와 검수가 쓴다. 정본은
+// `data/policies/jp-reference/<테이블>.json`이고 일본 참조 데이터와 같은 묶음(JpReferenceSet)에 적재한다.
+// 열 이름과 키(decision_id, rule_id, canonical_id 등)는 yakgwa_docs의 `jp_rules.sqlite`와 같다.
+// ---------------------------------------------------------------------------
+
+/// 판정 평가 단계(classify, verdict, combine)
+model JpEvaluationStage {
+  referenceSetId  String         @map("reference_set_id") @db.Char(36)
+  stage           String         @db.VarChar(16)
+  seq             Int
+  descriptionKo   String         @map("description_ko") @db.Text
+  set             JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  jpLogicTypeRows JpLogicType[]
+
+  @@id([referenceSetId, stage])
+  @@map("jp_evaluation_stage")
+}
+
+/// 결과값 어휘(PROHIBITED 등 7개). 엔진 판정 상태가 아니다
+model JpVerdict {
+  referenceSetId                           String                   @map("reference_set_id") @db.Char(36)
+  verdict                                  String                   @db.VarChar(48)
+  descriptionKo                            String                   @map("description_ko") @db.Text
+  set                                      JpReferenceSet           @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  jpVerdictPrecedenceRows                  JpVerdictPrecedence[]
+  jpVerdictEngineMappingRows               JpVerdictEngineMapping[]
+  jpCuratedRuleRowsCuratedVerdict          JpCuratedRule[]          @relation("CuratedVerdict")
+  jpCuratedRuleRowsCuratedVerdictOtherwise JpCuratedRule[]          @relation("CuratedVerdictOtherwise")
+
+  @@id([referenceSetId, verdict])
+  @@map("jp_verdict")
+}
+
+/// 결과값 우선순위(결합 단계)
+model JpVerdictPrecedence {
+  referenceSetId String         @map("reference_set_id") @db.Char(36)
+  verdict        String         @db.VarChar(48)
+  precedence     Int
+  descriptionKo  String         @map("description_ko") @db.Text
+  newInEngine    Boolean        @map("new_in_engine")
+  set            JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  verdictRef     JpVerdict      @relation(fields: [referenceSetId, verdict], references: [referenceSetId, verdict], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, verdict])
+  @@map("jp_verdict_precedence")
+}
+
+/// 결과값 → 엔진 판정 상태와 필요 절차(D20)
+model JpVerdictEngineMapping {
+  referenceSetId    String         @map("reference_set_id") @db.Char(36)
+  verdict           String         @db.VarChar(48)
+  engineStatus      String         @map("engine_status") @db.VarChar(32)
+  requiredProcedure String?        @map("required_procedure") @db.Text
+  noteKo            String?        @map("note_ko") @db.Text
+  set               JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  verdictRef        JpVerdict      @relation(fields: [referenceSetId, verdict], references: [referenceSetId, verdict], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, verdict])
+  @@map("jp_verdict_engine_mapping")
+}
+
+/// 표준 로직 유형 14개(평가 단계, 엔진 지원, 엔진 적용 계획)
+model JpLogicType {
+  referenceSetId          String                @map("reference_set_id") @db.Char(36)
+  canonicalId             String                @map("canonical_id") @db.VarChar(64)
+  stage                   String                @db.VarChar(16)
+  evalOrder               Int                   @map("eval_order")
+  nameKo                  String                @map("name_ko") @db.VarChar(128)
+  descriptionKo           String                @map("description_ko") @db.Text
+  inputsJson              Json                  @map("inputs_json")
+  outcomesJson            Json                  @map("outcomes_json")
+  existingEngineRuleType  String?               @map("existing_engine_rule_type") @db.VarChar(64)
+  engineSupport           String                @map("engine_support") @db.VarChar(16)
+  engineGapKo             String?               @map("engine_gap_ko") @db.Text
+  enginePlan              String                @map("engine_plan") @db.VarChar(64)
+  enginePlanNoteKo        String?               @map("engine_plan_note_ko") @db.Text
+  set                     JpReferenceSet        @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  evaluationStage         JpEvaluationStage     @relation(fields: [referenceSetId, stage], references: [referenceSetId, stage], onDelete: Restrict, onUpdate: Restrict)
+  jpDraftLogicTypeMapRows JpDraftLogicTypeMap[]
+  jpCuratedRuleRows       JpCuratedRule[]
+
+  @@id([referenceSetId, canonicalId])
+  @@map("jp_logic_type")
+}
+
+/// 결정 D1~D29. is_interpretation = 1이면 원문에 명시가 없어 정책으로 정한 것이다
+model JpDecision {
+  referenceSetId               String                     @map("reference_set_id") @db.Char(36)
+  decisionId                   String                     @map("decision_id") @db.VarChar(16)
+  titleKo                      String                     @map("title_ko") @db.VarChar(255)
+  decision                     String                     @db.Text
+  rationaleKo                  String                     @map("rationale_ko") @db.Text
+  isInterpretation             Boolean                    @map("is_interpretation")
+  questionIdsJson              Json                       @map("question_ids_json")
+  canonicalIdsJson             Json                       @map("canonical_ids_json")
+  parametersJson               Json                       @map("parameters_json")
+  decidedAt                    String                     @map("decided_at") @db.VarChar(16)
+  decidedBy                    String                     @map("decided_by") @db.VarChar(32)
+  set                          JpReferenceSet             @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  jpDraftDecisionRuleRows      JpDraftDecisionRule[]
+  jpDraftParameterOverrideRows JpDraftParameterOverride[]
+  jpCuratedRuleDecisionRows    JpCuratedRuleDecision[]
+  jpOpenQuestionRows           JpOpenQuestion[]
+
+  @@id([referenceSetId, decisionId])
+  @@map("jp_decision")
+}
+
+/// 초안 로직 유형 30개(표준 유형으로 대체됨, 보존용)
+model JpDraftLogicType {
+  referenceSetId            String                  @map("reference_set_id") @db.Char(36)
+  logicTypeId               String                  @map("logic_type_id") @db.VarChar(64)
+  nameKo                    String                  @map("name_ko") @db.VarChar(128)
+  descriptionKo             String                  @map("description_ko") @db.Text
+  appliesWhen               String?                 @map("applies_when") @db.Text
+  inputsJson                Json                    @map("inputs_json")
+  evaluationStepsJson       Json                    @map("evaluation_steps_json")
+  possibleVerdictsJson      Json                    @map("possible_verdicts_json")
+  domains                   String?                 @db.VarChar(255)
+  variantsJson              Json?                   @map("variants_json")
+  set                       JpReferenceSet          @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  jpDraftLogicTypeBasisRows JpDraftLogicTypeBasis[]
+  jpDraftLogicTypeMapRows   JpDraftLogicTypeMap[]
+  jpDraftRuleRows           JpDraftRule[]
+
+  @@id([referenceSetId, logicTypeId])
+  @@map("jp_draft_logic_type")
+}
+
+/// 초안 로직 유형의 근거
+model JpDraftLogicTypeBasis {
+  referenceSetId String           @map("reference_set_id") @db.Char(36)
+  logicTypeId    String           @map("logic_type_id") @db.VarChar(64)
+  basisId        String           @map("basis_id") @db.VarChar(32)
+  set            JpReferenceSet   @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  logicType      JpDraftLogicType @relation(fields: [referenceSetId, logicTypeId], references: [referenceSetId, logicTypeId], onDelete: Restrict, onUpdate: Restrict)
+  basis          JpLegalBasis     @relation(fields: [referenceSetId, basisId], references: [referenceSetId, basisId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, logicTypeId, basisId])
+  @@map("jp_draft_logic_type_basis")
+}
+
+/// 초안 로직 유형 → 표준 유형
+model JpDraftLogicTypeMap {
+  referenceSetId String           @map("reference_set_id") @db.Char(36)
+  logicTypeId    String           @map("logic_type_id") @db.VarChar(64)
+  canonicalId    String           @map("canonical_id") @db.VarChar(64)
+  role           String?          @db.VarChar(32)
+  set            JpReferenceSet   @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  logicType      JpDraftLogicType @relation(fields: [referenceSetId, logicTypeId], references: [referenceSetId, logicTypeId], onDelete: Restrict, onUpdate: Restrict)
+  canonical      JpLogicType      @relation(fields: [referenceSetId, canonicalId], references: [referenceSetId, canonicalId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, logicTypeId, canonicalId])
+  @@map("jp_draft_logic_type_map")
+}
+
+/// 초안 규칙 71개. 확정 규칙·흡수·삭제 중 정확히 한 곳에 있다
+model JpDraftRule {
+  referenceSetId               String                     @map("reference_set_id") @db.Char(36)
+  ruleId                       String                     @map("rule_id") @db.VarChar(128)
+  domain                       String?                    @db.VarChar(64)
+  logicTypeId                  String                     @map("logic_type_id") @db.VarChar(64)
+  targetKind                   String?                    @map("target_kind") @db.VarChar(32)
+  targetRef                    String?                    @map("target_ref") @db.Text
+  targetNote                   String?                    @map("target_note") @db.Text
+  parametersJson               Json?                      @map("parameters_json")
+  verdict                      String                     @db.VarChar(255)
+  verdictOtherwise             String?                    @map("verdict_otherwise") @db.VarChar(255)
+  documentsRequiredJson        Json?                      @map("documents_required_json")
+  priorityNote                 String?                    @map("priority_note") @db.Text
+  effectiveFrom                String?                    @map("effective_from") @db.VarChar(16)
+  confidence                   String?                    @db.VarChar(16)
+  notesKo                      String?                    @map("notes_ko") @db.Text
+  verified                     Boolean
+  basisVerified                Boolean?                   @map("basis_verified")
+  strongestAuthority           String?                    @map("strongest_authority") @db.VarChar(32)
+  set                          JpReferenceSet             @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  logicType                    JpDraftLogicType           @relation(fields: [referenceSetId, logicTypeId], references: [referenceSetId, logicTypeId], onDelete: Restrict, onUpdate: Restrict)
+  jpDraftRuleBasisRows         JpDraftRuleBasis[]
+  jpDraftRuleExceptionRows     JpDraftRuleException[]
+  jpDraftDecisionRuleRows      JpDraftDecisionRule[]
+  jpDraftParameterOverrideRows JpDraftParameterOverride[]
+  jpCuratedRuleMergeRows       JpCuratedRuleMerge[]
+  jpCuratedDroppedRows         JpCuratedDropped[]
+
+  @@id([referenceSetId, ruleId])
+  @@map("jp_draft_rule")
+}
+
+/// 초안 규칙의 근거(primary·exception)
+model JpDraftRuleBasis {
+  referenceSetId String         @map("reference_set_id") @db.Char(36)
+  ruleId         String         @map("rule_id") @db.VarChar(128)
+  basisId        String         @map("basis_id") @db.VarChar(32)
+  role           String         @db.VarChar(32)
+  set            JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rule           JpDraftRule    @relation(fields: [referenceSetId, ruleId], references: [referenceSetId, ruleId], onDelete: Restrict, onUpdate: Restrict)
+  basis          JpLegalBasis   @relation(fields: [referenceSetId, basisId], references: [referenceSetId, basisId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, ruleId, basisId, role])
+  @@map("jp_draft_rule_basis")
+}
+
+/// 초안 규칙의 예외
+model JpDraftRuleException {
+  referenceSetId String         @map("reference_set_id") @db.Char(36)
+  ruleId         String         @map("rule_id") @db.VarChar(128)
+  seq            Int
+  descriptionKo  String?        @map("description_ko") @db.Text
+  basisIdsJson   Json?          @map("basis_ids_json")
+  set            JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rule           JpDraftRule    @relation(fields: [referenceSetId, ruleId], references: [referenceSetId, ruleId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, ruleId, seq])
+  @@map("jp_draft_rule_exception")
+}
+
+/// 결정 ↔ 초안 규칙
+model JpDraftDecisionRule {
+  referenceSetId String         @map("reference_set_id") @db.Char(36)
+  decisionId     String         @map("decision_id") @db.VarChar(16)
+  ruleId         String         @map("rule_id") @db.VarChar(128)
+  set            JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  decision       JpDecision     @relation(fields: [referenceSetId, decisionId], references: [referenceSetId, decisionId], onDelete: Restrict, onUpdate: Restrict)
+  rule           JpDraftRule    @relation(fields: [referenceSetId, ruleId], references: [referenceSetId, ruleId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, decisionId, ruleId])
+  @@map("jp_draft_decision_rule")
+}
+
+/// 결정이 초안 규칙의 파라미터를 바꾼 기록
+model JpDraftParameterOverride {
+  referenceSetId String         @map("reference_set_id") @db.Char(36)
+  ruleId         String         @map("rule_id") @db.VarChar(128)
+  decisionId     String         @map("decision_id") @db.VarChar(16)
+  parametersJson Json?          @map("parameters_json")
+  set            JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rule           JpDraftRule    @relation(fields: [referenceSetId, ruleId], references: [referenceSetId, ruleId], onDelete: Restrict, onUpdate: Restrict)
+  decision       JpDecision     @relation(fields: [referenceSetId, decisionId], references: [referenceSetId, decisionId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, ruleId, decisionId])
+  @@map("jp_draft_parameter_override")
+}
+
+/// 확정 규칙 38개의 머리글(검수 기록). 조건·예외·근거 상세는 규칙 교체 티켓(#461)이 규정 파일로 옮긴다
+model JpCuratedRule {
+  referenceSetId            String                  @map("reference_set_id") @db.Char(36)
+  ruleId                    String                  @map("rule_id") @db.VarChar(128)
+  canonicalId               String                  @map("canonical_id") @db.VarChar(64)
+  scope                     String                  @db.VarChar(16)
+  releaseScope              String                  @map("release_scope") @db.VarChar(16)
+  titleKo                   String?                 @map("title_ko") @db.VarChar(255)
+  summaryKo                 String?                 @map("summary_ko") @db.Text
+  targetKind                String?                 @map("target_kind") @db.VarChar(32)
+  targetProductClass        String?                 @map("target_product_class") @db.VarChar(64)
+  verdict                   String                  @db.VarChar(48)
+  verdictOtherwise          String?                 @map("verdict_otherwise") @db.VarChar(48)
+  parametersJson            Json?                   @map("parameters_json")
+  requiredProcedureJson     Json?                   @map("required_procedure_json")
+  userNoticeKo              String?                 @map("user_notice_ko") @db.Text
+  confidence                String?                 @db.VarChar(16)
+  reviewOutcome             String?                 @map("review_outcome") @db.VarChar(32)
+  reviewStatus              String?                 @map("review_status") @db.VarChar(32)
+  reviewNotes               String?                 @map("review_notes") @db.Text
+  set                       JpReferenceSet          @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  logicType                 JpLogicType             @relation(fields: [referenceSetId, canonicalId], references: [referenceSetId, canonicalId], onDelete: Restrict, onUpdate: Restrict)
+  verdictRef                JpVerdict               @relation("CuratedVerdict", fields: [referenceSetId, verdict], references: [referenceSetId, verdict], onDelete: Restrict, onUpdate: Restrict)
+  verdictOtherwiseRef       JpVerdict?              @relation("CuratedVerdictOtherwise", fields: [referenceSetId, verdictOtherwise], references: [referenceSetId, verdict], onDelete: Restrict, onUpdate: Restrict)
+  jpCuratedRuleDecisionRows JpCuratedRuleDecision[]
+  jpCuratedRuleMergeRows    JpCuratedRuleMerge[]
+  jpCuratedOpenItemRows     JpCuratedOpenItem[]
+
+  @@id([referenceSetId, ruleId])
+  @@map("jp_curated_rule")
+}
+
+/// 확정 규칙 ↔ 결정. is_interpretation 결정에 묶인 규칙을 찾는 길
+model JpCuratedRuleDecision {
+  referenceSetId String         @map("reference_set_id") @db.Char(36)
+  ruleId         String         @map("rule_id") @db.VarChar(128)
+  decisionId     String         @map("decision_id") @db.VarChar(16)
+  set            JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rule           JpCuratedRule  @relation(fields: [referenceSetId, ruleId], references: [referenceSetId, ruleId], onDelete: Restrict, onUpdate: Restrict)
+  decision       JpDecision     @relation(fields: [referenceSetId, decisionId], references: [referenceSetId, decisionId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, ruleId, decisionId])
+  @@map("jp_curated_rule_decision")
+}
+
+/// 확정 규칙이 흡수한 초안 규칙(초안 하나는 한 규칙에만)
+model JpCuratedRuleMerge {
+  referenceSetId String         @map("reference_set_id") @db.Char(36)
+  ruleId         String         @map("rule_id") @db.VarChar(128)
+  draftRuleId    String         @map("draft_rule_id") @db.VarChar(128)
+  set            JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rule           JpCuratedRule  @relation(fields: [referenceSetId, ruleId], references: [referenceSetId, ruleId], onDelete: Restrict, onUpdate: Restrict)
+  draftRule      JpDraftRule    @relation(fields: [referenceSetId, draftRuleId], references: [referenceSetId, ruleId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, ruleId, draftRuleId])
+  @@unique([referenceSetId, draftRuleId])
+  @@map("jp_curated_rule_merge")
+}
+
+/// 삭제한 초안 규칙과 이유
+model JpCuratedDropped {
+  referenceSetId String         @map("reference_set_id") @db.Char(36)
+  draftRuleId    String         @map("draft_rule_id") @db.VarChar(128)
+  reason         String?        @db.Text
+  movedTo        String?        @map("moved_to") @db.VarChar(128)
+  set            JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  draftRule      JpDraftRule    @relation(fields: [referenceSetId, draftRuleId], references: [referenceSetId, ruleId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, draftRuleId])
+  @@map("jp_curated_dropped")
+}
+
+/// 확정 세트의 미결 9건(D29, 판단 보류)
+model JpCuratedOpenItem {
+  referenceSetId String         @map("reference_set_id") @db.Char(36)
+  itemId         Int            @map("item_id")
+  ruleId         String?        @map("rule_id") @db.VarChar(128)
+  questionKo     String         @map("question_ko") @db.Text
+  set            JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rule           JpCuratedRule? @relation(fields: [referenceSetId, ruleId], references: [referenceSetId, ruleId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, itemId])
+  @@map("jp_curated_open_item")
+}
+
+/// 미결 질문 38개
+model JpOpenQuestion {
+  referenceSetId     String         @map("reference_set_id") @db.Char(36)
+  id                 Int
+  domain             String?        @db.VarChar(64)
+  questionKo         String         @map("question_ko") @db.Text
+  whyItMattersKo     String?        @map("why_it_matters_ko") @db.Text
+  relatedRuleIdsJson Json?          @map("related_rule_ids_json")
+  status             String?        @db.VarChar(32)
+  decisionId         String?        @map("decision_id") @db.VarChar(16)
+  resolutionKo       String?        @map("resolution_ko") @db.Text
+  set                JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  decision           JpDecision?    @relation(fields: [referenceSetId, decisionId], references: [referenceSetId, decisionId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, id])
+  @@map("jp_open_question")
+}
+
+/// 판정에 필요한 품목 데이터 42건
+model JpDataRequirement {
+  referenceSetId   String         @map("reference_set_id") @db.Char(36)
+  requirementId    Int            @map("requirement_id")
+  domain           String?        @db.VarChar(64)
+  field            String         @db.Text
+  why              String?        @db.Text
+  logicTypeIdsJson Json?          @map("logic_type_ids_json")
+  set              JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, requirementId])
+  @@map("jp_data_requirement")
+}
+
+/// 테이블마다 출처 종류와 검증 상태
+model JpTableProvenance {
+  referenceSetId String         @map("reference_set_id") @db.Char(36)
+  tableName      String         @map("table_name") @db.VarChar(64)
+  kind           String         @db.VarChar(32)
+  verification   String?        @db.Text
+  status         String         @db.VarChar(32)
+  noteKo         String?        @map("note_ko") @db.Text
+  set            JpReferenceSet @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, tableName])
+  @@map("jp_table_provenance")
+}
+
+/// ChEMBL INN·ATC 후보. 모두 verified = false(미검증)이며 판정에 쓰지 않는다. ChEMBL은 CC BY-SA 3.0이라 ChEMBL ID와 릴리스(chembl_release)를 함께 표기한다
+model JpChemblCandidate {
+  referenceSetId String           @map("reference_set_id") @db.Char(36)
+  candidateId    Int              @map("candidate_id")
+  substanceId    Int?             @map("substance_id")
+  ncdLimitId     Int?             @map("ncd_limit_id")
+  query          String?          @db.Text
+  matchType      String?          @map("match_type") @db.VarChar(32)
+  nHits          Int?             @map("n_hits")
+  chemblId       String?          @map("chembl_id") @db.VarChar(32)
+  prefName       String?          @map("pref_name") @db.VarChar(255)
+  inn            String?          @db.VarChar(255)
+  atc            String?          @db.VarChar(64)
+  maxPhase       String?          @map("max_phase") @db.VarChar(16)
+  verified       Boolean
+  chemblRelease  String           @map("chembl_release") @db.VarChar(32)
+  set            JpReferenceSet   @relation(fields: [referenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  substance      JpSubstance?     @relation(fields: [referenceSetId, substanceId], references: [referenceSetId, substanceId], onDelete: Restrict, onUpdate: Restrict)
+  ncdLimit       JpCarryLimitNcd? @relation(fields: [referenceSetId, ncdLimitId], references: [referenceSetId, limitId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([referenceSetId, candidateId])
+  @@map("jp_chembl_candidate")
 }

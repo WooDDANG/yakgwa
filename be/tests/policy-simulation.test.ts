@@ -9,25 +9,28 @@ import { readPolicyFilesFromDirectory } from "../src/loaders/policy-release/poli
  */
 
 const itemCode = "123456789";
-const medication = (percentage: string) =>
+/** 슈도에페드린염산염 `amount`mg이 든 220mg 정제. 일본 규정은 유리 염기 환산 비율(10% 기준)로 판정한다(D1). */
+const medication = (amount: string) =>
   JSON.stringify({
     catalogSha256: "0".repeat(64),
     productName: "가상 감기약",
     medicationClass: "OTC",
+    dosageForm: "tablet",
     maxDaily: { quantity: "4", unit: "tablet" },
+    unitTotal: { amount: "220", unit: "mg" },
     ingredients: [
       {
         whoInn: "pseudoephedrine",
-        amount: null,
-        amountUnit: null,
+        amount,
+        amountUnit: "mg",
         basisQuantity: "1",
         basisUnit: "tablet",
-        percentage,
+        saltForm: "hydrochloride",
       },
     ],
   });
 
-async function policyFiles(percentage = "12") {
+async function policyFiles(amount = "60") {
   const files = new Map(
     [
       ...(await readPolicyFilesFromDirectory(
@@ -35,7 +38,7 @@ async function policyFiles(percentage = "12") {
       )),
     ].filter(([path]) => !path.startsWith("medications/"))
   );
-  files.set(`medications/${itemCode}.json`, medication(percentage));
+  files.set(`medications/${itemCode}.json`, medication(amount));
   return files;
 }
 
@@ -157,6 +160,7 @@ test("판정 상태가 같은 기준은 규정 ID 순으로 읽어, 파일 순�
       catalogSha256: "0".repeat(64),
       productName: "가상 금지약",
       medicationClass: "OTC",
+      dosageForm: "tablet",
       ingredients: [
         {
           whoInn: "testtieium",
@@ -202,4 +206,102 @@ test("판정 상태가 같은 기준은 규정 ID 순으로 읽어, 파일 순�
     "시험용 jp-test-tie-a 1",
     "시험용 jp-test-tie-a 2",
   ]);
+});
+
+test("인용이 있는 근거는 판정 결과의 규칙별 근거에 인용문과 위치를 담고 기존 필드를 유지한다(#450)", async () => {
+  const files = await policyFiles("0");
+  files.set(
+    `medications/${itemCode}.json`,
+    JSON.stringify({
+      ...JSON.parse(medication("0")),
+      destinationClasses: { JP: "OTHER" },
+      ingredients: [
+        {
+          whoInn: "paracetamol",
+          amount: "500",
+          amountUnit: "mg",
+          basisQuantity: "1",
+          basisUnit: "tablet",
+        },
+      ],
+    })
+  );
+  const report = simulatePolicyFiles(files, [fixture], "base");
+  if (!report.ok) throw new Error("격리 판정 실행이 실패함");
+  const outcome = report.results[0]!;
+  if (!("result" in outcome)) throw new Error(outcome.error);
+  const rules = outcome.result.medications[0]!.rules;
+  const rule = rules.find(({ id }) => id === "jp-days-supply-other");
+  expect(rule?.evidence).toContainEqual({
+    url: expect.stringContaining("mhlw.go.jp"),
+    authority: "일본 후생노동성",
+    checkedOn: expect.any(String),
+    locator: expect.stringContaining("Other Drugs, Quasi drugs"),
+    quote: "Other Drugs, Quasi drugs : Up to 2 month supply",
+    quoteLocation: {
+      locator: "1. Drugs, Quasi drugs",
+      file: "mhlw-personal-import/latest.txt",
+      lineStart: 29,
+    },
+    grade: "official_guidance_en",
+    translation: "그 밖의 의약품·의약부외품: 2개월분까지",
+    quoteVerification: { verified: true, foundLine: 29 },
+  });
+  // 인용이 없는 근거는 기존 응답 모양 그대로다
+  const plain = rule?.evidence.find(({ quote }) => quote === undefined);
+  expect(Object.keys(plain!).sort()).toEqual([
+    "authority",
+    "checkedOn",
+    "locator",
+    "url",
+  ]);
+});
+
+test("규칙의 calculation과 품목의 단위 총중량·염 형태로 비율을 계산해 판정한다(#457)", async () => {
+  const files = await policyFiles();
+  const path = "regulations/JP/jp-ephedrine-pseudoephedrine.json";
+  const regulation = JSON.parse(files.get(path)!);
+  regulation.parameters = {
+    maximum: 10,
+    onExceed: "APPROVAL_REQUIRED",
+    calculation: {
+      numerator: "FREE_BASE",
+      denominator: "UNIT_TOTAL_WEIGHT",
+      freeBaseFactors: { pseudoephedrine: { hydrochloride: 0.8192 } },
+    },
+  };
+  files.set(path, JSON.stringify(regulation));
+  const actifed = (unitTotal: unknown) =>
+    JSON.stringify({
+      catalogSha256: "0".repeat(64),
+      productName: "가상 액티피드정",
+      medicationClass: "OTC",
+      maxDaily: { quantity: "4", unit: "tablet" },
+      ...(unitTotal ? { unitTotal } : {}),
+      ingredients: [
+        {
+          whoInn: "pseudoephedrine",
+          amount: "60",
+          amountUnit: "mg",
+          basisQuantity: "1",
+          basisUnit: "tablet",
+          saltForm: "hydrochloride",
+        },
+      ],
+    });
+  const statusOf = (report: ReturnType<typeof simulatePolicyFiles>) =>
+    report.ok &&
+    (report.results[0]!.verdict as { medications: { rules: object }[] })
+      .medications[0]!.rules;
+  files.set(
+    `medications/${itemCode}.json`,
+    actifed({ amount: "220", unit: "mg" })
+  );
+  expect(statusOf(simulatePolicyFiles(files, [fixture]))).toMatchObject({
+    "jp-ephedrine-pseudoephedrine": "APPROVAL_REQUIRED",
+  });
+  files.set(`medications/${itemCode}.json`, actifed(null));
+  expect(statusOf(simulatePolicyFiles(files, [fixture]))).toMatchObject({
+    "jp-ephedrine-pseudoephedrine": "UNKNOWN",
+  });
 });

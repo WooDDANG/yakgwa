@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import request from "supertest";
 import { expect, test } from "vitest";
+import { travelerDoseQuestionId } from "../src/policies/days-supply.js";
 import {
   parsePolicyFiles,
   readPolicyFilesFromDirectory,
@@ -41,32 +42,32 @@ async function japanPolicyFixture(): Promise<PolicyFixture> {
   };
 }
 
+/**
+ * 일본 처방약 일수 규정은 처방 1일 복용량(본인 답)으로 며칠분을 계산한다.
+ * `dailyDose`가 없으면 본인 1일 복용량에 답하지 않은 요청이다.
+ */
 async function submit(
   client: ReturnType<typeof request.agent>,
   quantity: number,
-  answer = true
+  dailyDose: number | null = 1
 ) {
-  const input = {
-    destination: "JP",
-    medications: [{ medicationId, quantity, unit: "tablet" }],
-  };
-  const initial = await client.post("/api/assessments").send(input).expect(200);
-  if (!answer) return initial.body;
-  return (
-    await client
-      .post("/api/assessments")
-      .send({
-        ...input,
-        sessionId: initial.body.sessionId,
-        answers: [
-          {
-            questionId: initial.body.questions[0].questionId,
-            value: { amount: 1, unit: "tablet" },
-          },
-        ],
-      })
-      .expect(200)
-  ).body;
+  const response = await client
+    .post("/api/assessments")
+    .send({
+      destination: "JP",
+      medications: [{ medicationId, quantity, unit: "tablet" }],
+      answers:
+        dailyDose === null
+          ? []
+          : [
+              {
+                questionId: travelerDoseQuestionId(medicationId),
+                value: { amount: dailyDose, unit: "tablet" },
+              },
+            ],
+    })
+    .expect(200);
+  return response.body;
 }
 
 function historyRepository(legacy = false): AssessmentHistoryRepository {
@@ -169,7 +170,9 @@ test("반입 금지 품목의 절차만 숨기고 다른 품목의 의사 증빙
     },
     {
       medicationId,
-      requiredProcedures: [{ type: "DOCTOR_CERTIFICATE" }],
+      requiredProcedures: expect.arrayContaining([
+        expect.objectContaining({ type: "DOCTOR_CERTIFICATE" }),
+      ]),
     },
   ]);
 });
@@ -219,26 +222,46 @@ test("성분 함량이 없으면 총량만 보류하고 확인된 수입확인�
   });
 });
 
-test("31정에서 하루 복용량 답변을 기다리는 동안 확인된 의사 증빙을 안내한다", async () => {
+test("본인 1일 복용량을 모르면 며칠분 기준을 판단 보류하고 질문한다", async () => {
   const client = request.agent(
     createTestApp({ fixture: await japanPolicyFixture() })
   );
-  const result = await submit(client, 31, false);
+  const result = await submit(client, 31, null);
 
-  expect(result.medications[0]).toMatchObject({
-    status: "UNKNOWN",
-    requiredProcedures: [{ type: "DOCTOR_CERTIFICATE" }],
-  });
-  expect(result.questions).toMatchObject([
-    {
-      medicationId,
+  expect(result.questions).toEqual([
+    expect.objectContaining({
+      questionId: travelerDoseQuestionId(medicationId),
       state: "AWAITING_ANSWER",
-      ruleIds: ["jp-days-supply-prescription"],
-    },
+    }),
   ]);
+  expect(result.medications[0].rules).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "jp-days-supply-prescription",
+        status: "UNKNOWN",
+      }),
+    ])
+  );
 });
 
-test("프로비질정 30일분은 수입확인증 여부만 판단 보류한다", async () => {
+test("본인 1일 복용량에 답하면 그 복용량으로 며칠분을 계산한다", async () => {
+  const client = request.agent(
+    createTestApp({ fixture: await japanPolicyFixture() })
+  );
+  const result = await submit(client, 31);
+
+  expect(result.medications[0].rules).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "jp-days-supply-prescription",
+        status: "APPROVAL_REQUIRED",
+        reason: expect.stringContaining("31"),
+      }),
+    ])
+  );
+});
+
+test("프로비질정 정확히 30일분은 경계라 판단 보류하고 수입확인증 확인을 안내한다", async () => {
   const client = request.agent(
     createTestApp({ fixture: await japanPolicyFixture() })
   );
@@ -246,12 +269,29 @@ test("프로비질정 30일분은 수입확인증 여부만 판단 보류한다"
 
   expect(result.medications[0]).toMatchObject({
     status: "UNKNOWN",
-    requiredProcedures: [],
     rules: expect.arrayContaining([
       expect.objectContaining({
         id: "jp-days-supply-prescription",
         status: "UNKNOWN",
-        reason: expect.stringContaining("관할 기관"),
+        reason: expect.stringContaining("정확히 30일분"),
+      }),
+    ]),
+  });
+});
+
+test("프로비질정 30일분 미만은 며칠분과 총량 모두 기준 이내라 필요 절차가 없다", async () => {
+  const client = request.agent(
+    createTestApp({ fixture: await japanPolicyFixture() })
+  );
+  const result = await submit(client, 29);
+
+  expect(result.medications[0]).toMatchObject({
+    status: "NO_RESTRICTION_FOUND",
+    requiredProcedures: [],
+    rules: expect.arrayContaining([
+      expect.objectContaining({
+        id: "jp-days-supply-prescription",
+        status: "NO_RESTRICTION_FOUND",
       }),
       expect.objectContaining({
         id: "jp-psychotropic-modafinil",
@@ -279,7 +319,7 @@ test("프로비질정 31정은 수입확인증 신청과 의사 증빙 휴대를
       expect.objectContaining({
         type: "IMPORT_CONFIRMATION",
         guidance: expect.stringContaining("수입확인증"),
-        basis: [
+        basis: expect.arrayContaining([
           expect.objectContaining({
             ruleId: "jp-days-supply-prescription",
             evidence: expect.arrayContaining([
@@ -288,7 +328,8 @@ test("프로비질정 31정은 수입확인증 신청과 의사 증빙 휴대를
               }),
             ]),
           }),
-        ],
+          expect.objectContaining({ ruleId: "jp-psychotropic-one-month" }),
+        ]),
       }),
       expect.objectContaining({
         type: "DOCTOR_CERTIFICATE",

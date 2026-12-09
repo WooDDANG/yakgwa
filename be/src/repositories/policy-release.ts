@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
+import { loadJpReference } from "./jp-reference.js";
 import type { ActivePolicyRelease } from "../entity/policy-release.js";
 import type {
   PolicyMedication,
@@ -85,6 +86,7 @@ function toMedicationVersionData({
   imageUrl,
   medicationClass,
   maxDaily,
+  unitTotal,
   destinationClasses,
   ingredients,
 }: PolicyMedication) {
@@ -97,6 +99,8 @@ function toMedicationVersionData({
     medicationClass,
     maxDailyQuantity: maxDaily?.quantity ?? null,
     maxDailyUnit: maxDaily?.unit ?? null,
+    unitTotalAmount: unitTotal?.amount ?? null,
+    unitTotalUnit: unitTotal?.unit ?? null,
     destinationClasses: destinationClasses ?? Prisma.DbNull,
     ingredientsJson: ingredients.map((ingredient) => ({
       whoInn: ingredient.whoInn,
@@ -105,6 +109,7 @@ function toMedicationVersionData({
       basisQuantity: ingredient.basisQuantity,
       basisUnit: ingredient.basisUnit,
       percentage: ingredient.percentage ?? null,
+      saltForm: ingredient.saltForm ?? null,
     })) as Prisma.InputJsonValue,
   } satisfies Omit<
     Prisma.MedicationVersionUncheckedCreateInput,
@@ -190,10 +195,10 @@ async function loadRegulation(
       ruleType: regulation.ruleType,
       parameters: regulation.parameters as Prisma.InputJsonObject,
       nextActions: regulation.nextActions ?? Prisma.DbNull,
-      evidenceJson: regulation.evidence.map(({ sourceId, locator }) => ({
+      evidenceJson: regulation.evidence.map(({ sourceId, ...evidence }) => ({
         sourceId,
         sourceSnapshotId: lookupId(snapshotIds, sourceId),
-        locator,
+        ...evidence,
       })) as Prisma.InputJsonValue,
     },
     select: { id: true },
@@ -282,6 +287,9 @@ export function storePolicyRelease(
           await loadRegulation(db, regulation, context)
         );
       }
+      const jpReferenceSetId = policy.jpReference
+        ? await loadJpReference(db, policy.jpReference)
+        : null;
       const release = await db.policyRelease.create({
         data: {
           policyCommitSha: commitSha,
@@ -293,6 +301,11 @@ export function storePolicyRelease(
                 originChangeProposalVersionId: changeProposalVersionId,
               }),
           coverageJson: policy.coverage as Prisma.InputJsonValue,
+          jpReferenceSetId,
+          classificationJson:
+            policy.classifications as unknown as Prisma.InputJsonValue,
+          ingredientLinkJson:
+            policy.ingredientLinks as unknown as Prisma.InputJsonValue,
           medications: { create: medications },
           regulations: {
             create: regulationVersionIds.map((regulationVersionId) => ({

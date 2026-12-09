@@ -425,8 +425,8 @@ def test_a_real_operation_run_validates_on_the_repo_runner(tmp_path, store):
     delta = update(
         store,
         head,
-        "jp-psychotropics-review",
-        ("/target/ingredients", ["pentazocine", "buprenorphine"], ["pentazocine"]),
+        "jp-cannabinoid-review",
+        ("/target/ingredients", ["dronabinol", "nabiximols"], ["dronabinol"]),
     )
     harness = BackendHarness(RepoRunner(), store, REPO, log=lambda _: None)
     state, patch = harness.propose("실제 BE", run_id="real", purpose="operation", deltas=[delta])

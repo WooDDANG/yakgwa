@@ -1,13 +1,27 @@
+import type { JpReference } from "./jp-reference.js";
 import { z } from "zod";
 import { decimal } from "./decimal.js";
 import { coverageStatuses, type CountryCoverage } from "./coverage.js";
 import { decisionStatuses } from "./decision-status.js";
+import {
+  evidenceQuoteFields,
+  hasQuoteFieldsWithoutQuote,
+} from "./evidence-quote.js";
 import {
   countryCodePattern,
   destinationClasses,
   destinationClassTargets,
   type DestinationClassTarget,
 } from "./destination-class.js";
+import {
+  classificationCodes,
+  psychotropicSchedules,
+  type IngredientClassificationList,
+} from "./ingredient-classification.js";
+import {
+  isStereoisomerMethod,
+  type IngredientLinkTable,
+} from "./ingredient-link.js";
 import type { NextActions } from "./regulation.js";
 
 const calendarDate = z.iso.date();
@@ -46,6 +60,8 @@ export const medicationFile = z.strictObject({
   imageUrl: z.url().nullish(),
   medicationClass,
   maxDaily: z.strictObject({ quantity: decimal, unit: nonEmptyText }).nullish(),
+  /** 제제 1단위의 총중량(함유 비율의 분모). 질량 단위(mg·g)여야 분모로 쓴다. */
+  unitTotal: z.strictObject({ amount: decimal, unit: nonEmptyText }).nullish(),
   ingredients: z
     .array(
       z.strictObject({
@@ -55,6 +71,8 @@ export const medicationFile = z.strictObject({
         basisQuantity: decimal,
         basisUnit: nonEmptyText,
         percentage: decimal.nullish(),
+        /** 표시된 염 형태(hydrochloride 등). 염 없이 유리 염기로 표시되면 생략한다. */
+        saltForm: nonEmptyText.nullish(),
       })
     )
     .min(1),
@@ -114,6 +132,116 @@ export const ingredientGroupFile = z.strictObject({
   ingredients: z.array(nonEmptyText).min(1),
 });
 
+/**
+ * 규정 근거 한 건. `locator`는 사람이 읽는 위치 설명이고, 나머지는 원문 인용(#450)이다.
+ * 인용문(`quote`)은 연결된 원문 스냅샷에 실제로 있어야 한다(적재가 검사한다). 원문 위치·번역·등급은
+ * 인용문과 함께 적는다.
+ */
+const regulationEvidence = z
+  .strictObject({
+    sourceId: nonEmptyText,
+    locator: nonEmptyText,
+    ...evidenceQuoteFields,
+  })
+  .refine((evidence) => !hasQuoteFieldsWithoutQuote(evidence), {
+    message:
+      "quoteLocation·grade·translation·quoteVerification은 quote와 함께 적어야 함",
+  });
+
+/**
+ * 성분 분류 목록(`ingredient-classifications/<나라 코드>.json`). WHO INN마다 분류 코드와 근거를 적는다.
+ * 향정신성의약품(`P`)은 종별(`schedule`)이 필수이고, 다른 분류에는 종별을 적지 않는다.
+ */
+export const ingredientClassificationFile = z.strictObject({
+  ingredients: z
+    .record(
+      nonEmptyText,
+      z
+        .strictObject({
+          code: z.enum(classificationCodes),
+          schedule: z.enum(psychotropicSchedules).nullish(),
+          basis: z
+            .array(
+              z.strictObject({ sourceId: nonEmptyText, locator: nonEmptyText })
+            )
+            .min(1),
+        })
+        .superRefine(({ code, schedule }, ctx) => {
+          if ((code === "P") !== (schedule != null))
+            ctx.addIssue({
+              code: "custom",
+              path: ["schedule"],
+              message: "P(향정) 분류에만 종별(schedule)을 적는다",
+            });
+        })
+    )
+    .refine((ingredients) => Object.keys(ingredients).length > 0, {
+      message: "성분이 하나 이상 필요함",
+    }),
+});
+
+/**
+ * 성분 연결표(`ingredient-links/<나라 코드>.json`). 식약처 원료코드(M코드)를 일본 규제 목록의 물질에 잇고,
+ * 행마다 연결 방법을 적는다(ADR-0015). 물질 ID는 규제 지식 DB의 `substances.substance_id`다.
+ */
+const linkedSubstance = z.strictObject({
+  listId: nonEmptyText,
+  categories: z.array(
+    z.enum(["N", "N_DEEMED", "P", "S", "SRM", "C", "O", "DS"])
+  ),
+  scheduleCode: z.enum(psychotropicSchedules).nullable(),
+  namesJa: z.array(nonEmptyText),
+  namesEn: z.array(nonEmptyText),
+});
+const ingredientLink = z.strictObject({
+  substanceId: z.number().int().positive(),
+  method: nonEmptyText,
+  matchKey: nonEmptyText,
+  interpretation: z.boolean(),
+});
+export const ingredientLinkFile = z
+  .strictObject({
+    substances: z.record(z.string().regex(/^[1-9]\d*$/), linkedSubstance),
+    ingredients: z.record(
+      z.string().regex(/^M\d{6}$/),
+      z.strictObject({
+        nameKr: nonEmptyText,
+        nameEn: nonEmptyText.nullable(),
+        baseNameEn: nonEmptyText.nullable(),
+        nameEnMethod: nonEmptyText,
+        links: z.array(ingredientLink).min(1),
+      })
+    ),
+  })
+  .superRefine(({ substances, ingredients }, ctx) => {
+    for (const [mCode, { links }] of Object.entries(ingredients)) {
+      const seen = new Set<number>();
+      links.forEach((link, index) => {
+        const path = ["ingredients", mCode, "links", index];
+        if (!Object.hasOwn(substances, String(link.substanceId)))
+          ctx.addIssue({
+            code: "custom",
+            path: [...path, "substanceId"],
+            message: `물질 ${link.substanceId}가 substances에 없음`,
+          });
+        if (seen.has(link.substanceId))
+          ctx.addIssue({
+            code: "custom",
+            path: [...path, "substanceId"],
+            message: `물질 ${link.substanceId} 연결이 중복됨`,
+          });
+        seen.add(link.substanceId);
+        if (link.interpretation !== isStereoisomerMethod(link.method))
+          ctx.addIssue({
+            code: "custom",
+            path: [...path, "interpretation"],
+            message:
+              "광학 이성질체(stereoisomer_*) 방법으로 이은 연결만 해석(interpretation)이다",
+          });
+      });
+    }
+  }) satisfies z.ZodType<IngredientLinkTable>;
+
 export const regulationFile = z.strictObject({
   direction: z.enum(["IMPORT", "EXPORT"]),
   effectiveFrom: calendarDate,
@@ -139,9 +267,7 @@ export const regulationFile = z.strictObject({
   ]),
   ruleType: nonEmptyText,
   parameters: z.record(z.string(), z.unknown()),
-  evidence: z
-    .array(z.strictObject({ sourceId: nonEmptyText, locator: nonEmptyText }))
-    .min(1),
+  evidence: z.array(regulationEvidence).min(1),
   nextActions: nextActions.optional(),
 });
 
@@ -165,6 +291,12 @@ export type PolicySourceSet = {
   reviewedOn: string;
   /** 나라 코드 → 영역별 coverage */
   coverage: Record<string, CountryCoverage>;
+  /** 나라 코드 → 성분 분류 목록. 목록이 없는 나라는 분류 단계를 적용하지 않는다. */
+  classifications: Record<string, IngredientClassificationList>;
+  /** 나라 코드 → 식약처 원료코드 → 일본 규제 목록 물질 연결표(ADR-0015). */
+  ingredientLinks: Record<string, IngredientLinkTable>;
+  /** 일본 참조 데이터(#458). 파일이 없는 정책 원본은 null이다. */
+  jpReference: JpReference | null;
   medications: PolicyMedication[];
   sources: PolicySource[];
   regulations: PolicyRegulation[];

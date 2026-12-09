@@ -8,6 +8,7 @@ import {
 import { coverageStatuses, regulatoryAreas } from "../entity/coverage.js";
 import { decisionStatuses } from "../entity/decision-status.js";
 import { destinationClassTargets } from "../entity/destination-class.js";
+import { evidenceQuoteFields } from "../entity/evidence-quote.js";
 
 const questionId = z.string().min(1).max(128).meta({
   description:
@@ -93,6 +94,7 @@ export const evidence = z.object({
   locator: z.string(),
   authority: z.string().optional(),
   checkedOn: z.iso.date().optional(),
+  ...evidenceQuoteFields,
 });
 
 const contribution = z.object({

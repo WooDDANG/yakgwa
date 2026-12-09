@@ -1,0 +1,107 @@
+{
+  "direction": "IMPORT",
+  "effectiveFrom": "2026-12-09",
+  "effectiveTo": null,
+  "target": {
+    "type": "ALL"
+  },
+  "ruleType": "count_limit",
+  "parameters": {
+    "maxCount": 24,
+    "dosageForms": ["topical", "eye", "patch", "nasal", "ear"],
+    "onExceed": "APPROVAL_REQUIRED",
+    "requiredProcedure": "IMPORT_CONFIRMATION",
+    "excludedMedicationClasses": ["PRESCRIPTION"]
+  },
+  "evidence": [
+    {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "施行規則 第二百十八条の二の四第二項第一号 · 확정 규칙 jp-pmd_personal_import-external-24 · 근거 new-31 · D3, D5, D9, D13",
+      "quote": "申請者が自ら使用する目的で輸入する場合であつて、前項の表の上欄に掲げる医薬品（数量にかかわらず医薬品を自ら使用する目的で輸入する場合に該当するか否かについて確認する必要があるものを除く。）で、それぞれ同表の下欄に定める使用数量以下のものを携帯して輸入し",
+      "quoteLocation": {
+        "locator": "施行規則 第二百十八条の二の四第二項第一号",
+        "file": "normalized/laws/egov-pmd-act-rules.md",
+        "lineStart": 5254,
+        "lineEnd": 5254
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "자기 사용 목적으로, 표의 의약품(수량과 무관하게 확인이 필요한 것 제외)을 각 사용수량 이하로 휴대 수입하는 경우는 確認 불요.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 5254
+      }
+    },
+    {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "施行規則 第二百十八条の二の四第一項の表 第一行 · 확정 규칙 jp-pmd_personal_import-external-24 · 근거 new-34 · D3, D5, D9, D13",
+      "quote": "外用剤（毒薬、劇薬、処方箋医薬品、トローチ剤、舌下錠、付着錠、ガム剤、坐剤、膣錠、膣用坐剤及びバツカル錠を除く。以下この項において同じ。） 二十四個",
+      "quoteLocation": {
+        "locator": "施行規則 第二百十八条の二の四第一項の表 第一行",
+        "file": "normalized/laws/egov-pmd-act-rules.md",
+        "lineStart": 5250,
+        "lineEnd": 5250
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "외용제(독약·극약·처방전의약품·트로키·설하정·부착정·껌제·좌제·질정·질용좌제·버칼정 제외): 24개.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 5250
+      }
+    },
+    {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "施行規則第二百十八条の二の四第一項 · 확정 규칙 jp-pmd_personal_import-external-24 · 근거 pm-b14 · D3, D5, D9, D13",
+      "quote": "法第五十六条の二第三項第二号の厚生労働省令で定める数量は、次の表の上欄に掲げる医薬品（これらに準ずるものを含む。）に応じ、それぞれ同表の下欄に定める使用数量とする。",
+      "quoteLocation": {
+        "locator": "施行規則第二百十八条の二の四第一項",
+        "file": "normalized/laws/egov-pmd-act-rules.md",
+        "lineStart": 5248,
+        "lineEnd": 5248
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "확인 불요 수량은 다음 표 상란 의약품(이에 준하는 것 포함)에 따라 하란의 사용수량으로 한다(표는 raw XML에서 인용).",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 5248
+      }
+    },
+    {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "施行規則 第二百十八条の二の二第三項第三号 · 확정 규칙 jp-pmd_personal_import-external-24 · 근거 new-28 · D3, D5, D9, D13",
+      "quote": "三 申請者が個人的使用に供する目的で医薬品を輸入する場合にあつては、次に掲げる書類\nイ 医師（外国において医師に相当する資格を有する者を含む。）又は歯科医師（外国において歯科医師に相当する資格を有する者を含む。）の処方箋若しくは指示書又はこれらに準ずる書類\nロ 商品説明書その他の当該医薬品の詳細を明らかにする書類",
+      "quoteLocation": {
+        "locator": "施行規則 第二百十八条の二の二第三項第三号",
+        "file": "normalized/laws/egov-pmd-act-rules.md",
+        "lineStart": 5223,
+        "lineEnd": 5225
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "개인 사용 목적 수입 시: 의사(외국 의사 포함)의 처방전·지시서 또는 이에 준하는 서류, 상품설명서 등.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 5223
+      }
+    },
+    {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "施行規則 第二百十八条の二の二第三項第一号・第二号 · 확정 규칙 jp-pmd_personal_import-external-24 · 근거 new-29 · D3, D5, D9, D13",
+      "quote": "(3) 法第五十六条の二第一項の厚生労働省令で定める書類は、次のとおりとする。\n一 当該医薬品の仕入書の写し\n二 当該医薬品の輸入に係る船荷証券若しくは航空運送状の写し又はこれらに準ずる書類",
+      "quoteLocation": {
+        "locator": "施行規則 第二百十八条の二の二第三項第一号・第二号",
+        "file": "normalized/laws/egov-pmd-act-rules.md",
+        "lineStart": 5220,
+        "lineEnd": 5222
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "輸入確認 첨부서류: 인보이스 사본, 선하증권·항공운송장 사본 또는 이에 준하는 서류.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 5220
+      }
+    }
+  ],
+  "nextActions": {
+    "APPROVAL_REQUIRED": "외용제는 1품목당 표준 사이즈 24개를 넘으면 출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고 2~3 영업일이 걸립니다.",
+    "NO_RESTRICTION_FOUND": "외용제 24개 이내라 별도 절차 없이 휴대할 수 있습니다."
+  }
+}

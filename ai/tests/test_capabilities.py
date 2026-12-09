@@ -31,12 +31,18 @@ ENGINE_RULE_TYPES = {
     "quantity_limit",
     "concentration_limit",
     "days_supply_limit",
+    "count_limit",
 }
 
 
 def test_condition_types_are_the_engine_rule_types():
     assert set(RULE_TYPES) == ENGINE_RULE_TYPES
-    assert set(VALUE_TYPES) == {"quantity_limit", "concentration_limit", "days_supply_limit"}
+    assert set(VALUE_TYPES) == {
+        "quantity_limit",
+        "concentration_limit",
+        "days_supply_limit",
+        "count_limit",
+    }
 
 
 def test_every_engine_rule_type_is_handled_by_the_checker():

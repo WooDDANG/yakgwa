@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { evidenceQuoteFields } from "./evidence-quote.js";
 import {
   followUpQuestionStates,
   inputFieldKinds,
@@ -99,6 +100,7 @@ const ruleEvidence = z.looseObject({
   locator: z.string(),
   authority: z.string().optional(),
   checkedOn: z.string().optional(),
+  ...evidenceQuoteFields,
 });
 const storedRule = z.looseObject({
   id: z.string(),

@@ -1,0 +1,13 @@
+{
+ "rows": [
+  {"draft_rule_id": "jp-customs-declare-and-prove-permits", "reason": "검수 B drop: 판정이 아니라 다른 규칙이 요구한 허가·확인·서류를 세관에 증명하라는 절차(関税法 第67条·第70条). D13에 따라 PERMIT_REQUIRED·IMPORT_CONFIRMATION_REQUIRED·DOCUMENTS_REQUIRED 규칙의 required_procedure.notes_ko로 이동(70条 근거는 1259 → 1264·1266행으로 정정). 별송품 신고는 범위 밖.", "moved_to": "jp-narcotics_psychotropics-medical-narcotic-carry-permit"},
+  {"draft_rule_id": "jp-customs-personal-use-only", "reason": "검수 B merge → jp-pmd_personal_import-personal-use-only, 그 대상이 D12로 전제로 전환되어 체인 종료: 전제로 이동.", "moved_to": "premise-personal-use"},
+  {"draft_rule_id": "jp-narcotics_psychotropics-not-own-treatment-prohibited", "reason": "검수 B fix였으나 D12: 본인 치료 목적은 입력이 없는 조건이므로 전제+안내로 전환. 중독 치료 목적 제외(마약·SRM)는 전제 문구에 포함.", "moved_to": "premise-own-treatment-controlled"},
+  {"draft_rule_id": "jp-pmd_personal_import-excess-personal-level", "reason": "검수 C merge → over-limit-confirmation(드롭). 체인이 드롭으로 끝나 D12에 따라 \"개인 사용 수준 초과\"는 전제로 처리.", "moved_to": "premise-personal-quantity"},
+  {"draft_rule_id": "jp-pmd_personal_import-over-limit-confirmation", "reason": "검수 C drop: IC 신청처·서류·소요일·1회용은 절차 메타데이터(D13). 모든 IMPORT_CONFIRMATION_REQUIRED 규칙의 required_procedure로 이동, 확인 거부 경고는 premise-personal-quantity.", "moved_to": "jp-pmd_personal_import-rx-poison-1month"},
+  {"draft_rule_id": "jp-pmd_personal_import-personal-use-only", "reason": "검수 B fix였으나 D12: 판매·양도 아님은 판정 규칙이 아니라 전제. 타인 몫 휴대(대리) 부분은 D8 휴대주체 규칙(jp-narcotics_psychotropics-narcotic-mail-or-proxy-prohibited)이 다룸.", "moved_to": "premise-personal-use"},
+  {"draft_rule_id": "jp-pmd_personal_import-split-aggregation", "reason": "검수 C drop: 수량 산정 방법(분할 반입 합산·제품별)으로 D5가 규정. 1·2개월분·24개 규칙의 parameters.days_supply_calc로 흡수.", "moved_to": "jp-pmd_personal_import-other-2month"},
+  {"draft_rule_id": "jp-stimulants_cannabis-srm-addiction-treatment", "reason": "검수 B merge → not-own-treatment-prohibited, 그 대상이 D12로 전제로 전환되어 체인 종료: 전제로 이동(영문 안내 근거, medium).", "moved_to": "premise-own-treatment-controlled"},
+  {"draft_rule_id": "jp-stimulants_cannabis-srm-carry-export-on-departure", "reason": "검수 B drop: 출국 시 휴대수출 허가는 반입 판정이 아닌 절차(D13). SRM·마약 허가 규칙 required_procedure.notes_ko로 이동.", "moved_to": "jp-stimulants_cannabis-srm-no-concentration-exclusion"}
+ ]
+}

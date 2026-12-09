@@ -45,6 +45,8 @@ class AgentState:
     regulation_deltas: list[dict] = field(default_factory=list)  # Delta v2(실제 BE 대상)
     delta_results: list[dict] = field(default_factory=list)  # 항목마다 처리 결과와 까닭
     deleted_files: list[str] = field(default_factory=list)  # 수정안이 지우는 파일
+    # 점검 결과 항목의 표준 로직 유형 단위 처리 계획(#462, patcher.logic_plan). 별도 산출물이다
+    logic_plans: list[dict] = field(default_factory=list)
     logs: dict[str, str] = field(default_factory=dict, repr=False)  # 로그 경로 → 내용(파일로만)
     # 실행 오류의 까닭(샌드박스 없음, 기준 검증 실패). 실행 결과가 아니며 실행 API는 ERROR로 끝낸다
     run_error: str | None = field(default=None, repr=False)
@@ -54,6 +56,7 @@ class AgentState:
         data.pop("logs")
         data.pop("run_error")
         data.pop("source_checks")  # 별도 산출물(source-checks.json)이다
+        data.pop("logic_plans")  # 별도 산출물(logic-plans.json)이다
         return data
 
     def add_validation_attempt(

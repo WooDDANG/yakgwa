@@ -51,6 +51,27 @@ export const requiredProcedureTypes = [
   "DOCTOR_CERTIFICATE",
 ] as const;
 
+/**
+ * 필요 절차의 긴급도 순서. 앞일수록 오래 걸려 먼저 준비해야 한다.
+ * 허가(마약·각성제 원료) > 수입확인증 > 의사 증명서.
+ */
+export const requiredProcedureUrgency = [
+  "NARCOTICS_IMPORT_PERMIT",
+  "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+  "IMPORT_CONFIRMATION",
+  "DOCTOR_CERTIFICATE",
+] as const satisfies readonly (typeof requiredProcedureTypes)[number][];
+
+/** 긴급도 순번. 작을수록 긴급하다. 필요 절차가 없으면 가장 뒤다. */
+export function procedureUrgencyRank(
+  type: (typeof requiredProcedureTypes)[number] | undefined
+) {
+  const index =
+    type === undefined ? -1 : requiredProcedureUrgency.indexOf(type);
+  // 긴급도 목록에 없는 유형은 필요 절차가 없는 것과 같이 맨 뒤로 둔다.
+  return index === -1 ? requiredProcedureUrgency.length : index;
+}
+
 export interface RequiredProcedure {
   type: (typeof requiredProcedureTypes)[number];
   guidance: string;

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { CatalogImportInput } from "../entity/catalog.js";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
 
@@ -49,12 +50,30 @@ export async function importCatalog(
                 "품목기준코드에 대응하는 의약품 행이 누락됐습니다."
               );
             }
+            const entries = medications.map(({ id, itemCode }) => {
+              const { mfds, mfdsIngredients, ...item } = items.get(itemCode)!;
+              return {
+                entry: {
+                  ...item,
+                  ...mfds,
+                  id: randomUUID(),
+                  medicationId: id,
+                  catalogImportId: catalog.id,
+                },
+                ingredients: mfdsIngredients ?? [],
+              };
+            });
             await db.catalogEntry.createMany({
-              data: medications.map(({ id, itemCode }) => ({
-                ...items.get(itemCode)!,
-                medicationId: id,
-                catalogImportId: catalog.id,
-              })),
+              data: entries.map(({ entry }) => entry),
+            });
+            await db.catalogEntryIngredient.createMany({
+              data: entries.flatMap(({ entry, ingredients }) =>
+                ingredients.map((ingredient) => ({
+                  ...ingredient,
+                  id: randomUUID(),
+                  catalogEntryId: entry.id,
+                }))
+              ),
             });
           }
           return { id: catalog.id, reused: false };
