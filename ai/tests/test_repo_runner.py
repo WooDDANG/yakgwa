@@ -315,10 +315,12 @@ def test_real_repo_copy_loads_policies_and_passes_be_policy_tests(snapshot):
 @repo_runner
 def test_broken_policy_and_failing_test_come_back_structured(snapshot):
     path = next(p for p in snapshot if p.startswith("data/policies/regulations/"))
+    # 정책 원본이 깨지면 BE 시험 수십 개가 함께 실패하고, 실패 목록은 20개까지만 남으며
+    # Vitest 보고서는 파일을 경로 순서로 적는다. 새로 넣는 시험 파일은 이름이 맨 앞에 오게 둔다.
     broken = {
         **snapshot,
         path: b"{",
-        "be/tests/zz-broken.test.ts": b'import { test, expect } from "vitest";\n'
+        "be/tests/aa-broken.test.ts": b'import { test, expect } from "vitest";\n'
         b'test("broken", () => expect(1).toBe(2));\n',
     }
     result, _ = RepoRunner().validate(broken)
