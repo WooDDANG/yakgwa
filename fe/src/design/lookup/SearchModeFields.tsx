@@ -13,7 +13,7 @@ export default function SearchModeFields({
     <div
       aria-hidden={!open}
       inert={!open}
-      className={`grid transition-[grid-template-rows,opacity] duration-[320ms] ease-[cubic-bezier(.22,.72,.2,1)] motion-reduce:transition-none ${open ? "grid-rows-[1fr] opacity-100" : "pointer-events-none grid-rows-[0fr] opacity-0"}`}
+      className={`pass-lookup-item grid transition-[grid-template-rows,opacity] duration-[320ms] ease-[cubic-bezier(.22,.72,.2,1)] motion-reduce:transition-none ${open ? "grid-rows-[1fr] opacity-100" : "pointer-events-none grid-rows-[0fr] opacity-0"}`}
     >
       <div className="min-h-0 overflow-hidden">
         <section

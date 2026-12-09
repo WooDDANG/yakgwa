@@ -1,186 +1,29 @@
-/* 입력한 티켓을 유지한 채 하단 절취, 본문 fade, 약 봉투 표시를 이어간다. */
-.pass-ticket-paper,
-.pass-ticket-stub-fixed {
-  transition:
-    opacity 550ms cubic-bezier(0.4, 0, 0.6, 1),
-    transform 550ms cubic-bezier(0.25, 0.286, 0.55, 1);
+/* 원본 query-flow와 같은 장면 간 간격이며 종이 좌표는 motion 모듈이 제어한다. */
+.pass-lookup-root {
+  overflow-anchor: none;
+  transition: margin-top 640ms cubic-bezier(0.22, 0.72, 0.2, 1);
 }
-
-.pass-lookup-stage:is([data-phase="fade"], [data-phase="pouch"])
-  :is(.pass-ticket-paper, .pass-ticket-stub-fixed) {
-  opacity: 0;
-  transform: translateY(-40px);
+.pass-lookup-root:not([data-phase="idle"]) {
+  margin-top: 50px;
 }
-
-.pass-lookup-stage:not([data-phase="idle"]) .pass-ticket-stub-fixed {
-  animation: pass-ticket-cut 350ms cubic-bezier(0.4, 0, 0.6, 1) 250ms both;
+.pass-lookup-root:not([data-phase="idle"]) .pass-ticket-step {
+  visibility: hidden;
 }
-
-.pass-ticket-stub-peeling {
-  transform-origin: left top;
-  animation:
-    pass-ticket-peel 350ms cubic-bezier(0.4, 0, 0.6, 1) 250ms both,
-    pass-ticket-drop 650ms cubic-bezier(0.4, 0, 0.75, 1) 800ms forwards;
-}
-
-.pass-lookup-stage:not([data-phase="idle"]) .pass-ticket-perforation {
-  animation: pass-perforation-cut 350ms cubic-bezier(0.4, 0, 0.6, 1) 250ms both;
-}
-
-.pass-loading-overlay {
-  opacity: 0;
-  transition: opacity 550ms ease;
-}
-
-.pass-lookup-stage:is([data-phase="fade"], [data-phase="pouch"])
-  .pass-loading-overlay {
-  opacity: 1;
-}
-
-.pass-pouch-reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity 1500ms cubic-bezier(0.25, 0.3, 0.55, 1),
-    transform 1500ms cubic-bezier(0.25, 0.3, 0.55, 1);
-}
-
-.pass-lookup-stage[data-phase="pouch"] .pass-pouch-reveal {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.pass-loading-copy {
-  display: inline-block;
-  animation: pass-lookup-copy-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.pass-lookup-progress {
-  animation: pass-lookup-progress-in 650ms cubic-bezier(0.22, 0.72, 0.2, 1) both;
-}
-
 .pass-progress-fill {
-  transition: width 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: width 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-
 .pass-progress-plane {
-  transition: left 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: left 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-
-.pass-skeleton-bar {
-  position: relative;
-  overflow: hidden;
-}
-
-.pass-skeleton-bar::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgb(255 255 255 / 85%),
-    transparent
-  );
-  content: "";
-  animation: pass-skeleton-shimmer 1800ms ease-in-out infinite;
-}
-
-@keyframes pass-ticket-cut {
-  from {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 10px, 0 10px);
-  }
-  to {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 100% 100%, 100% 10px, 0 10px);
+@media (max-width: 600px) {
+  .pass-lookup-root:not([data-phase="idle"]) {
+    margin-top: 34px;
   }
 }
-
-@keyframes pass-ticket-peel {
-  from {
-    clip-path: polygon(0 10px, 0 10px, 0 100%, 0 100%);
-    transform: translateY(0) skewY(-1.2deg);
-  }
-  to {
-    clip-path: polygon(0 10px, 100% 10px, 100% 100%, 0 100%);
-    transform: translateY(12px) skewY(-1.2deg);
-  }
-}
-
-@keyframes pass-ticket-drop {
-  0% {
-    transform: translateY(12px) skewY(-1.2deg);
-    opacity: 1;
-  }
-  25% {
-    transform: translateY(18px) skewY(-1.2deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(12px, 105px) rotate(6deg);
-    opacity: 0;
-  }
-}
-
-@keyframes pass-perforation-cut {
-  from {
-    clip-path: inset(0);
-  }
-  to {
-    clip-path: inset(0 0 0 100%);
-  }
-}
-
-@keyframes pass-lookup-copy-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pass-lookup-progress-in {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pass-skeleton-shimmer {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .pass-ticket-paper,
-  .pass-ticket-stub-fixed,
-  .pass-loading-overlay,
-  .pass-pouch-reveal,
+  .pass-lookup-root,
   .pass-progress-fill,
   .pass-progress-plane {
     transition: none;
-  }
-
-  .pass-lookup-stage:not([data-phase="idle"])
-    :is(.pass-ticket-stub-fixed, .pass-ticket-perforation),
-  .pass-ticket-stub-peeling,
-  .pass-pouch-reveal,
-  .pass-loading-copy,
-  .pass-lookup-progress,
-  .pass-skeleton-bar::after {
-    animation: none;
-  }
-
-  .pass-ticket-stub-peeling {
-    display: none;
   }
 }

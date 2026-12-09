@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import RouteArtwork from "../components/RouteArtwork";
 import { useDemo } from "../model/useDemo";
 import { countryOf } from "../model/fixtures";
@@ -14,13 +14,18 @@ import StepSection from "./StepSection";
 import TicketFooter from "./TicketFooter";
 import { readyTrip, validItems, validTravel } from "./validation";
 import TicketSurface from "./TicketSurface";
-import LookupLoadingFeedback from "./LookupLoadingFeedback";
+import {
+  LookupLoadingHeading,
+  LookupLoadingProgress,
+} from "./LookupLoadingFeedback";
+import PouchSkeleton from "./PouchSkeleton";
 import { useLookupTransition } from "./useLookupTransition";
 import "./loading-animations.css";
 
 export default function LookupPage() {
   const { trip, setTrip, notify } = useDemo();
-  const transition = useLookupTransition();
+  const sceneRef = useRef<HTMLElement>(null);
+  const transition = useLookupTransition(sceneRef);
   const routeFilled = Boolean(
     trip.mode && countryOf(trip.origin) && countryOf(trip.destination)
   );
@@ -86,13 +91,20 @@ export default function LookupPage() {
 
   return (
     <section
-      className="mx-auto mt-8 w-[calc(100%-2rem)] max-w-[660px] py-4 pb-16 text-pass-navy mobile:mt-3 mobile:pt-0"
+      ref={sceneRef}
+      data-phase={transition.phase}
+      className="pass-lookup-root mx-auto mt-8 w-[calc(100%-2rem)] max-w-[660px] py-4 pb-16 text-pass-navy mobile:mt-3 mobile:pt-0"
       aria-labelledby="lookup-title"
       aria-busy={transition.running}
     >
-      <div className="pass-lookup-stage relative" data-phase={transition.phase}>
+      <LookupLoadingHeading
+        trip={trip}
+        running={transition.running}
+        pouchCopy={transition.pouchCopy}
+      />
+      <div className="pass-lookup-stage relative isolate">
         <div
-          className="pass-ticket rounded-[25px] drop-shadow-pass-ticket"
+          className="pass-ticket relative z-10 mx-auto rounded-[25px] drop-shadow-pass-ticket"
           inert={transition.running}
           aria-hidden={transition.running || undefined}
         >
@@ -112,70 +124,72 @@ export default function LookupPage() {
                 <span className="rounded-full bg-pass-bg px-3 py-1 text-[11px] font-bold">
                   단계별 입력
                 </span>
-                <span className="rounded-full bg-pass-coral px-3.5 py-1 text-xs font-bold text-white">
+                <span className="pass-ticket-step rounded-full bg-pass-coral px-3.5 py-1 text-xs font-bold text-white">
                   STEP {activeStep + 1}/3
                 </span>
               </div>
             </header>
             <RouteArtwork trip={trip} />
-            <div className="px-6 py-6 mobile:px-4 mobile:py-4">
-              <SearchModeFields
-                open={activeStep === 0}
-                mode={trip.mode}
-                onChange={(mode) => change({ mode })}
-              />
-              <div className="grid gap-3">
-                {titles.map((title, step) => (
-                  <StepSection
-                    key={title}
-                    index={step + 1}
-                    title={title}
-                    summary={summaries[step]}
-                    open={activeStep === step}
-                    completed={
-                      completed > step || (step === 2 && validItems(trip))
-                    }
-                    disabled={step > completed}
-                    openLabel={
-                      step === 2 && trip.items.length
-                        ? trip.items.length + "개 담김"
-                        : "입력 중"
-                    }
-                    onOpen={() => setActiveStep(step)}
-                  >
-                    {step === 0 && (
-                      <>
-                        <DestinationFields trip={trip} onChange={change} />
-                        <button
-                          type="button"
-                          className={nextButtonClassName}
-                          onClick={() => next(0)}
-                        >
-                          여정 확인 · 다음 단계 →
-                        </button>
-                      </>
-                    )}
-                    {step === 1 && (
-                      <>
-                        <TravelFields trip={trip} onChange={change} />
-                        <button
-                          type="button"
-                          className={nextButtonClassName}
-                          onClick={() => next(1)}
-                        >
-                          체류 기간 확인 · 다음 단계 →
-                        </button>
-                      </>
-                    )}
-                    {step === 2 && (
-                      <MedicationFields
-                        trip={trip}
-                        onChange={(items) => change({ items })}
-                        notify={notify}
-                      />
-                    )}
-                  </StepSection>
-                ))}
+            <div className="pass-lookup-fields">
+              <div className="px-6 py-6 mobile:px-4 mobile:py-4">
+                <SearchModeFields
+                  open={activeStep === 0}
+                  mode={trip.mode}
+                  onChange={(mode) => change({ mode })}
+                />
+                <div className="grid gap-3">
+                  {titles.map((title, step) => (
+                    <StepSection
+                      key={title}
+                      index={step + 1}
+                      title={title}
+                      summary={summaries[step]}
+                      open={activeStep === step}
+                      completed={
+                        completed > step || (step === 2 && validItems(trip))
+                      }
+                      disabled={step > completed}
+                      openLabel={
+                        step === 2 && trip.items.length
+                          ? trip.items.length + "개 담김"
+                          : "입력 중"
+                      }
+                      onOpen={() => setActiveStep(step)}
+                    >
+                      {step === 0 && (
+                        <>
+                          <DestinationFields trip={trip} onChange={change} />
+                          <button
+                            type="button"
+                            className={nextButtonClassName}
+                            onClick={() => next(0)}
+                          >
+                            여정 확인 · 다음 단계 →
+                          </button>
+                        </>
+                      )}
+                      {step === 1 && (
+                        <>
+                          <TravelFields trip={trip} onChange={change} />
+                          <button
+                            type="button"
+                            className={nextButtonClassName}
+                            onClick={() => next(1)}
+                          >
+                            체류 기간 확인 · 다음 단계 →
+                          </button>
+                        </>
+                      )}
+                      {step === 2 && (
+                        <MedicationFields
+                          trip={trip}
+                          onChange={(items) => change({ items })}
+                          notify={notify}
+                        />
+                      )}
+                    </StepSection>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -186,17 +200,18 @@ export default function LookupPage() {
             onLookup={lookup}
           />
         </div>
-        {transition.phase !== "idle" && (
-          <div className="pass-loading-overlay pointer-events-none absolute inset-0 z-20">
-            <div className="sticky top-6 mx-auto max-w-[512px] px-5 mobile:px-3">
-              <LookupLoadingFeedback
-                phase={transition.phase}
-                progress={transition.progress}
-              />
-            </div>
-          </div>
-        )}
+        <div
+          hidden
+          className="pass-lookup-envelope absolute -top-[22px] inset-x-0 z-20 mx-auto w-full max-w-[440px] mobile:top-0"
+        >
+          <PouchSkeleton />
+        </div>
       </div>
+      <LookupLoadingProgress
+        progress={transition.progress}
+        running={transition.running}
+        pouch={transition.phase === "envelope"}
+      />
     </section>
   );
 }

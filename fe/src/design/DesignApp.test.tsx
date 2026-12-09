@@ -133,7 +133,7 @@ test.each(["간략 검색", "상세 검색"])(
     expect(fetch).not.toHaveBeenCalled();
   }
 );
-test("StrictMode에서도 같은 티켓에서 조회를 진행하고 결과와 기록 한 건만 만든다", () => {
+test("StrictMode에서도 같은 티켓에서 조회를 진행하고 결과와 기록 한 건만 만든다", async () => {
   vi.useFakeTimers();
   openApp();
   login();
@@ -149,22 +149,35 @@ test("StrictMode에서도 같은 티켓에서 조회를 진행하고 결과와 �
   expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
   expect(document.body.contains(ticketHeading)).toBe(true);
   expect(document.body.contains(medicationHeading)).toBe(true);
-  expect(screen.getByRole("progressbar", { name: "조회 진행률" })).toBeTruthy();
-  act(() => {
-    vi.advanceTimersByTime(2300);
+  expect(
+    screen
+      .getByRole("progressbar", { name: "조회 진행률" })
+      .getAttribute("aria-valuenow")
+  ).toBe("0");
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1999);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
   expect(document.body.contains(ticketHeading)).toBe(true);
   expect(document.body.contains(medicationHeading)).toBe(true);
-  expect(
-    Number(screen.getByRole("progressbar").getAttribute("aria-valuenow"))
-  ).toBeGreaterThan(0);
-  act(() => {
-    vi.advanceTimersByTime(2099);
+  expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
+    "0"
+  );
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1);
+  });
+  expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
+    "20"
+  );
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(7999);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
-  act(() => {
-    vi.advanceTimersByTime(1);
+  expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
+    "80"
+  );
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/results");
   expect(
@@ -192,7 +205,7 @@ test("StrictMode에서도 같은 티켓에서 조회를 진행하고 결과와 �
   expect(fetch).not.toHaveBeenCalled();
 });
 
-test("조회 진행 중 다른 화면으로 이동하면 결과 전환과 기록 추가를 취소한다", () => {
+test("조회 진행 중 다른 화면으로 이동하면 결과 전환과 기록 추가를 취소한다", async () => {
   vi.useFakeTimers();
   openApp();
   login();
@@ -200,11 +213,56 @@ test("조회 진행 중 다른 화면으로 이동하면 결과 전환과 기록
   addMedication("A");
   click("티켓 뜯고 조회하기");
   fireEvent.click(screen.getByRole("link", { name: "기록" }));
-  act(() => {
-    vi.advanceTimersByTime(6000);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(12000);
   });
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
   expect(screen.getByRole("heading", { name: "이전 조회 기록" })).toBeTruthy();
   expect(screen.getByText("전체 6건")).toBeTruthy();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test("모션 감소 설정에서도 10초 동안 조회한 뒤 결과와 기록 한 건만 만든다", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+  );
+  openApp();
+  login();
+  prepareTicket();
+  addMedication("A");
+  click("티켓 뜯고 조회하기");
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(9999);
+  });
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
+  expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
+    "80"
+  );
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1);
+  });
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/results");
+  expect(
+    screen.getByRole("heading", { name: "약 봉투별 반입 조회 결과" })
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("link", { name: "기록" }));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(12000);
+  });
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
+  expect(screen.getByText("전체 7건")).toBeTruthy();
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 test("기록 전체 초기화는 확인 후 반영되고 빈 목록을 안내한다", () => {
