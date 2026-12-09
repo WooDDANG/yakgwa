@@ -541,6 +541,50 @@ class LlmUsage:
         return report
 
 
+USAGE_COUNTS = ("requests", "cached", "prompt_tokens", "completion_tokens", "reasoning_tokens")
+
+
+def merge_usage(*reports: dict | None) -> dict | None:
+    """클라이언트마다 낸 사용량(`LlmUsage.as_dict`)을 실행 하나의 사용량으로 합친다(없으면 None).
+
+    요청·토큰 수와 추정 비용은 더하고, 모델·공급자별 응답 수는 키마다 더하고, 실패는 잇는다.
+    비용 한도는 처음 적힌 값(클라이언트들이 같은 설정을 쓴다), 한도 도달은 하나라도 닿았으면 참,
+    오늘 남은 요청 수는 API마다 가장 작은 값(하루 안에서는 줄기만 한다)이다. 어느 사용량에도
+    없는 선택 필드는 만들지 않는다.
+    """
+    given = [report for report in reports if report]
+    if not given:
+        return None
+    present = set().union(*given)
+
+    def tally(key: str) -> dict:
+        counts: Counter = Counter()
+        for report in given:
+            counts.update(report.get(key) or {})
+        return dict(counts)
+
+    total: dict = {key: sum(report.get(key) or 0 for report in given) for key in USAGE_COUNTS}
+    total["models"] = tally("models")
+    total["failures"] = [failure for report in given for failure in report.get("failures") or []]
+    if "providers" in present:
+        total["providers"] = tally("providers")
+    if "estimated_cost_usd" in present:
+        cost = sum(report.get("estimated_cost_usd") or 0 for report in given)
+        total["estimated_cost_usd"] = round(cost, 6)
+    if "max_cost_usd" in present:
+        limits = [report.get("max_cost_usd") for report in given]
+        total["max_cost_usd"] = next((limit for limit in limits if limit is not None), None)
+    if "cost_limit_reached" in present:
+        total["cost_limit_reached"] = any(report.get("cost_limit_reached") for report in given)
+    if "requests_left_today" in present:
+        left: dict = {}
+        for report in given:
+            for api, count in (report.get("requests_left_today") or {}).items():
+                left[api] = min(count, left.get(api, count))
+        total["requests_left_today"] = left
+    return total
+
+
 def _json_from_content(content: str) -> dict:
     """모델 답에서 JSON을 꺼낸다(```json 울타리를 붙이는 모델이 있다)."""
     text = content.strip()

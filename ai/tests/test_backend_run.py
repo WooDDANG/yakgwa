@@ -254,6 +254,18 @@ CHECK_RESULT = {
     "llm_dismissed": [],
     "source_alerts": [],
 }
+# zolpidem 상한 300 → 150(시험용 값). 점검 결과의 시행일은 근거 출처 문서의 업데이트 일자로 바뀐다
+ZOLPIDEM_CHANGE = {
+    "op": "UPDATE",
+    "rule_id": "jp-psychotropic-zolpidem:zolpidem",
+    "field": "value",
+    "old": 300,
+    "new": 150,
+    "effective_from": "2027-01-01",
+    "source_id": "ncd-psychotropic-limits",
+    "source_url": LIMITS_URL,
+    "source_quote": "Zolpidem 150mg",
+}
 
 
 def check_result_run(**fields) -> dict:
@@ -274,19 +286,8 @@ def test_a_check_result_goes_through_delta_v2_on_the_backend(
     root, base = repo_with_capabilities
     sandbox = Sandbox()
     client = client_for(tmp_path, root, store, sandbox)
-    change = {
-        "op": "UPDATE",
-        "rule_id": "jp-psychotropic-zolpidem:zolpidem",
-        "field": "value",
-        "old": 300,
-        "new": 150,
-        "effective_from": "2027-01-01",
-        "source_id": "ncd-psychotropic-limits",
-        "source_url": LIMITS_URL,
-        "source_quote": "Zolpidem 150mg",
-    }
     alert = {"type": "FETCH_FAILED", "source_id": "ncd-application-en", "detail": "HTTP 503"}
-    body = check_result_run(changes=[change], source_alerts=[alert])
+    body = check_result_run(changes=[ZOLPIDEM_CHANGE], source_alerts=[alert])
     started = client.post("/runs", json=body, headers=HEADERS)
     assert started.status_code == 202, started.json()
     run, proposal, report = results(client, started.json()["run_id"])
@@ -516,6 +517,77 @@ def test_a_malformed_sample_size_fails_before_collecting(
     with pytest.raises(RunError, match="AI_DISMISSED_SAMPLE_SIZE"):
         harness.propose("점검", run_id="run-369", purpose="operation", collect=collect)
     assert collected == []  # 수집하는 비용을 쓰기 전에 거절했다
+
+
+# 실행 비용: 이 실행이 부른 모델의 사용량 -----------------------------------------------------
+# 점검기의 모델 사용량(`LlmUsage.as_dict`, 시험용 값). 2026-12-09 보관본 재생 실행의 꼴이다
+CHECKER_USAGE = {
+    "requests": 1,
+    "cached": 0,
+    "prompt_tokens": 2713,
+    "completion_tokens": 11097,
+    "reasoning_tokens": 0,
+    "models": {"nvidia/nemotron-3.5-super-vl-120b-a12b": 1},
+    "failures": [],
+    "providers": {"nvidia": 1},
+    "estimated_cost_usd": 0.0,
+    "max_cost_usd": 1.0,
+    "cost_limit_reached": False,
+    "requests_left_today": {"nvidia": 299},
+}
+OFFICIAL_SOURCES = {"purpose": "operation", "input": {"kind": "official_sources"}}
+
+
+def collector_of(report: dict):
+    """공식 출처 수집·점검 대역: 정해 둔 점검 결과를 낸다(비교한 원문 스냅샷은 없다)."""
+
+    def make_collector(sources, options, emit, resources):
+        return lambda policy_root: (report, [])
+
+    return make_collector
+
+
+def test_a_run_reports_the_model_usage_of_its_source_check(tmp_path, repo_with_capabilities, store):
+    """공식 출처 점검이 부른 모델의 사용량이 수정안과 변경 보고서의 비용에 남는다.
+
+    2026-12-09 보관본 재생 실행은 logs/check-result.json에 모델 요청 1회가 있는데 수정안에는
+    `llm_usage: null`을, 변경 보고서에는 '모델 요청 0회(토큰 0+0)'를 남겼다.
+    """
+    root, _ = repo_with_capabilities
+    checked = {**CHECK_RESULT, "changes": [ZOLPIDEM_CHANGE], "llm_usage": CHECKER_USAGE}
+    makers = {"make_collector": collector_of(checked)}
+    client = client_for(tmp_path, root, store, Sandbox(), **makers)
+    run_id = client.post("/runs", json=OFFICIAL_SOURCES, headers=HEADERS).json()["run_id"]
+    run, proposal, report = results(client, run_id)
+    assert (run["status"], run["result"]) == ("DONE", "VALIDATED")
+    assert errors("change-proposal", proposal) == []
+    log = tmp_path / "runs" / run_id / run_id / "logs" / "check-result.json"
+    assert proposal["llm_usage"] == json.loads(log.read_text("utf-8"))["llm_usage"]
+    assert proposal["llm_usage"] == CHECKER_USAGE
+    assert "- 비용: 모델 요청 1회(토큰 2713+11097), 샌드박스 검증 1회," in report
+
+
+@pytest.mark.parametrize(
+    "body, checked",
+    [
+        # 입력으로 받은 점검 결과의 사용량은 그 점검의 비용이다(이 실행은 모델을 부르지 않았다)
+        (check_result_run(changes=[ZOLPIDEM_CHANGE], llm_usage=CHECKER_USAGE), None),
+        # LLM 없이 한 공식 출처 점검: 점검 결과의 llm_usage가 null이다
+        (OFFICIAL_SOURCES, {**CHECK_RESULT, "changes": [ZOLPIDEM_CHANGE], "llm_usage": None}),
+    ],
+    ids=["check-result-input", "source-check-without-llm"],
+)
+def test_a_run_without_model_calls_reports_zero_model_requests(
+    tmp_path, repo_with_capabilities, store, body, checked
+):
+    root, _ = repo_with_capabilities
+    makers = {"make_collector": collector_of(checked)} if checked else {}
+    client = client_for(tmp_path, root, store, Sandbox(), **makers)
+    run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
+    run, proposal, report = results(client, run_id)
+    assert (run["status"], run["result"]) == ("DONE", "VALIDATED")
+    assert errors("change-proposal", proposal) == [] and proposal["llm_usage"] is None
+    assert "- 비용: 모델 요청 0회(토큰 0+0), 샌드박스 검증 1회," in report
 
 
 # 재검증(#190): 기준 커밋이 바뀐 수정안의 같은 diff를 새 기준에 적용해 모델 없이 검증한다 ------

@@ -88,6 +88,7 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
   - 한도에 닿으면(`CostLimitReached`, 하루 한도의 `BudgetExhausted`와 같이 다룬다) 예비 모델도 부르지 않는다. 점검기는 남은 묶음을 부르지 않고 그 변경을 사람 확인 필요(`TEXT_CHANGED`)로 남기고, 패치 하네스는 그 변경을 사람 확인 필요(`ESCALATED`, `retryable`)로 넘긴다.
   - 무료 공급자는 비용이 0이라 비용 한도가 막지 못한다. 대신 하루 요청 수(아래 '한도')로 막는다.
   - 실행 결과의 모델 사용량(`llm_usage`, 점검 결과의 `llm_usage`)에 요청 수(`requests`), 토큰(`prompt_tokens`·`completion_tokens`), 공급자·모델별 응답 수(`providers`·`models`), 추정 비용(`estimated_cost_usd`), 비용 한도(`max_cost_usd`)와 한도에 닿았는지(`cost_limit_reached`)가 남는다.
+  - 실제 BE 대상 실행의 `llm_usage`(수정안과 변경 보고서의 비용)는 그 실행이 부른 모델만 센다: 공식 출처 점검이 만든 점검 결과의 `llm_usage`(출처 점검 내역의 번역·요약 호출 포함)와 연구 에이전트 모델의 사용량을 `merge_usage`(`llm/client.py`)로 합친다. 입력으로 받은 점검 결과의 사용량은 그 점검의 비용이라 세지 않는다.
   - 명령행 인자를 설정 객체로 바꾸는 `LlmSettings.from_args`는 진입점(`checker/__main__.py`, `patcher/__main__.py`)에서만 부른다. 그 밖의 곳은 `from_repo`로 설정을 읽는다(`tests/test_model_settings.py`가 확인한다).
 - 키 대기와 동시성 슬롯:
   - 여러 프로세스가 동시에 돌아도 AI 호출은 프로세스 간 FIFO 동시성 슬롯을 먼저 받고, 그다음 NVIDIA 키를 예약한다. 슬롯을 기다리는 동안에는 키를 쥐지 않아 다른 프로세스가 그 키를 쓸 수 있다.

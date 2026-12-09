@@ -11,6 +11,7 @@ import shutil
 
 import httpx
 import pytest
+from test_contracts import errors
 from test_delta_apply import ROWS, Recorder, git
 from test_delta_v2 import COLLECTED_AT, LIMITS_URL, POLICIES, save
 from test_research_tools import CAPABILITIES, _files, _public_resolver
@@ -23,8 +24,9 @@ from api.worker import default_research
 from checker.store import SnapshotStore
 from core.admission import admit
 from core.runner import repo_snapshot
-from llm.client import LlmError
+from llm.client import NEMOTRON_NVIDIA, PRIMARY, Budget, LlmClient, LlmError
 from patcher.backend import RESEARCH_LOG, BackendHarness
+from patcher.proposal import write_outputs
 from researcher.agent import (
     STEP_SCHEMA,
     SYSTEM_PROMPT,
@@ -573,6 +575,72 @@ def test_backend_run_keeps_research_reasons_when_research_escalates(be_repo, be_
     assert reasons[0].startswith("인용을 원문 스냅샷")
     assert "연구 에이전트: 상위 법령의 개정 여부를 확인하지 못했다" in reasons
     assert "필요한 정보: 시행일" in reasons
+
+
+def test_backend_run_adds_the_research_model_usage_to_the_run_cost(be_repo, be_store, tmp_path):
+    """연구 에이전트 모델(LlmClient)의 사용량도 공식 출처 점검의 사용량과 합쳐 실행 비용이 된다."""
+    root, base = be_repo
+    content = json.dumps(submit(zolpidem_delta(base, be_store)))
+
+    def answer(request):
+        return httpx.Response(
+            200,
+            json={
+                "model": json.loads(request.content)["model"],
+                "choices": [{"message": {"content": content}}],
+                "usage": {"prompt_tokens": 500, "completion_tokens": 40},
+            },
+        )
+
+    model = LlmClient(
+        "testkey-research",
+        httpx.Client(transport=httpx.MockTransport(answer)),
+        Budget(tmp_path / "usage.json", 10, today="2026-12-09"),
+        sleep=lambda seconds: None,
+        clock=lambda: 0.0,
+    )
+    checker = {  # 점검기 클라이언트의 사용량(시험용 값)
+        "requests": 1,
+        "cached": 0,
+        "prompt_tokens": 2713,
+        "completion_tokens": 11097,
+        "reasoning_tokens": 0,
+        "models": {NEMOTRON_NVIDIA.id: 1},
+        "failures": [],
+        "providers": {"nvidia": 1},
+        "estimated_cost_usd": 0.0,
+        "max_cost_usd": 1.0,
+        "cost_limit_reached": False,
+        "requests_left_today": {"nvidia": 299},
+    }
+    report = {"changes": [zolpidem_change("Zolpidem 150 mg per day")], "llm_usage": checker}
+    harness = BackendHarness(Recorder(), be_store, root, log=lambda _: None)
+    state, patch = harness.propose(
+        "공식 출처 점검",
+        run_id="r4",
+        purpose="operation",
+        collect=lambda _: (report, []),
+        research=research_factory(root, be_store, model, []),
+    )
+    assert state.status == "VALIDATED" and model.usage.requests == 1
+    assert state.llm_usage == {
+        "requests": 2,
+        "cached": 0,
+        "prompt_tokens": 2713 + 500,
+        "completion_tokens": 11097 + 40,
+        "reasoning_tokens": 0,
+        "models": {NEMOTRON_NVIDIA.id: 1, PRIMARY.id: 1},
+        "failures": [],
+        "providers": {"nvidia": 1, "openrouter": 1},
+        "estimated_cost_usd": 0.0,
+        "max_cost_usd": 1.0,
+        "cost_limit_reached": False,
+        "requests_left_today": {"nvidia": 299, "openrouter": 9},
+    }
+    folder = write_outputs(state, tmp_path / "out", patch=patch)
+    proposal = json.loads((folder / "proposal.json").read_text("utf-8"))
+    assert errors("change-proposal", proposal) == []
+    assert "- 비용: 모델 요청 2회(토큰 3213+11137)," in (folder / "report.md").read_text("utf-8")
 
 
 def test_backend_run_researches_delta_v2_that_failed_the_check(be_repo, be_store):

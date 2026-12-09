@@ -103,6 +103,7 @@ def collect(
     """공식 출처를 수집·점검해 점검 결과를 만든다.
 
     policy_root: 기준 커밋의 정책 원본 사본(`data/policies`에 해당하는 폴더).
+    점검 결과의 모델 사용량(`llm_usage`·`llm_calls`)은 출처 점검 내역의 번역·요약 호출까지 센다.
     """
     emit("CHECKING_SOURCES", f"공식 출처 {len(sources)}곳을 수집한다")
     previous = {source.id: store.load(source.id)[0] for source in sources}
@@ -162,6 +163,9 @@ def collect(
     )
     snapshots = _snapshots(outcomes, previous, store, checked_at)
     source_checks = build_source_checks(outcomes, report, snapshots, llm_client)
+    if llm_client is not None:  # 점검 결과를 만든 뒤 번역·요약에도 같은 클라이언트를 불렀다
+        report["llm_usage"] = llm_client.usage.as_dict(llm_client.budgets)
+        report["llm_calls"] = report["llm_usage"]["requests"]
     return Collected(report, snapshots, failed, source_checks)
 
 
