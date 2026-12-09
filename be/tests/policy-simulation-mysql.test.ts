@@ -94,11 +94,11 @@ const medications: Record<string, TestMedication> = {
   sleepB: tablet("alprazolam", "0.50", {
     maxDaily: { quantity: "6", unit: "tablet" },
   }),
-  // 허가 1일 최대 복용량이 없어 처방약 며칠분 기준이 판단 보류다
+  // 본인 1일 복용량에 답하지 않아 처방약 며칠분 기준이 판단 보류다
   prescribed: tablet("loxoprofen", "60", {
     destinationClasses: { JP: "PRESCRIPTION_CATEGORY" },
   }),
-  // 허가 1일 최대 복용량 1정으로 40일분이라 처방약 30일분 기준을 넘는다
+  // 40정이라 1일 1정으로 답하면 처방약 30일분 기준을 넘지만 이 시험은 답하지 않는다
   prescribedOver: tablet("loxoprofen", "60", {
     destinationClasses: { JP: "PRESCRIPTION_CATEGORY" },
     maxDaily: { quantity: "1", unit: "tablet" },
@@ -302,9 +302,10 @@ test.skipIf(!testDatabaseUrl)(
       )
     ).toEqual({
       "cold-over-concentration": "APPROVAL_REQUIRED",
-      "alprazolam-total-over-limit": "APPROVAL_REQUIRED",
+      // 처방약·향정 1개월 기준이 본인 1일 복용량을 묻고, 답이 없으면 판단 보류가 대표 판정이다.
+      "alprazolam-total-over-limit": "UNKNOWN",
       "prescribed-without-max-daily": "UNKNOWN",
-      "prescribed-over-30-days": "APPROVAL_REQUIRED",
+      "prescribed-over-30-days": "UNKNOWN",
       "prohibited-without-quantity": "PROHIBITED",
       "tied-prohibited-rules": "PROHIBITED",
       "destination-without-regulations": "UNKNOWN",

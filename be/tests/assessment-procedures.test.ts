@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import request from "supertest";
 import { expect, test } from "vitest";
+import { travelerDoseQuestionId } from "../src/policies/days-supply.js";
 import {
   parsePolicyFiles,
   readPolicyFilesFromDirectory,
@@ -41,16 +42,29 @@ async function japanPolicyFixture(): Promise<PolicyFixture> {
   };
 }
 
-/** 일본 규정은 허가 1일 최대 복용량으로 며칠분을 계산하므로(D5) 본인 복용량 질문이 없다. */
+/**
+ * 일본 처방약 일수 규정은 처방 1일 복용량(본인 답)으로 며칠분을 계산한다.
+ * `dailyDose`가 없으면 본인 1일 복용량에 답하지 않은 요청이다.
+ */
 async function submit(
   client: ReturnType<typeof request.agent>,
-  quantity: number
+  quantity: number,
+  dailyDose: number | null = 1
 ) {
   const response = await client
     .post("/api/assessments")
     .send({
       destination: "JP",
       medications: [{ medicationId, quantity, unit: "tablet" }],
+      answers:
+        dailyDose === null
+          ? []
+          : [
+              {
+                questionId: travelerDoseQuestionId(medicationId),
+                value: { amount: dailyDose, unit: "tablet" },
+              },
+            ],
     })
     .expect(200);
   return response.body;
@@ -208,13 +222,34 @@ test("성분 함량이 없으면 총량만 보류하고 확인된 수입확인�
   });
 });
 
-test("본인 1일 복용량을 묻지 않고 허가 최대 복용량으로 며칠분을 계산한다", async () => {
+test("본인 1일 복용량을 모르면 며칠분 기준을 판단 보류하고 질문한다", async () => {
+  const client = request.agent(
+    createTestApp({ fixture: await japanPolicyFixture() })
+  );
+  const result = await submit(client, 31, null);
+
+  expect(result.questions).toEqual([
+    expect.objectContaining({
+      questionId: travelerDoseQuestionId(medicationId),
+      state: "AWAITING_ANSWER",
+    }),
+  ]);
+  expect(result.medications[0].rules).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: "jp-days-supply-prescription",
+        status: "UNKNOWN",
+      }),
+    ])
+  );
+});
+
+test("본인 1일 복용량에 답하면 그 복용량으로 며칠분을 계산한다", async () => {
   const client = request.agent(
     createTestApp({ fixture: await japanPolicyFixture() })
   );
   const result = await submit(client, 31);
 
-  expect(result.questions).toEqual([]);
   expect(result.medications[0].rules).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
@@ -226,11 +261,29 @@ test("본인 1일 복용량을 묻지 않고 허가 최대 복용량으로 며�
   );
 });
 
-test("프로비질정 30일분은 며칠분과 총량 모두 기준 이내라 필요 절차가 없다", async () => {
+test("프로비질정 정확히 30일분은 경계라 판단 보류하고 수입확인증 확인을 안내한다", async () => {
   const client = request.agent(
     createTestApp({ fixture: await japanPolicyFixture() })
   );
   const result = await submit(client, 30);
+
+  expect(result.medications[0]).toMatchObject({
+    status: "UNKNOWN",
+    rules: expect.arrayContaining([
+      expect.objectContaining({
+        id: "jp-days-supply-prescription",
+        status: "UNKNOWN",
+        reason: expect.stringContaining("정확히 30일분"),
+      }),
+    ]),
+  });
+});
+
+test("프로비질정 30일분 미만은 며칠분과 총량 모두 기준 이내라 필요 절차가 없다", async () => {
+  const client = request.agent(
+    createTestApp({ fixture: await japanPolicyFixture() })
+  );
+  const result = await submit(client, 29);
 
   expect(result.medications[0]).toMatchObject({
     status: "NO_RESTRICTION_FOUND",

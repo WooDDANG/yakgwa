@@ -9,9 +9,10 @@
   "ruleType": "days_supply_limit",
   "parameters": {
     "maxDays": 30,
-    "doseSource": "APPROVED_MAX",
+    "doseSource": "TRAVELER",
     "onExceed": "APPROVAL_REQUIRED",
     "requiredProcedure": "IMPORT_CONFIRMATION",
+    "reviewAtMaximumForIngredients": ["modafinil"],
     "excludedIngredients": [
       "alfentanil",
       "dronabinol",
