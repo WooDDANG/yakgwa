@@ -1,0 +1,40 @@
+{
+  "direction": "IMPORT",
+  "effectiveFrom": "2026-12-09",
+  "effectiveTo": null,
+  "target": {
+    "type": "INGREDIENTS",
+    "ingredientGroup": "jp-designated-substances"
+  },
+  "ruleType": "prohibited",
+  "parameters": {},
+  "evidence": [
+    {
+      "sourceId": "jp-designated-substances-ordinance",
+      "locator": "指定薬物省令第一条柱書 · 확정 규칙 jp-pmd_personal_import-designated-substance · 근거 pm-b23 · D9, D10, D14"
+    },
+    {
+      "sourceId": "jp-designated-substances-ordinance",
+      "locator": "指定薬物省令第一条第三百六十九号 · 확정 규칙 jp-pmd_personal_import-designated-substance · 근거 pm-b34 · D9, D10, D14"
+    },
+    {
+      "sourceId": "jp-designated-substances-ordinance",
+      "locator": "指定薬物省令 第一条第百八十八号 · 확정 규칙 jp-pmd_personal_import-designated-substance · 근거 new-3 · D9, D10, D14"
+    },
+    {
+      "sourceId": "jp-designated-substances-ordinance",
+      "locator": "指定薬物省令 第二条第一項第六号の表（CBN） · 확정 규칙 jp-pmd_personal_import-designated-substance · 근거 new-4 · D9, D10, D14"
+    },
+    {
+      "sourceId": "jp-designated-substances-ordinance",
+      "locator": "指定薬物省令 第二条第一項第七号 · 확정 규칙 jp-pmd_personal_import-designated-substance · 근거 new-5 · D9, D10, D14"
+    },
+    {
+      "sourceId": "jp-designated-substances-ordinance",
+      "locator": "指定薬物省令 第二条第一項第六号の表（亜硝酸イソペンチル） · 확정 규칙 jp-pmd_personal_import-designated-substance · 근거 new-6 · D9, D10, D14"
+    }
+  ],
+  "nextActions": {
+    "PROHIBITED": "지정약물(CBN 포함)이 든 제품은 처방이 있어도 일본에 가져갈 수 없습니다."
+  }
+}

@@ -173,6 +173,28 @@
       }
     },
     {
+      "id": "jp-designated-substances-ordinance",
+      "title": "薬事法第二条第十五項に規定する指定薬物及び同法第七十六条の四に規定する医療等の用途を定める省令",
+      "authorityIds": ["JP_MHLW"],
+      "documentType": "MINISTERIAL_ORDINANCE",
+      "areas": ["CONTROLLED_SUBSTANCE"],
+      "scope": ["SUBSTANCE_CLASSIFICATION"],
+      "relations": [],
+      "evidence": [
+        {
+          "sourceId": "jp-designated-substances-ordinance",
+          "locator": "지정약물 목록(에토미데이트, 아산화질소, 틸레타민, 카나비놀 등)",
+          "repoRef": "data/policies/regulations/JP/jp-designated-substances.json"
+        }
+      ],
+      "review": {
+        "needsHumanReview": true,
+        "notes": [
+          "제목은 e-Gov 법령 API로 받은 지정약물 고시(省令)를 줄여 적은 것이다. 원문 제목은 확인하지 못했다. 원문 제목으로 확인한다."
+        ]
+      }
+    },
+    {
       "id": "jp-pmd-act",
       "title": "医薬品医療機器等法",
       "authorityIds": ["JP_MHLW"],

@@ -11,11 +11,14 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { promisify } from "node:util";
-import { expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import {
   parsePolicyFiles,
   readPolicyFilesAtCommit,
 } from "../src/loaders/policy-release/policy-files.js";
+import { snapshotTextFromDirectory } from "../src/loaders/policy-release/snapshot-text.js";
+import { evidenceGrades } from "../src/entity/evidence-quote.js";
+import { createHash } from "node:crypto";
 
 const run = promisify(execFile);
 const json = (value: unknown) => JSON.stringify(value, null, 2);
@@ -432,4 +435,198 @@ test("작업 트리가 아니라 지정한 커밋의 정책 파일을 읽는다"
   } finally {
     await rm(repo, { recursive: true, force: true });
   }
+});
+
+describe("근거 인용문 검사(#450)", () => {
+  const regulationPath = "regulations/JP/stimulants.json";
+  const sourceText = "第七十八条　千分中十分以下の\nコデイン   を含有する物";
+  const withQuote = (evidence: Record<string, unknown>) => {
+    const files = validFiles();
+    const rule = JSON.parse(files.get(regulationPath)!);
+    files.set(
+      regulationPath,
+      json({
+        ...rule,
+        evidence: [{ ...rule.evidence[0], ...evidence }],
+      })
+    );
+    return files;
+  };
+  const lookup = (text: string | undefined) => (sha256: string) =>
+    sha256 === "b".repeat(64) ? text : undefined;
+
+  test("인용문·위치·등급·번역을 적재할 정책 원본에 담는다", () => {
+    const evidence = {
+      quote: "千分中十分以下の",
+      quoteLocation: { file: "laws/a.md", lineStart: 1 },
+      grade: "law",
+      translation: "천분의 십 이하의",
+      quoteVerification: { verified: true, foundLine: 1, note: "원문 대조" },
+    };
+    const policy = parsePolicyFiles(withQuote(evidence), {
+      snapshotText: lookup(sourceText),
+    });
+    expect(policy.regulations[0].evidence).toEqual([
+      { sourceId: "jp-mhlw", locator: "제1조", ...evidence },
+    ]);
+  });
+
+  test("NFKC 정규화와 공백 무시로 비교한다", () => {
+    // 전각 숫자·전각 공백·줄바꿈 차이는 같은 문장으로 본다
+    const policy = parsePolicyFiles(
+      withQuote({ quote: "第７８条 千分中十分以下の コデイン を含有する物" }),
+      { snapshotText: lookup(sourceText.replace("七十八", "７８")) }
+    );
+    expect(policy.regulations).toHaveLength(1);
+  });
+
+  test("원문 스냅샷에 인용문이 없으면 적재가 실패한다", () => {
+    expect(() =>
+      parsePolicyFiles(withQuote({ quote: "원문에 없는 문장" }), {
+        snapshotText: lookup(sourceText),
+      })
+    ).toThrow(/jp-mhlw의 원문 스냅샷에 인용문이 없음/);
+  });
+
+  test("공백뿐인 인용문은 거절한다", () => {
+    expect(() =>
+      parsePolicyFiles(withQuote({ quote: "\u3000 " }), {
+        snapshotText: lookup(sourceText),
+      })
+    ).toThrow(/quote/);
+  });
+
+  test("원문 스냅샷 본문을 찾지 못하면 적재는 통과하고 경고로 알린다", () => {
+    const warnings: string[] = [];
+    expect(() =>
+      parsePolicyFiles(withQuote({ quote: "千分中十分以下の" }), {
+        snapshotText: lookup(undefined),
+        onWarning: (message) => warnings.push(message),
+      })
+    ).not.toThrow();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/원문 스냅샷\(b{64}\)을 찾지 못해/);
+  });
+
+  test("스냅샷이 없으면 quoteLocation.file의 원문 파일로 인용을 확인한다", () => {
+    const fileText = (path: string) =>
+      path === "normalized/laws/x.md" ? `앞 ${sourceText} 뒤` : undefined;
+    const located = (quote: string) =>
+      withQuote({ quote, quoteLocation: { file: "normalized/laws/x.md" } });
+    const warnings: string[] = [];
+    expect(() =>
+      parsePolicyFiles(located("千分中十分以下の"), {
+        snapshotText: lookup(undefined),
+        fileText,
+        onWarning: (message) => warnings.push(message),
+      })
+    ).not.toThrow();
+    expect(warnings).toHaveLength(0);
+    expect(() =>
+      parsePolicyFiles(located("원문에 없는 문장"), {
+        snapshotText: lookup(undefined),
+        fileText,
+      })
+    ).toThrow(/원문 스냅샷에 인용문이 없음/);
+  });
+
+  test("인용문 없이 위치·번역·등급만 적으면 거절한다", () => {
+    expect(() => parsePolicyFiles(withQuote({ translation: "번역" }))).toThrow(
+      /quote와 함께/
+    );
+    expect(() =>
+      parsePolicyFiles(withQuote({ quoteVerification: { verified: true } }))
+    ).toThrow(/quote와 함께/);
+    expect(() => parsePolicyFiles(withQuote({ grade: "법률" }))).toThrow(
+      /evidence\.0\.grade/
+    );
+  });
+
+  test.each([
+    ["공백뿐인 번역", { translation: "  " }, /translation/],
+    [
+      "공백뿐인 검증 메모",
+      { quoteVerification: { verified: true, note: " " } },
+      /note/,
+    ],
+    [
+      "검증 여부가 없는 검증 결과",
+      { quoteVerification: { foundLine: 1 } },
+      /verified/,
+    ],
+    [
+      "0줄",
+      { quoteVerification: { verified: true, foundLine: 0 } },
+      /foundLine/,
+    ],
+    ["빈 위치", { quoteLocation: {} }, /하나는 있어야/],
+    ["공백뿐인 파일", { quoteLocation: { file: " " } }, /file/],
+    [
+      "끝 줄이 시작 줄보다 앞",
+      { quoteLocation: { file: "a", lineStart: 5, lineEnd: 2 } },
+      /lineEnd/,
+    ],
+    [
+      "시작 줄 없는 끝 줄",
+      { quoteLocation: { file: "a", lineEnd: 2 } },
+      /lineEnd/,
+    ],
+    ["문자열 위치", { quoteLocation: "line:1" }, /quoteLocation/],
+    ["DB에 없는 등급", { grade: "LAW" }, /grade/],
+    [
+      "알 수 없는 검증 필드",
+      { quoteVerification: { verified: true, by: "x" } },
+      /quoteVerification/,
+    ],
+  ])("%s는 거절한다", (_name, extra, message) => {
+    expect(() =>
+      parsePolicyFiles(withQuote({ quote: "千分中十分以下の", ...extra }))
+    ).toThrow(message);
+  });
+
+  test("DB 등급 어휘를 모두 받는다", () => {
+    for (const grade of evidenceGrades) {
+      expect(() =>
+        parsePolicyFiles(withQuote({ quote: "x", grade }))
+      ).not.toThrow();
+    }
+    expect(evidenceGrades).toHaveLength(10);
+  });
+
+  test("인용이 없는 근거는 스냅샷 본문을 찾지 않는다", () => {
+    const lookupFn = vi.fn();
+    parsePolicyFiles(validFiles(), { snapshotText: lookupFn });
+    expect(lookupFn).not.toHaveBeenCalled();
+  });
+
+  test("원문 스냅샷 폴더에서 원문 해시로 정규화한 본문을 찾는다", async () => {
+    const root = await mkdtemp(join(tmpdir(), "yakgwa-snap-"));
+    try {
+      const raw = "<html>raw</html>";
+      const sha = createHash("sha256").update(raw).digest("hex");
+      await mkdir(join(root, "jp-a/history"), { recursive: true });
+      await writeFile(join(root, "jp-a/latest.html"), raw);
+      await writeFile(join(root, "jp-a/latest.txt"), "지금 본문");
+      await writeFile(join(root, "jp-a/state.json"), "{}");
+      await writeFile(
+        join(root, "jp-a/history/2026-12-01T00-00-00Z.pdf"),
+        "old"
+      );
+      await writeFile(
+        join(root, "jp-a/history/2026-12-01T00-00-00Z.txt"),
+        "옛 본문"
+      );
+      const find = snapshotTextFromDirectory(root);
+      expect(find(sha)).toBe("지금 본문");
+      expect(find(createHash("sha256").update("old").digest("hex"))).toBe(
+        "옛 본문"
+      );
+      expect(find("0".repeat(64))).toBeUndefined();
+      expect(
+        snapshotTextFromDirectory(join(root, "없음"))(sha)
+      ).toBeUndefined();
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

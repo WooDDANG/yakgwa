@@ -7,12 +7,13 @@ import type {
   FollowUpAnswer,
   FollowUpQuestion,
 } from "../entity/assessment.js";
-import type {
-  AssessedRule,
-  AssessmentResult,
-  IngredientDecision,
-  IngredientTotal,
-  RequiredProcedure,
+import {
+  procedureUrgencyRank,
+  type AssessedRule,
+  type AssessmentResult,
+  type IngredientDecision,
+  type IngredientTotal,
+  type RequiredProcedure,
 } from "../entity/assessment-result.js";
 import {
   decisionLabels,
@@ -20,11 +21,16 @@ import {
   type DecisionStatus,
 } from "../entity/decision-status.js";
 import { totalIngredients } from "./ingredient-totals.js";
+import { classifyIngredients, hasUnclassifiable } from "./classify.js";
 import { assessCoverage } from "./coverage.js";
 import { currentQuestionId } from "./input-registry.js";
 import { medicationQuantities } from "./days-supply.js";
 import { statusReasons, type RuleDecision } from "./rule-decision.js";
-import { evaluateWithHandler, type RuleInput } from "./rule-handler.js";
+import {
+  evaluateWithHandler,
+  handlerAppliesTo,
+  type RuleInput,
+} from "./rule-handler.js";
 import { ruleHandlerFor } from "./rule-handlers.js";
 
 const reasons = statusReasons;
@@ -63,8 +69,14 @@ export function assessMedicationRules(
   totals: IngredientTotal[],
   input?: RuleInput
 ): RuleEvaluation[] {
+  // classify → verdict: 판정 규칙이 읽을 성분 분류는 규칙마다 따로 확인하지 않고 품목마다 한 번 정해 맥락으로 넘긴다.
+  const ingredientClassifications = classifyIngredients(data);
   return data.rules
     .filter((rule) => applies(rule, data))
+    .filter((rule) => {
+      const handler = ruleHandlerFor(rule.type);
+      return !handler || handlerAppliesTo(handler, rule, data);
+    })
     .map(({ nextActions, ...rule }) => {
       const handler = ruleHandlerFor(rule.type);
       // 지원하지 않는 규칙 유형이거나 handler가 평가하지 못하면 판단 보류한다.
@@ -73,6 +85,7 @@ export function assessMedicationRules(
           rule,
           data,
           ingredientTotals: totals,
+          ingredientClassifications,
           request: input,
         })) ?? { status: "UNKNOWN", reason: reasons.UNKNOWN };
       const { status } = decision;
@@ -89,15 +102,29 @@ export function assessMedicationRules(
     });
 }
 
-/** 대표 판정을 만든 기준의 다음 행동. 그런 기준이 없으면 상태별 고정 문구다. */
-function representativeNextAction(
+/**
+ * 대표 판정을 만든 기준의 다음 행동. 같은 상태의 기준이 여럿이면 필요 절차가 가장 긴급한
+ * 기준을 먼저 쓰고(긴급도가 같으면 앞선 기준), 그런 기준이 없으면 상태별 고정 문구다.
+ */
+export function representativeNextAction(
   status: DecisionStatus,
-  rules: { status: DecisionStatus; nextAction: string | null }[]
+  rules: {
+    status: DecisionStatus;
+    nextAction: string | null;
+    requiredProcedure?: RequiredProcedure["type"];
+  }[]
 ) {
-  return (
-    rules.find((rule) => rule.status === status && rule.nextAction)
-      ?.nextAction ?? actions[status]
-  );
+  let best: (typeof rules)[number] | undefined;
+  for (const rule of rules) {
+    if (rule.status !== status || !rule.nextAction) continue;
+    if (
+      !best ||
+      procedureUrgencyRank(rule.requiredProcedure) <
+        procedureUrgencyRank(best.requiredProcedure)
+    )
+      best = rule;
+  }
+  return best?.nextAction ?? actions[status];
 }
 
 export function medicationStatus(
@@ -106,7 +133,12 @@ export function medicationStatus(
     status: DecisionStatus;
   })[]
 ) {
-  const status = representativeStatus(rules.map((rule) => rule.status));
+  // 분류할 수 없는 성분이 있으면 그 품목은 판단 보류다(금지 판정은 그대로 이긴다).
+  const unclassifiable = hasUnclassifiable(classifyIngredients(data));
+  const status = representativeStatus([
+    ...rules.map((rule) => rule.status),
+    ...(unclassifiable ? (["UNKNOWN"] as const) : []),
+  ]);
   if (status !== "NO_RESTRICTION_FOUND") return status;
   const covered =
     data.ingredients.length > 0 &&
@@ -148,6 +180,7 @@ export function assessSelection(
   const ingredientDecisions = new Map<string, IngredientDecision>();
   const medications = selection.map(({ input, data }) => {
     const procedures = new Map<RequiredProcedure["type"], RequiredProcedure>();
+    const urgencies: Partial<Record<string, RequiredProcedure["type"]>> = {};
     const rules = assessMedicationRules(data, ingredientTotals, {
       medicationId: input.medicationId,
       quantity: quantities.get(input.medicationId)!,
@@ -160,6 +193,7 @@ export function assessSelection(
         ...rule
       }) => {
         if (requiredProcedure && rule.status === "APPROVAL_REQUIRED") {
+          urgencies[rule.id] = requiredProcedure;
           const basis = { ruleId: rule.id, evidence: rule.evidence };
           const existing = procedures.get(requiredProcedure);
           if (existing) existing.basis.push(basis);
@@ -191,6 +225,9 @@ export function assessSelection(
     );
     const status = medicationStatus(data, rules);
     counts[status]++;
+    const unclassified = classifyIngredients(data)
+      .filter(({ code }) => code === "UNCLASSIFIABLE")
+      .map(({ whoInn, ingredientId }) => whoInn || ingredientId);
     return {
       medicationId: input.medicationId,
       medicationDataVersion: data.medicationDataVersion,
@@ -198,9 +235,21 @@ export function assessSelection(
       imageUrl: data.imageUrl ?? null,
       status,
       displayLabel: decisionLabels[status],
-      reason: reasons[status],
+      reason:
+        // 분류 때문에 보류된 경우에만 이유에 적는다(기준이 이미 UNKNOWN이면 그쪽이 원인이다).
+        status === "UNKNOWN" &&
+        unclassified.length &&
+        !rules.some((rule) => rule.status === "UNKNOWN")
+          ? `${reasons[status]} 분류할 수 없는 성분: ${unclassified.join(", ")}`
+          : reasons[status],
       rules,
-      nextAction: representativeNextAction(status, rules),
+      nextAction: representativeNextAction(
+        status,
+        rules.map((rule) => ({
+          ...rule,
+          requiredProcedure: urgencies[rule.id],
+        }))
+      ),
       requiredProcedures:
         status === "PROHIBITED" ? [] : [...procedures.values()],
     };

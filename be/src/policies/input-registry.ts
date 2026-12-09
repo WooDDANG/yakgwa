@@ -38,7 +38,14 @@ export type InputField =
     })
   | (QuantityFieldBase & {
       readonly source: "CATALOG" | "DERIVED";
-    });
+    })
+  | {
+      readonly fieldId: string;
+      readonly scope: "MEDICATION" | "INGREDIENT";
+      readonly source: "CATALOG";
+      readonly kind: "text";
+      readonly description: string;
+    };
 
 /** 공통 Input Registry의 필드. 판단 기준이 요구하는 입력은 모두 여기 있어야 한다. */
 const commonInputFields = [
@@ -75,6 +82,23 @@ const commonInputFields = [
     constraints: { unit: { from: "WITH_VALUE" } },
   },
   {
+    fieldId: "medication.unitTotal",
+    scope: "MEDICATION",
+    source: "CATALOG",
+    kind: "quantity",
+    description:
+      "검토 품목 데이터의 제제 1단위 총중량(식약처 단위 총량). 함유 비율의 분모다.",
+    constraints: { unit: { from: "WITH_VALUE" } },
+  },
+  {
+    fieldId: "medication.dosageForm",
+    scope: "MEDICATION",
+    source: "CATALOG",
+    kind: "text",
+    description:
+      "검토 품목 데이터의 제형(식약처 카탈로그 제형 분류 값. 예: topical, eye. ADR-0014)",
+  },
+  {
     fieldId: "ingredient.amount",
     scope: "INGREDIENT",
     source: "CATALOG",
@@ -89,6 +113,14 @@ const commonInputFields = [
     kind: "quantity",
     description: "검토 품목 데이터의 성분 함유 비율",
     constraints: { unit: { from: "FIXED", value: "%" } },
+  },
+  {
+    fieldId: "ingredient.saltForm",
+    scope: "INGREDIENT",
+    source: "CATALOG",
+    kind: "text",
+    description:
+      "검토 품목 데이터의 성분 염 형태(식약처 salt_suffix_en. 예: hydrochloride). 염이 없으면 비어 있다.",
   },
   {
     fieldId: "ingredient.totalAmount",

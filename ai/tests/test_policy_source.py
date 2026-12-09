@@ -14,6 +14,7 @@ from test_contracts import errors
 import checker.__main__ as cli
 from checker.compare import cites, compare
 from checker.config import Source
+from checker.policy_source import load_policy_source
 from checker.rules import load_rules
 from checker.tables import parse_psychotropic_limits
 
@@ -37,25 +38,23 @@ def rules_of(ruleset, regulation_id: str) -> list[dict]:
     return [rule for rule in ruleset.rules if rule["regulation_id"] == regulation_id]
 
 
-def test_reads_the_19_japanese_regulations(policies):
+def test_reads_the_japanese_regulations(policies):
     ruleset = load_rules(policies)
     loaded = ruleset.loaded()
     assert loaded["format"] == "policy-source"
-    assert loaded["regulations"] == 19
-    assert {rule["regulation_id"] for rule in ruleset.rules} == {
-        file.stem for file in (policies / "regulations" / "JP").glob("*.json")
-    }
+    files = {file.stem for file in (policies / "regulations" / "JP").glob("*.json")}
+    assert loaded["regulations"] == len(files)
+    assert {rule["regulation_id"] for rule in ruleset.rules} == files
     (zolpidem,) = rules_of(ruleset, "jp-psychotropic-zolpidem")
     assert zolpidem["rule_id"] == "jp-psychotropic-zolpidem:zolpidem"
     assert zolpidem["country"] == "JP"
     assert zolpidem["condition_type"] == "quantity_limit"
     assert (zolpidem["value"], zolpidem["unit"]) == (300, "mg")
     assert zolpidem["verdict_if_triggered"] == "APPROVAL_REQUIRED"
-    (review,) = rules_of(ruleset, "jp-methadone-review")
-    assert (review["condition_type"], review["verdict_if_triggered"]) == (
-        "requires_review",
-        "UNKNOWN",
-    )
+    review = rules_of(ruleset, "jp-cannabinoid-review")
+    assert {(rule["condition_type"], rule["verdict_if_triggered"]) for rule in review} == {
+        ("requires_review", "UNKNOWN")
+    }
 
 
 def test_ingredient_group_target_is_expanded_from_the_group_file(policies):
@@ -96,7 +95,7 @@ def test_cites_follows_evidence_source_ids(policies):
     assert cites(codeine, narcotics_act)
     # 점검 출처 ID가 달라도 evidence 출처 파일과 같은 문서(URL)면 가리킨다
     application = source("ncd-application", sources["ncd-application"]["url"])
-    assert cites(codeine, application)
+    assert cites(rules_of(ruleset, "jp-narcotics")[0], application)
     # evidence에 없는 출처
     limits = source("ncd-psychotropics-list", sources["ncd-psychotropics-list"]["url"])
     assert not cites(codeine, limits)
@@ -243,9 +242,10 @@ def test_report_keeps_how_many_rules_were_read(policies, tmp_path, monkeypatch, 
     assert code == 0
     report = json.loads(out.read_text(encoding="utf-8"))
     assert report["rules_loaded"]["format"] == "policy-source"
-    assert report["rules_loaded"]["regulations"] == 19
+    count = len(list((policies / "regulations" / "JP").glob("*.json")))
+    assert report["rules_loaded"]["regulations"] == count
     assert errors("check-result", report) == []
-    assert "규정 19개" in capsys.readouterr().err
+    assert f"규정 {count}개" in capsys.readouterr().err
 
 
 def test_cli_fails_loudly_on_an_empty_policy_source(policies, tmp_path, monkeypatch, capsys):
@@ -264,3 +264,85 @@ def test_cli_fails_loudly_on_an_empty_policy_source(policies, tmp_path, monkeypa
     )
     assert code == 2
     assert "규정 파일" in capsys.readouterr().err
+
+
+def test_reads_the_japanese_reference_data_from_the_policy_json_alone(policies):
+    """정책 원본 폴더만으로 일본 참조 데이터를 읽는다(#458, DB 없이)."""
+    from checker.policy_source import read_jp_reference
+
+    tables = read_jp_reference(policies)
+    assert len(tables["substances"]) == 1207
+    assert len(tables["substance_names"]) == 2750
+    assert len(tables["legal_basis"]) == 332
+    assert len(tables["psychotropic_carry_limits_law"]) == 82
+    law = {limit["substance_id"] for limit in tables["psychotropic_carry_limits_law"]}
+    assert law <= {s["substance_id"] for s in tables["substances"]}
+    # 참조 데이터가 있어도 규정 읽기는 그대로다
+    count = len(list((policies / "regulations" / "JP").glob("*.json")))
+    assert load_policy_source(policies).regulation_count == count
+
+
+def test_reference_data_with_an_unknown_shape_fails_with_a_reason(policies):
+    from checker.policy_source import read_jp_reference
+
+    write(policies / "jp-reference" / "lists.json", {"items": []})
+    with pytest.raises(ValueError, match="rows 목록이 없다"):
+        read_jp_reference(policies)
+
+
+def test_folder_without_reference_data_reads_as_empty(tmp_path):
+    from checker.policy_source import read_jp_reference
+
+    assert read_jp_reference(tmp_path) == {}
+
+
+def test_reads_the_design_records_from_the_policy_json_alone(policies):
+    """판정 설계·검수 기록(#460)도 정책 원본만으로 읽는다."""
+    from checker.policy_source import (
+        draft_rule_places,
+        read_jp_reference,
+    )
+
+    tables = read_jp_reference(policies)
+    assert len(tables["canonical_logic_types"]) == 14
+    assert {d["decision_id"] for d in tables["decisions"]} == {f"D{i}" for i in range(1, 30)}
+    assert len(tables["draft_rules"]) == 71
+    # 초안 71개는 확정 규칙 36·흡수 26·삭제 9로 각각 정확히 한 곳에 있다
+    places = draft_rule_places(tables)
+    assert all(len(where) == 1 for where in places.values())
+    counts = {
+        kind: sum(w == [kind] for w in places.values()) for kind in ("curated", "merged", "dropped")
+    }
+    assert counts == {"curated": 36, "merged": 26, "dropped": 9}
+    # ChEMBL 후보는 모두 미검증이고 릴리스가 적혀 있다
+    candidates = tables["substance_chembl_candidates"]
+    assert candidates and all(c["verified"] == 0 and c["chembl_release"] for c in candidates)
+
+
+def test_interpretation_bound_rules_for_the_human_confirmation_branch(policies):
+    from checker.policy_source import interpretation_bound_rules, read_jp_reference
+
+    tables = read_jp_reference(policies)
+    bound = interpretation_bound_rules(tables)
+    assert len(bound) == 20
+    assert list(bound) == sorted(bound)
+    assert bound["jp-narcotics_psychotropics-ergot-precursor-exemption"] == ["D1", "D2"]
+    interpretation = {d["decision_id"] for d in tables["decisions"] if d["is_interpretation"] == 1}
+    assert interpretation == {"D1", "D2", "D3", "D4", "D6", "D7", "D8", "D15"}
+    assert all(set(ids) <= interpretation for ids in bound.values())
+
+
+def test_interpretation_lookup_needs_the_design_tables(tmp_path):
+    from checker.policy_source import interpretation_bound_rules
+
+    with pytest.raises(ValueError, match="decisions.json"):
+        interpretation_bound_rules({})
+
+
+@pytest.mark.parametrize("data", [[], "rows", 42, None])
+def test_non_object_reference_data_fails_with_a_reason(policies, data):
+    from checker.policy_source import read_jp_reference
+
+    write(policies / "jp-reference" / "lists.json", data)
+    with pytest.raises(ValueError, match=r"lists\.json: .*객체가 아니다"):
+        read_jp_reference(policies)

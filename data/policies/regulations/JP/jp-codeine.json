@@ -1,6 +1,6 @@
 {
   "direction": "IMPORT",
-  "effectiveFrom": "2026-12-06",
+  "effectiveFrom": "2026-12-09",
   "effectiveTo": null,
   "target": {
     "type": "INGREDIENTS",
@@ -9,23 +9,102 @@
   "ruleType": "concentration_limit",
   "parameters": {
     "maximum": 1,
-    "onExceed": "APPROVAL_REQUIRED"
+    "onExceed": "APPROVAL_REQUIRED",
+    "requiredProcedure": "NARCOTICS_IMPORT_PERMIT",
+    "calculation": {
+      "numerator": "LABELED_SALT",
+      "denominator": "UNIT_TOTAL_WEIGHT"
+    }
   },
   "evidence": [
     {
       "sourceId": "jp-narcotics-act",
-      "locator": "별표 제1 제15호(コデイン)·제23호(ジヒドロコデイン), 제78호 단서 イ(千分中十分以下のコデイン、ジヒドロコデイン又はこれらの塩類を含有する物であつて、これら以外の前各号に掲げる物又は大麻を含有しないもの) · 코데인·디히드로코데인 함유 비율을 합쳐 비교, 비율은 표시된 염 질량 기준(#178). 다른 마약 성분이 함께 들면 이 예외가 적용되지 않고 jp-narcotics 규정이 따로 판정한다"
+      "locator": "麻向法 別表第一第七十八号イ · 확정 규칙 jp-narcotics_psychotropics-home-narcotic-codeine-exception · 근거 new-13 · D17, D2",
+      "quote": "イ 千分中十分以下のコデイン、ジヒドロコデイン又はこれらの塩類を含有する物であつて、これら以外の前各号に掲げる物又は大麻を含有しないもの",
+      "quoteLocation": {
+        "locator": "麻向法 別表第一第七十八号イ",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 998,
+        "lineEnd": 998
+      },
+      "grade": "law",
+      "translation": "1000분의 10 이하의 코데인·디히드로코데인 또는 그 염류를 함유하고 그 외 마약·대마를 함유하지 않는 것은 제외(가정마약).",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 998
+      }
     },
     {
-      "sourceId": "jp-narcotics-act-rules",
-      "locator": "제6조의2(신청서와 의사 진단서 제출)"
+      "sourceId": "jp-narcotics-act",
+      "locator": "第二条第一項第五号・第六号 · 확정 규칙 jp-narcotics_psychotropics-home-narcotic-codeine-exception · 근거 np-b02 · D17, D2",
+      "quote": "家庭麻薬別表第一第七十八号イに規定する物をいう。\n六 向精神薬別表第三に掲げる物をいう。",
+      "quoteLocation": {
+        "locator": "第二条第一項第五号・第六号",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 16,
+        "lineEnd": 17
+      },
+      "grade": "law",
+      "translation": "(5호) 가정마약: 별표 제1 제78호 イ에 규정된 물질을 말한다. (6호) 향정신약: 별표 제3에 게기된 물질을 말한다.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 16
+      }
     },
     {
-      "sourceId": "ncd-application",
-      "locator": "#narcotics · Medical certificate(발행 3개월 이내), Application Procedure(입국 14일 전, 입국 공항 관할 마약취체부)"
+      "sourceId": "jp-narcotics-act",
+      "locator": "別表第一第十五号 · 확정 규칙 jp-narcotics_psychotropics-home-narcotic-codeine-exception · 근거 np-b16 · D17, D2",
+      "quote": "十五 コデイン、エチルモルヒネその他モルヒネのエーテル及びその塩類",
+      "quoteLocation": {
+        "locator": "別表第一第十五号",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 934,
+        "lineEnd": 934
+      },
+      "grade": "law",
+      "translation": "15. 코데인, 에틸모르핀 기타 모르핀의 에테르 및 그 염류",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 934
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-act",
+      "locator": "別表第一第二十三号 · 확정 규칙 jp-narcotics_psychotropics-home-narcotic-codeine-exception · 근거 np-b17 · D17, D2",
+      "quote": "二十三 ジヒドロコデイン、そのエステル及びこれらの塩類",
+      "quoteLocation": {
+        "locator": "別表第一第二十三号",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 942,
+        "lineEnd": 942
+      },
+      "grade": "law",
+      "translation": "23. 디히드로코데인, 그 에스테르 및 이들의 염류",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 942
+      }
+    },
+    {
+      "sourceId": "ncd-controlled-list",
+      "locator": "Controlled Substances List: Codeine row · 확정 규칙 jp-narcotics_psychotropics-home-narcotic-codeine-exception · 근거 new-14 · D17, D2",
+      "quote": "Codeine, Ethylmorphine, other morphine ether\n(*Any substances containing 1% or less of codeine or its salt are N ―",
+      "quoteLocation": {
+        "locator": "Controlled Substances List: Codeine row",
+        "file": "normalized/docs/ncd-controlled-list-en__controlled_substances_list20241212.txt",
+        "lineStart": 145,
+        "lineEnd": 146
+      },
+      "grade": "guidance",
+      "translation": "코데인 또는 그 염 1% 이하 함유물은 (마약에서) 제외.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 145
+      }
     }
   ],
   "nextActions": {
-    "APPROVAL_REQUIRED": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다."
+    "APPROVAL_REQUIRED": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다.",
+    "NO_RESTRICTION_FOUND": "마약 함량 기준(1%) 이하라 마약 휴대 수입 허가는 필요 없습니다."
   }
 }

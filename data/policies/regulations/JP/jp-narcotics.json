@@ -1,25 +1,134 @@
 {
   "direction": "IMPORT",
-  "effectiveFrom": "2026-12-06",
+  "effectiveFrom": "2026-12-09",
   "effectiveTo": null,
   "target": {
     "type": "INGREDIENTS",
     "ingredientGroup": "jp-narcotics"
   },
   "ruleType": "approval_required",
-  "parameters": {},
+  "parameters": {
+    "requiredProcedure": "NARCOTICS_IMPORT_PERMIT"
+  },
   "evidence": [
     {
       "sourceId": "jp-narcotics-act",
-      "locator": "제13조 제1항 단서(자기 질병 치료 목적 휴대 수입의 후생노동대신 허가), 별표 제1 제25호(옥시코돈)·제28호(히드로모르폰)·제67호(페티딘류)·제72호(모르핀)"
+      "locator": "第十三条第一項 · 확정 규칙 jp-narcotics_psychotropics-medical-narcotic-carry-permit · 근거 np-b06 · D9, D13",
+      "quote": "麻薬輸入業者でなければ、麻薬（ジアセチルモルヒネ等及び前条第二項に規定する麻薬を除く。以下第十九条の二までにおいて同じ。）を輸入してはならない。ただし、本邦に入国する者が、厚生労働大臣の許可を受けて、自己の疾病の治療の目的で携帯して輸入する場合は、この限りでない。",
+      "quoteLocation": {
+        "locator": "第十三条第一項",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 123,
+        "lineEnd": 123
+      },
+      "grade": "law",
+      "translation": "마약수입업자가 아니면 마약을 수입해서는 안 된다. 다만 일본에 입국하는 자가 후생노동대신의 허가를 받아 자기 질병 치료 목적으로 휴대하여 수입하는 경우는 그러하지 아니하다.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 123
+      }
     },
     {
-      "sourceId": "jp-narcotics-designation-order",
-      "locator": "제1조 제34호(케타민)·제61호(타펜타돌)·제96호(펜타닐)"
+      "sourceId": "jp-narcotics-act",
+      "locator": "第二条第一項第一号・第一号の二 · 확정 규칙 jp-narcotics_psychotropics-narcotic-classification · 근거 np-b01",
+      "quote": "麻薬別表第一に掲げる物及び大麻をいう。\n一の二 大麻大麻草の栽培の規制に関する法律（昭和二十三年法律第百二十四号）第二条第二項に規定する大麻をいう。",
+      "quoteLocation": {
+        "locator": "第二条第一項第一号・第一号の二",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 11,
+        "lineEnd": 12
+      },
+      "grade": "law",
+      "translation": "(1호) 마약: 별표 제1에 게기된 물질 및 대마를 말한다. (1호의2) 대마: 대마초 재배 규제법 제2조 제2항에 규정된 대마를 말한다.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 11
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-act",
+      "locator": "第六十二条の三第一項 · 확정 규칙 jp-narcotics_psychotropics-medical-narcotic-carry-permit · 근거 np-b09 · D9, D13",
+      "quote": "この法律に規定する厚生労働大臣の権限は、厚生労働省令で定めるところにより、地方厚生局長に委任することができる。",
+      "quoteLocation": {
+        "locator": "第六十二条の三第一項",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 766,
+        "lineEnd": 766
+      },
+      "grade": "law",
+      "translation": "이 법의 후생노동대신 권한은 성령에 따라 지방후생국장에게 위임할 수 있다.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 766
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-act",
+      "locator": "第二条第二項 · 확정 규칙 jp-narcotics_psychotropics-narcotic-classification · 근거 np-b03",
+      "quote": "別表第一に掲げる物以外の物であつて、化学的変化（代謝を除く。）により容易に同表に掲げる物を生成するものとして政令で定めるものについては、麻薬とみなして、この法律の規定（第二十七条及び同条の規定に係る罰則を除く。）を適用する。",
+      "quoteLocation": {
+        "locator": "第二条第二項",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 60,
+        "lineEnd": 60
+      },
+      "grade": "law",
+      "translation": "별표 제1 외의 물질로서 화학적 변화(대사 제외)로 쉽게 별표 물질을 생성하는 것으로 정령이 정한 것은 마약으로 간주하여 이 법(제27조 및 관련 벌칙 제외)을 적용한다.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 60
+      }
     },
     {
       "sourceId": "jp-narcotics-act-rules",
-      "locator": "제6조의2(신청서와 의사 진단서 제출)"
+      "locator": "第五十五条第一項第八号・第九号 · 확정 규칙 jp-narcotics_psychotropics-medical-narcotic-carry-permit · 근거 np-b10 · D9, D13",
+      "quote": "八 法第十三条第一項に規定する権限\n九 法第十七条に規定する権限",
+      "quoteLocation": {
+        "locator": "第五十五条第一項第八号・第九号",
+        "file": "normalized/laws/egov-narcotics-act-rules.md",
+        "lineStart": 576,
+        "lineEnd": 577
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "(지방후생국장에게 위임되는 권한) 8. 법 제13조 제1항의 권한 9. 법 제17조의 권한",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 576
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-act",
+      "locator": "別表第一第七十七号 · 확정 규칙 jp-narcotics_psychotropics-narcotic-classification · 근거 np-b18",
+      "quote": "七十七 前各号に掲げる物と同種の濫用のおそれがあり、かつ、同種の有害作用がある物であつて、政令で定めるもの",
+      "quoteLocation": {
+        "locator": "別表第一第七十七号",
+        "file": "normalized/laws/egov-narcotics-act.md",
+        "lineStart": 996,
+        "lineEnd": 996
+      },
+      "grade": "law",
+      "translation": "77. 전 각호 물질과 같은 종류의 남용 우려·유해작용이 있는 물질로서 정령이 정하는 것",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 996
+      }
+    },
+    {
+      "sourceId": "jp-narcotics-act-rules",
+      "locator": "第六条の二 · 확정 규칙 jp-narcotics_psychotropics-medical-narcotic-carry-permit · 근거 np-b11 · D9, D13",
+      "quote": "法第十三条第一項ただし書又は法第十七条ただし書の規定により麻薬の携帯輸入又は携帯輸出の許可を受けようとする者は、次に掲げる事項を記載した申請書（別記第六号の二様式）に麻薬の施用を必要とする旨を記載した医師の診断書を添えて、地方厚生局長に、これを提出しなければならない。",
+      "quoteLocation": {
+        "locator": "第六条の二",
+        "file": "normalized/laws/egov-narcotics-act-rules.md",
+        "lineStart": 53,
+        "lineEnd": 53
+      },
+      "grade": "ministerial_ordinance",
+      "translation": "마약 휴대수입·휴대수출 허가를 받으려는 자는 (성명·주소, 마약 품명·수량, 입출국 이유, 시용 필요 이유, 입출국 기간, 항구명)을 기재한 신청서에 마약 시용이 필요하다는 의사 진단서를 첨부하여 지방후생국장에게 제출해야 한다.",
+      "quoteVerification": {
+        "verified": true,
+        "foundLine": 53
+      }
     },
     {
       "sourceId": "ncd-application",

@@ -1,0 +1,7 @@
+{
+ "rows": [
+  {"stage": "classify", "seq": 1, "description_ko": "성분을 일본 규제 분류로 나눈다(목록·농도 예외·잔류 한도·물리적 형태)."},
+  {"stage": "combine", "seq": 3, "description_ko": "품목·성분별 결과를 하나로 합친다(가장 엄격한 결과 + 필요한 절차 전부)."},
+  {"stage": "verdict", "seq": 2, "description_ko": "분류별로 판정 로직을 적용한다."}
+ ]
+}

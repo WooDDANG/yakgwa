@@ -1,0 +1,13 @@
+{
+ "rows": [
+  {"item_id": 1, "rule_id": "jp-stimulants_cannabis-cannabis-plant-form-ban", "question_ko": "대마초 형상 대마의 금지를 직접 규정한 법문을 찾지 못했다(NCD 공식목록 ✔만 근거). 법령 근거 조문을 확인할 것인가?"},
+  {"item_id": 2, "rule_id": "jp-customs-cites-animal-ingredients", "question_ko": "원문 4품목 외 CITES 대상 동물성·식물성 생약(목향·침향 등)과 인공 사향 대체 제품의 취급은? 근거 법령(外為法·CITES 승인)은 미수집."},
+  {"item_id": 3, "rule_id": "jp-stimulants_cannabis-cannabis-seed", "question_ko": "분쇄·환제 등 종자 형상이 없는 마자인 함유 한약이 \"종자\"인지 \"종자의 제품\"(THC 잔류한도 규칙)인지, 발아 가능 여부를 데이터로 어떻게 판단할지."},
+  {"item_id": 4, "rule_id": "jp-narcotics_psychotropics-thc-residual-limit-exception", "question_ko": "오일 충전 연질캡슐·스프레이 등의 제형 분류(유지/수용액/그 외)와 THCA의 잔류한도 적용 여부."},
+  {"item_id": 5, "rule_id": "jp-narcotics_psychotropics-medical-narcotic-carry-permit", "question_ko": "일본 미승인 대마 유래 의약품(드로나비놀·나빅시몰스)에 실제로 휴대허가가 발급되는지 원문에 없다."},
+  {"item_id": 6, "rule_id": "jp-stimulants_cannabis-srm-no-concentration-exclusion", "question_ko": "법령 기반 각성제원료 목록(覚醒剤取締法 別表·政令)이 jp_substances.csv에 없다. 목록 CSV를 만들 것인가(현재 ncd_controlled_en category=SRM으로 매칭)?"},
+  {"item_id": 7, "rule_id": "jp-pmd_personal_import-rx-poison-1month", "question_ko": "D3 재검토: 일본 処方箋医薬品 지정 告示를 수집하면 한국 전문의약품=処方箋医薬品 간주를 다시 본다. 또 휴대품의 輸入確認 신청에서 항공운송장에 준하는 서류는 무엇인가?"},
+  {"item_id": 8, "rule_id": "jp-narcotics_psychotropics-ergot-precursor-exemption", "question_ko": "50% 초과·신고 수량 초과 시 필요한 것은 届出로 어휘에 없어 REQUIRES_REVIEW로 둠. 어휘 확장 여부."},
+  {"item_id": 9, "rule_id": "jp-customs-opium-defer", "question_ko": "あへん法 원문 미수집 — 생아편·けしがら의 개인 수입 경로가 없다는 판단을 법문으로 확인할 것인가?"}
+ ]
+}

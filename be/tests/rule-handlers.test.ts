@@ -12,6 +12,7 @@ describe("규칙 handler descriptor", () => {
     expect(ruleHandlers.map(({ ruleType }) => ruleType).sort()).toEqual([
       "approval_required",
       "concentration_limit",
+      "count_limit",
       "days_supply_limit",
       "no_restriction_found",
       "prohibited",

@@ -1,0 +1,672 @@
+{
+  "ingredients": {
+    "alfentanil": {
+      "code": "N",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제1조 alfentanil"
+        }
+      ]
+    },
+    "alprazolam": {
+      "code": "P",
+      "schedule": "P3",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "別表第一 アルプラゾラム(향정 종별 P3)"
+        },
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Alprazolam · P 표시 행"
+        }
+      ]
+    },
+    "amfetamine": {
+      "code": "S",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Amphetamine, Phenylaminopropane(INN: Dexamphetamine, Levamfetamine) · S 표시 행, 수출입 불가 ✔"
+        }
+      ]
+    },
+    "bromazepam": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제4조 bromazepam"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "buprenorphine": {
+      "code": "P",
+      "schedule": "P2",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "別表第一 ブプレノルフィン(향정 종별 P2)"
+        },
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Buprenorphine · P 표시 행"
+        }
+      ]
+    },
+    "cannabinol": {
+      "code": "DS",
+      "basis": [
+        {
+          "sourceId": "jp-designated-substances-ordinance",
+          "locator": "제1조 제188호(칸나비놀)"
+        }
+      ]
+    },
+    "chlordiazepoxide": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act",
+          "locator": "별표 제3 chlordiazepoxide"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "chlorphenamine": {
+      "code": "NOT_LISTED",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "목록에 해당 성분 행이 없음"
+        }
+      ]
+    },
+    "clobazam": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제4조 clobazam"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "clonazepam": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제4조 clonazepam"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "codeine": {
+      "code": "N",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Codeine, Ethylmorphine, other morphine ether(1% 이하 제외) · N 표시 행"
+        }
+      ]
+    },
+    "dexamfetamine": {
+      "code": "S",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Amphetamine, Phenylaminopropane(INN: Dexamphetamine, Levamfetamine) · S 표시 행, 수출입 불가 ✔"
+        }
+      ]
+    },
+    "dextromethorphan": {
+      "code": "NOT_LISTED",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "목록에 해당 성분 행이 없음"
+        }
+      ]
+    },
+    "diamorphine": {
+      "code": "N",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Heroin, other morphine ester(NCD 수출입 불가 ✔) · N 표시 행"
+        }
+      ]
+    },
+    "diazepam": {
+      "code": "P",
+      "schedule": "P3",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "別表第一 ジアゼパム(향정 종별 P3)"
+        },
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Diazepam · P 표시 행"
+        }
+      ]
+    },
+    "diethylpropion": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "ncd-psychotropics-list",
+          "locator": "Schedule diethylpropion"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "dihydrocodeine": {
+      "code": "N",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Dihydrocodeine, its ester(1% 이하 제외) · N 표시 행"
+        }
+      ]
+    },
+    "dronabinol": {
+      "code": "N",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제1조(마약) 테트라히드로칸나비놀(Δ9-THC) 계열"
+        }
+      ]
+    },
+    "ephedrine": {
+      "code": "SRM",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Ephedrine, Pseudoephedrine(10% 이하 제외) · SRM 표시 행"
+        }
+      ]
+    },
+    "ethyl loflazepate": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "ncd-psychotropics-list",
+          "locator": "Schedule ethyl loflazepate"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "etizolam": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제4조 etizolam"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "etomidate": {
+      "code": "DS",
+      "basis": [
+        {
+          "sourceId": "jp-designated-substances-ordinance",
+          "locator": "제1조(개별 지정) etomidate"
+        }
+      ]
+    },
+    "fentanyl": {
+      "code": "N",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Fentanyl · N 표시 행"
+        }
+      ]
+    },
+    "flunitrazepam": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제4조 flunitrazepam"
+        }
+      ],
+      "schedule": "P2"
+    },
+    "flurazepam": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제4조 flurazepam"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "hydrocodone": {
+      "code": "N",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act",
+          "locator": "별표 제1 hydrocodone"
+        }
+      ]
+    },
+    "hydromorphone": {
+      "code": "N",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Hydromorphone, its ester · N 표시 행"
+        }
+      ]
+    },
+    "ibuprofen": {
+      "code": "NOT_LISTED",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "목록에 해당 성분 행이 없음"
+        }
+      ]
+    },
+    "ketamine": {
+      "code": "N",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Ketamine · N 표시 행"
+        }
+      ]
+    },
+    "levamfetamine": {
+      "code": "S",
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Amphetamine (INN: Dexamphetamine, Levamfetamine)"
+        }
+      ]
+    },
+    "lisdexamfetamine": {
+      "code": "SRM",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Lisdexamfetamine · SRM 표시 행"
+        }
+      ]
+    },
+    "lorazepam": {
+      "code": "P",
+      "schedule": "P3",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "別表第一 ロラゼパム(향정 종별 P3)"
+        },
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Lorazepam · P 표시 행"
+        }
+      ]
+    },
+    "mazindol": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제4조 mazindol"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "metamfetamine": {
+      "code": "S",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Methamphetamine, Phenylmethylaminopropane · S 표시 행, 수출입 불가 ✔"
+        }
+      ]
+    },
+    "methadone": {
+      "code": "N",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Methadone · N 표시 행"
+        }
+      ]
+    },
+    "methaqualone": {
+      "code": "P",
+      "schedule": "P1",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "別表第一 メタカロン(향정 종별 P1)"
+        },
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Methaqualone(NCD 수출입 불가 ✔) · P 표시 행"
+        }
+      ]
+    },
+    "methylephedrine": {
+      "code": "SRM",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Methylephedrine, Methylpseudoephedrine(10% 이하 제외) · SRM 표시 행"
+        }
+      ]
+    },
+    "methylphenidate": {
+      "code": "P",
+      "schedule": "P1",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "別表第一 メチルフェニデート(향정 종별 P1)"
+        },
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Methylphenidate · P 표시 행"
+        }
+      ]
+    },
+    "midazolam": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제4조 midazolam"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "modafinil": {
+      "code": "P",
+      "schedule": "P1",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "別表第一 モダフィニル(향정 종별 P1)"
+        },
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Modafinil · P 표시 행"
+        }
+      ]
+    },
+    "morphine": {
+      "code": "N",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Morphine · N 표시 행"
+        }
+      ]
+    },
+    "nitrous oxide": {
+      "code": "DS",
+      "basis": [
+        {
+          "sourceId": "jp-designated-substances-ordinance",
+          "locator": "제1조(개별 지정) nitrous oxide"
+        }
+      ]
+    },
+    "norephedrine": {
+      "code": "SRM",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Norephedrine, Phenylpropanolamine(50% 이하 제외) · SRM 표시 행"
+        }
+      ]
+    },
+    "opium": {
+      "code": "O",
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "O 표시 행 Opium powder"
+        }
+      ]
+    },
+    "oxycodone": {
+      "code": "N",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Oxycodone, its ester · N 표시 행"
+        }
+      ]
+    },
+    "paracetamol": {
+      "code": "NOT_LISTED",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "목록에 해당 성분 행이 없음"
+        }
+      ]
+    },
+    "pentazocine": {
+      "code": "P",
+      "schedule": "P2",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "別表第一 ペンタゾシン(향정 종별 P2)"
+        },
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Pentazocine · P 표시 행"
+        }
+      ]
+    },
+    "pentobarbital": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act",
+          "locator": "별표 제3 pentobarbital"
+        }
+      ],
+      "schedule": "P2"
+    },
+    "pethidine": {
+      "code": "N",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Pethidine, Properidine · N 표시 행"
+        }
+      ]
+    },
+    "phendimetrazine": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제4조 phendimetrazine"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "phenobarbital": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act",
+          "locator": "별표 제3 phenobarbital"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "phentermine": {
+      "code": "P",
+      "schedule": "P3",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "別表第一 フェンテルミン(향정 종별 P3)"
+        },
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Phentermine · P 표시 행"
+        }
+      ]
+    },
+    "phenylpropanolamine": {
+      "code": "SRM",
+      "basis": [
+        {
+          "sourceId": "jp-stimulant-raw-materials-order",
+          "locator": "제2호(エリトロ―二―アミノ―一―フェニルプロパン―一―オール = 노르에페드린)"
+        }
+      ]
+    },
+    "pseudoephedrine": {
+      "code": "SRM",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Ephedrine, Pseudoephedrine(10% 이하 제외) · SRM 표시 행"
+        }
+      ]
+    },
+    "remifentanil": {
+      "code": "N",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제1조 remifentanil"
+        }
+      ]
+    },
+    "remimazolam": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제4조 remimazolam"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "selegiline": {
+      "code": "SRM",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Selegiline, Deprenyl · SRM 표시 행"
+        }
+      ]
+    },
+    "sufentanil": {
+      "code": "N",
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "N 표시 행 sufentanil"
+        }
+      ]
+    },
+    "tapentadol": {
+      "code": "N",
+      "schedule": null,
+      "basis": [
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Tapentadol · N 표시 행"
+        }
+      ]
+    },
+    "temazepam": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제4조 temazepam"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "tiletamine": {
+      "code": "DS",
+      "basis": [
+        {
+          "sourceId": "jp-designated-substances-ordinance",
+          "locator": "제1조(개별 지정) tiletamine"
+        }
+      ]
+    },
+    "triazolam": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제4조 triazolam"
+        }
+      ],
+      "schedule": "P3"
+    },
+    "zipeprol": {
+      "code": "P",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-designation-order",
+          "locator": "제4조 zipeprol"
+        }
+      ],
+      "schedule": "P1"
+    },
+    "zolpidem": {
+      "code": "P",
+      "schedule": "P3",
+      "basis": [
+        {
+          "sourceId": "jp-narcotics-act-rules",
+          "locator": "別表第一 ゾルピデム(향정 종별 P3)"
+        },
+        {
+          "sourceId": "ncd-controlled-list",
+          "locator": "Zolpidem · P 표시 행"
+        }
+      ]
+    }
+  }
+}

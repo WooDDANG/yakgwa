@@ -71,16 +71,18 @@ const tablet = (
 });
 
 const medications: Record<string, TestMedication> = {
-  // 함유 비율 기준(초과)과 며칠분 기준(검토하지 않은 목적지 분류, 허가 최대 용량)
+  // 함유 비율 기준(초과: 염산염 30mg × 0.8192 ÷ 220mg = 11.17%)과 며칠분 기준(검토하지 않은 목적지 분류, 허가 최대 용량)
   cold: tablet("pseudoephedrine", null, {
+    dosageForm: "tablet",
+    unitTotal: { amount: "220", unit: "mg" },
     ingredients: [
       {
         whoInn: "pseudoephedrine",
-        amount: null,
-        amountUnit: null,
+        amount: "30",
+        amountUnit: "mg",
         basisQuantity: "1.000",
         basisUnit: "tablet",
-        percentage: "12.50",
+        saltForm: "hydrochloride",
       },
     ],
     maxDaily: { quantity: "4.0", unit: "tablet" },
@@ -92,9 +94,14 @@ const medications: Record<string, TestMedication> = {
   sleepB: tablet("alprazolam", "0.50", {
     maxDaily: { quantity: "6", unit: "tablet" },
   }),
-  // 여행자 1일 복용량을 묻는 며칠분 기준
+  // 본인 1일 복용량에 답하지 않아 처방약 며칠분 기준이 판단 보류다
   prescribed: tablet("loxoprofen", "60", {
     destinationClasses: { JP: "PRESCRIPTION_CATEGORY" },
+  }),
+  // 40정이라 1일 1정으로 답하면 처방약 30일분 기준을 넘지만 이 시험은 답하지 않는다
+  prescribedOver: tablet("loxoprofen", "60", {
+    destinationClasses: { JP: "PRESCRIPTION_CATEGORY" },
+    maxDaily: { quantity: "1", unit: "tablet" },
   }),
   banned: tablet("metamfetamine", "5", {
     medicationClass: "PRESCRIPTION",
@@ -106,8 +113,6 @@ const medications: Record<string, TestMedication> = {
 
 type Fixture = Omit<SimulationFixture, "medications"> & {
   medications: { name: string; quantity?: number; unit?: string }[];
-  /** 품목 이름 → 1일 복용량 답 */
-  dailyDose?: Record<string, number | "dontKnow">;
 };
 
 const fixtures: Fixture[] = [
@@ -125,21 +130,14 @@ const fixtures: Fixture[] = [
     ],
   },
   {
-    id: "prescribed-asks-daily-dose",
+    id: "prescribed-without-max-daily",
     destination: "JP",
     medications: [{ name: "prescribed", quantity: 40, unit: "tablet" }],
   },
   {
-    id: "prescribed-answered",
+    id: "prescribed-over-30-days",
     destination: "JP",
-    medications: [{ name: "prescribed", quantity: 40, unit: "tablet" }],
-    dailyDose: { prescribed: 1 },
-  },
-  {
-    id: "prescribed-dont-know",
-    destination: "JP",
-    medications: [{ name: "prescribed", quantity: 40, unit: "tablet" }],
-    dailyDose: { prescribed: "dontKnow" },
+    medications: [{ name: "prescribedOver", quantity: 40, unit: "tablet" }],
   },
   {
     id: "prohibited-without-quantity",
@@ -165,12 +163,6 @@ function request(fixture: Fixture, id: (name: string) => string) {
     medications: fixture.medications.map(({ name, ...rest }) => ({
       medicationId: id(name),
       ...rest,
-    })),
-    answers: Object.entries(fixture.dailyDose ?? {}).map(([name, dose]) => ({
-      questionId: `medication.dailyDose:${id(name)}`,
-      ...(dose === "dontKnow"
-        ? { dontKnow: true as const }
-        : { value: { amount: dose } }),
     })),
   };
 }
@@ -310,10 +302,10 @@ test.skipIf(!testDatabaseUrl)(
       )
     ).toEqual({
       "cold-over-concentration": "APPROVAL_REQUIRED",
-      "alprazolam-total-over-limit": "APPROVAL_REQUIRED",
-      "prescribed-asks-daily-dose": "UNKNOWN",
-      "prescribed-answered": "APPROVAL_REQUIRED",
-      "prescribed-dont-know": "UNKNOWN",
+      // 처방약·향정 1개월 기준이 본인 1일 복용량을 묻고, 답이 없으면 판단 보류가 대표 판정이다.
+      "alprazolam-total-over-limit": "UNKNOWN",
+      "prescribed-without-max-daily": "UNKNOWN",
+      "prescribed-over-30-days": "UNKNOWN",
       "prohibited-without-quantity": "PROHIBITED",
       "tied-prohibited-rules": "PROHIBITED",
       "destination-without-regulations": "UNKNOWN",

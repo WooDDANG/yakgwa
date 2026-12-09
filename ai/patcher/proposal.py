@@ -18,6 +18,7 @@ import json
 from pathlib import Path
 
 from core.target import AI
+from patcher.pr_body import render_pr_body
 from patcher.state import AgentState
 
 REPORTS = AI.parent / "reports" / "patches"
@@ -63,6 +64,14 @@ def write_outputs(state: AgentState, out: Path = REPORTS, *, patch: str = "") ->
             json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
         )
     (folder / "report.md").write_text(render_report(state, patch), encoding="utf-8")
+    if state.logic_plans:
+        plans = {"run_id": state.run_id, "plans": state.logic_plans}
+        (folder / "logic-plans.json").write_text(
+            json.dumps(plans, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+        )
+    body = render_pr_body(state)  # 샌드박스·정답 관문을 통과한 수정안만 PR 본문이 있다
+    if body is not None:
+        (folder / "pr-body.md").write_text(body, encoding="utf-8")
     if state.source_checks is not None:
         checks = {"run_id": state.run_id, "sources": state.source_checks}
         (folder / "source-checks.json").write_text(
@@ -162,6 +171,8 @@ def render_report(state: AgentState, patch: str) -> str:
                 f"| {_cell(_effective_label(item.get('effective_date')))[:300]} | {files} "
                 f"| {_cell(reasons)[:400]} |"
             )
+    if state.logic_plans:
+        lines += _plan_section(state)
     if state.actions:
         lines += ["", "## 한 일", "", *[f"- {action}" for action in state.actions]]
     if state.files or state.deleted_files:
@@ -265,6 +276,31 @@ def render_report(state: AgentState, patch: str) -> str:
         next_step = f"{NO_PROPOSAL_KO[state.status]} 하네스는 대상 코드를 바꾸지 않았다."
     lines += ["", "## 다음 단계", "", next_step]
     return "\n".join(lines) + "\n"
+
+
+PLAN_BRANCH_KO = {"DATA": "데이터 수정안", "CODE": "코드 수정", "HUMAN": "사람 확인"}
+
+
+def _plan_section(state: AgentState) -> list[str]:
+    """원문 변경의 표준 로직 유형 단위 처리(#462)."""
+    lines = [
+        "",
+        "## 표준 로직 유형별 처리",
+        "",
+        "상세(근거 인용과 원문 위치)는 `logic-plans.json`에 있다.",
+        "",
+        "| 항목 | 갈래 | 규정 | 표준 로직 유형 | 묶인 해석 결정 | 까닭 |",
+        "| :-- | :-- | :-- | :-- | :-- | :-- |",
+    ]
+    for plan in state.logic_plans:
+        lines.append(
+            f"| {plan['item']} | {PLAN_BRANCH_KO[plan['branch']]} "
+            f"| {_cell(', '.join(plan['regulation_ids']))} "
+            f"| {_cell(', '.join(plan['logic_types']) or '-')} "
+            f"| {_cell(', '.join(plan['decisions']) or '-')} "
+            f"| {_cell('; '.join(plan['reasons']) or '-')[:300]} |"
+        )
+    return lines
 
 
 EFFECTIVE_STATUS_KO = {

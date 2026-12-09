@@ -849,3 +849,29 @@ def test_triage_escalates_a_type_missing_from_the_base_capabilities(tmp_path, so
     assert review["type"] == "NEW_CONDITION_TYPE"
     messages = build_messages(sources[EN], sources[EN].url, [], [], capabilities)
     assert "기준 커밋의 금지 규칙" in messages[0]["content"]
+
+
+def test_build_messages_uses_only_valid_policy_evidence_ids(sources):
+    rule = {
+        "rule_id": "rule",
+        "regulation_id": "rule",
+        "condition_type": "unconditional",
+        "ingredient_inn": "*",
+        "source_ids": ["fallback"],
+        "policy_record": {
+            "evidence": [
+                {},
+                None,
+                {"sourceId": " "},
+                {"sourceId": 42},
+                {"sourceId": "valid"},
+                {"sourceId": "valid"},
+            ],
+        },
+    }
+    messages = build_messages(sources[EN], sources[EN].url, [], [rule])
+    assert "evidence=['valid']" in messages[-1]["content"]
+
+    rule["policy_record"]["evidence"] = [{"locator": "§1"}]
+    messages = build_messages(sources[EN], sources[EN].url, [], [rule])
+    assert "evidence=['fallback']" in messages[-1]["content"]

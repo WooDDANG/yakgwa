@@ -1,0 +1,9 @@
+source_id: customs-1805-en
+source_path: raw/customs-1805-en/2026-12-09/1805_e.htm
+
+# 1805 Customs confirmation requirements concerning import restrictions in accordance with the Act on Securing Quality, Efficacy and Safety of Pharmaceuticals, Medical Devices, Regenerative and Cellular Therapy Products, Gene Therapy Products, and Cosmetics Law (drugs, quasi-drugs, cosmetics or medical devices, etc.) (FAQ)
+[link] [ For printing (PDF format) ] -> ../pdf/FAX1805e.pdf
+(Article 70 of the Customs Law, item 1, section 3, paragraph 70 of the General Notification of the Customs Law, and Article 12,13,13-3,14,19-2,23-2,23-2-3, 23-2-5,23-2-12,23-2-17,23-2-23,23-20,23-22,23-25,23-37,56-2 of the Act on Securing Quality, Efficacy and Safety of Pharmaceuticals, Medical Devices, Regenerative and Cellular Therapy Products, Gene Therapy Products, and Cosmetics Law)
+| Kanto-Shinetsu Regional Bureau of Health and WelfareTel: +81-48-740-0800 | (Items imported within the jurisdictional district of Hakodate/Tokyo/Yokohama Customs) |
+| Kinki Regional Bureau of Health and WelfareTel: +81-6-6942-4096 | (Items imported within the jurisdictional district of Nagoya Customs and to the west (other than Okinawa Regional Customs)) |
+For consultations on customs procedures, please contact the nearest Customs Counselor.Please see No. 9301 for inquiries.

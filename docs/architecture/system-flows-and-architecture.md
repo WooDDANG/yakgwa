@@ -336,7 +336,7 @@ flowchart LR
     Totals --> Dispatch["3. 규칙 유형별 handler 실행 (rule-handlers.ts)"]
     Filter --> Dispatch
 
-    subgraph Handlers["7종 규칙 handler (be/src/policies/)"]
+    subgraph Handlers["8종 규칙 handler (be/src/policies/)"]
         H1["prohibited (무조건 금지)"]
         H2["approval_required (사전 승인·서류)"]
         H3["no_restriction_found (제한 미발견)"]
@@ -344,6 +344,7 @@ flowchart LR
         H5["quantity_limit (성분 총량 한도 · INGREDIENTS 전용)"]
         H6["concentration_limit (함유 비율 상한)"]
         H7["days_supply_limit (며칠분 한도 · Input Registry 기반 추가 질문)"]
+        H8["count_limit (개수 한도 · 적용 제형)"]
     end
 
     Dispatch --> Handlers

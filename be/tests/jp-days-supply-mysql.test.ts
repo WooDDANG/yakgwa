@@ -1,5 +1,6 @@
 import request from "supertest";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { travelerDoseQuestionId } from "../src/policies/days-supply.js";
 import { medicationDetailResult } from "../src/dto/medication-detail.dto.js";
 import {
   loadRepositoryPolicy,
@@ -45,6 +46,9 @@ beforeAll(async () => {
         maxDaily: { quantity: "8", unit: "tablet" },
         destinationClasses: { JP: "PRESCRIPTION_CATEGORY" },
       }),
+      prescriptionWithoutMaxDaily: tablet({
+        destinationClasses: { JP: "PRESCRIPTION_CATEGORY" },
+      }),
       unreviewed: tablet({ maxDaily: { quantity: "1", unit: "tablet" } }),
     },
   });
@@ -54,23 +58,28 @@ afterAll(async () => {
   await policy?.close();
 });
 
-type Answer =
-  | { questionId: string; value: { amount: number } }
-  | { questionId: string; dontKnow: true };
-
 const assessOne = async (
   name: string,
   quantity?: number,
-  answers?: Answer[]
+  dailyDose?: number
 ) => {
+  const medicationId = policy.medicationId(name);
   const result = await policy.assess({
     destination: "JP",
     medications: [
       quantity === undefined
-        ? { medicationId: policy.medicationId(name) }
-        : { medicationId: policy.medicationId(name), quantity, unit: "tablet" },
+        ? { medicationId }
+        : { medicationId, quantity, unit: "tablet" },
     ],
-    answers,
+    answers:
+      dailyDose === undefined
+        ? []
+        : [
+            {
+              questionId: travelerDoseQuestionId(medicationId),
+              value: { amount: dailyDose, unit: "tablet" },
+            },
+          ],
   });
   const [medication] = result.medications;
   const daysSupply = medication.rules.filter(
@@ -112,53 +121,48 @@ test.skipIf(!testDatabaseUrl)(
 );
 
 test.skipIf(!testDatabaseUrl)(
-  "처방약 범주는 본인 1일 복용량을 물어 30일분 기준으로 판정하고, 모름이면 이 기준만 판단 보류다",
+  "처방약 범주는 본인 1일 복용량(8정)에 답하면 30일분 기준을 판정한다",
   async () => {
-    const awaiting = await assessOne("prescription", 30);
-    expect(awaiting.rule.status).toBe("UNKNOWN");
-    expect(awaiting.result.questions).toEqual([
-      expect.objectContaining({
-        fieldId: "medication.dailyDose",
-        kind: "quantity",
-        state: "AWAITING_ANSWER",
-        unit: "tablet",
-        constraints: { unit: "tablet", exclusiveMinimum: 0 },
-      }),
-    ]);
-    const { questionId } = awaiting.result.questions[0];
-
-    const within = await assessOne("prescription", 30, [
-      { questionId, value: { amount: 1 } },
+    const within = await assessOne("prescription", 240, 8);
+    expect(within.result.questions).toEqual([
+      expect.objectContaining({ state: "ANSWERED" }),
     ]);
     expect(within.rule).toMatchObject({
       status: "NO_RESTRICTION_FOUND",
       reason: expect.stringContaining("30일분"),
     });
-    expect(within.result.questions[0].state).toBe("ANSWERED");
 
-    const boundary = await assessOne("prescription", 31, [
-      { questionId, value: { amount: 1 } },
+    const exceeded = await assessOne("prescription", 241, 8);
+    expect(exceeded.rule).toMatchObject({
+      status: "APPROVAL_REQUIRED",
+      reason: expect.stringContaining("30.2일분"),
+      nextAction: importConfirmation,
+    });
+  }
+);
+
+test.skipIf(!testDatabaseUrl)(
+  "본인 1일 복용량에 답하지 않은 처방약 범주는 이 기준만 판단 보류하고 질문한다",
+  async () => {
+    const { result, rule } = await assessOne("prescription", 30);
+    expect(rule).toMatchObject({
+      status: "UNKNOWN",
+      reason: "본인 1일 복용량에 답하면 며칠분을 확인할 수 있습니다.",
+    });
+    expect(result.questions).toEqual([
+      expect.objectContaining({ state: "AWAITING_ANSWER" }),
     ]);
-    expect(boundary.rule).toMatchObject({
+  }
+);
+
+test.skipIf(!testDatabaseUrl)(
+  "허가 1일 최대 복용량이 없어도 본인 1일 복용량에 답하면 며칠분을 계산한다",
+  async () => {
+    const { rule } = await assessOne("prescriptionWithoutMaxDaily", 31, 1);
+    expect(rule).toMatchObject({
       status: "APPROVAL_REQUIRED",
       reason: expect.stringContaining("31일분"),
     });
-
-    // 허가 1일 최대 복용량(8정)이 아니라 본인 1일 복용량(0.5정)으로 계산한다.
-    const exceeded = await assessOne("prescription", 30, [
-      { questionId, value: { amount: 0.5 } },
-    ]);
-    expect(exceeded.rule).toMatchObject({
-      status: "APPROVAL_REQUIRED",
-      reason: expect.stringContaining("60일분"),
-      nextAction: importConfirmation,
-    });
-
-    const dontKnow = await assessOne("prescription", 30, [
-      { questionId, dontKnow: true },
-    ]);
-    expect(dontKnow.rule.status).toBe("UNKNOWN");
-    expect(dontKnow.result.questions[0].state).toBe("DONT_KNOW");
   }
 );
 

@@ -3,6 +3,12 @@ import type {
   DestinationClassesByCountry,
   DestinationClassTarget,
 } from "./destination-class.js";
+import type {
+  EvidenceGrade,
+  QuoteLocation,
+  QuoteVerification,
+} from "./evidence-quote.js";
+import type { IngredientClassificationList } from "./ingredient-classification.js";
 import type { NextActions } from "./regulation.js";
 
 export const assessmentDisclaimer =
@@ -95,6 +101,11 @@ export interface MedicationIngredient extends IngredientStrength {
   ingredientId: string;
   /** 성분 함유 비율(%). 검토 품목 데이터에 없으면 없다. */
   percentage?: string | null;
+  /**
+   * 표시된 염 형태(식약처 `salt_suffix_en`. 예: hydrochloride). 염 없이 유리 염기로 표시된 성분은 없다.
+   * 함유 비율을 유리 염기로 환산하는 규칙(`concentration_limit`의 `calculation`)이 환산계수를 고를 때 쓴다.
+   */
+  saltForm?: string | null;
 }
 
 /** 기준의 공식 근거 한 건 */
@@ -103,6 +114,16 @@ export interface RuleEvidence {
   locator: string;
   authority?: string;
   checkedOn?: string;
+  /** 원문 인용문. 원문 스냅샷에 실제로 있는 문장이다. 없으면 인용 없이 출처 위치만 있다. */
+  quote?: string;
+  /** 인용문의 원문 위치(파일·줄 또는 조문 locator) */
+  quoteLocation?: QuoteLocation;
+  /** 근거 등급(법률 > 정령 > 성령 > 告示·통지 > 안내문 > 참고) */
+  grade?: EvidenceGrade;
+  /** 인용문의 한국어 번역 */
+  translation?: string;
+  /** 인용문의 원문 대조 결과 */
+  quoteVerification?: QuoteVerification;
 }
 
 /** 정책 버전에 담긴 기준(규정 버전) 한 건 */
@@ -130,14 +151,20 @@ export interface AssessmentData {
   productName: string;
   imageUrl?: string | null;
   medicationClass: "OTC" | "PRESCRIPTION";
+  /** 품목 버전의 제형(예: 연고제). 확인하지 못했으면 없다. */
+  dosageForm?: string | null;
   /** 품목 버전의 허가 1일 최대 복용량. 확인하지 못했으면 없다. */
   maxDaily?: { quantity: string; unit: string } | null;
+  /** 품목 제제 1단위(정·캡슐 1개 등)의 총중량. 확인하지 못했으면 없다. 단위가 질량이 아니면(mL 등) 분모로 쓸 수 없다. */
+  unitTotal?: { amount: string; unit: string } | null;
   /** 품목의 나라별 목적지 분류 */
   destinationClasses?: DestinationClassesByCountry | null;
   /** 판정 목적지에서의 목적지 분류. 그 나라를 검토하지 않았으면 UNREVIEWED다. */
   destinationClass: DestinationClassTarget;
   ingredients: MedicationIngredient[];
   rules: AssessmentRule[];
+  /** 정책 버전에 적은 판정 목적지의 성분 분류 목록. 목록이 없으면 분류 단계를 적용하지 않는다. */
+  ingredientClassificationList?: IngredientClassificationList | null;
   /** 정책 버전에 적은 판정 목적지의 영역별 coverage. 적지 않은 영역은 UNSUPPORTED로 본다. */
   coverage?: Partial<CountryCoverage>;
 }
@@ -149,7 +176,12 @@ export interface AssessmentSelection {
 
 export type AssessmentPolicy = Pick<
   AssessmentData,
-  "policyVersion" | "policyCommitSha" | "reviewedOn" | "rules" | "coverage"
+  | "policyVersion"
+  | "policyCommitSha"
+  | "reviewedOn"
+  | "rules"
+  | "coverage"
+  | "ingredientClassificationList"
 >;
 
 export type AssessmentMedicationData = Omit<

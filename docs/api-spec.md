@@ -453,7 +453,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 ```
 
 - **응답 주요 필드 참고**:
-  - `rules[].type` (`ruleType` 7종): `prohibited`, `approval_required`, `no_restriction_found`, `requires_review`, `quantity_limit`, `concentration_limit`, `days_supply_limit` (`contracts/capabilities/rule-types.json` 참조).
+  - `rules[].type` (`ruleType` 8종): `prohibited`, `approval_required`, `no_restriction_found`, `requires_review`, `quantity_limit`, `concentration_limit`, `days_supply_limit`, `count_limit` (`contracts/capabilities/rule-types.json` 참조).
   - `rules[].targetType`: `ALL` | `INGREDIENTS` | `MEDICATION_CLASS` | `DESTINATION_CLASS`. `DESTINATION_CLASS`일 때 `targetDestinationClass`는 `PRESCRIPTION_CATEGORY` | `OTHER` | `UNREVIEWED` 중 하나다.
   - `rules[].nextAction`: 해당 기준이 판정 상태별로 정한 다음 행동(`string | null`). `medications[].nextAction`은 품목의 대표 다음 행동(`string`).
   - `medications[].requiredProcedures`는 확인된 필요 절차 목록이다. 각 절차는 `type`, `guidance`, 근거 규칙과 출처를 담는 `basis[]`를 가진다. 같은 유형은 품목별로 한 번 반환한다. 대표 판정이 `UNKNOWN`이어도 확인된 절차는 남으며, `PROHIBITED`인 품목의 목록은 비어 있다.

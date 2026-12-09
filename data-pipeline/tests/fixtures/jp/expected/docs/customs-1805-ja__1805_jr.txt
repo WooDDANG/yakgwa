@@ -1,0 +1,8 @@
+source_id: customs-1805-ja
+source_path: raw/customs-1805-ja/2026-12-09/1805_jr.htm
+
+# 1805 医薬品医療機器等法に基づく輸入規制の税関における確認内容(医薬品、医薬部外品、化粧品及び医療機器等)(カスタムスアンサー)
+[link] <印刷用(PDF形式)> -> ../pdf/FAX1805.pdf
+[link] 医薬品等製造販売業許可証(様式) -> https://www.mhlw.go.jp/file/06-Seisakujouhou-11120000-Iyakushokuhinkyoku/P10-1.pdf
+| 関東信越厚生局TEL048-740-0800 | 函館、東京、横浜税関の管轄区域内で輸入されるもの |
+| 近畿厚生局TEL06-6942-4096 | 名古屋税関以西の税関の管轄区域内で輸入されるもの |
