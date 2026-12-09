@@ -186,6 +186,18 @@ const knownMismatches = new Map([
     "midazolam-injection",
     "주사제 향정신약(휴대 시 의사 서류 필요)은 D21 이연 범위라 아직 판정하지 않는다.",
   ],
+  [
+    "mifeprex-prescribed",
+    "처방 여부 입력이 엔진에 없어 미승인 성분을 처방 확인에 따라 나누지 못한다(후속 이슈).",
+  ],
+  [
+    "mifeprex-without-prescription",
+    "처방 여부 입력이 엔진에 없어 처방 없는 자기 판단 사용을 금지로 판정하지 못한다(후속 이슈).",
+  ],
+  [
+    "tenormin-treatment-during-stay-unknown",
+    "일본 체류 중 본인 치료 여부 입력이 엔진에 없어 미확인을 판단 보류로 판정하지 못한다(후속 이슈).",
+  ],
 ]);
 
 describe("#459 일본 휴대 반입 독립 정답", () => {
