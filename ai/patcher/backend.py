@@ -25,6 +25,11 @@
   비교해 변경 보고서의 Shadow Impact Diff(`impact`)로 남긴다(#323, `patcher.simulation`). 판정은
   실제 BE 판단 엔진을 MySQL 없이 샌드박스에서 돌린 것이다. 검증 이미지가 없으면 비교하지 않고
   까닭을 남긴다. 연구 에이전트의 `simulate_assessment`도 같은 격리 판정 실행기를 쓴다.
+- 사람이 쓴 실제 BE 대상 독립 정답(`be/tests/evaluation/ground_truth/backend/`, #296)이 있으면
+  검증 통과한 수정안을 마지막에 그것으로 검사한다(ADR-0007). 같은 격리 판정 실행기로 기준 정책과
+  수정안 정책을 판정해 기대와 비교하고, 수정안이 정답과 다르게 바꾼 판정이 하나라도 있으면 검증
+  실패다. 기준 정책부터 정답과 달랐던 판정(기존 불일치)은 따로 알린다. 정답 파일은 실행을 시작할
+  때 읽고, 형식이 틀리면 실행 오류다. 기대 판정은 모델과 샌드박스에 들어가지 않는다.
 - 승인 가능은 운영 요청(`purpose: operation`)의 검증 통과 수정안뿐이다. 승인·반려와 반영은 기존
   HITL 승인 게이트가 맡는다(ADR-0001, ADR-0005).
 """
@@ -67,6 +72,7 @@ from patcher.simulation import (
     representative_fixtures,
 )
 from patcher.state import AgentState
+from patcher.truth import backend_notes, check_backend_truth, passed
 from researcher.agent import Researcher, ResearchItem, ResearchOutcome
 
 TARGET_DISPLAY = "."  # 결과에 적는 실제 BE 대상의 위치(저장소 루트)
@@ -86,6 +92,9 @@ CHECK_RESULT_LOG = "logs/check-result.json"  # 공식 출처 점검 입력이 �
 RESEARCH_LOG = "logs/research.json"  # 연구 에이전트의 항목별 기록
 # 기준 커밋 → 그 커밋을 읽는 연구 에이전트(요청이 연구를 켰을 때만)
 ResearchFactory = Callable[[str], Researcher]
+# 실제 BE 대상 독립 정답을 읽는다(`patcher.truth.load_backend_truth`). 없으면 None, 형식이 틀리면
+# ValueError
+AnswerKey = Callable[[], dict | None]
 
 
 @contextmanager
@@ -178,6 +187,7 @@ class BackendHarness:
         on_stage: Callable[[str, str], None] | None = None,
         log: Callable[[str], None] = print,
         simulator_for: SimulatorFactory | None = None,
+        answer_key: AnswerKey | None = None,
     ) -> None:
         self.validator = validator
         self.store = store
@@ -186,6 +196,8 @@ class BackendHarness:
         self.log = log
         # 기준 커밋의 저장소 사본 → 격리 판정 실행기(#323). 없으면 판정 비교를 하지 않는다
         self.simulator_for = simulator_for
+        # 사람이 쓴 독립 정답(#296). 없으면(None) 독립 정답 평가를 하지 않는다
+        self.answer_key = answer_key
 
     def propose(
         self,
@@ -206,10 +218,12 @@ class BackendHarness:
         collect를 주면(공식 출처 점검 입력) 먼저 그것으로 점검 결과를 만든다. 만든 점검 결과는
         실행 폴더의 logs/check-result.json에, 비교한 원문 스냅샷은 `state.snapshots`에 남는다.
         assessment_impact면 검증 통과한 수정안의 대표 입력 판정을 기준 정책과 비교해
-        `state.impact`에 남긴다.
+        `state.impact`에 남긴다. 독립 정답이 있으면 검증 통과한 수정안을 마지막에 그것으로
+        검사해 `state.ground_truth`에 남긴다.
         """
         started = time.monotonic()
         commit = resolve_commit(self.root, base_commit or "HEAD")
+        truth = self._load_answer_key()
         base = repo_snapshot(self.root, commit)
         state = self._state(goal, run_id, purpose, commit, base, base_release)
         sample_size = 0
@@ -231,8 +245,10 @@ class BackendHarness:
                 mark_dismissed_samples(check_result, run_id, sample_size)
                 text = json.dumps(check_result, ensure_ascii=False, indent=1) + "\n"
                 state.logs[CHECK_RESULT_LOG] = text
-            wanted = research is not None or assessment_impact
-            simulator = self._simulator(base, state, assessment_impact) if wanted else None
+            wanted = research is not None or assessment_impact or truth is not None
+            simulator, unavailable = self._simulator(base) if wanted else (None, None)
+            if unavailable and assessment_impact:
+                state.notes.append(f"대표 입력 판정 비교를 하지 못했다: {unavailable}")
             researcher = None
             if research:
                 made = research(commit)
@@ -247,6 +263,8 @@ class BackendHarness:
                     state.logs[RESEARCH_LOG] = text
             if assessment_impact and simulator is not None and state.status == "VALIDATED":
                 self._assessment_impact(state, base, simulator)
+            if truth is not None and state.status == "VALIDATED":
+                self._ground_truth(state, base, truth, simulator, unavailable)
         finally:
             self._finalize(state, purpose, counting, started)
         return state, patch
@@ -327,7 +345,9 @@ class BackendHarness:
 
         diff가 깨끗이 적용되면 바뀐 파일을 샌드박스에서 검증해 새 기준 커밋과 새 수정안 해시를 가진
         수정안을 낸다. 적용되지 않으면 사람 확인 필요로 끝나고 까닭에 충돌한 파일이 적힌다.
-        모델을 부르지 않는다(연구 에이전트도 쓰지 않는다). 돌려주는 값은 (실행 상태, 새 diff)다.
+        독립 정답이 있으면 새 기준에서 검증 통과한 수정안도 `propose`와 같이 마지막에 그것으로
+        검사한다(#296). 모델을 부르지 않는다(연구 에이전트도 쓰지 않는다). 돌려주는 값은
+        (실행 상태, 새 diff)다.
         """
         started = time.monotonic()
         commit = resolve_commit(self.root, base_commit)
@@ -340,6 +360,7 @@ class BackendHarness:
         )
         if ancestry.returncode != 0:
             raise RunError("재검증 기준 커밋은 서비스가 체크아웃한 커밋의 이력에 있어야 한다")
+        truth = self._load_answer_key()
         base = repo_snapshot(self.root, commit)
         state = self._state(goal, run_id, purpose, commit, base, base_release)
         counting = _Counting(self.validator)
@@ -375,10 +396,14 @@ class BackendHarness:
             previous_hash = hashlib.sha256(patch.encode("utf-8")).hexdigest()
             state.notes.append(f"재검증한 이전 diff의 SHA-256: {previous_hash}")
             new_patch = self._validate_revalidated(state, base, files, counting)
-            if assessment_impact and state.status == "VALIDATED":
-                simulator = self._simulator(base, state, True)
-                if simulator is not None:
+            if state.status == "VALIDATED" and (assessment_impact or truth is not None):
+                simulator, unavailable = self._simulator(base)
+                if unavailable and assessment_impact:
+                    state.notes.append(f"대표 입력 판정 비교를 하지 못했다: {unavailable}")
+                if assessment_impact and simulator is not None:
                     self._assessment_impact(state, base, simulator)
+                if truth is not None:
+                    self._ground_truth(state, base, truth, simulator, unavailable)
         finally:
             self._finalize(state, purpose, counting, started)
         return state, new_patch
@@ -425,29 +450,39 @@ class BackendHarness:
         }
         return diff
 
-    def _simulator(
-        self, base: dict[str, bytes], state: AgentState, wanted: bool
-    ) -> RepoSimulator | None:
-        """기준 커밋의 판단 엔진으로 판정하는 격리 판정 실행기. 쓸 수 없으면 None(까닭은 notes)."""
-        if self.simulator_for is None:
-            if wanted:
-                state.notes.append("대표 입력 판정 비교를 하지 못했다: 격리 판정 실행기가 없다")
+    def _load_answer_key(self) -> dict | None:
+        """사람이 쓴 독립 정답을 읽는다(#296). 없으면 None, 형식이 틀리면 실행 오류다.
+
+        수집·모델 호출·샌드박스 검증에 비용을 쓰기 전에 부른다.
+        """
+        if self.answer_key is None:
             return None
+        try:
+            return self.answer_key()
+        except ValueError as exc:
+            raise RunError(str(exc)) from exc
+
+    def _simulator(self, base: dict[str, bytes]) -> tuple[RepoSimulator | None, str | None]:
+        """기준 커밋의 판단 엔진으로 판정하는 격리 판정 실행기. (실행기, 쓸 수 없으면 그 까닭)"""
+        if self.simulator_for is None:
+            return None, "격리 판정 실행기가 없다"
         simulator = self.simulator_for(base)
         why = simulator.problem()
-        if why:
-            if wanted:
-                state.notes.append(f"대표 입력 판정 비교를 하지 못했다: {why}")
-            return None
-        return simulator
+        return (None, why) if why else (simulator, None)
+
+    @staticmethod
+    def _candidate(base: dict[str, bytes], state: AgentState) -> dict[str, bytes]:
+        """기준 커밋의 사본에 수정안을 반영한 사본."""
+        candidate = {**base, **{p: c.encode("utf-8") for p, c in state.files.items()}}
+        for path in state.deleted_files:
+            candidate.pop(path, None)
+        return candidate
 
     def _assessment_impact(
         self, state: AgentState, base: dict[str, bytes], simulator: RepoSimulator
     ) -> None:
         """검증 통과한 수정안의 대표 입력 판정을 기준 정책과 비교한다(Shadow Impact Diff)."""
-        candidate = {**base, **{p: c.encode("utf-8") for p, c in state.files.items()}}
-        for path in state.deleted_files:
-            candidate.pop(path, None)
+        candidate = self._candidate(base, state)
         changed = set(state.files) | set(state.deleted_files)
         fixtures, labels = representative_fixtures(base, candidate, changed)
         if not fixtures:
@@ -470,6 +505,39 @@ class BackendHarness:
             state.notes.append(
                 f"대표 입력의 판정이 완화된다(승인 전에 꼭 확인): {', '.join(looser[:10])}"
             )
+
+    def _ground_truth(
+        self,
+        state: AgentState,
+        base: dict[str, bytes],
+        truth: dict,
+        simulator: RepoSimulator | None,
+        unavailable: str | None,
+    ) -> None:
+        """검증 통과한 수정안을 사람이 쓴 독립 정답으로 마지막에 검사한다(#296, ADR-0007).
+
+        틀린 사례가 있거나 검사를 하지 못하면 실행 결과는 검증 실패(FAILED)이고, 그래서 승인
+        가능(`approvable`)도 거짓이 된다(`_finalize`). 검사 기록은 검증 시도(`GROUND_TRUTH`)로
+        남는다.
+        """
+        cases = len(truth["cases"])
+        self.on_stage("EVALUATING", f"독립 정답 {cases}건으로 평가한다")
+        started_at = now_utc()
+        if simulator is None:
+            result = {
+                "source": truth["source"],
+                "error": unavailable or "격리 판정 실행기가 없다",
+                "total": cases,
+                "failed": cases,
+            }
+        else:
+            result = check_backend_truth(simulator, base, self._candidate(base, state), truth)
+        ok = passed(result)
+        state.ground_truth = result
+        state.add_validation_attempt("GROUND_TRUTH", started_at, now_utc(), ok, result)
+        state.notes += backend_notes(result)
+        if not ok:
+            state.status = "FAILED"
 
     def _items_from_check_result(
         self,

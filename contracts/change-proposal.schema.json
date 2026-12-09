@@ -512,6 +512,16 @@
           "type": "string",
           "description": "검사를 하지 못한 까닭"
         },
+        "pre_existing": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "실제 BE 대상만: 기존 불일치 수. 기준 정책부터 기대와 달랐고 수정안이 바꾸지 않은 판정이다. failed에 넣지 않아 승인을 막지 않지만, 정답이 낡았거나 정책 원본이 틀렸다는 뜻이다"
+        },
+        "pre_existing_under": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "실제 BE 대상만: 기존 불일치 가운데 과소판정 수"
+        },
         "cases": {
           "type": "array",
           "items": {
@@ -536,6 +546,18 @@
               },
               "under": {
                 "type": "boolean"
+              },
+              "before": {
+                "$ref": "#/$defs/DecisionStatusOrNull",
+                "description": "실제 BE 대상만: 기준 정책의 판정(got은 수정안 정책의 판정)"
+              },
+              "pre_existing": {
+                "type": "boolean",
+                "description": "실제 BE 대상만: 기존 불일치인가(기준 정책부터 기대와 달랐고 수정안이 바꾸지 않았다)"
+              },
+              "error": {
+                "type": "string",
+                "description": "판정하지 못한 까닭(기대와 다를 때만)"
               }
             }
           }

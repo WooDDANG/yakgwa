@@ -231,14 +231,22 @@ def render_report(state: AgentState, patch: str) -> str:
             f"(`{truth['source']}`).",
         ]
         if truth.get("error"):
-            lines += ["", f"검사하지 못함: {_cell(truth['error'])[:300]}"]
+            lines += [
+                "",
+                f"검사하지 못함: {_cell(truth['error'])[:300]}",
+                "",
+                "**독립 정답 검사를 하지 못해 이 수정안은 승인할 수 없다.**",
+            ]
         else:
-            lines += ["", "| 입력 | 기대 | 결과 | |", "| :-- | :-- | :-- | :-- |"]
-            for row in truth["cases"]:
-                mark = "맞음" if row["ok"] else ("틀림: 과소판정" if row["under"] else "틀림")
-                lines.append(f"| {row['label_ko']} | {row['expect']} | {row['got']} | {mark} |")
-        if truth.get("error") or truth.get("failed"):
-            lines += ["", "**틀린 판정이 있어 이 수정안은 승인할 수 없다.**"]
+            lines += _backend_truth_lines(truth)
+            if truth.get("failed"):
+                lines += [
+                    "",
+                    "**틀린 판정이 있어 이 수정안은 승인할 수 없다.**",
+                    "",
+                    "법령이 실제로 바뀌어 정답이 낡았다면 사람이 독립 정답을 먼저 고친 뒤 다시"
+                    " 실행한다(에이전트는 독립 정답을 고치지 않는다).",
+                ]
     if state.validation_attempts:
         lines += [
             "",
@@ -311,6 +319,45 @@ EFFECTIVE_STATUS_KO = {
     "UNVERIFIED": "확인되지 않음",
     "UNKNOWN": "불명",
 }
+
+
+def _truth_mark(row: dict) -> str:
+    """실제 BE 대상 독립 정답 평가의 사례 한 줄 표시."""
+    if row["ok"]:
+        return "맞음: 이 수정안이 바로잡았다" if row.get("before") != row["got"] else "맞음"
+    if row.get("pre_existing"):
+        mark = "기존 불일치: 과소판정" if row["under"] else "기존 불일치"
+    else:
+        mark = "틀림: 과소판정" if row["under"] else "틀림"
+    return f"{mark} ({_cell(row['error'])[:80]})" if row.get("error") else mark
+
+
+def _backend_truth_lines(truth: dict) -> list[str]:
+    """실제 BE 대상 독립 정답 평가(#296): 기준 정책과 수정안 정책의 판정을 기대와 함께 보인다.
+
+    판정이 기대와 다르거나 수정안이 바꾼 사례만 표에 싣고, 나머지는 건수만 적는다.
+    """
+    rows = truth["cases"]
+    shown = [row for row in rows if not row["ok"] or row.get("before") != row["got"]]
+    lines = [
+        "",
+        f"같은 입력을 기준 정책과 수정안 정책으로 판정했다. 맞음 {sum(r['ok'] for r in rows)}건,"
+        f" 틀림 {truth['failed']}건, 기존 불일치 {truth.get('pre_existing', 0)}건이다."
+        " 기존 불일치는 기준 정책부터 기대와 달랐고 이 수정안이 바꾸지 않은 판정이라 승인을"
+        " 막지 않지만, 정답이 낡았거나 정책 원본이 틀렸다는 뜻이므로 사람이 확인한다.",
+    ]
+    if shown:
+        lines += ["", "| 입력 | 기대 | 기준 | 수정안 | |", "| :-- | :-- | :-- | :-- | :-- |"]
+        for row in shown:
+            before = row.get("before") or "판정 못 함"
+            got = row["got"] or "판정 못 함"
+            lines.append(
+                f"| {_cell(row['label_ko'])} | {row['expect']} | {before} | {got}"
+                f" | {_truth_mark(row)} |"
+            )
+    if len(rows) > len(shown):
+        lines += ["", f"나머지 {len(rows) - len(shown)}건은 기준과 수정안 모두 기대와 같다."]
+    return lines
 
 
 def _effective_label(effective: dict | None) -> str:
