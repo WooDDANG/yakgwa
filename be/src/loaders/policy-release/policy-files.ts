@@ -225,9 +225,11 @@ export function parsePolicyFiles(
           quoteLocation?.file !== undefined
             ? fileText?.(quoteLocation.file)
             : undefined;
-        const texts = [snapshotText(source.snapshot.sha256), fromFile].filter(
-          (text): text is string => text !== undefined
-        );
+        // 마크다운 원문 파일의 표 구분자(`|`)는 인용문에 없으므로 비교에서 뺀다.
+        const texts = [
+          snapshotText(source.snapshot.sha256),
+          fromFile?.replaceAll("|", " "),
+        ].filter((text): text is string => text !== undefined);
         if (texts.length === 0) {
           onWarning?.(
             `${path}: 출처 ${sourceId}의 원문 스냅샷(${source.snapshot.sha256})을 찾지 못해 인용문을 확인하지 못했습니다`
