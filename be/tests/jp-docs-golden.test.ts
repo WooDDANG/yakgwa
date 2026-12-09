@@ -66,7 +66,11 @@ const knownMismatch: Record<string, string> = {
     "액체 농도는 총량 기준이 없으면 판단 보류(문서는 허용)",
 };
 
-describe.skipIf(!docsDir)("문서 골든 회귀(독립 정답 아님)", () => {
+describe("문서 골든 회귀(독립 정답 아님)", () => {
+  if (!docsDir) {
+    test.skip("YAKGWA_SOURCE_DOCS_DIR가 없어 건너뜀", () => {});
+    return;
+  }
   const golden = JSON.parse(
     readFileSync(join(docsDir!, "golden", "jp_carry_golden.json"), "utf8")
   ) as { cases: GoldenCase[] };
