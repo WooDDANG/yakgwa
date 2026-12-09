@@ -51,9 +51,9 @@ function GuidePage() {
             <br className="mobile:hidden" /> 한눈에 확인하세요
           </h1>
           <p className="mt-4 mb-0 text-sm/[1.9] break-keep text-white/75">
-            약과(YAKGWA)는 한국에서 출발하는 개인 여행자를 위해 의약품 성분과
-            방문 국가별 규정을 대조해 사전 확인 참고 정보를 제공하는
-            서비스입니다. 보딩패스와 약 봉투에 여행에 필요한 정보를 담았습니다.
+            약과(YAKGWA)는 개인 여행자를 위해 의약품 성분과 방문 국가별 규정을
+            대조해 사전 확인 참고 정보를 제공하는 서비스입니다. 보딩패스와 약
+            봉투에 여행에 필요한 정보를 담았습니다.
           </p>
         </div>
         <div className="flex min-h-[176px] w-[224px] shrink-0 flex-col items-center justify-center rounded-[18px] border border-solid border-white/20 bg-white/10 px-5 py-7 text-center mobile:min-h-0 mobile:w-full mobile:flex-row mobile:gap-5 mobile:py-5">
