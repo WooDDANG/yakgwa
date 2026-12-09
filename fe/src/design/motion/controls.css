@@ -154,7 +154,7 @@
   ):focus {
   background-color: var(--color-white);
   border-color: var(--color-pass-blue);
-  box-shadow: var(--shadow-pass-input-focus);
+  box-shadow: none;
   background-size: 35% 2px;
 }
 [data-design-motion]
@@ -162,11 +162,6 @@
     [readonly]
   ):focus {
   background-size: calc(100% - 32px) 2px;
-}
-[data-design-motion]
-  :is(input, textarea, select)[data-motion-filled]:focus-visible {
-  outline: 2px solid var(--color-pass-focus-ring);
-  outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
   [data-design-motion] button,
@@ -191,10 +186,17 @@
   [data-design-motion] :is(input, textarea, select) {
     background-image: none;
   }
-  [data-design-motion] :is(input, textarea, select):focus-visible {
-    outline-color: Highlight;
+  [data-design-motion]
+    :is(input, textarea, select, [role="combobox"]):focus-visible {
+    border-color: Highlight;
   }
   [data-design-motion] .pass-button-ripple-clip {
     display: none;
   }
+}
+
+/* 입력 포커스는 바깥 아웃라인 대신 기존 테두리 색으로 표시한다. */
+[data-design-motion]
+  :is(input, textarea, select, [role="combobox"]):focus-visible {
+  outline: none;
 }

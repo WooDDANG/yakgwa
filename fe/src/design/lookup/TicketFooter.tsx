@@ -14,14 +14,10 @@ export default function TicketFooter({
   const country = countryOf(trip.destination);
   const origin = countryOf(trip.origin);
   return (
-    <footer className="relative rounded-b-[25px] bg-pass-navy px-8 pb-6 pt-7 text-white mobile:px-5">
+    <footer className="relative isolate rounded-b-[25px] px-8 pb-6 pt-7 text-white mobile:px-5">
       <span
         aria-hidden="true"
-        className="absolute -left-2.5 top-0 size-5 -translate-y-1/2 rounded-full bg-pass-bg"
-      />
-      <span
-        aria-hidden="true"
-        className="absolute -right-2.5 top-0 size-5 -translate-y-1/2 rounded-full bg-pass-bg"
+        className="pass-ticket-notch-surface pointer-events-none absolute inset-0 -z-10 rounded-b-[25px] bg-pass-navy [--ticket-notch-edge:0%]"
       />
       <div
         aria-hidden="true"

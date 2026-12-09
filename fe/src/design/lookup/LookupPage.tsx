@@ -13,8 +13,8 @@ import MedicationFields from "./MedicationFields";
 import SearchModeFields from "./SearchModeFields";
 import StepSection from "./StepSection";
 import TicketFooter from "./TicketFooter";
-import TicketReview from "./TicketReview";
 import { readyTrip, validItems, validTravel } from "./validation";
+import "./ticket-shape.css";
 
 export default function LookupPage() {
   const { trip, setTrip, notify } = useDemo();
@@ -87,84 +87,91 @@ export default function LookupPage() {
       className="mx-auto mt-8 w-[calc(100%-2rem)] max-w-[660px] py-4 pb-16 text-pass-navy mobile:mt-3 mobile:pt-0"
       aria-labelledby="lookup-title"
     >
-      <div className="rounded-[25px] bg-white shadow-pass">
-        <header className="px-8 pt-7 pb-5 mobile:px-5">
-          <p className="m-0 text-right text-[11px] font-bold tracking-widest text-pass-muted">
-            YAKGWA PASS
-          </p>
-          <h1
-            id="lookup-title"
-            className="m-0 mt-2 font-display text-[30px] font-bold tracking-tight mobile:text-2xl"
-          >
-            의약품 반입 조회
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-pass-bg px-3 py-1 text-[11px] font-bold">
-              단계별 입력
-            </span>
-            <span className="rounded-full bg-pass-coral px-3.5 py-1 text-xs font-bold text-white">
-              STEP {activeStep + 1}/3
-            </span>
-          </div>
-        </header>
-        <RouteArtwork trip={trip} />
-        <div className="px-6 py-6 mobile:px-4 mobile:py-4">
-          <SearchModeFields
-            open={activeStep === 0}
-            mode={trip.mode}
-            onChange={(mode) => change({ mode })}
+      <div className="rounded-[25px] shadow-pass">
+        <div className="relative isolate z-10">
+          <span
+            aria-hidden="true"
+            className="pass-ticket-notch-surface pointer-events-none absolute inset-0 -z-10 rounded-t-[25px] bg-white [--ticket-notch-edge:100%]"
           />
-          <div className="grid gap-3">
-            {titles.map((title, step) => (
-              <StepSection
-                key={title}
-                index={step + 1}
-                title={title}
-                summary={summaries[step]}
-                open={activeStep === step}
-                completed={completed > step || (step === 2 && validItems(trip))}
-                disabled={step > completed}
-                openLabel={
-                  step === 2 && trip.items.length
-                    ? trip.items.length + "개 담김"
-                    : "입력 중"
-                }
-                onOpen={() => setActiveStep(step)}
-              >
-                {step === 0 && (
-                  <>
-                    <DestinationFields trip={trip} onChange={change} />
-                    <button
-                      type="button"
-                      className={nextButtonClassName}
-                      onClick={() => next(0)}
-                    >
-                      여정 확인 · 다음 단계 →
-                    </button>
-                  </>
-                )}
-                {step === 1 && (
-                  <>
-                    <TravelFields trip={trip} onChange={change} />
-                    <button
-                      type="button"
-                      className={nextButtonClassName}
-                      onClick={() => next(1)}
-                    >
-                      체류 기간 확인 · 다음 단계 →
-                    </button>
-                  </>
-                )}
-                {step === 2 && (
-                  <MedicationFields
-                    trip={trip}
-                    onChange={(items) => change({ items })}
-                    notify={notify}
-                  />
-                )}
-              </StepSection>
-            ))}
-            {ready && <TicketReview />}
+          <header className="px-8 pt-7 pb-5 mobile:px-5">
+            <p className="m-0 text-right text-[11px] font-bold tracking-widest text-pass-muted">
+              YAKGWA PASS
+            </p>
+            <h1
+              id="lookup-title"
+              className="m-0 mt-2 font-display text-[30px] font-bold tracking-tight mobile:text-2xl"
+            >
+              의약품 반입 조회
+            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-pass-bg px-3 py-1 text-[11px] font-bold">
+                단계별 입력
+              </span>
+              <span className="rounded-full bg-pass-coral px-3.5 py-1 text-xs font-bold text-white">
+                STEP {activeStep + 1}/3
+              </span>
+            </div>
+          </header>
+          <RouteArtwork trip={trip} />
+          <div className="px-6 py-6 mobile:px-4 mobile:py-4">
+            <SearchModeFields
+              open={activeStep === 0}
+              mode={trip.mode}
+              onChange={(mode) => change({ mode })}
+            />
+            <div className="grid gap-3">
+              {titles.map((title, step) => (
+                <StepSection
+                  key={title}
+                  index={step + 1}
+                  title={title}
+                  summary={summaries[step]}
+                  open={activeStep === step}
+                  completed={
+                    completed > step || (step === 2 && validItems(trip))
+                  }
+                  disabled={step > completed}
+                  openLabel={
+                    step === 2 && trip.items.length
+                      ? trip.items.length + "개 담김"
+                      : "입력 중"
+                  }
+                  onOpen={() => setActiveStep(step)}
+                >
+                  {step === 0 && (
+                    <>
+                      <DestinationFields trip={trip} onChange={change} />
+                      <button
+                        type="button"
+                        className={nextButtonClassName}
+                        onClick={() => next(0)}
+                      >
+                        여정 확인 · 다음 단계 →
+                      </button>
+                    </>
+                  )}
+                  {step === 1 && (
+                    <>
+                      <TravelFields trip={trip} onChange={change} />
+                      <button
+                        type="button"
+                        className={nextButtonClassName}
+                        onClick={() => next(1)}
+                      >
+                        체류 기간 확인 · 다음 단계 →
+                      </button>
+                    </>
+                  )}
+                  {step === 2 && (
+                    <MedicationFields
+                      trip={trip}
+                      onChange={(items) => change({ items })}
+                      notify={notify}
+                    />
+                  )}
+                </StepSection>
+              ))}
+            </div>
           </div>
         </div>
         <TicketFooter trip={trip} ready={ready} onLookup={lookup} />

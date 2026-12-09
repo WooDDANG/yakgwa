@@ -2,9 +2,10 @@ import { useId } from "react";
 import { demoCountries, endDateOf } from "../model/fixtures";
 import type { DemoTrip } from "../model/types";
 import { validTravel } from "./validation";
+import CountrySelect from "./CountrySelect";
 
 export const fieldClassName =
-  "min-h-11 w-full min-w-0 rounded-xl border border-solid border-pass-line bg-pass-bg px-4 py-2.5 text-sm text-pass-navy outline-offset-2 focus:border-pass-blue mobile:text-base";
+  "min-h-11 w-full min-w-0 rounded-xl border border-solid border-pass-line bg-pass-bg px-4 py-2.5 text-sm text-pass-navy outline-none focus:border-pass-blue mobile:text-base";
 export const nextButtonClassName =
   "mt-4 min-h-11 w-full rounded-xl border-0 bg-pass-navy px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-pass-night disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -23,25 +24,14 @@ export function DestinationFields({ trip, onChange }: Props) {
           },
         ] as const
       ).map(({ field, label, placeholder }) => (
-        <label
+        <CountrySelect
           key={field}
-          className="grid gap-1.5 text-xs font-medium text-pass-muted"
-        >
-          {label}
-          <select
-            className={fieldClassName}
-            value={trip[field]}
-            aria-label={label}
-            onChange={(event) => onChange({ [field]: event.target.value })}
-          >
-            <option value="">{placeholder}</option>
-            {demoCountries.map((country) => (
-              <option key={country.code} value={country.code}>
-                {country.name} ({country.code3})
-              </option>
-            ))}
-          </select>
-        </label>
+          label={label}
+          placeholder={placeholder}
+          value={trip[field]}
+          options={demoCountries}
+          onChange={(value) => onChange({ [field]: value })}
+        />
       ))}
     </div>
   );
@@ -101,7 +91,7 @@ export function TravelFields({ trip, onChange }: Props) {
               inputMode="numeric"
               min={1}
               step={1}
-              className="min-h-11 w-28 min-w-0 rounded-xl border border-solid border-pass-line bg-pass-bg px-4 py-2.5 text-sm font-semibold text-pass-navy outline-offset-2 focus:border-pass-blue mobile:text-base compact:w-20"
+              className="min-h-11 w-28 min-w-0 rounded-xl border border-solid border-pass-line bg-pass-bg px-4 py-2.5 text-sm font-semibold text-pass-navy outline-none focus:border-pass-blue mobile:text-base compact:w-20"
               value={trip.stayDays || ""}
               onChange={(event) =>
                 onChange({ stayDays: Number(event.target.value) })
