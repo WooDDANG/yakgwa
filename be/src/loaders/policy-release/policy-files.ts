@@ -85,6 +85,11 @@ export interface ParsePolicyOptions {
    * 주지 않으면 인용문의 모양만 검사한다(적재 전 점검처럼 원문 스냅샷 폴더가 없는 곳).
    */
   snapshotText?: SnapshotTextLookup;
+  /**
+   * 스냅샷 본문이 없을 때 인용문의 `quoteLocation.file`(예: `normalized/laws/egov-narcotics-act.md`)로
+   * 원문 파일 본문을 찾는 함수(#450 방식 C). 없으면 `undefined`.
+   */
+  fileText?: (path: string) => string | undefined;
   /** 검증하지 못했지만 적재는 막지 않는 일(스냅샷 본문을 찾지 못함 등)을 알린다. */
   onWarning?: (message: string) => void;
 }
@@ -92,7 +97,7 @@ export interface ParsePolicyOptions {
 /** `data/policies/` 기준 경로 → 내용 목록을 검증해 적재할 정책 원본으로 바꾼다. */
 export function parsePolicyFiles(
   files: ReadonlyMap<string, string>,
-  { snapshotText, onWarning }: ParsePolicyOptions = {}
+  { snapshotText, fileText, onWarning }: ParsePolicyOptions = {}
 ) {
   const errors = new PolicyFileErrors();
   let reviewedOn: string | null = null;
@@ -207,7 +212,7 @@ export function parsePolicyFiles(
         );
       }
     }
-    for (const { sourceId, quote } of rule.evidence) {
+    for (const { sourceId, quote, quoteLocation } of rule.evidence) {
       const source = sources.get(sourceId);
       if (!source) errors.add(path, `출처 ${sourceId}가 없음`);
       else if (!source.snapshot) {
@@ -216,7 +221,11 @@ export function parsePolicyFiles(
           `출처 ${sourceId}는 원문 스냅샷이 없는 참조 출처라 근거가 될 수 없음`
         );
       } else if (quote !== undefined && snapshotText) {
-        const text = snapshotText(source.snapshot.sha256);
+        const fromFile =
+          quoteLocation?.file !== undefined
+            ? fileText?.(quoteLocation.file)
+            : undefined;
+        const text = snapshotText(source.snapshot.sha256) ?? fromFile;
         if (text === undefined) {
           onWarning?.(
             `${path}: 출처 ${sourceId}의 원문 스냅샷(${source.snapshot.sha256})을 찾지 못해 인용문을 확인하지 못했습니다`

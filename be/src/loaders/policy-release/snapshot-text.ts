@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, parse } from "node:path";
+import { join, parse, resolve, sep } from "node:path";
 
 /** 원문 스냅샷 SHA-256 → 정규화한 본문. 없으면 `undefined`. */
 export type SnapshotTextLookup = (sha256: string) => string | undefined;
@@ -45,5 +45,21 @@ export function snapshotTextFromDirectory(root: string): SnapshotTextLookup {
     index ??= build();
     const path = index.get(sha256);
     return path ? readFileSync(path, "utf8") : undefined;
+  };
+}
+
+/**
+ * 원문 파일 폴더(예: `yakgwa_docs`)에서 상대 경로로 본문을 읽는다. 폴더 밖으로 나가는 경로나 없는 파일은
+ * `undefined`다(#450 방식 C: 스냅샷이 없는 법령 출처는 `normalized/laws`의 원문과 대조한다).
+ */
+export function fileTextFromDirectory(
+  root: string
+): (path: string) => string | undefined {
+  const base = resolve(root);
+  return (path) => {
+    const full = resolve(base, path);
+    if (full !== base && !full.startsWith(`${base}${sep}`)) return undefined;
+    if (!existsSync(full) || !statSync(full).isFile()) return undefined;
+    return readFileSync(full, "utf8");
   };
 }
