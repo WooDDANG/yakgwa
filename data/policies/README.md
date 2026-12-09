@@ -152,7 +152,7 @@ ID(규정·출처·성분군)는 영문 소문자, 숫자, `-`만 씁니다. `de
     - `translation`: 한국어 번역(DB `translation_ko`).
     - `quoteVerification`: 검증 결과 `{ verified, foundLine?, note? }`(DB `quote_verified`·`quote_found_line`·`verify_note`). 원문 대조를 마친 기록이고, 적재가 하는 스냅샷 대조와는 따로 검사합니다.
     - `quote` 외의 필드는 `quote`와 함께만 적습니다. 값은 공백뿐일 수 없습니다.
-  - `pnpm --filter @yakgwa/be db:load:policies`는 `quote`가 근거 출처의 원문 스냅샷에 실제로 있는지 검사합니다. 변경 점검기가 저장한 원문 스냅샷 폴더(`data/snapshots/`, 바꾸려면 `YAKGWA_SNAPSHOT_DIR`)에서 출처의 `snapshot.sha256`과 같은 원문의 본문(`.txt`)을 찾아 NFKC 정규화·공백 무시로 정확히 일치하는지 봅니다. 없거나 원문 스냅샷을 찾지 못하면 적재가 실패합니다. 인용문은 규정 버전의 내용이라 바뀌면 새 규정 버전이 되고, 정책 버전에 묶여 고정됩니다. 판정 응답과 의약품 상세의 근거(`evidence`)에 `quote`·`quoteLocation`·`grade`·`translation`·`quoteVerification`이 함께 나갑니다(인용이 없는 근거는 필드가 없습니다).
+  - `pnpm --filter @yakgwa/be db:load:policies`는 `quote`가 근거 출처의 원문 스냅샷에 실제로 있는지 검사합니다. 변경 점검기가 저장한 원문 스냅샷 폴더(`data/snapshots/`, 바꾸려면 `YAKGWA_SNAPSHOT_DIR`)에서 출처의 `snapshot.sha256`과 같은 원문의 본문(`.txt`)을 찾아 NFKC 정규화·공백 무시로 정확히 일치하는지 봅니다. 본문에 인용문이 없으면 적재가 실패하고, 원문 스냅샷 본문 자체를 찾지 못하면 적재는 통과하되 경고를 출력합니다(인용은 확인하지 못한 채로 남습니다). 인용문은 규정 버전의 내용이라 바뀌면 새 규정 버전이 되고, 정책 버전에 묶여 고정됩니다. 판정 응답과 의약품 상세의 근거(`evidence`)에 `quote`·`quoteLocation`·`grade`·`translation`·`quoteVerification`이 함께 나갑니다(인용이 없는 근거는 필드가 없습니다).
 - `nextActions`(선택)는 판정 상태별 다음 행동 문구입니다. 키는 `PROHIBITED`, `UNKNOWN`, `APPROVAL_REQUIRED`, `NO_RESTRICTION_FOUND` 중 필요한 것만 두고, 값은 빈 문자열이 아니어야 합니다. 다른 키나 값이 있으면 적재가 실패합니다.
   - 판정 응답의 기준별 항목에는 그 기준이 판정된 상태의 문구가 나오고, 문구가 없으면 `null`입니다.
   - 품목의 대표 다음 행동은 대표 판정과 같은 상태로 판정된 기준의 문구를 쓰고, 그런 문구가 없으면 상태별 기본 문구를 씁니다.
