@@ -9,7 +9,7 @@
     filter 180ms ease;
 }
 [data-design-motion] button:focus-visible {
-  outline: 2px solid #8fc0ea;
+  outline: 2px solid var(--color-pass-focus);
   outline-offset: 4px;
 }
 [data-design-motion] button:not(:disabled):not([data-motion="none"]):active {
@@ -43,7 +43,7 @@
   background: linear-gradient(
     112deg,
     transparent 15%,
-    rgb(255 255 255 / 16%) 47%,
+    color-mix(in srgb, var(--color-white) 16%, transparent) 47%,
     transparent 78%
   );
   translate: -110% 0;
@@ -52,13 +52,11 @@
 @media (hover: hover) and (pointer: fine) {
   [data-design-motion] button:not(:disabled):not([data-motion="none"]):hover {
     translate: 0 -2px;
-    box-shadow: 0 6px 16px rgb(19 35 58 / 12%);
+    box-shadow: var(--shadow-pass-control-hover);
   }
   [data-design-motion] button[data-button-tone="primary"]:not(:disabled):hover {
-    background-color: #f4785c;
-    box-shadow:
-      0 8px 22px rgb(238 107 77 / 24%),
-      0 3px 8px rgb(8 19 35 / 15%);
+    background-color: var(--color-pass-coral-hover);
+    box-shadow: var(--shadow-pass-primary-hover);
   }
   [data-design-motion]
     button[data-button-tone="primary"]:not(:disabled):hover::before {
@@ -70,8 +68,8 @@
   }
   [data-design-motion]
     button[data-button-tone="secondary"]:not(:disabled):hover {
-    border-color: rgb(255 255 255 / 55%);
-    background-color: rgb(255 255 255 / 8%);
+    border-color: color-mix(in srgb, var(--color-white) 55%, transparent);
+    background-color: color-mix(in srgb, var(--color-white) 8%, transparent);
   }
 }
 [data-design-motion] .pass-button-ripple-clip {
@@ -91,8 +89,8 @@
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgb(143 192 234 / 28%) 0%,
-    rgb(255 255 255 / 16%) 52%,
+    color-mix(in srgb, var(--color-pass-focus) 28%, transparent) 0%,
+    color-mix(in srgb, var(--color-white) 16%, transparent) 52%,
     transparent 72%
   );
   animation: pass-control-ripple 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -120,7 +118,12 @@
     textarea,
     select
   ) {
-  background-image: linear-gradient(90deg, #8fc0ea, #5b9bd5, #8fc0ea);
+  background-image: linear-gradient(
+    90deg,
+    var(--color-pass-focus),
+    var(--color-pass-blue),
+    var(--color-pass-focus)
+  );
   background-repeat: no-repeat;
   background-position: center calc(100% - 1px);
   background-size: 0 2px;
@@ -134,26 +137,24 @@
   :is(input, textarea, select)[data-motion-filled="true"]:enabled:not(
     [readonly]
   ) {
-  background-color: #f7fafd;
+  background-color: var(--color-pass-input-filled);
 }
 @media (hover: hover) and (pointer: fine) {
   [data-design-motion]
     :is(input, textarea, select)[data-motion-filled]:enabled:not(
       [readonly]
     ):not(:focus):hover {
-    border-color: #a2bbd4;
-    background-color: #e9f2fa;
+    border-color: var(--color-pass-input-border-hover);
+    background-color: var(--color-pass-input-hover);
   }
 }
 [data-design-motion]
   :is(input, textarea, select)[data-motion-filled]:enabled:not(
     [readonly]
   ):focus {
-  background-color: #fff;
-  border-color: #5b9bd5;
-  box-shadow:
-    0 0 0 3px rgb(143 192 234 / 20%),
-    0 4px 14px rgb(19 35 58 / 5%);
+  background-color: var(--color-white);
+  border-color: var(--color-pass-blue);
+  box-shadow: var(--shadow-pass-input-focus);
   background-size: 35% 2px;
 }
 [data-design-motion]
@@ -164,7 +165,7 @@
 }
 [data-design-motion]
   :is(input, textarea, select)[data-motion-filled]:focus-visible {
-  outline: 2px solid #326a9b;
+  outline: 2px solid var(--color-pass-focus-ring);
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {

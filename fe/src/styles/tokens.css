@@ -55,4 +55,20 @@
   --font-display: "Gowun Batang", "Noto Sans KR Variable", serif;
   --shadow-pass: 0 14px 24px -6px rgb(19 35 58 / 15%);
   --shadow-pass-modal: 0 24px 80px rgb(19 35 58 / 28%);
+  --color-pass-focus: #8fc0ea;
+  --color-pass-focus-ring: #326a9b;
+  --color-pass-coral-hover: #f4785c;
+  --color-pass-input-filled: #f7fafd;
+  --color-pass-input-hover: #e9f2fa;
+  --color-pass-input-border-hover: #a2bbd4;
+  --color-pass-notice-error: #ff9485;
+  --shadow-pass-control-hover: 0 6px 16px
+    color-mix(in srgb, var(--color-pass-navy) 12%, transparent);
+  --shadow-pass-primary-hover:
+    0 8px 22px color-mix(in srgb, var(--color-pass-coral) 24%, transparent),
+    0 3px 8px rgb(8 19 35 / 15%);
+  --shadow-pass-input-focus:
+    0 0 0 3px color-mix(in srgb, var(--color-pass-focus) 20%, transparent),
+    0 4px 14px color-mix(in srgb, var(--color-pass-navy) 5%, transparent);
+  --shadow-pass-step: 0 0 0 1px #a2c9f0, 0 2px 2px #14253e0d;
 }

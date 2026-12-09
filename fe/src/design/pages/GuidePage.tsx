@@ -8,7 +8,7 @@ const steps = [
     number: "01",
     title: "보딩패스에 여정 · 약 담기",
     description:
-      "여행 국가와 방문 목적, 체류 기간을 입력하고 가져갈 약과 소지 수량을 담아 주세요.",
+      "여행 국가와 방문 목적, 체류 기간을 입력하고 가져갈 약을 검색해 목록에 담아 주세요.",
     className: "bg-pass-bg text-pass-navy",
   },
   {

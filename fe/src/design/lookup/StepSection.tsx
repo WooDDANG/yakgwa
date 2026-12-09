@@ -44,7 +44,7 @@ export default function StepSection({
   return (
     <section
       data-open={open}
-      className={`min-w-0 rounded-[17px] border border-solid bg-white transition-[border-color,box-shadow] duration-[280ms] motion-reduce:transition-none ${open ? "border-pass-blue/60 shadow-[0_0_0_1px_#a2c9f0,0_2px_2px_#14253e0d]" : "border-pass-line/70"}`}
+      className={`min-w-0 rounded-[17px] border border-solid bg-white transition-[border-color,box-shadow] duration-[280ms] motion-reduce:transition-none ${open ? "border-pass-blue/60 shadow-pass-step" : "border-pass-line/70"}`}
     >
       <button
         ref={headerRef}
