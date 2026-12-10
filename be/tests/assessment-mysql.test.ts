@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { expect, test } from "vitest";
 import { readConfig } from "../src/config/env.js";
+import { policyChangedNotice } from "../src/entity/assessment.js";
 import { composeApp } from "../src/loaders/compose-app.js";
 import { createAssessmentHistoryRepository } from "../src/repositories/assessment-history.js";
 import { createAssessmentHistory } from "../src/services/assessment-history.js";
@@ -437,6 +438,16 @@ test.skipIf(!databaseUrl)(
           const nextHash = (await prisma.$transaction(readCurrentPolicy))!
             .stateHash;
           stateHashes.push(nextHash);
+          // 정책이 바뀐 뒤에도 앞선 판정 세션은 409 없이 현재 정책으로 이어진다(ADR-0018).
+          const resumed = await request(app)
+            .post("/api/assessments")
+            .send({ ...prescriptionInput, sessionId: asked.body.sessionId })
+            .expect(200);
+          expect(resumed.body).toMatchObject({
+            sessionId: asked.body.sessionId,
+            policyVersion: nextHash,
+            disclaimer: expect.stringContaining(policyChangedNotice),
+          });
           const secondDetail = await request(app)
             .get(`/api/medications/${secondId}`)
             .expect(200);

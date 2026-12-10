@@ -26,7 +26,6 @@ export const assessmentFailures = [
   "payload_too_large",
   "unsupported_media_type",
   "judgement_session_expired",
-  "policy_version_changed",
   "policy_release_unavailable",
   "judgement_session_unavailable",
   "assessment_history_unavailable",

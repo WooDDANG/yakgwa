@@ -193,13 +193,7 @@ test("판정 경로의 OpenAPI 오류 응답이 실제로 내는 상태와 오�
     "UNSUPPORTED_MEDICATION",
     "INVALID_REQUEST",
   ]);
-  expect(codes("409")).toEqual([
-    "JUDGEMENT_SESSION_EXPIRED",
-    "POLICY_VERSION_CHANGED",
-  ]);
-  expect(
-    JSON.stringify(responses["409"].content["application/json"].schema)
-  ).toContain('"activePolicyVersion"');
+  expect(codes("409")).toEqual(["JUDGEMENT_SESSION_EXPIRED"]);
   expect(codes("413")).toEqual(["PAYLOAD_TOO_LARGE"]);
   expect(codes("415")).toEqual(["UNSUPPORTED_MEDIA_TYPE"]);
   expect(codes("503")).toEqual([

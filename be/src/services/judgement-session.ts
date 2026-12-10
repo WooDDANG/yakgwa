@@ -8,10 +8,13 @@ export interface JudgementSessionRepository {
   /** 없는 세션은 null이다. 만료 여부는 Service가 판단한다. */
   find(id: string): Promise<JudgementSession | null>;
   create(session: JudgementSession): Promise<void>;
-  /** 발급한 질문과 마지막 입력을 바꾼다. 정책 버전과 만료 시각은 그대로 둔다. */
+  /** 마지막 판정의 정책 버전·발급한 질문·입력을 바꾼다. 만료 시각은 그대로 둔다. */
   update(
     id: string,
-    change: Pick<JudgementSession, "issuedQuestionIds" | "lastInput">
+    change: Pick<
+      JudgementSession,
+      "policyVersion" | "issuedQuestionIds" | "lastInput"
+    >
   ): Promise<void>;
   /** 만료 시각이 now 이하인 세션을 지우고 지운 개수를 돌려준다. */
   deleteExpired(now: Date): Promise<number>;

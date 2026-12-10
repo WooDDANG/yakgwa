@@ -20,7 +20,7 @@
 - 목적지 국가(`destination`): ISO 3166-1 alpha-2 대문자 2글자 코드(예: `JP`, `US`)를 사용한다.
 - 인증 및 세션:
   - **익명 브라우저 세션 쿠키 (`yakgwa.sid`)**: `express-session` + MySQL 세션 저장소(`assessment_session` 테이블)로 사용자별 **조회 기록**을 구분한다. 쿠키 속성은 `httpOnly: true`, `sameSite: "lax"`, `secure: NODE_ENV === "production"`, `path: "/api/assessments"`, 유효 기간 30일이다. 추후 로그인 도입 시 `sessionId`와 `userId(nullable)`로 기존 익명 기록을 계정으로 이관할 수 있다.
-  - **판정 세션 (`sessionId`, UUID)**: 브라우저 세션과 별개이며, 첫 판정(`POST /api/assessments`)에서 생성해 해당 판정의 **정책 버전**을 고정하고 24시간 뒤 만료한다(ADR-0010). 추가 질문 답변 재제출 시 요청 본문의 `sessionId`로 넘긴다.
+  - **판정 세션 (`sessionId`, UUID)**: 브라우저 세션과 별개이며, 첫 판정(`POST /api/assessments`)에서 생성하고 24시간 뒤 만료한다(ADR-0018). 정책 버전을 고정하지 않고 언제나 현재 정책으로 판정하며, 직전 판정 뒤 정책이 바뀌었으면 `disclaimer` 앞에 안내 문구를 붙인다. 추가 질문 답변 재제출 시 요청 본문의 `sessionId`로 넘긴다.
   - **내부 API 인증 (`x-internal-token`)**: `/internal/*` 경로는 요청 헤더 `x-internal-token`을 상수 시간 비교(`timingSafeEqual`)로 검증한다. 누락되거나 틀리면 `401 UNAUTHORIZED`를 반환한다.
 
 ### 판정 상태 코드 (`DecisionStatus`) 및 UI 표시 라벨 (`displayLabel`)
@@ -42,7 +42,6 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 
 - **`issues` 포함 오류**: 요청 검증 오류가 발생한 일부 경로는 필드별 상세 `issues: { path: (string | number)[], message: string }[]`를 함께 담을 수 있다(`INVALID_ASSESSMENT_REQUEST`, `INVALID_MAINTENANCE_NOTIFICATION`).
 - **추가 상세 필드 포함 오류**: 일부 실패는 `be/src/api/failures.ts`의 실패 결과 표가 정한 추가 필드를 함께 싣는다.
-  - `409 POLICY_VERSION_CHANGED`: `{ "code": "POLICY_VERSION_CHANGED", "activePolicyVersion": "<UUID>" }`
   - `409 MAINTENANCE_CONFLICT`: `{ "code": "MAINTENANCE_CONFLICT", "reason": "..." }`
   - `422 MAINTENANCE_REJECTED`: `{ "code": "MAINTENANCE_REJECTED", "reason": "..." }`
 
@@ -50,7 +49,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 
 - `400 Bad Request`: `INVALID_SEARCH_QUERY`, `INVALID_MEDICATION_ID`, `INVALID_ASSESSMENT_REQUEST`(`issues` 선택), `UNSUPPORTED_MEDICATION`, `INVALID_HISTORY_QUERY`, `INVALID_MAINTENANCE_NOTIFICATION`(`issues` 선택)
 - `404 Not Found`: `MEDICATION_NOT_FOUND`, `HISTORY_NOT_FOUND`, `MAINTENANCE_RUN_NOT_FOUND`, `MAINTENANCE_SNAPSHOT_NOT_FOUND`
-- `409 Conflict`: `JUDGEMENT_SESSION_EXPIRED`, `POLICY_VERSION_CHANGED`(`activePolicyVersion`), `MAINTENANCE_IN_PROGRESS`, `MAINTENANCE_CONFLICT`(`reason`)
+- `409 Conflict`: `JUDGEMENT_SESSION_EXPIRED`, `MAINTENANCE_IN_PROGRESS`, `MAINTENANCE_CONFLICT`(`reason`)
 - `422 Unprocessable Entity`: `MAINTENANCE_REJECTED`(`reason`)
 - `503 Service Unavailable`: `POLICY_RELEASE_UNAVAILABLE`, `JUDGEMENT_SESSION_UNAVAILABLE`, `ASSESSMENT_HISTORY_UNAVAILABLE`, `MAINTENANCE_HARNESS_UNAVAILABLE`
 
@@ -462,7 +461,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
   - `coverage`: 규제 영역(`CUSTOMS`, `PHARMACEUTICAL`, `CONTROLLED_SUBSTANCE`)별 `status`(`REVIEWED`, `PARTIAL`, `UNSUPPORTED`, `STALE`)와 판정 한계(`limitation`, `REVIEWED`면 `null`). 모든 영역이 `REVIEWED`일 때만 `complete: true`.
 - **에러**:
   - `400`: `INVALID_ASSESSMENT_REQUEST`(`issues` 포함 가능), `UNSUPPORTED_MEDICATION`
-  - `409`: `JUDGEMENT_SESSION_EXPIRED`(세션 만료·없음), `POLICY_VERSION_CHANGED`(세션 고정 버전과 활성 버전 불일치, `activePolicyVersion` 포함)
+  - `409`: `JUDGEMENT_SESSION_EXPIRED`(세션 만료·없음)
   - `413` (`PAYLOAD_TOO_LARGE`), `415` (`UNSUPPORTED_MEDIA_TYPE`), `4xx` (`INVALID_REQUEST`)
   - `503`: `POLICY_RELEASE_UNAVAILABLE`, `JUDGEMENT_SESSION_UNAVAILABLE`, `ASSESSMENT_HISTORY_UNAVAILABLE`
 
