@@ -1,3 +1,4 @@
+import { parseArgs as parseCliArgs } from "node:util";
 import { createHarnessRuns } from "../clients/maintenance-harness.js";
 import { readConfig } from "../config/env.js";
 import { createLogger } from "../config/logger.js";
@@ -44,15 +45,21 @@ function parseArgs(args: string[]): {
   sourceIds: string[];
   replayCase?: string;
 } {
-  const at = args.indexOf("--replay");
-  if (at === -1) return { sourceIds: args };
-  const replayCase = args[at + 1];
-  if (!replayCase || replayCase.startsWith("-")) {
+  try {
+    const { values, positionals } = parseCliArgs({
+      args,
+      options: { replay: { type: "string" } },
+      allowPositionals: true,
+    });
+    if (
+      values.replay !== undefined &&
+      (!values.replay || values.replay.startsWith("-"))
+    ) {
+      throw new Error("invalid replay");
+    }
+    return { sourceIds: positionals, replayCase: values.replay };
+  } catch {
     console.error("사용법: run:start --replay <사례 ID> [출처 ID...]");
     process.exit(2);
   }
-  return {
-    sourceIds: args.filter((_, index) => index !== at && index !== at + 1),
-    replayCase,
-  };
 }

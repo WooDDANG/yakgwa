@@ -130,9 +130,14 @@ export function createAssessment({
       session = opened.value;
     }
     // 세션을 이어 가면 세션이 발급한 질문의 답만 판정과 조회 기록에 쓴다.
-    const input: AssessmentInput = session
-      ? withAnswers(requested, issuedAnswers(session, requested))
-      : requested;
+    const answers = session
+      ? issuedAnswers(session, requested)
+      : requested.answers;
+    const input: AssessmentInput = {
+      destination: requested.destination,
+      medications: requested.medications,
+      ...(answers !== undefined && { answers }),
+    };
 
     const startedAt = new Date();
     const start = performance.now();
@@ -212,15 +217,4 @@ export function createAssessment({
       return fail("assessment_history_unavailable");
     }
   };
-}
-
-/** 답을 바꾼 판정 입력. 답이 없던 요청은 answers 없이 둔다. */
-function withAnswers(
-  input: AssessmentInput,
-  answers: AssessmentInput["answers"]
-): AssessmentInput {
-  const { destination, medications } = input;
-  return answers === undefined
-    ? { destination, medications }
-    : { destination, medications, answers };
 }

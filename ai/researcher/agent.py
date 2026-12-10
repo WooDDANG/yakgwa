@@ -41,7 +41,7 @@ import json
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field
-from typing import Any, Protocol
+from typing import Any
 
 from jsonschema import Draft202012Validator
 
@@ -49,6 +49,7 @@ from checker.normalize import squash
 from core.admission import BLOCKED, STALE, admit
 from core.delta_v2 import REGULATIONS_REF, locate
 from llm.client import LlmError
+from llm.env import env_float, env_int
 from llm.prompts import load_prompt
 from researcher.tools import TOOLS, ResearchContext, ToolError, call_tool, tool_specs
 from researcher.tools._common import STRINGS, clip, obj
@@ -78,15 +79,9 @@ class ResearchBudget:
         """환경 변수로 조정한다. 비었으면 기본값, 숫자가 아니거나 범위 밖이면 ValueError."""
 
         def read(name: str, default, low: int, high: int, kind=int):
-            raw = (env.get(name) or "").strip()
-            if not raw:
-                return default
-            try:
-                value = kind(raw)
-            except ValueError as exc:
-                raise ValueError(f"{name}은 숫자여야 한다: {raw!r}") from exc
+            value = env_int(env, name, default) if kind is int else env_float(env, name, default)
             if not low <= value <= high:
-                raise ValueError(f"{name}은 {low}~{high}여야 한다: {raw}")
+                raise ValueError(f"{name}은 {low}~{high}여야 한다: {value}")
             return value
 
         base = cls()
@@ -110,14 +105,6 @@ class ResearchItem:
     reasons: list[str]
     data: dict
     target_rule_id: str | None = None  # 바꿀 수 있는 규정 ID. 없으면 정하지 않은 항목
-
-
-class ChatModel(Protocol):
-    """`llm.client.LlmClient`의 JSON 답 부분. 시험은 대본대로 답하는 가짜를 넣는다."""
-
-    def complete_json(
-        self, messages: list[dict], name: str, schema: dict, max_tokens: int = ...
-    ) -> Any: ...  # .data에 JSON 객체
 
 
 @dataclass
@@ -222,7 +209,7 @@ class Researcher:
     def __init__(
         self,
         ctx: ResearchContext,
-        model: ChatModel,
+        model: Any,
         budget: ResearchBudget | None = None,
         *,
         clock: Callable[[], float] = time.monotonic,

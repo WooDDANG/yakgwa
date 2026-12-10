@@ -5,7 +5,10 @@ import type {
   AssessmentSelection,
   FollowUpAnswer,
 } from "../../entity/assessment.js";
-import type { CatalogItem } from "../../entity/catalog.js";
+import {
+  externalDosageFormClasses,
+  type CatalogItem,
+} from "../../entity/catalog.js";
 import type { DecisionStatus } from "../../entity/decision-status.js";
 import { assessSelection } from "../../policies/assessment.js";
 import { isMassUnit } from "../../policies/ingredient-totals.js";
@@ -32,7 +35,7 @@ export const comparisonScenarios: readonly ComparisonScenario[] = [
   { id: "90d", label: "90일분(외용제 50개)", days: 90, externalCount: 50 },
 ];
 
-const externalForms = new Set(["topical", "eye", "patch", "nasal", "ear"]);
+const externalForms = new Set<string>(externalDosageFormClasses);
 
 /** 카탈로그 품목이 쓰는 반입 수량 단위. 식약처 포장 단위(정·캡슐 등)이고 없으면 `단위`다. */
 export function itemUnit(item: CatalogItem) {

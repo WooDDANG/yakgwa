@@ -1,6 +1,4 @@
 import Icon from "../Icon/Icon";
-import CountryOptions from "./CountryOptions";
-import { useCountrySelect } from "./useCountrySelect";
 import type { Country } from "../../features/countries/useCountries";
 
 type CountrySelectProps = {
@@ -18,7 +16,6 @@ function CountrySelect({
   options,
   onChange,
 }: CountrySelectProps) {
-  const dropdown = useCountrySelect(value, options, onChange);
   const selected = options.find((country) => country.code === value);
 
   return (
@@ -26,45 +23,28 @@ function CountrySelect({
       <span className="text-xs/[14px] font-medium tracking-[0.2px]">
         {caption}
       </span>
-      <button
-        ref={dropdown.triggerRef}
-        type="button"
-        role="combobox"
-        aria-label={label}
-        aria-haspopup="listbox"
-        aria-expanded={dropdown.open}
-        aria-controls={dropdown.open ? dropdown.listId : undefined}
-        aria-activedescendant={
-          dropdown.open ? `${dropdown.listId}-${dropdown.active}` : undefined
-        }
-        className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border-0 px-1 py-[0.15rem] font-ticket text-[28px]/[28px] font-bold tracking-[1.4px] text-teal transition-colors hover:bg-mint tablet:text-2xl/6 compact:gap-1 compact:px-0 compact:text-lg/[18px] compact:tracking-normal ${dropdown.open ? "bg-mint" : "bg-transparent"}`}
-        onClick={dropdown.toggle}
-        onKeyDown={dropdown.onKeyDown}
-        onBlur={dropdown.close}
-      >
-        <span className="truncate">{selected?.name ?? value}</span>
+      <div className="relative inline-flex max-w-full items-center">
+        <select
+          aria-label={label}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="max-w-full cursor-pointer appearance-none rounded-lg border-0 bg-transparent py-[0.15rem] pr-6 pl-1 text-center font-ticket text-[28px]/[28px] font-bold tracking-[1.4px] text-teal transition-colors hover:bg-mint tablet:text-2xl/6 compact:pr-5 compact:pl-0 compact:text-lg/[18px] compact:tracking-normal"
+        >
+          {options.map((country) => (
+            <option key={country.code} value={country.code}>
+              {country.name}
+            </option>
+          ))}
+        </select>
         <Icon
           name="chevron"
           size={18}
-          className={`text-muted transition-transform compact:w-[14px] ${dropdown.open ? "rotate-180" : ""}`}
+          className="pointer-events-none absolute right-1 text-muted compact:right-0 compact:w-[14px]"
         />
-      </button>
+      </div>
       <span className="mt-[0.2rem] text-base/normal font-semibold text-secondary">
         {selected?.code3}
       </span>
-      {dropdown.open && (
-        <CountryOptions
-          id={dropdown.listId}
-          label={label}
-          listRef={dropdown.listRef}
-          position={dropdown.position}
-          options={options}
-          value={value}
-          active={dropdown.active}
-          onActive={dropdown.setActive}
-          onSelect={dropdown.select}
-        />
-      )}
     </div>
   );
 }

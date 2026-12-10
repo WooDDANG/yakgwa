@@ -34,7 +34,6 @@ from core.contracts import format_errors
 from researcher.tools import documents, policy, regulation, simulation, web
 from researcher.tools._common import MAX_LINES, Tool
 from researcher.tools.context import (
-    AssessmentSimulator,
     ResearchContext,
     ToolError,
     official_hosts,
@@ -43,7 +42,6 @@ from researcher.tools.context import (
 __all__ = [
     "MAX_LINES",
     "TOOLS",
-    "AssessmentSimulator",
     "ResearchContext",
     "Tool",
     "ToolError",

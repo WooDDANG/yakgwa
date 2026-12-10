@@ -1,5 +1,4 @@
 import arrow from "../../assets/icons/arrow.svg?no-inline";
-import camera from "../../assets/icons/camera.svg?no-inline";
 import checklist from "../../assets/icons/checklist.svg?no-inline";
 import chevron from "../../assets/icons/chevron.svg?no-inline";
 import close from "../../assets/icons/close.svg?no-inline";
@@ -18,7 +17,6 @@ import takeoff from "../../assets/icons/takeoff.svg?no-inline";
 
 export const iconSources = {
   arrow,
-  camera,
   checklist,
   chevron,
   close,

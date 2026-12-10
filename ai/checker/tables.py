@@ -20,6 +20,8 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 
+from checker.normalize import _SPACES, _ZERO_WIDTH, squash
+
 # 목록의 분류 기호(*1). S(각성제)는 범례에 없지만 암페타민·메스암페타민 행에 쓰인다.
 CATEGORIES = {
     "N": "narcotic",
@@ -33,8 +35,6 @@ CATEGORIES = {
 _YES = {"✓", "✔", "✔️", "○", "〇", "●"}
 _NO = {"", "-", "‐", "‑", "‒", "–", "—", "―", "ー", "−", "─"}
 
-_ZERO_WIDTH = re.compile("[​‌‍⁠﻿]")
-_SPACES = re.compile(r"\s+")
 _DASHES = re.compile(r"[-‐‑‒–—―−]")
 _GREEK = str.maketrans(
     {"α": "alpha", "β": "beta", "γ": "gamma", "δ": "delta", "ω": "omega", "μ": "mu"}
@@ -73,7 +73,7 @@ def one_line(text: str) -> str:
 
 
 def _squash(text: str) -> str:
-    return _SPACES.sub("", clean(text)).casefold()
+    return squash(text)
 
 
 def term_key(term: str) -> str:

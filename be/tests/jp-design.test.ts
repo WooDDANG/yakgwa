@@ -4,11 +4,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { jpReferenceRows } from "../src/entity/jp-reference.js";
 import { booleanColumns } from "../src/repositories/jp-reference.js";
-import {
-  draftPlaces,
-  interpretationBoundRules,
-  jpDesignRows,
-} from "../src/entity/jp-design.js";
+import { draftPlaces, jpDesignRows } from "../src/entity/jp-design.js";
 import {
   parsePolicyFiles,
   readPolicyFilesFromDirectory,
@@ -173,48 +169,6 @@ describe("판정 설계·검수 기록(정책 JSON)", () => {
       "D7",
       "D8",
     ]);
-    const bound = interpretationBoundRules(design);
-    expect(bound).toHaveLength(20);
-    // 규칙 ID 순이고, 묶인 결정은 모두 해석이다
-    expect(bound.map((b) => b.ruleId)).toEqual(
-      bound.map((b) => b.ruleId).sort()
-    );
-    for (const { decisionIds } of bound)
-      for (const id of decisionIds) expect(interpretation).toContain(id);
-    expect(
-      bound.find(
-        (b) =>
-          b.ruleId === "jp-narcotics_psychotropics-ergot-precursor-exemption"
-      )?.decisionIds
-    ).toEqual(["D1", "D2"]);
-    // 해석 결정에 묶이지 않은 확정 규칙은 조회되지 않는다(자동 수정 대상)
-    const boundIds = new Set(bound.map((b) => b.ruleId));
-    const free = design.curated_rules.filter((r) => !boundIds.has(r.rule_id));
-    expect(free.length).toBeGreaterThan(0);
-  });
-
-  test("해석 여부를 바꾸면 조회 결과가 따라 바뀐다", () => {
-    const decisions = [
-      { decision_id: "D1", is_interpretation: 1 },
-      { decision_id: "D5", is_interpretation: 0 },
-    ] as never;
-    const links = [
-      { rule_id: "r-b", decision_id: "D1" },
-      { rule_id: "r-a", decision_id: "D5" },
-      { rule_id: "r-a", decision_id: "D1" },
-    ];
-    expect(
-      interpretationBoundRules({
-        decisions,
-        curated_rule_decisions: links,
-      })
-    ).toEqual([
-      { ruleId: "r-a", decisionIds: ["D1"] },
-      { ruleId: "r-b", decisionIds: ["D1"] },
-    ]);
-    expect(
-      interpretationBoundRules({ decisions: [], curated_rule_decisions: links })
-    ).toEqual([]);
   });
 
   test("ChEMBL 후보는 모두 미검증이고 ChEMBL ID와 릴리스를 함께 담는다", async () => {

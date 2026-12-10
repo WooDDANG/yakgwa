@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from typing import Protocol
+from typing import Any
 
 from checker.rules import VERDICTS
 from core.runner import SimulationError
@@ -37,14 +37,6 @@ __all__ = [
     "representative_fixtures",
     "to_engine_fixture",
 ]
-
-
-class Assessor(Protocol):
-    """저장소 사본으로 BE 형식의 대표 입력을 판정한다(RepoRunner.assess)."""
-
-    def assess(self, files: dict[str, bytes], fixtures: list[dict]) -> dict: ...
-
-    def problem(self) -> str | None: ...
 
 
 def _answer(answer: dict) -> dict:
@@ -85,7 +77,7 @@ class RepoSimulator:
     판정에서도 빠진다.
     """
 
-    def __init__(self, assessor: Assessor, engine: dict[str, bytes]) -> None:
+    def __init__(self, assessor: Any, engine: dict[str, bytes]) -> None:
         self.assessor = assessor
         self.engine = _engine_only(engine)
 

@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from checker.capabilities import VALUE_TYPES
 from checker.config import Source
 from checker.rules import SOURCE_ONLY_CONDITIONS, VERDICTS, RuleSet, stricter
-from checker.tables import split_names
+from checker.tables import _GREEK, split_names
 
 # 조건 유형(판정 엔진의 ruleType)별 판정(제안서 3.2절의 예를 따름). 팀 확인이 필요한 매핑이다.
 # 기준 값이 있는 유형은 넘었을 때(onExceed)의 판정이다. 판단 보류·제한 미발견
@@ -45,7 +45,6 @@ RULE_SUFFIX = {
     "count_limit": "count",
 }
 _MASS_MG = {"mg": 1, "g": 1000}
-_GREEK = str.maketrans({"α": "alpha", "β": "beta", "γ": "gamma", "δ": "delta"})
 
 
 @dataclass(frozen=True)

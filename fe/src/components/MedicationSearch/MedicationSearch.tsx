@@ -12,7 +12,6 @@ type MedicationSearchProps = {
   selectedIds: string[];
   onQueryChange: (value: string) => void;
   onAdd: (medication: Medication) => void;
-  onCamera: () => void;
 };
 
 const messageClassName = "p-3 text-sm/[1.8] text-muted";
@@ -28,7 +27,6 @@ function MedicationSearch({
   selectedIds,
   onQueryChange,
   onAdd,
-  onCamera,
 }: MedicationSearchProps) {
   const listId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -151,14 +149,6 @@ function MedicationSearch({
           </section>
         )}
       </div>
-      <button
-        type="button"
-        className="grid size-[52px] shrink-0 place-items-center rounded-[18px] border border-solid border-mint bg-mint p-0 text-teal shadow-control hover:bg-[color-mix(in_srgb,var(--color-mint)_90%,var(--color-teal))] mobile:w-12"
-        aria-label="사진으로 약 찾기 (준비 중)"
-        onClick={onCamera}
-      >
-        <Icon name="camera" size={21} />
-      </button>
     </div>
   );
 }

@@ -1,14 +1,10 @@
 import { z } from "zod";
 import { storedAssessmentInput } from "../entity/assessment-history.js";
-import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
+import type { PrismaClient } from "../generated/prisma/client.js";
 import type { JudgementSessionRepository } from "../services/judgement-session.js";
+import { jsonValue } from "./prisma.js";
 
 const storedQuestionIds = z.array(z.string());
-
-/** 내부 값을 JSON 열에 쓸 값으로 바꾼다. undefined 필드는 저장하지 않는다. */
-function jsonValue(value: object): Prisma.InputJsonValue {
-  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
-}
 
 export function createJudgementSessionRepository(
   prisma: Pick<PrismaClient, "judgementSession">

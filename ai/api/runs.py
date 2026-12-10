@@ -39,7 +39,7 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Protocol
+from typing import Any
 
 from api.notify import RunNotifier
 from api.planning import request_target
@@ -73,10 +73,6 @@ def container_prefix(run_id: str) -> str:
 
 def new_run_id() -> str:
     return f"run-{datetime.now(UTC):%Y%m%d-%H%M%S}-{secrets.token_hex(2)}"
-
-
-def parse_time(text: str) -> datetime:
-    return datetime.fromisoformat(text)
 
 
 def write_json(path: Path, data) -> None:
@@ -248,14 +244,6 @@ def stop_process_group(popen: subprocess.Popen, grace_s: float) -> None:
     popen.wait(timeout=30)
 
 
-class Process(Protocol):
-    def poll(self) -> int | None: ...
-
-    def kill(self) -> None: ...
-
-    def stop(self, grace_s: float) -> None: ...
-
-
 class WorkerProcess:
     """실행 프로세스. 자기 세션(프로세스 그룹)에서 돌아 그룹째 멈출 수 있다."""
 
@@ -338,7 +326,7 @@ class RunManager:
         self,
         root: Path = RUNS,
         timeout: float = DEFAULT_TIMEOUT,
-        launch: Callable[[Path], Process] = WorkerProcess,
+        launch: Callable[[Path], Any] = WorkerProcess,
         cleanup: Callable[[str], bool] | None = None,
         stop_worker: Callable[[Path], bool] = stop_worker_group,
         clock: Callable[[], float] = time.monotonic,
@@ -358,7 +346,7 @@ class RunManager:
         self._stop_worker = stop_worker
         self._clock = clock
         self._lock = threading.Lock()
-        self._running: tuple[str, Process, float] | None = None
+        self._running: tuple[str, Any, float] | None = None
         # 정리를 확인하지 못한 실행 → 그 실행 프로세스가 끝난 것은 확인했는가
         self._unsettled: dict[str, bool] = {}
         self.root.mkdir(parents=True, exist_ok=True)
@@ -483,7 +471,9 @@ class RunManager:
     def _past_deadline(folder: Path, result: dict) -> bool:
         deadline = (read_json(folder / "run.json") or {}).get("deadline_at")
         finished = result.get("finished_at")
-        return bool(deadline and finished) and parse_time(finished) > parse_time(deadline)
+        return bool(deadline and finished) and (
+            datetime.fromisoformat(finished) > datetime.fromisoformat(deadline)
+        )
 
     def _settle(self, run_id: str, worker_gone: bool) -> None:
         """실행 프로세스와 검증 컨테이너가 남지 않았음을 확인한다(남았으면 멈춘다).
