@@ -107,7 +107,7 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
             <span className="text-pass-muted">아직 계정이 없으신가요?</span>
             <button
               type="button"
-              className="border-0 bg-transparent p-0 font-semibold text-pass-coral hover:underline"
+              className="border-0 bg-transparent p-0 font-semibold text-pass-coral hover:shadow-none!"
               data-action="계정 만들기"
               onClick={() =>
                 showNotice("계정 만들기를 선택했어요. 화면 준비 중입니다.")
