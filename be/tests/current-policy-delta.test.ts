@@ -158,6 +158,28 @@ describe("현재 정책 사본에 Delta 3.0.0 적용", () => {
       "이미 있는 ID",
       delta("add-regulation", (v) => (v.targetId = "jp-test-limit")),
     ],
+    [
+      "ADD의 targetId와 다른 규정 ID",
+      "targetId",
+      delta("add-regulation", (v) => (v.targetId = "other-id")),
+    ],
+    [
+      "인용문 없는 새 근거",
+      "근거",
+      delta("add-regulation", (v) => {
+        delete v.proposedChanges[0].after.evidence[0].quote;
+      }),
+    ],
+    [
+      "대상과 무관한 출처의 근거",
+      "출처",
+      delta("update-parameter", (v) => (v.evidence[0].sourceId = "other")),
+    ],
+    [
+      "없는 관할의 성분군 변경",
+      "관할",
+      delta("group-update", (v) => (v.jurisdiction = "ZZ")),
+    ],
   ])("%s이(가) 어긋나면 거절한다", (_, message, value) => {
     expect(errors(value).join()).toContain(message);
   });

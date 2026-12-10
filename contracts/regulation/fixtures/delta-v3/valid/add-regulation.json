@@ -40,7 +40,8 @@
           {
             "sourceId": "test-source",
             "locator": "표 1",
-            "sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "sourceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "quote": "시험용 가상 원문"
           }
         ]
       }

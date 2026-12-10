@@ -1,5 +1,6 @@
 """Delta 3.0.0(#500): 현재 정책 조회, 승인 판정, 격리 검증 경로. 원문과 값은 시험용이다."""
 
+import hashlib
 import json
 import subprocess
 
@@ -112,8 +113,11 @@ def test_the_sandbox_entry_applies_the_delta_with_the_real_be(store, tmp_path):
         "regulations": [removed["proposedChanges"][0]["before"]],
         "sources": [{"id": "test-source", "authority": "a", "url": "https://a.test"}],
         "medications": [],
-        "stateHash": HASH,
     }
+    # BE의 canonicalJson과 같은 직렬화(검토일은 해시에 넣지 않는다)
+    content = {key: value for key, value in policy.items() if key != "reviewedOn"}
+    canonical = json.dumps(content, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    policy["stateHash"] = removed["baseStateHash"] = hashlib.sha256(canonical.encode()).hexdigest()
     (tmp_path / "delta.json").write_text(
         json.dumps({"policy": policy, "delta": removed}), encoding="utf-8"
     )
@@ -124,5 +128,4 @@ def test_the_sandbox_entry_applies_the_delta_with_the_real_be(store, tmp_path):
         check=True,
         timeout=60,
     )
-    # fixture의 상태 해시는 가짜라 실제 BE가 다시 계산한 해시와 다르다
-    assert json.loads(done.stdout) == {"ok": False, "errors": ["상태 해시가 현재 정책과 다름"]}
+    assert json.loads(done.stdout) == {"ok": True, "changed": []}

@@ -11,6 +11,7 @@ import {
 } from "../entity/current-policy.js";
 import { destinationClassFor } from "../entity/destination-class.js";
 import { assessSelection } from "../policies/assessment.js";
+import { normalizeQuote } from "./policy-release/policy-file-errors.js";
 import { ruleHandlerFor } from "../policies/rule-handlers.js";
 
 /**
@@ -19,8 +20,6 @@ import { ruleHandlerFor } from "../policies/rule-handlers.js";
  */
 
 const same = (a: unknown, b: unknown) => canonicalJson(a) === canonicalJson(b);
-const squash = (text: string) =>
-  text.normalize("NFKC").replace(/\s/g, "").toLowerCase();
 
 function reject(reason: string): never {
   throw new Error(reason);
@@ -71,7 +70,9 @@ function changedItems<T>(
   const rest = items.filter((item) => item !== current);
   if (delta.op === "ADD") {
     if (current) reject(`이미 있는 ID: ${delta.targetId}`);
-    return [...rest, itemOf(delta.proposedChanges[0].after)];
+    const added = itemOf(delta.proposedChanges[0].after);
+    if (idOf(added) !== delta.targetId) reject("추가할 ID가 targetId와 다름");
+    return [...rest, added];
   }
   if (!current) reject(`현재 정책에 없는 ID: ${delta.targetId}`);
   if (delta.op === "UPDATE")
@@ -126,15 +127,21 @@ function checkRegulation(
     reject(
       `판정 엔진이 지원하지 않는 규칙 유형·대상·파라미터: ${regulation.ruleType}`
     );
+  const cited = [...(previous?.evidence ?? []), ...regulation.evidence];
+  if (!delta.evidence.some((e) => cited.some((c) => c.sourceId === e.sourceId)))
+    reject("수정안의 근거가 대상 규정의 출처가 아님");
   for (const evidence of regulation.evidence) {
     if (!policy.sources.some((source) => source.id === evidence.sourceId))
       reject(`현재 정책에 없는 출처: ${evidence.sourceId}`);
     if (previous?.evidence.some((item) => same(item, evidence))) continue;
+    const quote = normalizeQuote(evidence.quote ?? "");
     const backed = delta.evidence.some(
       (item) =>
         item.sourceId === evidence.sourceId &&
         item.snapshotSha256 === evidence.sourceSha256 &&
-        squash(item.excerpt).includes(squash(evidence.quote ?? ""))
+        // 새 근거는 인용문이 있어야 발췌와 대조할 수 있다.
+        quote !== "" &&
+        normalizeQuote(item.excerpt).includes(quote)
     );
     if (!backed)
       reject(`수정안의 근거와 맞지 않는 규정 근거: ${evidence.sourceId}`);
@@ -169,8 +176,39 @@ function apply(
       )
         reject("성분군을 쓰는 규정의 대상 성분은 성분군에서 바꿈");
       checkRegulation(next, previous, delta, base);
+    } else if (previous) {
+      // 삭제도 대상 규정의 출처를 근거로 해야 한다.
+      if (
+        !delta.evidence.some((e) =>
+          previous.evidence.some((c) => c.sourceId === e.sourceId)
+        )
+      )
+        reject("수정안의 근거가 대상 규정의 출처가 아님");
+      const replacedBy =
+        delta.op === "REMOVE" && delta.removal.basis === "REPLACED"
+          ? delta.removal.replacedBy
+          : null;
+      if (
+        replacedBy !== null &&
+        !regulations.some(
+          (r) =>
+            r.regulationId === replacedBy &&
+            r.countryCode === delta.jurisdiction
+        )
+      )
+        reject("대체 규정이 같은 나라의 규정이 아님");
     }
   } else {
+    // 성분군은 나라에 속하지 않으므로, 쓰는 규정이 있으면 그 나라 중 하나여야 한다.
+    const users = regulations.filter(
+      (r) => r.ingredientGroupName === delta.targetId
+    );
+    if (
+      !(users.length ? users : base.countries).some(
+        (item) => item.countryCode === delta.jurisdiction
+      )
+    )
+      reject("성분군의 관할 나라가 수정안과 다름");
     groups = changedItems(
       groups,
       delta,
