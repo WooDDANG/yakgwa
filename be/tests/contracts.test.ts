@@ -24,6 +24,7 @@ import {
   followUpQuestion,
 } from "../src/dto/assessment.dto.js";
 import { regulationDelta } from "../src/dto/regulation-delta.dto.js";
+import { regulationDeltaV3 } from "../src/dto/regulation-delta-v3.dto.js";
 import { sourceRecord } from "../src/dto/source-record.dto.js";
 
 /**
@@ -42,6 +43,7 @@ const zodContracts: Record<string, Record<string, z.ZodType>> = {
   },
   regulation: {
     delta: regulationDelta,
+    "delta-v3": regulationDeltaV3,
   },
   source: {
     record: sourceRecord,

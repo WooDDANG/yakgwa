@@ -14,6 +14,10 @@ import { createMaintenanceNotificationRouter } from "./api/routes/maintenance-no
 import type { MaintenanceRuns } from "./services/maintenance-run.js";
 import { createMaintenanceRunViewRouter } from "./api/routes/maintenance-run-view.route.js";
 import type { MaintenanceRunViews } from "./services/maintenance-run-view.js";
+import {
+  createCurrentPolicyRouter,
+  type CurrentPolicyReader,
+} from "./api/routes/current-policy.route.js";
 import { createHealthRouter } from "./api/routes/health.route.js";
 import type { PolicyCatalog } from "./services/policy-catalog.js";
 import { createMedicationsRouter } from "./api/routes/medications.route.js";
@@ -43,6 +47,8 @@ interface AppDependencies {
   maintenanceRuns: Pick<MaintenanceRuns, "sync">;
   /** 인증 없이 읽는 유지보수 실행 목록·상세(시연 화면용) */
   maintenanceRunViews: MaintenanceRunViews;
+  /** AI의 내부 읽기 전용 현재 정책 조회 */
+  currentPolicy: CurrentPolicyReader;
   trustProxyHops?: number;
   checkConnections: () => Promise<ConnectionHealth>;
 }
@@ -55,6 +61,7 @@ export function createApp({
   assess,
   maintenanceRuns,
   maintenanceRunViews,
+  currentPolicy,
   trustProxyHops = 0,
   logger = silentLogger,
 }: AppDependencies) {
@@ -83,6 +90,7 @@ export function createApp({
   app.use(["/api", "/internal"], noStore);
   app.use(createHealthRouter(internalToken, checkConnections, catalog));
   app.use(createMaintenanceNotificationRouter(internalToken, maintenanceRuns));
+  app.use(createCurrentPolicyRouter(internalToken, currentPolicy));
   app.use(createMaintenanceRunViewRouter(maintenanceRunViews));
   app.use(createCountriesRouter(catalog));
   app.use(createMedicationsRouter(catalog));

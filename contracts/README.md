@@ -223,6 +223,15 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 - **정책 원본에 적용하기(#288):** `ai/core/delta_apply.py`의 `apply_delta`가 승인 판정이 승인 가능인 delta만 기준 커밋(`basePolicyCommit`)의 저장소 사본에 적용해 DATA 수정안(바뀐 규정 파일과 `git apply`로 적용할 수 있는 diff)을 만든다. 실제 저장소 작업 트리에는 쓰지 않는다. 기준 커밋의 값과 `before`가 다르면(ADD면 파일이 이미 있으면, REMOVE면 파일 전체가 다르면, 성분군 구성원 변경이면 구성원 목록 전체가 다르면) 적용하지 않고 사람 확인 필요(`ESCALATED`)로 넘긴다. UPDATE는 DATA 허용 경로(`/parameters`, `/effectiveFrom`, `/effectiveTo`, `/target/ingredients`, `/target/ingredientGroup`, `/evidence`, `/nextActions`와 그 아래)만 바꿀 수 있고, 규칙 유형·방향·적용 대상 유형을 바꾸는 delta는 거절한다(사람 확인 필요). 바뀐 규정 파일은 먼저 기준 커밋의 판정 엔진 capability 목록(`capabilities/rule-types.json`)으로 규칙 유형·적용 대상 유형·`parameters` 모양을 보고, 적용한 사본은 격리 검증 샌드박스(`RepoRunner`)에서 정책 적재 검증(`parsePolicyFiles`: 규정 스키마, 규칙 유형별 `parameters` 모양, 출처·성분군 참조)과 BE 정책 시험을 거쳐 검증 통과(`VALIDATED`)나 검증 실패(`FAILED`)가 된다. 성분군 delta도 같은 흐름이다. capability 목록 검사는 규정 파일에만 하고, 바뀐 성분군을 쓰는 규정은 정책 적재 검증과 BE 정책 시험이 본다. 같은 구성원이 두 번 들어가는 성분군은 적용하지 않는다(사람 확인 필요).
 - **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 Zod와 생성한 JSON Schema로, AI 시험(`ai/tests/test_delta_v2.py`)이 생성한 JSON Schema로 같은 fixture를 검증한다.
 
+### Delta 3.0.0 (`regulation/delta-v3.schema.json`, #500)
+
+[ADR-0018](../docs/adr/0018-mysql-current-policy-ssot.md)의 새 계약이다. 위 v2 경로는 이행이 끝날 때까지 함께 둔다.
+
+- **기준:** `GET /internal/current-policy`(헤더 `x-internal-token`, 읽기 전용)가 주는 현재 정책과 `stateHash`다. 적재 전이면 `503 CURRENT_POLICY_UNAVAILABLE`이다.
+- **모양:** Zod 원본은 `be/src/dto/regulation-delta-v3.dto.ts`. `baseStateHash`, `targetKind`(`REGULATION`·`INGREDIENT_GROUP`), `targetId`, `op`, `proposedChanges`, `evidence`를 쓴다. 파일 경로·기준 커밋·시행일은 없다. 후보·이전 값은 현재 정책의 규정(`{ingredients}` 성분군) 그대로다. `UPDATE`는 `/parameters`·`/nextActions`(와 그 아래), `/evidence`, `/targetIngredientIds`, `/ingredientGroupName`, 성분군의 `/ingredients`만 바꾼다. `REMOVE`는 폐지·대체 근거(`removal`)가 있어야 한다.
+- **검증:** `ai/core/admission_v3.py`가 계약, 상태 해시, 미해결 질문·가상, 원문 근거를 보고, 샌드박스의 `be/src/loaders/verify-policy-delta.ts`가 ID·변경 전 값·규정 근거를 대조해 현재 정책 사본에 적용한 뒤 판단 엔진으로 전후를 판정한다. v2 delta는 이 경로에서 거절한다.
+- **fixture:** `regulation/fixtures/delta-v3/{valid,invalid}/`
+
 ## 판정 엔진 capability 목록 (`capabilities/`, #268)
 
 판정 엔진이 지원하는 규칙 유형(`ruleType`)의 목록이다. 원본은 BE 규칙 handler 목록(`be/src/policies/rule-handlers.ts`)이고, `capabilities/rule-types.json`은 판정 계약과 같은 명령(`pnpm run contracts:generate`)으로 만드는 생성물이다. JSON Schema가 아니라 데이터 파일이라 `$id`가 없다.

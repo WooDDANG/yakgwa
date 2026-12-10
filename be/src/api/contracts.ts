@@ -6,6 +6,7 @@ import {
   followUpQuestion,
 } from "../dto/assessment.dto.js";
 import { regulationDelta } from "../dto/regulation-delta.dto.js";
+import { regulationDeltaV3 } from "../dto/regulation-delta-v3.dto.js";
 import { sourceRecord, type SourceRecord } from "../dto/source-record.dto.js";
 import { ruleHandlers } from "../policies/rule-handlers.js";
 
@@ -23,6 +24,7 @@ const contractGroups = {
   },
   regulation: {
     delta: regulationDelta,
+    "delta-v3": regulationDeltaV3,
   },
   source: {
     record: sourceRecord,

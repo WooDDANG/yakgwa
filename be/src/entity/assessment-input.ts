@@ -41,8 +41,9 @@ export interface RuleView {
   ruleType: string;
   parameters: unknown;
   /** UTC 날짜 문자열(`YYYY-MM-DD`) */
-  effectiveFrom: string;
-  effectiveTo: string | null;
+  /** 현재 정책의 기준에는 시행 기간이 없다(ADR-0018). */
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
   targetType: AssessmentRule["targetType"];
   targetMedicationClass: AssessmentRule["targetMedicationClass"];
   targetDestinationClass: AssessmentRule["targetDestinationClass"];
