@@ -1,4 +1,4 @@
-/* 원본 query-flow와 같은 장면 간 간격이며 종이 좌표는 motion 모듈이 제어한다. */
+/* 장면 배치와 진행률 이동이며 종이 절취는 motion 모듈이 제어한다. */
 .pass-lookup-root {
   overflow-anchor: none;
   transition: margin-top 640ms cubic-bezier(0.22, 0.72, 0.2, 1);

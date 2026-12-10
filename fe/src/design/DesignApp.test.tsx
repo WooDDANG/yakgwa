@@ -137,7 +137,7 @@ test.each(["간략 검색", "상세 검색"])(
     expect(fetch).not.toHaveBeenCalled();
   }
 );
-test("StrictMode에서도 같은 티켓에서 조회를 진행하고 결과와 기록 한 건만 만든다", async () => {
+test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와 기록 한 건만 만든다", async () => {
   vi.useFakeTimers();
   openApp();
   login();
@@ -159,7 +159,7 @@ test("StrictMode에서도 같은 티켓에서 조회를 진행하고 결과와 �
       .getAttribute("aria-valuenow")
   ).toBe("0");
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(1999);
+    await vi.advanceTimersByTimeAsync(999);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
   expect(document.body.contains(ticketHeading)).toBe(true);
@@ -173,8 +173,17 @@ test("StrictMode에서도 같은 티켓에서 조회를 진행하고 결과와 �
   expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
     "20"
   );
+  for (const progress of ["40", "60", "80"]) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
+      progress
+    );
+  }
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(7999);
+    await vi.advanceTimersByTimeAsync(999);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
   expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
@@ -228,7 +237,7 @@ test("조회 진행 중 다른 화면으로 이동하면 결과 전환과 기록
   click("티켓 뜯고 조회하기");
   fireEvent.click(screen.getByRole("link", { name: "기록" }));
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(12000);
+    await vi.advanceTimersByTimeAsync(6000);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
   expect(screen.getByRole("heading", { name: "이전 조회 기록" })).toBeTruthy();
@@ -236,7 +245,7 @@ test("조회 진행 중 다른 화면으로 이동하면 결과 전환과 기록
   expect(fetch).not.toHaveBeenCalled();
 });
 
-test("모션 감소 설정에서도 10초 동안 조회한 뒤 결과와 기록 한 건만 만든다", async () => {
+test("모션 감소 설정에서도 5초 동안 조회한 뒤 결과와 기록 한 건만 만든다", async () => {
   vi.useFakeTimers();
   vi.stubGlobal(
     "matchMedia",
@@ -257,7 +266,7 @@ test("모션 감소 설정에서도 10초 동안 조회한 뒤 결과와 기록 
   addMedication("A");
   click("티켓 뜯고 조회하기");
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(9999);
+    await vi.advanceTimersByTimeAsync(4999);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
   expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
@@ -272,7 +281,7 @@ test("모션 감소 설정에서도 10초 동안 조회한 뒤 결과와 기록 
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("link", { name: "기록" }));
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(12000);
+    await vi.advanceTimersByTimeAsync(6000);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
   expect(screen.getByText("전체 7건")).toBeTruthy();
@@ -633,7 +642,7 @@ test("모드를 바꿔도 국가와 약을 보존하며 간략 검색은 숨겨�
   click(/STEP 2.*소지 예정 약 목록/);
   click("티켓 뜯고 조회하기");
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(10000);
+    await vi.advanceTimersByTimeAsync(5000);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/results");
   const routeSummary = screen.getByText(/미국 → 일본/);

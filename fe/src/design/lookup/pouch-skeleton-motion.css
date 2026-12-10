@@ -1,0 +1,22 @@
+.pass-pouch-skeleton .pass-pouch-glow {
+  animation: pass-pouch-glow 4.8s linear infinite;
+  animation-play-state: paused;
+}
+.pass-lookup-envelope[data-visible="true"]
+  .pass-pouch-skeleton[data-page-visible="true"]
+  .pass-pouch-glow {
+  animation-play-state: running;
+}
+@keyframes pass-pouch-glow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pass-pouch-skeleton .pass-pouch-glow {
+    animation: none;
+  }
+}

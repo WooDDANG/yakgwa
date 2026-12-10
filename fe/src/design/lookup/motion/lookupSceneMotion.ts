@@ -7,7 +7,6 @@ export type LookupScenePhase =
   | "tearing"
   | "released"
   | "exiting"
-  | "waiting-envelope"
   | "envelope";
 
 const sceneEasing = "cubic-bezier(.22,.72,.2,1)";
@@ -17,8 +16,7 @@ const envelopeEasing = "cubic-bezier(.25,.3,.55,1)";
 /** 목록 수집부터 봉투 등장까지의 장면만 제어하며 진행률은 호출자가 관리한다. */
 export function createLookupSceneMotion(
   root: HTMLElement,
-  onPhase: (phase: LookupScenePhase) => void,
-  onCopyChange?: () => void
+  onPhase: (phase: LookupScenePhase) => void
 ): { start(): Promise<boolean>; cancel(): void } {
   function required(selector: string) {
     const element = root.querySelector<HTMLElement>(selector);
@@ -174,17 +172,7 @@ export function createLookupSceneMotion(
   }
 
   async function showEnvelope(): Promise<boolean> {
-    setPhase("waiting-envelope");
-    if (!(await pause(500)) || cancelled) return false;
-    const headingTransition = animate(
-      heading,
-      [{ opacity: 1 }, { opacity: 0 }],
-      180
-    ).then(async (completed) => {
-      if (!completed || cancelled) return false;
-      onCopyChange?.();
-      return animate(heading, [{ opacity: 0 }, { opacity: 1 }], 650);
-    });
+    if (cancelled) return false;
     setHidden(ticket, true);
     setHidden(envelope, false);
     remember(envelope, "data-visible");
@@ -192,14 +180,13 @@ export function createLookupSceneMotion(
     setPhase("envelope");
     const envelopeStageHeight = compactStageHeight;
     const completed = await Promise.all([
-      headingTransition,
       animate(
         envelope,
         [
           { opacity: 0, transform: "translateY(24px)" },
           { opacity: 1, transform: "translateY(0)" },
         ],
-        2000,
+        500,
         0,
         envelopeEasing
       ),
@@ -209,7 +196,7 @@ export function createLookupSceneMotion(
           { height: `${stage.getBoundingClientRect().height}px` },
           { height: `${envelopeStageHeight}px` },
         ],
-        2000,
+        500,
         0,
         envelopeEasing
       ),
@@ -289,11 +276,10 @@ export function createLookupSceneMotion(
     ]);
     if (cancelled || !collected.every(Boolean)) return false;
     setPhase("ready");
-    if (!(await pause(100)) || cancelled) return false;
     setPhase("tearing");
     if (!(await tearMotion.tear()) || cancelled) return false;
     setPhase("released");
-    if (!(await pause(200)) || cancelled) return false;
+    if (!(await pause(60)) || cancelled) return false;
     setPhase("exiting");
     if (!(await tearMotion.dismiss()) || cancelled) return false;
     return showEnvelope();
