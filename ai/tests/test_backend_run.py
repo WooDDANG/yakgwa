@@ -9,6 +9,7 @@
 import hashlib
 import json
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from test_api import HEADERS, TOKEN
@@ -314,6 +315,47 @@ def test_a_check_result_goes_through_delta_v2_on_the_backend(
     (detail,) = [i for i in proposal["delta_results"] if i["id"] == zolpidem["id"]]
     assert '"maximum": 150' in detail["diff"] and detail["effective_date"] == effective
     assert f"{COLLECTED_AT[:10]} (수집 시점)" in report
+
+
+@pytest.mark.parametrize(
+    ("reachable", "effective", "status"),
+    [(True, None, "VALIDATED"), (True, "2999-01-01", "ESCALATED"), (False, None, None)],
+)
+def test_a_check_result_also_records_delta_v3(
+    tmp_path, repo_with_capabilities, store, reachable, effective, status
+):
+    """현재 정책을 읽을 수 있으면 3.0.0 기록을 남기고, 못 읽어도 v2 결과는 그대로다(#500)."""
+    root, _ = repo_with_capabilities
+
+    class Verifying(Sandbox):
+        def verify_policy_delta(self, files, policy, delta):
+            return {"ok": True, "changed": []}
+
+    def current_policy():
+        if not reachable:
+            raise httpx.ConnectError("연결 실패")
+        return {"stateHash": "c" * 64, "groups": [], "regulations": []}
+
+    harness = BackendHarness(
+        Verifying(), store, root, log=lambda _: None, current_policy=current_policy
+    )
+    state, _ = harness.propose(
+        "점검",
+        run_id="r",
+        purpose="operation",
+        check_result={
+            **CHECK_RESULT,
+            "changes": [{**ZOLPIDEM_CHANGE, "effective_from": effective}],
+        },
+    )
+    assert state.status == "VALIDATED"
+    if not reachable:
+        assert "delta-v3.json" not in state.logs
+        assert any("Delta 3.0.0" in note for note in state.notes)
+        return
+    (item,) = json.loads(state.logs["delta-v3.json"])["items"]
+    assert item["status"] == status
+    assert item["delta"]["targetId"] == "jp-psychotropic-zolpidem"
 
 
 def test_the_code_path_on_the_backend_ends_with_people(tmp_path, repo_with_capabilities, store):
