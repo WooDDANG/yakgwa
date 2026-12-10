@@ -62,10 +62,10 @@ def operation(*deltas, **fields) -> dict:
     }
 
 
-def results(client, run_id) -> tuple[dict, dict | None, str]:
+def results(client, run_id) -> tuple[dict, dict | None, dict]:
     run = client.get(f"/runs/{run_id}", headers=HEADERS).json()
     proposal = client.get(f"/runs/{run_id}/proposal", headers=HEADERS)
-    report = client.get(f"/runs/{run_id}/report", headers=HEADERS).text
+    report = client.get(f"/runs/{run_id}/report", headers=HEADERS).json()
     return run, proposal.json() if proposal.status_code == 200 else None, report
 
 
@@ -103,9 +103,16 @@ def test_an_operation_run_makes_one_data_proposal_on_the_backend(
     assert list(proposal["files"]) == [ZOLPIDEM]
     assert proposal["regulation_deltas"] == [delta]
     assert proposal["validation_attempts"] == [] and proposal["validation"] is None
-    assert "- 검증: 실행하지 않음" in report and "검증 통과" not in report
-    assert f"커밋 {base[:12]}" in report and run["base_fingerprint"][:12] in report
-    assert "## Delta v2 처리 결과" in report
+    assert errors("maintenance-report", report) == []
+    assert "검증을 실행하지 않은" in report["next_step"]
+    (change,) = report["changes"]
+    assert (change["id"], change["previous"], change["current"]) == (
+        "jp-psychotropic-zolpidem",
+        "300",
+        "150",
+    )
+    assert (change["status"], change["route"]) == ("미검증", "데이터 수정")
+    assert run["base_fingerprint"][:12] not in json.dumps(report)
     # diff는 기준 커밋에 그대로 적용되고, 실제 작업 트리는 바뀌지 않는다
     patch = tmp_path / "proposal.diff"
     patch.write_text(client.get(f"/runs/{run['run_id']}/diff", headers=HEADERS).text, "utf-8")
@@ -163,9 +170,13 @@ def test_failed_and_escalated_items_are_reported_with_their_reasons(
     detail = {item["id"]: item for item in proposal["delta_results"]}
     assert detail["D2"]["diff"] and detail["D2"]["validation"] is None
     assert detail["D3"]["diff"] == "" and detail["D3"]["validation"] is None
-    for item_id in ("D2", "D3", "D4"):
-        assert f"| {item_id} |" in report
-    assert "검증 실패" in report and "사람 확인 필요" in report
+    assert [c["status"] for c in report["changes"]] == [
+        "미검증",
+        "검증 실패",
+        "사람 확인 필요",
+        "사람 확인 필요",
+    ]
+    assert "같은 파일" in report["changes"][3]["reason"]
 
 
 def test_only_failed_items_make_a_failed_proposal(tmp_path, repo_with_capabilities, store):
@@ -274,7 +285,8 @@ def test_a_check_result_goes_through_delta_v2_on_the_backend(
     assert list(proposal["files"]) == [ZOLPIDEM]
     (detail,) = [i for i in proposal["delta_results"] if i["id"] == zolpidem["id"]]
     assert '"maximum": 150' in detail["diff"] and detail["effective_date"] == effective
-    assert f"{COLLECTED_AT[:10]} (수집 시점)" in report
+    assert errors("maintenance-report", report) == []
+    assert report["title"] == "규정 변경 2건: 수정안"
 
 
 def test_the_code_path_on_the_backend_ends_with_people(tmp_path, repo_with_capabilities, store):
@@ -489,7 +501,7 @@ def collector_of(report: dict):
 
 
 def test_a_run_reports_the_model_usage_of_its_source_check(tmp_path, repo_with_capabilities, store):
-    """공식 출처 점검이 부른 모델의 사용량이 수정안과 변경 보고서의 비용에 남는다.
+    """공식 출처 점검이 부른 모델의 사용량이 수정안에 남고, 변경 보고서에는 싣지 않는다.
 
     2026-12-09 보관본 재생 실행은 logs/check-result.json에 모델 요청 1회가 있는데 수정안에는
     `llm_usage: null`을, 변경 보고서에는 '모델 요청 0회(토큰 0+0)'를 남겼다.
@@ -505,7 +517,7 @@ def test_a_run_reports_the_model_usage_of_its_source_check(tmp_path, repo_with_c
     log = tmp_path / "runs" / run_id / run_id / "logs" / "check-result.json"
     assert proposal["llm_usage"] == json.loads(log.read_text("utf-8"))["llm_usage"]
     assert proposal["llm_usage"] == CHECKER_USAGE
-    assert "- 비용: 모델 요청 1회(토큰 2713+11097)," in report
+    assert "11097" not in json.dumps(report)
 
 
 @pytest.mark.parametrize(
@@ -525,10 +537,9 @@ def test_a_run_without_model_calls_reports_zero_model_requests(
     makers = {"make_collector": collector_of(checked)} if checked else {}
     client = client_for(tmp_path, root, store, **makers)
     run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
-    run, proposal, report = results(client, run_id)
+    run, proposal, _ = results(client, run_id)
     assert (run["status"], run["result"]) == ("DONE", "UNVALIDATED")
     assert errors("change-proposal", proposal) == [] and proposal["llm_usage"] is None
-    assert "- 비용: 모델 요청 0회(토큰 0+0)," in report
 
 
 # 재검증(#190): 기준 커밋이 바뀐 수정안의 같은 diff를 새 기준에 적용해 모델 없이 검증한다 ------
@@ -587,7 +598,7 @@ def test_revalidation_applies_the_same_diff_to_the_new_base_without_a_model(
     new_patch = client.get(f"/runs/{run_id}/diff", headers=HEADERS).text
     assert proposal["proposal_hash"] == hashlib.sha256(new_patch.encode()).hexdigest()
     assert '-    "maximum": 300' in new_patch and '+    "maximum": 150' in new_patch
-    assert "다시 적용" in report
+    assert [c["id"] for c in report["changes"]] == ["revalidation"]
 
 
 def test_revalidation_that_does_not_apply_ends_as_escalated_with_the_conflicting_file(
@@ -608,7 +619,7 @@ def test_revalidation_that_does_not_apply_ends_as_escalated_with_the_conflicting
     [item] = run["delta_results"]
     assert item["status"] == "ESCALATED" and ZOLPIDEM in " ".join(item["reasons"])
     assert "충돌한 파일" in item["reasons"][0] and "새 기준 커밋" in item["reasons"][0]
-    assert ZOLPIDEM in report
+    assert ZOLPIDEM in report["changes"][0]["reason"]
     # BE는 새 실행을 시작할 수 있다(앞 실행이 끝났다)
     retry = update(store, new_base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 200, 150))
     assert client.post("/runs", json=operation(retry), headers=HEADERS).status_code == 202
@@ -632,10 +643,10 @@ def test_revalidation_rejects_a_diff_that_is_not_a_policy_data_change(
     assert run["status"] == "ERROR" and message in run["error"] and proposal is None
 
 
-def test_revalidation_keeps_the_previous_diff_hash_in_the_report(
+def test_revalidation_keeps_the_previous_diff_hash_out_of_the_report(
     tmp_path, repo_with_capabilities, store
 ):
-    """새 수정안이 어느 이전 diff를 다시 검증한 것인지 보고서로 이어 볼 수 있다."""
+    """어느 이전 diff를 다시 검증했는지는 수정안의 notes에 남고, 보고서에는 해시를 싣지 않는다."""
     root, base = repo_with_capabilities
     patch = first_proposal(client_for(tmp_path, root, store), store, base)
     new_base = commit_other_change(root)
@@ -643,8 +654,10 @@ def test_revalidation_keeps_the_previous_diff_hash_in_the_report(
     run_id = client.post("/runs", json=revalidation(patch, new_base), headers=HEADERS).json()[
         "run_id"
     ]
-    _, _, report = results(client, run_id)
-    assert hashlib.sha256(patch.encode()).hexdigest() in report
+    _, proposal, report = results(client, run_id)
+    previous = hashlib.sha256(patch.encode()).hexdigest()
+    assert previous in " ".join(proposal["notes"])
+    assert previous not in json.dumps(report)
 
 
 def test_revalidation_rejects_a_base_commit_outside_the_service_history(

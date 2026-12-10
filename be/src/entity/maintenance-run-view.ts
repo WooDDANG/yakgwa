@@ -13,6 +13,8 @@ import type {
  * 관리자 화면에 속한 값은 싣지 않는다.
  */
 export interface MaintenanceRunSummary {
+  /** 변경 보고서의 제목. 보고서가 없거나 예전 Markdown이면 null */
+  title: string | null;
   id: string;
   status: MaintenanceStatus;
   result: MaintenanceResult | null;

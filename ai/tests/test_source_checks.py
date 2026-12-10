@@ -28,12 +28,18 @@ def hunk(removed, added):
 
 
 class Model:
-    def __init__(self, translations=(), summaries=()):
-        self.data = {"translations": list(translations), "summaries": list(summaries)}
+    def __init__(self, translations=(), summaries=(), title=""):
+        self.data = {
+            "translations": list(translations),
+            "summaries": list(summaries),
+            "title": title,
+        }
+        self.prompt = ""
         self.calls = 0
 
     def complete_json(self, messages, name, schema, max_tokens=0):
         self.calls += 1
+        self.prompt = messages[-1]["content"]
         return LlmAnswer(self.data, "fake", "fake")
 
 
@@ -93,7 +99,7 @@ SNAPSHOTS = [{"source_id": "mhlw", "previous_hash": HASH_A, "new_hash": HASH_B}]
 
 
 def test_classification_and_texts_come_from_the_checker_and_validate_against_the_contract():
-    sources = build_source_checks(outcomes(), report(), SNAPSHOTS)
+    sources = build_source_checks(outcomes(), report(), SNAPSHOTS)[0]
 
     Draft202012Validator(SCHEMA).validate({"run_id": "r", "sources": sources})
     mhlw, ncd = sources
@@ -119,7 +125,7 @@ def test_the_model_translation_is_kept_only_when_its_numbers_exist_in_the_source
         summaries=[{"source_id": "mhlw", "ko": "허용 기간이 1개월분에서 2개월분으로 늘었습니다."}],
     )
 
-    mhlw = build_source_checks(outcomes(), report(), SNAPSHOTS, model)[0]
+    mhlw = build_source_checks(outcomes(), report(), SNAPSHOTS, model)[0][0]
 
     assert [f["current_text_ko"] for f in mhlw["findings"]] == [
         "최대 2개월분",
@@ -132,9 +138,10 @@ def test_the_model_translation_is_kept_only_when_its_numbers_exist_in_the_source
 
 def test_an_invented_number_drops_the_summary_and_a_down_model_only_empties_translations():
     invented = Model(summaries=[{"source_id": "mhlw", "ko": "허용 기간이 5개월분으로 늘었습니다."}])
-    assert build_source_checks(outcomes(), report(), SNAPSHOTS, invented)[0]["summary_ko"] is None
+    sources, _ = build_source_checks(outcomes(), report(), SNAPSHOTS, invented)
+    assert sources[0]["summary_ko"] is None
 
-    down = build_source_checks(outcomes(), report(), SNAPSHOTS, Down())[0]
+    down = build_source_checks(outcomes(), report(), SNAPSHOTS, Down())[0][0]
     assert down["summary_ko"] is None
     assert len(down["findings"]) == 3
     assert all(f["current_text_ko"] is None for f in down["findings"])
@@ -153,7 +160,7 @@ def test_rule_changes_are_shown_by_their_source_quote_with_a_data_apply_mode():
         "llm_dismissed": [],
         "needs_review": [],
     }
-    mhlw = build_source_checks(outcomes()[:1], rep, SNAPSHOTS)[0]
+    mhlw = build_source_checks(outcomes()[:1], rep, SNAPSHOTS)[0][0]
 
     assert [(f["kind"], f["apply_mode"], f["current_text"]) for f in mhlw["findings"]] == [
         ("VALUE_CHANGED", "DATA", "Up to 2 month supply")
@@ -164,3 +171,19 @@ def test_grounded_reads_fullwidth_digits_and_rejects_empty_text():
     assert grounded("2개월분", "Up to ２ month")
     assert not grounded("", "x")
     assert not grounded("3개월분", "Up to 2 month")
+
+
+def test_the_title_comes_from_the_same_call_and_is_checked():
+    def title_of(text):
+        model = Model(title=text)
+        title = build_source_checks(outcomes(), report(), SNAPSHOTS, model)[1]
+        assert model.calls == 1
+        assert "NEEDS_REVIEW" not in model.prompt and "VALUE_CHANGED" not in model.prompt
+        return title
+
+    assert title_of("허용 기간이 2개월분으로 늘었습니다") == "허용 기간이 2개월분으로 늘었습니다"
+    assert title_of("허용 기간이 5개월분으로 늘었습니다") is None
+    assert title_of("NEEDS_REVIEW 항목이 있습니다") is None
+    assert build_source_checks(outcomes(), report(), SNAPSHOTS)[1] is None
+    leaked = Model(summaries=[{"source_id": "mhlw", "ko": "VALUE_CHANGED 변경입니다."}])
+    assert build_source_checks(outcomes(), report(), SNAPSHOTS, leaked)[0][0]["summary_ko"] is None

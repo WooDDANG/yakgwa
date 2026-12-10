@@ -209,7 +209,8 @@ def test_a_limit_change_becomes_an_unverified_proposal_with_a_plan(
     folder = write_outputs(state, tmp_path / "out", patch=patch)
     plans = json.loads((folder / "logic-plans.json").read_text(encoding="utf-8"))
     assert plans["plans"][0]["branch"] == DATA
-    assert "## 표준 로직 유형별 처리" in (folder / "report.md").read_text(encoding="utf-8")
+    (change,) = json.loads((folder / "report.json").read_text(encoding="utf-8"))["changes"]
+    assert change["route"] == "데이터 수정"
     assert "logic_plans" not in json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
 
 

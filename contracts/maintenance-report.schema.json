@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:contract:maintenance-report",
+  "title": "MaintenanceReport",
+  "description": "유지보수 실행의 변경 보고서(report.json). 끝난 실행마다 있다. BE는 이 형식을 검사해 화면에 객체로 내려준다. title은 모델이 쓰고(없으면 코드가 만든다) 나머지는 코드가 만든다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "title",
+    "summary",
+    "changes",
+    "human_checks",
+    "next_step"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "바뀐 내용 한 줄"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "previous", "current", "status", "route", "reason"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "대상 규정 ID. 없으면 항목 ID"
+          },
+          "previous": {
+            "type": ["string", "null"],
+            "description": "이전 값이나 원문"
+          },
+          "current": {
+            "type": ["string", "null"],
+            "description": "현재 값이나 원문"
+          },
+          "status": {
+            "type": "string",
+            "description": "판단(한국어)"
+          },
+          "route": {
+            "type": "string",
+            "description": "갈래(한국어)"
+          },
+          "reason": {
+            "type": ["string", "null"],
+            "description": "까닭"
+          }
+        }
+      }
+    },
+    "human_checks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "사람이 볼 것"
+    },
+    "next_step": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

@@ -8,7 +8,7 @@
   확인하면 지운다.
 - events.jsonl: 단계 이벤트(시각, 단계, 한국어 메시지)를 한 줄에 하나씩
 - result.json: 끝난 뒤의 결과(DONE 또는 ERROR, 실행 결과, 승인 가능 여부, 실행 오류의 까닭)
-- <실행 ID>/: 결과 파일. 변경 보고서(report.md)와 로그(logs/)는 끝난 실행마다, 수정안
+- <실행 ID>/: 결과 파일. 변경 보고서(report.json)와 로그(logs/)는 끝난 실행마다, 수정안
   (proposal.json, patch.diff, files/)은 미검증·검증 실패일 때만 있다.
 
 실행은 별도 프로세스(python -m api.worker <실행 폴더>)가 맡고, 한 번에 한 실행만 받는다
@@ -495,7 +495,7 @@ class RunManager:
     def artifact(self, run_id: str, name: str) -> Path:
         """끝난 실행의 산출물 파일 경로. 접근할 수 없으면 도메인 예외를 올린다.
 
-        변경 보고서(report.md)는 끝난 실행(DONE)마다 있고, 수정안(proposal.json, patch.diff)은
+        변경 보고서(report.json)는 끝난 실행(DONE)마다 있고, 수정안(proposal.json, patch.diff)은
         실행 결과가 미검증이나 검증 실패일 때만 있다(용어집).
         UnknownRun: 그런 실행이 없다. RunNotFinished: 아직 끝나지 않았다. RunErrored: 실행
         오류로 끝났다. NoProposal: 수정안이 없는 실행 결과다. ArtifactMissing: 파일이 없다.
@@ -505,7 +505,7 @@ class RunManager:
             raise RunNotFinished(run["status"])
         if run["status"] == "ERROR":
             raise RunErrored
-        if name not in ("report.md", "source-checks.json") and run["result"] not in HAS_PROPOSAL:
+        if name not in ("report.json", "source-checks.json") and run["result"] not in HAS_PROPOSAL:
             raise NoProposal(run["result"])
         path = self.output_folder(run_id) / name
         if not path.is_file():

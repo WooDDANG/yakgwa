@@ -153,10 +153,10 @@ def create_app(
         return PlainTextResponse(text, media_type="text/x-diff; charset=utf-8")
 
     @app.get("/runs/{run_id}/report")
-    def report(run_id: str) -> PlainTextResponse:
-        """변경 보고서(Markdown). 수정안이 없는 실행 결과에도 있다."""
-        text = output(run_id, "report.md").read_text(encoding="utf-8")
-        return PlainTextResponse(text, media_type="text/markdown; charset=utf-8")
+    def report(run_id: str) -> JSONResponse:
+        """변경 보고서(maintenance-report 계약). 수정안이 없는 실행 결과에도 있다."""
+        path = output(run_id, "report.json")
+        return JSONResponse(json.loads(path.read_text(encoding="utf-8")))
 
     @app.get("/runs/{run_id}/source-checks")
     def source_checks(run_id: str) -> JSONResponse:

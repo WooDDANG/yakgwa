@@ -33,6 +33,7 @@ class AgentState:
     base_release: str | None = None  # 기준 PolicyRelease(BE가 알려 줄 때)
     proposal_hash: str | None = None  # patch.diff의 SHA-256(write_outputs가 채운다)
     source_checks: list[dict] | None = None  # 출처 점검 내역(source-checks.json)
+    title: str | None = None  # 모델이 쓴 제목(변경 보고서에만 쓴다)
     snapshots: list[dict] = field(default_factory=list)  # 공식 출처 확인에서 비교한 스냅샷
     validation_attempts: list[dict] = field(default_factory=list)  # 검증 시도: 종류·시각·결과·로그
     # 검증을 실행하지 않으므로 항상 False다(contracts의 필드를 유지한다)
@@ -53,6 +54,7 @@ class AgentState:
         data = asdict(self)
         data.pop("logs")
         data.pop("run_error")
+        data.pop("title")  # 변경 보고서(report.json)에 담는다
         data.pop("source_checks")  # 별도 산출물(source-checks.json)이다
         data.pop("logic_plans")  # 별도 산출물(logic-plans.json)이다
         return data

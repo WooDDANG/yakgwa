@@ -27,7 +27,7 @@ function RunCard({ run }: { run: MaintenanceRunSummary }) {
       >
         <div className="min-w-0 flex-1">
           <h2 className="m-0 truncate text-base/normal font-bold">
-            실행 {run.runId}
+            {run.title ?? `실행 ${run.runId}`}
           </h2>
           <p className="!m-0 text-xs/normal">
             <time dateTime={run.startedAt}>

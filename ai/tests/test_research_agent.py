@@ -640,7 +640,8 @@ def test_backend_run_adds_the_research_model_usage_to_the_run_cost(be_repo, be_s
     folder = write_outputs(state, tmp_path / "out", patch=patch)
     proposal = json.loads((folder / "proposal.json").read_text("utf-8"))
     assert errors("change-proposal", proposal) == []
-    assert "- 비용: 모델 요청 2회(토큰 3213+11137)," in (folder / "report.md").read_text("utf-8")
+    report = json.loads((folder / "report.json").read_text("utf-8"))
+    assert errors("maintenance-report", report) == []
 
 
 def test_backend_run_researches_delta_v2_that_failed_the_check(be_repo, be_store):

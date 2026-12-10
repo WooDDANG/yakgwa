@@ -45,6 +45,7 @@ function detail(
     eventCount: events.length,
     latestStage: events.at(-1)?.stage ?? null,
     applyModes: [],
+    title: null,
     reportText: null,
     proposals: [],
     snapshots: [],
@@ -100,6 +101,7 @@ test("인증 없이 실행 목록을 최근 순서로 읽고, 실행 상태·결
   ]);
   expect(body.runs[0]).toEqual({
     runId: "new",
+    title: null,
     status: "ERROR",
     result: null,
     inputKind: "scenario",
@@ -1174,4 +1176,35 @@ test("목록과 상세는 변경 구간이 쓴 반영 방식을 고정 순서로
     .get("/api/maintenance-runs/with-modes")
     .expect(200);
   expect(one.body.applyModes).toEqual(["DATA", "CODE_REQUIRED"]);
+});
+
+test("JSON 변경 보고서는 객체로, 예전 Markdown은 글자 그대로 내려준다", async () => {
+  const json = readFileSync(
+    new URL(
+      "../../contracts/examples/reports/maintenance-report.json",
+      import.meta.url
+    ),
+    "utf8"
+  );
+  const { app } = viewApp([
+    detail("json", { result: "NO_CHANGE", reportText: json }),
+    detail("legacy", { result: "NO_CHANGE", reportText: '{"title":"x"}' }),
+  ]);
+
+  const { body } = await request(app)
+    .get("/api/maintenance-runs/json")
+    .expect(200);
+  expect(body.reportText).toBeNull();
+  expect(body.report).toMatchObject({
+    title: JSON.parse(json).title,
+    nextStep: JSON.parse(json).next_step,
+  });
+  // 계약에 맞지 않으면 글자로 보여 준다
+  const legacy = await request(app)
+    .get("/api/maintenance-runs/legacy")
+    .expect(200);
+  expect(legacy.body).toMatchObject({
+    report: null,
+    reportText: '{"title":"x"}',
+  });
 });

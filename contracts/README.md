@@ -13,6 +13,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 - `validation-result.schema.json`: 검증 샌드박스를 쓰던 때의 검증 결과(`ValidationResult`). 과거 실행을 읽는 데만 쓰며 새 실행은 만들지 않는다
 - `change-proposal.schema.json`: 유지보수 실행의 수정안(`ChangeProposal`). 실행 결과가 미검증(과거 실행은 검증 통과)이나 검증 실패일 때만 있다
 - `source-check-summary.schema.json`: 출처 점검 내역(`SourceCheckSummary`). 끝난 유지보수 실행이 공식 출처마다 원문을 어떻게 비교했고(변경이 없던 출처 포함) 바뀐 구간을 어떻게 분류했는지, 근거 문장의 한국어 번역과 분류 이유를 담는다. BE는 저장해 운영자 화면에 보여 줄 뿐 판정·승인에 쓰지 않는다
+- `maintenance-report.schema.json`: 변경 보고서(`MaintenanceReport`, `report.json`): 제목, 요약, 변경 목록(이전·현재·판단·갈래·까닭), 사람이 볼 것, 다음 단계. 끝난 실행마다 있다. 예시(`examples/reports/`)는 화면과 BE 시험용으로 만든 값이다. 시나리오 폴더의 `report.md`는 이 형식 전의 실행 기록이다
 - `examples/source-checks/`: 출처 점검 내역 예시. 실제 실행 결과가 아니라 화면과 BE 시험용으로 만든 값이며, 해시도 예시 값이다
 - `examples/requests/`: 요청 예시 4개(시험 시나리오, 변경 목록, 공식 출처 점검, 점검 결과). 점검 결과 예시의 `llm_dismissed`에는 확인용 표본(`sample: true`, #369) 항목과 아닌 항목이 하나씩 있다. 실행 ID는 예시 값이다. 점검 결과 입력은 공식 출처를 하나 이상 확인한 것이어야 하고, 변경 ID는 겹치면 안 된다
 - `examples/<시나리오>/`: 시나리오마다 실제로 한 번 실행한 결과: `run.json`(유지보수 실행 상태와 단계 이벤트), `report.md`(변경 보고서), `logs/`(검증 시도의 로그). 수정안이 있는 실행 결과(S1, S2, S3)에만 `proposal.json`(수정안)과 `patch.diff`가 있다

@@ -16,7 +16,7 @@ SCHEMAS = {
 }
 FIXTURES = CONTRACTS / "assessment" / "fixtures"
 # 시나리오 실행 결과 폴더만. 요청 예시(requests)와 출처 점검 내역 예시(source-checks)는 아니다.
-NOT_SCENARIOS = {"requests", "source-checks"}
+NOT_SCENARIOS = {"requests", "source-checks", "reports"}
 EXAMPLE_FOLDERS = sorted(
     p for p in EXAMPLES.iterdir() if p.is_dir() and p.name not in NOT_SCENARIOS
 )
@@ -38,6 +38,7 @@ def test_the_schemas_are_valid_json_schema():
         "assessment:result",
         "change-proposal",
         "check-result",
+        "maintenance-report",
         "maintenance-run",
         "patch-request",
         "regulation-delta",
@@ -162,6 +163,11 @@ def test_example_results_match_the_contract_and_their_files(folder):
         if path.is_file():
             text = path.read_text(encoding="utf-8")
             assert "/home/" not in text and "/tmp/" not in text, path  # 로컬 경로를 남기지 않는다
+
+
+def test_maintenance_report_example_matches_the_contract():
+    path = EXAMPLES / "reports" / "maintenance-report.json"
+    assert errors("maintenance-report", json.loads(path.read_text(encoding="utf-8"))) == []
 
 
 def test_source_check_summary_example_matches_the_contract():

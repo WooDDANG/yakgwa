@@ -3,6 +3,7 @@ import { apiFailureMessage } from "../api/failureMessages";
 import { useApiGet } from "../api/useApiGet";
 import RunOutcomeBadge from "../components/RunOutcomeBadge/RunOutcomeBadge";
 import RunProposal from "../components/RunProposal/RunProposal";
+import RunReport from "../components/RunReport/RunReport";
 import SourceChecks from "../components/SourceChecks/SourceChecks";
 import {
   formatDateTime,
@@ -24,10 +25,17 @@ const backLink = (
 
 function RunDetail({ run }: { run: MaintenanceRunDetail }) {
   const outcome = outcomeOf(run);
+  const shown = run.sourceChecks.flatMap((source) =>
+    source.findings.flatMap((finding) =>
+      [finding.previousText, finding.currentText].filter(
+        (text): text is string => text !== null
+      )
+    )
+  );
   return (
     <>
       <div className="mb-4">{backLink}</div>
-      <h1>실행 {run.runId}</h1>
+      <h1>{run.title ?? `실행 ${run.runId}`}</h1>
       <p className="flex flex-wrap items-center gap-2 !m-0 !mb-2">
         <RunOutcomeBadge run={run} />
         <span>{outcomeDescriptions[outcome]}</span>
@@ -41,6 +49,12 @@ function RunDetail({ run }: { run: MaintenanceRunDetail }) {
         </section>
       )}
       <dl className="my-4 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm/normal">
+        {run.title && (
+          <>
+            <dt className="font-semibold">실행 ID</dt>
+            <dd className="m-0">{run.runId}</dd>
+          </>
+        )}
         <dt className="font-semibold">입력 종류</dt>
         <dd className="m-0">
           {run.inputKind
@@ -109,19 +123,25 @@ function RunDetail({ run }: { run: MaintenanceRunDetail }) {
           key={proposal.version}
           runId={run.runId}
           proposal={proposal}
+          shown={shown}
         />
       ))}
-      {run.reportText !== null && run.proposals.length === 0 && (
-        <section aria-label="변경 보고서" className="mt-6">
-          <h2 className="m-0 mb-2 text-base/normal font-bold">변경 보고서</h2>
-          <p className="!m-0 mb-2 text-sm/normal">
-            수정안은 만들지 않았어요. 아래 보고서에 이유가 남아 있어요.
-          </p>
-          <pre className="m-0 overflow-x-auto rounded-[12px] border border-solid border-border bg-soft p-3 text-xs/normal whitespace-pre-wrap">
-            {run.reportText}
-          </pre>
-        </section>
-      )}
+      {(run.report ?? run.reportText) !== null &&
+        run.proposals.length === 0 && (
+          <section aria-label="변경 보고서" className="mt-6">
+            <h2 className="m-0 mb-2 text-base/normal font-bold">변경 보고서</h2>
+            <p className="!m-0 mb-2 text-sm/normal">
+              수정안은 만들지 않았어요. 아래 보고서에 이유가 남아 있어요.
+            </p>
+            {run.report ? (
+              <RunReport report={run.report} shown={shown} />
+            ) : (
+              <pre className="m-0 overflow-x-auto rounded-[12px] border border-solid border-border bg-soft p-3 text-xs/normal whitespace-pre-wrap">
+                {run.reportText}
+              </pre>
+            )}
+          </section>
+        )}
     </>
   );
 }

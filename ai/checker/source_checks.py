@@ -1,9 +1,10 @@
 """출처 점검 내역(contracts/source-check-summary.schema.json) 만들기.
 
 분류(status, kind, apply_mode)와 이전·현재 문장은 점검기가 이미 낸 값을 그대로 옮기고,
-한국어 번역과 출처 요약만 모델이 쓴다. 모델이 쓴 문장은 코드로 검사한다: 번역에 원문에 없는
-숫자가 있으면 지어낸 것으로 보고 버린다. 모델을 쓸 수 없거나 실패해도 번역 칸만 비고 점검 내역은
-그대로 나간다(점검 내역은 실행 결과에 영향을 주지 않는다).
+한국어 번역과 출처 요약, 실행 제목만 모델이 쓴다. 모델이 쓴 문장은 코드로 검사한다:
+원문에 없는 숫자가 있으면 지어낸 것으로 보고 버리고, 요약과 제목에 내부 코드(NEEDS_REVIEW 등)가
+섞여도 버린다. 모델을 쓸 수 없거나 실패해도 번역 칸만 비고 점검 내역은 그대로 나간다
+(점검 내역은 실행 결과에 영향을 주지 않는다).
 """
 
 from __future__ import annotations
@@ -21,8 +22,9 @@ SCHEMA_NAME = "source_check_translations"
 RESPONSE_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["translations", "summaries"],
+    "required": ["translations", "summaries", "title"],
     "properties": {
+        "title": {"type": "string"},
         "translations": {
             "type": "array",
             "items": {
@@ -45,6 +47,8 @@ RESPONSE_SCHEMA = {
 }
 
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+_CODE = re.compile(r"[A-Z]{2,}(?:_[A-Z]+)+")  # NEEDS_REVIEW 같은 내부 코드
+MAX_TITLE = 80
 
 
 def numbers(text: str) -> set[str]:
@@ -58,6 +62,12 @@ def grounded(korean: str, *sources: str) -> bool:
     for text in sources:
         allowed |= numbers(text)
     return bool(korean.strip()) and numbers(korean) <= allowed
+
+
+def _clean(korean: str, evidence: list[str]) -> str | None:
+    """요약·제목: 원문에 없는 숫자나 내부 코드가 있으면 버린다."""
+    korean = korean.strip()
+    return korean if grounded(korean, *evidence) and not _CODE.search(korean) else None
 
 
 def _join(lines: Sequence[str] | None) -> str | None:
@@ -140,27 +150,33 @@ def _prompt(sources: list[dict], numbered: list[tuple[int, dict]]) -> list[dict]
         "Do not add, drop or change any number, unit, or condition. Do not explain.",
         "Then write a one-or-two sentence Korean summary of what changed for each source.",
         "Use only facts in the given text; keep every number exactly as written.",
+        "Finally write `title`: one short Korean line saying what changed across all sources.",
+        "Summaries and title are plain Korean for readers: no internal labels or codes.",
         "",
     ]
     for number, finding in numbered:
         lines.append(f"[{number}] {finding['current_text']}")
     lines.append("")
     for source in sources:
-        lines.append(f"Source {source['source_id']} (status {source['status']}):")
+        lines.append(f"Source {source['source_id']}:")
         for finding in source["findings"]:
             before, after = (
                 finding["previous_text"] or "(none)",
                 finding["current_text"] or "(none)",
             )
-            lines.append(f"- {finding['kind']}: before: {before} / after: {after}")
+            lines.append(f"- before: {before} / after: {after}")
     return [
         {"role": "system", "content": "You translate Japanese/English regulation text to Korean."},
         {"role": "user", "content": "\n".join(lines)},
     ]
 
 
-def translate(sources: list[dict], client) -> None:
-    """모델로 번역·요약을 채운다. 실패하거나 검사에 걸린 문장은 비워 둔다."""
+def _evidence(source: dict) -> list[str]:
+    return [t for f in source["findings"] for t in (f["previous_text"], f["current_text"]) if t]
+
+
+def translate(sources: list[dict], client) -> str | None:
+    """모델로 번역·요약을 채우고 실행 제목을 돌려준다. 실패하거나 검사에 걸린 문장은 비워 둔다."""
     numbered = [
         (number, finding)
         for number, finding in enumerate(
@@ -169,12 +185,12 @@ def translate(sources: list[dict], client) -> None:
     ]
     changed = [s for s in sources if s["findings"]]
     if client is None or not changed:
-        return
+        return None
     try:
         answer = client.complete_json(_prompt(changed, numbered), SCHEMA_NAME, RESPONSE_SCHEMA)
         data = answer.data
     except Exception:  # noqa: BLE001 - 모델 실패는 번역 칸만 비운다
-        return
+        return None
     by_number = dict(numbered)
     for entry in data.get("translations", []):
         finding = by_number.get(entry.get("id"))
@@ -185,17 +201,15 @@ def translate(sources: list[dict], client) -> None:
         source = by_source.get(entry.get("source_id"))
         if source is None:
             continue
-        evidence = [
-            t for f in source["findings"] for t in (f["previous_text"], f["current_text"]) if t
-        ]
-        if grounded(entry.get("ko", ""), *evidence):
-            source["summary_ko"] = entry["ko"].strip()
+        source["summary_ko"] = _clean(entry.get("ko", ""), _evidence(source))
+    title = _clean(data.get("title", ""), [t for s in changed for t in _evidence(s)])
+    return title if title and "\n" not in title and len(title) <= MAX_TITLE else None
 
 
 def build_source_checks(
     outcomes: list[Outcome], report: dict, snapshots: list[dict], client=None
-) -> list[dict]:
-    """실행이 확인한 출처마다의 점검 내역(변경 없던 출처 포함). 계약의 `sources`에 해당한다."""
+) -> tuple[list[dict], str | None]:
+    """출처마다의 점검 내역(변경 없던 출처 포함, 계약의 `sources`)과 모델이 쓴 제목."""
     by_source = {s["source_id"]: s for s in snapshots}
     classified = _classified(report)
     sources = []
@@ -211,5 +225,5 @@ def build_source_checks(
                 "findings": findings_of(outcome, report, classified),
             }
         )
-    translate(sources, client)
-    return sources
+    title = translate(sources, client)
+    return sources, title
