@@ -231,6 +231,22 @@ def test_a_group_rule_whose_cited_line_changed_is_changed_as_a_whole(tmp_path, s
     assert [r["reason"] for r in result.needs_review] == ["LLM_RULE_CHANGE"]
 
 
+def test_the_same_period_in_other_units_is_not_a_number_change(tmp_path, sources):
+    """ "2 month supply"를 "60 days supply"로 고쳐 쓴 줄은 숫자가 바뀐 것이 아니다."""
+    removed = "◆ Other Drugs, Quasi drugs : Up to 2 month supply"
+    for n, (added, reasons) in enumerate(
+        [
+            (removed.replace("2 month", "60 days"), []),
+            (removed.replace("2 month", "3 month"), ["NUMBERS_CHANGED"]),
+            (removed.replace("2 month", "61 days"), ["NUMBERS_CHANGED"]),
+        ]
+    ):
+        answer = item(1, "WORDING_ONLY", added)
+        result = _triage_line(tmp_path / str(n), sources, removed, added, answer)
+        assert [r["reason"] for r in result.needs_review] == reasons
+        assert result.changes == []
+
+
 def test_research_and_maintenance_runs_accept_the_english_guide(snapshots):
     sources = load_sources()
     # 유지보수 실행의 source_ids

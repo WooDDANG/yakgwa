@@ -43,6 +43,18 @@ def unit_numbers(lines: list[str]) -> set[tuple[str, str]]:
 _PERIOD_DAYS = {"day": 1, "日分": 1, "日": 1, "week": 7, "週間": 7, "month": 30, "か月": 30}
 
 
+def same_numbers(before: set[tuple[str, str]], after: set[tuple[str, str]]) -> bool:
+    """`unit_numbers`의 두 결과가 같은 숫자인가. 기간은 일수로 옮겨 본다("2 month" = "60 days")."""
+
+    def in_days(numbers: set[tuple[str, str]]) -> set[tuple[str, str]]:
+        return {
+            (str(float(n) * _PERIOD_DAYS[unit]), "day") if unit in _PERIOD_DAYS else (n, unit)
+            for n, unit in numbers
+        }
+
+    return in_days(before) == in_days(after)
+
+
 def _quoted_days(quote: str) -> set[float]:
     """인용문에 나온 기간을 일수로 옮긴 값("more than 2 weeks supply" → {14.0})."""
     return {

@@ -15,6 +15,7 @@ from checker.triage_verify import (
     logic_type_of,
     normalise_finding,
     rule_terms,
+    same_numbers,
     unit_numbers,
     verify,
 )
@@ -112,7 +113,7 @@ class _SourceTriage:
                     "모델이 규칙 변경이 아니라면서 시행일·조건·값을 적었다",
                     entry,
                 )
-            elif before != after:
+            elif not same_numbers(before, after):
                 self.review(
                     "UNCLEAR",
                     "NUMBERS_CHANGED",
