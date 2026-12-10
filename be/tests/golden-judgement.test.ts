@@ -48,17 +48,24 @@ describe("현행 판정 golden", () => {
 
     expect(project(result)).toEqual(item.expected);
     expect(projectCommon(result)).toEqual(common);
-    // 근거: 적용 기준·필요 절차·참고 출처의 근거는 정책에 적힌 그대로다.
+    const unpinned = ["nextActions", "effectiveFrom", "effectiveTo"];
+    // 기준의 유형·대상·파라미터·근거는 정책에 적힌 그대로다. 시행일·종료일은 변경 후보라 비교하지 않는다.
+    for (const medication of result.medications)
+      for (const rule of medication.rules) {
+        const source = policy.rules.find(({ id }) => id === rule.id)!;
+        const kept = Object.fromEntries(
+          Object.entries(source).filter(([key]) => !unpinned.includes(key))
+        );
+        expect(rule).toMatchObject(kept);
+      }
+    // 근거: 필요 절차·참고 출처의 근거도 정책에 적힌 그대로다.
     const evidenceOf = new Map(
       policy.rules.map((rule) => [rule.id, rule.evidence])
     );
-    for (const medication of result.medications) {
-      for (const rule of medication.rules)
-        expect(rule.evidence).toEqual(evidenceOf.get(rule.id));
+    for (const medication of result.medications)
       for (const { basis } of medication.requiredProcedures)
         for (const { ruleId, evidence } of basis)
           expect(evidence).toEqual(evidenceOf.get(ruleId));
-    }
     const used = result.medications.flatMap(({ rules }) =>
       rules.flatMap(({ evidence }) => evidence)
     );
@@ -70,7 +77,7 @@ describe("현행 판정 golden", () => {
   test("정책의 모든 기준이 한 번 이상 적용된다", () => {
     const applied = new Set(
       cases.flatMap(({ expected }) =>
-        expected.medications.flatMap(({ rules }) => Object.keys(rules))
+        expected.medications.flatMap(({ rules }) => rules.map(({ id }) => id))
       )
     );
     expect(policy.rules.filter(({ id }) => !applied.has(id))).toEqual([]);

@@ -41,18 +41,20 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 2.5일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-ephedrine-pseudoephedrine": {
+              {
+                "id": "jp-ephedrine-pseudoephedrine",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "pseudoephedrine 20.92%가 기준 10%를 넘습니다.",
                 "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
@@ -97,13 +99,14 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "UNKNOWN",
                 "reason": "본인 1일 복용량에 답하면 며칠분을 확인할 수 있습니다.",
                 "nextAction": null
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -154,13 +157,14 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 5일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -199,18 +203,20 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 3일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-ephedrine-pseudoephedrine": {
+              {
+                "id": "jp-ephedrine-pseudoephedrine",
                 "status": "UNKNOWN",
                 "reason": "함유 비율을 계산하지 못해 기준 10%와 비교할 수 없습니다. pseudoephedrine: 제제 1단위의 총중량을 확인하지 못했습니다.",
                 "nextAction": null
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -276,13 +282,14 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 5일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -321,23 +328,26 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "UNKNOWN",
                 "reason": "본인 1일 복용량에 답하면 며칠분을 확인할 수 있습니다.",
                 "nextAction": null
               },
-              "jp-psychotropic-modafinil": {
+              {
+                "id": "jp-psychotropic-modafinil",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "UNKNOWN",
                 "reason": "본인 1일 복용량에 답하면 며칠분을 확인할 수 있습니다.",
                 "nextAction": null
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -410,23 +420,26 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "UNKNOWN",
                 "reason": "반입 수량은 정확히 30일분입니다. 수입확인증이 필요한지 관할 기관에 확인하세요.",
                 "nextAction": null
               },
-              "jp-psychotropic-modafinil": {
+              {
+                "id": "jp-psychotropic-modafinil",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "UNKNOWN",
                 "reason": "반입 수량은 정확히 30일분입니다. 수입확인증이 필요한지 관할 기관에 확인하세요.",
                 "nextAction": null
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -499,23 +512,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "반입 수량은 31일분으로 기준 30일분을 넘습니다.",
                 "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요."
               },
-              "jp-psychotropic-modafinil": {
+              {
+                "id": "jp-psychotropic-modafinil",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "반입 수량은 31일분으로 기준 30일분을 넘습니다.",
                 "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "IMPORT_CONFIRMATION",
@@ -602,23 +618,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 29일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-modafinil": {
+              {
+                "id": "jp-psychotropic-modafinil",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 29일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -696,23 +715,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 16일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-modafinil": {
+              {
+                "id": "jp-psychotropic-modafinil",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 16일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -727,23 +749,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 15일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-modafinil": {
+              {
+                "id": "jp-psychotropic-modafinil",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 15일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -1007,23 +1032,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-alprazolam": {
+              {
+                "id": "jp-psychotropic-alprazolam",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1032,23 +1060,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-bromazepam": {
+              {
+                "id": "jp-psychotropic-bromazepam",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1057,23 +1088,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-buprenorphine": {
+              {
+                "id": "jp-psychotropic-buprenorphine",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1082,23 +1116,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-chlordiazepoxide": {
+              {
+                "id": "jp-psychotropic-chlordiazepoxide",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1107,23 +1144,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-clobazam": {
+              {
+                "id": "jp-psychotropic-clobazam",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1132,23 +1172,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-clonazepam": {
+              {
+                "id": "jp-psychotropic-clonazepam",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1157,23 +1200,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-diazepam": {
+              {
+                "id": "jp-psychotropic-diazepam",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1182,23 +1228,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-diethylpropion": {
+              {
+                "id": "jp-psychotropic-diethylpropion",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1207,23 +1256,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-ethyl-loflazepate": {
+              {
+                "id": "jp-psychotropic-ethyl-loflazepate",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1232,23 +1284,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-etizolam": {
+              {
+                "id": "jp-psychotropic-etizolam",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1257,23 +1312,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-flunitrazepam": {
+              {
+                "id": "jp-psychotropic-flunitrazepam",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1282,23 +1340,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-flurazepam": {
+              {
+                "id": "jp-psychotropic-flurazepam",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1307,23 +1368,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-lorazepam": {
+              {
+                "id": "jp-psychotropic-lorazepam",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1332,23 +1396,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-mazindol": {
+              {
+                "id": "jp-psychotropic-mazindol",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1357,23 +1424,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-methylphenidate": {
+              {
+                "id": "jp-psychotropic-methylphenidate",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1382,23 +1452,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-midazolam": {
+              {
+                "id": "jp-psychotropic-midazolam",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1407,23 +1480,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-modafinil": {
+              {
+                "id": "jp-psychotropic-modafinil",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1432,23 +1508,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-pentazocine": {
+              {
+                "id": "jp-psychotropic-pentazocine",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1457,23 +1536,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-pentobarbital": {
+              {
+                "id": "jp-psychotropic-pentobarbital",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1482,23 +1564,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-phendimetrazine": {
+              {
+                "id": "jp-psychotropic-phendimetrazine",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1507,23 +1592,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-phenobarbital": {
+              {
+                "id": "jp-psychotropic-phenobarbital",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1532,23 +1620,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-phentermine": {
+              {
+                "id": "jp-psychotropic-phentermine",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1557,23 +1648,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-temazepam": {
+              {
+                "id": "jp-psychotropic-temazepam",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1582,23 +1676,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-triazolam": {
+              {
+                "id": "jp-psychotropic-triazolam",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1607,23 +1704,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-zipeprol": {
+              {
+                "id": "jp-psychotropic-zipeprol",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -1632,23 +1732,26 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-zolpidem": {
+              {
+                "id": "jp-psychotropic-zolpidem",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
                 "nextAction": "향정신성의약품 휴대 한도 이내라 별도 서류가 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -2885,23 +2988,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-alprazolam": {
+              {
+                "id": "jp-psychotropic-alprazolam",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -2916,23 +3022,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-bromazepam": {
+              {
+                "id": "jp-psychotropic-bromazepam",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -2947,23 +3056,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-buprenorphine": {
+              {
+                "id": "jp-psychotropic-buprenorphine",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -2978,23 +3090,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-chlordiazepoxide": {
+              {
+                "id": "jp-psychotropic-chlordiazepoxide",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3009,23 +3124,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-clobazam": {
+              {
+                "id": "jp-psychotropic-clobazam",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3040,23 +3158,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-clonazepam": {
+              {
+                "id": "jp-psychotropic-clonazepam",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3071,23 +3192,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-diazepam": {
+              {
+                "id": "jp-psychotropic-diazepam",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3102,23 +3226,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-diethylpropion": {
+              {
+                "id": "jp-psychotropic-diethylpropion",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3133,23 +3260,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-ethyl-loflazepate": {
+              {
+                "id": "jp-psychotropic-ethyl-loflazepate",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3164,23 +3294,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-etizolam": {
+              {
+                "id": "jp-psychotropic-etizolam",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3195,23 +3328,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-flunitrazepam": {
+              {
+                "id": "jp-psychotropic-flunitrazepam",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3226,23 +3362,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-flurazepam": {
+              {
+                "id": "jp-psychotropic-flurazepam",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3257,23 +3396,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-lorazepam": {
+              {
+                "id": "jp-psychotropic-lorazepam",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3288,23 +3430,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-mazindol": {
+              {
+                "id": "jp-psychotropic-mazindol",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3319,23 +3464,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-methylphenidate": {
+              {
+                "id": "jp-psychotropic-methylphenidate",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3350,23 +3498,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-midazolam": {
+              {
+                "id": "jp-psychotropic-midazolam",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3381,23 +3532,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-modafinil": {
+              {
+                "id": "jp-psychotropic-modafinil",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3412,23 +3566,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-pentazocine": {
+              {
+                "id": "jp-psychotropic-pentazocine",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3443,23 +3600,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-pentobarbital": {
+              {
+                "id": "jp-psychotropic-pentobarbital",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3474,23 +3634,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-phendimetrazine": {
+              {
+                "id": "jp-psychotropic-phendimetrazine",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3505,23 +3668,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-phenobarbital": {
+              {
+                "id": "jp-psychotropic-phenobarbital",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3536,23 +3702,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-phentermine": {
+              {
+                "id": "jp-psychotropic-phentermine",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3567,23 +3736,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-temazepam": {
+              {
+                "id": "jp-psychotropic-temazepam",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3598,23 +3770,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-triazolam": {
+              {
+                "id": "jp-psychotropic-triazolam",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3629,23 +3804,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-zipeprol": {
+              {
+                "id": "jp-psychotropic-zipeprol",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -3660,23 +3838,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-zolpidem": {
+              {
+                "id": "jp-psychotropic-zolpidem",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "DOCTOR_CERTIFICATE",
@@ -4750,13 +4931,14 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 30일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -4813,13 +4995,14 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "반입 수량은 31일분으로 기준 30일분을 넘습니다.",
                 "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "IMPORT_CONFIRMATION",
@@ -4879,13 +5062,14 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "UNKNOWN",
                 "reason": "본인 1일 복용량을 알 수 없어 며칠분 기준을 판단 보류합니다.",
                 "nextAction": null
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -4942,13 +5126,14 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "반입 수량은 31일분으로 기준 30일분을 넘습니다.",
                 "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "IMPORT_CONFIRMATION",
@@ -5011,13 +5196,14 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "UNKNOWN",
                 "reason": "답한 본인 1일 복용량의 단위가 질문의 단위와 달라 며칠분을 계산할 수 없습니다. 질문의 단위로 다시 답해 주세요.",
                 "nextAction": null
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -5075,13 +5261,14 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "반입 수량은 31일분으로 기준 30일분을 넘습니다.",
                 "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "IMPORT_CONFIRMATION",
@@ -5096,13 +5283,14 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "반입 수량은 31일분으로 기준 30일분을 넘습니다.",
                 "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "IMPORT_CONFIRMATION",
@@ -5161,13 +5349,14 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "UNKNOWN",
                 "reason": "반입 수량과 1일 복용량의 단위가 달라 며칠분을 계산할 수 없습니다.",
                 "nextAction": null
               }
-            },
+            ],
             "requiredProcedures": []
           },
           {
@@ -5176,13 +5365,14 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "UNKNOWN",
                 "reason": "반입 수량과 1일 복용량의 단위가 달라 며칠분을 계산할 수 없습니다.",
                 "nextAction": null
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -5220,13 +5410,14 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-prescription": {
+            "rules": [
+              {
+                "id": "jp-days-supply-prescription",
                 "status": "UNKNOWN",
                 "reason": "반입 수량이 없어 며칠분을 계산할 수 없습니다.",
                 "nextAction": null
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -5265,13 +5456,14 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-other": {
+            "rules": [
+              {
+                "id": "jp-days-supply-other",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 60일분으로 기준 60일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -5310,13 +5502,14 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요.",
-            "rules": {
-              "jp-days-supply-other": {
+            "rules": [
+              {
+                "id": "jp-days-supply-other",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "반입 수량은 61일분으로 기준 60일분을 넘습니다.",
                 "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "IMPORT_CONFIRMATION",
@@ -5361,13 +5554,14 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 30일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -5410,13 +5604,14 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "반입 수량은 31일분으로 기준 30일분을 넘습니다.",
                 "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "IMPORT_CONFIRMATION",
@@ -5465,13 +5660,14 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "UNKNOWN",
                 "reason": "허가 1일 최대 복용량을 확인하지 못했습니다.",
                 "nextAction": null
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -5510,13 +5706,14 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "반입 수량은 31일분으로 기준 30일분을 넘습니다.",
                 "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "IMPORT_CONFIRMATION",
@@ -5561,13 +5758,14 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "외용제 24개 이내라 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-external-count-24": {
+            "rules": [
+              {
+                "id": "jp-external-count-24",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 24개로 기준 24개 이내입니다.",
                 "nextAction": "외용제 24개 이내라 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -5610,13 +5808,14 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "외용제는 1품목당 표준 사이즈 24개를 넘으면 출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고 2~3 영업일이 걸립니다.",
-            "rules": {
-              "jp-external-count-24": {
+            "rules": [
+              {
+                "id": "jp-external-count-24",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "반입 수량은 25개로 기준 24개를 넘습니다.",
                 "nextAction": "외용제는 1품목당 표준 사이즈 24개를 넘으면 출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고 2~3 영업일이 걸립니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "IMPORT_CONFIRMATION",
@@ -5665,18 +5864,20 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "UNKNOWN",
                 "reason": "반입 수량과 1일 복용량의 단위가 달라 며칠분을 계산할 수 없습니다.",
                 "nextAction": null
               },
-              "jp-external-count-24": {
+              {
+                "id": "jp-external-count-24",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "반입 수량은 25개로 기준 24개를 넘습니다.",
                 "nextAction": "외용제는 1품목당 표준 사이즈 24개를 넘으면 출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고 2~3 영업일이 걸립니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "IMPORT_CONFIRMATION",
@@ -5721,18 +5922,20 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 25일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-external-count-24": {
+              {
+                "id": "jp-external-count-24",
                 "status": "UNKNOWN",
                 "reason": "반입 수량의 단위가 개수 단위(개)가 아니라 개수를 확인할 수 없습니다.",
                 "nextAction": null
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -5771,18 +5974,20 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "UNKNOWN",
                 "reason": "반입 수량과 1일 복용량의 단위가 달라 며칠분을 계산할 수 없습니다.",
                 "nextAction": null
               },
-              "jp-external-count-24": {
+              {
+                "id": "jp-external-count-24",
                 "status": "UNKNOWN",
                 "reason": "품목의 제형을 확인하지 못해 개수 상한 기준을 적용할 수 있는지 판단 보류합니다.",
                 "nextAction": null
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -5821,18 +6026,20 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "마약 함량 기준(1%) 이하라 마약 휴대 수입 허가는 필요 없습니다.",
-            "rules": {
-              "jp-codeine": {
+            "rules": [
+              {
+                "id": "jp-codeine",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "codeine 1%는 기준 1% 이하입니다.",
                 "nextAction": "마약 함량 기준(1%) 이하라 마약 휴대 수입 허가는 필요 없습니다."
               },
-              "jp-days-supply-unreviewed": {
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -5871,18 +6078,20 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다.",
-            "rules": {
-              "jp-codeine": {
+            "rules": [
+              {
+                "id": "jp-codeine",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "codeine 1.1%가 기준 1%를 넘습니다.",
                 "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다."
               },
-              "jp-days-supply-unreviewed": {
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "NARCOTICS_IMPORT_PERMIT",
@@ -5935,18 +6144,20 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "마약 함량 기준(1%) 이하라 마약 휴대 수입 허가는 필요 없습니다.",
-            "rules": {
-              "jp-codeine": {
+            "rules": [
+              {
+                "id": "jp-codeine",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "dihydrocodeine 1%는 기준 1% 이하입니다.",
                 "nextAction": "마약 함량 기준(1%) 이하라 마약 휴대 수입 허가는 필요 없습니다."
               },
-              "jp-days-supply-unreviewed": {
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -5993,18 +6204,20 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다.",
-            "rules": {
-              "jp-codeine": {
+            "rules": [
+              {
+                "id": "jp-codeine",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "dihydrocodeine 1.1%가 기준 1%를 넘습니다.",
                 "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다."
               },
-              "jp-days-supply-unreviewed": {
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "NARCOTICS_IMPORT_PERMIT",
@@ -6053,18 +6266,20 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-ephedrine-pseudoephedrine": {
+              {
+                "id": "jp-ephedrine-pseudoephedrine",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "ephedrine 10%는 기준 10% 이하입니다.",
                 "nextAction": "각성제 원료 함량 기준 이하라 이 허가는 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -6111,18 +6326,20 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-ephedrine-pseudoephedrine": {
+              {
+                "id": "jp-ephedrine-pseudoephedrine",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "ephedrine 10.1%가 기준 10%를 넘습니다.",
                 "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
@@ -6175,18 +6392,20 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-ephedrine-pseudoephedrine": {
+              {
+                "id": "jp-ephedrine-pseudoephedrine",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "pseudoephedrine 10%는 기준 10% 이하입니다.",
                 "nextAction": "각성제 원료 함량 기준 이하라 이 허가는 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -6233,18 +6452,20 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-ephedrine-pseudoephedrine": {
+              {
+                "id": "jp-ephedrine-pseudoephedrine",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "pseudoephedrine 10.1%가 기준 10%를 넘습니다.",
                 "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
@@ -6297,18 +6518,20 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-methylephedrine": {
+              {
+                "id": "jp-methylephedrine",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "methylephedrine 10%는 기준 10% 이하입니다.",
                 "nextAction": "각성제 원료 함량 기준 이하라 이 허가는 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -6355,18 +6578,20 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-methylephedrine": {
+              {
+                "id": "jp-methylephedrine",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "methylephedrine 10.1%가 기준 10%를 넘습니다.",
                 "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
@@ -6419,18 +6644,20 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-norephedrine": {
+              {
+                "id": "jp-norephedrine",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "norephedrine 50%는 기준 50% 이하입니다.",
                 "nextAction": "각성제 원료 함량 기준 이하라 이 허가는 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -6477,18 +6704,20 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-norephedrine": {
+              {
+                "id": "jp-norephedrine",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "norephedrine 50.1%가 기준 50%를 넘습니다.",
                 "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
@@ -6541,18 +6770,20 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-norephedrine": {
+              {
+                "id": "jp-norephedrine",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "phenylpropanolamine 50%는 기준 50% 이하입니다.",
                 "nextAction": "각성제 원료 함량 기준 이하라 이 허가는 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -6599,18 +6830,20 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-norephedrine": {
+              {
+                "id": "jp-norephedrine",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "phenylpropanolamine 50.1%가 기준 50%를 넘습니다.",
                 "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
@@ -6663,18 +6896,20 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-phenylacetic-acid": {
+              {
+                "id": "jp-phenylacetic-acid",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "phenylacetic acid 10%는 기준 10% 이하입니다.",
                 "nextAction": "각성제 원료 함량 기준 이하라 이 허가는 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -6721,18 +6956,20 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-phenylacetic-acid": {
+              {
+                "id": "jp-phenylacetic-acid",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "phenylacetic acid 10.1%가 기준 10%를 넘습니다.",
                 "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
@@ -6781,18 +7018,20 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-ephedrine-pseudoephedrine": {
+              {
+                "id": "jp-ephedrine-pseudoephedrine",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "pseudoephedrine 9.011%는 기준 10% 이하입니다.",
                 "nextAction": "각성제 원료 함량 기준 이하라 이 허가는 필요 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -6831,18 +7070,20 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-ephedrine-pseudoephedrine": {
+              {
+                "id": "jp-ephedrine-pseudoephedrine",
                 "status": "UNKNOWN",
                 "reason": "함유 비율을 계산하지 못해 기준 10%와 비교할 수 없습니다. pseudoephedrine: 염 형태 tannate의 환산계수가 정책에 없습니다.",
                 "nextAction": null
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -6885,18 +7126,20 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-codeine": {
+            "rules": [
+              {
+                "id": "jp-codeine",
                 "status": "UNKNOWN",
                 "reason": "함유 비율을 계산하지 못해 기준 1%와 비교할 수 없습니다. codeine: 분모가 무게가 아니라(mL) 함유 비율(w/w)을 계산할 수 없습니다.",
                 "nextAction": null
               },
-              "jp-days-supply-unreviewed": {
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -6935,18 +7178,20 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-codeine": {
+            "rules": [
+              {
+                "id": "jp-codeine",
                 "status": "UNKNOWN",
                 "reason": "함유 비율을 계산하지 못해 기준 1%와 비교할 수 없습니다. codeine: 제제 1단위의 총중량을 확인하지 못했습니다.",
                 "nextAction": null
               },
-              "jp-days-supply-unreviewed": {
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -6989,18 +7234,20 @@
             "displayLabel": "반입 금지",
             "reason": "적용 기준에 따라 반입이 금지됩니다.",
             "nextAction": "일본에 반입할 수 없습니다. 본국에서 처방받은 약이라도 휴대해 들어갈 수 없으니 가져가지 마세요.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-prohibited": {
+              {
+                "id": "jp-prohibited",
                 "status": "PROHIBITED",
                 "reason": "적용 기준에 따라 반입이 금지됩니다.",
                 "nextAction": "일본에 반입할 수 없습니다. 본국에서 처방받은 약이라도 휴대해 들어갈 수 없으니 가져가지 마세요."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -7043,18 +7290,20 @@
             "displayLabel": "반입 금지",
             "reason": "적용 기준에 따라 반입이 금지됩니다.",
             "nextAction": "지정약물(CBN 포함)이 든 제품은 처방이 있어도 일본에 가져갈 수 없습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-designated-substances": {
+              {
+                "id": "jp-designated-substances",
                 "status": "PROHIBITED",
                 "reason": "적용 기준에 따라 반입이 금지됩니다.",
                 "nextAction": "지정약물(CBN 포함)이 든 제품은 처방이 있어도 일본에 가져갈 수 없습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -7093,18 +7342,20 @@
             "displayLabel": "반입 금지",
             "reason": "적용 기준에 따라 반입이 금지됩니다.",
             "nextAction": "일본 법령의 향정신성의약품 휴대 상한표에 없는 성분이라 반입할 수 없습니다. 본국 처방약이라도 휴대해 들어갈 수 없으니 가져가지 마세요.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-psychotropic-not-in-carry-table": {
+              {
+                "id": "jp-psychotropic-not-in-carry-table",
                 "status": "PROHIBITED",
                 "reason": "적용 기준에 따라 반입이 금지됩니다.",
                 "nextAction": "일본 법령의 향정신성의약품 휴대 상한표에 없는 성분이라 반입할 수 없습니다. 본국 처방약이라도 휴대해 들어갈 수 없으니 가져가지 마세요."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -7147,13 +7398,14 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다.",
-            "rules": {
-              "jp-narcotics": {
+            "rules": [
+              {
+                "id": "jp-narcotics",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "NARCOTICS_IMPORT_PERMIT",
@@ -7198,13 +7450,14 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다.",
-            "rules": {
-              "jp-selegiline-lisdexamfetamine": {
+            "rules": [
+              {
+                "id": "jp-selegiline-lisdexamfetamine",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 휴대 수입 허가를 신청하세요. 신청서, 의사 진단서, 품명 확인 자료, 반송용 봉투가 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없습니다."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
@@ -7253,18 +7506,20 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "수량과 관계없이 출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-unapproved-ingredients": {
+              {
+                "id": "jp-unapproved-ingredients",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "수량과 관계없이 출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "IMPORT_CONFIRMATION",
@@ -7313,18 +7568,20 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "대마 유래 성분이라 Δ9-THC 분석치와 제형에 따라 마약 여부가 달라집니다. 입국 공항을 관할하는 마약취체부에 문의하세요.",
-            "rules": {
-              "jp-cannabinoid-review": {
+            "rules": [
+              {
+                "id": "jp-cannabinoid-review",
                 "status": "UNKNOWN",
                 "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
                 "nextAction": "대마 유래 성분이라 Δ9-THC 분석치와 제형에 따라 마약 여부가 달라집니다. 입국 공항을 관할하는 마약취체부에 문의하세요."
               },
-              "jp-days-supply-unreviewed": {
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -7367,18 +7624,20 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "식약처 성분을 일본 목록 물질로 이은 연결이 광학 이성질체 해석이라 자동 판정하지 않습니다. 입국 공항을 관할하는 마약취체부에 문의하세요.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               },
-              "jp-ingredient-link-interpretation": {
+              {
+                "id": "jp-ingredient-link-interpretation",
                 "status": "UNKNOWN",
                 "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
                 "nextAction": "식약처 성분을 일본 목록 물질로 이은 연결이 광학 이성질체 해석이라 자동 판정하지 않습니다. 입국 공항을 관할하는 마약취체부에 문의하세요."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -7421,13 +7680,14 @@
             "displayLabel": "판단 보류",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다. 분류할 수 없는 성분: unmapped",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -7470,13 +7730,14 @@
             "displayLabel": "확인 범위 내 제한 미발견",
             "reason": "확인한 기준 범위에서 추가 제한을 찾지 못했습니다.",
             "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다.",
-            "rules": {
-              "jp-days-supply-unreviewed": {
+            "rules": [
+              {
+                "id": "jp-days-supply-unreviewed",
                 "status": "NO_RESTRICTION_FOUND",
                 "reason": "반입 수량은 1일분으로 기준 30일분 이내입니다.",
                 "nextAction": "본인 사용에 한해 별도 절차 없이 휴대할 수 있습니다."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],
@@ -7529,23 +7790,26 @@
             "displayLabel": "사전 승인·서류 필요",
             "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
             "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다.",
-            "rules": {
-              "jp-narcotics": {
+            "rules": [
+              {
+                "id": "jp-narcotics",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다."
               },
-              "jp-psychotropic-diazepam": {
+              {
+                "id": "jp-psychotropic-diazepam",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국할 때 처방 의사가 발행한 증명 서류(처방전 사본, 또는 성명·질병명·필요성·약 이름과 수량·서명·발행일을 적은 진단서)를 소지하세요. 마약단속부에 미리 신청할 필요는 없습니다."
               },
-              "jp-psychotropic-one-month": {
+              {
+                "id": "jp-psychotropic-one-month",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "반입 수량은 31일분으로 기준 30일분을 넘습니다.",
                 "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요."
               }
-            },
+            ],
             "requiredProcedures": [
               {
                 "type": "NARCOTICS_IMPORT_PERMIT",
@@ -7650,18 +7914,20 @@
             "displayLabel": "반입 금지",
             "reason": "적용 기준에 따라 반입이 금지됩니다.",
             "nextAction": "일본에 반입할 수 없습니다. 본국에서 처방받은 약이라도 휴대해 들어갈 수 없으니 가져가지 마세요.",
-            "rules": {
-              "jp-narcotics": {
+            "rules": [
+              {
+                "id": "jp-narcotics",
                 "status": "APPROVAL_REQUIRED",
                 "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
                 "nextAction": "입국 2주 전까지 입국 공항을 관할하는 마약취체부에 마약 휴대 수입 허가를 신청하세요. 신청서, 발행 3개월 이내의 의사 진단서, 약 포장 사진이 필요하고 수수료는 없습니다. 허가 없이 반입할 수 있는 양은 없으며, 본인이 직접 휴대해야 합니다."
               },
-              "jp-prohibited": {
+              {
+                "id": "jp-prohibited",
                 "status": "PROHIBITED",
                 "reason": "적용 기준에 따라 반입이 금지됩니다.",
                 "nextAction": "일본에 반입할 수 없습니다. 본국에서 처방받은 약이라도 휴대해 들어갈 수 없으니 가져가지 마세요."
               }
-            },
+            ],
             "requiredProcedures": []
           }
         ],

@@ -53,12 +53,12 @@ export function project(result: AssessmentResult) {
       displayLabel: medication.displayLabel,
       reason: medication.reason,
       nextAction: medication.nextAction,
-      rules: Object.fromEntries(
-        medication.rules.map(({ id, status, reason, nextAction }) => [
-          id,
-          { status, reason, nextAction },
-        ])
-      ),
+      rules: medication.rules.map(({ id, status, reason, nextAction }) => ({
+        id,
+        status,
+        reason,
+        nextAction,
+      })),
       requiredProcedures: medication.requiredProcedures.map(
         ({ type, guidance, basis }) => ({
           type,
