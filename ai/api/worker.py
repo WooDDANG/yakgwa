@@ -46,6 +46,7 @@ from checker.replay import OverlayTransport, pages_client, replay_client
 from checker.replay_cases import ReplayCase
 from checker.source_directory import default_directory
 from checker.store import SnapshotStore
+from core.admission_v3 import fetch_current_policy
 from core.runner import RepoRunner
 from core.target import LLM_STATE, REPO
 from llm.client import LlmClient, LlmError, LlmSettings, build_llm_client
@@ -107,6 +108,8 @@ def default_backend(
 ) -> BackendHarness:
     """snapshot_dir: 보관본 재생 사례 실행의 스냅샷 폴더(없으면 서버 설정의 폴더)."""
     runner = RepoRunner(name_prefix=container_prefix(run_id))
+    env = load_env(REPO)
+    url, token = env.get("BE_INTERNAL_URL"), env.get("AI_INTERNAL_TOKEN")
     return BackendHarness(
         runner,
         _snapshot_store(snapshot_dir),
@@ -114,6 +117,7 @@ def default_backend(
         on_stage=on_stage,
         simulator_for=lambda base: RepoSimulator(runner, base),
         answer_key=load_backend_truth,  # 사람이 쓴 독립 정답(#296). 파일이 없으면 평가하지 않는다
+        current_policy=(lambda: fetch_current_policy(url, token)) if url and token else None,
     )
 
 

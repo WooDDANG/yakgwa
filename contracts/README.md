@@ -230,6 +230,7 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 - **기준:** `GET /internal/current-policy`(헤더 `x-internal-token`, 읽기 전용)가 주는 현재 정책과 `stateHash`다. 적재 전이면 `503 CURRENT_POLICY_UNAVAILABLE`이다.
 - **모양:** Zod 원본은 `be/src/dto/regulation-delta-v3.dto.ts`. `baseStateHash`, `targetKind`(`REGULATION`·`INGREDIENT_GROUP`), `targetId`, `op`, `proposedChanges`, `evidence`를 쓴다. 파일 경로·기준 커밋·시행일은 없다. 후보·이전 값은 현재 정책의 규정(`{ingredients}` 성분군) 그대로다. `UPDATE`는 `/parameters`·`/nextActions`(와 그 아래), `/evidence`, `/targetIngredientIds`, `/ingredientGroupName`, 성분군의 `/ingredients`만 바꾼다. `REMOVE`는 폐지·대체 근거(`removal`)가 있어야 한다.
 - **검증:** `ai/core/admission_v3.py`가 계약, 상태 해시, 미해결 질문·가상, 원문 근거를 보고, 샌드박스의 `be/src/loaders/verify-policy-delta.ts`가 ID·변경 전 값·규정 근거를 대조해 현재 정책 사본에 적용한 뒤 판단 엔진으로 전후를 판정한다. v2 delta는 이 경로에서 거절한다.
+- **유지보수 실행:** 점검 결과 입력이고 `BE_INTERNAL_URL`·`AI_INTERNAL_TOKEN`이 있으면, v2 delta를 3.0.0으로 옮겨(`ai/core/delta_v3.py`) 검증하고 실행 폴더의 `delta-v3.json`(`{state_hash, purpose, items: [{id, status, reasons, delta, changed}]}`)에 남긴다. v2 수정안과 승인 가능 여부에는 영향이 없다. `REMOVE`, 시행일·근거 변경은 옮기지 않는다.
 - **fixture:** `regulation/fixtures/delta-v3/{valid,invalid}/`
 
 ## 판정 엔진 capability 목록 (`capabilities/`, #268)
