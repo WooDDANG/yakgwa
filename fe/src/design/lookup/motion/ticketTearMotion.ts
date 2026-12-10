@@ -282,12 +282,12 @@ export function createTicketTearMotion({
       return pending;
     }
     const movementTiming: KeyframeAnimationOptions = {
-      duration: 350,
+      duration: 800,
       easing: "cubic-bezier(.25,.286,.55,1)",
       fill: "forwards",
     };
     const opacityTiming: KeyframeAnimationOptions = {
-      duration: 350,
+      duration: 800,
       easing: "cubic-bezier(.4,0,.6,1)",
       fill: "forwards",
     };
@@ -302,7 +302,7 @@ export function createTicketTearMotion({
       },
     ];
     const opacityFrames = [{ opacity: 1 }, { opacity: 0 }];
-    // 이동과 투명도의 원본 곡선은 유지하고 퇴장 시간만 줄인다.
+    // 원본처럼 종이가 벌어지며 800ms 동안 이동하고 사라진다.
     const exitAnimations = [
       paper.animate(upperFrames, movementTiming),
       paper.animate(opacityFrames, opacityTiming),

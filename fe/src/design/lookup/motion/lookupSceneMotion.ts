@@ -276,10 +276,11 @@ export function createLookupSceneMotion(
     ]);
     if (cancelled || !collected.every(Boolean)) return false;
     setPhase("ready");
+    if (!(await pause(100)) || cancelled) return false;
     setPhase("tearing");
     if (!(await tearMotion.tear()) || cancelled) return false;
     setPhase("released");
-    if (!(await pause(60)) || cancelled) return false;
+    if (!(await pause(200)) || cancelled) return false;
     setPhase("exiting");
     if (!(await tearMotion.dismiss()) || cancelled) return false;
     return showEnvelope();
