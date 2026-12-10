@@ -180,6 +180,7 @@ export function applyPolicyChange<Delta extends Target>(
           validationJson: {
             runId,
             proposalVersion: proposal.version,
+            validations: proposal.validationsJson,
             beforeStateHash: current.stateHash,
             afterStateHash: written.stateHash,
             changed,
