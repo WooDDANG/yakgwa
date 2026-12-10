@@ -111,9 +111,7 @@ MySQL 기동과 `.env`의 `DATABASE_URL` 설정을 마친 뒤 실행합니다. `
 pnpm --filter @yakgwa/be db:load:policies --commit HEAD
 ```
 
-- BE의 검색·판정은 정책 버전이 아니라 현재 정책(`current_*` 테이블, [ADR-0018](docs/adr/0018-mysql-current-policy-ssot.md))을 읽습니다. 현재 정책이 비어 있으면 `db:load:policies`와 `db:seed:demo`가 방금 적재한 정책 버전으로 채우고, 이미 있으면 바꾸지 않습니다. 개발 DB의 현재 정책을 다시 채우는 방법은 [이행 절차](docs/architecture/current-policy-migration.md#개발-db-다시-채우기)를 따릅니다.
-- 실제 품목 없이 화면만 확인할 때는 `pnpm --filter @yakgwa/be build` 뒤 `pnpm --filter @yakgwa/be db:seed:demo`로 가상 품목과 가상 정책을 적재할 수 있습니다.
-- 시연용 출처 점검·유지보수 화면(`/maintenance`)을 바로 확인할 때는 정책 버전 적재 후 `pnpm --filter @yakgwa/be db:seed:demo-runs`로 가상 유지보수 실행 4건(데이터 수정 가능, 변경 없음, 엔진에 없는 조건, 코드 수정안)을 적재할 수 있습니다.
+- BE의 검색·판정은 정책 버전이 아니라 현재 정책(`current_*` 테이블, [ADR-0018](docs/adr/0018-mysql-current-policy-ssot.md))을 읽습니다. 현재 정책이 비어 있으면 `db:load:policies`가 방금 적재한 정책 버전으로 채우고, 이미 있으면 바꾸지 않습니다. 개발 DB의 현재 정책을 다시 채우는 방법은 [이행 절차](docs/architecture/current-policy-migration.md#개발-db-다시-채우기)를 따릅니다.
 
 ## 기술 스택
 
@@ -197,12 +195,11 @@ cp .env.example .env
 ```bash
 docker compose -f infra/docker-compose.yml --env-file .env up -d --wait mysql
 pnpm --filter @yakgwa/be db:migrate
-pnpm --filter @yakgwa/be build
-pnpm --filter @yakgwa/be db:seed:demo
-pnpm --filter @yakgwa/be db:seed:demo-runs
+python3 data-pipeline/korea_catalog.py load
+pnpm --filter @yakgwa/be db:load:policies --commit HEAD
 ```
 
-실제 카탈로그와 Git 정책 원본을 적재하려면 위 "데이터 적재 및 정책 버전 관리" 절의 `korea_catalog.py load` / `db:import:mfds` 및 `db:load:policies`를 사용합니다.
+카탈로그와 Git 정책 원본 적재는 위 "데이터 적재 및 정책 버전 관리" 절을 따릅니다.
 
 ### 3. 서비스 실행 및 확인
 
