@@ -171,16 +171,16 @@ golden에 그대로 고정했고 #494에서 바꾸지 않았다.
 
 남겼다. 위 4절 표의 "제거 (#503)" 가운데 아래 항목은 #504(AI의 Git 기반 경로 제거)를 하지 않기로 해 살아 있는 흐름이 쓴다.
 
-| 남긴 것                                                                                                           | 까닭                                                                                     |
-| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `PolicyRelease`와 `maintenance_run`의 기준 릴리스 FK, `baseCommit`·`base_release`                                 | 유지보수 실행이 AI에 기준 커밋을 넘기고, 받은 수정안의 기준 커밋을 대조한다.             |
-| `RegulationVersion`·`ReleaseMedication`·`ReleaseRegulation`, `repositories/policy-release.ts`, `load-policies.ts` | 새 커밋의 `policy_release`와 빈 현재 정책을 만드는 유일한 경로다. 데모 시드도 같이 쓴다. |
-| `current-policy-migration.ts`, `db:migrate:current-policy`                                                        | 서비스 DB의 이행 완료를 확인하지 못했다.                                                 |
-| `policy-files.ts`, `policy-simulation.ts`, `simulate-assessments.ts`, `data/policies/`                            | AI 격리 검증 샌드박스가 쓴다.                                                            |
-| `policy-comparison.ts`                                                                                            | 일본 골든·정답 시험이 파일 묶음 판정에 쓴다.                                             |
-| `policyVersion`·`policyCommitSha`·`effectiveFrom`·`policy_release_unavailable`                                    | FE 응답 계약이다.                                                                        |
-| `assessment_history`·`judgement_session`·`debug_trace`의 `policy_release_id`                                      | 지금은 상태 해시를 담는다. 과거 행을 이관하지 않는다.                                    |
-| `change_proposal_version`과의 연결(`creation_path`, `origin_change_proposal_version_id`)                          | 과거 행이 있을 수 있어 열을 지우지 않았다.                                               |
+| 남긴 것                                                                                                           | 까닭                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `PolicyRelease`와 `maintenance_run`의 기준 릴리스 FK, `baseCommit`·`base_release`                                 | 유지보수 실행이 AI에 기준 커밋을 넘기고, 받은 수정안의 기준 커밋을 대조한다.               |
+| `RegulationVersion`·`ReleaseMedication`·`ReleaseRegulation`, `repositories/policy-release.ts`, `load-policies.ts` | 새 커밋의 `policy_release`와 빈 현재 정책을 만드는 유일한 경로다. 데모 시드도 같이 쓴다.   |
+| `current-policy-migration.ts`                                                                                     | `load-policies.ts`·MFDS 적재가 쓴다. 이행 CLI `db:migrate:current-policy`는 이후 제거했다. |
+| `policy-files.ts`, `policy-simulation.ts`, `simulate-assessments.ts`, `data/policies/`                            | AI 격리 검증 샌드박스가 쓴다.                                                              |
+| `policy-comparison.ts`                                                                                            | 일본 골든·정답 시험이 파일 묶음 판정에 쓴다.                                               |
+| `policyVersion`·`policyCommitSha`·`effectiveFrom`·`policy_release_unavailable`                                    | FE 응답 계약이다.                                                                          |
+| `assessment_history`·`judgement_session`·`debug_trace`의 `policy_release_id`                                      | 지금은 상태 해시를 담는다. 과거 행을 이관하지 않는다.                                      |
+| `change_proposal_version`과의 연결(`creation_path`, `origin_change_proposal_version_id`)                          | 과거 행이 있을 수 있어 열을 지우지 않았다.                                                 |
 
 ## 현재 정책 모델과 기존 FK 의존성 (#496)
 
