@@ -3,13 +3,22 @@ import type { KeyboardEvent } from "react";
 
 export type CountryOption = { code: string; code3: string; name: string };
 
+function visibleScrollBounds(trigger: HTMLButtonElement) {
+  const region = trigger.closest<HTMLElement>("[data-lookup-scroll]");
+  const bounds = region?.getBoundingClientRect();
+  return {
+    top: Math.max(0, bounds?.top ?? 0),
+    bottom: Math.min(window.innerHeight, bounds?.bottom ?? window.innerHeight),
+  };
+}
+
 function calculatePlacement(
   bounds: Pick<DOMRect, "top" | "bottom">,
   scrollHeight: number,
-  viewportHeight: number
+  visibleBounds: { top: number; bottom: number }
 ) {
-  const below = viewportHeight - bounds.bottom - 12;
-  const above = bounds.top - 12;
+  const below = visibleBounds.bottom - bounds.bottom - 12;
+  const above = bounds.top - visibleBounds.top - 12;
   const placeAbove = below < Math.min(288, scrollHeight) && above > below;
   return {
     above: placeAbove,
@@ -93,7 +102,7 @@ export function useCountrySelect(
       calculatePlacement(
         bounds,
         listRef.current.scrollHeight,
-        window.innerHeight
+        visibleScrollBounds(triggerRef.current)
       )
     );
   }, [open, options.length]);
@@ -135,13 +144,17 @@ export function useCountrySelect(
       const list = listRef.current;
       if (!trigger || !list) return;
       const bounds = trigger.getBoundingClientRect();
-      if (bounds.bottom < 0 || bounds.top > window.innerHeight) {
+      const visibleBounds = visibleScrollBounds(trigger);
+      if (
+        bounds.bottom < visibleBounds.top ||
+        bounds.top > visibleBounds.bottom
+      ) {
         setOpen(false);
         return;
       }
       // 페이지가 움직여도 선택을 취소하지 않고 보이는 공간에 목록을 맞춘다.
       setPlacement(
-        calculatePlacement(bounds, list.scrollHeight, window.innerHeight)
+        calculatePlacement(bounds, list.scrollHeight, visibleBounds)
       );
     }
     document.addEventListener("pointerdown", onOutsidePointer);

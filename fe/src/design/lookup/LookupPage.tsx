@@ -67,7 +67,13 @@ export default function LookupPage() {
             />
             <LookupRouteArtwork trip={trip} />
             <div className="pass-lookup-fields">
-              <div className="px-6 pt-0 mobile:px-4">
+              <div
+                data-lookup-scroll={trip.mode ? "true" : undefined}
+                role={trip.mode ? "region" : undefined}
+                aria-label={trip.mode ? "여정 및 약 입력" : undefined}
+                tabIndex={trip.mode ? 0 : undefined}
+                className={`px-6 pt-0 mobile:px-4 ${trip.mode ? "box-border h-[500px] overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin] mobile:h-[420px]" : ""}`}
+              >
                 <SearchModeFields
                   open={!trip.mode || flow.active === "route"}
                   mode={trip.mode}
