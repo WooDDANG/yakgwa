@@ -4,6 +4,7 @@ import { contentSha256 } from "./canonical-json.js";
 import type { CountryCoverage } from "./coverage.js";
 import type { IngredientClassificationList } from "./ingredient-classification.js";
 import {
+  compareCodeUnits,
   inEvidenceOrder,
   inIngredientOrder,
   inRegulationOrder,
@@ -29,6 +30,12 @@ export interface CurrentRegulation {
   })[];
 }
 
+/** 목적지 분류(`destinationClass`)는 판정 목적지가 정해져야 알 수 있어 담지 않는다. */
+export type CurrentMedicationData = Omit<
+  AssessmentMedicationData,
+  "destinationClass"
+>;
+
 export interface CurrentPolicyRows {
   /** 표시용 검토일. 판정과 상태 해시에 영향을 주지 않는다. */
   reviewedOn: string;
@@ -41,7 +48,7 @@ export interface CurrentPolicyRows {
   groups: { name: string; ingredients: string[] }[];
   regulations: CurrentRegulation[];
   sources: { id: string; authority: string; url: string }[];
-  medications: { medicationId: string; data: AssessmentMedicationData }[];
+  medications: { medicationId: string; data: CurrentMedicationData }[];
 }
 
 export type CurrentPolicySnapshot = CurrentPolicyRows & {
@@ -50,11 +57,15 @@ export type CurrentPolicySnapshot = CurrentPolicyRows & {
 };
 
 const byKey = <T>(items: readonly T[], key: (item: T) => string) =>
-  [...items].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+  [...items].sort((a, b) => compareCodeUnits(key(a), key(b)));
 
 /** 품목의 판정 입력에서 행 ID와 표시용 값을 뺀다. */
-function judgedFields(data: AssessmentMedicationData) {
-  const display = ["medicationDataVersion", "productName", "imageUrl"];
+function judgedFields(data: CurrentMedicationData) {
+  const display: string[] = [
+    "medicationDataVersion",
+    "productName",
+    "imageUrl",
+  ] satisfies (keyof CurrentMedicationData)[];
   return Object.fromEntries(
     Object.entries(data).filter(([key]) => !display.includes(key))
   );

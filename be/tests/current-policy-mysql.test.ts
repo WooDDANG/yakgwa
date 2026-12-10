@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createCurrentPolicyRepository } from "../src/repositories/current-policy.js";
+import { readCurrentPolicy } from "../src/repositories/current-policy.js";
 import { withTestPrisma } from "./support/mysql.js";
 
 const rollback = new Error("rollback");
@@ -15,10 +15,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("현재 정책 조회", () => {
           await db.currentMedication.deleteMany();
           await db.currentCountryPolicy.deleteMany();
           await db.currentPolicyState.deleteMany();
-          const repository = createCurrentPolicyRepository({
-            $transaction: (run: (client: typeof db) => unknown) => run(db),
-          } as unknown as typeof prisma);
-          expect(await repository.load()).toBeNull();
+          expect(await readCurrentPolicy(db)).toBeNull();
 
           await db.sourceDocument.create({
             data: {
@@ -64,7 +61,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("현재 정책 조회", () => {
             },
           });
 
-          const first = (await repository.load())!;
+          const first = (await readCurrentPolicy(db))!;
           expect(first.regulations[0]).toMatchObject({
             targetIngredientIds: ["a", "b"],
             evidence: [{ sourceSha256: "a".repeat(64) }],
@@ -79,7 +76,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("현재 정책 조회", () => {
             where: { id: 1 },
             data: { reviewedOn: new Date("2027-01-01") },
           });
-          expect((await repository.load())!.stateHash).toBe(first.stateHash);
+          expect((await readCurrentPolicy(db))!.stateHash).toBe(
+            first.stateHash
+          );
           throw rollback;
         })
         .catch((error) => {

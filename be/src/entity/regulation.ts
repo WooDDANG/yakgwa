@@ -34,7 +34,7 @@ export function isRegulationEffective(
 }
 
 /** 문자열을 UTF-16 코드 단위로 비교한다. DB 정렬 규칙(collation)이나 로캘에 따라 달라지지 않는다. */
-function compareCodeUnits(a: string, b: string) {
+export function compareCodeUnits(a: string, b: string) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
