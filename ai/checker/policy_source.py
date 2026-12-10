@@ -274,28 +274,6 @@ def load_policy_source(root: Path) -> PolicySource:
     return _Adapter(root).run()
 
 
-def read_jp_reference(root: Path) -> dict[str, list[dict]]:
-    """일본 참조·설계 기록(`jp-reference/<테이블>.json`)을 테이블 이름별 행 목록으로 읽는다.
-
-    참조 데이터는 #458, 판정 설계·검수 기록은 #460이다.
-
-    열 이름과 키(`substance_id`, `basis_id`, `list_id` 등)는 규칙 DB 그대로다.
-    폴더가 없으면 빈 사전이고, 형식을 알 수 없는 파일이 있으면
-    조용히 넘기지 않고 ValueError로 실패한다.
-    """
-    errors: list[str] = []
-    tables: dict[str, list[dict]] = {}
-    for file in sorted((root / "jp-reference").glob("*.json")):
-        data = _read(file, errors)
-        if data is not None and not isinstance(data.get("rows"), list):
-            errors.append(f"{file}: 알 수 없는 형식(rows 목록이 없다)")
-        elif data is not None:
-            tables[file.stem] = data["rows"]
-    if errors:
-        raise ValueError("일본 참조 데이터 읽기 오류:\n" + "\n".join(errors))
-    return tables
-
-
 def interpretation_bound_rules(tables: dict[str, list[dict]]) -> dict[str, list[str]]:
     """해석에 기댄 결정(`is_interpretation`=1)에 묶인 확정 규칙 → 결정 ID 목록(#460).
 
@@ -312,19 +290,3 @@ def interpretation_bound_rules(tables: dict[str, list[dict]]) -> dict[str, list[
         if link["decision_id"] in interpretation:
             bound.setdefault(link["rule_id"], []).append(link["decision_id"])
     return {rule_id: sorted(ids) for rule_id, ids in sorted(bound.items())}
-
-
-def draft_rule_places(tables: dict[str, list[dict]]) -> dict[str, list[str]]:
-    """초안 규칙 ID → 간 곳(`curated` 확정·`merged` 흡수·`dropped` 삭제). 한 곳이어야 한다."""
-    places: dict[str, list[str]] = {d["rule_id"]: [] for d in tables.get("draft_rules", [])}
-    for rule in tables.get("curated_rules", []):
-        if rule["rule_id"] in places:
-            places[rule["rule_id"]].append("curated")
-    # 초안에 없는 ID를 가리키는 행은 외래 키 검사가 잡는다(BE의 draftPlaces와 같다)
-    for merge in tables.get("curated_rule_merges", []):
-        if merge["draft_rule_id"] in places:
-            places[merge["draft_rule_id"]].append("merged")
-    for dropped in tables.get("curated_dropped", []):
-        if dropped["draft_rule_id"] in places:
-            places[dropped["draft_rule_id"]].append("dropped")
-    return places

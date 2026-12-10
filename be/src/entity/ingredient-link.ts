@@ -51,27 +51,3 @@ export interface IngredientLinkTable {
   substances: Record<string, LinkedSubstance>;
   ingredients: Record<string, LinkedIngredient>;
 }
-
-/** 원료코드 하나를 연결표에서 찾은 결과 */
-export type IngredientLinkResolution =
-  | {
-      /** 해석 없이 이어졌다. 이어진 물질의 분류를 판정에 쓸 수 있다. */
-      status: "LINKED";
-      hold: false;
-      substanceIds: number[];
-    }
-  | {
-      /** 광학 이성질체로 이었다(해석). 판단 보류다. */
-      status: "INTERPRETED";
-      hold: true;
-      substanceIds: number[];
-    }
-  | {
-      /**
-       * 연결표에 없다. 영문명을 정하지 못했거나 일본 목록에 없어 이어지지 않은 성분이다.
-       * "제한 없음"이 아니라 판단 보류다.
-       */
-      status: "UNLINKED";
-      hold: true;
-      substanceIds: [];
-    };

@@ -18,7 +18,7 @@ import json
 from pathlib import Path
 
 from core.target import AI
-from patcher.pr_body import render_pr_body
+from patcher.pr_body import _cell, render_pr_body
 from patcher.state import AgentState
 
 REPORTS = AI.parent / "reports" / "patches"
@@ -80,11 +80,7 @@ def write_outputs(state: AgentState, out: Path = REPORTS, *, patch: str = "") ->
     return folder
 
 
-def _cell(text) -> str:
-    return str(text).replace("|", "/").replace("\n", " ")
-
-
-TARGET_KO = {"backend": "실제 BE(저장소의 정책 원본)", "demo": "데모 판단 엔진(시연용)"}
+TARGET_KO = {"backend": "실제 BE(저장소의 정책 원본)"}
 PURPOSE_KO = {"operation": "운영 요청", "demo": "시연 요청"}
 
 
@@ -95,7 +91,6 @@ def _base_label(state: AgentState) -> str:
 
 
 def render_report(state: AgentState, patch: str) -> str:
-    deltas = {d["id"]: d for d in state.deltas}
     lines = [
         f"# 변경 보고서 {state.run_id}",
         "",
@@ -105,9 +100,8 @@ def render_report(state: AgentState, patch: str) -> str:
         f"- 상태: **{STATUS_KO.get(state.status, state.status)}**",
         f"- 검증 기준: {_base_label(state)}, 대상 지문 {state.base_fingerprint[:12]}",
     ]
-    if state.purpose or state.target_kind == "backend":
-        purpose = PURPOSE_KO.get(state.purpose or "", "CLI 실행")
-        lines.append(f"- 대상: {TARGET_KO[state.target_kind]}, {purpose}")
+    purpose = PURPOSE_KO.get(state.purpose or "", "CLI 실행")
+    lines.append(f"- 대상: {TARGET_KO[state.target_kind]}, {purpose}")
     if state.proposal_hash:
         lines.append(f"- 수정안 해시(patch.diff의 SHA-256): {state.proposal_hash[:12]}")
     usage = state.llm_usage or {}
@@ -124,18 +118,9 @@ def render_report(state: AgentState, patch: str) -> str:
         "| :-- | :-- | :-- | :-- |",
     ]
     for delta_id, route in state.routes.items():
-        d = deltas.get(delta_id)
-        if d is None:  # Delta v2 항목은 아래 'Delta v2 처리 결과'에 자세히 적는다
-            lines.append(
-                f"| {delta_id} | {_cell(_rule_of(state, delta_id))} | {route['kind']} "
-                f"| {_cell(route['reason'])[:300]} |"
-            )
-            continue
-        what = d.get("summary_ko") or d.get("quote") or ""
-        subject = d.get("ingredient_inn") or d.get("rule_id") or d.get("applies_to") or ""
         lines.append(
-            f"| {delta_id} {d['op']} | {_cell(subject)}: {_cell(what)[:120]} "
-            f"| {route['kind']} | {_cell(route['reason'])} |"
+            f"| {delta_id} | {_cell(_rule_of(state, delta_id))} | {route['kind']} "
+            f"| {_cell(route['reason'])[:300]} |"
         )
     if state.snapshots:
         lines += [
@@ -182,23 +167,6 @@ def render_report(state: AgentState, patch: str) -> str:
         lines += ["", "## 바꾼 파일", "", *[f"- `{path}`" for path in state.files]]
         lines += [f"- `{path}`(지움)" for path in state.deleted_files]
         lines.append(f"- 차이는 `patch.diff`(더한 줄 {added}, 뺀 줄 {removed})")
-    if state.attempts:
-        lines += ["", "## 모델의 코드 작성 시도", ""]
-        for attempt in state.attempts:
-            result = attempt.get("validation") or {}
-            outcome = (
-                "검증 통과"
-                if result.get("ok")
-                else f"정적 검사 실패 {len(attempt['static_errors'])}건"
-                if attempt.get("static_errors")
-                else f"검증 실패(시험 실패 {result.get('tests_failed', '?')}개)"
-                if result
-                else attempt.get("decision") or attempt.get("error", "")
-            )
-            lines.append(
-                f"- {attempt['delta']} 시도 {attempt['attempt']}: "
-                f"{attempt.get('condition_type') or ''} → {outcome}"
-            )
     if state.validation:
         v = state.validation
         lines += [

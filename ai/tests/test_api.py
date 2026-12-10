@@ -8,7 +8,7 @@ import json
 import signal
 import subprocess
 import sys
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,7 +17,7 @@ from test_contracts import errors
 import api.__main__ as serve_cli
 from api import worker
 from api.app import TOKEN_HEADER, create_app
-from api.runs import RunManager, parse_time, stop_worker_group, write_result
+from api.runs import RunManager, stop_worker_group, write_result
 from checker.store import SnapshotStore, SourceState
 from core.target import REPO
 from patcher.backend import BackendHarness, RunError
@@ -521,7 +521,9 @@ class LateProcess:
         deadline = json.loads((folder / "run.json").read_text(encoding="utf-8"))["deadline_at"]
         write_result(folder, "DONE", result="VALIDATED", approvable=True)
         record = json.loads((folder / "result.json").read_text(encoding="utf-8"))
-        record["finished_at"] = f"{parse_time(deadline) + timedelta(seconds=1):%Y-%m-%dT%H:%M:%SZ}"
+        record["finished_at"] = (
+            f"{datetime.fromisoformat(deadline) + timedelta(seconds=1):%Y-%m-%dT%H:%M:%SZ}"
+        )
         (folder / "result.json").write_text(json.dumps(record), encoding="utf-8")
 
     def poll(self):

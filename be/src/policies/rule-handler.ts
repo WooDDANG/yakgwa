@@ -10,7 +10,6 @@ import type { MedicationQuantity } from "./days-supply.js";
 import type { InputFieldId } from "./input-registry.js";
 import {
   insufficientRuleReason,
-  validRuleParameters,
   type RuleDecision,
   type RuleParameterSource,
 } from "./rule-decision.js";
@@ -24,12 +23,6 @@ export const ruleTargetTypes = [
   "MEDICATION_CLASS",
   "DESTINATION_CLASS",
 ] as const satisfies readonly RuleTargetType[];
-
-/**
- * 기준을 판정하는 데 필요한 입력 한 가지. **Input Registry**의 필드 ID다.
- * 어디서 얻는지(`USER`·`CATALOG`·`DERIVED`)와 추가 질문으로 묻는지는 레지스트리 필드가 정한다(ADR-0008).
- */
-export type RequiredInput = InputFieldId;
 
 /**
  * 판정 요청의 품목 반입 수량과 추가 질문의 답. 의약품 상세처럼 입력이 없으면 생략한다.
@@ -68,7 +61,7 @@ export interface RuleHandler<Schema extends z.ZodType = z.ZodType> {
   /** 이 규칙 유형을 적용할 수 있는 규정 적용 대상 유형 */
   acceptedTargets: readonly RuleTargetType[];
   /** 이 규칙 유형이 요구할 수 있는 입력 전체. capability 목록에 쓴다. */
-  possibleInputs: readonly RequiredInput[];
+  possibleInputs: readonly InputFieldId[];
   /**
    * 검증한 파라미터로 보아 이 품목에 기준을 적용할 수 있는지(예: 적용 제형). 없으면 항상 적용한다.
    * false이면 판정 엔진이 그 기준을 품목의 기준 목록에서 뺀다. 파라미터를 읽을 수 없으면 묻지 않는다.
@@ -102,7 +95,9 @@ export function readHandlerParameters<Schema extends z.ZodType>(
 ): z.output<Schema> | null {
   if (rule.type !== handler.ruleType) return null;
   if (!handler.acceptedTargets.includes(rule.targetType)) return null;
-  return validRuleParameters(rule, handler.parameterSchema);
+  if (!rule.evidence.length) return null;
+  const parsed = handler.parameterSchema.safeParse(rule.parameters);
+  return parsed.success ? parsed.data : null;
 }
 
 /** handler로 기준을 평가한다. 파라미터를 읽을 수 없으면 근거 부족으로 판단 보류한다. */

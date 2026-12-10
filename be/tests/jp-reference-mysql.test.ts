@@ -5,8 +5,6 @@ import {
   parsePolicyFiles,
   readPolicyFilesFromDirectory,
 } from "../src/loaders/policy-release/policy-files.js";
-import { interpretationBoundRules } from "../src/entity/jp-design.js";
-import { findInterpretationBoundRules } from "../src/repositories/jp-reference.js";
 import { storePolicyRelease } from "../src/repositories/policy-release.js";
 import { withTestPrisma } from "./support/mysql.js";
 
@@ -128,10 +126,6 @@ test.skipIf(!databaseUrl)(
           draft.jpCuratedDroppedRows.length;
         expect(places).toBe(1);
       }
-      // 해석에 기댄 결정에 묶인 규칙 조회는 정책 JSON에서 읽은 결과와 같다.
-      expect(
-        await findInterpretationBoundRules(prisma, release.jpReferenceSetId!)
-      ).toEqual(interpretationBoundRules(reference));
       // ChEMBL 후보는 모두 미검증이고 릴리스가 적혀 있다.
       expect(
         await prisma.jpChemblCandidate.count({

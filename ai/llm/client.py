@@ -33,7 +33,7 @@ from pathlib import Path
 
 import httpx
 
-from llm.env import load_env
+from llm.env import env_float, env_int, load_env
 from llm.nvidia_scheduler import (
     DEFAULT_CONCURRENCY,
     DEFAULT_REQUESTS_PER_MINUTE,
@@ -52,6 +52,7 @@ from llm.nvidia_scheduler import (
     SchedulerError,
     default_concurrency,
     load_nvidia_credentials,
+    parse_retry_after_ms,
     scheduler_db_path,
 )
 from llm.pricing import FREE, Price, price_for
@@ -170,29 +171,9 @@ class LlmCutOff(LlmError):
     """답이 max_tokens에서 잘렸다(추론이 길었음). 묶음을 나눠 다시 부르면 답을 받을 수 있다."""
 
 
-def _int_setting(env: Mapping[str, str], name: str, default: int) -> int:
-    raw = env.get(name, "").strip()
-    if not raw:
-        return default
-    try:
-        return int(raw)
-    except ValueError as exc:
-        raise ValueError(f"{name}는 정수여야 한다: {raw!r}") from exc
-
-
-def _float_setting(env: Mapping[str, str], name: str) -> float | None:
-    raw = env.get(name, "").strip()
-    if not raw:
-        return None
-    try:
-        return float(raw)
-    except ValueError as exc:
-        raise ValueError(f"{name}는 수여야 한다: {raw!r}") from exc
-
-
 def _price_override(env: Mapping[str, str]) -> Price | None:
     names = ("LLM_PRICE_INPUT_PER_MTOK", "LLM_PRICE_OUTPUT_PER_MTOK")
-    given = [_float_setting(env, name) for name in names]
+    given = [env_float(env, name) for name in names]
     if given == [None, None]:
         return None
     missing = [name for name, value in zip(names, given, strict=True) if value is None]
@@ -246,8 +227,6 @@ class LlmSettings:
     slot_wait_s: float = 120.0
     # 재시도 수: 일시적 오류(네트워크·5xx·lease 상실)와 키 풀의 429 재시도가 함께 쓴다
     retries: int = 2
-    # OpenRouter만 부르는 요청에도 프로세스 간 FIFO 동시성 슬롯을 쓸지(기본: 쓴다)
-    openrouter_fifo: bool = True
     # 실행당 비용 한도(`MAX_COST_USD`, 미국 달러). 클라이언트 하나가 한 실행의 비용을 센다
     max_cost_usd: float = DEFAULT_MAX_COST_USD
 
@@ -312,18 +291,18 @@ class LlmSettings:
             "nvidia_keys": nvidia_keys,
             "openrouter_key": env.get(OPENROUTER.key_name, "").strip() or None,
             "openai_key": env.get(OPENAI.key_name, "").strip() or None,
-            "nvidia_requests_per_minute": _int_setting(
+            "nvidia_requests_per_minute": env_int(
                 env, "NVIDIA_REQUESTS_PER_MINUTE", DEFAULT_REQUESTS_PER_MINUTE
             ),
             # 설정이 없으면 키 수 - 1(키 하나는 비상용)
-            "concurrency": _int_setting(
+            "concurrency": env_int(
                 env, "AI_CALL_CONCURRENCY", default_concurrency(len(nvidia_keys))
             ),
         }
         provider = env.get("LLM_PROVIDER", "").strip().lower()
         if provider:
             read["api"] = provider
-        max_cost = _float_setting(env, "MAX_COST_USD")
+        max_cost = env_float(env, "MAX_COST_USD")
         if max_cost is not None:
             read["max_cost_usd"] = max_cost
         merged = {**read, **fields}
@@ -433,8 +412,7 @@ def build_llm_client(
         if uses_nvidia
         else None
     )
-    scheduled = {NVIDIA.name} | ({OPENROUTER.name} if settings.openrouter_fifo else set())
-    scheduled &= {m.api.name for m in models}
+    scheduled = {NVIDIA.name, OPENROUTER.name} & {m.api.name for m in models}
     scheduler = (
         AiCallScheduler(db, limit=settings.concurrency, sleep=sleep, **clock) if scheduled else None
     )
@@ -848,10 +826,8 @@ class LlmClient:
             if key_status in KEY_STATUSES:  # 키 거절은 키 풀에 보고만 한다
                 raise KeyRejected(key_status, message, retry_after=retry_after)
         if status in RETRYABLE or code in RETRYABLE:
-            raise _Retryable(
-                message,
-                wait=float(retry_after) if retry_after and retry_after.isdigit() else None,
-            )
+            wait_ms = parse_retry_after_ms(retry_after, default_ms=-1)
+            raise _Retryable(message, wait=wait_ms / 1000.0 if wait_ms >= 0 else None)
         if status in (401, 402, 403):
             raise _fatal(f"{message} ({model.api.key_name} 키나 계정을 확인)")
         if status != 200 or error:

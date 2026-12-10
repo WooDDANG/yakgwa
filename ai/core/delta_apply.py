@@ -32,7 +32,7 @@ import difflib
 import json
 import re
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any
 
 from core.delta_v2 import INGREDIENT_GROUPS_REF, REGULATIONS_REF, is_group_delta, target_path
 from core.runner import RepoRunner, ValidationResult
@@ -52,12 +52,6 @@ DATA_POINTERS = (
     "/nextActions",
 )
 _INDEX = re.compile(r"^(0|[1-9][0-9]*)$")
-
-
-class Validator(Protocol):
-    def validate(
-        self, files: dict[str, bytes], format_paths: list[str] | tuple[str, ...] = ()
-    ) -> tuple[ValidationResult, dict[str, bytes]]: ...
 
 
 @dataclass
@@ -258,7 +252,7 @@ def unified_diff(base: dict[str, bytes], files: dict[str, bytes | None]) -> str:
 
 
 def validate_overlay(
-    base: dict[str, bytes], files: dict[str, bytes | None], validator: Validator
+    base: dict[str, bytes], files: dict[str, bytes | None], validator: Any
 ) -> tuple[ValidationResult, dict[str, bytes | None]]:
     """기준 사본에 수정안 파일을 덮어쓰고 검증한 뒤 서식을 맞춘 파일 묶음을 돌려준다."""
     work = {**base, **{p: c for p, c in files.items() if c is not None}}
@@ -271,7 +265,7 @@ def validate_overlay(
     return result, updated
 
 
-def apply_delta(admission: Admission, *, validator: Validator | None = None) -> DataProposal:
+def apply_delta(admission: Admission, *, validator: Any = None) -> DataProposal:
     """승인 판정 하나로 DATA 수정안을 만든다.
 
     validator는 기준 커밋의 저장소 사본에 수정안을 덮어쓴 것을 검증한다(기본은 RepoRunner).

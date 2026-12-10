@@ -1,4 +1,3 @@
-import type { z } from "zod";
 import type { AssessmentRule, FollowUpQuestion } from "../entity/assessment.js";
 import type {
   IngredientDecision,
@@ -22,16 +21,6 @@ export type RuleParameterSource = Pick<
   AssessmentRule,
   "type" | "targetType" | "evidence" | "parameters"
 >;
-
-/** 공식 근거가 있고 파라미터가 스키마에 맞으면 검증한 파라미터를, 아니면 null을 돌려준다. */
-export function validRuleParameters<Schema extends z.ZodType>(
-  rule: RuleParameterSource,
-  schema: Schema
-): z.output<Schema> | null {
-  if (!rule.evidence.length) return null;
-  const parsed = schema.safeParse(rule.parameters);
-  return parsed.success ? parsed.data : null;
-}
 
 /** 근거가 없거나 파라미터가 틀려 기준을 적용할 수 없을 때의 이유 */
 export const insufficientRuleReason =

@@ -232,6 +232,24 @@ export function createHarnessRuns(serviceUrl: string, token: string) {
     };
   }
 
+  async function fetchJson(
+    path: string
+  ): Promise<
+    | { ok: true; json: unknown }
+    | { ok: false; failure: HarnessFetchFailure | "invalid" }
+  > {
+    const fetched = await fetchBytes(path);
+    if (!fetched.ok) return fetched;
+    try {
+      return {
+        ok: true,
+        json: JSON.parse(Buffer.from(fetched.bytes).toString("utf8")),
+      };
+    } catch {
+      return { ok: false, failure: "invalid" };
+    }
+  }
+
   return {
     async start(request: HarnessStartRequest): Promise<HarnessStartResult> {
       try {
@@ -290,20 +308,14 @@ export function createHarnessRuns(serviceUrl: string, token: string) {
 
     /** 끝난 실행의 수정안(`GET /runs/{id}/proposal`). 검증 통과·검증 실패 실행에만 있다. */
     async proposal(runId: string): Promise<HarnessProposalResult> {
-      const fetched = await fetchBytes(
+      const fetched = await fetchJson(
         `/runs/${encodeURIComponent(runId)}/proposal`
       );
       if (!fetched.ok) return fetched;
-      try {
-        const raw: unknown = JSON.parse(
-          Buffer.from(fetched.bytes).toString("utf8")
-        );
-        const parsed = harnessProposal.safeParse(raw);
-        if (!parsed.success) return { ok: false, failure: "invalid" };
-        return { ok: true, proposal: toHarnessProposal(parsed.data, raw) };
-      } catch {
-        return { ok: false, failure: "invalid" };
-      }
+      const parsed = harnessProposal.safeParse(fetched.json);
+      return parsed.success
+        ? { ok: true, proposal: toHarnessProposal(parsed.data, fetched.json) }
+        : { ok: false, failure: "invalid" };
     },
 
     /** 수정안의 diff(`GET /runs/{id}/diff`) */
@@ -316,20 +328,13 @@ export function createHarnessRuns(serviceUrl: string, token: string) {
 
     /** 출처 점검 내역(`GET /runs/{id}/source-checks`). 수정안이 없는 실행 결과에도 있을 수 있다. */
     async sourceChecks(runId: string): Promise<HarnessSourceChecksResult> {
-      const fetched = await fetchBytes(
+      const fetched = await fetchJson(
         `/runs/${encodeURIComponent(runId)}/source-checks`
       );
       if (!fetched.ok) return fetched;
-      try {
-        const json: unknown = JSON.parse(
-          Buffer.from(fetched.bytes).toString("utf8")
-        );
-        return json !== null && typeof json === "object"
-          ? { ok: true, json }
-          : { ok: false, failure: "invalid" };
-      } catch {
-        return { ok: false, failure: "invalid" };
-      }
+      return fetched.json !== null && typeof fetched.json === "object"
+        ? { ok: true, json: fetched.json }
+        : { ok: false, failure: "invalid" };
     },
 
     /** 원문 스냅샷을 해시로 읽는다(`GET /snapshots/{sha256}`, #186) */

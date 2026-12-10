@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
-from typing import Protocol
+from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
@@ -43,17 +43,6 @@ class ToolError(Exception):
         self.detail = detail or {}
 
 
-class AssessmentSimulator(Protocol):
-    """합성 입력을 실제 판정 엔진으로 판정한다(격리된 실행, 개인정보 없음).
-
-    files는 기준 커밋의 정책 원본 사본({저장소 기준 경로: 내용}), fixtures는 검사를 통과한 합성 입력이다.
-    입력마다 {"fixtureId", "verdict", ...} 하나를 같은 순서로 돌려준다. 실행 자체를 하지 못하면
-    `core.runner.SimulationError`를 던진다(도구는 UNAVAILABLE로 돌려준다).
-    """
-
-    def simulate(self, files: dict[str, bytes], fixtures: list[dict]) -> list[dict]: ...
-
-
 def official_hosts(catalog: dict[str, SourceRecord] | None = None) -> frozenset[str]:
     """기존 공식 출처 host: BE 출처 목록에서 관할이 있는(나라별) 출처의 주소 host(#271 결정 6, ADR-0011).
 
@@ -75,7 +64,7 @@ class ResearchContext:
     sources: SourceDirectory = field(default_factory=default_directory)  # 출처 directory
     web: WebPolicy | None = None  # 없으면 official_hosts()로 만든다
     http_client: httpx.Client | None = None
-    simulator: AssessmentSimulator | None = None
+    simulator: Any = None
 
     def __post_init__(self) -> None:
         if not COMMIT.match(self.base_commit):

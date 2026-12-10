@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FormEvent, InputHTMLAttributes, JSX } from "react";
+import type { FormEvent, InputHTMLAttributes } from "react";
 import type {
   FollowUpAnswer,
   FollowUpQuestion,
@@ -15,16 +15,6 @@ export type FieldProps = {
   submitting: boolean;
   /** 답을 보낸다. null이면 보낸 답(모름 포함)을 거둔다. */
   onAnswer: (answer: FollowUpAnswer | null) => void;
-};
-
-/** 질문 종류 하나를 화면에 그리는 방법 */
-type FieldRenderer = {
-  Input: (props: FieldProps) => JSX.Element;
-  /** 보낸 답을 질문 상태 자리에 보여 줄 글. 보여 줄 값이 없으면 null */
-  answerText: (
-    question: FollowUpQuestion,
-    answer: FollowUpAnswer | undefined
-  ) => string | null;
 };
 
 const pillClassName =
@@ -257,45 +247,47 @@ function DateInput(props: FieldProps) {
   );
 }
 
-/**
- * 질문 종류별 입력. 새 종류는 여기에 항목 하나를 더한다.
- * 항목이 없는 종류는 입력 없이 확인 필요 안내를 보여 준다.
- */
-const fieldRenderers: Partial<Record<string, FieldRenderer>> = {
-  quantity: {
-    Input: QuantityInput,
-    answerText: (question, answer) => {
+function answerText(
+  question: FollowUpQuestion,
+  answer: FollowUpAnswer | undefined
+): string | null {
+  switch (question.kind) {
+    case "quantity": {
       const value = amountOf(answer);
       if (!value) return null;
       const unit = value.unit ?? question.constraints.unit;
       return unit ? `${value.amount} ${unit}` : String(value.amount);
-    },
-  },
-  boolean: {
-    Input: BooleanInput,
-    answerText: (_question, answer) => {
+    }
+    case "boolean": {
       const value = valueOf(answer);
       return typeof value === "boolean" ? booleanLabels[`${value}`] : null;
-    },
-  },
-  enum: { Input: EnumInput, answerText: (_question, answer) => textOf(answer) },
-  date: { Input: DateInput, answerText: (_question, answer) => textOf(answer) },
-};
-
-// 조회 기록에 남은 예전 질문처럼 계약 밖의 종류가 와도 깨지지 않도록 kind 문자열로 찾는다.
-function rendererOf(question: FollowUpQuestion) {
-  return fieldRenderers[question.kind as string];
+    }
+    case "enum":
+    case "date":
+      return textOf(answer);
+    default:
+      return null;
+  }
 }
 
 /** 질문 종류에 맞는 입력. 화면에서 답할 수 없는 종류는 입력 없이 확인 필요 안내를 보여 준다. */
 export function FollowUpField(props: FieldProps) {
-  const renderer = rendererOf(props.question);
-  if (renderer) return <renderer.Input {...props} />;
-  return (
-    <p className="m-0 rounded-xl border border-dashed border-caution bg-caution-bg px-3 py-2 text-sm/normal text-caution">
-      확인 필요: 이 질문은 아직 화면에서 답할 수 없어요.
-    </p>
-  );
+  switch (props.question.kind) {
+    case "quantity":
+      return <QuantityInput {...props} />;
+    case "boolean":
+      return <BooleanInput {...props} />;
+    case "enum":
+      return <EnumInput {...props} />;
+    case "date":
+      return <DateInput {...props} />;
+    default:
+      return (
+        <p className="m-0 rounded-xl border border-dashed border-caution bg-caution-bg px-3 py-2 text-sm/normal text-caution">
+          확인 필요: 이 질문은 아직 화면에서 답할 수 없어요.
+        </p>
+      );
+  }
 }
 
 /** 질문 자체의 상태(답변 대기·모름·입력한 값). 판정 상태(displayLabel)와 다르다. */
@@ -308,7 +300,7 @@ export function FollowUpState({
       ? "답변 대기"
       : question.state === "DONT_KNOW"
         ? "모름"
-        : (rendererOf(question)?.answerText(question, answer) ?? "답변함");
+        : (answerText(question, answer) ?? "답변함");
   return (
     <span role="status" className="text-xs/normal text-secondary">
       {text}

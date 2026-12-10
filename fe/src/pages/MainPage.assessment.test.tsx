@@ -155,8 +155,9 @@ test("결과 화면에서 돌아가면 담은 약과 목적지가 그대로 남�
     within(list).getByRole("heading", { name: "타이레놀정500밀리그램" })
   ).toBeTruthy();
   expect(
-    screen.getByRole("combobox", { name: "도착 국가" }).textContent
-  ).toContain("일본");
+    (screen.getByRole("combobox", { name: "도착 국가" }) as HTMLSelectElement)
+      .value
+  ).toBe("JP");
 });
 
 test.each([
@@ -279,8 +280,9 @@ test("판정이 실패한 뒤 도착 국가를 바꾸면 이전 판정 오류 �
   );
   await failAssessment();
 
-  fireEvent.click(screen.getByRole("combobox", { name: "도착 국가" }));
-  fireEvent.click(screen.getByRole("option", { name: /태국/ }));
+  fireEvent.change(screen.getByRole("combobox", { name: "도착 국가" }), {
+    target: { value: "TH" },
+  });
 
   expect(screen.queryByRole("alert")).toBeNull();
 });

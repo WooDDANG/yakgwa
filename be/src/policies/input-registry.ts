@@ -148,14 +148,11 @@ export function questionIdFor(fieldId: string, medicationId: string) {
  * 답의 질문 ID를 지금의 질문 ID로 바꾼다. 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)로
  * 저장된 조회 기록을 재조회해도 같은 판정을 내도록, 레지스트리의 예전 질문 종류를 필드 ID로 옮긴다.
  */
-export function currentQuestionId(
-  questionId: string,
-  registry: ReadonlyMap<string, InputField> = inputRegistry
-) {
+export function currentQuestionId(questionId: string) {
   const separator = questionId.indexOf(":");
   if (separator < 0) return questionId;
   const prefix = questionId.slice(0, separator);
-  for (const field of registry.values()) {
+  for (const field of inputRegistry.values()) {
     if (field.source === "USER" && field.legacyQuestionKinds?.includes(prefix))
       return questionIdFor(field.fieldId, questionId.slice(separator + 1));
   }
@@ -177,14 +174,13 @@ export interface QuestionSubject {
 export function followUpQuestionFor(
   fieldId: string,
   subject: QuestionSubject,
-  state: FollowUpQuestion["state"],
-  registry: ReadonlyMap<string, InputField> = inputRegistry
+  state: FollowUpQuestion["state"]
 ): Omit<FollowUpQuestion, "ruleIds"> | undefined {
-  const field = registry.get(fieldId);
+  const field = inputRegistry.get(fieldId);
   if (!field || field.source !== "USER" || field.collectedAs !== "FOLLOW_UP")
     return undefined;
-  const { unit, exclusiveMinimum } = field.constraints;
-  const resolvedUnit = unit.from === "FIXED" ? unit.value : subject.unit;
+  const { exclusiveMinimum } = field.constraints;
+  const resolvedUnit = subject.unit;
   const constraints: FollowUpQuestionConstraints = {
     unit: resolvedUnit,
     ...(exclusiveMinimum !== undefined && { exclusiveMinimum }),
@@ -204,14 +200,11 @@ export function followUpQuestionFor(
 }
 
 /** 질문 ID가 가리키는 추가 질문 필드. 추가 질문으로 받는 `USER` 필드가 아니면 `undefined`다. */
-function followUpFieldOf(
-  questionId: string,
-  registry: ReadonlyMap<string, InputField>
-) {
-  const current = currentQuestionId(questionId, registry);
+function followUpFieldOf(questionId: string) {
+  const current = currentQuestionId(questionId);
   const separator = current.indexOf(":");
   if (separator < 0) return undefined;
-  const field = registry.get(current.slice(0, separator));
+  const field = inputRegistry.get(current.slice(0, separator));
   if (!field || field.source !== "USER" || field.collectedAs !== "FOLLOW_UP")
     return undefined;
   return field;
@@ -222,12 +215,9 @@ function followUpFieldOf(
  * 모름 답과, 레지스트리의 추가 질문 필드를 가리키지 않는 답(지금 필요 없는 답)은 검사하지 않는다.
  * quantity 답의 단위가 질문의 단위와 다른 것은 오류가 아니라 그 기준만 판단 보류할 일이므로 여기서 막지 않는다.
  */
-export function answerValueProblem(
-  answer: FollowUpAnswer,
-  registry: ReadonlyMap<string, InputField> = inputRegistry
-): string | undefined {
+export function answerValueProblem(answer: FollowUpAnswer): string | undefined {
   if (!("value" in answer)) return undefined;
-  const field = followUpFieldOf(answer.questionId, registry);
+  const field = followUpFieldOf(answer.questionId);
   if (!field) return undefined;
   const { value } = answer;
   if (typeof value !== "object")

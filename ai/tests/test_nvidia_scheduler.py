@@ -661,14 +661,9 @@ def test_requests_per_minute_from_settings_paces_nvidia_requests(tmp_path):
     assert sum(sleeps) == pytest.approx(60.0, abs=0.5)
 
 
-@pytest.mark.parametrize(("fifo", "waits"), [(False, False), (True, True)])
-def test_openrouter_fifo_setting_decides_whether_openrouter_calls_wait_for_a_slot(
-    tmp_path, fifo, waits
-):
+def test_openrouter_calls_wait_for_a_slot(tmp_path):
     state_dir = tmp_path / "state"
-    settings = LlmSettings.from_env(
-        {"OPENROUTER_API_KEY": "testkey-sk-or-test"}, api="openrouter", openrouter_fifo=fifo
-    )
+    settings = LlmSettings.from_env({"OPENROUTER_API_KEY": "testkey-sk-or-test"}, api="openrouter")
     # 다른 프로세스가 하나뿐인 슬롯을 잡고 있다
     other = AiCallScheduler(scheduler_db_path(), limit=1, enable_heartbeat=False)
     held = other.acquire()
@@ -682,7 +677,7 @@ def test_openrouter_fifo_setting_decides_whether_openrouter_calls_wait_for_a_slo
 
         worker = threading.Thread(target=call, daemon=True)
         worker.start()
-        assert done.wait(timeout=2.0) is not waits
+        assert not done.wait(timeout=2.0)
         held.release()  # 기다리던 호출도 슬롯이 풀리면 끝난다
         assert done.wait(timeout=2.0)
         worker.join(timeout=2.0)

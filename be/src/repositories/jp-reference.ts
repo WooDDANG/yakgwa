@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { Prisma } from "../generated/prisma/client.js";
-import { bindingsByRule } from "../entity/jp-design.js";
 import {
   jpReferenceTables,
   type JpReference,
@@ -132,19 +131,4 @@ export async function loadJpReference(
     }
   }
   return id;
-}
-
-/**
- * 묶음 안에서 해석에 기댄 결정(`is_interpretation`)에 묶인 확정 규칙을 규칙 ID 순으로 읽는다(patcher의 사람
- * 확인 분기용). 정책 원본에서 같은 값을 내는 `interpretationBoundRules`와 결과가 같다.
- */
-export async function findInterpretationBoundRules(
-  db: Pick<Transaction, "jpCuratedRuleDecision">,
-  referenceSetId: string
-) {
-  const links = await db.jpCuratedRuleDecision.findMany({
-    where: { referenceSetId, decision: { isInterpretation: true } },
-    select: { ruleId: true, decisionId: true },
-  });
-  return bindingsByRule(links);
 }

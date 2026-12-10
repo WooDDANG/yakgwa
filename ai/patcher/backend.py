@@ -45,13 +45,14 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 from checker.capabilities import CAPABILITIES_REF, Capabilities
 from checker.pipeline import now_utc
 from checker.sampling import mark_dismissed_samples, sample_size_from
 from checker.store import SnapshotStore
 from core.admission import CODE, CODE_REASON, STALE, Admission, admit
-from core.delta_apply import DataProposal, Validator, apply_delta, unified_diff, validate_overlay
+from core.delta_apply import DataProposal, apply_delta, unified_diff, validate_overlay
 from core.delta_v2 import deltas_from_check_result
 from core.patch_apply import (
     PatchConflict,
@@ -132,7 +133,7 @@ def resolve_commit(root: Path, revision: str) -> str:
 class _Counting:
     """검증 샌드박스를 부른 횟수와 시각을 남긴다."""
 
-    def __init__(self, validator: Validator) -> None:
+    def __init__(self, validator: Any) -> None:
         self.validator = validator
         self.calls: list[tuple[str, str, ValidationResult]] = []
 
@@ -182,7 +183,7 @@ class BackendHarness:
 
     def __init__(
         self,
-        validator: Validator,
+        validator: Any,
         store: SnapshotStore,
         root: Path = REPO,
         on_stage: Callable[[str, str], None] | None = None,
@@ -678,10 +679,10 @@ class BackendHarness:
             )
         # 연구가 낸 delta(conversion.deltas에 더해짐)는 아직 승인 판정을 받지 않았다
         judged = {id(a.delta): a for a in conversion.admissions.values()}
-        return [judged.get(id(d)) or self._admit(d, base, commit) for d in conversion.deltas]
-
-    def _admit(self, delta, base: dict[str, bytes], commit: str) -> Admission:
-        return admit(delta, self.store, base, commit=commit)
+        return [
+            judged.get(id(d)) or admit(d, self.store, base, commit=commit)
+            for d in conversion.deltas
+        ]
 
     def _run(
         self,
@@ -701,7 +702,7 @@ class BackendHarness:
                 check_result, base, commit, state, researcher
             )
         else:
-            admissions = [self._admit(delta, base, commit) for delta in deltas or []]
+            admissions = [admit(delta, self.store, base, commit=commit) for delta in deltas or []]
         if researcher is not None:
             admissions = self._research_invalid(admissions, base, commit, state, researcher)
         state.regulation_deltas = [admission.delta for admission in admissions]
@@ -824,7 +825,8 @@ class BackendHarness:
             )
             outcome = researcher.research(item)
             if outcome.status == "PROPOSED":
-                kept.append(self._admit(researcher.adopt(outcome, taken), base, commit))
+                adopted = researcher.adopt(outcome, taken)
+                kept.append(admit(adopted, self.store, base, commit=commit))
                 continue
             state.delta_results.append(
                 _item(

@@ -1,12 +1,8 @@
 import { z } from "zod";
 import { requiredProcedureTypes } from "../entity/assessment-result.js";
 import { exceedStatuses } from "../entity/decision-status.js";
-import type { RuleDecision, RuleParameterSource } from "./rule-decision.js";
-import {
-  defineRuleHandler,
-  readHandlerParameters,
-  ruleTargetTypes,
-} from "./rule-handler.js";
+import type { RuleDecision } from "./rule-decision.js";
+import { defineRuleHandler, ruleTargetTypes } from "./rule-handler.js";
 
 /** 개수로 세는 단위의 기본값 */
 export const defaultCountUnit = "개";
@@ -50,11 +46,6 @@ const unavailableQuantityReasons = (unit: string) => ({
   // 줄마다 단위가 다르면 합칠 수 없다.
   MIXED_UNITS: countLimitReasons.unitMismatch(unit),
 });
-
-/** 판정할 수 있는 개수 상한 기준이면 파라미터를, 아니면 null을 돌려준다. */
-export function countLimit(rule: RuleParameterSource) {
-  return readHandlerParameters(countLimitHandler, rule);
-}
 
 const undetermined = (reason: string): RuleDecision => ({
   status: "UNKNOWN",

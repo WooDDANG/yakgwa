@@ -126,12 +126,8 @@ def dosage_form(name, chart):
     n = nfkc(re.sub(r"\(수출명.*?\)", "", name or ""))
     base = re.sub(r"\(.*?\)", "", n)
     for cls, ext, rn, rc in FORM_RULES:
-        if re.search(rn, base) or re.search(rn, n):
-            return (
-                cls,
-                ext,
-                f"name:{re.search(rn, base) and re.search(rn, base).group(0) or re.search(rn, n).group(0)}",
-            )
+        if m := re.search(rn, base) or re.search(rn, n):
+            return cls, ext, f"name:{m.group(0)}"
     for cls, ext, rn, rc in FORM_RULES:
         m = re.search(rc, nfkc(chart))
         if m:
@@ -727,7 +723,6 @@ def main(root, date=None):
     eng_parts = {
         p["item_seq"]: [nfkc(x) for x in p["main_ingr_eng"].split("/") if nfkc(x)] for p in products
     }
-    en_votes = defaultdict(Counter)
     resolved, method = {}, {}
     changed, rnd = True, 0
     while changed and rnd < 6:
