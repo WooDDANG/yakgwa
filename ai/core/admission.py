@@ -23,7 +23,7 @@
    (`delta_apply.changed_files`: 낡은 before, DATA 허용 경로 밖 등).
 6. `UNSUPPORTED`: 적용한 규정 파일이 기준 커밋의 capability 목록(규칙 유형, 적용 대상 유형,
    `parameters` 모양)에 맞지 않는다. 수정안은 있지만 검증 실패(FAILED)다.
-7. `APPROVABLE`: 위에 걸리지 않았다. 적용한 파일을 검증 샌드박스에 넣는다.
+7. `APPROVABLE`: 위에 걸리지 않았다. 적용한 파일로 수정안을 만든다.
 
 시행일은 승인을 막지 않는다. 계약·의미 검사 오류(`errors`)는 판정이 앞의 것으로 정해져도 모두 센다.
 연구 에이전트는 이 오류를 모델에게 돌려주고, 유지보수 실행은 오류가 있는 delta를 연구에 넘긴다.
@@ -300,7 +300,7 @@ def _source_date_errors(delta: dict, find_snapshot: FindSnapshot) -> list[str]:
 def _capability_errors(capabilities: Capabilities, files: dict[str, bytes | None]) -> list[str]:
     """바뀐 규정 파일이 기준 커밋의 capability 목록에 맞는지(규칙 유형, 적용 대상 유형, parameters).
 
-    정책 적재 검증과 같은 조건을 샌드박스 없이 먼저 본다.
+    정책 적재 검증과 같은 조건을 먼저 본다.
     """
     errors = []
     for path, content in sorted(files.items()):

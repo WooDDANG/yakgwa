@@ -30,7 +30,6 @@ def manager(tmp_path):
     return RunManager(
         tmp_path / "runs",
         launch=lambda folder: Alive(),
-        cleanup=lambda run_id: True,
         stop_worker=lambda folder: True,
     )
 
@@ -92,7 +91,7 @@ def test_수정안이_없는_결과는_보고서만_준다(manager, result):
     assert "수정안이 없는 실행 결과다" in str(caught.value)
 
 
-@pytest.mark.parametrize("result", ["VALIDATED", "FAILED"])
+@pytest.mark.parametrize("result", ["UNVALIDATED", "VALIDATED", "FAILED"])
 def test_수정안이_있는_결과는_모든_산출물을_준다(manager, result):
     folder = started(manager)
     finish(manager, folder, result)
@@ -102,7 +101,7 @@ def test_수정안이_있는_결과는_모든_산출물을_준다(manager, resul
 
 def test_끝났는데_파일이_없으면_ArtifactMissing(manager):
     folder = started(manager)
-    finish(manager, folder, "VALIDATED", files=("report.md",))
+    finish(manager, folder, "UNVALIDATED", files=("report.md",))
     with pytest.raises(ArtifactMissing, match="patch.diff"):
         manager.artifact("run-a", "patch.diff")
 

@@ -18,7 +18,13 @@ import type {
   SourceVersionView,
 } from "../entity/maintenance-run-view.js";
 
-const results = ["VALIDATED", "NO_CHANGE", "ESCALATED", "FAILED"] as const;
+const results = [
+  "UNVALIDATED",
+  "VALIDATED",
+  "NO_CHANGE",
+  "ESCALATED",
+  "FAILED",
+] as const;
 
 const runFields = {
   runId: z.string().meta({ description: "BE가 정한 유지보수 실행 ID" }),
@@ -28,7 +34,7 @@ const runFields = {
   }),
   result: z.enum(results).nullable().meta({
     description:
-      "DONE인 실행의 실행 결과. VALIDATED 검증 통과, NO_CHANGE 변경 없음, ESCALATED 사람 확인 필요, FAILED 검증 실패. 아니면 null",
+      "DONE인 실행의 실행 결과. UNVALIDATED 미검증(검증을 실행하지 않은 수정안), VALIDATED 검증 통과(과거 실행), NO_CHANGE 변경 없음, ESCALATED 사람 확인 필요, FAILED 검증 실패. 아니면 null",
   }),
   inputKind: z.enum(maintenanceInputKinds).nullable(),
   target: z
@@ -71,7 +77,7 @@ const proposalVersion = z.object({
   }),
   notApprovable: z.array(z.enum(notApprovableCodes)).meta({
     description:
-      "승인할 수 없는 까닭의 분류. VALIDATION_FAILED 검증 실패, GROUND_TRUTH_FAILED 독립 정답 실패, HYPOTHETICAL_RULE 만든 규칙(가상), DEMO_TARGET 데모 대상, DEMO_REQUEST 시연 요청, UNRESOLVED_QUESTIONS 사람이 답할 질문이 남음, NOT_MARKED_APPROVABLE 그 밖에 AI가 승인 가능으로 표시하지 않음. 승인 가능이면 빈 배열",
+      "승인할 수 없는 까닭의 분류. NOT_VALIDATED 검증을 실행하지 않음, VALIDATION_FAILED 검증 실패, GROUND_TRUTH_FAILED 독립 정답 실패, HYPOTHETICAL_RULE 만든 규칙(가상), DEMO_TARGET 데모 대상, DEMO_REQUEST 시연 요청, UNRESOLVED_QUESTIONS 사람이 답할 질문이 남음, NOT_MARKED_APPROVABLE 그 밖에 AI가 승인 가능으로 표시하지 않음. 승인 가능이면 빈 배열",
   }),
   patchText: z.string().meta({
     description:

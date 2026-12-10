@@ -14,8 +14,6 @@ uv run ruff check . && uv run ruff format --check .
 ```
 
 - 같은 검사(`uv sync --locked`, ruff check, ruff format 검사, pytest)를 PR마다 CI(`.github/workflows/ai.yml`)가 돌린다. 커밋할 때는 바뀐 `ai/` 파이썬 파일에 ruff가 돌므로 uv가 PATH에 있어야 한다.
-- 실제 저장소 검증 이미지(`yakgwa-repo-runner`)가 필요한 시험은 `@pytest.mark.repo_runner`로 표시한다(#348). 도커 컨테이너를 띄우는 시험(`repo_runner`와, 검증 이미지 `yakgwa-runner`를 쓰는 `docker` 표시)은 **요청할 때만 돈다**: 기본 `uv run pytest`는 도커에 묻지도 않고 건너뛰고(`-rs`로 보인다), `uv run pytest -m repo_runner`·`-m docker`나 `YAKGWA_REQUIRE_REPO_RUNNER=1`(repo_runner만)일 때 돈다. `docker` 시험은 CI가 그 이미지를 만들지 않아 CI에서도 건너뛰어지니, 격리 검증 샌드박스를 고쳤다면 로컬에서 `uv run pytest -m docker`로 확인한다. 요청했는데 이미지가 없거나, 이미지 라벨의 이미지 정의 해시(BE lockfile·의존성 정의·Prisma 설정과 `ai/runner/repo.*` 정의의 해시)가 지금 작업 트리와 다르면 실패가 아니라 "다시 빌드하라(`uv run python -m patcher build-repo-runner`)"는 까닭으로 건너뛴다(`uv run pytest -rs`로 보인다). 이미지 정의가 바뀌면 다시 빌드한다.
-  - CI의 `AI repo runner` job은 `ai/`·`be/`·`data/policies/`·`contracts/`·루트 의존성 정의가 바뀐 `main` push와 수동 실행(`workflow_dispatch`)에서 이 이미지를 Docker Buildx와 GitHub Actions 레이어 캐시로 빌드하고 `repo_runner` 시험만 돌린다. `YAKGWA_REQUIRE_REPO_RUNNER=1`이라 이 시험을 건너뛰면(이미지 없음·오래됨, 시험 안의 `pytest.skip`) 실패로 바뀌고, 고른 시험이 없어도 실패한다. 4분 남짓 걸려 PR에서는 돌지 않으니, 이미지나 그 시험에 닿는 PR은 머지 전에 Actions 탭에서 수동 실행하거나 로컬에서 확인한다. 로컬에서 같은 확인: `YAKGWA_REQUIRE_REPO_RUNNER=1 uv run pytest -m repo_runner`.
 - 테스트용 API 키는 `testkey-`로 시작한다. 모든 테스트가 끝나면 `tests/conftest.py`의 `key_leak_guard`가 그 테스트의 임시 폴더(캐시, SQLite, 사용량 파일; 키 파일 `.env`는 제외)와 `LlmClient`의 실패·사용량 기록에 이 문자열이 남지 않았는지 확인한다.
 - 스냅샷은 `data/snapshots/<출처 id>/`, 보고서는 `reports/changes/<시각>.json`에 쓴다.
   - 저장한 원문은 실행 API의 `GET /snapshots/{sha256}`로 해시를 열어 볼 수 있다(내부 토큰 필요, 읽기 전용). 수정안의 `snapshots[].new_hash` 같은 원문 해시로 지금 판과 `history/`의 원문을 모든 출처 폴더에서 찾는다. 해시는 저장된 바이트로 다시 계산해 맞는 것만 내준다.
@@ -50,9 +48,9 @@ uv run ruff check . && uv run ruff format --check .
 
 **요청으로 사례 고르기.** 서버를 `YAKGWA_ALLOW_REPLAY=1`로 띄우면, 시연 요청(`purpose: demo`)이 `input.replay_case`로 보관본 재생 사례(`checker/replay_cases.toml`)를 고를 수 있다. 한 실행이 사례의 기준 판을 기준 스냅샷으로 심은 뒤 새 판을 비교하므로, 위 절차처럼 파일을 바꿔 가며 두 번 보낼 필요가 없다. 서버의 수집 방식(`YAKGWA_COLLECT_MODE`)과 상관없이 돌고, 스냅샷은 실행 폴더 안(`<실행 폴더>/snapshots/`)에만 쓴다. 그래서 같은 서버로 실제 수집 실행과 재생 실행을 섞어 보낼 수 있다. 요청에는 사례 ID만 실리고 파일 경로는 실리지 않는다. 운영 요청, 모르는 사례, 허용하지 않은 서버는 422다. 시연 요청이라 수정안은 승인할 수 없다. BE에서는 `pnpm --dir be run run:start --replay mhlw-other-1-month`로 보낸다. 사례마다 결과가 다르다: `mhlw-other-1-month`는 모델 분류 → 수정안 → 검증까지 가고, `mhlw-layout-only`는 모델을 부르지 않고 `NO_CHANGE`다.
 
-한 사례를 가짜 모델(응답 캐시 없음)로 끝까지 도는 시험이 `tests/test_replay_run.py`다. 공용 스냅샷 폴더와 저장소 작업 트리가 그대로이고 캐시에서 온 답이 0건임도 확인한다. 이 시험의 검증 샌드박스는 대역이라 실제 저장소 검증(Docker)은 `repo_runner` 시험이 맡는다.
+한 사례를 가짜 모델(응답 캐시 없음)로 끝까지 도는 시험이 `tests/test_replay_run.py`다. 공용 스냅샷 폴더와 저장소 작업 트리가 그대로이고 캐시에서 온 답이 0건임도 확인한다.
 
-**BE 구간(#389).** `be/tests/maintenance-e2e.test.ts`(메모리 저장소 판)와 `be/tests/maintenance-e2e-mysql.test.ts`(MySQL 판, `TEST_DATABASE_URL`이 있을 때 실행)가 `tests/replay_server.py`(같은 장치를 시험 전용 폴더에 만들어 실제 HTTP 서버로 여는 스크립트)를 자식 프로세스로 띄우고, BE가 실행을 시작해 AI 알림을 받아 저장하고 승인 가능한 수정안(버전 1번, `approvable`)을 남기는지 확인한다. 알림을 끊은 판은 BE가 `GET /runs/{id}` 조회로 따라잡아 같은 결과를 저장하는지 본다. 모델·사이트·Docker는 쓰지 않는다. 정답표(#371)는 아직 없어 기대값은 시험 코드에 적어 두었다.
+**BE 구간(#389).** `be/tests/maintenance-e2e.test.ts`(메모리 저장소 판)와 `be/tests/maintenance-e2e-mysql.test.ts`(MySQL 판, `TEST_DATABASE_URL`이 있을 때 실행)가 `tests/replay_server.py`(같은 장치를 시험 전용 폴더에 만들어 실제 HTTP 서버로 여는 스크립트)를 자식 프로세스로 띄우고, BE가 실행을 시작해 AI 알림을 받아 저장하고 미검증 수정안(버전 1번)을 남기는지 확인한다. 알림을 끊은 판은 BE가 `GET /runs/{id}` 조회로 따라잡아 같은 결과를 저장하는지 본다. 모델·사이트는 쓰지 않는다. 정답표(#371)는 아직 없어 기대값은 시험 코드에 적어 두었다.
 
 ## 동작
 
@@ -152,7 +150,7 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 
 ## 두 번째 버전: 데이터와 코드까지 고치는 패치 에이전트 (`patcher/`)
 
-팀 AI 계획서의 원래 구조를 따른 두 번째 버전이다. 현재 저장소는 **실제 BE 대상**(`target: backend`, `patcher/backend.py`) 전용으로 동작한다(과거 시연용 `demo-target/`과 코드 패치 시나리오 CLI는 `legacy-demo-before-415` 태그로 분리·은퇴했다). 실제 BE 대상은 기준 커밋의 정책 원본(`data/policies/`)과 일본 설계·검수 기록(`data/policies/jp-reference/`, ADR-0017)을 읽어 원문 변경을 표준 로직 유형 단위의 `DATA` / `CODE` / `HUMAN` 갈래로 나누고(`patcher/logic_plan.py`, #462), 규정·성분군 단위의 DATA 수정안만 생성한다. 엔진에 없는 유형(`CODE`)이나 해석 결정에 묶인 규칙(`HUMAN`)은 사람 확인 필요로 넘기며, 생성된 DATA 수정안은 네트워크 없는 일회용 Docker 컨테이너(`RepoRunner`)에서 정책 적재·BE 정책 시험·격리 판정 비교(`RepoSimulator`)·실제 BE 독립 정답 관문(`be/tests/evaluation/ground_truth/backend/`, #296)까지 검증한 뒤 승인 가능 수정안 PR 본문(`patcher/pr_body.py`)을 작성한다. 자세한 내용과 평가 결과는 `patcher/README.md`에 있다.
+팀 AI 계획서의 원래 구조를 따른 두 번째 버전이다. 현재 저장소는 **실제 BE 대상**(`target: backend`, `patcher/backend.py`) 전용으로 동작한다(과거 시연용 `demo-target/`과 코드 패치 시나리오 CLI는 `legacy-demo-before-415` 태그로 분리·은퇴했다). 실제 BE 대상은 기준 커밋의 정책 원본(`data/policies/`)과 일본 설계·검수 기록(`data/policies/jp-reference/`, ADR-0017)을 읽어 원문 변경을 표준 로직 유형 단위의 `DATA` / `CODE` / `HUMAN` 갈래로 나누고(`patcher/logic_plan.py`, #462), 규정·성분군 단위의 DATA 수정안만 생성한다. 엔진에 없는 유형(`CODE`)이나 해석 결정에 묶인 규칙(`HUMAN`)은 사람 확인 필요로 넘기며, 생성된 DATA 수정안은 실행해 검증하지 않고 미검증으로 남긴다. 자세한 내용과 평가 결과는 `patcher/README.md`에 있다.
 
 ## 공유 계약과 유지보수 실행 API (1·2단계, #26)
 
@@ -168,15 +166,14 @@ BE 알림(#187): 환경 변수 `BE_INTERNAL_URL`(예: `http://127.0.0.1:3000`)�
 
 `api/`는 유지보수 실행 API다(#359): HTTP 앱(`app.py`), 실행 관리와 산출물 접근 규칙(`runs.py`의 RunManager), 요청 입력 해석(`planning.py`), BE 내부 알림 전송(`notify.py`의 `RunNotifier`), 실행마다 따로 뜨는 프로세스(`worker.py`, `python -m api.worker <실행 폴더>`), 서버 실행(`python -m api`). `patcher`는 `api`를 import하지 않는다.
 
-`core/`는 패치 하네스와 연구 에이전트가 함께 쓰는 것이다: 저장소 대상과 허용 경로(`target.py`), 격리 검증 실행과 기준 커밋 저장소 사본 읽기(`runner.py`), 계약 검사(`contracts.py`), Delta v2(`delta_v2.py`), Delta 적용(`delta_apply.py`), 재검증 diff 적용(`patch_apply.py`), 승인 판정(`admission.py`), 글 자르기(`text.py`). `CODEOWNERS`와 PR 경계 검사가 `ai/core/runner.py`·`ai/core/target.py`를 지킨다. 점검기와 패치 하네스가 함께 쓰는 현재 시각 문자열(`now_utc`)은 `checker/pipeline.py`에 하나만 둔다.
+`core/`는 패치 하네스와 연구 에이전트가 함께 쓰는 것이다: 저장소 대상·허용 경로와 기준 커밋 저장소 사본 읽기(`target.py`), 계약 검사(`contracts.py`), Delta v2(`delta_v2.py`), Delta 적용(`delta_apply.py`), diff 재적용(`patch_apply.py`), 승인 판정(`admission.py`), 글 자르기(`text.py`). `CODEOWNERS`와 PR 경계 검사가 `ai/core/target.py`를 지킨다. 점검기와 패치 하네스가 함께 쓰는 현재 시각 문자열(`now_utc`)은 `checker/pipeline.py`에 하나만 둔다.
 
 ## 연구 에이전트의 읽기 전용 도구 (`researcher/`, #293)
 
-연구 에이전트(설계서 §8.3)가 쓸 도구가 `researcher/tools/` 패키지에 있다. 도구마다 구현과 입력·출력 스키마가 한 모듈에 있다(`regulation`·`documents`·`policy`·`simulation`·`web`, 실행 컨텍스트는 `context`, 등록부는 `__init__`). 연구 루프(#294)는 `ResearchContext`(기준 커밋, 원문 스냅샷 저장소, 웹 allowlist, 판정 실행기)를 실행마다 만들고, 모델의 도구 요청을 `call_tool(context, name, arguments)`로 넘긴다. 입력은 도구마다 JSON Schema(`tool_specs()`)로 검사하고, 출력도 계약과 크기 한도를 지킨다. 실패는 예외가 아니라 `{ok: false, error: {code, message}}`로 돌아온다.
+연구 에이전트(설계서 §8.3)가 쓸 도구가 `researcher/tools/` 패키지에 있다. 도구마다 구현과 입력·출력 스키마가 한 모듈에 있다(`regulation`·`documents`·`policy`·`web`, 실행 컨텍스트는 `context`, 등록부는 `__init__`). 연구 루프(#294)는 `ResearchContext`(기준 커밋, 원문 스냅샷 저장소, 웹 allowlist)를 실행마다 만들고, 모델의 도구 요청을 `call_tool(context, name, arguments)`로 넘긴다. 입력은 도구마다 JSON Schema(`tool_specs()`)로 검사하고, 출력도 계약과 크기 한도를 지킨다. 실패는 예외가 아니라 `{ok: false, error: {code, message}}`로 돌아온다.
 
 - 규제 지식(`get_regulatory_context`, `find_related_sources`)은 `reference/regulation/`을, 원문(`get_document`, `compare_snapshots`)은 점검기의 원문 스냅샷 저장소를 읽는다. 출처 ID는 등록된 목록과 맞춰 본 뒤에만 경로로 쓴다.
 - 현행 규정(`search_policy_rules`), 성분명 해석(`resolve_substance`), 규칙 지원 여부(`check_rule_support`)는 기준 커밋의 `data/policies/`와 `contracts/capabilities/rule-types.json`만 `git`으로 읽는다(작업 트리는 보지 않는다). 성분명은 정책 원본의 INN이나 원문 스냅샷 저장소에 있는 공식 표(통제 성분 목록 등) 행의 별명과 하나로 맞을 때만 확정하고, 여럿이거나 부분 일치면 후보만 돌려준다.
-- 합성 입력 판정 비교(`simulate_assessment`)는 정책 원본의 검토 품목만 받고 후보 규정은 메모리에서만 덮어쓴다. 판정은 주입한 격리 판정 실행기(아래 '격리 판정 실행')가 하고, 실행기가 없거나 실행하지 못하면 `UNAVAILABLE`과 까닭을 돌려준다.
 - 웹 조회(`fetch_official_document`, `researcher/web.py`)는 HTTPS, 공식 host allowlist(점검기 출처와 출처 레지스트리의 host, 하위 도메인 자동 허용 없음), 리다이렉트마다 같은 검사, 5 MiB 한도, 사설·예약 주소 차단을 적용하고 받은 문서를 저장하지 않는다. 레지스트리에 없는 문서는 `registeredSourceIds`가 비어 새 출처 후보로 표시된다.
 
 ## 연구 에이전트 루프 (`researcher/agent.py`, #294)
@@ -189,18 +186,9 @@ BE 알림(#187): 환경 변수 `BE_INTERNAL_URL`(예: `http://127.0.0.1:3000`)�
 
 ## 기준 커밋 위에서 수정안 만들기 (#189)
 
-유지보수 실행 API는 실제 BE 대상만 실행한다. `base_commit`을 지정하면 해당 커밋의 저장소 사본에서 검증하고 작업 트리와 브랜치는 변경하지 않는다. 과거 데모 실행은 기존 결과로 조회할 수 있으며, 데모 실험을 재현하려면 `legacy-demo-before-415` 태그의 CLI를 사용한다.
+유지보수 실행 API는 실제 BE 대상만 실행한다. `base_commit`을 지정하면 해당 커밋의 저장소 사본을 읽고 작업 트리와 브랜치는 변경하지 않는다. 과거 데모 실행은 기존 결과로 조회할 수 있으며, 데모 실험을 재현하려면 `legacy-demo-before-415` 태그의 CLI를 사용한다.
 
-**재검증(`input.kind: revalidation`, #190):** 승인 전에 기준 커밋이 바뀐 수정안은 모델을 부르지 않고 같은 diff를 새 기준 커밋에 적용해 다시 검증한다. 입력은 이전 수정안의 `patch.diff` 전문(`input.patch`, 선택으로 `input.proposal_hash`: 주면 patch의 SHA-256과 맞는지 확인하고 다르면 `422`)과 새 기준 커밋(`base_commit`, 없으면 `422`)이다. 실제 BE 대상 전용이고 정책 원본(`data/policies/`) 파일만 바꾸는 diff만 받으며, 연구 에이전트(`options.research`)와는 함께 쓸 수 없다. `core/patch_apply.py`가 새 기준의 파일 사본에 `git apply`로 diff를 적용하고(저장소 작업 트리는 건드리지 않는다), 깨끗이 적용되면 바뀐 파일을 검증 샌드박스(정책 적재 검증과 BE 정책 시험)와 실제 BE 독립 정답 관문(`be/tests/evaluation/ground_truth/backend/*.json`, 있는 경우 #296)에서 검증해 새 기준 커밋과 새 수정안 해시(새 diff의 SHA-256)를 가진 수정안을 낸다(`BackendHarness.revalidate`, 운영 요청이면 승인 가능). diff가 적용되지 않으면 실행 결과는 사람 확인 필요(`ESCALATED`)이고 항목(`delta_results`의 `revalidation`)의 까닭에 충돌한 파일이 적힌다. 시험은 `tests/test_backend_run.py`(가짜 모델이 호출되지 않음 포함)에 있다.
-
-## 격리 판정 실행 (`patcher/simulation.py`, #323)
-
-기준 정책과 후보 정책으로 대표 입력을 실제 BE 판단 엔진에서 판정해 비교한다. 실제 BE는 MySQL에 적재한 정책 버전으로 판정하지만, 여기서는 정책 원본 파일 묶음을 BE의 격리 판정 진입점(`be/src/loaders/simulate-assessments.ts`)에 넣는다. 진입점은 적재와 같은 `parsePolicyFiles`로 정책 원본을 검증하고 판정 API와 같은 `assessSelection`으로 판정해 JSON을 낸다. MySQL에 적재한 판정과 같은 결과임은 BE의 CI MySQL 시험(`be/tests/policy-simulation-mysql.test.ts`)이 확인한다.
-
-- `RepoSimulator(runner, 기준 커밋 사본)`이 연구 에이전트의 `AssessmentSimulator`다. 판단 엔진 코드는 기준 커밋의 것이고 정책 원본(`data/policies/`)만 기준 또는 후보로 바꿔, `RepoRunner.assess`로 실제 저장소 검증 이미지의 일회용 컨테이너(네트워크 없음, 환경 변수·비밀값 없음)에서 돌린다.
-- 대표 입력의 품목은 품목기준코드, 결과의 기준은 규정 ID다. `verdict`는 대표 판정 상태, 품목별 판정과 규정 ID별 상태, 추가 질문 ID다. 후보 정책이 적재 검증을 통과하지 못하면 입력마다 그 오류가 붙는다.
-- 실제 BE 대상 유지보수 실행은 연구 에이전트에 이 실행기를 붙인다. 검증 이미지가 없거나 오래되면 붙이지 않아 `simulate_assessment`가 `UNAVAILABLE`이다. 시험은 샌드박스 대역을 쓰고, 이미지가 있을 때만 실제 엔진으로 판정한다(`tests/test_assessment_simulation.py`, CI에서는 `AI repo runner` job).
-- 수정안 검증의 대표 입력 판정 비교는 요청의 `options.assessment_impact: true`로 켠다(기본 끄기). 검증 통과한 수정안에서 기준·수정안 정책에 모두 있는 검토 품목 × 바뀐 규정의 나라 × 대표 수량(30, 120)을 판정해 변경 보고서의 Shadow Impact Diff(`impact`)로 남긴다. 판정이 완화되면 notes에도 남고, 이미지가 없으면 비교하지 않고 까닭을 notes에 남긴다.
+**재적용(`input.kind: revalidation`, #190):** 기준 커밋이 바뀐 수정안의 diff를 모델 없이 새 기준 커밋에 적용한다. 입력은 이전 수정안의 `patch.diff` 전문(`input.patch`, 선택으로 `input.proposal_hash`: 주면 patch의 SHA-256과 맞는지 확인하고 다르면 `422`)과 새 기준 커밋(`base_commit`, 없으면 `422`)이다. 실제 BE 대상 전용이고 정책 원본(`data/policies/`) 파일만 바꾸는 diff만 받으며, 연구 에이전트(`options.research`)와는 함께 쓸 수 없다. `core/patch_apply.py`가 새 기준의 파일 사본에 `git apply`로 적용하고(저장소 작업 트리는 건드리지 않는다), 깨끗이 적용되면 새 diff의 해시를 가진 미검증 수정안을 낸다. 적용되지 않으면 사람 확인 필요(`ESCALATED`)이고 까닭에 충돌한 파일이 적힌다. 시험은 `tests/test_backend_run.py`에 있다.
 
 ## 다음 단계
 

@@ -569,6 +569,24 @@ test("데모 대상의 검증 통과 수정안은 승인 가능이 아니고 그
   expect(body.proposals[0].notApprovable).toEqual(["DEMO_TARGET"]);
 });
 
+test("미검증 수정안은 승인할 수 없는 까닭이 검증 미실행이다", async () => {
+  const { app } = viewApp([
+    detail(runId, {
+      result: "UNVALIDATED",
+      proposals: [
+        proposal({
+          approvable: false,
+          proposalJson: { status: "UNVALIDATED", target_kind: "backend" },
+        }),
+      ],
+    }),
+  ]);
+  const { body } = await request(app)
+    .get(`/api/maintenance-runs/${runId}`)
+    .expect(200);
+  expect(body.proposals[0].notApprovable).toEqual(["NOT_VALIDATED"]);
+});
+
 test("모양이 맞지 않는 proposal.json이어도 상세는 열리고 보여 줄 수 없는 구역만 비는다", async () => {
   const { app } = viewApp([
     detail(runId, {

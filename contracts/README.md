@@ -6,12 +6,12 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 
 ## 파일
 
-- `patch-request.schema.json`: 유지보수 실행 시작 요청(`PatchRequest`). 입력은 시험 시나리오, 공식 출처 점검, 점검 결과, `RegulationDelta` 목록, Delta v2 목록, 재검증(`revalidation`: 이전 수정안의 diff를 새 `base_commit`에 모델 없이 적용해 다시 검증, #190) 중 하나다. 요청 종류(`purpose`: 운영·시연)와 대상(`target`: 실제 BE·데모), 기준 커밋(`base_commit`)을 함께 받는다(#290). 실제 BE 대상은 `options.research: true`로 연구 에이전트를, `options.assessment_impact: true`로 수정안의 대표 입력 판정 비교를 켤 수 있다(기본 끄기, #294·#323)
+- `patch-request.schema.json`: 유지보수 실행 시작 요청(`PatchRequest`). 입력은 시험 시나리오, 공식 출처 점검, 점검 결과, `RegulationDelta` 목록, Delta v2 목록, 재검증(`revalidation`: 이전 수정안의 diff를 새 `base_commit`에 모델 없이 적용, #190) 중 하나다. 요청 종류(`purpose`: 운영·시연)와 대상(`target`: 실제 BE·데모), 기준 커밋(`base_commit`)을 함께 받는다(#290). 실제 BE 대상은 `options.research: true`로 연구 에이전트를 켤 수 있다(기본 끄기, #294)
 - `check-result.schema.json`: 점검 결과(`CheckResult`). 변경 점검기(`ai/checker`)의 출력이자 유지보수 실행의 입력으로, 하네스가 읽는 항목(`changes`, `needs_review`, `llm_dismissed`, `source_alerts`)의 모양을 정한다
 - `maintenance-run.schema.json`: 유지보수 실행 상태(`MaintenanceRun`): 실행 상태, 현재 단계, 단계별 이벤트, 실행 결과, 승인 가능, 실행 오류
 - `regulation-delta.schema.json`: 규정 변경 하나(`RegulationDelta`)와 판정 상태 코드(`DecisionStatus`)
-- `validation-result.schema.json`: 격리 검증 샌드박스에서 한 번 검증한 결과(`ValidationResult`). 실제 저장소 검증(`RepoRunner`)은 정책 적재 검증 결과(`policy_load`)를 더한다
-- `change-proposal.schema.json`: 유지보수 실행의 수정안(`ChangeProposal`). 실행 결과가 검증 통과나 검증 실패일 때만 있다
+- `validation-result.schema.json`: 검증 샌드박스를 쓰던 때의 검증 결과(`ValidationResult`). 과거 실행을 읽는 데만 쓰며 새 실행은 만들지 않는다
+- `change-proposal.schema.json`: 유지보수 실행의 수정안(`ChangeProposal`). 실행 결과가 미검증(과거 실행은 검증 통과)이나 검증 실패일 때만 있다
 - `source-check-summary.schema.json`: 출처 점검 내역(`SourceCheckSummary`). 끝난 유지보수 실행이 공식 출처마다 원문을 어떻게 비교했고(변경이 없던 출처 포함) 바뀐 구간을 어떻게 분류했는지, 근거 문장의 한국어 번역과 분류 이유를 담는다. BE는 저장해 운영자 화면에 보여 줄 뿐 판정·승인에 쓰지 않는다
 - `examples/source-checks/`: 출처 점검 내역 예시. 실제 실행 결과가 아니라 화면과 BE 시험용으로 만든 값이며, 해시도 예시 값이다
 - `examples/requests/`: 요청 예시 4개(시험 시나리오, 변경 목록, 공식 출처 점검, 점검 결과). 점검 결과 예시의 `llm_dismissed`에는 확인용 표본(`sample: true`, #369) 항목과 아닌 항목이 하나씩 있다. 실행 ID는 예시 값이다. 점검 결과 입력은 공식 출처를 하나 이상 확인한 것이어야 하고, 변경 ID는 겹치면 안 된다
@@ -43,7 +43,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 - `GET /health`: `{"status": "ok"}`. BE의 하네스 연결 점검(#18)이 부른다. 토큰이 맞아야 `200`이다
 - `POST /runs`: 본문은 `PatchRequest`. 검사한 뒤 곧바로 `202`와 `MaintenanceRun`을 돌려주고 실행은 따로 한다
 - `GET /runs/{run_id}`: `MaintenanceRun`. 끝날 때까지 2~3초마다 조회하면 된다
-- `GET /runs/{run_id}/proposal`: `ChangeProposal`. 실행 결과가 검증 통과나 검증 실패일 때만 있다. 실행이 아직 끝나지 않았으면 `409`, 실행 오류이거나 수정안이 없는 실행 결과(변경 없음, 사람 확인 필요)면 `404`
+- `GET /runs/{run_id}/proposal`: `ChangeProposal`. 실행 결과가 미검증(과거 실행은 검증 통과)이나 검증 실패일 때만 있다. 실행이 아직 끝나지 않았으면 `409`, 실행 오류이거나 수정안이 없는 실행 결과(변경 없음, 사람 확인 필요)면 `404`
 - `GET /runs/{run_id}/diff`: `patch.diff`(텍스트). 응답 코드는 `/proposal`과 같다
 - `GET /runs/{run_id}/report`: 변경 보고서(Markdown). 끝난 실행(`DONE`)마다 있다. 아직 끝나지 않았으면 `409`, 실행 오류면 `404`
 - `GET /runs/{run_id}/source-checks`: `SourceCheckSummary`(출처 점검 내역). 끝난 실행(`DONE`)이면 수정안이 있든 없든 `source-checks.json`을 반환한다(`ai/checker/source_checks.py` 생성, `ai/api/app.py` 제공). 아직 끝나지 않았으면 `409`, 내역이 없는 실행이면 `404`이며, BE는 `404`를 "내역 없음"으로 받아 실행 산출물 저장을 막지 않는다
@@ -51,7 +51,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 
 - **내부 토큰:** BE의 내부 HTTP 계약을 따른다. 모든 요청(`/health` 포함)은 `x-internal-token` 헤더에 BE와 같은 내부 토큰(`AI_INTERNAL_TOKEN`)을 담는다. 하네스는 환경 변수나 저장소 루트 `.env`에서 읽고, 없거나 다르면 `401`로 답한다. `.env.example`의 예시 값 그대로면 하네스를 띄우지 않는다. 토큰 검사는 앱의 모든 라우트에 걸린다. 테스트용 FE도 같은 값을 쓴다.
 - **한 번에 한 실행:** 유지보수 실행이 진행 중일 때 시작을 요청하면 `409`와 `running_run_id`를 돌려준다. 같은 실행 ID를 다시 쓰면 `409`다.
-- **종료와 재시작:** 하네스가 끝날 때 진행 중인 실행은 실행 프로세스와 검증 컨테이너를 멈추고 `ERROR`로 닫는다. 다시 시작하면 끝나지 않은 채 남은 실행의 프로세스와 컨테이너를 찾아 멈춘 뒤 `ERROR`로 닫는다. 남은 것이 없음을 확인하지 못하면(`ps`나 `docker`에 묻지 못함) 확인될 때까지 새 실행 요청에 `409`로 답하고, `running_run_id`는 그 이전 실행이다.
+- **종료와 재시작:** 하네스가 끝날 때 진행 중인 실행은 실행 프로세스를 멈추고 `ERROR`로 닫는다. 다시 시작하면 끝나지 않은 채 남은 실행의 프로세스를 찾아 멈춘 뒤 `ERROR`로 닫는다. 남은 것이 없음을 확인하지 못하면(`ps`나 `docker`에 묻지 못함) 확인될 때까지 새 실행 요청에 `409`로 답하고, `running_run_id`는 그 이전 실행이다.
 - **운영·시연 요청과 대상:** `purpose`가 `operation`이면 운영 요청이고, 생략하거나 `demo`를 주면 시연 요청이다. 두 요청 모두 실제 BE 대상에서 실행하며 대상은 생략하거나 `backend`를 쓴다. `base_commit`으로 기준 커밋을 지정할 수 있고, 재검증에는 반드시 지정한다. 검증을 통과한 운영 요청의 수정안만 승인할 수 있다. 데모 엔진의 과거 실행은 기존 상태와 결과 형식으로 조회할 수 있다.
 - **구형 변경 목록:** `kind: deltas` 요청은 제거했다. 신규 변경 목록 요청에는 `deltas_v2`를 사용한다. 기존 실행 결과에 저장된 `input_kind: deltas`는 조회할 수 있다.
 - **입력 검사:** 요청 본문이 `PatchRequest` JSON Schema에 맞지 않으면 `422`와 `detail`·`errors` 목록을 돌려주며, 오류마다 필드 경로가 붙는다(예: `input/check_result/changes/0: 'rule' is a required property`). 본문이 JSON이 아니거나 없는 출처·대상 불일치 같은 입력 해석 실패는 `422`와 `detail`만 돌려준다. 점검 결과 입력은 `check-result.schema.json`으로 항목의 모양까지 검사한다. 공식 출처 점검 입력의 `source_ids`는 점검기 공식 출처 목록(`ai/checker/sources.toml`)의 ID여야 하고, 모르는 ID는 `422`다(없으면 전부). 요청마다 콜백 주소를 받지 않는다(AI가 `BE_INTERNAL_URL`의 내부 알림 경로로 보낸다. 아래 "BE 내부 알림 경로"). 없는 실행은 `404`다.
@@ -130,9 +130,9 @@ AI는 실행 상태가 바뀔 때(단계가 넘어갈 때, 끝났을 때) `BE_IN
 
 유지보수 실행 상태(`MaintenanceRun`):
 
-- `status`(실행 상태): `QUEUED` → `RUNNING` → `DONE` 또는 `ERROR`. `ERROR`는 실행 오류(샌드박스 없음, 수정 전 엔진의 기준 검증 실패, 제한 시간 초과, 예기치 않은 오류)이고 `error`에 까닭이 있다. 실행 오류는 실행 결과가 아니다.
+- `status`(실행 상태): `QUEUED` → `RUNNING` → `DONE` 또는 `ERROR`. `ERROR`는 실행 오류(제한 시간 초과, 예기치 않은 오류)이고 `error`에 까닭이 있다. 실행 오류는 실행 결과가 아니다.
 - `stage`와 `events`: 진행 중인 단계와 단계마다의 한국어 메시지. 단계는 `CHECKING_SOURCES`(공식 출처 수집·점검, 공식 출처 점검 입력만), `ROUTING`(처리 경로), `RESEARCHING`(연구 에이전트의 근거 찾기, 요청의 `options.research`를 켠 실제 BE 대상 실행만), `BASELINE`(기준 검증), `DATA_PATCH`, `CODE_PATCH`(시도 n/최대), `VALIDATING`(전체 검증), `EVALUATING`(독립 정답 평가) 순이다.
-- `result`: `DONE`인 실행의 실행 결과. `VALIDATED`(검증 통과)·`FAILED`(검증 실패)면 수정안이 있고(수정안의 `status`와 같다), `NO_CHANGE`(변경 없음)·`ESCALATED`(사람 확인 필요)면 변경 보고서만 있다.
+- `result`: `DONE`인 실행의 실행 결과. `UNVALIDATED`(미검증: 검증을 실행하지 않음)·`FAILED`(검증 실패)·과거 실행의 `VALIDATED`(검증 통과)면 수정안이 있고(수정안의 `status`와 같다), `NO_CHANGE`(변경 없음)·`ESCALATED`(사람 확인 필요)면 변경 보고서만 있다.
 - `approvable`: `DONE`인 실행의 수정안을 승인할 수 있는가. 수정안이 없는 실행 결과는 `false`다. 승인 버튼은 이 값으로만 연다.
 - `input_kind`: `scenario`면 시험 시나리오로 시작한 실행이다.
 - `purpose`·`target`: 요청 종류(운영·시연)와 대상(실제 BE·데모). 요청에 없었으면 정한 기본값이다.
@@ -141,9 +141,9 @@ AI는 실행 상태가 바뀔 때(단계가 넘어갈 때, 끝났을 때) `BE_IN
 
 수정안(`ChangeProposal`):
 
-- `status`(실행 결과): `VALIDATED`(검증 통과: 검증과, 있으면 독립 정답 평가까지 통과) 또는 `FAILED`(검증 실패: 전체 검증이나 독립 정답 평가 실패, 정책 코드 수정 시도 소진). 변경 없음과 사람 확인 필요로 끝난 실행에는 수정안이 없으니 이유는 변경 보고서(`/report`)에서 본다.
+- `status`(실행 결과): `UNVALIDATED`(미검증) 또는 `FAILED`(검증 실패: capability 목록 불일치). 과거 실행에는 `VALIDATED`(검증 통과)가 남아 있다. 변경 없음과 사람 확인 필요로 끝난 실행에는 수정안이 없으니 이유는 변경 보고서(`/report`)에서 본다.
 - `approvable`: 승인할 수 있는가. `status`가 `VALIDATED`이고, 만든 규칙(가상)으로 된 시험 시나리오가 아니고, 실제 BE 대상의 운영 요청일 때만 `true`다(#290부터 데모 대상과 시연 요청은 `false`). 그 까닭은 `notes`에 있다.
-- `target_kind`·`purpose`·`regulation_deltas`·`delta_results`·`deleted_files`: 실제 BE 대상 실행에서 대상, 요청 종류, 적용하려 한 Delta v2, 항목별 처리 결과(diff·검증 결과·시행일과 근거 포함), 지우는 파일. 실제 BE 대상 수정안의 `files`와 `patch.diff`는 검증 통과 항목만 합친 것이고, `target`은 저장소 루트(`.`)다.
+- `target_kind`·`purpose`·`regulation_deltas`·`delta_results`·`deleted_files`: 실제 BE 대상 실행에서 대상, 요청 종류, 적용하려 한 Delta v2, 항목별 처리 결과(diff·검증 결과·시행일과 근거 포함), 지우는 파일. 실제 BE 대상 수정안의 `files`와 `patch.diff`는 적용한 항목만 합친 것이고, `target`은 저장소 루트(`.`)다.
 - `routes`: 변경 ID마다 처리 경로와 이유. `risk`가 있으면 판정을 완화하는 변경(옛 값·새 값으로 계산)이거나 완화 여부를 판단할 수 없는 변경이라 승인 전에 꼭 봐야 한다.
 - `impact`: 대표 입력 14개와, 기준값을 바꾸는 변경이면 옛 값·새 값과 그 사이 값의 경계 사례(`probe-…`)의 변경 전후 판정(판정 변화). `looser`가 `true`면 판정이 완화된 입력이다.
 - `escalations`: 일부 변경만 사람 확인 필요로 넘겼을 때 그 변경과 이유. `retryable`이 `true`면 다시 실행해 볼 수 있다(LLM 호출 실패 등). 공식 출처를 받지 못한 경보는 `SOURCE_ERROR` 변경으로 넘긴다. 넘긴 변경만 있는 실행은 변경 보고서의 "사람이 볼 것"에 같은 내용을 적는다.
@@ -220,7 +220,7 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 - **점검 결과에서 만들기:** `deltas_from_check_result`가 점검 결과의 `changes`를 규칙 행 ID `<규정 ID>:<성분>`으로 규정 파일에 되짚어 Delta v2로 바꾸고, 같은 규정의 변경은 하나로 묶는다. 공식 표에 새로 생긴 행(`row:` 근거)의 성분이 같은 출처를 근거로 하는 성분군 규정(같은 나라·방향·규칙 유형이고 대상이 성분군인 규정, 기준 값이 있는 규칙 유형 제외)에 해당하면 새 규정 대신 그 성분군 파일에 구성원을 더하는 `UPDATE` delta를 만들고, 같은 성분군의 새 구성원은 하나로 묶는다(#326. 예: 마약단속부 규제 약물 목록의 새 N 행 → `jp-narcotics`). 그 성분군을 다른 규정도 쓰면 미해결 질문을 단다. 규정 파일로 옮길 수 없는 변경(정책 원본에 없는 규정, 원문 스냅샷에서 찾지 못한 인용, 폐지 근거 없는 `REMOVE`, 이미 구성원인 성분, 값이 모자란 `ADD` 등)은 사람 확인 필요로 넘긴다. 표에서 행이 사라진 것만으로는 성분군에서 구성원을 빼지 않는다. 만든 delta의 시행일은 근거 출처 문서의 업데이트 일자로 정한다.
 - **승인 판정(#340):** `admit(delta, store, base, commit=...)`가 delta 하나의 승인 판정(`Admission`)을 돌려준다. 정해진 순서로 시행일을 정하고, 처음 걸린 것이 판정이 된다: 기준 커밋이 다르면 `STALE`, 판정 엔진에 없는 `ruleType`의 새 규정이면 `CODE`, 계약·의미 검사 오류면 `INVALID`, 미해결 질문·가상이거나 기준 커밋 사본에 적용할 수 없으면 `BLOCKED`, capability 목록에 맞지 않으면 `UNSUPPORTED`, 아니면 `APPROVABLE`이다. 원문 스냅샷은 판정 하나 동안 (출처, 원문 해시)마다 한 번만 읽는다.
 - **규제 영역(#340):** 점검 결과에서 만든 delta의 `regulatoryArea`는 근거 출처의 영역(규제 지식 레지스트리의 `areas`)이다. 영역이 둘 이상인 출처는 바꾸는 규정(UPDATE면 그 규정, 성분군 구성원 추가면 그 성분군을 쓰는 규정들, ADD면 같은 나라·규칙 유형이고 같은 출처를 근거로 하는 기존 규정들)이 근거로 쓰는 출처들의 영역이 모두 겹치는 하나로 고르고, 고르지 못하면 미해결 질문을 더해 사람 확인 필요로 넘긴다.
-- **정책 원본에 적용하기(#288):** `ai/core/delta_apply.py`의 `apply_delta`가 승인 판정이 승인 가능인 delta만 기준 커밋(`basePolicyCommit`)의 저장소 사본에 적용해 DATA 수정안(바뀐 규정 파일과 `git apply`로 적용할 수 있는 diff)을 만든다. 실제 저장소 작업 트리에는 쓰지 않는다. 기준 커밋의 값과 `before`가 다르면(ADD면 파일이 이미 있으면, REMOVE면 파일 전체가 다르면, 성분군 구성원 변경이면 구성원 목록 전체가 다르면) 적용하지 않고 사람 확인 필요(`ESCALATED`)로 넘긴다. UPDATE는 DATA 허용 경로(`/parameters`, `/effectiveFrom`, `/effectiveTo`, `/target/ingredients`, `/target/ingredientGroup`, `/evidence`, `/nextActions`와 그 아래)만 바꿀 수 있고, 규칙 유형·방향·적용 대상 유형을 바꾸는 delta는 거절한다(사람 확인 필요). 바뀐 규정 파일은 먼저 기준 커밋의 판정 엔진 capability 목록(`capabilities/rule-types.json`)으로 규칙 유형·적용 대상 유형·`parameters` 모양을 보고, 적용한 사본은 격리 검증 샌드박스(`RepoRunner`)에서 정책 적재 검증(`parsePolicyFiles`: 규정 스키마, 규칙 유형별 `parameters` 모양, 출처·성분군 참조)과 BE 정책 시험을 거쳐 검증 통과(`VALIDATED`)나 검증 실패(`FAILED`)가 된다. 성분군 delta도 같은 흐름이다. capability 목록 검사는 규정 파일에만 하고, 바뀐 성분군을 쓰는 규정은 정책 적재 검증과 BE 정책 시험이 본다. 같은 구성원이 두 번 들어가는 성분군은 적용하지 않는다(사람 확인 필요).
+- **정책 원본에 적용하기(#288):** `ai/core/delta_apply.py`의 `apply_delta`가 승인 판정이 승인 가능인 delta만 기준 커밋(`basePolicyCommit`)의 저장소 사본에 적용해 DATA 수정안(바뀐 규정 파일과 `git apply`로 적용할 수 있는 diff)을 만든다. 실제 저장소 작업 트리에는 쓰지 않는다. 기준 커밋의 값과 `before`가 다르면(ADD면 파일이 이미 있으면, REMOVE면 파일 전체가 다르면, 성분군 구성원 변경이면 구성원 목록 전체가 다르면) 적용하지 않고 사람 확인 필요(`ESCALATED`)로 넘긴다. UPDATE는 DATA 허용 경로(`/parameters`, `/effectiveFrom`, `/effectiveTo`, `/target/ingredients`, `/target/ingredientGroup`, `/evidence`, `/nextActions`와 그 아래)만 바꿀 수 있고, 규칙 유형·방향·적용 대상 유형을 바꾸는 delta는 거절한다(사람 확인 필요). 바뀐 규정 파일은 먼저 기준 커밋의 판정 엔진 capability 목록(`capabilities/rule-types.json`)으로 규칙 유형·적용 대상 유형·`parameters` 모양을 보고, 적용한 사본은 실행해 검증하지 않고 미검증(`UNVALIDATED`)으로 남긴다. 성분군 delta도 같은 흐름이며 capability 목록 검사는 규정 파일에만 한다. 같은 구성원이 두 번 들어가는 성분군은 적용하지 않는다(사람 확인 필요).
 - **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 Zod와 생성한 JSON Schema로, AI 시험(`ai/tests/test_delta_v2.py`)이 생성한 JSON Schema로 같은 fixture를 검증한다.
 
 ## 판정 엔진 capability 목록 (`capabilities/`, #268)

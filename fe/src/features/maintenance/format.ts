@@ -16,6 +16,7 @@ export type Outcome =
   | "DONE"
   | "NO_CHANGE"
   | "ESCALATED"
+  | "UNVALIDATED"
   | "VALIDATED"
   | "FAILED"
   | "ERROR";
@@ -35,6 +36,7 @@ export const outcomeLabels: Record<Outcome, string> = {
   DONE: "끝남",
   NO_CHANGE: "변경 없음",
   ESCALATED: "사람 확인 필요",
+  UNVALIDATED: "미검증",
   VALIDATED: "검증 통과",
   FAILED: "검증 실패",
   ERROR: "실행 오류",
@@ -47,6 +49,8 @@ export const outcomeDescriptions: Record<Outcome, string> = {
   NO_CHANGE: "공식 출처에서 반영할 규정 변경을 찾지 못했어요.",
   ESCALATED:
     "자동으로 고치면 안 되는 규정 변경이라 사람에게 넘겼어요. 수정안은 만들지 않았어요.",
+  UNVALIDATED:
+    "AI가 수정안을 만들었어요. 검증은 실행하지 않았으니 내용을 직접 확인해야 해요.",
   VALIDATED: "AI가 만든 수정안이 검증을 통과했어요.",
   FAILED: "AI가 만든 수정안이 검증이나 독립 정답 평가를 통과하지 못했어요.",
   ERROR:
@@ -86,6 +90,7 @@ export const validationKindLabels: Record<ValidationKind, string> = {
 };
 
 export const notApprovableLabels: Record<NotApprovableCode, string> = {
+  NOT_VALIDATED: "검증을 실행하지 않은 수정안이에요.",
   VALIDATION_FAILED: "전체 검증이나 독립 정답 평가를 통과하지 못했어요.",
   GROUND_TRUTH_FAILED:
     "독립 정답 평가에서 기대 판정과 다른 결과가 나왔거나 평가를 하지 못했어요.",

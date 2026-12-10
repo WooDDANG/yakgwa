@@ -412,3 +412,16 @@ test("출처 점검 내역 경로가 서버 오류여도 수정안 저장은 막
     paths(harness.requests).filter((url) => url.endsWith("/source-checks"))
   ).toHaveLength(2);
 });
+
+test("검증을 실행하지 않은 실행(UNVALIDATED)의 수정안도 저장하고 승인 가능이 아니다", async () => {
+  const { runs, store, id } = await finishedRun(
+    { result: "UNVALIDATED", approvable: false },
+    "proposal",
+    { status: "UNVALIDATED", approvable: false }
+  );
+  expect(await runs.sync(id)).toMatchObject({
+    ok: true,
+    value: { result: "UNVALIDATED", outputsStored: true },
+  });
+  expect(store.proposals.get(id)).toMatchObject({ approvable: false });
+});

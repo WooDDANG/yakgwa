@@ -4,25 +4,25 @@
 
 - run.json: 실행 ID, 만든 시각, 마감 시각(만든 시각 + 제한 시간)
 - request.json: 시작 요청(contracts/patch-request.schema.json)
-- worker.json: 실행 프로세스를 띄웠다는 표시. 그 프로세스와 검증 컨테이너가 남지 않았음을
+- worker.json: 실행 프로세스를 띄웠다는 표시. 그 프로세스가 남지 않았음을
   확인하면 지운다.
 - events.jsonl: 단계 이벤트(시각, 단계, 한국어 메시지)를 한 줄에 하나씩
 - result.json: 끝난 뒤의 결과(DONE 또는 ERROR, 실행 결과, 승인 가능 여부, 실행 오류의 까닭)
-- <실행 ID>/: 결과 파일. 변경 보고서(report.md)와 검증 로그(logs/)는 끝난 실행마다, 수정안
-  (proposal.json, patch.diff, files/)은 검증 통과·검증 실패일 때만 있다.
+- <실행 ID>/: 결과 파일. 변경 보고서(report.md)와 로그(logs/)는 끝난 실행마다, 수정안
+  (proposal.json, patch.diff, files/)은 미검증·검증 실패일 때만 있다.
 
 실행은 별도 프로세스(python -m api.worker <실행 폴더>)가 맡고, 한 번에 한 실행만 받는다
 (ADR-0005).
 
-- 제한 시간을 넘기면 ERROR를 적고 그 프로세스와 그 실행의 검증 컨테이너를 멈춘다. 프로세스에는
+- 제한 시간을 넘기면 ERROR를 적고 그 프로세스를 멈춘다. 프로세스에는
   먼저 SIGTERM으로 쥔 키·슬롯 lease를 풀 기회(STOP_GRACE초)를 주고, 그 안에 끝나지 않으면
   SIGKILL로 멈춘다(그때 lease는 만료로만 풀린다). 마감 시각을 넘겨 끝난 실행도 결과를 버리고
   ERROR로 적는다(감시 주기 사이에 끝났더라도).
-- 하네스가 끝날 때는 진행 중인 실행의 프로세스(그룹)를 곧바로 SIGKILL로 멈추고 검증 컨테이너를
-  멈춘다. 다시 시작할 때는 끝나지 않은 채
-  남은 실행의 프로세스와 컨테이너를 찾아 멈추고 ERROR로 닫는다.
-- 프로세스나 컨테이너가 남지 않았음을 확인하지 못하면(ps나 docker에 묻지 못함) 확인될 때까지 새
-  실행을 받지 않는다.
+- 하네스가 끝날 때는 진행 중인 실행의 프로세스(그룹)를 곧바로 SIGKILL로 멈춘다.
+  다시 시작할 때는 끝나지 않은 채
+  남은 실행의 프로세스를 찾아 멈추고 ERROR로 닫는다.
+- 프로세스가 남지 않았음을 확인하지 못하면(ps에 묻지 못함)
+  확인될 때까지 새 실행을 받지 않는다.
 """
 
 from __future__ import annotations
@@ -44,7 +44,6 @@ from typing import Any
 from api.notify import RunNotifier
 from api.planning import request_target
 from checker.pipeline import now_utc
-from core.runner import stop_containers
 from core.target import AI, REPO
 from patcher.proposal import HAS_PROPOSAL, STATUS_KO
 
@@ -64,11 +63,6 @@ STAGES = (
     "VALIDATING",
     "EVALUATING",
 )
-
-
-def container_prefix(run_id: str) -> str:
-    """실행의 검증 컨테이너 이름 앞부분(실행이 끝나거나 멈출 때 이것으로 찾아 멈춘다)."""
-    return f"yakgwa-runner-{run_id}-"
 
 
 def new_run_id() -> str:
@@ -198,9 +192,8 @@ def worker_processes(folder: Path) -> set[tuple[int, int]] | None:
 def stop_worker_group(folder: Path) -> bool:
     """이 실행 폴더를 맡은 실행 프로세스가 남아 있으면 멈춘다.
 
-    실행 API가 띄운 실행 프로세스는 자기 그룹의 맨 앞이라 그룹째(검증 컨테이너를 부른 docker
-    명령까지) 멈추고, 아니면 그 프로세스만 멈춘다. 남은 것이 없음을 확인하면 True, 확인하지
-    못하면 False.
+    실행 API가 띄운 실행 프로세스는 자기 그룹의 맨 앞이라 그룹째 멈추고, 아니면 그 프로세스만
+    멈춘다. 남은 것이 없음을 확인하면 True, 확인하지 못하면 False.
     """
     for _ in range(50):  # 0.1초씩 기다리며 약 5초까지
         processes = worker_processes(folder)
@@ -327,7 +320,6 @@ class RunManager:
         root: Path = RUNS,
         timeout: float = DEFAULT_TIMEOUT,
         launch: Callable[[Path], Any] = WorkerProcess,
-        cleanup: Callable[[str], bool] | None = None,
         stop_worker: Callable[[Path], bool] = stop_worker_group,
         clock: Callable[[], float] = time.monotonic,
         stop_grace: float = STOP_GRACE,
@@ -340,8 +332,6 @@ class RunManager:
         self.timeout = timeout
         self.stop_grace = stop_grace
         self._launch = launch
-        # 실행의 검증 컨테이너를 멈추고, 남은 것이 없음을 확인하면 True
-        self._cleanup = cleanup or (lambda run_id: stop_containers(container_prefix(run_id)))
         # 실행 폴더를 맡은 실행 프로세스를 멈추고, 남은 것이 없음을 확인하면 True
         self._stop_worker = stop_worker
         self._clock = clock
@@ -371,7 +361,7 @@ class RunManager:
                 left = min(self._unsettled)
                 raise Busy(
                     left,
-                    f"이전 실행({left})의 실행 프로세스나 검증 컨테이너가 남지 않았는지 확인하지 "
+                    f"이전 실행({left})의 실행 프로세스가 남지 않았는지 확인하지 "
                     "못해 새 실행을 받지 않는다",
                 )
             run_id = request.get("run_id") or new_run_id()
@@ -418,7 +408,7 @@ class RunManager:
             self._reap()
 
     def close(self) -> None:
-        """하네스가 끝날 때: 진행 중인 실행의 프로세스와 검증 컨테이너를 멈추고 ERROR로 닫는다."""
+        """하네스가 끝날 때: 진행 중인 실행의 프로세스를 멈추고 ERROR로 닫는다."""
         with self._lock:
             self._reap()
             if self._running is not None:
@@ -456,7 +446,7 @@ class RunManager:
         """실행을 닫는다.
 
         결과가 없으면 error로 ERROR를 적는다. 마감 시각을 넘겨 끝났으면 결과를 버리고 ERROR로
-        적는다. 그다음 남은 실행 프로세스와 검증 컨테이너를 정리한다.
+        적는다. 그다음 남은 실행 프로세스를 정리한다.
         """
         folder = self.root / run_id
         result = read_json(folder / "result.json")
@@ -476,14 +466,13 @@ class RunManager:
         )
 
     def _settle(self, run_id: str, worker_gone: bool) -> None:
-        """실행 프로세스와 검증 컨테이너가 남지 않았음을 확인한다(남았으면 멈춘다).
+        """실행 프로세스가 남지 않았음을 확인한다(남았으면 멈춘다).
 
         확인하면 worker.json을 지운다. 확인하지 못하면 확인될 때까지 새 실행을 받지 않는다.
         """
         folder = self.root / run_id
         worker_ok = worker_gone or self._stop_worker(folder)
-        containers_ok = bool(self._cleanup(run_id))
-        if worker_ok and containers_ok:
+        if worker_ok:
             (folder / WORKER_FILE).unlink(missing_ok=True)
             self._unsettled.pop(run_id, None)
         else:
@@ -507,7 +496,7 @@ class RunManager:
         """끝난 실행의 산출물 파일 경로. 접근할 수 없으면 도메인 예외를 올린다.
 
         변경 보고서(report.md)는 끝난 실행(DONE)마다 있고, 수정안(proposal.json, patch.diff)은
-        실행 결과가 검증 통과나 검증 실패일 때만 있다(용어집).
+        실행 결과가 미검증이나 검증 실패일 때만 있다(용어집).
         UnknownRun: 그런 실행이 없다. RunNotFinished: 아직 끝나지 않았다. RunErrored: 실행
         오류로 끝났다. NoProposal: 수정안이 없는 실행 결과다. ArtifactMissing: 파일이 없다.
         """

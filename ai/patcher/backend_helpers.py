@@ -8,12 +8,9 @@ import tempfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
 
 from checker.capabilities import CAPABILITIES_REF
-from checker.pipeline import now_utc
 from core.delta_apply import DataProposal
-from core.runner import ValidationResult
 from core.target import DATA_DIR
 from patcher.logic_plan import DATA as PLAN_DATA
 from patcher.logic_plan import LogicPlan
@@ -28,9 +25,6 @@ CHECK_RESULT_LOG = "logs/check-result.json"  # 공식 출처 점검 입력이 �
 RESEARCH_LOG = "logs/research.json"  # 연구 에이전트의 항목별 기록
 # 기준 커밋 → 그 커밋을 읽는 연구 에이전트(요청이 연구를 켰을 때만)
 ResearchFactory = Callable[[str], Researcher]
-# 실제 BE 대상 독립 정답을 읽는다(`patcher.truth.load_backend_truth`). 없으면 None, 형식이 틀리면
-# ValueError
-AnswerKey = Callable[[], dict | None]
 
 _DATA_PLAN = LogicPlan(
     "", PLAN_DATA
@@ -76,20 +70,6 @@ def resolve_commit(root: Path, revision: str) -> str:
         raise RunError(f"기준 커밋 {revision}을 찾지 못했다") from exc
 
 
-class _Counting:
-    """검증 샌드박스를 부른 횟수와 시각을 남긴다."""
-
-    def __init__(self, validator: Any) -> None:
-        self.validator = validator
-        self.calls: list[tuple[str, str, ValidationResult]] = []
-
-    def validate(self, files, format_paths=()):
-        started = now_utc()
-        result, formatted = self.validator.validate(files, format_paths)
-        self.calls.append((started, now_utc(), result))
-        return result, formatted
-
-
 def effective_date(delta: dict | None) -> dict | None:
     """항목별 처리 결과와 승인 화면에 싣는 Delta v2의 시행일과 그 근거(#325)."""
     if not isinstance(delta, dict) or "effectiveDateStatus" not in delta:
@@ -120,7 +100,7 @@ def _item(
         "effective_date": effective_date(delta),
         "changed_files": sorted(proposal.files) if proposal else [],
         "diff": proposal.diff if proposal else "",
-        "validation": proposal.validation.as_dict() if proposal and proposal.validation else None,
+        "validation": None,
     }
 
 
@@ -130,7 +110,7 @@ def _change_id(index: int) -> str:
 
 def _link_plans(state: AgentState) -> None:
     """데이터 수정안이 된 Delta를 그 계획에 잇는다(수정안 본문의 바뀐 규칙과 근거 인용)."""
-    validated = {i["id"]: i for i in state.delta_results if i["status"] == "VALIDATED"}
+    validated = {i["id"]: i for i in state.delta_results if i["status"] == "UNVALIDATED"}
     groups = {
         d["id"]: d.get("targetGroupId") for d in state.regulation_deltas if isinstance(d, dict)
     }

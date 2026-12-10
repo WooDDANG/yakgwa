@@ -81,6 +81,7 @@ export interface ProposalHumanCheck {
 
 /** 수정안을 승인할 수 없는 까닭의 분류. 문장은 BE가 코드에서 정한다. */
 export const notApprovableCodes = [
+  "NOT_VALIDATED",
   "VALIDATION_FAILED",
   "GROUND_TRUTH_FAILED",
   "HYPOTHETICAL_RULE",

@@ -38,7 +38,7 @@ from checker.rules import RuleSet
 from checker.source_directory import default_directory
 from checker.triage import triage
 from core.delta_v2 import deltas_from_check_result
-from core.runner import repo_snapshot
+from core.target import repo_snapshot
 from patcher import official
 from researcher.tools import ResearchContext, official_hosts
 
@@ -55,7 +55,7 @@ def test_layout_only_change_of_the_english_guide_ends_with_no_change(
     site = Site(page)
     site.serve(EN_GUIDE, "mhlw_en_2026-03-17", "mhlw_en_2026-12-07")
     llm, asked = fake_model(tmp_path, {})
-    client, sandbox = client_for(tmp_path, root, snapshots, site, llm)
+    client = client_for(tmp_path, root, snapshots, site, llm)
 
     first = start(client, EN_GUIDE)  # 처음 점검: 기준 스냅샷만 저장한다
     assert (first["status"], first["result"]) == ("DONE", "NO_CHANGE")
@@ -66,8 +66,8 @@ def test_layout_only_change_of_the_english_guide_ends_with_no_change(
     assert any("레이아웃만 바뀜" in m for m in messages(run))
     report = check_result(tmp_path, run)
     assert (report["noise_ignored"], report["changes"], report["needs_review"]) == (1, [], [])
-    # 본문 글이 같아 모델을 부르지 않았고, 정책 파일과 샌드박스도 건드리지 않았다
-    assert asked == [] and sandbox.calls == [] and untouched(root)
+    # 본문 글이 같아 모델을 부르지 않았고, 정책 파일도 건드리지 않았다
+    assert asked == [] and untouched(root)
 
 
 def test_value_change_of_the_english_guide_becomes_a_delta_of_the_days_supply_rule(
@@ -87,7 +87,7 @@ def test_value_change_of_the_english_guide_becomes_a_delta_of_the_days_supply_ru
         unit="months",
     )
     llm, asked = fake_model(tmp_path, {EN_GUIDE: [answer]})
-    client, sandbox = client_for(tmp_path, root, snapshots, site, llm)
+    client = client_for(tmp_path, root, snapshots, site, llm)
 
     start(client, EN_GUIDE)
     run = start(client, EN_GUIDE)
@@ -105,14 +105,13 @@ def test_value_change_of_the_english_guide_becomes_a_delta_of_the_days_supply_ru
     assert (change["old"], change["new"], change["effect"]) == (60, 30, "stricter")
     assert change["source_id"] == EN_GUIDE and report["needs_review"] == []
 
-    # Delta v2로 이어지고 검증 샌드박스(대역)를 통과해 승인 가능한 수정안이 된다. 며칠분 규정은
+    # Delta v2로 이어지고 미검증 수정안이 된다. 며칠분 규정은
     # 목적지 분류 대상이라 성분 `*` 행의 변경이 곧 규정 전체의 변경이므로 미해결 질문이 없다
     items = {i["id"]: i for i in run["delta_results"]}
     assert list(items) == ["UPDATE-jp-days-supply-other"]
     item_ = items["UPDATE-jp-days-supply-other"]
-    assert (item_["target_rule_id"], item_["status"]) == ("jp-days-supply-other", "VALIDATED")
-    assert (run["result"], run["approvable"]) == ("VALIDATED", True)
-    assert len(sandbox.calls) == 1
+    assert (item_["target_rule_id"], item_["status"]) == ("jp-days-supply-other", "UNVALIDATED")
+    assert (run["result"], run["approvable"]) == ("UNVALIDATED", False)
     proposal = client.get(f"/runs/{run['run_id']}/proposal", headers=HEADERS).json()
     assert errors("change-proposal", proposal) == []
     assert list(proposal["files"]) == ["data/policies/regulations/JP/jp-days-supply-other.json"]

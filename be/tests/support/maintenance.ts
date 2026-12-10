@@ -25,7 +25,8 @@ export const harnessToken = "harness-token";
 export interface FakeRun {
   run_id: string;
   status: "QUEUED" | "RUNNING" | "DONE" | "ERROR";
-  result: "VALIDATED" | "NO_CHANGE" | "ESCALATED" | "FAILED" | null;
+  result:
+    "UNVALIDATED" | "VALIDATED" | "NO_CHANGE" | "ESCALATED" | "FAILED" | null;
   approvable: boolean | null;
   error: string | null;
   finished_at: string | null;

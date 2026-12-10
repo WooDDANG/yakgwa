@@ -9,7 +9,7 @@
 - **실제 BE 대상**(`target: backend`, `backend.py`): 저장소의 정책 원본(`data/policies/`)과 그것을 적재·판정하는 BE. 공식 출처 점검(`official_sources`)·점검 결과(`check_result`)·Delta v2(`deltas_v2`)·재검증(`revalidation`)을 받아 규정 파일(`data/policies/regulations/`)과 성분군 파일(`data/policies/ingredient-groups/`) 단위의 DATA 수정안만 만든다(아래 "실제 BE 대상 실행").
 - **과거 데모 대상(은퇴, `legacy-demo-before-415` 태그):** 시연용 판단 엔진(`ai/demo-target/`)과 코드 패치 시험 시나리오 CLI(`propose`, `evaluate`, `examples`)는 실제 BE 통합 완료 후 저장소에서 은퇴했다. 아래 "흐름"과 "시나리오 결과"·"평가" 절은 해당 태그의 데모 코드 생성 실험 기록을 보존한 것이며, 재현이 필요하면 `legacy-demo-before-415` 태그를 체크아웃해 실행한다.
 
-유지보수 실행 요청은 운영 요청(`purpose: operation`)과 시연 요청(`purpose: demo`, 기본)으로 나뉜다. 두 요청 모두 실제 BE 대상의 4종 입력(`official_sources`, `check_result`, `deltas_v2`, `revalidation`)만 받으며, 데모 대상이나 구 입력(`scenario`, `deltas`)을 가리키면 `422`로 거절한다. 승인 가능은 실제 BE 대상 운영 요청의 검증 통과 수정안뿐이다.
+유지보수 실행 요청은 운영 요청(`purpose: operation`)과 시연 요청(`purpose: demo`, 기본)으로 나뉜다. 두 요청 모두 실제 BE 대상의 4종 입력(`official_sources`, `check_result`, `deltas_v2`, `revalidation`)만 받으며, 데모 대상이나 구 입력(`scenario`, `deltas`)을 가리키면 `422`로 거절한다. 실제 BE 대상 실행은 수정안을 실행해 검증하지 않는다. 수정안은 미검증(`UNVALIDATED`)이고 승인 가능(`approvable`)은 항상 `false`다.
 
 ## 흐름
 
@@ -35,7 +35,7 @@
   - 하는 일: 정답이 있으면(시나리오는 `be/tests/evaluation/ground_truth/`, 실제 수정안은 검토자가 적은 기대 판정) 검증을 통과한 수정안을 따로 띄운 컨테이너에서 평가한다. 시험 파일을 뺀 엔진을 읽기 전용으로 붙이고 판정만 표준 출력으로 받는다. 하나라도 틀리면 수정안은 `FAILED`이고 `approvable`은 `false`다. 모델에게는 정답을 보여 주지 않는다(아래).
   - LLM: 없음
 - **7. 수정안**
-  - 하는 일: `reports/patches/<run_id>/`에 `report.md`(사람용 요약), `patch.diff`, `files/`(새 내용), `logs/`(검증 시도마다의 로그), `proposal.json`(실행 상태 전체)을 쓴다. 실제 BE 대상은 `logic-plans.json`(원문 변경의 처리 계획)도 쓰고, 샌드박스와 독립 정답 관문을 통과한 승인 가능 수정안에는 PR 본문 `pr-body.md`(바뀐 규칙, 근거 인용, 원문 위치, 검증 결과, 넣지 않은 변경)도 쓴다. 대상 코드는 그대로다. 승인·반려와 반영은 #8의 BE와 별도 반영 작업이 맡는다.
+  - 하는 일: `reports/patches/<run_id>/`에 `report.md`(사람용 요약), `patch.diff`, `files/`(새 내용), `logs/`(검증 시도마다의 로그), `proposal.json`(실행 상태 전체)을 쓴다. 실제 BE 대상은 `logic-plans.json`(원문 변경의 처리 계획)도 쓰고, 대상 코드는 그대로다. 승인·반려와 반영은 #8의 BE와 별도 반영 작업이 맡는다.
   - LLM: 없음
 
 ## 실제 BE 대상 실행 (`backend.py`, #290)
@@ -44,18 +44,16 @@
 - **1. 기준 커밋:** 요청의 `base_commit`(없으면 저장소 HEAD)에서 저장소 사본을 읽는다(`runner.repo_snapshot`). 작업 트리는 보지도 쓰지도 않는다. 사본 전체의 해시가 대상 지문이고, 기준 커밋과 함께 실행 상태·수정안·변경 보고서에 남는다.
 - **2. Delta v2:** 점검 결과는 기준 커밋의 정책 원본으로 `delta_v2.deltas_from_check_result`를 돌려 Delta v2로 바꾼다. 바꾸지 못한 변경, `needs_review`, `source_alerts`는 사람 확인 필요 항목이 된다. Delta v2 입력(`deltas_v2`)은 그대로 쓴다. 요청의 `options.research`가 켜져 있으면 바꾸지 못한 변경(CODE 경로 제외)과 의미 검사를 통과하지 못한 Delta v2를 연구 에이전트(`researcher/agent.py`, #294)에 맡기고, 항목마다 `RESEARCHING` 이벤트를 남긴다(#327). 연구를 켜지 않은 실행에는 이 단계가 없다.
 - **2b. 표준 로직 유형 단위 갈래(`logic_plan.py`, #462):** 점검 결과의 변경·검토 항목을 Delta v2로 바꾸기 전에, 기준 커밋의 설계 기록(`data/policies/jp-reference/`, ADR-0017)으로 규칙(확정 규칙)·표준 로직 유형·엔진 적용 계획·묶인 결정을 찾아 갈래를 정한다. 원문 변경은 규칙 근거의 출처 ID·파일·줄·인용으로 규칙에 이어진다. 인용 검증에 실패한 근거(`quoteVerification.verified`가 false)는 연결과 수정안 근거에 쓰지 않는다.
-  - 데이터 수정(`DATA`): 엔진 적용 계획이 `existing`·`existing_extend`면 기존 경로(Delta v2 → 승인 판정 → 샌드박스)를 탄다.
+  - 데이터 수정(`DATA`): 엔진 적용 계획이 `existing`·`existing_extend`면 기존 경로(Delta v2 → 승인 판정)를 탄다.
   - 코드 수정(`CODE`): 엔진 적용 계획이 새 처리기(`new_handler`)·분류 단계(`classify_stage`)면 데이터를 고치지 않고 사람 확인 필요(`route: CODE`)로 끝낸다.
   - 사람 확인(`HUMAN`): 해석에 기댄 결정(`is_interpretation`=1)에 묶인 규칙, 엔진 적용 계획이 없는 유형(`out_of_scope`·`deferred_*`·`not_a_rule`), 표준 로직 유형을 모르는 규칙, 검증된 근거가 없는 규칙. 연구 에이전트에도 맡기지 않는다.
   - 예외: 기준 값이 있는 규칙 유형의 숫자 상한만 바뀐 변경(UPDATE `value`)은 해석이 바뀌지 않으므로 묶인 결정이나 새 처리기·분류 단계 계획이어도 데이터 수정이다. 묶인 결정은 수정안에 적어 검토자가 확인하게 한다.
   - 일본 설계 규칙과 이어지지 않는 변경은 계획이 없고 기존 경로 그대로다. 계획은 `logic-plans.json`과 변경 보고서의 "표준 로직 유형별 처리"에 남는다(`proposal.json`에는 넣지 않는다).
 - **3. CODE 경로:** 엔진에 없는 유형(기준 커밋의 capability 목록에 없음)이 필요한 변경은 CODE 경로로 표시하고 사람 확인 필요로 끝낸다(#271 결정: 실제 BE MVP는 DATA와 ESCALATE).
-- **4. 적용·검증:** delta마다 `delta_apply.apply_delta`로 적용하고 `RepoRunner`로 검증한다. 승인 가능이 아닌 delta(근거 발췌 불일치, 미해결 질문 등)와 `basePolicyCommit`이 실행의 기준 커밋과 다른 delta는 적용하지 않는다.
-- **5. 수정안 합치기:** 검증 통과한 delta들을 diff 하나의 DATA 수정안으로 합친다. 둘 이상이면 합친 사본을 한 번 더 검증한다. 같은 파일을 바꾸는 항목이 겹치면 뒤의 것은 사람 확인 필요다. 검증 통과 항목이 없고 검증 실패 항목만 있으면 그것을 검증 실패 수정안으로 남긴다.
-- **6. 대표 입력 판정 비교(`options.assessment_impact`, #323):** 요청에 `options.assessment_impact: true`가 켜져 있고 수정안이 검증 통과(`VALIDATED`)하면, 격리 판정 실행기(`RepoSimulator`, `patcher/simulation.py`)가 실제 BE 판단 엔진을 MySQL 없이 컨테이너에서 돌려 기준·수정안 정책의 대표 입력 판정을 비교하고 변경 보고서의 Shadow Impact Diff(`impact`)로 남긴다. 판정이 완화되면 `notes`에도 알리고, 검증 이미지가 없거나 오래되면 비교하지 않고 까닭을 `notes`에 남긴다.
-- **7. 독립 정답:** 사람이 쓴 실제 BE 대상 정답(`be/tests/evaluation/ground_truth/backend/`, #296)이 있으면 검증 통과한 수정안을 마지막에 그것으로 검사한다(`EVALUATING` 이벤트, 검증 시도 `GROUND_TRUTH`). 수정안이 정답과 다르게 바꾼 판정이 있으면 검증 실패다. 아래 "독립 정답 검사"의 실제 BE 대상을 본다.
-- **8. 결과:** 항목마다 처리 결과(`VALIDATED`·`FAILED`·`ESCALATED`·`NO_CHANGE`), 경로, 까닭을 `delta_results`로 실행 상태(`MaintenanceRun`), 수정안(`ChangeProposal`, 항목별 diff와 검증 결과 포함), 변경 보고서("Delta v2 처리 결과")에 남긴다. 승인은 기존 HITL 흐름이다.
-- **재검증(`BackendHarness.revalidate`, `input.kind: revalidation`, #190):** 승인 전에 기준 커밋이 바뀐 수정안은 모델과 연구 에이전트를 부르지 않고 `core/patch_apply.py`가 이전 수정안의 `patch.diff`를 새 `base_commit`의 저장소 사본에 `git apply`로 적용한다. 깨끗이 적용되면 `RepoRunner`에서 검증(필요 시 `options.assessment_impact` 비교 포함)해 새 기준 커밋과 새 수정안 해시를 가진 수정안을 내고(독립 정답이 있으면 이 수정안도 7처럼 검사한다), 충돌이 나면 충돌한 파일을 까닭으로 적은 사람 확인 필요(`ESCALATED`)로 끝낸다.
+- **4. 적용:** delta마다 `delta_apply.apply_delta`로 적용한다. 승인 가능이 아닌 delta(근거 발췌 불일치, 미해결 질문 등)와 `basePolicyCommit`이 실행의 기준 커밋과 다른 delta는 적용하지 않는다. 적용한 수정안은 실행해 검증하지 않는다.
+- **5. 수정안 합치기:** 적용한 delta들을 diff 하나의 DATA 수정안(`UNVALIDATED`)으로 합친다. 같은 파일을 바꾸는 항목이 겹치면 뒤의 것은 사람 확인 필요다. 적용한 항목이 없고 capability 불일치 항목만 있으면 그것을 검증 실패(`FAILED`) 수정안으로 남긴다.
+- **6. 결과:** 항목마다 처리 결과(`UNVALIDATED`·`FAILED`·`ESCALATED`·`NO_CHANGE`), 경로, 까닭을 `delta_results`로 실행 상태(`MaintenanceRun`), 수정안(`ChangeProposal`, 항목별 diff 포함), 변경 보고서("Delta v2 처리 결과")에 남긴다.
+- **재적용(`BackendHarness.revalidate`, `input.kind: revalidation`, #190):** 모델과 연구 에이전트를 부르지 않고 `core/patch_apply.py`가 이전 수정안의 `patch.diff`를 새 `base_commit`의 저장소 사본에 `git apply`로 적용한다. 깨끗이 적용되면 미검증 수정안을 내고, 충돌이 나면 충돌한 파일을 까닭으로 적은 사람 확인 필요(`ESCALATED`)로 끝낸다.
 
 원문 스냅샷은 점검기와 같은 스냅샷 저장소(`data/snapshots/`, Git 밖)에 쓴다. Delta v2의 근거가 이 스냅샷을 가리키기 때문이다. 점검기도 BE 출처 ID(`data/policies/sources/`, 생성물 `contracts/source/catalog.json`)를 쓴다([ADR-0011](../../docs/adr/0011-be-owns-source-records.md)). 후보 규정의 근거는 점검 출처가 원문 스냅샷이 있는 BE 출처일 때만 같은 ID로 적고, 아니면 사람 확인 필요로 넘긴다. 예전 점검기 출처 ID로 남은 스냅샷 폴더·점검 결과·Delta v2 근거는 `checker/sources.toml`의 `[former_ids]`로 읽는다.
 
@@ -81,8 +79,7 @@
 - 모델이 쓸 수 있는 파일은 새 처리기와 그 시험 두 개뿐이다. 조건 목록(`conditions.json`), `registry.ts`, 규칙 행은 하네스가 코드로 고친다. 입력 계약(`types.ts`)과 기존 시험은 바꿀 수 없다.
 - 정적 검사(`checks.py`): import 허용 목록, 입출력·네트워크·현재 시각·난수·console·동적 실행 금지, enum 등 형식만 지울 수 없는 문법 금지, `.only`·`.skip` 금지, 시험 4개 이상.
 - 컨테이너: `--network=none`, 읽기 전용 루트, 모든 권한 제거, `no-new-privileges`, 메모리 1GB·프로세스 256개·CPU 2개, root가 아닌 사용자, 180초 제한, 끝나면 삭제. 환경 변수와 비밀값은 넘기지 않는다. 도구 버전은 고정한다(Node 24, TypeScript 7.0.2, Vitest 5.1.2, Prettier 3.10.1, `ai/runner/`).
-- 실제 저장소 검증(`RepoRunner`, `ai/runner/repo.Dockerfile`, #289): 데모 판단 엔진 대신 수정안이 적용된 실제 저장소 사본(`repo_snapshot()`이 기준 커밋에서 의존성 정의·`.prettierrc`·`be/`·`contracts/`·`data/policies/`만 읽고, 독립 정답 평가 시험과 환경 변수 파일은 넣지 않는다)을 검증한다. 이미지는 저장소 루트를 빌드 맥락으로 저장소 `pnpm-lock.yaml`로 루트와 BE 의존성을 설치해 두고(Node 22, pnpm 12, git), 컨테이너 안에서 의존성 정의 대조 → 서식 → Prisma Client 생성 → BE 타입 검사 → 정책 적재 검증(`parsePolicyFiles`, DB에 쓰지 않음) → BE 정책 시험(루트 `test:policy`와 같은 범위) 순서로 돈다(`repo-validate.sh`). 격리 조건은 같고 한도만 메모리 2GB·프로세스 512개·300초다. 사본의 lockfile이나 `package.json`이 이미지와 다르면 검증하지 않고 오류로 돌려준다. 이미지에는 이미지 정의 해시(`repo_image_digest()`: `REPO_IMAGE_INPUTS`, 곧 루트·FE·BE 의존성 정의와 `pnpm-lock.yaml`, BE Prisma 설정, `ai/runner/repo.*`·검증 스크립트의 경로와 내용 해시)를 라벨 `org.yakgwa.repo-runner.inputs`로 붙이고(#348), `RepoRunner.problem()`은 라벨이 없거나 지금 작업 트리의 해시와 다르면 "다시 빌드하라(`uv run python -m patcher build-repo-runner`)"는 까닭을 돌려준다. 그래서 오래된 이미지로는 검증하지 않고, 이 이미지가 필요한 시험은 건너뛴다. CI는 `AI repo runner` job에서 같은 라벨(`build-repo-runner --print-label`)로 이미지를 빌드해 그 시험을 돌린다. 정책 적재 실패는 `policy_load.errors`에 파일 경로별로 담긴다. 실제 BE 대상 유지보수 실행이 쓴다(#290). 같은 이미지·격리 조건으로 MySQL 없이 대표 입력을 판정하는 `RepoRunner.assess`(격리 판정 실행, #323, `simulation.py`)도 있다.
-- DATA 수정안 적용(`core/delta_apply.py`, #288): Delta v2(`core/delta_v2.py`) 중 승인 가능한 것만 기준 커밋의 저장소 사본에 적용한다. `before`가 기준 커밋과 다르거나 DATA 허용 경로 밖을 바꾸면 적용하지 않고 사람 확인 필요로 넘기고, 바뀐 규정 파일을 capability 목록의 `parameters` 스키마로 먼저 본 뒤 적용한 사본을 `RepoRunner`로 검증해 바뀐 파일과 diff를 돌려준다. 실제 저장소 작업 트리에는 쓰지 않는다. 실제 BE 대상 유지보수 실행이 쓴다(#290).
+- DATA 수정안 적용(`core/delta_apply.py`, #288): Delta v2(`core/delta_v2.py`) 중 승인 가능한 것만 기준 커밋의 저장소 사본에 적용한다. `before`가 기준 커밋과 다르거나 DATA 허용 경로 밖을 바꾸면 적용하지 않고 사람 확인 필요로 넘기고, 바뀐 규정 파일은 capability 목록의 `parameters` 스키마로 본다. 실제 저장소 작업 트리에는 쓰지 않는다.
 - 하네스는 대상 파일을 쓰거나 Git 커밋을 만들지 않는다. 승인·반려와 반영은 #8의 BE와 별도 반영 작업이 맡는다(ADR-0005).
 - 판정을 완화하는 변경(기준 상향, 판정 하향)은 보고서에 '완화'로 표시한다. 완화 여부는 변경에 적힌 `effect`가 아니라 옛 값과 새 값으로 계산하고, 둘이 다르면 그것도 표시한다. 규칙 삭제는 자동으로 하지 않는다.
 - 공식 문서의 글은 믿을 수 없는 입력이다. 변경 분류와 코드 생성 프롬프트는 원문 속 지시를 따르지 말라고 적고, 정책 변경의 근거(인용·값)는 점검기가 원문과 코드로 대조해 통과하지 못하면 사람 확인 필요로 넘긴다.
@@ -90,17 +87,7 @@
 
 ## 실행
 
-현행 저장소의 `patcher` CLI는 실제 BE 검증 이미지 빌드와 실제 BE 독립 정답 검사를 제공한다. 유지보수 실행은 `uv run python -m api`(또는 BE `pnpm --dir be run run:start`)를 통해 실행한다.
-
-```bash
-cd ai
-uv run python -m patcher build-repo-runner                  # 실제 저장소 검증 이미지(lockfile·runner 정의가 바뀌면 다시)
-uv run python -m patcher build-repo-runner --print-label    # 이미지에 붙일 정의 해시 라벨만 출력(CI)
-uv run python -m patcher truth-check                        # 실제 BE 대상 독립 정답의 형식·정책 원본 참조 검사
-uv run python -m patcher truth-check --assess               # 지금 정책 원본으로 판정해 기대와 비교(검증 이미지 필요)
-```
-
-과거 데모 대상의 코드 생성 시나리오(`build-runner`, `scenarios`, `propose`, `check`, `evaluate`, `examples`)를 재현하려면 `legacy-demo-before-415` 태그를 체크아웃해 실행한다.
+유지보수 실행은 `uv run python -m api`(또는 BE `pnpm --dir be run run:start`)를 통해 실행한다. 아래 "흐름"·"안전장치"·"평가"의 컨테이너 검증은 데모 대상 시절의 기록이다.
 
 ## 시나리오 결과 (2026-12-03)
 
@@ -179,50 +166,6 @@ uv run python -m patcher truth-check --assess               # 지금 정책 원�
   - 독립 정답: 2/6
   - 과소판정: 2(오래된 진단서를 '확인 범위 내 제한 미발견'으로)
 
-### 실제 BE 대상 (#296)
-
-실제 BE 대상 유지보수 실행도 사람이 쓴 정답이 있으면 검증 통과한 수정안을 마지막에 그것으로 검사한다(`truth.check_backend_truth`, `backend.py`). 재검증(#190)으로 새 기준 커밋에서 검증 통과한 수정안도 같이 검사한다. BE는 AI가 표시한 승인 가능(`approvable`)을 그대로 저장하므로, 검사하지 않으면 재검증 수정안은 정답 검사 없이 승인 가능으로 남는다.
-
-- **위치:** `be/tests/evaluation/ground_truth/backend/*.json`. 사람이 쓰고 고친다(에이전트는 읽지도 고치지도 않는다). 파일이 없으면 평가하지 않고, 파일이 여럿이면 사례를 합친다. 실행 API의 워커가 실행을 시작할 때 서비스 저장소의 작업 트리에서 읽는다.
-- **형식:** 파일마다 `{"reviewed_on": "YYYY-MM-DD", "cases": [...]}`이다(`reviewed_on`과 `note`는 선택). 사례 하나의 모양은 다음과 같다. 꺾쇠 안은 채울 자리이고 실제 판정이 아니다.
-
-  ```json
-  {
-    "id": "<사례 ID, 1~64자, 파일 사이에서도 겹치지 않게>",
-    "label_ko": "<사람이 읽는 이름>",
-    "input": {
-      "destination": "JP",
-      "medications": [
-        {
-          "medicationId": "<9자리 품목기준코드>",
-          "quantity": 30,
-          "unit": "tablet"
-        }
-      ],
-      "answers": [{ "questionId": "<추가 질문 ID>", "value": true }]
-    },
-    "expect": "<PROHIBITED | UNKNOWN | APPROVAL_REQUIRED | NO_RESTRICTION_FOUND>",
-    "sources": [
-      {
-        "sourceId": "<data/policies/sources의 출처 ID>",
-        "locator": "<원문 위치(조항·표·문단)>"
-      }
-    ],
-    "note": "<선택: 판단 근거 메모>"
-  }
-  ```
-
-  `input`은 BE 격리 판정 진입점의 대표 입력(`SimulationFixture`, `be/src/loaders/policy-release/policy-simulation.ts`)에서 `id`를 뺀 것이다. `answers`는 판정 엔진의 추가 질문에 답할 때만 쓴다. `expect`는 대표 판정 상태(품목 판정들의 대표값)이므로 한 사례에 품목 하나를 권한다. 모르는 필드, 9자리가 아닌 품목기준코드, 출처 없는 사례, 파일 사이에서도 겹치는 `id`는 형식 오류다. 형식 오류가 있으면 실행은 시작하자마자 실행 오류로 끝난다. 오류 메시지에는 파일 이름과 필드 위치만 있고 정답 값은 없다.
-
-- **비교:** 같은 격리 판정 실행기(#323)로 기준 정책과 수정안 정책에서 사례마다 판정한다. 컨테이너에는 입력만 들어가고 기대 판정과 출처는 들어가지 않는다.
-  - 맞음: 수정안 정책의 판정이 기대와 같다.
-  - 틀림: 수정안이 정답과 다르게 바꾼 판정, 또는 판정하지 못한 입력. 하나라도 있으면 실행 결과는 검증 실패(`FAILED`)이고 승인할 수 없다. 기대보다 덜 엄격하면 과소판정으로 센다.
-  - 기존 불일치: 기준 정책부터 기대와 달랐고 수정안이 그 판정을 바꾸지 않았다. 이 수정안이 만든 잘못이 아니라 승인을 막지 않지만, 정답이 낡았거나 정책 원본이 틀렸다는 뜻이라 변경 보고서와 `notes`에 따로 적는다.
-- **법령이 실제로 바뀌었을 때:** 바뀐 판정이 정답과 달라 검증 실패가 된다. 사람이 원문을 확인해 정답을 먼저 고치고 다시 실행한다. 에이전트는 정답을 고치지 않는다.
-- **기록:** 결과는 수정안의 `ground_truth`(사례마다 기준 판정 `before`, 수정안 판정 `got`, 기존 불일치 `pre_existing`)와 검증 시도 `GROUND_TRUTH`로 남는다. 틀린 사례가 있거나 검사하지 못하면 실행 결과는 검증 실패이고 승인 가능(`approvable`)은 거짓이다. BE는 이 값을 그대로 저장하고 운영 화면에 까닭 `GROUND_TRUTH_FAILED`를 보인다(`be/src/services/maintenance-run.ts`, `be/src/services/proposal-summary.ts`).
-- **검사하지 못할 때:** 정답은 있는데 격리 판정 실행기를 쓸 수 없으면(검증 이미지 없음 등) 수정안은 검증 실패다.
-- **커밋 전 검사:** `uv run python -m patcher truth-check`가 형식과, 사례가 가리키는 나라·품목·출처가 정책 원본에 있는지 본다. `--assess`를 붙이면 지금 정책 원본으로 판정해 기대와 비교한다(실제 저장소 검증 이미지가 필요하다). 판정과 기대를 화면에 내므로 사람이 실행한다.
-
 ## 평가 (계획서 10장, 2026-12-03)
 
 `uv run python -m patcher evaluate --repeat 3 --llm-api nvidia`로 시나리오마다 3번 돌렸다. 응답 캐시를 쓰지 않아(`cache=None`) 같은 프롬프트라도 매번 모델을 새로 불렀고, 정답은 모델에게 보여 주지 않았다. 모델은 NVIDIA의 Nemotron 3.5 Super다. 실행마다의 결과는 `results/`에, 수정안은 `reports/patches/evaluation-*/`에 있다.
@@ -297,7 +240,7 @@ uv run python -m patcher truth-check --assess               # 지금 정책 원�
 
 ## 결과 계약 (1단계)
 
-수정안은 실행 결과가 검증 통과·검증 실패일 때만 쓰고, 변경 보고서(`report.md`)는 끝난 실행마다 쓴다(`proposal.write_outputs`). 수정안(`proposal.json`)의 형식은 저장소 루트 `contracts/change-proposal.schema.json`이 정하고, `tests/test_contracts.py`가 하네스 결과와 예시가 계약을 지키는지 검사한다. 용어는 저장소 루트 `GLOSSARY.md`를 따르고, 명세는 #26이다.
+수정안은 실행 결과가 미검증·검증 실패일 때만 쓰고, 변경 보고서(`report.md`)는 끝난 실행마다 쓴다(`proposal.write_outputs`). 수정안(`proposal.json`)의 형식은 저장소 루트 `contracts/change-proposal.schema.json`이 정하고, `tests/test_contracts.py`가 하네스 결과와 예시가 계약을 지키는지 검사한다. 용어는 저장소 루트 `GLOSSARY.md`를 따르고, 명세는 #26이다.
 
 - `base_commit`(대상이 Git에 커밋된 그대로일 때의 기준 커밋), `base_release`(BE가 알려 줄 기준 `PolicyRelease`), `proposal_hash`(`patch.diff`의 SHA-256).
 - `validation_attempts`(검증 시도): 기준 검증(`BASELINE`), 정책 코드 수정 시도마다의 검증(`CODE_PATCH`, 변경 ID와 시도 번호), 수정안 전체 검증(`SANDBOX`), 독립 정답 평가(`GROUND_TRUTH`)마다 시작·종료 시각, 통과 여부, 로그 파일(`logs/`)과 그 해시.
@@ -312,21 +255,20 @@ uv run python -m patcher truth-check --assess               # 지금 정책 원�
 
 `uv run python -m api`로 FastAPI 유지보수 실행 API를 띄운다(기본 `127.0.0.1:8000`, 포트는 `AI_PORT`, 내부망 전용). 요청·응답과 규칙은 `contracts/README.md`에 있다.
 
-- `api/app.py`: 요청 검사(`contracts/`의 JSON Schema, 오류마다 필드 경로), BE와 같은 내부 토큰(`x-internal-token` 헤더, `AI_INTERNAL_TOKEN`, 앱의 모든 라우트), 응답 코드(202, 401, 404, 409, 422). FastAPI 기본 문서 경로는 껐다. 수정안과 diff는 검증 통과·검증 실패에만, 변경 보고서(`/report`)와 출처 점검 내역(`/source-checks`)은 끝난 실행마다 준다. 보관된 원문 스냅샷을 해시(SHA-256)로 읽기 전용 조회하는 `GET /snapshots/{sha256}`도 제공한다.
+- `api/app.py`: 요청 검사(`contracts/`의 JSON Schema, 오류마다 필드 경로), BE와 같은 내부 토큰(`x-internal-token` 헤더, `AI_INTERNAL_TOKEN`, 앱의 모든 라우트), 응답 코드(202, 401, 404, 409, 422). FastAPI 기본 문서 경로는 껐다. 수정안과 diff는 미검증·검증 실패에만, 변경 보고서(`/report`)와 출처 점검 내역(`/source-checks`)은 끝난 실행마다 준다. 보관된 원문 스냅샷을 해시(SHA-256)로 읽기 전용 조회하는 `GET /snapshots/{sha256}`도 제공한다.
 - `api/planning.py`: 요청(`PatchRequest`)의 요청 종류(`operation`·`demo`), 대상(`backend` 전용), 실제 BE 대상 입력 4종(`official_sources`, `check_result`, `deltas_v2`, `revalidation`)과 옵션·보관본 재생 사례(`replay_case`) 조합을 해석·검증하고 맞지 않으면 `422`로 거절한다.
 - `api/notify.py`: 환경 변수 `BE_INTERNAL_URL`이 있으면 실행 접수·단계 전환·종료 시 BE의 `POST /internal/maintenance-runs/notifications`로 `{run_id, status}` 신호를 `x-internal-token` 헤더와 함께 별도 스레드에서 전송하고 실패 시 백오프로 재시도한다(#187). 상태 상세는 알림에 싣지 않고 BE가 `GET /runs/{run_id}`로 읽는다.
-- `api/runs.py`: 실행 폴더(`reports/runs/<실행 ID>/`, Git에 올리지 않는다), 한 번에 한 실행, 제한 시간(기본 15분)과 마감 시각. 하네스가 끝나거나 다시 시작할 때 남은 실행 프로세스(명령줄로 찾는다)와 검증 컨테이너를 멈추고, 남은 것이 없음을 확인하지 못하면 새 실행을 받지 않는다.
-- `api/worker.py`: 실행마다 따로 띄우는 프로세스. 하네스를 실행하고 단계 이벤트, 결과 파일(변경 보고서와, 있으면 수정안), 결과(실행 결과와 `approvable`)를 쓴다. 실행 API가 먼저 닫은 실행의 결과는 덮어쓰지 않는다. 제한 시간을 넘기면 실행을 `ERROR`(제한 시간을 넘겨 멈췄다)로 적고, 프로세스 그룹과 그 실행의 검증 컨테이너(`yakgwa-runner-<실행 ID>-…`)를 멈춘다(#166).
+- `api/runs.py`: 실행 폴더(`reports/runs/<실행 ID>/`, Git에 올리지 않는다), 한 번에 한 실행, 제한 시간(기본 15분)과 마감 시각. 하네스가 끝나거나 다시 시작할 때 남은 실행 프로세스(명령줄로 찾는다)를 멈추고, 남은 것이 없음을 확인하지 못하면 새 실행을 받지 않는다.
+- `api/worker.py`: 실행마다 따로 띄우는 프로세스. 하네스를 실행하고 단계 이벤트, 결과 파일(변경 보고서와, 있으면 수정안), 결과(실행 결과와 `approvable`)를 쓴다. 실행 API가 먼저 닫은 실행의 결과는 덮어쓰지 않는다. 제한 시간을 넘기면 실행을 `ERROR`(제한 시간을 넘겨 멈췄다)로 적고 프로세스 그룹을 멈춘다(#166).
   - 프로세스 그룹에는 먼저 SIGTERM을 보낸다. 실행 프로세스는 그 실행이 쥔 NVIDIA 키 lease와 AI 호출 슬롯 lease만 풀고 끝나므로, 다음 실행이나 점검기는 lease 만료(기본 60초)를 기다리지 않고 같은 키와 슬롯을 바로 받는다. 다른 실행이 쥔 lease는 건드리지 않는다.
   - 정리할 기회(`STOP_GRACE`, 10초)를 줘도 끝나지 않으면 지금처럼 SIGKILL로 강제 종료한다. 그때는 정리 코드가 돌지 않아 lease가 만료로만 풀린다.
   - 하네스가 끝날 때(`close`)는 기다리지 않고 곧바로 SIGKILL로 멈춘다.
-- 하네스는 단계가 바뀔 때마다 이벤트(`on_stage`)를 내고, 샌드박스가 없거나 수정 전 엔진의 검증이 실패하면 `run_error`(실행 오류)를 남긴다. 실행 API는 실행을 `ERROR`로 끝내고, 명령줄은 수정안을 쓰지 않고 종료 코드 2로 알린다. 둘 다 검증 실패(`FAILED`)로 적지 않는다.
-- `tests/test_api.py`가 가짜 LLM·가짜 샌드박스로 인증(모든 라우트), 유지보수 실행, 409·422(필드 경로), 가상 시나리오의 승인 불가(평가 명령 포함), 수정안이 없는 실행 결과, 제한 시간과 마감 시각, 종료·재시작 때의 정리(실제 프로세스로), 실행 오류를 검사한다. `tests/test_official_sources.py`는 가짜 공식 사이트(보관본 원문)·가짜 모델·샌드박스 대역으로 공식 출처 점검 입력을 수집부터 변경 보고서까지 실행해 레이아웃만 바뀐 스냅샷 쌍의 변경 없음(AI01), 문구만 바뀐 변경, 재시도 뒤 수집 실패의 사람 확인 필요, 전체 수집 실패의 실행 오류, 중단 이벤트를 검사한다. `tests/test_run_stop.py`는 실제 실행 프로세스와 임시 SQLite 키 풀·슬롯 스케줄러로 시간 초과 때의 lease 해제와 강제 종료를 검사한다.
-- `tests/test_release_fixture.py`는 실제 BE 대상 운영 요청 수정안을 다시 만들어 BE의 승인·적재·복구 E2E(`be/tests/policy-deployment-mysql.test.ts`, #295)가 읽는 고정본(`be/tests/fixtures/real-be-proposals.json`)과 같은지 본다. 정책 원본이 바뀌어 어긋나면 `UPDATE_RELEASE_FIXTURE=1 uv run pytest tests/test_release_fixture.py`로 다시 만든다.
+- 하네스는 단계가 바뀔 때마다 이벤트(`on_stage`)를 내고, 실행하지 못하면 `run_error`나 예외를 남긴다. 실행 API는 실행을 `ERROR`로 끝낸다.
+- `tests/test_api.py`가 가짜 LLM으로 인증(모든 라우트), 유지보수 실행, 409·422(필드 경로), 가상 시나리오의 승인 불가(평가 명령 포함), 수정안이 없는 실행 결과, 제한 시간과 마감 시각, 종료·재시작 때의 정리(실제 프로세스로), 실행 오류를 검사한다. `tests/test_official_sources.py`는 가짜 공식 사이트(보관본 원문)·가짜 모델로 공식 출처 점검 입력을 수집부터 변경 보고서까지 실행해 레이아웃만 바뀐 스냅샷 쌍의 변경 없음(AI01), 문구만 바뀐 변경, 재시도 뒤 수집 실패의 사람 확인 필요, 전체 수집 실패의 실행 오류, 중단 이벤트를 검사한다. `tests/test_run_stop.py`는 실제 실행 프로세스와 임시 SQLite 키 풀·슬롯 스케줄러로 시간 초과 때의 lease 해제와 강제 종료를 검사한다.
 
 ## 한계
 
-- 위 "흐름"의 코드 패치는 은퇴한 데모 대상(`legacy-demo-before-415`)에만 있다. 현행 실제 BE 대상은 표준 로직 유형 갈래 분류(`logic_plan.py`), DATA 수정안과 정책 적재 검증·BE 정책 시험이 기본이고, 요청하면(`options.assessment_impact: true`) 대표 입력 판정 비교(#323)를, 사람이 쓴 정답이 있으면 독립 정답 평가(#296)를 더한다. 정답이 다루지 않는 판정의 의미 오류는 사람 검토만 잡는다.
+- 위 "흐름"의 코드 패치와 격리 검증·독립 정답 검사는 은퇴한 데모 대상과 그 시절의 기록이다. 현행 실제 BE 대상은 표준 로직 유형 갈래 분류(`logic_plan.py`)와 DATA 수정안 작성까지만 하며 수정안을 실행해 검증하지 않는다. 판정의 의미 오류는 사람 검토만 잡는다.
 - 코드 패치는 새 조건 처리기를 더하는 것만 한다. 기존 처리기를 고쳐야 하는 변경(단위 추가 등)은 사람에게 보낸다.
 - 모델이 쓴 시험은 모델 자신의 해석을 시험한다(S3 4번째 실행처럼 거꾸로 구현해도 통과한다). 독립 정답 검사가 이를 잡지만, 정답이 있는 경우에만이다. 실제 보고서의 수정안은 검토자가 기대 판정을 적어야 한다.
 - 같은 지시문·같은 모델로도 실행마다 결과가 다르다(1차 평가의 S3: 3번 중 2번 거꾸로 구현). 반복 실행과 독립 정답 검사가 필요한 까닭이다.

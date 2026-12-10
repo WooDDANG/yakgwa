@@ -1,6 +1,7 @@
 // BE 유지보수 실행 조회 응답(`GET /api/maintenance-runs`, `GET /api/maintenance-runs/:runId`)의 형태를 따른다.
 export type RunStatus = "QUEUED" | "RUNNING" | "DONE" | "ERROR";
-export type RunResult = "VALIDATED" | "NO_CHANGE" | "ESCALATED" | "FAILED";
+export type RunResult =
+  "UNVALIDATED" | "VALIDATED" | "NO_CHANGE" | "ESCALATED" | "FAILED";
 export type RunStage =
   | "CHECKING_SOURCES"
   | "ROUTING"
@@ -47,6 +48,7 @@ export type ValidationKind =
 export type DecisionCode = string;
 
 export type NotApprovableCode =
+  | "NOT_VALIDATED"
   | "VALIDATION_FAILED"
   | "GROUND_TRUTH_FAILED"
   | "HYPOTHETICAL_RULE"

@@ -330,17 +330,17 @@ export function expectCases(cases: Awaited<ReturnType<typeof runCases>>) {
     proposal: null,
   });
   expect(baseline.report).toBeTruthy();
-  // 규정 변경 사례: 승인 가능한 수정안 버전 1번과 비교한 원문 스냅샷 해시
+  // 규정 변경 사례: 미검증 수정안 버전 1번과 비교한 원문 스냅샷 해시
   expect(changed).toMatchObject({
     status: "DONE",
-    result: "VALIDATED",
-    approvable: true,
+    result: "UNVALIDATED",
+    approvable: false,
     outputsStored: true,
     hasEvents: true,
     report: null,
     proposal: {
       versions: 1,
-      approvable: true,
+      approvable: false,
       previousHash: sha256(join(pages, `${oldPage}.html`)),
       newHash: sha256(join(pages, `${newPage}.html`)),
     },
