@@ -2,6 +2,7 @@
 
 - **상태:** Accepted
 - **일자:** 2026-12-03
+- **대체됨(이행 전):** Git 정본, `PolicyRelease` 적재와 롤백 결정은 [ADR-0018](0018-mysql-current-policy-ssot.md)이 대체한다. 이행이 끝날 때까지 코드는 이 문서대로 동작한다.
 - **대체:** [ADR-0002](0002-git-policy-ssot-and-mysql-sync.md)의 승인 후 동기화와 롤백 결정
 - **보충:** `sources/<출처 ID>.json`의 단일 출처 레코드 체계는 [ADR-0011](0011-be-owns-source-records.md) 참고
 
