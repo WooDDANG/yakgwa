@@ -56,6 +56,7 @@ from checker.triage_prompt import (
 )
 from checker.triage_router import _SourceTriage
 from checker.triage_verify import (
+    _RULE_TERMS,
     _in_unit,
     _number,
     _period_relation,
@@ -87,6 +88,7 @@ __all__ = [
     "Piece",
     "PromptTooLong",
     "TriageResult",
+    "_RULE_TERMS",
     "_SourceTriage",
     "_in_unit",
     "_number",

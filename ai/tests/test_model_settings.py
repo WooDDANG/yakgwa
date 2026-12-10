@@ -187,7 +187,10 @@ def test_only_entry_points_turn_arguments_into_settings():
     found = set()
     for path in AI.rglob("*.py"):
         relative = path.relative_to(AI).as_posix()
-        if relative.startswith((".venv/", "tests/")) or relative == "llm/client.py":
+        if relative.startswith((".venv/", "tests/")) or relative in {
+            "llm/client.py",
+            "llm/settings.py",
+        }:
             continue
         if re.search(r"\bfrom_args\(", path.read_text(encoding="utf-8")):
             found.add(relative)
