@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from checker.capabilities import NOT_IN_ENGINE, RULE_TYPES
 from checker.config import Source
@@ -76,6 +78,25 @@ RESPONSE_SCHEMA = {
         }
     },
 }
+# 표준 로직 유형 목록(정책 원본 폴더 기준). 목록은 이 파일에서만 읽는다
+LOGIC_TYPES_FILE = "jp-reference/canonical_logic_types.json"
+NO_LOGIC_TYPE = "NONE"
+
+
+def load_logic_types(policy_root: Path | str | None) -> list[dict]:
+    """정책 원본 폴더의 표준 로직 유형. 파일이 없거나 읽지 못하면 빈 목록(대응표 방식)."""
+    if policy_root is None:
+        return []
+    try:
+        text = (Path(policy_root) / LOGIC_TYPES_FILE).read_text(encoding="utf-8")
+        return [
+            {key: str(row[key]) for key in ("canonical_id", "name_ko", "description_ko")}
+            for row in json.loads(text)["rows"]
+        ]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
 FIELDS = RESPONSE_SCHEMA["properties"]["items"]["items"]["required"]
 
 # 분류를 돕는 영어 예시. 조건 유형의 이름과 뜻은 판정 엔진의 capability 목록(설명)에서 온다.

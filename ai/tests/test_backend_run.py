@@ -111,7 +111,7 @@ def test_an_operation_run_makes_one_data_proposal_on_the_backend(
         "300",
         "150",
     )
-    assert (change["status"], change["route"]) == ("미검증", "데이터 수정")
+    assert (change["status"], change["route"]) == ("수정 필요", "데이터 수정")
     assert run["base_fingerprint"][:12] not in json.dumps(report)
     # diff는 기준 커밋에 그대로 적용되고, 실제 작업 트리는 바뀌지 않는다
     patch = tmp_path / "proposal.diff"
@@ -171,10 +171,10 @@ def test_failed_and_escalated_items_are_reported_with_their_reasons(
     assert detail["D2"]["diff"] and detail["D2"]["validation"] is None
     assert detail["D3"]["diff"] == "" and detail["D3"]["validation"] is None
     assert [c["status"] for c in report["changes"]] == [
-        "미검증",
+        "수정 필요",
         "검증 실패",
-        "사람 확인 필요",
-        "사람 확인 필요",
+        "검토 필요",
+        "검토 필요",
     ]
     assert "같은 파일" in report["changes"][3]["reason"]
 
@@ -286,7 +286,7 @@ def test_a_check_result_goes_through_delta_v2_on_the_backend(
     (detail,) = [i for i in proposal["delta_results"] if i["id"] == zolpidem["id"]]
     assert '"maximum": 150' in detail["diff"] and detail["effective_date"] == effective
     assert errors("maintenance-report", report) == []
-    assert report["title"] == "규정 변경 2건: 수정안"
+    assert report["title"] == "규정 변경 2건: 검토 필요"
 
 
 def test_the_code_path_on_the_backend_ends_with_people(tmp_path, repo_with_capabilities, store):
@@ -321,7 +321,7 @@ def test_the_code_path_on_the_backend_ends_with_people(tmp_path, repo_with_capab
         "ESCALATED",
         "CODE",
     )
-    assert "CODE 경로" in item["reasons"][0]
+    assert "판정 코드를 고쳐야" in item["reasons"][0]
     # Delta v2 ADD도 판정 엔진에 없는 ruleType이면 적용하지 않는다
     candidate = {
         "direction": "IMPORT",

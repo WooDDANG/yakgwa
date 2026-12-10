@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { apiUrl } from "../../api/client";
+import PolicyDiff from "../PolicyDiff/PolicyDiff";
 import RunReport from "../RunReport/RunReport";
 import {
   decisionLabel,
@@ -175,7 +176,9 @@ function RunProposal({
 
       <div>
         <h3 className={sectionHeading}>정책 diff</h3>
-        {proposal.patchText.trim() === "" ? (
+        {proposal.report?.policyDiff ? (
+          <PolicyDiff files={proposal.report.policyDiff} />
+        ) : proposal.patchText.trim() === "" ? (
           <p className="!m-0 text-sm/normal">바뀐 파일이 없어요.</p>
         ) : (
           <pre
@@ -282,10 +285,10 @@ function RunProposal({
       {/* JSON 보고서가 있으면 같은 내용이 그 변경 목록과 '사람이 볼 것'에 있다 */}
       {!proposal.report && proposal.humanChecks.length > 0 && (
         <div>
-          <h3 className={sectionHeading}>사람 확인 필요 항목</h3>
+          <h3 className={sectionHeading}>검토 필요 항목</h3>
           <ul
             className="m-0 grid list-none gap-1 p-0 text-sm/normal"
-            aria-label={`${label} 사람 확인 필요 항목`}
+            aria-label={`${label} 검토 필요 항목`}
           >
             {proposal.humanChecks.map((check, index) => (
               <li key={index}>

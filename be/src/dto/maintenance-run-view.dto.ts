@@ -27,6 +27,20 @@ const results = [
   "FAILED",
 ] as const;
 
+const logicTypeName = z.object({
+  id: z.string().nullable(),
+  nameKo: z.string().nullable(),
+});
+
+const logicType = logicTypeName.extend({
+  reason: z.string().nullable().meta({
+    description: "AI가 쓴 고른 까닭. 검사에서 버렸거나 대응표로 정했으면 null",
+  }),
+  chosenBy: z.enum(["AI", "MAPPING"]),
+  mapped: z.array(logicTypeName),
+  mismatch: z.boolean().meta({ description: "AI 선택이 대응표와 다른가" }),
+});
+
 const report = z
   .object({
     title: z.string(),
@@ -39,8 +53,32 @@ const report = z
         status: z.string(),
         route: z.string(),
         reason: z.string().nullable(),
+        logicType: logicType.nullable().meta({
+          description:
+            "표준 로직 유형. 예전 보고서나 정하지 못한 항목은 null, id가 null이면 AI가 '없음'을 골랐다",
+        }),
       })
     ),
+    policyDiff: z
+      .array(
+        z.object({
+          file: z.string(),
+          id: z.string(),
+          kind: z.enum(["ADDED", "REMOVED", "MODIFIED"]),
+          fields: z.array(
+            z.object({
+              path: z.string(),
+              before: z.unknown(),
+              after: z.unknown(),
+            })
+          ),
+        })
+      )
+      .nullable()
+      .meta({
+        description:
+          "정책 원본 JSON의 필드 단위 전·후. 예전 실행은 null(patchText를 본다)",
+      }),
     humanChecks: z.array(z.string()),
     nextStep: z.string(),
   })
@@ -52,6 +90,10 @@ const report = z
 
 const runFields = {
   runId: z.string().meta({ description: "BE가 정한 유지보수 실행 ID" }),
+  reviewState: z.enum(["FIX", "REVIEW"]).nullable().meta({
+    description:
+      "변경 목록으로 정한 배지. REVIEW 검토 필요(하나라도 있으면 우선), FIX 수정 필요, 알 수 없으면 null",
+  }),
   title: z.string().nullable().meta({
     description: "변경 보고서의 제목. 없으면 null",
   }),
@@ -61,7 +103,7 @@ const runFields = {
   }),
   result: z.enum(results).nullable().meta({
     description:
-      "DONE인 실행의 실행 결과. UNVALIDATED 미검증(검증을 실행하지 않은 수정안), VALIDATED 검증 통과(과거 실행), NO_CHANGE 변경 없음, ESCALATED 사람 확인 필요, FAILED 검증 실패. 아니면 null",
+      "DONE인 실행의 실행 결과. UNVALIDATED 수정안 있음(검증을 실행하지 않음), VALIDATED 검증 통과(과거 실행), NO_CHANGE 변경 없음, ESCALATED 수정안 없이 사람에게 넘김, FAILED 검증 실패. 아니면 null",
   }),
   inputKind: z.enum(maintenanceInputKinds).nullable(),
   target: z
@@ -326,6 +368,7 @@ export function toRunSummaryResponse(
   return {
     runId: run.id,
     title: run.title,
+    reviewState: run.reviewState,
     status: run.status,
     result: run.result,
     inputKind: run.inputKind,

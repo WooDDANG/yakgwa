@@ -16,7 +16,7 @@ const outcomeStyles: Record<Outcome, { mark: string; className: string }> = {
 };
 
 type RunOutcomeBadgeProps = {
-  run: Pick<MaintenanceRunSummary, "status" | "result">;
+  run: Pick<MaintenanceRunSummary, "status" | "result" | "reviewState">;
 };
 
 function RunOutcomeBadge({ run }: RunOutcomeBadgeProps) {

@@ -1,0 +1,6 @@
+
+Also choose, for every item, the ONE standard logic type that is closest to how the rule of that change decides.
+logic_type: the ID from the list below, or "NONE" if none is close (e.g. wording only or not a rule).
+logic_type_reason: one short Korean sentence, in your own words, why you chose it. Use no number that is not in the changed or nearby lines, and no internal codes or IDs.
+Standard logic types (ID | name | description, in Korean):
+{{types}}

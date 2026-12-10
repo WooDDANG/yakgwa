@@ -13,6 +13,7 @@ import re
 import unicodedata
 from collections.abc import Sequence
 
+from checker.normalize import squash
 from checker.pipeline import Outcome
 
 MAX_TEXT = 600  # 한 구간 문장의 최대 길이(화면용)
@@ -49,6 +50,11 @@ RESPONSE_SCHEMA = {
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 _CODE = re.compile(r"[A-Z]{2,}(?:_[A-Z]+)+")  # NEEDS_REVIEW 같은 내부 코드
 MAX_TITLE = 80
+# 신설·삭제라고 말하는 낱말. 코드가 정한 변경 종류에 그 종류가 없으면 모델 문장을 버린다
+_CLAIMS = {
+    "NEW_RULE": re.compile(r"신설|신규|새로|새롭|기존에 없|처음\s*(도입|생|마련)"),
+    "RULE_REMOVED": re.compile(r"삭제|폐지|해제|철회|없어(졌|짐|진)"),
+}
 
 
 def numbers(text: str) -> set[str]:
@@ -138,13 +144,57 @@ def findings_of(outcome: Outcome, report: dict, classified: dict) -> list[dict]:
         kind = RULE_KIND_OF_OP.get(change.get("op"))
         if kind is None:
             continue
-        finding = _hunk_finding([], [change.get("source_quote") or ""], kind, None, "DATA")
+        quote = change.get("source_quote") or ""
+        removed = next(  # 근거 문장이 나온 구간의 이전 문장
+            (h["removed"] for h in outcome.hunks if squash(quote) in squash("\n".join(h["added"]))),
+            [],
+        )
+        finding = _hunk_finding(removed if quote else [], [quote], kind, None, "DATA")
         finding["reason_ko"] = change.get("llm_summary_ko") or None
         findings.append(finding)
     return findings
 
 
-def _prompt(sources: list[dict], numbered: list[tuple[int, dict]]) -> list[dict]:
+def confirmed_changes(report: dict, source_id: str) -> list[str]:
+    """코드가 확정한 규칙 변경(종류와 이전·현재 값). 모델은 이 종류를 따라야 한다."""
+    lines = []
+    for change in report.get("changes", []):
+        if change.get("source_id") != source_id:
+            continue
+        rule = change.get("rule") or {}
+        name = change.get("rule_id") or rule.get("rule_id")
+        if change.get("op") == "UPDATE":
+            what = f"{change.get('field')}: before {change.get('old')} -> after {change.get('new')}"
+            lines.append(f"CHANGED (existing rule) {name} {what}")
+        elif change.get("op") == "ADD":
+            value = f" {rule.get('value')} {rule.get('unit')}" if rule.get("value") else ""
+            lines.append(f"NEW {name} {rule.get('condition_type')}{value}")
+        else:
+            lines.append(f"REMOVED {name}")
+    return lines
+
+
+def _contradicts(korean: str, report: dict, source_ids: set[str]) -> bool:
+    """모델 문장이 코드가 정한 신설·변경·삭제 구분과 어긋나는가.
+
+    그 출처들에 확정된 규칙 변경이 없으면 제한하지 않는다.
+    """
+    kinds = {
+        RULE_KIND_OF_OP.get(c.get("op"))
+        for c in report.get("changes", [])
+        if c.get("source_id") in source_ids
+    }
+    if not kinds:
+        return False
+    kinds |= {  # 사람이 볼 구간에서 모델이 신규·삭제로 분류한 것은 말해도 된다
+        (item.get("llm") or {}).get("kind")
+        for item in report.get("needs_review", [])
+        if item.get("source_id") in source_ids
+    }
+    return any(claim.search(korean) and kind not in kinds for kind, claim in _CLAIMS.items())
+
+
+def _prompt(sources: list[dict], numbered: list[tuple[int, dict]], report: dict) -> list[dict]:
     lines = [
         "Translate each numbered official-regulation sentence into Korean, faithfully.",
         "Do not add, drop or change any number, unit, or condition. Do not explain.",
@@ -152,6 +202,8 @@ def _prompt(sources: list[dict], numbered: list[tuple[int, dict]]) -> list[dict]
         "Use only facts in the given text; keep every number exactly as written.",
         "Finally write `title`: one short Korean line saying what changed across all sources.",
         "Summaries and title are plain Korean for readers: no internal labels or codes.",
+        "`Confirmed` lines are decided by code and are authoritative: describe a CHANGED rule",
+        "as a change from the before value to the after value, never as a new rule or limit.",
         "",
     ]
     for number, finding in numbered:
@@ -165,6 +217,7 @@ def _prompt(sources: list[dict], numbered: list[tuple[int, dict]]) -> list[dict]
                 finding["current_text"] or "(none)",
             )
             lines.append(f"- before: {before} / after: {after}")
+        lines += [f"Confirmed {line}" for line in confirmed_changes(report, source["source_id"])]
     return [
         {"role": "system", "content": "You translate Japanese/English regulation text to Korean."},
         {"role": "user", "content": "\n".join(lines)},
@@ -175,7 +228,7 @@ def _evidence(source: dict) -> list[str]:
     return [t for f in source["findings"] for t in (f["previous_text"], f["current_text"]) if t]
 
 
-def translate(sources: list[dict], client) -> str | None:
+def translate(sources: list[dict], client, report: dict) -> str | None:
     """모델로 번역·요약을 채우고 실행 제목을 돌려준다. 실패하거나 검사에 걸린 문장은 비워 둔다."""
     numbered = [
         (number, finding)
@@ -187,7 +240,9 @@ def translate(sources: list[dict], client) -> str | None:
     if client is None or not changed:
         return None
     try:
-        answer = client.complete_json(_prompt(changed, numbered), SCHEMA_NAME, RESPONSE_SCHEMA)
+        answer = client.complete_json(
+            _prompt(changed, numbered, report), SCHEMA_NAME, RESPONSE_SCHEMA
+        )
         data = answer.data
     except Exception:  # noqa: BLE001 - 모델 실패는 번역 칸만 비운다
         return None
@@ -201,9 +256,22 @@ def translate(sources: list[dict], client) -> str | None:
         source = by_source.get(entry.get("source_id"))
         if source is None:
             continue
-        source["summary_ko"] = _clean(entry.get("ko", ""), _evidence(source))
-    title = _clean(data.get("title", ""), [t for s in changed for t in _evidence(s)])
-    return title if title and "\n" not in title and len(title) <= MAX_TITLE else None
+        source_id = source["source_id"]
+        values = confirmed_changes(report, source_id)
+        summary = _clean(entry.get("ko", ""), [*_evidence(source), *values])
+        if summary and _contradicts(summary, report, {source_id}):
+            summary = None
+        source["summary_ko"] = summary
+    evidence = [
+        text
+        for s in changed
+        for text in (*_evidence(s), *confirmed_changes(report, s["source_id"]))
+    ]
+    title = _clean(data.get("title", ""), evidence)
+    ids = {s["source_id"] for s in changed}
+    if not title or "\n" in title or len(title) > MAX_TITLE or _contradicts(title, report, ids):
+        return None
+    return title
 
 
 def build_source_checks(
@@ -225,5 +293,5 @@ def build_source_checks(
                 "findings": findings_of(outcome, report, classified),
             }
         )
-    title = translate(sources, client)
+    title = translate(sources, client, report)
     return sources, title

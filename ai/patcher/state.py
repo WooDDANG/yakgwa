@@ -46,6 +46,10 @@ class AgentState:
     deleted_files: list[str] = field(default_factory=list)  # 수정안이 지우는 파일
     # 점검 결과 항목의 표준 로직 유형 단위 처리 계획(#462, patcher.logic_plan). 별도 산출물이다
     logic_plans: list[dict] = field(default_factory=list)
+    # 항목·Delta ID → 로직 유형(AI 선택 또는 대응표). 변경 보고서에만 담는다
+    logic_types: dict[str, dict] = field(default_factory=dict)
+    # 정책 원본의 필드 단위 전·후(core.policy_diff). 변경 보고서에만 담는다
+    policy_diff: list[dict] | None = None
     logs: dict[str, str] = field(default_factory=dict, repr=False)  # 로그 경로 → 내용(파일로만)
     # 실행 오류의 까닭(설정 오류 등). 실행 결과가 아니며 실행 API는 ERROR로 끝낸다
     run_error: str | None = field(default=None, repr=False)
@@ -57,4 +61,6 @@ class AgentState:
         data.pop("title")  # 변경 보고서(report.json)에 담는다
         data.pop("source_checks")  # 별도 산출물(source-checks.json)이다
         data.pop("logic_plans")  # 별도 산출물(logic-plans.json)이다
+        data.pop("logic_types")  # 변경 보고서(report.json)에 담는다
+        data.pop("policy_diff")  # 변경 보고서(report.json)에 담는다
         return data

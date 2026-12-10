@@ -45,6 +45,7 @@ function detail(
     eventCount: events.length,
     latestStage: events.at(-1)?.stage ?? null,
     applyModes: [],
+    reviewState: null,
     title: null,
     reportText: null,
     proposals: [],
@@ -112,6 +113,7 @@ test("인증 없이 실행 목록을 최근 순서로 읽고, 실행 상태·결
     eventCount: 2,
     latestStage: "BASELINE",
     applyModes: [],
+    reviewState: null,
   });
   // 시작한 관리자나 승인 가능 표시처럼 관리자 화면의 값은 싣지 않는다.
   expect(Object.keys(body.runs[0])).not.toContain("startedById");
@@ -1198,7 +1200,15 @@ test("JSON 변경 보고서는 객체로, 예전 Markdown은 글자 그대로 �
   expect(body.report).toMatchObject({
     title: JSON.parse(json).title,
     nextStep: JSON.parse(json).next_step,
+    policyDiff: JSON.parse(json).policy_diff,
   });
+  expect(body.report.changes[0].logicType).toMatchObject({
+    id: "V3_per_substance_total_cap",
+    chosenBy: "AI",
+    mismatch: false,
+  });
+  // 로직 유형과 구조화 diff가 없던 예전 항목은 null로 읽는다
+  expect(body.report.changes[1].logicType).toBeNull();
   // 계약에 맞지 않으면 글자로 보여 준다
   const legacy = await request(app)
     .get("/api/maintenance-runs/legacy")
@@ -1207,4 +1217,35 @@ test("JSON 변경 보고서는 객체로, 예전 Markdown은 글자 그대로 �
     report: null,
     reportText: '{"title":"x"}',
   });
+});
+
+test("예전 보고서의 판단 문구는 수정 필요·검토 필요로 읽고 검토가 있으면 배지가 앞선다", async () => {
+  const change = (status: string, route: string) => ({
+    id: "r",
+    previous: null,
+    current: null,
+    status,
+    route,
+    reason: null,
+  });
+  const reportText = JSON.stringify({
+    run_id: "old",
+    title: "규정 변경 2건: 사람 확인 필요",
+    summary: "변경 2건: 미검증 1건, 사람 확인 필요 1건",
+    changes: [
+      change("미검증", "데이터 수정"),
+      change("사람 확인 필요", "코드 수정 필요"),
+    ],
+    human_checks: [],
+    next_step: "확인",
+  });
+  const { app } = viewApp([detail("old", { result: "ESCALATED", reportText })]);
+  const { body } = await request(app)
+    .get("/api/maintenance-runs/old")
+    .expect(200);
+  expect(body.report.changes.map((c: { status: string }) => c.status)).toEqual([
+    "수정 필요",
+    "수정 필요",
+  ]);
+  expect(body.report.summary).not.toContain("미검증");
 });

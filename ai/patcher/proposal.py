@@ -2,7 +2,7 @@
 
 - report.json: 변경 보고서(contracts/maintenance-report.schema.json). 끝난 실행마다 쓴다.
 - logs/: 점검 결과와 연구 기록
-- 수정안은 미검증(UNVALIDATED)과 검증 실패에만 있다(용어집). 그때만 쓴다.
+- 수정안은 UNVALIDATED(표시 "수정 필요")와 FAILED(검증 실패)에만 있다(용어집). 그때만 쓴다.
   - proposal.json: 실행 상태 전체(변경, 경로, 모델 시도, 비용). 형식은 저장소
     루트 contracts/change-proposal.schema.json이 정한다.
   - patch.diff: 바꾼 파일의 차이(그 SHA-256이 proposal_hash), files/: 바꾼 파일의 새 내용
@@ -23,18 +23,20 @@ from core.target import AI
 from patcher.state import AgentState
 
 REPORTS = AI.parent / "reports" / "patches"
+FIX, REVIEW = "수정 필요", "검토 필요"
+# 변경 항목의 표시 문구. 저장 값(status)은 그대로다. 코드 수정 갈래의 ESCALATED는 "수정 필요"다
 STATUS_KO = {
-    "UNVALIDATED": "미검증",
+    "UNVALIDATED": FIX,
     "VALIDATED": "검증 통과",  # 검증하던 때에 남은 실행
     "NO_CHANGE": "변경 없음",
-    "ESCALATED": "사람 확인 필요",
+    "ESCALATED": REVIEW,
     "FAILED": "검증 실패",
 }
 # 수정안이 있는 실행 결과(용어집). VALIDATED는 검증하던 때에 남은 실행을 읽을 때만 나온다
 HAS_PROPOSAL = ("UNVALIDATED", "VALIDATED", "FAILED")
 NO_PROPOSAL_KO = {
     "NO_CHANGE": "바꿀 규정 변경이 없어 수정안이 없다.",
-    "ESCALATED": "사람 확인 필요로 넘긴 변경만 있어 수정안이 없다. 까닭을 사람이 확인한다.",
+    "ESCALATED": "검토할 변경만 있어 수정안이 없다. 까닭을 사람이 확인한다.",
 }
 
 
@@ -127,17 +129,23 @@ def _before_after(state: AgentState, item_id: str) -> tuple[str | None, str | No
     )
 
 
-def _title(state: AgentState, count: int) -> str:
+def _label(item: dict) -> str:
+    if item["status"] == "ESCALATED" and item["route"] == "CODE":
+        return FIX
+    return STATUS_KO.get(item["status"], item["status"])
+
+
+def _title(state: AgentState, labels: list[str]) -> str:
     """모델 제목이 없거나 변경 없음·검증 실패일 때는 코드가 만든다."""
     if state.status == "NO_CHANGE":
         return "규정 변경 없음"
+    count = len(labels)
     if state.status == "FAILED":
         return f"규정 변경 {count}건: 수정안 검증 실패"
     if state.title:
         return state.title
-    if state.status == "ESCALATED":
-        return f"규정 변경 {count}건: 사람 확인 필요"
-    return f"규정 변경 {count}건: 수정안"
+    review = REVIEW in labels or not labels and state.status == "ESCALATED"
+    return f"규정 변경 {count}건: {REVIEW if review else FIX}"
 
 
 def build_report(state: AgentState) -> dict:
@@ -152,9 +160,10 @@ def build_report(state: AgentState) -> dict:
                 "id": item["target_rule_id"] or item["id"],
                 "previous": previous,
                 "current": current,
-                "status": STATUS_KO.get(item["status"], item["status"]),
+                "status": _label(item),
                 "route": ROUTE_KO.get(item["route"], item["route"]),
                 "reason": _short("; ".join(item["reasons"])),
+                "logic_type": state.logic_types.get(item["id"]),
             }
         )
     counts = Counter(change["status"] for change in changes)
@@ -167,16 +176,17 @@ def build_report(state: AgentState) -> dict:
     risks = [r["risk"] for r in state.routes.values() if r.get("risk")]
     notes = [note for note in state.notes if not _HASH.search(note)]
     human = [line for line in map(_short, [*risks, *questions, *notes]) if line]
-    escalated = sum(1 for item in items if item["status"] == "ESCALATED")
-    if escalated:
-        human.insert(0, f"사람 확인 필요 {escalated}건: 변경 목록의 까닭을 확인한다.")
+    if counts[REVIEW]:
+        human.insert(0, f"{REVIEW} {counts[REVIEW]}건: 변경 목록의 까닭을 확인한다.")
     if state.status in HAS_PROPOSAL:
         next_step = "검증을 실행하지 않은 수정안이다. 사람이 내용을 확인해야 한다."
     else:
         next_step = NO_PROPOSAL_KO[state.status]
+    diff = state.policy_diff if state.status in HAS_PROPOSAL else None
     return {
+        **({"policy_diff": diff} if diff is not None else {}),
         "run_id": state.run_id,
-        "title": _title(state, len(changes)),
+        "title": _title(state, [c["status"] for c in changes]),
         "summary": summary,
         "changes": changes,
         "human_checks": human,

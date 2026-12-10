@@ -76,7 +76,7 @@ def test_value_without_placeholder_fails():
 def test_prompt_bodies_are_not_left_in_code():
     """프롬프트 본문은 템플릿 파일에만 있다: 코드의 긴 문자열 상수 중 템플릿 글을 담은 것이 없다."""
     templates = [p.read_text(encoding="utf-8") for p in (AI / "prompts").glob("*.txt")]
-    assert len(templates) == 2
+    assert len(templates) == 3
     needles = [line.strip() for text in templates for line in text.splitlines() if len(line) > 60]
     offenders = []
     for path in sorted(AI.rglob("*.py")):

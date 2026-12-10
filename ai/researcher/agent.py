@@ -515,7 +515,7 @@ class _Session:
         self.rejected.append({"problems": problems, "proposal": clip(step["proposalJson"], 4000)})
         if self.retries >= self.budget.max_patch_retries:
             reasons = [
-                f"코드 검사를 통과한 Delta v2를 만들지 못했다"
+                f"코드 검사를 통과한 변경 항목을 만들지 못했다"
                 f"(패치 재시도 {self.budget.max_patch_retries}회)",
                 *problems,
             ]

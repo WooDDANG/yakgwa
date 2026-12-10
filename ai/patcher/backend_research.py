@@ -59,6 +59,20 @@ class _Research:
         return [*item.reasons, *self.reasons(outcome)]
 
 
+def _carry(state: AgentState, item_id: str, delta_id: str) -> None:
+    """점검 결과 항목의 로직 유형을 그 항목에서 만든 Delta에도 붙인다(먼저 붙은 AI 선택을 둔다)."""
+    found = state.logic_types.get(item_id)
+    kept = state.logic_types.get(delta_id)
+    if found and (kept is None or kept["chosen_by"] != "AI"):
+        state.logic_types[delta_id] = found
+
+
+def _mismatch_note(target: str, described: dict) -> str:
+    mapped = ", ".join(str(m["name_ko"] or m["id"]) for m in described["mapped"])
+    chosen = described["name_ko"] or "없음"
+    return f"로직 유형이 대응표와 다름({target}): 대응표 {mapped}, AI 선택 {chosen}"
+
+
 def items_from_check_result(
     store: SnapshotStore,
     report: dict,
@@ -69,8 +83,18 @@ def items_from_check_result(
 ) -> list[Admission]:
     """점검 결과 → 승인 판정을 받은 Delta v2. 바꾸지 못한 변경은 사람 확인 필요 항목이 된다."""
     # 표준 로직 유형 단위로 갈래를 먼저 정한다(#462). 데이터 수정이 아니면 Delta로 안 바꾼다
-    plans = LogicPlanner(base).plan(report)
+    planner = LogicPlanner(base)
+    plans = planner.plan(report)
     state.logic_plans = [plan.as_dict() for plan in plans.values()]
+    for section in ("changes", "needs_review"):
+        for index, item in enumerate(report.get(section) or []):
+            item_id = f"check_result/{section}/{index}"
+            if described := planner.describe(item, plans.get(item_id)):
+                state.logic_types[item_id] = described
+                if described["mismatch"]:
+                    rule = item.get("rule_id") or (item.get("rule") or {}).get("rule_id")
+                    target = rule or f"{index + 1}번째 항목"
+                    state.notes.append(_mismatch_note(target, described))
     changes = report.get("changes") or []
     kept = [
         i for i in range(len(changes)) if plans.get(_change_id(i), _DATA_PLAN).branch == PLAN_DATA
@@ -83,6 +107,9 @@ def items_from_check_result(
     )
     for escalation in conversion.escalations:
         escalation.change = kept[escalation.change]  # 걸러내기 전 순번으로 되돌린다
+    for delta_id, indices in conversion.sources.items():
+        for index in indices:
+            _carry(state, _change_id(kept[index]), delta_id)
     for i in range(len(changes)):
         plan = plans.get(_change_id(i))
         if plan is not None and plan.branch != PLAN_DATA:
@@ -111,6 +138,7 @@ def items_from_check_result(
             if found is not None:
                 reasons = found
             else:
+                _carry(state, item_id, conversion.deltas[-1]["id"])
                 continue
         state.delta_results.append(
             _item(
@@ -154,6 +182,7 @@ def items_from_check_result(
             target = _regulation_of(item.get("rule_id"), base)
             found = researcher.run(ResearchItem(item_id, reasons, item, target), conversion)
             if found is None:
+                _carry(state, item_id, conversion.deltas[-1]["id"])
                 continue
             reasons = found
         state.delta_results.append(
@@ -207,11 +236,12 @@ def research_invalid_admissions(
         delta = admission.delta
         delta_id = admission.delta_id
         target = delta.get("targetRuleId") if delta.get("op") != "ADD" else None
-        reasons = [f"Delta v2 검사 실패: {error}" for error in admission.errors]
+        reasons = [f"변경 목록 검사 실패: {error}" for error in admission.errors]
         item = ResearchItem(delta_id, reasons, delta, target if isinstance(target, str) else None)
         outcome = researcher.research(item)
         if outcome.status == "PROPOSED":
             adopted = researcher.adopt(outcome, taken)
+            _carry(state, delta_id, str(adopted.get("id")))
             kept.append(admit(adopted, store, base, commit=commit))
             continue
         state.delta_results.append(

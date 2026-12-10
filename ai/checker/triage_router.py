@@ -12,12 +12,18 @@ from checker.triage_verify import (
     _number,
     _period_relation,
     contradicts_itself,
+    logic_type_of,
     normalise_finding,
     rule_terms,
     unit_numbers,
     verify,
 )
 from llm.client import LlmAnswer
+
+
+def _chosen(entry: dict) -> dict:
+    """항목의 AI 로직 유형을 규칙 변경에도 옮긴다."""
+    return {key: entry[key] for key in ("ai_logic_type",) if key in entry}
 
 
 class _SourceTriage:
@@ -32,7 +38,9 @@ class _SourceTriage:
         today,
         capabilities: Capabilities | None = None,
         incomplete_policy: str | None = None,
+        logic_types: list[dict] | None = None,
     ):
+        self.logic_types = logic_types or []
         self.incomplete_policy = incomplete_policy
         self.source = source
         self.url = url
@@ -53,6 +61,7 @@ class _SourceTriage:
     def entry(self, finding: dict, item: Item, checks: dict) -> dict:
         llm = {key: finding[key] for key in finding if key != "change"}
         llm["model"] = self.answer.served_by
+        chosen = finding.get("logic_type")
         return {
             "source_id": self.source.id,
             "source_url": self.url,
@@ -62,6 +71,7 @@ class _SourceTriage:
             "change": item.as_change(),
             "llm": llm,
             "checks": checks,
+            **({"ai_logic_type": chosen} if chosen else {}),
         }
 
     def review(self, kind: str, reason: str, note: str, entry: dict) -> None:
@@ -77,6 +87,8 @@ class _SourceTriage:
                 continue  # 없는 번호를 가리키는 답은 버린다(그 구간은 아래에서 사람에게 간다)
             classified.add(item.number)
             finding = normalise_finding(raw, self.capabilities)
+            if chosen := logic_type_of(raw, item, self.logic_types):
+                finding["logic_type"] = chosen
             self.route(finding, item, verify(finding, item))
         for number, item in self.items.items():
             if number not in classified:
@@ -228,6 +240,7 @@ class _SourceTriage:
                         "checks": entry["checks"],
                         "extracted_by": self.answer.served_by,
                         "llm_summary_ko": finding["summary_ko"],
+                        **_chosen(entry),
                     }
                 )
 
@@ -312,6 +325,7 @@ class _SourceTriage:
                 "checks": entry["checks"],
                 "extracted_by": self.answer.served_by,
                 "llm_summary_ko": finding["summary_ko"],
+                **_chosen(entry),
                 "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다",
             }
         )
