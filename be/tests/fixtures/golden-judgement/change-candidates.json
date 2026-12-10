@@ -1,0 +1,32 @@
+{
+  "note": "현행 동작이지만 #493에서 의도적으로 바꿀 후보다. 바꾸는 티켓이 이 파일의 항목을 고치거나 지운다. 보존 대상은 current-behavior.json이다.",
+  "responsePins": {
+    "intended": "정책 버전·커밋 SHA는 응답에서 빠지고(#503, #504), 검토일은 표시용으로만 남는다(#498).",
+    "case": "approval-narcotic",
+    "current": {
+      "policyVersion": "golden-baseline",
+      "policyCommitSha": "golden-baseline",
+      "reviewedOn": "2026-12-09",
+      "evidenceCheckedOn": "2026-12-09"
+    }
+  },
+  "effectiveDateFilter": {
+    "intended": "시행일·종료일로 규칙 적용 여부를 정하지 않고 현재 승인 정책의 규칙을 모두 적용한다(#498). 폐지·미래 규정은 이행 때 적재하지 않는다(#497).",
+    "case": "approval-narcotic",
+    "ruleId": "jp-narcotics",
+    "variants": [
+      {
+        "id": "not-yet-effective",
+        "rule": { "effectiveFrom": "2026-12-10" },
+        "currentStatus": "UNKNOWN",
+        "currentlyApplied": false
+      },
+      {
+        "id": "expired",
+        "rule": { "effectiveTo": "2026-12-08" },
+        "currentStatus": "UNKNOWN",
+        "currentlyApplied": false
+      }
+    ]
+  }
+}
