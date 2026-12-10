@@ -226,6 +226,30 @@ def test_short_quote_counts_only_as_a_whole_line():
     assert verify(finding, line)["quote_found"] is False
 
 
+def test_a_period_converted_to_days_matches_the_quoted_period():
+    """모델이 인용문의 "2 weeks"를 규칙 단위(days)로 옮겨 14로 답해도 숫자 검사를 통과한다.
+
+    가상 변경 평가(향정신성 의약품 1개월→2주)에서 모델은 맞게 30→14 days로 답했지만 인용문에
+    14가 없어 세 번 모두 사람에게 갔다.
+    """
+    quote = "*1. If you import the psychotropics more than 2 weeks supply, please contact us."
+    line = Item(1, "text", [quote.replace("2 weeks", "1 month")], [quote])
+
+    def number_in_quote(new: str, unit: str, text: str = quote, at: Item = line) -> bool:
+        finding = normalise_finding(
+            item(1, "VALUE_CHANGED", text, "days_supply_limit", old="30", new=new, unit=unit)
+        )
+        return verify(finding, at)["number_in_quote"]
+
+    assert number_in_quote("14", "days") is True
+    assert number_in_quote("2", "weeks") is True  # 인용문의 숫자 그대로
+    assert number_in_quote("15", "days") is False  # 인용문의 기간(14일)과 다른 값
+    assert number_in_quote("14", "mg") is False  # 기간 단위가 아니면 옮기지 않는다
+    japanese = "向精神薬は1か月分を超える場合、事前に確認が必要です。"
+    at = Item(1, "text", [], [japanese])
+    assert number_in_quote("30", "days", japanese, at) is True
+
+
 def test_failed_call_sends_only_its_part_back_to_people(tmp_path, sources, page):
     outcome = page_change(sources, page, EN, "ncd_en_2024-07-12", "ncd_en_2024-12-14")
     calls = []
