@@ -1,8 +1,7 @@
 .pass-motion-modal {
-  --pass-modal-travel: 20px;
-  --pass-modal-scale: 0.96;
-  --pass-modal-enter-duration: 320ms;
-  --pass-modal-exit-duration: 200ms;
+  --pass-modal-travel: 48px;
+  --pass-modal-enter-duration: 300ms;
+  --pass-modal-exit-duration: 300ms;
   opacity: 1;
   transform: none;
   transform-origin: center;
@@ -17,36 +16,43 @@
   pointer-events: none;
 }
 
+.pass-motion-modal::backdrop {
+  backdrop-filter: blur(8px);
+}
+
 .pass-motion-modal[data-motion="opening"]::backdrop {
-  animation: pass-modal-backdrop-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pass-modal-backdrop-in 300ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 .pass-motion-modal[data-motion="closing"]::backdrop {
-  animation: pass-modal-backdrop-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: pass-modal-backdrop-out 300ms cubic-bezier(0.4, 0, 1, 1) both;
 }
 
 @keyframes pass-modal-backdrop-in {
   from {
     opacity: 0;
+    backdrop-filter: blur(0px);
   }
   to {
     opacity: 1;
+    backdrop-filter: blur(8px);
   }
 }
 
 @keyframes pass-modal-backdrop-out {
   from {
     opacity: 1;
+    backdrop-filter: blur(8px);
   }
   to {
     opacity: 0;
+    backdrop-filter: blur(0px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pass-motion-modal {
     --pass-modal-travel: 0px;
-    --pass-modal-scale: 1;
     --pass-modal-enter-duration: 0ms;
     --pass-modal-exit-duration: 0ms;
   }

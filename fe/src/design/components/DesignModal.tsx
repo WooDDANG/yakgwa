@@ -99,7 +99,7 @@ export default function DesignModal({
         pressedOutside.current = false;
         if (shouldClose) close();
       }}
-      className={`pass-motion-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-[24px] border-0 p-0 text-pass-navy shadow-pass-modal ${loginAppearance ? "bg-transparent backdrop:bg-pass-navy/15 backdrop:backdrop-blur-[8px]" : "bg-white backdrop:bg-pass-navy/70"} ${wide ? "max-w-[640px]" : "max-w-[540px]"}`}
+      className={`pass-motion-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-[24px] border-0 p-0 text-pass-navy shadow-pass-modal ${loginAppearance ? "bg-transparent backdrop:bg-pass-navy/15" : "bg-white backdrop:bg-pass-navy/70"} ${wide ? "max-w-[640px]" : "max-w-[540px]"}`}
     >
       <div
         className={

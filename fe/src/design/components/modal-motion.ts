@@ -1,5 +1,13 @@
 type MotionState = "closed" | "opening" | "open" | "closing";
 
+function durationInMilliseconds(cssTime: string) {
+  const value = cssTime.trim();
+  const amount = Number.parseFloat(value);
+  if (!Number.isFinite(amount) || amount < 0) return 300;
+  // CSS 최적화는 300ms를 .3s로 바꾸므로 Web Animations의 ms 단위로 환산한다.
+  return value.endsWith("ms") ? amount : amount * 1000;
+}
+
 /** native dialog의 초점·모달 동작은 유지하고 시각 전환만 제어한다. */
 export function createModalMotion(
   dialog: HTMLDialogElement,
@@ -52,23 +60,21 @@ export function createModalMotion(
     const style = getComputedStyle(dialog);
     const direction = opening ? "enter" : "exit";
     const travel =
-      style.getPropertyValue("--pass-modal-travel").trim() || "20px";
-    const duration =
-      Number.parseFloat(
-        style.getPropertyValue(`--pass-modal-${direction}-duration`)
-      ) || (opening ? 320 : 200);
-    const scale = style.getPropertyValue("--pass-modal-scale").trim() || "0.96";
+      style.getPropertyValue("--pass-modal-travel").trim() || "48px";
+    const duration = durationInMilliseconds(
+      style.getPropertyValue(`--pass-modal-${direction}-duration`)
+    );
     const hiddenFrame = {
       opacity: 0,
-      transform: `translateY(${travel}) scale(${scale})`,
+      transform: `translateY(${travel})`,
     };
-    const visibleFrame = { opacity: 1, transform: "translateY(0px) scale(1)" };
+    const visibleFrame = { opacity: 1, transform: "translateY(0px)" };
     animation = dialog.animate(
       [currentFrame ?? hiddenFrame, opening ? visibleFrame : hiddenFrame],
       {
         duration,
         easing: opening
-          ? "cubic-bezier(.22,1,.36,1)"
+          ? "cubic-bezier(.2,.65,.3,1)"
           : "cubic-bezier(.4,0,1,1)",
         fill: "both",
       }
