@@ -75,12 +75,12 @@ def to_v3(delta: dict, policy: dict) -> dict:
             if path.startswith(("/effective", "/evidence")):
                 raise ValueError(f"3.0.0으로 옮길 수 없는 변경 위치: {path}")
             before, after = change["before"], change["after"]
-            now = members if path == list_path else None
+            current = members if path == list_path else None
             # 현재 정책은 성분을 정렬해 두므로, 구성원이 같으면 그 순서로 대조한다
-            if now is not None and sorted(now) == sorted(before):
+            if current is not None and sorted(current) == sorted(before):
                 if set(before) <= set(after):
-                    after = [*now, *(item for item in after if item not in before)]
-                before = now
+                    after = [*current, *(item for item in after if item not in before)]
+                before = current
             changes.append({"path": path, "before": before, "after": after})
     else:
         # 폐지·대체 근거와 현재 정책 값이 있어야 해서 자동으로 옮기지 않는다
@@ -105,6 +105,7 @@ def verify_converted(
     files: dict[str, bytes],
     *,
     runner: Any,
+    future_quotes: set[str],
 ) -> list[dict]:
     """v2 delta마다 {id, status, reasons, delta, changed}. v2에서 보류한 항목은 검증하지 않는다."""
     held = {item["id"]: item["reasons"] for item in results if item["status"] == "ESCALATED"}
@@ -113,9 +114,15 @@ def verify_converted(
         record = {"id": old.get("id"), "status": "ESCALATED", "delta": None, "changed": []}
         try:
             record["delta"] = to_v3(old, policy)
-        except ValueError as exc:
-            records.append({**record, "reasons": [str(exc)]})
+        except (ValueError, KeyError, TypeError) as exc:  # 한 항목의 오류로 기록을 잃지 않는다
+            records.append({**record, "reasons": [f"3.0.0으로 옮기지 못함: {exc}"]})
             continue
+        # ADR-0018: 이후 시행 예정인 근거의 변경은 승인을 보류한다
+        if any(e["excerpt"] in future_quotes for e in old["evidence"]):
+            record["delta"]["unresolvedQuestions"] = [
+                *record["delta"]["unresolvedQuestions"],
+                "이후 시행 예정인 변경이다. 지금 적용해도 되는지 확인한다",
+            ]
         if old["id"] in held:
             records.append({**record, "reasons": held[old["id"]]})
             continue

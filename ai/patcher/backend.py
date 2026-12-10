@@ -15,8 +15,6 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-import httpx
-
 from checker.pipeline import now_utc
 from checker.sampling import mark_dismissed_samples, sample_size_from
 from checker.store import SnapshotStore
@@ -30,7 +28,7 @@ from core.patch_apply import (
     data_patch_paths,
     validate_data_patch,
 )
-from core.runner import SimulationError, ValidationResult, repo_snapshot
+from core.runner import ValidationResult, repo_snapshot
 from core.target import REPO
 from llm.client import merge_usage
 from patcher.backend_eval import (
@@ -167,7 +165,7 @@ class BackendHarness:
             try:
                 patch = self._run(state, base, commit, counting, check_result, deltas, researcher)
                 if check_result is not None and self.current_policy and not state.run_error:
-                    self._record_delta_v3(state, base)
+                    self._record_delta_v3(state, base, check_result)
             finally:
                 if researcher is not None and researcher.records:
                     text = json.dumps(researcher.records, ensure_ascii=False, indent=1) + "\n"
@@ -186,10 +184,24 @@ class BackendHarness:
             self._finalize(state, purpose, counting, started)
         return state, patch
 
-    def _record_delta_v3(self, state: AgentState, base: dict[str, bytes]) -> None:
+    def _record_delta_v3(
+        self, state: AgentState, base: dict[str, bytes], check_result: dict
+    ) -> None:
         """v2 수정안 옆에 Delta 3.0.0과 그 검증 결과를 delta-v3.json으로 남긴다(#500)."""
         self.on_stage("VALIDATING", "현재 승인 정책에 Delta 3.0.0을 적용해 검증한다")
+        today = now_utc()[:10]
         try:
+            future = {
+                change["source_quote"]
+                for change in check_result.get("changes") or []
+                if str(
+                    change.get("effective_from")
+                    or (change.get("rule") or {}).get("effective_from")
+                    or ""
+                )
+                > today
+                and change.get("source_quote")
+            }
             policy = self.current_policy()
             items = verify_converted(
                 state.regulation_deltas,
@@ -198,8 +210,9 @@ class BackendHarness:
                 policy,
                 base,
                 runner=self.validator,
+                future_quotes=future,
             )
-        except (httpx.HTTPError, ValueError, KeyError, SimulationError) as exc:
+        except Exception as exc:  # noqa: BLE001 - 기록용 경로라 v2 실행을 깨지 않는다
             state.notes.append(f"Delta 3.0.0 검증을 하지 못했다: {exc}")
             return
         record = {"state_hash": policy["stateHash"], "purpose": state.purpose, "items": items}
