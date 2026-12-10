@@ -1,4 +1,3 @@
-import type { CurrentPolicyReader } from "../../src/api/routes/current-policy.route.js";
 import type { RequestHandler } from "express";
 import session from "express-session";
 import { createApp } from "../../src/app.js";
@@ -105,8 +104,6 @@ export interface TestAppOptions {
   sessions?: JudgementSessionRepository;
   /** 판정 세션의 만료를 판단할 현재 시각 */
   now?: () => Date;
-  /** 내부 현재 정책 조회. 생략하면 아직 적재하지 않은 상태다. */
-  currentPolicy?: CurrentPolicyReader;
 }
 
 /** HTTP 테스트용 앱. 운영 조립과 같은 Service를 in-memory 저장소로 조립한다. */
@@ -126,7 +123,6 @@ export function createTestApp({
     start: async () => fail("maintenance_in_progress"),
   },
   now,
-  currentPolicy = { load: async () => null },
 }: TestAppOptions = {}) {
   const useCase =
     history.useCase ??
@@ -137,7 +133,6 @@ export function createTestApp({
     catalog,
     maintenanceRuns,
     maintenanceRunViews,
-    currentPolicy,
     assess: createAssessment({
       catalog,
       history: useCase,

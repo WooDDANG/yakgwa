@@ -223,21 +223,6 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 - **정책 원본에 적용하기(#288):** `ai/core/delta_apply.py`의 `apply_delta`가 승인 판정이 승인 가능인 delta만 기준 커밋(`basePolicyCommit`)의 저장소 사본에 적용해 DATA 수정안(바뀐 규정 파일과 `git apply`로 적용할 수 있는 diff)을 만든다. 실제 저장소 작업 트리에는 쓰지 않는다. 기준 커밋의 값과 `before`가 다르면(ADD면 파일이 이미 있으면, REMOVE면 파일 전체가 다르면, 성분군 구성원 변경이면 구성원 목록 전체가 다르면) 적용하지 않고 사람 확인 필요(`ESCALATED`)로 넘긴다. UPDATE는 DATA 허용 경로(`/parameters`, `/effectiveFrom`, `/effectiveTo`, `/target/ingredients`, `/target/ingredientGroup`, `/evidence`, `/nextActions`와 그 아래)만 바꿀 수 있고, 규칙 유형·방향·적용 대상 유형을 바꾸는 delta는 거절한다(사람 확인 필요). 바뀐 규정 파일은 먼저 기준 커밋의 판정 엔진 capability 목록(`capabilities/rule-types.json`)으로 규칙 유형·적용 대상 유형·`parameters` 모양을 보고, 적용한 사본은 격리 검증 샌드박스(`RepoRunner`)에서 정책 적재 검증(`parsePolicyFiles`: 규정 스키마, 규칙 유형별 `parameters` 모양, 출처·성분군 참조)과 BE 정책 시험을 거쳐 검증 통과(`VALIDATED`)나 검증 실패(`FAILED`)가 된다. 성분군 delta도 같은 흐름이다. capability 목록 검사는 규정 파일에만 하고, 바뀐 성분군을 쓰는 규정은 정책 적재 검증과 BE 정책 시험이 본다. 같은 구성원이 두 번 들어가는 성분군은 적용하지 않는다(사람 확인 필요).
 - **fixture:** BE 시험(`be/tests/contracts.test.ts`)이 Zod와 생성한 JSON Schema로, AI 시험(`ai/tests/test_delta_v2.py`)이 생성한 JSON Schema로 같은 fixture를 검증한다.
 
-### Delta 3.0.0 (`regulation/delta-v3.schema.json`, #500)
-
-[ADR-0018](../docs/adr/0018-mysql-current-policy-ssot.md)의 새 계약이다. 위 v2 경로는 이행이 끝날 때까지 함께 둔다.
-
-- **기준:** `GET /internal/current-policy`(헤더 `x-internal-token`, 읽기 전용)가 주는 현재 정책과 `stateHash`다. 적재 전이면 `503 CURRENT_POLICY_UNAVAILABLE`이다.
-- **모양:** Zod 원본은 `be/src/dto/regulation-delta-v3.dto.ts`. `baseStateHash`, `targetKind`(`REGULATION`·`INGREDIENT_GROUP`), `targetId`, `op`, `proposedChanges`, `evidence`를 쓴다. 파일 경로·기준 커밋·시행일은 없다. 후보·이전 값은 현재 정책의 규정(`{ingredients}` 성분군) 그대로다. `UPDATE`는 `/parameters`·`/nextActions`(와 그 아래), `/evidence`, `/targetIngredientIds`, `/ingredientGroupName`, 성분군의 `/ingredients`만 바꾼다. `REMOVE`는 폐지·대체 근거(`removal`)가 있어야 한다.
-- **검증:** `ai/core/admission_v3.py`가 계약, 상태 해시, 미해결 질문·가상, 원문 근거를 보고, 샌드박스의 `be/src/loaders/verify-policy-delta.ts`가 ID·변경 전 값·규정 근거를 대조해 현재 정책 사본에 적용한 뒤 판단 엔진으로 전후를 판정한다. v2 delta는 이 경로에서 거절한다.
-- **유지보수 실행:** 점검 결과 입력이고 `BE_INTERNAL_URL`·`AI_INTERNAL_TOKEN`이 있으면, v2 delta를 3.0.0으로 옮겨(`ai/core/delta_v3.py`) 검증하고 실행 폴더의 `delta-v3.json`(`{state_hash, purpose, items: [{id, status, reasons, delta, changed}]}`)에 남긴다. 같은 내용을 `proposal.json`의 `delta_v3`에도 담는다. v2 수정안과 승인 가능 여부에는 영향이 없다. `REMOVE`, 시행일·근거 변경은 옮기지 않는다.
-- **승인·반영(#501):** BE 저장소의 수정안(`proposal.json`)에서 `delta_v3`의 검증 통과 항목만 승인한다. Delta v2는 현재 정책에 반영할 수 없다. 수정안이 `approvable`이고 운영 요청이어야 한다. 관리자가 `DATABASE_URL`을 export하고 CLI로 승인하며, AI가 쓸 수 있는 HTTP 경로는 없다. 바뀐 규정·성분군은 BE가 한 트랜잭션으로 쓰고 `policy_change_log`에 남긴다. 반영 상태는 따로 두지 않고 이 기록(ID = 확인 해시)이 있으면 반영된 것이다. 보류 항목(`held`)은 빼고 검증 통과 항목만 함께 반영한다.
-  - 확인: `pnpm --dir be run policy:approve --run <실행 ID>` (전후 값·근거·판정이 달라지는 품목·보류 항목·확인 해시)
-  - 승인: `pnpm --dir be run policy:approve --run <실행 ID> --confirm <해시> --by <승인자 이름>`
-- **중복·동시 승인(#502):** 같은 승인을 다시 요청하면 `ALREADY_APPLIED`이고 한 번만 반영한다. 수정안을 만든 뒤 현재 정책이 바뀌었으면(상태 해시가 다름) 거절한다. 유지보수 실행을 다시 돌려 새 수정안을 검증하고 승인한다.
-- **보정(#502):** 잘못 반영한 변경은 `policy:approve --correct <변경 ID>`로 되돌린다. 변경 ID는 반영할 때 쓴 확인 해시(`policy_change_log.id`)다. 변경 기록의 전후 값으로 보정 Delta를 만들어 같은 적용 검사·미리보기·확인 해시·승인을 거친다. 샌드박스를 따로 부르지 않는다(AI가 만든 것이 아니고, 샌드박스와 같은 `applyPolicyDelta`로 검사한다). 같은 대상을 나중에 바꾼 기록이 있으면 거절하므로 가장 최근 기록부터 보정한다. 인용문(`quote`)이 없는 근거를 되살려야 하는 보정도 거절한다.
-- **fixture:** `regulation/fixtures/delta-v3/{valid,invalid}/`
-
 ## 판정 엔진 capability 목록 (`capabilities/`, #268)
 
 판정 엔진이 지원하는 규칙 유형(`ruleType`)의 목록이다. 원본은 BE 규칙 handler 목록(`be/src/policies/rule-handlers.ts`)이고, `capabilities/rule-types.json`은 판정 계약과 같은 명령(`pnpm run contracts:generate`)으로 만드는 생성물이다. JSON Schema가 아니라 데이터 파일이라 `$id`가 없다.
