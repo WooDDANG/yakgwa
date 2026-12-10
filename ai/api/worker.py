@@ -132,7 +132,7 @@ def default_collector(
     client, why = _llm_client(options, resources)
     store = _snapshot_store(config=config)
 
-    def collect(policy_root: Path) -> tuple[dict, list[dict], list[dict]]:
+    def collect(policy_root: Path) -> tuple[dict, list[dict], list[dict], str | None]:
         collected = official.collect(
             sources,
             fetch_client=fetch_client,
@@ -142,7 +142,7 @@ def default_collector(
             llm_reason=why or "LLM 키가 없어 LLM 단계를 건너뜀",
             emit=emit,
         )
-        return collected.report, collected.snapshots, collected.source_checks
+        return collected.report, collected.snapshots, collected.source_checks, collected.title
 
     return collect
 
@@ -161,7 +161,7 @@ def _replay_collector(
     client, why = _llm_client(options, resources)
     store = _snapshot_store(replay.snapshot_dir)
 
-    def collect(policy_root: Path) -> tuple[dict, list[dict], list[dict]]:
+    def collect(policy_root: Path) -> tuple[dict, list[dict], list[dict], str | None]:
         emit("CHECKING_SOURCES", f"보관본 재생 사례 {case.id}: 기준 판을 기준 스냅샷으로 심는다")
         official.collect(
             sources,
@@ -184,7 +184,7 @@ def _replay_collector(
             emit=emit,
             delay=0,
         )
-        return collected.report, collected.snapshots, collected.source_checks
+        return collected.report, collected.snapshots, collected.source_checks, collected.title
 
     return collect
 

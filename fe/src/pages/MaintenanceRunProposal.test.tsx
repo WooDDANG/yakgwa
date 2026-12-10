@@ -16,6 +16,7 @@ function proposal(change: Partial<ProposalVersion> = {}): ProposalVersion {
     approvable: true,
     notApprovable: [],
     patchText: 'diff --git a/rule.json b/rule.json\n-  "max": 14\n+  "max": 30',
+    report: null,
     reportText: "# 변경 보고서\n수정안 요약",
     changes: [
       {
@@ -109,6 +110,7 @@ function detail(
 ): MaintenanceRunDetail {
   return {
     runId,
+    title: null,
     status: "DONE",
     result: "VALIDATED",
     inputKind: "official_sources",
@@ -119,6 +121,7 @@ function detail(
     latestStage: null,
     applyModes: [],
     events: [],
+    report: null,
     reportText: null,
     proposals: [],
     sourceChecks: [],
@@ -298,6 +301,7 @@ test("변경 없음과 사람 확인 필요 실행은 수정안 없이 변경 �
   open(
     detail("run-escalated", {
       result: "ESCALATED",
+      report: null,
       reportText: "# 사람 확인 필요\n출처가 충돌한다",
     })
   );
@@ -363,4 +367,43 @@ test("출처 주소가 http(s)가 아니면 링크로 열지 않고 글자로만
   expect(screen.queryByRole("link", { name: "원문 스냅샷 보기" })).toBeNull();
   expect(screen.getByText("javascript:alert(1)")).toBeTruthy();
   expect(screen.getByText(/위치 알 수 없음/)).toBeTruthy();
+});
+
+test("JSON 변경 보고서는 제목을 화면 제목으로 쓰고 항목별로 보여 주며 이미 보인 문장은 다시 적지 않는다", async () => {
+  open(
+    detail("run-json", {
+      title: "반입 한도 변경",
+      proposals: [
+        proposal({
+          reportText: null,
+          report: {
+            title: "반입 한도 변경",
+            summary: "변경 1건: 미검증 1건",
+            changes: [
+              {
+                id: "jp-rule",
+                previous: "14",
+                current: "up to one month's supply",
+                status: "미검증",
+                route: "데이터 수정",
+                reason: null,
+              },
+            ],
+            humanChecks: ["시행일을 확인한다"],
+            nextStep: "사람이 확인해야 한다.",
+          },
+        }),
+      ],
+    })
+  );
+
+  await screen.findByRole("heading", { name: "반입 한도 변경" });
+  const report = screen.getByRole("group", {
+    name: "수정안 버전 1 변경 보고서",
+  });
+  expect(report.textContent).toContain("jp-rule · 미검증 · 데이터 수정");
+  expect(report.textContent).toContain("이전: 14");
+  expect(report.textContent).not.toContain("up to one month's supply");
+  expect(report.textContent).toContain("시행일을 확인한다");
+  expect(report.textContent).toContain("사람이 확인해야 한다.");
 });

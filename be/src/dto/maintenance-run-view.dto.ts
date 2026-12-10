@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseMaintenanceReport } from "../entity/maintenance-report.js";
 import {
   validationKinds,
   maintenanceInputKinds,
@@ -26,8 +27,34 @@ const results = [
   "FAILED",
 ] as const;
 
+const report = z
+  .object({
+    title: z.string(),
+    summary: z.string(),
+    changes: z.array(
+      z.object({
+        id: z.string(),
+        previous: z.string().nullable(),
+        current: z.string().nullable(),
+        status: z.string(),
+        route: z.string(),
+        reason: z.string().nullable(),
+      })
+    ),
+    humanChecks: z.array(z.string()),
+    nextStep: z.string(),
+  })
+  .nullable()
+  .meta({
+    description:
+      "변경 보고서(AI의 report.json). 보고서가 없거나 예전 Markdown이면 null",
+  });
+
 const runFields = {
   runId: z.string().meta({ description: "BE가 정한 유지보수 실행 ID" }),
+  title: z.string().nullable().meta({
+    description: "변경 보고서의 제목. 없으면 null",
+  }),
   status: z.enum(maintenanceStatuses).meta({
     description:
       "실행 상태. QUEUED 대기, RUNNING 실행 중, DONE 끝남(실행 결과가 있다), ERROR 실행 오류",
@@ -83,9 +110,10 @@ const proposalVersion = z.object({
     description:
       "정책 diff(AI의 patch.diff 본문, git apply 형식). 비어 있을 수 있다",
   }),
-  reportText: z
-    .string()
-    .meta({ description: "변경 보고서(AI의 report.md 본문, Markdown)" }),
+  report,
+  reportText: z.string().nullable().meta({
+    description: "예전 Markdown 변경 보고서 본문. report가 있으면 null",
+  }),
   changes: z.array(
     z.object({
       id: z.string(),
@@ -234,9 +262,10 @@ const sourceCheck = z.object({
 
 export const maintenanceRunDetailResult = z.object({
   ...runFields,
+  report,
   reportText: z.string().nullable().meta({
     description:
-      "수정안이 없는 실행 결과(변경 없음·사람 확인 필요)의 변경 보고서. 수정안이 있으면 null이고 보고서는 proposals에 있다",
+      "수정안이 없는 실행 결과(변경 없음·사람 확인 필요)의 예전 Markdown 변경 보고서. report가 있거나 수정안이 있으면 null(수정안의 보고서는 proposals에 있다)",
   }),
   proposals: z.array(proposalVersion).meta({
     description: "수정안 버전(오래된 것부터). 수정안이 없는 실행은 빈 배열",
@@ -296,6 +325,7 @@ export function toRunSummaryResponse(
 ): MaintenanceRunListResponse["runs"][number] {
   return {
     runId: run.id,
+    title: run.title,
     status: run.status,
     result: run.result,
     inputKind: run.inputKind,
@@ -307,6 +337,12 @@ export function toRunSummaryResponse(
     latestStage: run.latestStage,
     applyModes: run.applyModes,
   };
+}
+
+/** JSON 보고서는 객체로, 예전 Markdown 보고서는 글자 그대로 내린다. */
+function toReportResponse(stored: string | null) {
+  const parsed = parseMaintenanceReport(stored);
+  return { report: parsed, reportText: parsed ? null : stored };
 }
 
 function toVersionResponse(version: SourceVersionView | null) {
@@ -329,10 +365,11 @@ export function toRunDetailResponse(
       stage,
       message,
     })),
-    reportText: run.reportText,
+    ...toReportResponse(run.reportText),
     proposals: run.proposals.map(
-      ({ summary, validationAttempts, ...proposal }) => ({
+      ({ summary, validationAttempts, reportText, ...proposal }) => ({
         ...proposal,
+        ...toReportResponse(reportText),
         notApprovable: summary.notApprovable,
         changes: summary.changes,
         evidence: summary.evidence,

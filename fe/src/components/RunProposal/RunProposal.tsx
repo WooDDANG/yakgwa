@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { apiUrl } from "../../api/client";
+import RunReport from "../RunReport/RunReport";
 import {
   decisionLabel,
   formatDateTime,
@@ -85,9 +86,12 @@ function passedLabel(passed: boolean | null) {
 function RunProposal({
   runId,
   proposal,
+  shown,
 }: {
   runId: string;
   proposal: ProposalVersion;
+  /** 출처 점검에 이미 보인 원문 문장 */
+  shown: string[];
 }) {
   const label = `수정안 버전 ${proposal.version}`;
   const changeTitles = new Map(
@@ -275,7 +279,8 @@ function RunProposal({
         )}
       </div>
 
-      {proposal.humanChecks.length > 0 && (
+      {/* JSON 보고서가 있으면 같은 내용이 그 변경 목록과 '사람이 볼 것'에 있다 */}
+      {!proposal.report && proposal.humanChecks.length > 0 && (
         <div>
           <h3 className={sectionHeading}>사람 확인 필요 항목</h3>
           <ul
@@ -293,12 +298,25 @@ function RunProposal({
         </div>
       )}
 
-      <details>
-        <summary className="cursor-pointer text-sm/normal font-bold">
-          변경 보고서
-        </summary>
-        <pre className={`${box} mt-2`}>{proposal.reportText}</pre>
-      </details>
+      {proposal.report ? (
+        <div role="group" aria-label={`${label} 변경 보고서`}>
+          <h3 className={sectionHeading}>변경 보고서</h3>
+          <RunReport
+            report={proposal.report}
+            shown={[
+              ...shown,
+              ...proposal.evidence.map((evidence) => evidence.excerpt),
+            ]}
+          />
+        </div>
+      ) : (
+        <details>
+          <summary className="cursor-pointer text-sm/normal font-bold">
+            변경 보고서
+          </summary>
+          <pre className={`${box} mt-2`}>{proposal.reportText}</pre>
+        </details>
+      )}
     </section>
   );
 }

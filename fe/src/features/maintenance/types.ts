@@ -22,6 +22,8 @@ export type RunTarget = "backend" | "demo";
 
 export type MaintenanceRunSummary = {
   runId: string;
+  /** AI 변경 보고서의 제목. 없으면 null */
+  title: string | null;
   status: RunStatus;
   result: RunResult | null;
   inputKind: RunInputKind | null;
@@ -109,13 +111,30 @@ export type ValidationAttempt = {
   attempt: number | null;
 };
 
+export type MaintenanceReport = {
+  title: string;
+  summary: string;
+  changes: {
+    id: string;
+    previous: string | null;
+    current: string | null;
+    status: string;
+    route: string;
+    reason: string | null;
+  }[];
+  humanChecks: string[];
+  nextStep: string;
+};
+
 export type ProposalVersion = {
   version: number;
   baselineCommitSha: string;
   approvable: boolean;
   notApprovable: NotApprovableCode[];
   patchText: string;
-  reportText: string;
+  report: MaintenanceReport | null;
+  /** 예전 Markdown 보고서. report가 있으면 null */
+  reportText: string | null;
   changes: ProposalChange[];
   evidence: ProposalEvidence[];
   impact: ProposalImpact[];
@@ -163,7 +182,8 @@ export type SourceCheck = {
 
 export type MaintenanceRunDetail = MaintenanceRunSummary & {
   events: MaintenanceRunEvent[];
-  /** 수정안이 없는 실행 결과의 변경 보고서. 수정안이 있으면 null이다. */
+  report: MaintenanceReport | null;
+  /** 수정안이 없는 실행 결과의 예전 Markdown 보고서. 수정안이 있으면 null이다. */
   reportText: string | null;
   proposals: ProposalVersion[];
   /** 공식 출처마다의 점검 내역(변경이 없던 출처 포함) */

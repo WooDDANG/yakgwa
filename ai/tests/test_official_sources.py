@@ -155,8 +155,8 @@ def test_layout_only_snapshot_pair_ends_with_no_change(tmp_path, repo, snapshots
     # 수정안이 없고 정책 파일(작업 트리)을 바꾸지 않았다
     assert client.get(f"/runs/{run['run_id']}/proposal", headers=HEADERS).status_code == 404
     assert untouched(root) and git(root, "rev-parse", "HEAD") == base
-    text = client.get(f"/runs/{run['run_id']}/report", headers=HEADERS).text
-    assert "## 공식 출처 점검" in text and MHLW in text
+    body = client.get(f"/runs/{run['run_id']}/report", headers=HEADERS).json()
+    assert (body["title"], body["changes"]) == ("규정 변경 없음", [])
 
 
 def test_a_no_change_run_leaves_the_list_of_checked_sources_in_the_report(
@@ -174,8 +174,8 @@ def test_a_no_change_run_leaves_the_list_of_checked_sources_in_the_report(
     assert run["delta_results"] == []
     report = check_result(tmp_path, run)
     assert (report["sources_checked"], report["changes"], report["needs_review"]) == (2, [], [])
-    text = client.get(f"/runs/{run['run_id']}/report", headers=HEADERS).text
-    assert "## 공식 출처 점검" in text and MHLW in text and EN in text
+    body = client.get(f"/runs/{run['run_id']}/report", headers=HEADERS).json()
+    assert (body["title"], body["changes"]) == ("규정 변경 없음", [])
 
 
 def test_a_no_change_run_serves_a_source_check_for_every_checked_source(

@@ -172,8 +172,9 @@ def test_runs_without_a_proposal_serve_only_the_change_report(tmp_path):
             missing = client.get(f"/runs/{run['run_id']}/{item}", headers=HEADERS)
             assert missing.status_code == 404 and "수정안이 없는" in missing.json()["detail"]
         report = client.get(f"/runs/{run['run_id']}/report", headers=HEADERS)
-        assert report.status_code == 200 and report.text.startswith("# 변경 보고서")
-        assert "수정안이 없다" in report.text
+        assert report.status_code == 200
+        assert errors("maintenance-report", report.json()) == []
+        assert "수정안이 없다" in report.json()["next_step"]
 
 
 def test_a_run_id_is_used_once(tmp_path):

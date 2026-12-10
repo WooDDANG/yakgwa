@@ -21,6 +21,7 @@ function summary(
 ): MaintenanceRunSummary {
   return {
     runId,
+    title: null,
     status: "DONE",
     result: "NO_CHANGE",
     inputKind: "official_sources",
@@ -48,6 +49,7 @@ function detail(
         message: "공식 출처 3곳을 점검했다",
       },
     ],
+    report: null,
     reportText: null,
     proposals: [],
     sourceChecks: [],
@@ -67,6 +69,7 @@ test("목록은 실행마다 상태와 결과를 용어집 표기로 구분해 �
         summary("run-unvalidated", { result: "UNVALIDATED" }),
         summary("run-failed", { result: "FAILED" }),
         summary("run-error", {
+          title: null,
           status: "ERROR",
           result: null,
           errorMessage: "제한 시간을 넘겼다",
@@ -186,6 +189,7 @@ test("실행 오류는 검증 실패와 구분해 오류 사유를 보여 준다
   onApi("GET /api/maintenance-runs/:runId", ({ params }) =>
     jsonResponse(
       detail(params.runId, {
+        title: null,
         status: "ERROR",
         result: null,
         errorMessage: "기준 검증에서 수정 전 엔진이 이미 실패했다",
@@ -209,6 +213,7 @@ test("진행 중인 실행은 다시 읽어 늘어난 단계와 끝난 결과로
     if (reads === 1)
       return jsonResponse(
         detail(params.runId, {
+          title: null,
           status: "RUNNING",
           result: null,
           finishedAt: null,
@@ -334,6 +339,7 @@ test("진행 중에 실행이 사라지면(404) 낡은 내용을 두지 않고 �
     return reads === 1
       ? jsonResponse(
           detail(params.runId, {
+            title: null,
             status: "RUNNING",
             result: null,
             finishedAt: null,

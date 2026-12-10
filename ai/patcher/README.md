@@ -35,7 +35,7 @@
   - 하는 일: 정답이 있으면(시나리오는 `be/tests/evaluation/ground_truth/`, 실제 수정안은 검토자가 적은 기대 판정) 검증을 통과한 수정안을 따로 띄운 컨테이너에서 평가한다. 시험 파일을 뺀 엔진을 읽기 전용으로 붙이고 판정만 표준 출력으로 받는다. 하나라도 틀리면 수정안은 `FAILED`이고 `approvable`은 `false`다. 모델에게는 정답을 보여 주지 않는다(아래).
   - LLM: 없음
 - **7. 수정안**
-  - 하는 일: `reports/patches/<run_id>/`에 `report.md`(사람용 요약), `patch.diff`, `files/`(새 내용), `logs/`(검증 시도마다의 로그), `proposal.json`(실행 상태 전체)을 쓴다. 실제 BE 대상은 `logic-plans.json`(원문 변경의 처리 계획)도 쓰고, 대상 코드는 그대로다. 승인·반려와 반영은 #8의 BE와 별도 반영 작업이 맡는다.
+  - 하는 일: `reports/patches/<run_id>/`에 `report.json`(사람용 요약), `patch.diff`, `files/`(새 내용), `logs/`(검증 시도마다의 로그), `proposal.json`(실행 상태 전체)을 쓴다. 실제 BE 대상은 `logic-plans.json`(원문 변경의 처리 계획)도 쓰고, 대상 코드는 그대로다. 승인·반려와 반영은 #8의 BE와 별도 반영 작업이 맡는다.
   - LLM: 없음
 
 ## 실제 BE 대상 실행 (`backend.py`, #290)
@@ -153,7 +153,7 @@
 - 정답은 모델에게 보여 주지 않고 재시도 피드백에도 넣지 않는다. 정답을 보고 고치게 하면 독립 검사가 아니다(`tests/test_patcher.py`가 프롬프트에 정답이 없는지 확인한다).
 - 하나라도 틀리면 수정안의 상태는 `FAILED`, `approvable`은 `false`이고 보고서에 '승인할 수 없다'고 적는다. 기대보다 덜 엄격한 판정(제한 대상인데 '확인 범위 내 제한 미발견' 등)은 '과소판정'으로 따로 센다.
 - 시나리오 S1·S2·S3의 정답은 독립 정답 평가 테스트 영역(ADR-0003)인 저장소 루트 `be/tests/evaluation/ground_truth/`에 있다. 샌드박스는 판단 엔진의 허용 경로만 복사하므로 이 파일을 보지 못한다(S3은 6개: 오래된 진단서 2, 유효한 진단서 2, 발행일 없음, 처방전만). 경계가 모호한 입력은 넣지 않았다. 사람 확인 필요·무시 시나리오는 실행 결과(사람 확인 필요, 변경 없음)로 채점한다.
-- 실제 보고서의 수정안은 검토하는 사람이 원문을 읽고 기대 판정 몇 개를 적어 `check`로 검사한다. 결과는 `proposal.json`과 `report.md`에 더해진다.
+- 실제 보고서의 수정안은 검토하는 사람이 원문을 읽고 기대 판정 몇 개를 적어 `check`로 검사한다. 결과는 `proposal.json`과 `report.json`에 더해진다.
 
 저장해 둔 두 S3 수정안을 검사한 결과(2026-12-03):
 
@@ -240,7 +240,7 @@
 
 ## 결과 계약 (1단계)
 
-수정안은 실행 결과가 미검증·검증 실패일 때만 쓰고, 변경 보고서(`report.md`)는 끝난 실행마다 쓴다(`proposal.write_outputs`). 수정안(`proposal.json`)의 형식은 저장소 루트 `contracts/change-proposal.schema.json`이 정하고, `tests/test_contracts.py`가 하네스 결과와 예시가 계약을 지키는지 검사한다. 용어는 저장소 루트 `GLOSSARY.md`를 따르고, 명세는 #26이다.
+수정안은 실행 결과가 미검증·검증 실패일 때만 쓰고, 변경 보고서(`report.json`)는 끝난 실행마다 쓴다(`proposal.write_outputs`). 수정안(`proposal.json`)의 형식은 저장소 루트 `contracts/change-proposal.schema.json`이 정하고, `tests/test_contracts.py`가 하네스 결과와 예시가 계약을 지키는지 검사한다. 용어는 저장소 루트 `GLOSSARY.md`를 따르고, 명세는 #26이다.
 
 - `base_commit`(대상이 Git에 커밋된 그대로일 때의 기준 커밋), `base_release`(BE가 알려 줄 기준 `PolicyRelease`), `proposal_hash`(`patch.diff`의 SHA-256).
 - `validation_attempts`(검증 시도): 기준 검증(`BASELINE`), 정책 코드 수정 시도마다의 검증(`CODE_PATCH`, 변경 ID와 시도 번호), 수정안 전체 검증(`SANDBOX`), 독립 정답 평가(`GROUND_TRUTH`)마다 시작·종료 시각, 통과 여부, 로그 파일(`logs/`)과 그 해시.

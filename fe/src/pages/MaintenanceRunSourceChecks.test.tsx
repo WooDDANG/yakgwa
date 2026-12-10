@@ -37,6 +37,7 @@ function run(
 ): MaintenanceRunDetail {
   return {
     runId: "run-1",
+    title: null,
     status: "DONE",
     result: "NO_CHANGE",
     inputKind: "official_sources",
@@ -47,6 +48,7 @@ function run(
     latestStage: null,
     applyModes: [],
     events: [],
+    report: null,
     reportText: null,
     proposals: [],
     sourceChecks,
