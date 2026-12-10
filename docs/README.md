@@ -39,8 +39,9 @@
 - [첫 의약품 판정 화면 흐름 기획](./planning/first-assessment-flow.md) — 첫 조회 안내, 판정 결과 요약, 기존 API 연동 기준
 - [관리자 규정 유지보수 화면 스토리보드](./planning/admin-maintenance-storyboard.md) — 규정 변경 확인, 수정안 검토, 승인·반려, 반영·복구 화면
 
-## 3. 시스템 설명 (`explanation/`)
+## 3. 시스템 설명 및 발표 자료 (`explanation/`, `presentation/`)
 
+- [약과 프로젝트 발표 자료 (HTML 슬라이드, 14장)](./presentation/index.html) — 브라우저에서 바로 여는 정적 HTML 덱(`← →` 이동, `S` 발표자 모드·한국어 대본·타이머, `T` 5종 테마 전환, `O` 전체 목록, `F` 전체화면)
 - [약과 AI 유지보수 시스템 설명](./explanation/약과%20AI%20유지보수%20시스템%20설명.md) — 변경 점검기, Agentic 유지보수 하네스(표준 로직 유형 갈래·실제 BE 독립 정답 관문·출처 점검 내역), 유지보수 실행 API, 평가 결과를 팀원용으로 한 번에 정리
 - [약과 AI 유지보수 시스템 설명 (Word)](./explanation/약과%20AI%20유지보수%20시스템%20설명.docx) — 위 문서의 한국어 Word 파일(2026-12-08 기준)
 - [AI agent explanation (Word, 영문)](./explanation/AI%20agent%20explanation.docx) — 위 문서의 영문 Word 파일(2026-12-08 기준)
