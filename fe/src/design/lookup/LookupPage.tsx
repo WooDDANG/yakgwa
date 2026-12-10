@@ -44,11 +44,7 @@ export default function LookupPage() {
       aria-labelledby="lookup-title"
       aria-busy={transition.running}
     >
-      <LookupLoadingHeading
-        trip={trip}
-        running={transition.running}
-        pouchCopy={transition.pouchCopy}
-      />
+      <LookupLoadingHeading running={transition.running} />
       <div className="pass-lookup-stage relative isolate">
         <div
           className="pass-ticket relative z-10 mx-auto rounded-[25px] drop-shadow-pass-ticket"
@@ -58,17 +54,17 @@ export default function LookupPage() {
           <div className="pass-ticket-paper relative isolate z-10">
             <TicketSurface part="body" />
             <LookupTicketHeading
-              step={flow.progress}
+              step={transition.running ? flow.steps.length : flow.progress}
               total={flow.steps.length}
             />
-            <LookupRouteArtwork trip={trip} />
+            <LookupRouteArtwork trip={trip} loading={transition.running} />
             <div className="pass-lookup-fields">
               <div
                 data-lookup-scroll={trip.mode ? "true" : undefined}
                 role={trip.mode ? "region" : undefined}
                 aria-label={trip.mode ? "여정 및 약 입력" : undefined}
                 tabIndex={trip.mode ? 0 : undefined}
-                className={`px-6 pt-0 mobile:px-4 ${trip.mode ? "box-border h-[500px] overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin] mobile:h-[420px]" : ""}`}
+                className={`px-6 pt-0 mobile:px-4 ${trip.mode ? "box-border h-[500px] overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin] mobile:h-[420px]" : ""} ${transition.running && transition.phase !== "collecting" ? "invisible" : ""}`}
               >
                 <SearchModeFields
                   open={!trip.mode || flow.active === "route"}
@@ -136,7 +132,7 @@ export default function LookupPage() {
         </div>
         <div
           hidden
-          className="pass-lookup-envelope absolute -top-[22px] inset-x-0 z-20 mx-auto w-full max-w-[440px] mobile:top-0"
+          className="pass-lookup-envelope absolute top-[55px] inset-x-0 z-20 mx-auto w-full max-w-[320px] mobile:top-10"
         >
           <PouchSkeleton />
         </div>
@@ -144,7 +140,6 @@ export default function LookupPage() {
       <LookupLoadingProgress
         progress={transition.progress}
         running={transition.running}
-        pouch={transition.phase === "envelope"}
       />
     </section>
   );

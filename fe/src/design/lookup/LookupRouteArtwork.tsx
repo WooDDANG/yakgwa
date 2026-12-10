@@ -2,7 +2,13 @@ import { countryOf, endDateOf } from "../model/fixtures";
 import type { DemoTrip } from "../model/types";
 import { validTravel } from "./validation";
 
-export default function LookupRouteArtwork({ trip }: { trip: DemoTrip }) {
+export default function LookupRouteArtwork({
+  trip,
+  loading = false,
+}: {
+  trip: DemoTrip;
+  loading?: boolean;
+}) {
   const origin = countryOf(trip.origin);
   const destination = countryOf(trip.destination);
   const showDates = Boolean(
@@ -11,7 +17,9 @@ export default function LookupRouteArtwork({ trip }: { trip: DemoTrip }) {
   const endDate = showDates ? endDateOf(trip) : "";
 
   return (
-    <div className="relative flex min-h-[174px] items-start justify-between gap-6 px-10 pt-7 pb-7 text-pass-midnight mobile:min-h-[166px] mobile:px-6">
+    <div
+      className={`relative flex items-start justify-between gap-6 px-10 pt-7 pb-7 mobile:px-6 ${loading ? "box-border min-h-[164px] text-[#2d5184] mobile:min-h-[154px]" : "min-h-[174px] text-pass-midnight mobile:min-h-[166px]"}`}
+    >
       <div>
         <p className="m-0 font-pass-label text-[11px] font-bold tracking-[1.5px] text-pass-light-sky">
           FROM
@@ -20,7 +28,10 @@ export default function LookupRouteArtwork({ trip }: { trip: DemoTrip }) {
           {origin?.code3 ?? "---"}
         </p>
         <p className="m-0 mt-1 text-xs">{origin?.name ?? "---"}</p>
-        <p className="m-0 mt-1 font-pass-label text-[10px] text-pass-light-sky">
+        <p
+          hidden={loading}
+          className="m-0 mt-1 font-pass-label text-[10px] text-pass-light-sky"
+        >
           {showDates ? trip.startDate.replaceAll("-", ".") : "---"}
         </p>
       </div>
@@ -43,7 +54,10 @@ export default function LookupRouteArtwork({ trip }: { trip: DemoTrip }) {
           {destination?.code3 ?? "---"}
         </p>
         <p className="m-0 mt-1 text-xs">{destination?.name ?? "---"}</p>
-        <p className="m-0 mt-1 font-pass-label text-[10px] text-pass-light-sky">
+        <p
+          hidden={loading}
+          className="m-0 mt-1 font-pass-label text-[10px] text-pass-light-sky"
+        >
           {endDate ? endDate.replaceAll("-", ".") : "---"}
         </p>
       </div>

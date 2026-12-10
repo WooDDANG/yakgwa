@@ -1,33 +1,17 @@
-import DemoIcon from "../components/DemoIcon";
-
 export default function PouchSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="mx-auto aspect-square w-full max-w-[440px] rounded-[20px] border-[8px] border-solid border-white bg-linear-to-br from-white to-pass-bg shadow-pass"
+      className="relative mx-auto box-border aspect-[16/19] w-full max-w-[320px] overflow-hidden rounded-[18px] border-[6px] border-solid border-white/90 bg-white shadow-pass"
     >
-      <div className="relative h-full rounded-xl border border-dashed border-pass-blue/50 p-5 mobile:p-4">
-        <div className="flex items-start justify-between gap-5">
-          <div className="w-1/2 space-y-2.5">
-            <div className="pass-skeleton-bar h-7 w-full rounded-full bg-pass-bg" />
-            <div className="pass-skeleton-bar h-5 w-2/3 rounded-full bg-pass-bg" />
-            <div className="pass-skeleton-bar h-3.5 w-11/12 rounded-full bg-pass-bg" />
-            <div className="pass-skeleton-bar mt-3 h-7 w-3/5 rounded-full bg-pass-bg" />
-          </div>
-          <span className="pt-6 text-[10px] font-bold text-pass-blue">
-            NIGHT PASS
-          </span>
-        </div>
-        <div className="absolute top-[62.5%] left-1/2 flex w-[48%] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3 rounded-[18px] border-2 border-dashed border-pass-blue/40 bg-white/50 px-3 py-5">
-          <DemoIcon name="pill" size={26} className="text-pass-blue/40" />
-          <span className="text-center text-[11px] font-semibold leading-relaxed text-pass-muted">
-            반입 기준을 확인하고 있어요…
-          </span>
-        </div>
-        <span className="absolute right-5 bottom-5 text-sm font-bold tracking-wide text-pass-muted/60">
-          YAK<span className="text-pass-coral/50">G</span>WA
-        </span>
+      <div className="absolute inset-0 rounded-xl bg-[conic-gradient(from_215deg_at_32%_62%,#f5f6f7_0deg,#fff_55deg,#eef0f2_120deg,#fff_185deg,#e4e7eb_250deg,#fafbfc_300deg,#f5f6f7_360deg)]" />
+      <div className="relative grid gap-1 px-[18px] pt-[18px]">
+        <div className="pass-skeleton-bar h-7 w-48 max-w-full rounded-full bg-pass-fold" />
+        <div className="pass-skeleton-bar h-5 w-20 rounded-full bg-pass-fold" />
+        <div className="pass-skeleton-bar h-4 w-32 rounded-full bg-pass-fold" />
+        <div className="pass-skeleton-bar h-6 w-[68px] rounded-full bg-pass-fold" />
       </div>
+      <div className="absolute top-[62.5%] left-1/2 size-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-pass-fold blur-[2px]" />
     </div>
   );
 }

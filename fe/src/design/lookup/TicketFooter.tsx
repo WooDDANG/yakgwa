@@ -18,7 +18,7 @@ function FooterContent({ trip, ready, loading, onLookup }: FooterContentProps) {
     trip.mode === "simple" || validTravel(trip) ? travelSummaryOf(trip) : "";
   return (
     <>
-      <TicketSurface part="footer" />
+      <TicketSurface part="footer" patterned={loading} />
       <div className="flex items-center justify-between gap-4 mobile:flex-col mobile:items-stretch">
         <div className="min-w-0">
           <p className="m-0 text-[10px] tracking-widest text-pass-blue">
@@ -62,7 +62,7 @@ export default function TicketFooter({
         aria-hidden="true"
         className="pass-ticket-retained-edge pointer-events-none absolute inset-x-0 top-0 z-0 h-5"
       >
-        <TicketSurface part="edge" />
+        <TicketSurface part="edge" patterned={loading} />
       </div>
       <footer className="pass-ticket-stub relative isolate z-[1] box-border rounded-b-[25px] px-8 pb-6 pt-7 text-white mobile:px-5">
         <FooterContent

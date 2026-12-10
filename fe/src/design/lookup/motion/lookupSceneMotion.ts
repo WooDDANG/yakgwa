@@ -54,6 +54,7 @@ export function createLookupSceneMotion(
   const originalAttributes = new Map<HTMLElement, Map<string, string | null>>();
   let started = false;
   let cancelled = false;
+  let compactStageHeight = 540;
 
   function remember(element: HTMLElement, attribute: string) {
     let attributes = originalAttributes.get(element);
@@ -189,10 +190,7 @@ export function createLookupSceneMotion(
     remember(envelope, "data-visible");
     envelope.dataset.visible = "true";
     setPhase("envelope");
-    const envelopeStageHeight =
-      browser.innerWidth <= 600
-        ? envelope.getBoundingClientRect().height + 20
-        : 440;
+    const envelopeStageHeight = compactStageHeight;
     const completed = await Promise.all([
       headingTransition,
       animate(
@@ -239,7 +237,7 @@ export function createLookupSceneMotion(
       behavior: reducedMotion?.matches ? "instant" : "smooth",
     });
     title.focus({ preventScroll: true });
-    const headingHeight = browser.innerWidth <= 600 ? 142 : 122;
+    const headingHeight = browser.innerWidth <= 600 ? 100 : 110;
     const headingEntry = animate(
       heading,
       [
@@ -263,7 +261,11 @@ export function createLookupSceneMotion(
       ticket.getBoundingClientRect().height -
       list.getBoundingClientRect().height +
       40;
-    const compactHeight = Math.max(440, compactTicketHeight + 64);
+    // 티켓 분리와 봉투 표시가 끝나도 진행률의 세로 위치를 유지한다.
+    compactStageHeight = Math.max(
+      browser.innerWidth <= 600 ? 480 : 540,
+      compactTicketHeight + 64
+    );
     const collected = await Promise.all([
       collecting,
       headingEntry,
@@ -278,7 +280,7 @@ export function createLookupSceneMotion(
         stage,
         [
           { height: `${initialStageHeight}px` },
-          { height: `${compactHeight}px` },
+          { height: `${compactStageHeight}px` },
         ],
         650,
         180,
