@@ -7,6 +7,7 @@ import { countryOf } from "../model/fixtures";
 import { travelSummaryOf } from "../model/tripSummary";
 import type { DemoMedication, DemoTrip, TripMedication } from "../model/types";
 import { statusPresentation } from "./statusPresentation";
+import DemoResultNotice from "./DemoResultNotice";
 
 function Field({
   label,
@@ -114,6 +115,9 @@ export default function AssessmentDetailsDialog({
               </Field>
             </div>
           </dl>
+          <div className="mt-4">
+            <DemoResultNotice />
+          </div>
           {sourceNotice && (
             <p
               role="status"

@@ -182,6 +182,12 @@
     animation: none;
   }
 }
+/* 입력 포커스는 바깥 아웃라인 대신 입력 효과와 배경색으로 표시한다. */
+[data-design-motion]
+  :is(input, textarea, select, [role="combobox"]):focus-visible {
+  outline: none;
+}
+
 @media (forced-colors: active) {
   [data-design-motion] :is(input, textarea, select) {
     background-image: none;
@@ -189,14 +195,10 @@
   [data-design-motion]
     :is(input, textarea, select, [role="combobox"]):focus-visible {
     border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
   }
   [data-design-motion] .pass-button-ripple-clip {
     display: none;
   }
-}
-
-/* 입력 포커스는 바깥 아웃라인 대신 기존 테두리 색으로 표시한다. */
-[data-design-motion]
-  :is(input, textarea, select, [role="combobox"]):focus-visible {
-  outline: none;
 }

@@ -196,12 +196,22 @@ test("StrictMode에서도 같은 티켓에서 조회를 진행하고 결과와 �
     expect(screen.getAllByText(label).length).toBeGreaterThan(0);
   }
   expect(screen.getByText(/미국 → 일본/)).toBeTruthy();
+  expect(screen.getByText(/실제 의약품 반입 판정이 아닙니다/)).toBeTruthy();
+  expect(
+    screen.getByText(/공식 출처·확인 일자·정책 버전은 아직 연결되지/)
+  ).toBeTruthy();
   const card = screen.getByRole("button", {
     name: "예시 의약품 B 200mg 반입 판정 상세 열기",
   });
   card.focus();
   fireEvent.click(card);
-  expect(screen.getByRole("dialog", { name: "반입 판정 상세" })).toBeTruthy();
+  const details = screen.getByRole("dialog", { name: "반입 판정 상세" });
+  expect(
+    within(details).getByText(/실제 의약품 반입 판정이 아닙니다/)
+  ).toBeTruthy();
+  expect(
+    within(details).getByText(/공식 통관 허가를 제공하지 않습니다/)
+  ).toBeTruthy();
   click("닫기");
   expect(document.activeElement).toBe(card);
   fireEvent.click(screen.getByRole("link", { name: "기록" }));

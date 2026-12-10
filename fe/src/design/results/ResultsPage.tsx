@@ -7,6 +7,7 @@ import { countryOf, medicationOf } from "../model/fixtures";
 import { travelSummaryOf } from "../model/tripSummary";
 import AssessmentDetailsDialog from "./AssessmentDetailsDialog";
 import MedicationPouch from "./MedicationPouch";
+import DemoResultNotice from "./DemoResultNotice";
 import { statusOrder, statusPresentation } from "./statusPresentation";
 
 export default function ResultsPage() {
@@ -108,9 +109,7 @@ export default function ResultsPage() {
           <span className="rounded-full bg-pass-bg px-3 py-1.5 text-xs font-bold">
             출국 전 유의사항
           </span>
-          <p className="m-0 text-xs/[1.8] text-pass-muted">
-            출국 전 실제 판정의 적용 범위와 공식 근거를 확인해 주세요.
-          </p>
+          <DemoResultNotice />
         </div>
         <span className="rounded-full bg-pass-bg px-4 py-2 text-[11px] font-semibold">
           {session === "member"

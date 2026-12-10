@@ -51,7 +51,7 @@ export default function CountrySelect({
           }
           data-motion="none"
           data-action={label + " 선택 열기"}
-          className="flex min-h-[46px] w-full min-w-0 items-center gap-2 rounded-none border-0 bg-pass-bg px-[18px] py-2.5 text-left text-sm font-medium text-pass-night transition-colors hover:bg-pass-blue/15 focus-visible:!bg-pass-blue/20 focus-visible:!shadow-none focus-visible:!ring-0 focus-visible:!outline-none mobile:px-3 mobile:text-base"
+          className="flex min-h-[46px] w-full min-w-0 items-center gap-2 rounded-none border-0 bg-pass-bg px-[18px] py-2.5 text-left text-sm font-medium text-pass-night transition-colors hover:bg-pass-blue/15 focus-visible:!bg-pass-blue/20 focus-visible:!shadow-none focus-visible:!ring-0 mobile:px-3 mobile:text-base"
           onClick={select.toggle}
           onKeyDown={select.onKeyDown}
         >
