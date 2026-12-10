@@ -6,6 +6,7 @@ import {
   policyChangedNotice,
 } from "../src/entity/assessment.js";
 import type { AssessmentInput } from "../src/entity/assessment.js";
+import type { AssessmentSnapshot } from "../src/entity/assessment-history.js";
 import type { AssessmentRule } from "../src/entity/assessment.js";
 import { judgementSessionLifetimeMs } from "../src/entity/judgement-session.js";
 import { scheduleJudgementSessionCleanup } from "../src/loaders/judgement-session-cleanup.js";
@@ -186,9 +187,20 @@ describe("판정 세션", () => {
   });
 
   test("정책이 바뀐 뒤의 답변 요청은 409 없이 현재 정책으로 다시 판정하고, 바뀐 응답에서만 안내한다", async () => {
+    const saved: AssessmentSnapshot[] = [];
+    const useCase = createAssessmentHistory({
+      ...saveOnlyHistoryRepository(),
+      async save(_sessionId, _input, snapshot) {
+        saved.push(snapshot);
+      },
+    });
     const sessions = inMemoryJudgementSessions();
     const before = createTestApp({ fixture: fixture("release-1"), sessions });
-    const after = createTestApp({ fixture: fixture("release-2"), sessions });
+    const after = createTestApp({
+      fixture: fixture("release-2"),
+      sessions,
+      history: { useCase },
+    });
     const first = await assess(before);
     expect(first.disclaimer).toBe(assessmentDisclaimer);
 
@@ -205,6 +217,10 @@ describe("판정 세션", () => {
     expect(daysRuleStatus(answered)).toBe("NO_RESTRICTION_FOUND");
 
     expect((await assess(after, body)).disclaimer).toBe(assessmentDisclaimer);
+    // 안내는 조회 기록 스냅샷에는 저장하지 않는다.
+    expect(
+      saved.every(({ disclaimer }) => disclaimer === assessmentDisclaimer)
+    ).toBe(true);
   });
 
   test("새 정책이 새로 묻는 질문은 앞서 받은 답을 쓰지 않고 다시 발급한다", async () => {

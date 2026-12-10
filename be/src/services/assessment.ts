@@ -155,14 +155,9 @@ export function createAssessment({
     );
     if (!result.ok) return result;
 
-    const { policyVersion } = result.value;
-    const judged =
-      session && session.policyVersion !== policyVersion
-        ? {
-            ...result.value,
-            disclaimer: `${policyChangedNotice} ${result.value.disclaimer}`,
-          }
-        : result.value;
+    const { policyVersion, disclaimer } = result.value;
+    const policyChanged =
+      session !== undefined && session.policyVersion !== policyVersion;
 
     const issuedQuestionIds = result.value.questions.map(
       ({ questionId }) => questionId
@@ -203,10 +198,17 @@ export function createAssessment({
       const snapshot = await history.record(
         await prepareSession(),
         input,
-        judged,
+        result.value,
         trace
       );
-      return ok({ ...snapshot, sessionId: judgementSessionId });
+      return ok({
+        ...snapshot,
+        // 안내는 이번 응답에만 붙이고 조회 기록에는 남기지 않는다.
+        ...(policyChanged && {
+          disclaimer: `${policyChangedNotice} ${disclaimer}`,
+        }),
+        sessionId: judgementSessionId,
+      });
     } catch (error) {
       logger.error({ err: error }, "조회 기록을 저장하지 못했습니다");
       return fail("assessment_history_unavailable");
