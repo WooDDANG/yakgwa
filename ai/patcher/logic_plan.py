@@ -107,7 +107,7 @@ def _rows(files: Mapping[str, bytes | None], name: str) -> list[dict] | None:
     return rows if isinstance(rows, list) else None
 
 
-def _text(item: dict) -> str:
+def changed_text(item: dict) -> str:
     """점검 결과 항목에서 바뀐 원문 글을 모은다(인용 겹침 검사용)."""
     parts = [str(item.get("source_quote") or "")]
     for hunk in item.get("hunks") or []:
@@ -171,7 +171,9 @@ class LogicPlanner:
         if not regulations:
             return None
         numeric = op == "UPDATE" and change.get("field") == "value"
-        return self._build(item_id, regulations, source, _text(change), numeric_update=numeric)
+        return self._build(
+            item_id, regulations, source, changed_text(change), numeric_update=numeric
+        )
 
     def _plan_review(self, item_id: str, review: dict) -> LogicPlan | None:
         source = self._source(review)
@@ -179,10 +181,10 @@ class LogicPlanner:
         if self._is_jp(regulation_id):
             regulations = [regulation_id]
         else:
-            regulations = self._by_text(source, _text(review))
+            regulations = self._by_text(source, changed_text(review))
         if not regulations:
             return None
-        return self._build(item_id, regulations, source, _text(review), numeric_update=False)
+        return self._build(item_id, regulations, source, changed_text(review), numeric_update=False)
 
     # 규정 찾기 ----------------------------------------------------------------------
     def _is_jp(self, regulation_id: str) -> bool:

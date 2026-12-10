@@ -69,6 +69,11 @@ def write_outputs(state: AgentState, out: Path = REPORTS, *, patch: str = "") ->
         (folder / "logic-plans.json").write_text(
             json.dumps(plans, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
         )
+    if state.code_change_requests:
+        requests = {"run_id": state.run_id, "requests": state.code_change_requests}
+        (folder / "code-change-requests.json").write_text(
+            json.dumps(requests, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+        )
     body = render_pr_body(state)  # 샌드박스·정답 관문을 통과한 수정안만 PR 본문이 있다
     if body is not None:
         (folder / "pr-body.md").write_text(body, encoding="utf-8")
@@ -158,6 +163,8 @@ def render_report(state: AgentState, patch: str) -> str:
             )
     if state.logic_plans:
         lines += _plan_section(state)
+    if state.code_change_requests:
+        lines += _code_change_section(state)
     if state.actions:
         lines += ["", "## 한 일", "", *[f"- {action}" for action in state.actions]]
     if state.files or state.deleted_files:
@@ -275,6 +282,39 @@ def _plan_section(state: AgentState) -> list[str]:
             f"| {_cell(', '.join(plan['logic_types']) or '-')} "
             f"| {_cell(', '.join(plan['decisions']) or '-')} "
             f"| {_cell('; '.join(plan['reasons']) or '-')[:300]} |"
+        )
+    return lines
+
+
+CODE_CHANGE_STATUS_KO = {
+    "VALID": "타당한 요청",
+    "INVALID": "받지 않음(검사 실패)",
+    "NOT_NEEDED": "코드 변경 불필요",
+    "UNAVAILABLE": "분석 못 함",
+}
+
+
+def _code_change_section(state: AgentState) -> list[str]:
+    """엔진 코드 변경 요청과 근거의 타당성(patcher.logic_gap)."""
+    lines = [
+        "",
+        "## 엔진 코드 변경 요청",
+        "",
+        "코드를 바꾸지는 않는다. 근거 발췌는 바뀐 원문에서 다시 찾은 것만 싣고, 상세는 "
+        "`code-change-requests.json`에 있다.",
+        "",
+        "| 항목 | 판정 | 대상 유형 | 근거 | 요약·까닭 |",
+        "| :-- | :-- | :-- | :-- | :-- |",
+    ]
+    for request in state.code_change_requests:
+        proposed = request["proposed_type"] or {}
+        target = request["logic_type_id"] or proposed.get("nameKo") or "-"
+        if closest := proposed.get("closest"):
+            target += f" (가장 가까운 유형 {closest['logicTypeId']})"
+        summary = request["summary"] or "; ".join(request["problems"]) or "-"
+        lines.append(
+            f"| {request['item']} | {CODE_CHANGE_STATUS_KO[request['status']]} "
+            f"| {_cell(target)} | {len(request['evidence'])}건 | {_cell(summary)[:300]} |"
         )
     return lines
 

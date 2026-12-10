@@ -64,6 +64,8 @@ from core.patch_apply import (
 from core.runner import SimulationError, ValidationResult, repo_snapshot
 from core.target import DATA_DIR, REPO
 from llm.client import LlmClient, merge_usage
+from patcher.logic_gap import MAX_ITEMS as MAX_GAP_ITEMS
+from patcher.logic_gap import GapAnalyzer
 from patcher.logic_plan import CODE as PLAN_CODE
 from patcher.logic_plan import DATA as PLAN_DATA
 from patcher.logic_plan import LogicPlan, LogicPlanner
@@ -573,11 +575,14 @@ class BackendHarness:
         )
         for escalation in conversion.escalations:
             escalation.change = kept[escalation.change]  # 걸러내기 전 순번으로 되돌린다
+        gaps: list[tuple[str, dict, list[str]]] = []  # 코드 변경 요청의 타당성을 가릴 항목
         for i in range(len(changes)):
             plan = plans.get(_change_id(i))
             if plan is not None and plan.branch != PLAN_DATA:
                 change = changes[i]
                 rule_id = change.get("rule_id") or (change.get("rule") or {}).get("rule_id")
+                if plan.branch == PLAN_CODE:
+                    gaps.append((plan.item, change, plan.reasons))
                 state.delta_results.append(
                     _item(
                         plan.item,
@@ -595,6 +600,8 @@ class BackendHarness:
             code = change.get("op") == "ADD" and condition and condition not in known
             reasons = [CODE_REASON, escalation.reason] if code else [escalation.reason]
             item_id = f"check_result/changes/{escalation.change}"
+            if code:
+                gaps.append((item_id, change, [escalation.reason]))
             if researcher is not None and not code:
                 target = (
                     _regulation_of(escalation.rule_id, base) if change.get("op") != "ADD" else None
@@ -634,6 +641,7 @@ class BackendHarness:
                 reasons = [*plan.reasons, *reasons]
             if code:
                 reasons.insert(0, CODE_REASON)
+                gaps.append((item_id, item, reasons[1:]))
             must_review = (
                 code
                 or planned
@@ -677,12 +685,42 @@ class BackendHarness:
                     ["모델이 규정 의미 변화가 없다고 본 변경"],
                 )
             )
+        if researcher is not None and gaps:
+            self._analyze_code_changes(state, base, gaps, researcher)
         # 연구가 낸 delta(conversion.deltas에 더해짐)는 아직 승인 판정을 받지 않았다
         judged = {id(a.delta): a for a in conversion.admissions.values()}
         return [
             judged.get(id(d)) or admit(d, self.store, base, commit=commit)
             for d in conversion.deltas
         ]
+
+    def _analyze_code_changes(
+        self,
+        state: AgentState,
+        base: dict[str, bytes],
+        gaps: list[tuple[str, dict, list[str]]],
+        researcher: _Research,
+    ) -> None:
+        """코드 변경(CODE)으로 간 항목이 기존 표준 로직 유형으로 정말 처리되지 않는지 가린다.
+
+        코드를 쓰지는 않는다. 타당한 요청(`VALID`)과 근거는 `code-change-requests.json`에 남고,
+        항목의 처리 결과는 그대로 사람 확인 필요(CODE)이며 까닭 한 줄만 더한다.
+        """
+        analyzer = GapAnalyzer(base, researcher.researcher.model)
+        if not analyzer.enabled:
+            return
+        results = {item["id"]: item for item in state.delta_results}
+        if len(gaps) > MAX_GAP_ITEMS:
+            skipped = len(gaps) - MAX_GAP_ITEMS
+            state.notes.append(
+                f"코드 변경 요청 분석은 {MAX_GAP_ITEMS}개까지만 한다(나머지 {skipped}개는 건너뜀)"
+            )
+        for item_id, data, reasons in gaps[:MAX_GAP_ITEMS]:
+            self.on_stage("RESEARCHING", f"{item_id}의 코드 변경 요청이 타당한지 가린다")
+            request = analyzer.analyze(item_id, data, reasons)
+            state.code_change_requests.append(request.as_dict())
+            if item_id in results:
+                results[item_id]["reasons"].append(request.reason())
 
     def _run(
         self,
