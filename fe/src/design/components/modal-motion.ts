@@ -52,13 +52,17 @@ export function createModalMotion(
     const style = getComputedStyle(dialog);
     const direction = opening ? "enter" : "exit";
     const travel =
-      style.getPropertyValue("--pass-modal-travel").trim() || "36px";
+      style.getPropertyValue("--pass-modal-travel").trim() || "20px";
     const duration =
       Number.parseFloat(
         style.getPropertyValue(`--pass-modal-${direction}-duration`)
-      ) || (opening ? 420 : 260);
-    const hiddenFrame = { opacity: 0, transform: `translateY(${travel})` };
-    const visibleFrame = { opacity: 1, transform: "translateY(0px)" };
+      ) || (opening ? 320 : 200);
+    const scale = style.getPropertyValue("--pass-modal-scale").trim() || "0.96";
+    const hiddenFrame = {
+      opacity: 0,
+      transform: `translateY(${travel}) scale(${scale})`,
+    };
+    const visibleFrame = { opacity: 1, transform: "translateY(0px) scale(1)" };
     animation = dialog.animate(
       [currentFrame ?? hiddenFrame, opening ? visibleFrame : hiddenFrame],
       {
