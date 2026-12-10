@@ -16,7 +16,6 @@
     "db:seed:demo": "node --env-file-if-exists=../.env dist/loaders/seed-demo.js",
     "db:seed:demo-runs": "node --env-file-if-exists=../.env dist/loaders/seed-demo-runs.js",
     "run:start": "node --env-file-if-exists=../.env dist/loaders/start-maintenance-run.js",
-    "policy:approve": "tsx src/loaders/approve-policy-change.ts",
     "db:validate": "prisma validate",
     "contracts:generate": "tsx src/loaders/generate-contracts.ts",
     "contracts:check": "tsx src/loaders/generate-contracts.ts --check",

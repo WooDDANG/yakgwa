@@ -1185,16 +1185,3 @@ model CurrentMedication {
 
   @@map("current_medication")
 }
-
-/// 현재 정책에 반영한 변경의 감사 기록. id는 수정안 ID라서 같은 수정안은 한 번만 남는다.
-model PolicyChangeLog {
-  id             String   @id @db.VarChar(64)
-  approvedBy     String   @map("approved_by")
-  approvedAt     DateTime @default(now()) @map("approved_at")
-  beforeJson     Json     @map("before_json")
-  afterJson      Json     @map("after_json")
-  evidenceSha256 String   @map("evidence_sha256") @db.Char(64)
-  validationJson Json     @map("validation_json")
-
-  @@map("policy_change_log")
-}

@@ -20,7 +20,6 @@ from checker.sampling import mark_dismissed_samples, sample_size_from
 from checker.store import SnapshotStore
 from core.admission import CODE, STALE, admit
 from core.delta_apply import DataProposal, apply_delta, unified_diff, validate_overlay
-from core.delta_v3 import verify_converted
 from core.patch_apply import (
     PatchConflict,
     PatchError,
@@ -90,7 +89,6 @@ class BackendHarness:
         log: Callable[[str], None] = print,
         simulator_for: SimulatorFactory | None = None,
         answer_key: AnswerKey | None = None,
-        current_policy: Callable[[], dict] | None = None,
     ) -> None:
         self.validator = validator
         self.store = store
@@ -101,8 +99,6 @@ class BackendHarness:
         self.simulator_for = simulator_for
         # 사람이 쓴 독립 정답(#296). 없으면(None) 독립 정답 평가를 하지 않는다
         self.answer_key = answer_key
-        # BE의 현재 정책 조회(#500). 없으면(None) Delta 3.0.0을 만들지 않는다
-        self.current_policy = current_policy
 
     def propose(
         self,
@@ -164,8 +160,6 @@ class BackendHarness:
                 researcher = _Research(made, self.on_stage)
             try:
                 patch = self._run(state, base, commit, counting, check_result, deltas, researcher)
-                if check_result is not None and self.current_policy and not state.run_error:
-                    self._record_delta_v3(state, base, check_result)
             finally:
                 if researcher is not None and researcher.records:
                     text = json.dumps(researcher.records, ensure_ascii=False, indent=1) + "\n"
@@ -183,41 +177,6 @@ class BackendHarness:
         finally:
             self._finalize(state, purpose, counting, started)
         return state, patch
-
-    def _record_delta_v3(
-        self, state: AgentState, base: dict[str, bytes], check_result: dict
-    ) -> None:
-        """v2 수정안 옆에 Delta 3.0.0과 그 검증 결과를 delta-v3.json으로 남긴다(#500)."""
-        self.on_stage("VALIDATING", "현재 승인 정책에 Delta 3.0.0을 적용해 검증한다")
-        today = now_utc()[:10]
-        try:
-            future = {
-                change["source_quote"]
-                for change in check_result.get("changes") or []
-                if str(
-                    change.get("effective_from")
-                    or (change.get("rule") or {}).get("effective_from")
-                    or ""
-                )
-                > today
-                and change.get("source_quote")
-            }
-            policy = self.current_policy()
-            items = verify_converted(
-                state.regulation_deltas,
-                state.delta_results,
-                self.store,
-                policy,
-                base,
-                runner=self.validator,
-                future_quotes=future,
-            )
-        except Exception as exc:  # noqa: BLE001 - 기록용 경로라 v2 실행을 깨지 않는다
-            state.notes.append(f"Delta 3.0.0 검증을 하지 못했다: {exc}")
-            return
-        record = {"state_hash": policy["stateHash"], "purpose": state.purpose, "items": items}
-        state.delta_v3 = record
-        state.logs["delta-v3.json"] = json.dumps(record, ensure_ascii=False, indent=1) + "\n"
 
     @staticmethod
     def _finalize(state: AgentState, purpose: str, counting: _Counting, started: float) -> None:

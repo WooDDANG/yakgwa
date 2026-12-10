@@ -167,7 +167,7 @@ golden에 그대로 고정했고 #494에서 바꾸지 않았다.
 
 ## 현재 정책 모델과 기존 FK 의존성 (#496)
 
-`current_*` 테이블과 `policy_change_log`는 릴리스 모델 옆에 추가했고 판정은 아직 읽지 않는다.
+`current_*` 테이블과 `policy_change_log`(이후 삭제)는 릴리스 모델 옆에 추가했고 판정은 아직 읽지 않는다.
 
 - 새 모델이 기존 모델을 가리키는 것은 `current_medication` → `medication_version`(불변 품목 버전)뿐이다. 출처는 `source_document`·`source_snapshot`을 ID로 다시 쓴다(외래 키 없음).
 - `policy_release`를 가리키는 모델: `release_medication`, `release_regulation`, `service_environment`, `assessment_history`, `judgement_session`, `maintenance_run`. 릴리스를 지우려면(#503) 이 외래 키를 먼저 옮겨야 한다.

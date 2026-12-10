@@ -21,9 +21,9 @@ import {
  */
 export const regulationDeltaContractVersion = "2.0.0";
 
-export const nonEmptyText = z.string().trim().min(1);
-export const regulationId = z.string().regex(/^[a-z0-9][a-z0-9-]*$/);
-export const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
+const nonEmptyText = z.string().trim().min(1);
+const regulationId = z.string().regex(/^[a-z0-9][a-z0-9-]*$/);
+const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
 
 /** 정책 원본 저장소 기준 규정 파일 경로 */
 const regulationRef = z
@@ -36,7 +36,7 @@ const ingredientGroupRef = z
   .regex(/^data\/policies\/ingredient-groups\/[a-z0-9][a-z0-9-]*\.json$/);
 
 /** JSON 값 하나(빠진 값은 받지 않는다). */
-export const jsonValue = z.union([
+const jsonValue = z.union([
   z.string(),
   z.number(),
   z.boolean(),
@@ -122,7 +122,7 @@ const shared = {
 };
 
 /** 폐지·대체 근거. 대체하는 대상은 같은 종류(규정이면 규정, 성분군이면 성분군)다. */
-export function removalBasis(replacedBy: string) {
+function removalBasis(replacedBy: string) {
   return z.union([
     z.strictObject({ basis: z.literal("REPEALED") }),
     z.strictObject({
