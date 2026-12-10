@@ -13,24 +13,11 @@ import {
   snapshotTextFromDirectory,
 } from "./policy-release/snapshot-text.js";
 
-// 사용:
-//   초기 자료를 적재·활성화한다. 이미 적재한 이전 커밋을 다시 주면 그 정책 버전을 다시 활성화한다(롤백).
-//     pnpm --filter @yakgwa/be db:load:policies --environment <이름> [--commit <커밋>]
-//   승인된 수정안의 머지 커밋을 정책 버전으로 준비만 한다. 활성 전환은 반영 작업이 한다(ADR-0005).
-//     pnpm --filter @yakgwa/be db:load:policies --proposal <수정안 버전 ID> --commit <머지 커밋>
+// 정책 원본을 정책 버전으로 적재하고, 현재 정책이 비어 있으면 채운다.
+//   pnpm --filter @yakgwa/be db:load:policies [--commit <커밋>]
 const { values } = parseArgs({
-  options: {
-    commit: { type: "string", default: "HEAD" },
-    environment: { type: "string" },
-    proposal: { type: "string" },
-  },
+  options: { commit: { type: "string", default: "HEAD" } },
 });
-const { environment, proposal } = values;
-if ((environment === undefined) === (proposal === undefined)) {
-  throw new Error(
-    "--environment(초기 자료 적재)와 --proposal(수정안 정책 버전 준비) 중 하나만 지정하세요."
-  );
-}
 const databaseUrl = mysqlUrl.safeParse(process.env.DATABASE_URL);
 if (!databaseUrl.success) {
   throw new Error("DATABASE_URL에 MySQL 연결 주소를 설정하세요.");
@@ -52,24 +39,9 @@ const policy = parsePolicyFiles(files, {
   ),
 });
 await withPrisma(databaseUrl.data, async (prisma) => {
-  if (environment === undefined) {
-    const release = await storePolicyRelease(prisma, {
-      commitSha,
-      policy,
-      changeProposalVersionId: proposal!,
-    });
-    console.info(
-      `POLICY_RELEASE_ID=${release.id}\nPOLICY_COMMIT_SHA=${release.policyCommitSha}`
-    );
-    return;
-  }
-  const release = await storePolicyRelease(prisma, {
-    commitSha,
-    policy,
-    environment,
-  });
+  const release = await storePolicyRelease(prisma, { commitSha, policy });
   console.info(
-    `정책 버전 ${release.id}(커밋 ${release.policyCommitSha})을 적재하고 ${environment}에서 활성화했습니다`
+    `정책 버전 ${release.id}(커밋 ${release.policyCommitSha})을 적재했습니다`
   );
   console.info(
     (await seedCurrentPolicy(prisma, release.id))

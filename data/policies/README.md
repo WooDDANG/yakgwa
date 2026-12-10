@@ -1,6 +1,6 @@
 # 정책 원본 (`data/policies/`)
 
-결정론적 판단 엔진이 쓰는 검토된 정책 데이터의 Git 정본입니다. 항목 하나를 JSON 파일 하나로 두고, 파일 이름(확장자 제외)을 안정 ID로 씁니다([ADR-0006](../../docs/adr/0006-git-policy-source-and-release-loading.md)). `pnpm --filter @yakgwa/be db:load:policies`가 지정한 커밋의 파일을 읽어 정책 버전(`PolicyRelease`)으로 적재합니다. 이미 적재한 커밋을 다시 지정하면 새 행 없이 그 정책 버전을 다시 활성화합니다(롤백). 모든 `*.md` 파일과 `.gitkeep`은 적재하지 않습니다.
+결정론적 판단 엔진이 쓰는 검토된 정책 데이터의 Git 정본입니다. 항목 하나를 JSON 파일 하나로 두고, 파일 이름(확장자 제외)을 안정 ID로 씁니다([ADR-0006](../../docs/adr/0006-git-policy-source-and-release-loading.md)). `pnpm --filter @yakgwa/be db:load:policies`가 지정한 커밋의 파일을 읽어 정책 버전(`PolicyRelease`)으로 적재합니다. 이미 적재한 커밋을 다시 지정하면 새 행 없이 기존 정책 버전을 씁니다. 판정은 현재 정책을 읽으므로 이전 커밋을 다시 적재해도 롤백되지 않습니다. 모든 `*.md` 파일과 `.gitkeep`은 적재하지 않습니다.
 
 ```text
 data/policies/

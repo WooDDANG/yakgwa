@@ -165,12 +165,29 @@ golden에 그대로 고정했고 #494에서 바꾸지 않았다.
 - `jp-days-supply-unreviewed`와 `jp-days-supply-prescription`은 외용 제형을 제외하지 않는다. 미검토 분류의 외용제를 '개' 단위로 25개 넣으면 며칠분 계산이 단위 불일치로 UNKNOWN이 되어, 개수 초과(APPROVAL_REQUIRED)를 덮는다(`count-25-unreviewed`).
 - 며칠분 기준은 목적지 분류 대상이라 모든 성분을 덮는다. 성분 대상 기준이 없는 성분도 NO_RESTRICTION_FOUND가 될 수 있다(`real-ibuprofen`, `unlisted-ingredient`).
 
+## Git 릴리스 경로 제거 결과 (#503)
+
+제거했다: 서비스 환경 활성화·재활성화 롤백(`service_environment` 테이블 포함, 읽는 곳이 없었다), `db:load:policies`의 `--environment`·`--proposal`, 두 커밋 판정 비교 CLI `compare-jp-policy.ts`.
+
+남겼다. 위 4절 표의 "제거 (#503)" 가운데 아래 항목은 #504(AI의 Git 기반 경로 제거)를 하지 않기로 해 살아 있는 흐름이 쓴다.
+
+| 남긴 것                                                                                                           | 까닭                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `PolicyRelease`와 `maintenance_run`의 기준 릴리스 FK, `baseCommit`·`base_release`                                 | 유지보수 실행이 AI에 기준 커밋을 넘기고, 받은 수정안의 기준 커밋을 대조한다.             |
+| `RegulationVersion`·`ReleaseMedication`·`ReleaseRegulation`, `repositories/policy-release.ts`, `load-policies.ts` | 새 커밋의 `policy_release`와 빈 현재 정책을 만드는 유일한 경로다. 데모 시드도 같이 쓴다. |
+| `current-policy-migration.ts`, `db:migrate:current-policy`                                                        | 서비스 DB의 이행 완료를 확인하지 못했다.                                                 |
+| `policy-files.ts`, `policy-simulation.ts`, `simulate-assessments.ts`, `data/policies/`                            | AI 격리 검증 샌드박스가 쓴다.                                                            |
+| `policy-comparison.ts`                                                                                            | 일본 골든·정답 시험이 파일 묶음 판정에 쓴다.                                             |
+| `policyVersion`·`policyCommitSha`·`effectiveFrom`·`policy_release_unavailable`                                    | FE 응답 계약이다.                                                                        |
+| `assessment_history`·`judgement_session`·`debug_trace`의 `policy_release_id`                                      | 지금은 상태 해시를 담는다. 과거 행을 이관하지 않는다.                                    |
+| `change_proposal_version`과의 연결(`creation_path`, `origin_change_proposal_version_id`)                          | 과거 행이 있을 수 있어 열을 지우지 않았다.                                               |
+
 ## 현재 정책 모델과 기존 FK 의존성 (#496)
 
 `current_*` 테이블과 `policy_change_log`(이후 삭제)는 릴리스 모델 옆에 추가했고 판정은 아직 읽지 않는다.
 
 - 새 모델이 기존 모델을 가리키는 것은 `current_medication` → `medication_version`(불변 품목 버전)뿐이다. 출처는 `source_document`·`source_snapshot`을 ID로 다시 쓴다(외래 키 없음).
-- `policy_release`를 가리키는 모델: `release_medication`, `release_regulation`, `service_environment`, `assessment_history`, `judgement_session`, `maintenance_run`. 릴리스를 지우려면(#503) 이 외래 키를 먼저 옮겨야 한다.
+- `policy_release`를 가리키는 모델: `release_medication`, `release_regulation`, `assessment_history`, `judgement_session`, `maintenance_run`. 릴리스를 지우려면(#503) 이 외래 키를 먼저 옮겨야 한다.
 - `policy_release`가 가리키는 모델: `change_proposal_version`, `jp_reference_set`.
 - 일본 참조 데이터(`jp_*`)는 판정 조회가 읽지 않아 현재 정책 스냅샷에 넣지 않았다.
 - 시험 DB에서 스키마와 마이그레이션 사이에 `catalog_entry`·`catalog_entry_ingredient` 외래 키 차이가 보였다. 이번 마이그레이션에는 넣지 않았다.

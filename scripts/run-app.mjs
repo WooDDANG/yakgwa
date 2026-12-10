@@ -25,7 +25,7 @@ const TARGETS = {
     dir: "be",
     command: ["pnpm", "run", "db:load:policies"],
     label: "정책 데이터 적재",
-    // --environment·--proposal·--commit 같은 적재 옵션만 넘긴다. 명령 자체는 바뀌지 않는다.
+    // --commit 같은 적재 옵션만 넘긴다. 명령 자체는 바뀌지 않는다.
     passArgs: true,
   },
   ai: {

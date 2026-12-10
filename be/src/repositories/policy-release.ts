@@ -5,7 +5,6 @@ import type { ActivePolicyRelease } from "../entity/policy-release.js";
 import type {
   PolicyMedication,
   PolicyRegulation,
-  PolicyReleaseTarget,
   PolicySource,
   PolicySourceSet,
 } from "../entity/policy-source.js";
@@ -190,33 +189,6 @@ async function loadRegulation(
   return created.id;
 }
 
-async function activate(
-  db: Transaction,
-  environment: string,
-  releaseId: string
-) {
-  const current = await db.serviceEnvironment.findUnique({
-    where: { id: environment },
-  });
-  if (!current) {
-    await db.serviceEnvironment.create({
-      data: {
-        id: environment,
-        activeReleaseId: releaseId,
-        activationGeneration: 1,
-      },
-    });
-  } else if (current.activeReleaseId !== releaseId) {
-    await db.serviceEnvironment.update({
-      where: { id: environment },
-      data: {
-        activeReleaseId: releaseId,
-        activationGeneration: { increment: 1 },
-      },
-    });
-  }
-}
-
 const activeRelease = {
   id: true,
   policyCommitSha: true,
@@ -225,24 +197,11 @@ const activeRelease = {
 /**
  * 한 커밋의 정책 원본을 정책 버전으로 적재한다.
  *
- * - 서비스 환경을 주면 `INITIAL_SEED` 정책 버전으로 적재하고 그 환경에서 활성화한다.
- * - 수정안 버전을 주면 그 수정안을 원본으로 기록한 `CHANGE_PROPOSAL` 정책 버전을 준비만 한다.
- *
- * 모든 쓰기와 활성 전환은 한 트랜잭션이라, 실패하면 기존 활성 버전이 그대로 남는다.
- * 같은 커밋을 다시 적재하면 기존 정책 버전을 돌려준다(ADR-0006). 서비스 환경을 주면 그 정책 버전을
- * 다시 활성화하므로 이전 커밋을 다시 적재하는 것이 롤백이다.
+ * 모든 쓰기는 한 트랜잭션이고, 같은 커밋을 다시 적재하면 기존 정책 버전을 돌려준다(ADR-0006).
  */
 export function storePolicyRelease(
   prisma: PrismaClient,
-  {
-    commitSha,
-    policy,
-    environment,
-    changeProposalVersionId,
-  }: {
-    commitSha: string;
-    policy: PolicySourceSet;
-  } & PolicyReleaseTarget
+  { commitSha, policy }: { commitSha: string; policy: PolicySourceSet }
 ): Promise<ActivePolicyRelease> {
   return prisma.$transaction(
     async (db) => {
@@ -250,11 +209,7 @@ export function storePolicyRelease(
         where: { policyCommitSha: commitSha },
         select: activeRelease,
       });
-      if (existing) {
-        if (environment !== undefined)
-          await activate(db, environment, existing.id);
-        return existing;
-      }
+      if (existing) return existing;
       const context: LoadContext = {
         snapshotIds: await loadSources(db, policy.sources),
         sourcesById: new Map(
@@ -278,12 +233,7 @@ export function storePolicyRelease(
         data: {
           policyCommitSha: commitSha,
           reviewedOn: new Date(policy.reviewedOn),
-          ...(changeProposalVersionId === undefined
-            ? { creationPath: "INITIAL_SEED" }
-            : {
-                creationPath: "CHANGE_PROPOSAL",
-                originChangeProposalVersionId: changeProposalVersionId,
-              }),
+          creationPath: "INITIAL_SEED",
           coverageJson: policy.coverage as Prisma.InputJsonValue,
           jpReferenceSetId,
           classificationJson:
@@ -299,8 +249,6 @@ export function storePolicyRelease(
         },
         select: activeRelease,
       });
-      if (environment !== undefined)
-        await activate(db, environment, release.id);
       return release;
     },
     { timeout: 120_000 }

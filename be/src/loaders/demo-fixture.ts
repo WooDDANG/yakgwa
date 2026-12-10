@@ -120,7 +120,7 @@ export function demoPolicyFiles(key: string) {
   ]);
 }
 
-/** 가상 카탈로그를 카탈로그 적재 경로로 넣고, 정책 원본 적재 경로로 가상 정책 버전을 적재·활성화한다. */
+/** 가상 카탈로그를 카탈로그 적재 경로로 넣고, 정책 원본 적재 경로로 가상 정책 버전을 적재한다. */
 export async function seedDemoFixture(prisma: PrismaClient, key: string) {
   const {
     hash,
@@ -159,6 +159,5 @@ export async function seedDemoFixture(prisma: PrismaClient, key: string) {
   return storePolicyRelease(prisma, {
     commitSha: policyCommitSha,
     policy: parsePolicyFiles(demoPolicyFiles(key)),
-    environment: key,
   });
 }

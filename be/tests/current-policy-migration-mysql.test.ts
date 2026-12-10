@@ -150,7 +150,6 @@ async function loadGoldenRelease(db: Prisma.TransactionClient) {
   const release = await storePolicyRelease(nested, {
     commitSha: randomUUID().replaceAll("-", ""),
     policy: goldenSource(itemCodes, catalogSha256),
-    environment: `migration-${key}`,
   });
   return { releaseId: release.id, medicationIds };
 }

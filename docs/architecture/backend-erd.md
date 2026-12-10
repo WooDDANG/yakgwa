@@ -160,7 +160,6 @@ erDiagram
 | `RegulationVersion`                                         | 규정 버전 ID, 논리 규정 ID(`regulation_id`), 내용 해시, 국가·반입/반출 방향, 시행 시작/종료일, 적용 대상 유형, 대상 전문/일반 구분·목적지 분류, 성분군 표시명, 대상 WHO INN 성분 배열(`target_ingredients_json`), 규칙 종류·파라미터, 다음 행동(`next_actions`), 원문 인용·등급·번역·검증 결과를 포함한 근거 목록(`evidence_json`, #450)                            |
 | `SourceDocument` · `SourceSnapshot`                         | 공식 문서 ID·기관·URL, 수집 시각·원문 위치·SHA-256 해시. `RegulationVersion.evidence_json`의 `{ sourceId, sourceSnapshotId, locator, quote?, ... }`와 유지보수 `snapshots_json`이 이를 참조한다                                                                                                                                                                     |
 | `PolicyRelease` · `ReleaseMedication` · `ReleaseRegulation` | 릴리스 ID, 머지 커밋 SHA(고유), 검토 기준일, 생성 경로(`INITIAL_SEED`·`CHANGE_PROPOSAL`), 원본 수정안 버전(고유, 선택), 커버리지(`coverage_json`), 성분 분류(`classification_json`), 성분 연결표(`ingredient_link_json`, ADR-0015), 일본 참조/설계 묶음 ID(`jp_reference_set_id`, ADR-0016·0017), 선택된 품목·규정 버전 연결                                        |
-| `ServiceEnvironment`                                        | 환경 ID, 활성 릴리스 ID, 전환 세대 번호. 최초 활성화 전에는 활성 ID가 비어 있고 세대 번호는 0이다                                                                                                                                                                                                                                                                   |
 
 ### 무결성 및 릴리스 제약
 
@@ -175,7 +174,7 @@ erDiagram
 
 ### Git 원본에서 적재
 
-규정, 원문 근거, 검토 품목, 성분 분류, 성분 연결표, 일본 참조/설계 데이터의 정본은 Git `data/policies/`다. [ADR-0005](../adr/0005-web-policy-release-and-recovery.md)의 반영 작업이 머지 커밋의 JSON을 한 트랜잭션으로 적재하고, 그 커밋에 대응하는 `PolicyRelease` 하나를 만든다. 롤백은 이전 릴리스를 다시 활성화한다([ADR-0006](../adr/0006-git-policy-source-and-release-loading.md)).
+규정, 원문 근거, 검토 품목, 성분 분류, 성분 연결표, 일본 참조/설계 데이터의 정본은 Git `data/policies/`다. `db:load:policies`가 지정한 커밋의 JSON을 한 트랜잭션으로 적재하고, 그 커밋에 대응하는 `PolicyRelease` 하나를 만든다([ADR-0006](../adr/0006-git-policy-source-and-release-loading.md)).
 
 - **버전 행 대응(멱등 적재):** 규정, 검토 품목, `JpReferenceSet`은 정규화한 내용의 SHA-256이 직전 버전과 같으면 기존 행·묶음을 재사용한다.
 - **식약처 원본과 검토 버전 분리:** `CatalogEntry`·`CatalogEntryIngredient`는 검색 후보와 대조·비교 자료로만 쓴다(약 42,677 품목 파생값은 `db:import:mfds`로 MySQL에만 적재, Git 비추적, ADR-0014). 검토 품목 데이터에 없는 품목은 정책 근거 부족으로 `UNKNOWN`과 이유를 반환한다.
@@ -296,7 +295,7 @@ erDiagram
 
 ## 4. 일본 참조 데이터 묶음 (16개 테이블, ADR-0016)
 
-정본은 `data/policies/jp-reference/*.json`이며, 정책 버전마다 하나의 불변 묶음(`JpReferenceSet`, 내용 SHA-256으로 멱등 재사용)을 가리킨다. 모든 하위 테이블의 기본 키·외래 키 앞에 `reference_set_id`가 붙어 묶음 안에서만 서로 참조하며, 정책 버전을 롤백하면 해당 시점의 참조 데이터가 그대로 복원된다.
+정본은 `data/policies/jp-reference/*.json`이며, 정책 버전마다 하나의 불변 묶음(`JpReferenceSet`, 내용 SHA-256으로 멱등 재사용)을 가리킨다. 모든 하위 테이블의 기본 키·외래 키 앞에 `reference_set_id`가 붙어 묶음 안에서만 서로 참조하며.
 
 ```mermaid
 erDiagram

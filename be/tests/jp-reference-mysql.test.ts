@@ -26,7 +26,6 @@ test.skipIf(!databaseUrl)(
       const first = await storePolicyRelease(prisma, {
         commitSha: commit(),
         policy,
-        environment: `test-${commit().slice(0, 8)}`,
       });
       const release = await prisma.policyRelease.findUniqueOrThrow({
         where: { id: first.id },
@@ -136,7 +135,6 @@ test.skipIf(!databaseUrl)(
       const second = await storePolicyRelease(prisma, {
         commitSha: commit(),
         policy,
-        environment: `test-${commit().slice(0, 8)}`,
       });
       const again = await prisma.policyRelease.findUniqueOrThrow({
         where: { id: second.id },

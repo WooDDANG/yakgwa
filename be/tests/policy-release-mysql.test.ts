@@ -134,11 +134,9 @@ test.skipIf(!databaseUrl)(
     await withTestPrisma(async (prisma) => {
       const { key, itemCodes, files } = await catalogAndFiles(prisma);
       const commitSha = commit();
-      const environment = randomUUID();
       const release = await storePolicyRelease(prisma, {
         commitSha,
         policy: parsePolicyFiles(files),
-        environment,
       });
       expect(release.policyCommitSha).toBe(commitSha);
       expect(
@@ -228,12 +226,10 @@ test.skipIf(!databaseUrl)(
   async () => {
     await withTestPrisma(async (prisma) => {
       const { key, itemCodes, groupInn, files } = await catalogAndFiles(prisma);
-      const environment = randomUUID();
       const firstCommit = commit();
       const first = await storePolicyRelease(prisma, {
         commitSha: firstCommit,
         policy: parsePolicyFiles(files),
-        environment,
       });
       const loaded = await counts(prisma, key, itemCodes);
       expect(loaded).toEqual({
@@ -246,7 +242,6 @@ test.skipIf(!databaseUrl)(
       const again = await storePolicyRelease(prisma, {
         commitSha: firstCommit,
         policy: parsePolicyFiles(files),
-        environment,
       });
       expect(again.id).toBe(first.id);
       expect(await counts(prisma, key, itemCodes)).toEqual(loaded);
@@ -283,7 +278,6 @@ test.skipIf(!databaseUrl)(
       const second = await storePolicyRelease(prisma, {
         commitSha: commit(),
         policy: parsePolicyFiles(changed),
-        environment,
       });
       expect(await counts(prisma, key, itemCodes)).toEqual({
         medicationVersions: 3,
@@ -356,27 +350,18 @@ test.skipIf(!databaseUrl)(
       expect(group.id).not.toBe(before.regulations.get(`${key}-group`)!.id);
       expect(group.ingredientGroupName).toBe(key);
       expect(group.targetIngredientsJson).toContain(groupInn);
-      const service = await prisma.serviceEnvironment.findUniqueOrThrow({
-        where: { id: environment },
-      });
-      expect(service).toMatchObject({
-        activeReleaseId: second.id,
-        activationGeneration: 2,
-      });
     });
   }
 );
 
 test.skipIf(!databaseUrl)(
-  "원본 대조·참조·형식 검증에 실패하면 먼저 쓴 행까지 되돌리고 기존 활성 버전을 유지한다",
+  "원본 대조·참조·형식 검증에 실패하면 먼저 쓴 행까지 모두 되돌린다",
   async () => {
     await withTestPrisma(async (prisma) => {
       const { key, itemCodes, files } = await catalogAndFiles(prisma);
-      const environment = randomUUID();
-      const active = await storePolicyRelease(prisma, {
+      await storePolicyRelease(prisma, {
         commitSha: commit(),
         policy: parsePolicyFiles(files),
-        environment,
       });
       const loaded = await counts(prisma, key, itemCodes);
 
@@ -417,21 +402,12 @@ test.skipIf(!databaseUrl)(
           storePolicyRelease(prisma, {
             commitSha: commit(),
             policy: parsePolicyFiles(changed),
-            environment,
           })
         ).rejects.toThrow(message);
         expect(await counts(prisma, key, itemCodes)).toEqual(loaded);
         expect(
           await prisma.sourceDocument.count({ where: { id: otherKey } })
         ).toBe(0);
-        expect(
-          await prisma.serviceEnvironment.findUniqueOrThrow({
-            where: { id: environment },
-          })
-        ).toMatchObject({
-          activeReleaseId: active.id,
-          activationGeneration: 1,
-        });
       }
     });
   }
@@ -442,11 +418,9 @@ test.skipIf(!databaseUrl)(
   async () => {
     await withTestPrisma(async (prisma) => {
       const { key, files } = await catalogAndFiles(prisma);
-      const environment = randomUUID();
       await storePolicyRelease(prisma, {
         commitSha: commit(),
         policy: parsePolicyFiles(files),
-        environment,
       });
       const path = `sources/${key}.json`;
       const source = JSON.parse(files.get(path)!);
@@ -465,7 +439,6 @@ test.skipIf(!databaseUrl)(
       const release = await storePolicyRelease(prisma, {
         commitSha: commit(),
         policy: parsePolicyFiles(changed),
-        environment,
       });
       const regulations = await prisma.regulationVersion.findMany({
         where: { releases: { some: { policyReleaseId: release.id } } },
@@ -528,7 +501,6 @@ test.skipIf(!databaseUrl)(
                 ? "원문 첫 문장\n원문 둘째 문장"
                 : undefined,
           }),
-          environment: randomUUID(),
         });
       await store("원문 첫 문장");
       await store("원문 둘째 문장");

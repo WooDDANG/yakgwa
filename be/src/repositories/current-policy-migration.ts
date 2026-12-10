@@ -28,7 +28,7 @@ export async function seedCurrentPolicy(
 ) {
   if (await prisma.currentPolicyState.findUnique({ where: { id: 1 } }))
     return false;
-  // 이전 커밋을 다시 활성화한 경우. 이행 도구는 가장 최근 정책 버전만 옮긴다.
+  // 이전 커밋을 다시 적재한 경우. 이행 도구는 가장 최근 정책 버전만 옮긴다.
   const latest = await prisma.policyRelease.findFirst({
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: { id: true },
