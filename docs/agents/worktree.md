@@ -19,7 +19,6 @@ pnpm setup:git
 
 - 제목은 Conventional Commits다. 합치기 커밋 제목은 `Merge branch '<브랜치>'`처럼 `Merge `로 시작한다(commitlint가 무시한다). `merge:`는 허용된 타입이 아니라 CI의 Conventional Commits 검사가 실패한다.
 - 쉘에서 제목을 만들 때 변수 바로 뒤에 한글을 붙이면(`$b를`) 변수 이름으로 읽힐 수 있으니 `${b}를`처럼 중괄호로 감싼다.
-- 도커 컨테이너를 띄우는 시험(`repo_runner`·`docker` 표시)은 요청할 때만 돈다. [ai/README.md](../../ai/README.md)를 본다.
 
 ## 검토와 보고
 

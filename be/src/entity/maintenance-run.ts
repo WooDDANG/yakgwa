@@ -35,7 +35,7 @@ export const maintenanceStatuses = [
 ] as const;
 export type MaintenanceStatus = (typeof maintenanceStatuses)[number];
 export type MaintenanceResult =
-  "VALIDATED" | "NO_CHANGE" | "ESCALATED" | "FAILED";
+  "UNVALIDATED" | "VALIDATED" | "NO_CHANGE" | "ESCALATED" | "FAILED";
 
 /** 끝난 실행의 상태. 끝난 실행은 더 바뀌지 않는다. */
 export const isFinished = (status: MaintenanceStatus) =>
@@ -95,9 +95,9 @@ export interface HarnessStartRequest {
   baseCommit: string;
 }
 
-/** 수정안이 있는 실행 결과(검증 통과·검증 실패). 그 밖의 결과에는 변경 보고서만 있다. */
+/** 수정안이 있는 실행 결과(미검증·검증 통과·검증 실패). 그 밖의 결과에는 변경 보고서만 있다. */
 export const hasProposal = (result: MaintenanceResult | null) =>
-  result === "VALIDATED" || result === "FAILED";
+  result === "UNVALIDATED" || result === "VALIDATED" || result === "FAILED";
 
 export const validationKinds = [
   "BASELINE",

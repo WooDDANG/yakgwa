@@ -139,7 +139,7 @@ def test_example_results_match_the_contract_and_their_files(folder):
     assert errors("maintenance-run", run) == []
     report = (folder / "report.md").read_text(encoding="utf-8")  # 변경 보고서는 끝난 실행마다
     assert report.startswith(f"# 변경 보고서 {run['run_id']}\n")
-    has_proposal = run["result"] in ("VALIDATED", "FAILED")  # 수정안은 이 둘에만 있다(용어집)
+    has_proposal = run["result"] in ("UNVALIDATED", "VALIDATED", "FAILED")  # 용어집
     assert (folder / "proposal.json").exists() == has_proposal
     assert (folder / "patch.diff").exists() == has_proposal
     if not has_proposal:

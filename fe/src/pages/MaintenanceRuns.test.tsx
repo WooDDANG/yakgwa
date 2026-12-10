@@ -64,6 +64,7 @@ test("목록은 실행마다 상태와 결과를 용어집 표기로 구분해 �
         summary("run-no-change"),
         summary("run-escalated", { result: "ESCALATED" }),
         summary("run-validated", { result: "VALIDATED" }),
+        summary("run-unvalidated", { result: "UNVALIDATED" }),
         summary("run-failed", { result: "FAILED" }),
         summary("run-error", {
           status: "ERROR",
@@ -92,6 +93,9 @@ test("목록은 실행마다 상태와 결과를 용어집 표기로 구분해 �
     (await labelOf("run-escalated")).getByText("사람 확인 필요")
   ).toBeTruthy();
   expect((await labelOf("run-validated")).getByText("검증 통과")).toBeTruthy();
+  const unvalidated = await labelOf("run-unvalidated");
+  expect(unvalidated.getByText("미검증")).toBeTruthy();
+  expect(unvalidated.queryByText("검증 통과")).toBeNull();
   expect((await labelOf("run-failed")).getByText("검증 실패")).toBeTruthy();
   expect((await labelOf("run-error")).getByText("실행 오류")).toBeTruthy();
   const demo = await labelOf("run-demo");

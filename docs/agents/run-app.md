@@ -44,4 +44,3 @@ MySQL 기동과 카탈로그 적재는 [README](../../README.md)의 순서를 �
 - `YAKGWA_ALLOW_REPLAY=1 pnpm app ai`로 AI 서버를 띄운 뒤 `pnpm app run:start --replay <사례 ID>`를 실행한다. 연구 에이전트도 그 실행의 스냅샷과 재생한 새 판을 읽는다. 사례 목록과 각 사례의 예상 결과는 `ai/checker/replay_cases.toml`에 있다. 모델까지 가는 사례는 `mhlw-other-1-month`다.
 - BE는 알림을 받은 뒤 자기 `AI_SERVICE_URL`로 결과를 다시 가져온다. 그래서 AI 서버의 `BE_INTERNAL_URL`과 BE의 `AI_SERVICE_URL`이 서로를 가리켜야 한다.
 - 이미 떠 있는 AI 서버는 다른 세션이 다른 설정으로 띄운 것일 수 있다. `ps eww <pid> | tr ' ' '\n' | grep '^YAKGWA_'`로 수집 방식을 먼저 확인한다.
-- 수정안 검증은 Docker 이미지 `yakgwa-repo-runner`를 쓴다. 이미지가 오래됐으면 검증 단계에서 ERROR로 끝난다. 이 경우 `uv run python -m patcher build-repo-runner`로 다시 빌드한다(`ai/README.md`).

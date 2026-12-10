@@ -5,8 +5,6 @@
 /data/policies/ @WooDDANG
 /be/tests/evaluation/ @WooDDANG
 /be/src/review/ @WooDDANG
-/ai/runner/ @WooDDANG
-/ai/core/runner.py @WooDDANG
 /ai/core/target.py @WooDDANG
 /infra/ @WooDDANG
 /.github/ @WooDDANG

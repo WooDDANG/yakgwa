@@ -11,7 +11,6 @@ import re
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
-from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
@@ -20,8 +19,7 @@ from checker.capabilities import CAPABILITIES_REF
 from checker.config import Source, SourceRecord, load_catalog
 from checker.source_directory import SourceDirectory, default_directory
 from checker.store import SnapshotStore, SnapshotVersion
-from core.runner import repo_snapshot
-from core.target import DATA_DIR, REPO
+from core.target import DATA_DIR, REPO, repo_snapshot
 from researcher.web import WebPolicy
 
 REFERENCE_ROOT = REPO / "reference" / "regulation"
@@ -64,7 +62,6 @@ class ResearchContext:
     sources: SourceDirectory = field(default_factory=default_directory)  # 출처 directory
     web: WebPolicy | None = None  # 없으면 official_hosts()로 만든다
     http_client: httpx.Client | None = None
-    simulator: Any = None
 
     def __post_init__(self) -> None:
         if not COMMIT.match(self.base_commit):

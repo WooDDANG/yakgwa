@@ -11,17 +11,6 @@
 - `policy`: `search_policy_rules`(성분·규칙 유형 등 → 현행 규정), `resolve_substance`(원문 성분명 →
   확정 INN 또는 후보), `check_rule_support`(규칙 유형·적용 대상·파라미터 → 지원 여부와 이유).
   기준 커밋의 `data/policies/`와 capability 목록만 읽는다.
-- `simulation`: `simulate_assessment`(합성 입력, 후보 규정 → 기준·후보 판정 비교). 주입한 격리 판정
-  실행기(보통 `patcher.simulation.RepoSimulator`: 실제 BE 판단 엔진을 MySQL 없이 샌드박스에서
-  돌린다, #323)가 판정한다.
-- `web`: `fetch_official_document`(URL → 공식 문서 본문: 공식 host allowlist 안의 웹, 저장하지 않음)
-
-모든 도구는 읽기만 한다. 파일·DB·Git에 쓰지 않고, 웹 조회는 `researcher.web`의 제약(HTTPS, host
-allowlist, 리다이렉트 검증, 크기 제한, 사설 주소 차단)을 거친다. 기준 커밋·저장소 위치·allowlist는
-연구 루프가 `ResearchContext`로 정하며 모델이 도구 인자로 바꿀 수 없다. 출력은 도구마다 크기 한도가
-있고, 원문 본문은 `external: true`로 표시한 외부 데이터다.
-
-`submit_proposal`·`escalate`(설계서 §8.3)는 연구 루프의 종료 동작이라 #294가 만든다.
 """
 
 from __future__ import annotations
@@ -31,7 +20,7 @@ import json
 from jsonschema import Draft202012Validator
 
 from core.contracts import format_errors
-from researcher.tools import documents, policy, regulation, simulation, web
+from researcher.tools import documents, policy, regulation, web
 from researcher.tools._common import MAX_LINES, Tool
 from researcher.tools.context import (
     ResearchContext,
@@ -61,16 +50,13 @@ ORDER = (
     "search_policy_rules",
     "resolve_substance",
     "check_rule_support",
-    "simulate_assessment",
     "fetch_official_document",
 )
 
 
 def _register() -> dict[str, Tool]:
     found = {
-        tool.name: tool
-        for module in (regulation, documents, policy, simulation, web)
-        for tool in module.TOOLS
+        tool.name: tool for module in (regulation, documents, policy, web) for tool in module.TOOLS
     }
     if set(found) != set(ORDER):
         raise RuntimeError(f"등록된 도구와 ORDER가 다르다: {sorted(set(found) ^ set(ORDER))}")

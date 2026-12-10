@@ -14,7 +14,7 @@
 
 - [ ] `fe/` (프런트엔드)
 - [ ] `be/` (백엔드 · 판단 엔진 · 리뷰)
-- [ ] `ai/` (Python 유지보수 하네스 · 격리 검증 샌드박스)
+- [ ] `ai/` (Python 유지보수 하네스)
 - [ ] `data/policies/` (정책 JSON 원본)
 - [ ] `contracts/` · `reference/` · `reports/` (공유 계약 · 규제 참조 데이터 · 결과)
 - [ ] `infra/` · `.github/` (인프라 · CI)

@@ -11,7 +11,7 @@
 Yakgwa는 **사용자 요청 처리**와 **외부 규정 유지보수**의 책임을 완전히 분리해 이 문제를 해결합니다.
 
 - **사용자 요청 ➔ 결정론적 판단 엔진 (`be/`):** 사용자 검색·조건 입력에 대해 LLM을 호출하지 않고, 승인된 정책 데이터(`제품 ➔ WHO INN 성분 ➔ 성분 분류 ➔ 국가별 규정`)와 순수 함수 기반 규칙 엔진(`be/src/policies/`, 8종 규칙 handler)으로 일관된 판정 결과, 필요 절차, 원문 인용 근거를 반환합니다.
-- **규정 변경 대응 ➔ Agentic AI 유지보수 하네스 (`ai/` + `be/`):** 공식 기관 웹·PDF 원문을 스냅샷으로 수집·비교해 변경 구간만 LLM으로 분류하고, 백엔드의 규칙 구성(`contracts/capabilities/rule-types.json`)과 일본 판정 설계·검수 기록(`data/policies/jp-reference/`)을 기준으로 변경을 **`DATA` / `CODE` / `HUMAN`** 갈래로 자동 분류합니다. 데이터 수정안은 일회용 Docker 샌드박스(`RepoRunner`)에서 정책 적재·BE 정책 시험·격리 판정 비교·독립 정답 관문까지 검증한 뒤 변경 보고서와 출처 점검 내역을 제출하며, 최종 승인·반영은 사람이 맡습니다.
+- **규정 변경 대응 ➔ Agentic AI 유지보수 하네스 (`ai/` + `be/`):** 공식 기관 웹·PDF 원문을 스냅샷으로 수집·비교해 변경 구간만 LLM으로 분류하고, 백엔드의 규칙 구성(`contracts/capabilities/rule-types.json`)과 일본 판정 설계·검수 기록(`data/policies/jp-reference/`)을 기준으로 변경을 **`DATA` / `CODE` / `HUMAN`** 갈래로 자동 분류합니다. 데이터 수정안은 실행해 검증하지 않은 미검증 상태로 변경 보고서·출처 점검 내역과 함께 제출하며, 확인과 반영은 사람이 맡습니다.
 
 ## 시스템 아키텍처
 
@@ -27,11 +27,8 @@ flowchart TD
     S[공식 기관 출처 · 일본 MHLW · NCD 웹 4 + PDF 2] --> AI[AI Maintenance Harness · Python/FastAPI]
     APP <-->|내부 HTTP · x-internal-token · 상태 알림/산출물 동기화| AI
     AI -->|표준 로직 유형 분류 · DATA/CODE/HUMAN| PLAN[로직 계획 · Delta v2 · 연구 에이전트]
-    PLAN -->|수정안 검증| W[격리 검증 샌드박스 · 일회용 Docker · yakgwa-repo-runner]
-    W -->|포맷 · tsc · parsePolicyFiles · test:policy · RepoSimulator · 독립 정답| AI
+    PLAN -->|미검증 수정안| AI
     AI -->|출처 점검 내역 · 변경 보고서 · 수정안| APP
-    APP -->|웹 검토 · 승인 후 별도 반영 작업| P[GitHub PR · CI · 머지 · db:load:policies · 복구]
-    P --> DB
 ```
 
 ## 주요 기능 및 판정 체계
@@ -60,10 +57,10 @@ flowchart TD
 
 - **공식 출처 자동 점검 및 변경 구간 시각화:** 일본 공식 출처 6개(웹 4 + PDF 2)의 이전·현재 원문 스냅샷을 비교해 출처별 버전 변화(`v1 → v2`), 단어 단위 diff, 한국어 번역, AI 분류 이유, 반영 방식 배지(`데이터 수정` / `코드 수정 필요`)를 하단 **점검**(`/maintenance`) 메뉴에서 실시간 폴링으로 확인할 수 있습니다.
 - **표준 로직 유형 기반 갈래 분류(`ai/patcher/logic_plan.py`):** 백엔드의 capability 목록(`contracts/capabilities/rule-types.json`)과 일본 설계 기록(`data/policies/jp-reference/`, 표준 로직 유형 14개·결정 D1~D29)을 대조해 변경을 `DATA` / `CODE` / `HUMAN`으로 분류합니다.
-  - **`DATA`:** 기존 규칙의 값·성분군 변경은 Canonical Regulation Delta v2로 DATA 수정안을 생성하고 Docker 샌드박스 검증 및 승인 가능 수정안 PR 본문(`pr-body.md`)까지 자동 작성합니다.
+  - **`DATA`:** 기존 규칙의 값·성분군 변경은 Canonical Regulation Delta v2로 미검증 DATA 수정안과 변경 보고서를 작성합니다.
   - **`CODE`:** 엔진에 없는 규칙 유형(`NOT_IN_ENGINE`)이나 새 처리기·분류 단계가 필요한 변경은 억지 데이터 패치를 막고 코드 수정 필요로 사람 확인(`ESCALATED`)에 넘깁니다.
   - **`HUMAN`:** 해석에 기댄 결정(`is_interpretation=1`)에 묶인 규칙, 인용 검증 실패 근거, 정보 부족·출처 충돌은 연구 에이전트에도 맡기지 않고 무조건 사람 확인으로 차단합니다.
-- **보관본 재생 시연(`replay_case`) 및 재검증(`revalidation`):** `YAKGWA_ALLOW_REPLAY=1` 환경에서 과거 공식 문서 보관본 쌍을 안전하게 재생해 전체 유지보수 흐름을 시연할 수 있으며, 승인 전 기준 커밋이 바뀌면 모델 호출 없이 diff를 새 기준 커밋에 재검증합니다.
+- **보관본 재생 시연(`replay_case`) 및 재적용(`revalidation`):** `YAKGWA_ALLOW_REPLAY=1` 환경에서 과거 공식 문서 보관본 쌍을 안전하게 재생해 전체 유지보수 흐름을 시연할 수 있으며, 기준 커밋이 바뀌면 모델 호출 없이 diff를 새 기준 커밋에 다시 적용합니다.
 
 ## AI 안전성 및 수정 권한 경계
 
@@ -71,9 +68,9 @@ AI가 운영 DB나 평가 테스트를 임의로 훼손하지 못하도록 수�
 
 | 구분           | 대상 경로 / 자원                                                                                                        | AI 권한                                                                                |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| 패치 제안 허용 | `data/policies/` (`regulations/`, `ingredient-groups/` DATA 수정안; 작업 트리는 직접 쓰지 않고 기준 커밋 사본에서 생성) | 수정안 생성 가능 (격리 Docker 샌드박스 `RepoRunner` 및 실제 BE 독립 정답 검증)         |
+| 패치 제안 허용 | `data/policies/` (`regulations/`, `ingredient-groups/` DATA 수정안; 작업 트리는 직접 쓰지 않고 기준 커밋 사본에서 생성) | 수정안 생성 가능 (실행해 검증하지 않음)                                                |
 | 접근·수정 차단 | `be/tests/evaluation/` (독립 정답 평가 테스트), `.env`                                                                  | 읽기·수정 모두 차단 (독립 평가 무결성 유지)                                            |
-| 운영·보안 경계 | `be/src/policies/`, `be/src/api/routes/`, `ai/core/runner.py`, `ai/core/target.py`, `infra/`, 운영 MySQL                | 직접 쓰기 및 무승인 배포 금지 (엔진 변경 필요 시 `CODE` 경로로 사람 확인 에스컬레이션) |
+| 운영·보안 경계 | `be/src/policies/`, `be/src/api/routes/`, `ai/core/target.py`, `infra/`, 운영 MySQL                                     | 직접 쓰기 및 무승인 배포 금지 (엔진 변경 필요 시 `CODE` 경로로 사람 확인 에스컬레이션) |
 
 > 과거 시연용 데모 판단 엔진(`ai/demo-target/`)과 코드 패치 시나리오 CLI는 실제 BE 대상 통합 완료 후 저장소에서 은퇴했으며, 기존 실험 재현은 `legacy-demo-before-415` 태그에서 수행합니다.
 
@@ -121,7 +118,7 @@ pnpm --filter @yakgwa/be db:load:policies --commit HEAD
 | Backend (`be/`)        | Node.js 22, TypeScript, Express 5, Zod 4, Prisma 7, Vitest (`pnpm`)                                 |
 | AI Harness (`ai/`)     | Python 3.13, FastAPI, `jsonschema`, `pdfplumber`, LLM Tool Calling, `httpx`, `BeautifulSoup` (`uv`) |
 | Database & Policy SSOT | MySQL 8.4 (57개 테이블) + Git 추적 정책 JSON(`data/policies/`)                                      |
-| Infra (`infra/`)       | Docker Compose, Nginx Reverse Proxy, 격리 검증 컨테이너(`yakgwa-repo-runner`)                       |
+| Infra (`infra/`)       | Docker Compose, Nginx Reverse Proxy                                                                 |
 
 ## 저장소 구조
 
@@ -148,14 +145,13 @@ yakgwa/
 ├── ai/                         # Python + FastAPI (Agentic 유지보수 하네스 전담, 실제 BE 대상)
 │   ├── api/                    # 유지보수 실행 API(FastAPI) · 프로세스 관리 · BE 내부 알림 · 스냅샷/출처 점검 조회
 │   ├── checker/                # 공식 출처 수집 · 스냅샷 · diff/표 비교 · LLM 분류 · 출처 점검 내역(source_checks)
-│   ├── core/                   # 공유 계약 검증 · Delta v2 승인 판정·적용 · 재검증 diff 적용 · Docker 샌드박스 러너
+│   ├── core/                   # 공유 계약 검증 · Delta v2 승인 판정·적용 · diff 재적용
 │   ├── evaluation/             # 변경 점검기 정확도 평가 데이터(보관본 11쌍)와 실행기·결과
 │   ├── llm/                    # 공용 LLM 클라이언트 · NVIDIA 키 풀 스케줄러 · 비용 한도 · 프롬프트 로더
-│   ├── patcher/                # 실제 BE 하네스 · 표준 로직 유형 갈래(logic_plan) · PR 본문 · 격리 판정 · 독립 정답 관문
+│   ├── patcher/                # 실제 BE 하네스 · 표준 로직 유형 갈래(logic_plan)
 │   ├── prompts/                # 분류 · 코드 생성 · 연구 에이전트 시스템 프롬프트
-│   ├── researcher/             # 공식 근거 탐색 연구 에이전트 및 읽기 전용 도구 9종
-│   ├── runner/                 # 실제 저장소 격리 검증 샌드박스 컨테이너(`yakgwa-repo-runner`, ADR-0007)
-│   └── tests/                  # AI 하네스 · 점검기 · 로직 계획 · 출처 점검 · API 자동 테스트 (902개)
+│   ├── researcher/             # 공식 근거 탐색 연구 에이전트 및 읽기 전용 도구 8종
+│   └── tests/                  # AI 하네스 · 점검기 · 로직 계획 · 출처 점검 · API 자동 테스트
 ├── contracts/                  # BE Zod 생성 계약(판정·Delta v2·capability·출처 목록) + 유지보수 스키마·예시
 ├── data/
 │   └── policies/               # [AI DATA 패치 허용] Git 정책 정본 (규정 44 · 출처 30 · 품목 7 · 성분군 7 · 일본 참조/설계 38)

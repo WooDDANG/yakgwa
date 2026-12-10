@@ -9,6 +9,7 @@ const outcomeStyles: Record<Outcome, { mark: string; className: string }> = {
   DONE: { mark: "?", className: "bg-soft text-secondary" },
   NO_CHANGE: { mark: "=", className: "bg-mint text-teal" },
   ESCALATED: { mark: "!", className: "bg-caution-bg text-caution" },
+  UNVALIDATED: { mark: "?", className: "bg-caution-bg text-caution" },
   VALIDATED: { mark: "✓", className: "bg-mint text-teal" },
   FAILED: { mark: "✕", className: "bg-danger-bg text-danger" },
   ERROR: { mark: "⚠", className: "bg-danger-bg text-danger" },

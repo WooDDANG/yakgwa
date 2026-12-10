@@ -34,7 +34,9 @@ const harnessRun = z.object({
   status: z.enum(["QUEUED", "RUNNING", "DONE", "ERROR"]),
   input_kind: z.enum(maintenanceInputKinds),
   target: z.enum(maintenanceTargets).nullish(),
-  result: z.enum(["VALIDATED", "NO_CHANGE", "ESCALATED", "FAILED"]).nullable(),
+  result: z
+    .enum(["UNVALIDATED", "VALIDATED", "NO_CHANGE", "ESCALATED", "FAILED"])
+    .nullable(),
   approvable: z.boolean().nullable(),
   error: z.string().nullable(),
   finished_at: z.iso.datetime({ offset: true }).nullable(),
@@ -71,7 +73,7 @@ const timestamp = z.iso.datetime({ offset: true });
 // AI `proposal.json`(contracts/change-proposal.schema.json) 중 BE가 읽는 필드. 나머지는 원문 그대로 저장한다.
 const harnessProposal = z.object({
   run_id: z.string(),
-  status: z.enum(["VALIDATED", "FAILED"]),
+  status: z.enum(["UNVALIDATED", "VALIDATED", "FAILED"]),
   base_commit: z
     .string()
     .regex(/^[0-9a-f]{40}$/)
@@ -100,7 +102,7 @@ const harnessProposal = z.object({
 /** AI가 알려 준 수정안(`proposal.json`) 중 BE가 맞춰 보는 부분과 원문 */
 export interface HarnessProposal {
   runId: string;
-  status: "VALIDATED" | "FAILED";
+  status: "UNVALIDATED" | "VALIDATED" | "FAILED";
   baseCommit: string | null;
   proposalHash: string | null;
   approvable: boolean;

@@ -11,13 +11,11 @@
 - 공식 출처 점검 입력(#291)은 공식 출처 수집·점검(`patcher.official`)으로 점검 결과를 만든 뒤
   점검 결과 입력과 같은 실제 BE 대상 경로를 탄다. 실제 BE 대상에서만 실행한다.
 - 실제 BE 대상 요청이 `options.research: true`면 연구 에이전트(#294)가 자동으로 옮기지 못한 항목을
-  연구한다(기본은 끄기). 연구 에이전트의 `simulate_assessment`는 실제 BE 판단 엔진의 격리 판정
-  실행기(#323)를 쓴다.
-- 실제 BE 대상 요청이 `options.assessment_impact: true`면 검증 통과한 수정안의 대표 입력 판정을
-  기준 정책과 비교한다(#323, 기본은 끄기).
+  연구한다(기본은 끄기).
 - 재검증 입력(#190, `revalidation`)은 기준 커밋이 바뀐 수정안의 diff를 모델 없이 새 기준 커밋에
-  적용해 다시 검증한다. 새 기준 커밋(`base_commit`)이 필요하고 실제 BE 대상에서만 실행하며,
-  diff가 적용되지 않으면 충돌한 파일을 까닭으로 적은 사람 확인 필요로 끝난다.
+  적용해 미검증 수정안으로 남긴다. 새 기준 커밋(`base_commit`)이
+  필요하고 실제 BE 대상에서만 실행하며, diff가 적용되지 않으면
+  충돌한 파일을 까닭으로 적은 사람 확인 필요로 끝난다.
 - 실행 API가 실행을 멈추면(SIGTERM) 그때의 단계로 중단 이벤트를 남긴다.
 """
 
@@ -35,7 +33,6 @@ import httpx
 from api.planning import InputError, plan_request
 from api.runs import (
     EventLog,
-    container_prefix,
     read_events,
     read_json,
     write_result,
@@ -46,7 +43,6 @@ from checker.replay import OverlayTransport, pages_client, replay_client
 from checker.replay_cases import ReplayCase
 from checker.source_directory import default_directory
 from checker.store import SnapshotStore
-from core.runner import RepoRunner
 from core.target import LLM_STATE, REPO
 from llm.client import LlmClient, LlmError, LlmSettings, build_llm_client
 from llm.env import load_env
@@ -54,8 +50,6 @@ from patcher import official
 from patcher.backend import BackendHarness, Collect, ResearchFactory, RunError
 from patcher.proposal import write_outputs
 from patcher.runconfig import REPLAY, RunConfig
-from patcher.simulation import RepoSimulator
-from patcher.truth import load_backend_truth
 from researcher.agent import ResearchBudget, Researcher
 from researcher.tools import ResearchContext
 from researcher.web import make_client as web_client
@@ -106,15 +100,7 @@ def default_backend(
     run_id: str, on_stage: Callable[[str, str], None], snapshot_dir: Path | None = None
 ) -> BackendHarness:
     """snapshot_dir: 보관본 재생 사례 실행의 스냅샷 폴더(없으면 서버 설정의 폴더)."""
-    runner = RepoRunner(name_prefix=container_prefix(run_id))
-    return BackendHarness(
-        runner,
-        _snapshot_store(snapshot_dir),
-        REPO,
-        on_stage=on_stage,
-        simulator_for=lambda base: RepoSimulator(runner, base),
-        answer_key=load_backend_truth,  # 사람이 쓴 독립 정답(#296). 파일이 없으면 평가하지 않는다
-    )
+    return BackendHarness(_snapshot_store(snapshot_dir), REPO, on_stage=on_stage)
 
 
 class ReplayRun(NamedTuple):
@@ -277,7 +263,6 @@ def _run_backend(
             patch=plan.patch,
             base_commit=request["base_commit"],
             base_release=request.get("base_release"),
-            assessment_impact=bool(options.get("assessment_impact")),
         )
         return state, patch
     if replay is not None:
@@ -294,7 +279,6 @@ def _run_backend(
         base_commit=request.get("base_commit"),
         base_release=request.get("base_release"),
         research=research,
-        assessment_impact=bool(options.get("assessment_impact")),
     )
     return state, patch
 

@@ -13,13 +13,12 @@ import subprocess
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 from checker.pipeline import now_utc
 from checker.sampling import mark_dismissed_samples, sample_size_from
 from checker.store import SnapshotStore
 from core.admission import CODE, STALE, admit
-from core.delta_apply import DataProposal, apply_delta, unified_diff, validate_overlay
+from core.delta_apply import DataProposal, apply_delta, unified_diff
 from core.patch_apply import (
     PatchConflict,
     PatchError,
@@ -27,25 +26,15 @@ from core.patch_apply import (
     data_patch_paths,
     validate_data_patch,
 )
-from core.runner import ValidationResult, repo_snapshot
-from core.target import REPO
+from core.target import REPO, repo_snapshot
 from llm.client import merge_usage
-from patcher.backend_eval import (
-    build_simulator,
-    candidate_snapshot,
-    evaluate_assessment_impact,
-    evaluate_ground_truth,
-    load_answer_key,
-)
 from patcher.backend_helpers import (
     CHECK_RESULT_LOG,
     RESEARCH_LOG,
     TARGET_DISPLAY,
-    AnswerKey,
     Collect,
     ResearchFactory,
     RunError,
-    _Counting,
     _item,
     _link_plans,
     effective_date,
@@ -58,14 +47,12 @@ from patcher.backend_research import (
     items_from_check_result,
     research_invalid_admissions,
 )
-from patcher.simulation import RepoSimulator, SimulatorFactory
 from patcher.state import AgentState
 
 __all__ = [
     "CHECK_RESULT_LOG",
     "RESEARCH_LOG",
     "TARGET_DISPLAY",
-    "AnswerKey",
     "BackendHarness",
     "Collect",
     "ResearchFactory",
@@ -77,28 +64,23 @@ __all__ = [
 ]
 
 
+NOT_VALIDATED_REASON = "수정안 작성(검증하지 않음)"
+
+
 class BackendHarness:
     """실제 BE 대상 유지보수 실행 하나를 맡는다."""
 
     def __init__(
         self,
-        validator: Any,
         store: SnapshotStore,
         root: Path = REPO,
         on_stage: Callable[[str, str], None] | None = None,
         log: Callable[[str], None] = print,
-        simulator_for: SimulatorFactory | None = None,
-        answer_key: AnswerKey | None = None,
     ) -> None:
-        self.validator = validator
         self.store = store
         self.root = root
         self.on_stage = on_stage or (lambda stage, message: None)
         self.log = log
-        # 기준 커밋의 저장소 사본 → 격리 판정 실행기(#323). 없으면 판정 비교를 하지 않는다
-        self.simulator_for = simulator_for
-        # 사람이 쓴 독립 정답(#296). 없으면(None) 독립 정답 평가를 하지 않는다
-        self.answer_key = answer_key
 
     def propose(
         self,
@@ -112,19 +94,14 @@ class BackendHarness:
         base_commit: str | None = None,
         base_release: str | None = None,
         research: ResearchFactory | None = None,
-        assessment_impact: bool = False,
     ) -> tuple[AgentState, str]:
-        """수정안을 만들고 검증한다. (실행 상태, 합친 수정안의 diff)
+        """수정안을 만든다. (실행 상태, 합친 수정안의 diff)
 
         collect를 주면(공식 출처 점검 입력) 먼저 그것으로 점검 결과를 만든다. 만든 점검 결과는
         실행 폴더의 logs/check-result.json에, 비교한 원문 스냅샷은 `state.snapshots`에 남는다.
-        assessment_impact면 검증 통과한 수정안의 대표 입력 판정을 기준 정책과 비교해
-        `state.impact`에 남긴다. 독립 정답이 있으면 검증 통과한 수정안을 마지막에 그것으로
-        검사해 `state.ground_truth`에 남긴다.
         """
         started = time.monotonic()
         commit = resolve_commit(self.root, base_commit or "HEAD")
-        truth = load_answer_key(self.answer_key)
         base = repo_snapshot(self.root, commit)
         state = self._state(goal, run_id, purpose, commit, base, base_release)
         sample_size = 0
@@ -133,7 +110,6 @@ class BackendHarness:
                 sample_size = sample_size_from(os.environ)
             except ValueError as exc:
                 raise RunError(str(exc)) from exc
-        counting = _Counting(self.validator)
         patch = ""
         try:
             if collect is not None:
@@ -146,20 +122,12 @@ class BackendHarness:
                 mark_dismissed_samples(check_result, run_id, sample_size)
                 text = json.dumps(check_result, ensure_ascii=False, indent=1) + "\n"
                 state.logs[CHECK_RESULT_LOG] = text
-            wanted = research is not None or assessment_impact or truth is not None
-            simulator, unavailable = (
-                build_simulator(self.simulator_for, base) if wanted else (None, None)
-            )
-            if unavailable and assessment_impact:
-                state.notes.append(f"대표 입력 판정 비교를 하지 못했다: {unavailable}")
             researcher = None
             if research:
                 made = research(commit)
-                if simulator is not None and made.ctx.simulator is None:
-                    made.ctx.simulator = simulator  # simulate_assessment가 실제 판정을 비교한다
                 researcher = _Research(made, self.on_stage)
             try:
-                patch = self._run(state, base, commit, counting, check_result, deltas, researcher)
+                patch = self._run(state, base, commit, check_result, deltas, researcher)
             finally:
                 if researcher is not None and researcher.records:
                     text = json.dumps(researcher.records, ensure_ascii=False, indent=1) + "\n"
@@ -170,51 +138,14 @@ class BackendHarness:
             checked = check_result.get("llm_usage") if collect is not None else None
             researched = researcher.usage() if researcher is not None else None
             state.llm_usage = merge_usage(checked, researched)
-            if assessment_impact and simulator is not None and state.status == "VALIDATED":
-                evaluate_assessment_impact(state, base, simulator, self.on_stage)
-            if truth is not None and state.status == "VALIDATED":
-                evaluate_ground_truth(state, base, truth, simulator, unavailable, self.on_stage)
         finally:
-            self._finalize(state, purpose, counting, started)
+            self._finalize(state, started)
         return state, patch
 
     @staticmethod
-    def _finalize(state: AgentState, purpose: str, counting: _Counting, started: float) -> None:
-        state.approvable = state.status == "VALIDATED" and purpose == "operation"
-        if state.status == "VALIDATED" and purpose != "operation":
-            state.notes.append("시연 요청의 수정안이라 승인할 수 없다(운영 요청만 승인 가능)")
-        state.runner_runs = len(counting.calls)
+    def _finalize(state: AgentState, started: float) -> None:
+        # 검증을 실행하지 않으므로 어떤 수정안도 승인 가능(approvable)으로 표시하지 않는다
         state.seconds = round(time.monotonic() - started, 1)
-
-    @staticmethod
-    def _record_attempt(
-        state: AgentState,
-        started_at: str,
-        finished_at: str,
-        result: ValidationResult,
-        **extra,
-    ) -> None:
-        state.add_validation_attempt(
-            "SANDBOX",
-            started_at,
-            finished_at,
-            result.ok,
-            {**result.as_dict(), "output": result.output},
-            **extra,
-        )
-
-    def _run_sandbox(
-        self,
-        state: AgentState,
-        base: dict[str, bytes],
-        files: dict[str, bytes | None],
-        validator: _Counting,
-    ) -> tuple[ValidationResult, dict[str, bytes | None]]:
-        result, updated = validate_overlay(base, files, validator)
-        started_at, finished_at, _ = validator.calls[-1]
-        self._record_attempt(state, started_at, finished_at, result)
-        state.validation = result.as_dict()
-        return result, updated
 
     def _state(
         self,
@@ -248,9 +179,8 @@ class BackendHarness:
         patch: str,
         base_commit: str,
         base_release: str | None = None,
-        assessment_impact: bool = False,
     ) -> tuple[AgentState, str]:
-        """이전 수정안의 diff를 새 기준 커밋에 적용해 모델 없이 다시 검증한다(#190)."""
+        """이전 수정안의 diff를 새 기준 커밋에 모델 없이 다시 적용한다(#190)."""
         started = time.monotonic()
         commit = resolve_commit(self.root, base_commit)
         trusted_head = resolve_commit(self.root, "HEAD")
@@ -262,10 +192,8 @@ class BackendHarness:
         )
         if ancestry.returncode != 0:
             raise RunError("재검증 기준 커밋은 서비스가 체크아웃한 커밋의 이력에 있어야 한다")
-        truth = load_answer_key(self.answer_key)
         base = repo_snapshot(self.root, commit)
         state = self._state(goal, run_id, purpose, commit, base, base_release)
-        counting = _Counting(self.validator)
         new_patch = ""
         try:
             self.on_stage(
@@ -297,17 +225,9 @@ class BackendHarness:
                 return state, ""
             previous_hash = hashlib.sha256(patch.encode("utf-8")).hexdigest()
             state.notes.append(f"재검증한 이전 diff의 SHA-256: {previous_hash}")
-            new_patch = self._validate_revalidated(state, base, files, counting)
-            if state.status == "VALIDATED" and (assessment_impact or truth is not None):
-                simulator, unavailable = build_simulator(self.simulator_for, base)
-                if unavailable and assessment_impact:
-                    state.notes.append(f"대표 입력 판정 비교를 하지 못했다: {unavailable}")
-                if assessment_impact and simulator is not None:
-                    evaluate_assessment_impact(state, base, simulator, self.on_stage)
-                if truth is not None:
-                    evaluate_ground_truth(state, base, truth, simulator, unavailable, self.on_stage)
+            new_patch = self._revalidated(state, base, files)
         finally:
-            self._finalize(state, purpose, counting, started)
+            self._finalize(state, started)
         return state, new_patch
 
     @staticmethod
@@ -317,54 +237,30 @@ class BackendHarness:
         state.routes = {"revalidation": {"kind": "ESCALATE", "reason": reason}}
         state.escalations = [{"delta": "revalidation", "reason": reason, "retryable": False}]
 
-    def _validate_revalidated(
-        self,
-        state: AgentState,
-        base: dict[str, bytes],
-        files: dict[str, bytes | None],
-        counting: _Counting,
+    def _revalidated(
+        self, state: AgentState, base: dict[str, bytes], files: dict[str, bytes | None]
     ) -> str:
-        """새 기준에 적용된 파일을 검증해 상태를 채우고 새 diff를 돌려준다."""
-        problem = getattr(self.validator, "problem", None)
-        if problem is not None and problem():
-            state.run_error = f"검증할 수 없음: {problem()}"
-            state.notes.append(state.run_error)
-            return ""
-        self.on_stage("VALIDATING", "새 기준 커밋에 적용한 수정안을 샌드박스에서 검증한다")
-        result, files = self._run_sandbox(state, base, files, counting)
-        state.status = "VALIDATED" if result.ok else "FAILED"
-        reasons = [] if result.ok else [x for x in result.feedback().splitlines() if x]
+        """새 기준에 적용된 파일로 상태를 채우고 새 diff를 돌려준다."""
+        state.status = "UNVALIDATED"
         diff = unified_diff(base, files)
         state.files = {p: c.decode("utf-8") for p, c in sorted(files.items()) if c is not None}
         state.deleted_files = sorted(p for p, c in files.items() if c is None)
-        if result.ok:
-            state.actions.append(f"이전 수정안 재검증: {', '.join(sorted(files))}")
+        state.actions.append(f"이전 수정안 다시 적용: {', '.join(sorted(files))}")
         state.delta_results.append(
             {
-                **_item("revalidation", state.status, "DATA", reasons),
+                **_item("revalidation", state.status, "DATA", []),
                 "changed_files": sorted(files),
                 "diff": diff,
-                "validation": result.as_dict(),
             }
         )
-        state.routes = {
-            "revalidation": {"kind": "DATA", "reason": "; ".join(reasons) or "검증 통과"}
-        }
+        state.routes = {"revalidation": {"kind": "DATA", "reason": NOT_VALIDATED_REASON}}
         return diff
-
-    @staticmethod
-    def _candidate(base: dict[str, bytes], state: AgentState) -> dict[str, bytes]:
-        return candidate_snapshot(base, state)
-
-    def _simulator(self, base: dict[str, bytes]) -> tuple[RepoSimulator | None, str | None]:
-        return build_simulator(self.simulator_for, base)
 
     def _run(
         self,
         state: AgentState,
         base: dict[str, bytes],
         commit: str,
-        validator: _Counting,
         check_result: dict | None,
         deltas: list[dict] | None,
         researcher: _Research | None = None,
@@ -401,28 +297,13 @@ class BackendHarness:
                 continue
             applicable.append(admission)
 
-        # 샌드박스가 없으면 실행 오류다. 적용하지 않을(승인 가능이 아닌) delta만 있으면 보지 않는다
-        problem = getattr(self.validator, "problem", None)
-        sandboxed = any(admission.approvable for admission in applicable)
-        if sandboxed and problem is not None and problem():
-            state.run_error = f"검증할 수 없음: {problem()}"
-            state.notes.append(state.run_error)
-            return ""
-
         proposals: list[DataProposal] = []
         if applicable:
-            self.on_stage(
-                "DATA_PATCH", f"정책 원본에 Delta v2를 적용하고 검증한다({len(applicable)}건)"
-            )
+            self.on_stage("DATA_PATCH", f"정책 원본에 Delta v2를 적용한다({len(applicable)}건)")
         for admission in applicable:
             delta = admission.delta
-            calls = len(validator.calls)
-            proposal = apply_delta(admission, validator=validator)
+            proposal = apply_delta(admission)
             self.log(f"{proposal.delta_id}: {proposal.status} {'; '.join(proposal.reasons)}")
-            for started_at, finished_at, result in validator.calls[calls:]:
-                self._record_attempt(
-                    state, started_at, finished_at, result, delta=proposal.delta_id
-                )
             route = "ESCALATE" if proposal.status == "ESCALATED" else "DATA"
             state.delta_results.append(
                 _item(
@@ -437,21 +318,14 @@ class BackendHarness:
             )
             proposals.append(proposal)
 
-        validated = self._without_overlaps([p for p in proposals if p.status == "VALIDATED"], state)
+        drafted = self._without_overlaps([p for p in proposals if p.status == "UNVALIDATED"], state)
         failed = [p for p in proposals if p.status == "FAILED"]
-        chosen = validated or failed
         files: dict[str, bytes | None] = {}
-        for proposal in chosen:
+        for proposal in drafted or failed:
             files.update(proposal.files)
-        status = "VALIDATED" if validated else "FAILED" if failed else None
-        if validated:
-            state.actions += [
-                f"{p.delta_id} 데이터: {', '.join(sorted(p.files))}" for p in validated
-            ]
-        if len(validated) > 1:
-            status = self._validate_together(state, base, files, validator)
-        elif chosen and chosen[0].validation is not None:
-            state.validation = chosen[0].validation.as_dict()
+        status = "UNVALIDATED" if drafted else "FAILED" if failed else None
+        if drafted:
+            state.actions += [f"{p.delta_id} 데이터: {', '.join(sorted(p.files))}" for p in drafted]
 
         state.files = {p: c.decode("utf-8") for p, c in sorted(files.items()) if c is not None}
         state.deleted_files = sorted(p for p, c in files.items() if c is None)
@@ -461,7 +335,10 @@ class BackendHarness:
         else:
             state.status = status
         state.routes = {
-            item["id"]: {"kind": item["route"], "reason": "; ".join(item["reasons"]) or "검증 통과"}
+            item["id"]: {
+                "kind": item["route"],
+                "reason": "; ".join(item["reasons"]) or NOT_VALIDATED_REASON,
+            }
             for item in state.delta_results
         }
         state.escalations = [
@@ -470,7 +347,7 @@ class BackendHarness:
             if item["status"] == "ESCALATED"
         ]
         left = [item["id"] for item in state.delta_results if item["status"] == "FAILED"]
-        if validated and left:
+        if drafted and left:
             state.notes.append(
                 f"검증 실패한 항목({', '.join(left)})은 수정안에 넣지 않았다"
                 "(변경 보고서의 까닭을 본다)"
@@ -478,10 +355,10 @@ class BackendHarness:
         _link_plans(state)
         return unified_diff(base, files) if files else ""
 
-    def _without_overlaps(self, validated: list[DataProposal], state: AgentState):
-        """같은 파일을 바꾸는 검증 통과 항목이 겹치면 뒤의 것을 사람 확인 필요로 돌린다."""
+    def _without_overlaps(self, drafted: list[DataProposal], state: AgentState):
+        """같은 파일을 바꾸는 항목이 겹치면 뒤의 것을 사람 확인 필요로 돌린다."""
         kept, seen = [], set()
-        for proposal in validated:
+        for proposal in drafted:
             overlap = seen & set(proposal.files)
             if overlap:
                 item = next(i for i in state.delta_results if i["id"] == proposal.delta_id)
@@ -494,19 +371,3 @@ class BackendHarness:
             seen |= set(proposal.files)
             kept.append(proposal)
         return kept
-
-    def _validate_together(
-        self,
-        state: AgentState,
-        base: dict[str, bytes],
-        files: dict[str, bytes | None],
-        validator: _Counting,
-    ) -> str:
-        """검증 통과한 항목들을 합친 사본을 한 번 더 검증한다(합쳐서 깨지는지)."""
-        self.on_stage("VALIDATING", "합친 DATA 수정안을 샌드박스에서 검증한다")
-        result, updated = self._run_sandbox(state, base, files, validator)
-        files.update(updated)
-        if result.ok:
-            return "VALIDATED"
-        state.notes.append(f"합친 수정안의 검증 실패:\n{result.feedback()}")
-        return "FAILED"

@@ -1,7 +1,7 @@
 """공식 출처 점검 입력(official_sources)으로 수집부터 수정안·변경 보고서까지 한 실행(#291).
 
 네트워크·Docker·LLM 키 없이 돈다. 공식 출처는 가짜 HTTP 응답으로 보관본 원문(tests/fixtures/pages)을
-주고, LLM은 정해 둔 답을 주는 가짜 모델(응답 캐시 포함), 검증 샌드박스는 대역(Recorder)이다. 정책
+주고, LLM은 정해 둔 답을 주는 가짜 모델(응답 캐시 포함), 정책
 원본은 저장소의 data/policies/를 임시 Git 저장소에 복사한 사본이다(저장소는 읽기만 한다).
 """
 
@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from test_api import HEADERS, TOKEN
 from test_contracts import errors
-from test_delta_apply import Recorder, git
+from test_delta_apply import git
 from test_delta_apply import repo as repo  # noqa: F401 - pytest fixture
 from test_triage import fake_model, item
 
@@ -76,10 +76,9 @@ def no_backoff(monkeypatch):
 
 
 def client_for(tmp_path, root, store, site, llm=None):
-    sandbox = Recorder()
 
     def make_backend(run_id, on_stage):
-        return BackendHarness(sandbox, store, root, on_stage=on_stage, log=lambda _: None)
+        return BackendHarness(store, root, on_stage=on_stage, log=lambda _: None)
 
     def make_collector(sources, options, emit, resources):
         http = resources.enter_context(httpx.Client(transport=httpx.MockTransport(site.handler)))
@@ -102,10 +101,9 @@ def client_for(tmp_path, root, store, site, llm=None):
     manager = RunManager(
         root=tmp_path / "runs",
         launch=lambda folder: Inline(folder, make_backend, make_collector),
-        cleanup=lambda run_id: True,
         stop_worker=lambda folder: True,
     )
-    return TestClient(create_app(manager, TOKEN, watch=False)), sandbox
+    return TestClient(create_app(manager, TOKEN, watch=False))
 
 
 def start(client, *source_ids, **fields) -> dict:
@@ -137,7 +135,7 @@ def test_layout_only_snapshot_pair_ends_with_no_change(tmp_path, repo, snapshots
     root, base = repo
     site = Site(page)
     site.serve(MHLW, "mhlw_tp_2022-12-03", "mhlw_tp_2023-02-18")
-    client, sandbox = client_for(tmp_path, root, snapshots, site)
+    client = client_for(tmp_path, root, snapshots, site)
 
     first = start(client, MHLW)  # 처음 점검: 기준 스냅샷만 저장한다
     assert (first["status"], first["result"]) == ("DONE", "NO_CHANGE")
@@ -154,9 +152,9 @@ def test_layout_only_snapshot_pair_ends_with_no_change(tmp_path, repo, snapshots
     report = check_result(tmp_path, run)
     assert errors("check-result", report) == []
     assert (report["noise_ignored"], report["changes"], report["needs_review"]) == (1, [], [])
-    # 수정안이 없고 정책 파일(작업 트리)을 바꾸지 않았고 샌드박스도 부르지 않았다
+    # 수정안이 없고 정책 파일(작업 트리)을 바꾸지 않았다
     assert client.get(f"/runs/{run['run_id']}/proposal", headers=HEADERS).status_code == 404
-    assert untouched(root) and git(root, "rev-parse", "HEAD") == base and sandbox.calls == []
+    assert untouched(root) and git(root, "rev-parse", "HEAD") == base
     text = client.get(f"/runs/{run['run_id']}/report", headers=HEADERS).text
     assert "## 공식 출처 점검" in text and MHLW in text
 
@@ -168,12 +166,12 @@ def test_a_no_change_run_leaves_the_list_of_checked_sources_in_the_report(
     site = Site(page)
     site.serve(MHLW, "mhlw_tp_2022-12-03", "mhlw_tp_2022-12-03")
     site.serve(EN, "ncd_en_2025-03-13", "ncd_en_2025-03-13")
-    client, sandbox = client_for(tmp_path, root, snapshots, site)
+    client = client_for(tmp_path, root, snapshots, site)
 
     start(client, MHLW, EN)
     run = start(client, MHLW, EN)  # 두 출처 모두 그대로
     assert (run["status"], run["result"], run["approvable"]) == ("DONE", "NO_CHANGE", False)
-    assert run["delta_results"] == [] and sandbox.calls == []
+    assert run["delta_results"] == []
     report = check_result(tmp_path, run)
     assert (report["sources_checked"], report["changes"], report["needs_review"]) == (2, [], [])
     text = client.get(f"/runs/{run['run_id']}/report", headers=HEADERS).text
@@ -187,7 +185,7 @@ def test_a_no_change_run_serves_a_source_check_for_every_checked_source(
     site = Site(page)
     site.serve(MHLW, "mhlw_tp_2022-12-03", "mhlw_tp_2022-12-03")
     site.serve(EN, "ncd_en_2025-03-13", "ncd_en_2025-03-13")
-    client, _ = client_for(tmp_path, root, snapshots, site)
+    client = client_for(tmp_path, root, snapshots, site)
 
     start(client, MHLW, EN)
     run = start(client, MHLW, EN)
@@ -215,7 +213,7 @@ def test_reworded_sentence_dismissed_by_the_model_ends_with_no_change(
         1, "WORDING_ONLY", "If there are not 14days until your arrival date, please contact us."
     )
     llm, asked = fake_model(tmp_path, {EN: [answer]})
-    client, _ = client_for(tmp_path, root, snapshots, site, llm)
+    client = client_for(tmp_path, root, snapshots, site, llm)
 
     start(client, EN)
     run = start(client, EN)
@@ -233,7 +231,7 @@ def test_a_source_that_fails_after_retry_goes_to_people(tmp_path, repo, snapshot
     site = Site(page)
     site.serve(MHLW, "mhlw_tp_2022-12-03", "mhlw_tp_2023-02-18")
     site.serve(EN, "ncd_en_2025-03-13", 503, 503)
-    client, _ = client_for(tmp_path, root, snapshots, site)
+    client = client_for(tmp_path, root, snapshots, site)
 
     start(client, MHLW, EN)
     run = start(client, MHLW, EN)
@@ -263,7 +261,7 @@ def test_when_no_source_can_be_collected_the_run_is_an_error(tmp_path, repo, sna
     root, _ = repo
     site = Site(page)
     site.serve(MHLW, 404)
-    client, _ = client_for(tmp_path, root, snapshots, site)
+    client = client_for(tmp_path, root, snapshots, site)
     run = start(client, MHLW)
     assert errors("maintenance-run", run) == []
     assert run["status"] == "ERROR" and "하나도 수집하지 못했다" in run["error"]
@@ -275,7 +273,7 @@ def test_without_a_model_a_text_change_goes_to_people(tmp_path, repo, snapshots,
     root, _ = repo
     site = Site(page)
     site.serve(EN, "ncd_en_2025-03-13", "ncd_en_2025-05-11")
-    client, _ = client_for(tmp_path, root, snapshots, site)
+    client = client_for(tmp_path, root, snapshots, site)
     start(client, EN)
     run = start(client, EN)
     assert (run["status"], run["result"]) == ("DONE", "ESCALATED")
@@ -292,7 +290,7 @@ def test_a_stopped_run_leaves_a_stop_event(tmp_path, repo, snapshots):
     (folder / "request.json").write_text(json.dumps(request), encoding="utf-8")
 
     def make_backend(run_id, on_stage):
-        return BackendHarness(Recorder(), snapshots, root, on_stage=on_stage, log=lambda _: None)
+        return BackendHarness(snapshots, root, on_stage=on_stage, log=lambda _: None)
 
     def make_collector(sources, options, emit, resources):
         def collect(policy_root):
@@ -336,7 +334,6 @@ def test_the_request_cannot_change_which_official_sources_are_checked(tmp_path, 
     manager = RunManager(
         root=tmp_path / "runs",
         launch=lambda folder: started.append(folder),
-        cleanup=lambda run_id: True,
         stop_worker=lambda folder: True,
     )
     client = TestClient(create_app(manager, TOKEN, watch=False))

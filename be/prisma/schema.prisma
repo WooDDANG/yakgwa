@@ -319,6 +319,7 @@ enum MaintenanceRunStatus {
 }
 
 enum MaintenanceRunResult {
+  UNVALIDATED
   VALIDATED
   NO_CHANGE
   ESCALATED

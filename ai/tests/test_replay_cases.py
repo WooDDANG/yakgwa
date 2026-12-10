@@ -15,7 +15,6 @@ import pytest
 from fastapi.testclient import TestClient
 from test_api import HEADERS, TOKEN
 from test_contracts import errors
-from test_delta_apply import Recorder
 from test_delta_apply import repo as repo  # noqa: F401 - pytest fixture
 from test_english_import_guide import OTHER_DRUGS
 from test_replay_run import FakeModel, Inline, _git_status, _tree
@@ -134,23 +133,19 @@ def lab(tmp_path, repo, monkeypatch):  # noqa: F811
     monkeypatch.setattr(
         worker, "build_llm_client", lambda settings, state, http: (model.client, "")
     )
-    sandbox = Recorder()
 
     def make_backend(run_id, on_stage, snapshot_dir=None):
         store = SnapshotStore(snapshot_dir or worker.run_config().snapshot_dir)
-        return BackendHarness(sandbox, store, root, on_stage=on_stage, log=lambda _: None)
+        return BackendHarness(store, root, on_stage=on_stage, log=lambda _: None)
 
     runs = tmp_path / "runs"
     manager = RunManager(
         root=runs,
         launch=lambda folder: Inline(folder, make_backend),
-        cleanup=lambda run_id: True,
         stop_worker=lambda folder: True,
     )
     client = TestClient(create_app(manager, TOKEN, watch=False))
-    return SimpleNamespace(
-        client=client, model=model, sandbox=sandbox, shared=shared, runs=runs, base=base
-    )
+    return SimpleNamespace(client=client, model=model, shared=shared, runs=runs, base=base)
 
 
 def test_one_request_seeds_the_before_page_and_compares_the_after_page(lab, monkeypatch):
@@ -169,9 +164,9 @@ def test_one_request_seeds_the_before_page_and_compares_the_after_page(lab, monk
     # 분류·번역 각 한 번. 기준 판 심기는 모델을 부르지 않는다
     assert lab.model.calls == 2
     [result] = run["delta_results"]
-    assert (result["target_rule_id"], result["status"]) == ("jp-days-supply-other", "VALIDATED")
+    assert (result["target_rule_id"], result["status"]) == ("jp-days-supply-other", "UNVALIDATED")
     # 시연 요청이라 검증을 통과해도 승인할 수 없다
-    assert (run["result"], run["approvable"]) == ("VALIDATED", False)
+    assert (run["result"], run["approvable"]) == ("UNVALIDATED", False)
 
     # 스냅샷은 이 실행 폴더 안에만 있고, 서버의 스냅샷 폴더는 쓰지 않았다
     store = SnapshotStore(worker.replay_snapshot_dir(lab.runs / run_id))
@@ -190,7 +185,7 @@ def test_one_request_seeds_the_before_page_and_compares_the_after_page(lab, monk
 
     # 같은 사례를 다시 보내도 새 실행 폴더의 빈 기준에서 시작해 같은 변경을 찾는다
     again = lab.client.post("/runs", json=replay_request(), headers=HEADERS).json()["run_id"]
-    assert lab.client.get(f"/runs/{again}", headers=HEADERS).json()["result"] == "VALIDATED"
+    assert lab.client.get(f"/runs/{again}", headers=HEADERS).json()["result"] == "UNVALIDATED"
 
     assert _tree(REAL_REPO / "data" / "snapshots") == shared_before
     assert _git_status() == status_before

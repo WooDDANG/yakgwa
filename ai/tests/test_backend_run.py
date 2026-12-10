@@ -2,8 +2,6 @@
 
 정책 원본은 저장소의 data/policies/와 capability 목록을 임시 Git 저장소에 복사한 사본이다(저장소는
 읽기만 한다). 원문 스냅샷은 임시 폴더의 가상 원문이고 바꾸는 값은 시험용이며 실제 규정이 아니다.
-검증 샌드박스는 대역(Recorder)이고, 실제 저장소 검증 이미지(yakgwa-repo-runner)가 있으면 실제
-저장소 사본을 정책 적재 검증과 BE 정책 시험으로도 검증한다.
 """
 
 import hashlib
@@ -16,7 +14,6 @@ from test_contracts import errors
 from test_delta_apply import (
     PRESCRIPTION_DAYS,
     ZOLPIDEM,
-    Recorder,
     approvable,
     git,
     update,
@@ -29,19 +26,7 @@ from test_delta_v2 import COLLECTED_AT, LIMITS_URL
 from api import worker
 from api.app import create_app
 from api.runs import RunManager
-from core.runner import RepoRunner, ValidationResult
-from core.target import REPO
 from patcher.backend import BackendHarness, RunError
-
-FAILED = ValidationResult(
-    ok=False,
-    policy_load={
-        "ok": False,
-        "files": 1,
-        "counts": None,
-        "errors": ["regulations/JP/x.json: 시험용 실패"],
-    },
-)
 
 
 class Inline:
@@ -57,28 +42,13 @@ class Inline:
         pass
 
 
-class Sandbox(Recorder):
-    """delta마다 정해 둔 결과를 돌려주는 검증 샌드박스 대역(바뀐 파일로 delta를 가린다)."""
-
-    def __init__(self, fail_paths=()):
-        super().__init__()
-        self.fail_paths = set(fail_paths)
-
-    def validate(self, files, format_paths=()):
-        self.calls.append((files, list(format_paths)))
-        if self.fail_paths & set(format_paths):
-            return FAILED, {}
-        return self.result, {}
-
-
-def client_for(tmp_path, root, store, sandbox, **makers):
+def client_for(tmp_path, root, store, **makers):
     def make_backend(run_id, on_stage):
-        return BackendHarness(sandbox, store, root, on_stage=on_stage, log=lambda _: None)
+        return BackendHarness(store, root, on_stage=on_stage, log=lambda _: None)
 
     manager = RunManager(
         root=tmp_path / "runs",
         launch=lambda folder: Inline(folder, make_backend, **makers),
-        cleanup=lambda run_id: True,
         stop_worker=lambda folder: True,
     )
     return TestClient(create_app(manager, TOKEN, watch=False))
@@ -105,14 +75,13 @@ def test_an_operation_run_makes_one_data_proposal_on_the_backend(
 ):
     root, base = repo_with_capabilities
     before = (root / ZOLPIDEM).read_bytes()
-    sandbox = Sandbox()
-    client = client_for(tmp_path, root, store, sandbox)
+    client = client_for(tmp_path, root, store)
     delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
     run = client.post("/runs", json=operation(delta), headers=HEADERS)
     assert run.status_code == 202
     run, proposal, report = results(client, run.json()["run_id"])
     assert errors("maintenance-run", run) == []
-    assert (run["status"], run["result"], run["approvable"]) == ("DONE", "VALIDATED", True)
+    assert (run["status"], run["result"], run["approvable"]) == ("DONE", "UNVALIDATED", False)
     assert (run["purpose"], run["target"], run["input_kind"]) == (
         "operation",
         "backend",
@@ -121,7 +90,7 @@ def test_an_operation_run_makes_one_data_proposal_on_the_backend(
     # 실행 기록에 기준 커밋과 대상 지문이 남는다(E2E01의 일부)
     assert run["base_commit"] == base and len(run["base_fingerprint"]) == 64
     assert [(i["id"], i["status"], i["route"]) for i in run["delta_results"]] == [
-        ("D1", "VALIDATED", "DATA")
+        ("D1", "UNVALIDATED", "DATA")
     ]
     assert errors("change-proposal", proposal) == []
     assert (proposal["target"], proposal["target_kind"], proposal["purpose"]) == (
@@ -133,7 +102,8 @@ def test_an_operation_run_makes_one_data_proposal_on_the_backend(
     assert proposal["base_fingerprint"] == run["base_fingerprint"]
     assert list(proposal["files"]) == [ZOLPIDEM]
     assert proposal["regulation_deltas"] == [delta]
-    assert [a["kind"] for a in proposal["validation_attempts"]] == ["SANDBOX"]
+    assert proposal["validation_attempts"] == [] and proposal["validation"] is None
+    assert "- 검증: 실행하지 않음" in report and "검증 통과" not in report
     assert f"커밋 {base[:12]}" in report and run["base_fingerprint"][:12] in report
     assert "## Delta v2 처리 결과" in report
     # diff는 기준 커밋에 그대로 적용되고, 실제 작업 트리는 바뀌지 않는다
@@ -144,12 +114,9 @@ def test_an_operation_run_makes_one_data_proposal_on_the_backend(
     assert git(root, "status", "--porcelain") == ""
 
 
-def test_validated_deltas_are_combined_and_validated_together(
-    tmp_path, repo_with_capabilities, store
-):
+def test_deltas_are_combined_into_one_proposal(tmp_path, repo_with_capabilities, store):
     root, base = repo_with_capabilities
-    sandbox = Sandbox()
-    client = client_for(tmp_path, root, store, sandbox)
+    client = client_for(tmp_path, root, store)
     first = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
     second = {
         **update(store, base, "jp-days-supply-prescription", ("/parameters/maxDays", 30, 14)),
@@ -157,24 +124,19 @@ def test_validated_deltas_are_combined_and_validated_together(
     }
     run_id = client.post("/runs", json=operation(first, second), headers=HEADERS).json()["run_id"]
     run, proposal, _ = results(client, run_id)
-    assert (run["result"], run["approvable"]) == ("VALIDATED", True)
+    assert (run["result"], run["approvable"]) == ("UNVALIDATED", False)
     assert sorted(proposal["files"]) == sorted([ZOLPIDEM, PRESCRIPTION_DAYS])
-    assert len(sandbox.calls) == 3  # delta마다 한 번, 합친 수정안 한 번
-    combined, format_paths = sandbox.calls[-1]
-    assert sorted(format_paths) == sorted([ZOLPIDEM, PRESCRIPTION_DAYS])
-    assert json.loads(combined[ZOLPIDEM])["parameters"]["maximum"] == 150
-    assert json.loads(combined[PRESCRIPTION_DAYS])["parameters"]["maxDays"] == 14
-    assert [a.get("delta") for a in proposal["validation_attempts"]] == ["D1", "D2", None]
+    assert proposal["validation_attempts"] == []
 
 
 def test_failed_and_escalated_items_are_reported_with_their_reasons(
     tmp_path, repo_with_capabilities, store
 ):
     root, base = repo_with_capabilities
-    client = client_for(tmp_path, root, store, Sandbox(fail_paths=[PRESCRIPTION_DAYS]))
+    client = client_for(tmp_path, root, store)
     good = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
     failing = {
-        **update(store, base, "jp-days-supply-prescription", ("/parameters/maxDays", 30, 14)),
+        **update(store, base, "jp-days-supply-prescription", ("/parameters/maxDays", 30, 14.5)),
         "id": "D2",
     }
     stale = {
@@ -185,21 +147,21 @@ def test_failed_and_escalated_items_are_reported_with_their_reasons(
     body = operation(good, failing, stale, overlapping)
     run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
     run, proposal, report = results(client, run_id)
-    assert (run["result"], run["approvable"]) == ("VALIDATED", True)
+    assert (run["result"], run["approvable"]) == ("UNVALIDATED", False)
     items = {item["id"]: item for item in run["delta_results"]}
     assert {k: v["status"] for k, v in items.items()} == {
-        "D1": "VALIDATED",
+        "D1": "UNVALIDATED",
         "D2": "FAILED",
         "D3": "ESCALATED",
         "D4": "ESCALATED",
     }
-    assert any("시험용 실패" in reason for reason in items["D2"]["reasons"])
+    assert any("days_supply_limit 형식" in reason for reason in items["D2"]["reasons"])
     assert any("기준 커밋" in reason for reason in items["D3"]["reasons"])
     assert any("같은 파일" in reason for reason in items["D4"]["reasons"])
-    # 수정안에는 검증 통과 항목만 들어간다
+    # 수정안에는 미검증 항목만 들어간다
     assert list(proposal["files"]) == [ZOLPIDEM]
     detail = {item["id"]: item for item in proposal["delta_results"]}
-    assert detail["D2"]["diff"] and detail["D2"]["validation"]["ok"] is False
+    assert detail["D2"]["diff"] and detail["D2"]["validation"] is None
     assert detail["D3"]["diff"] == "" and detail["D3"]["validation"] is None
     for item_id in ("D2", "D3", "D4"):
         assert f"| {item_id} |" in report
@@ -208,19 +170,19 @@ def test_failed_and_escalated_items_are_reported_with_their_reasons(
 
 def test_only_failed_items_make_a_failed_proposal(tmp_path, repo_with_capabilities, store):
     root, base = repo_with_capabilities
-    client = client_for(tmp_path, root, store, Sandbox(fail_paths=[ZOLPIDEM]))
-    delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
+    client = client_for(tmp_path, root, store)
+    delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/note", None, "x"))
     run_id = client.post("/runs", json=operation(delta), headers=HEADERS).json()["run_id"]
     run, proposal, _ = results(client, run_id)
     assert (run["result"], run["approvable"]) == ("FAILED", False)
     assert errors("change-proposal", proposal) == []
-    assert proposal["validation"]["ok"] is False
+    assert proposal["validation"] is None
 
 
 def test_a_delta_from_another_base_commit_is_escalated(tmp_path, repo_with_capabilities, store):
     root, base = repo_with_capabilities
     first = git(root, "rev-list", "--max-parents=0", "HEAD")
-    client = client_for(tmp_path, root, store, Sandbox())
+    client = client_for(tmp_path, root, store)
     delta = update(store, first, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
     run_id = client.post("/runs", json=operation(delta), headers=HEADERS).json()["run_id"]
     run, proposal, _ = results(client, run_id)
@@ -230,12 +192,12 @@ def test_a_delta_from_another_base_commit_is_escalated(tmp_path, repo_with_capab
     body = operation(delta, base_commit=first)
     run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
     run, _, _ = results(client, run_id)
-    assert (run["result"], run["base_commit"]) == ("VALIDATED", first)
+    assert (run["result"], run["base_commit"]) == ("UNVALIDATED", first)
 
 
 def test_an_unknown_base_commit_is_a_run_error(tmp_path, repo_with_capabilities, store):
     root, base = repo_with_capabilities
-    client = client_for(tmp_path, root, store, Sandbox())
+    client = client_for(tmp_path, root, store)
     delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
     body = operation(delta, base_commit="f" * 40)
     run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
@@ -278,14 +240,13 @@ def check_result_run(**fields) -> dict:
 def test_a_check_result_goes_through_delta_v2_on_the_backend(
     tmp_path, repo_with_capabilities, store
 ):
-    """값이 바뀐 점검 결과가 승인 가능한 실제 BE DATA 수정안까지 간다(#325).
+    """값이 바뀐 점검 결과가 실제 BE DATA 수정안까지 간다(#325).
 
     점검 결과의 시행일(2027-01-01)은 근거 출처 문서의 업데이트 일자로 덮어쓰고, 시행일은 승인을
     막지 않는다. 고른 시행일과 근거는 항목별 처리 결과, 수정안, 변경 보고서에 남는다.
     """
     root, base = repo_with_capabilities
-    sandbox = Sandbox()
-    client = client_for(tmp_path, root, store, sandbox)
+    client = client_for(tmp_path, root, store)
     alert = {"type": "FETCH_FAILED", "source_id": "ncd-application-en", "detail": "HTTP 503"}
     body = check_result_run(changes=[ZOLPIDEM_CHANGE], source_alerts=[alert])
     started = client.post("/runs", json=body, headers=HEADERS)
@@ -293,11 +254,11 @@ def test_a_check_result_goes_through_delta_v2_on_the_backend(
     run, proposal, report = results(client, started.json()["run_id"])
     assert errors("maintenance-run", run) == []
     assert errors("change-proposal", proposal) == []
-    assert (run["target"], run["result"], run["base_commit"]) == ("backend", "VALIDATED", base)
-    assert run["approvable"] is True and len(sandbox.calls) == 1
+    assert (run["target"], run["result"], run["base_commit"]) == ("backend", "UNVALIDATED", base)
+    assert run["approvable"] is False
     items = {item["id"]: item for item in run["delta_results"]}
     zolpidem = items["UPDATE-jp-psychotropic-zolpidem"]
-    assert (zolpidem["status"], zolpidem["route"]) == ("VALIDATED", "DATA")
+    assert (zolpidem["status"], zolpidem["route"]) == ("UNVALIDATED", "DATA")
     assert zolpidem["target_rule_id"] == "jp-psychotropic-zolpidem"
     effective = zolpidem["effective_date"]
     assert (effective["date"], effective["status"]) == (
@@ -319,8 +280,7 @@ def test_a_check_result_goes_through_delta_v2_on_the_backend(
 def test_the_code_path_on_the_backend_ends_with_people(tmp_path, repo_with_capabilities, store):
     """실제 BE 대상의 CODE 경로(판정 엔진에 없는 규칙 유형)는 사람 확인 필요로 끝난다."""
     root, base = repo_with_capabilities
-    sandbox = Sandbox()
-    client = client_for(tmp_path, root, store, sandbox)
+    client = client_for(tmp_path, root, store)
     new_condition = {
         "op": "ADD",
         "rule": {
@@ -372,13 +332,12 @@ def test_the_code_path_on_the_backend_ends_with_people(tmp_path, repo_with_capab
     run, _, _ = results(client, run_id)
     assert run["result"] == "ESCALATED"
     assert run["delta_results"][0]["route"] == "CODE"
-    assert sandbox.calls == []
 
 
 # 운영 요청과 시연 요청 --------------------------------------------------------------------
 def test_operation_requests_that_point_at_the_demo_target_fail(tmp_path, repo, store):
     root, base = repo
-    client = client_for(tmp_path, root, store, Sandbox())
+    client = client_for(tmp_path, root, store)
     delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
     scenario = {"input": {"kind": "scenario", "scenario_id": "S1"}}
     bad = [
@@ -404,35 +363,17 @@ def test_operation_requests_that_point_at_the_demo_target_fail(tmp_path, repo, s
 
 def test_a_demo_request_on_the_backend_is_never_approvable(tmp_path, repo_with_capabilities, store):
     root, base = repo_with_capabilities
-    client = client_for(tmp_path, root, store, Sandbox())
+    client = client_for(tmp_path, root, store)
     delta = update(store, base, "jp-psychotropic-zolpidem", ("/parameters/maximum", 300, 150))
     body = {"input": {"kind": "deltas_v2", "deltas": [delta]}}  # 요청 종류가 없으면 시연 요청
     run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
     run, proposal, _ = results(client, run_id)
     assert (run["purpose"], run["target"]) == ("demo", "backend")
-    assert (run["result"], run["approvable"], proposal["approvable"]) == ("VALIDATED", False, False)
-    assert any("시연 요청" in note for note in proposal["notes"])
-
-
-# 실제 저장소 사본 검증(이미지가 있을 때만) --------------------------------------------------
-# 이미지가 없거나 오래되면 건너뛴다(conftest.py). CI의 runner 이미지 job은 건너뛰지 않고 실패한다.
-repo_runner = pytest.mark.repo_runner
-
-
-@repo_runner
-def test_a_real_operation_run_validates_on_the_repo_runner(tmp_path, store):
-    head = git(REPO, "rev-parse", "HEAD")
-    delta = update(
-        store,
-        head,
-        "jp-cannabinoid-review",
-        ("/target/ingredients", ["dronabinol", "nabiximols"], ["dronabinol"]),
+    assert (run["result"], run["approvable"], proposal["approvable"]) == (
+        "UNVALIDATED",
+        False,
+        False,
     )
-    harness = BackendHarness(RepoRunner(), store, REPO, log=lambda _: None)
-    state, patch = harness.propose("실제 BE", run_id="real", purpose="operation", deltas=[delta])
-    assert (state.status, state.approvable) == ("VALIDATED", True), state.delta_results
-    assert state.validation["policy_load"]["ok"]
-    assert state.base_commit == head and patch.startswith("diff --git")
 
 
 # 걸러진 구간의 확인용 표본(#369) ---------------------------------------------------------------
@@ -441,7 +382,7 @@ def test_a_rule_type_the_base_commit_lacks_is_recorded_as_code_and_left_to_peopl
 ):
     """기준 커밋에 없는 규칙 유형은 CODE로 기록하고 사람에게 남긴다."""
     root, _ = repo_with_capabilities
-    harness = BackendHarness(Sandbox(), store, root, log=lambda _: None)
+    harness = BackendHarness(store, root, log=lambda _: None)
     needs_new_type = {
         "type": "NEW_CONDITION_TYPE",
         "reason": "LLM_NEW_CONDITION",
@@ -472,9 +413,9 @@ def _dismissed(n: int) -> list[dict]:
     ]
 
 
-def _collected_run(root, store, sandbox, monkeypatch, size: str) -> tuple[dict, list[dict]]:
+def _collected_run(root, store, monkeypatch, size: str) -> tuple[dict, list[dict]]:
     monkeypatch.setenv("AI_DISMISSED_SAMPLE_SIZE", size)
-    harness = BackendHarness(sandbox, store, root, log=lambda _: None)
+    harness = BackendHarness(store, root, log=lambda _: None)
     seen = {}
 
     def collect(policy_root):
@@ -490,8 +431,8 @@ def test_dismissed_samples_do_not_change_the_run_result(
     tmp_path, repo_with_capabilities, store, monkeypatch
 ):
     root, _ = repo_with_capabilities
-    with_samples, items = _collected_run(root, store, Sandbox(), monkeypatch, "3")
-    without, plain = _collected_run(root, store, Sandbox(), monkeypatch, "0")
+    with_samples, items = _collected_run(root, store, monkeypatch, "3")
+    without, plain = _collected_run(root, store, monkeypatch, "0")
     assert sum(1 for item in items if item.get("sample")) == 3
     assert not any("sample" in item for item in plain)
     assert (with_samples.status, with_samples.approvable) == (without.status, without.approvable)
@@ -507,7 +448,7 @@ def test_a_malformed_sample_size_fails_before_collecting(
     """잘못된 표본 크기는 수집과 모델 호출이 끝난 뒤가 아니라 시작 전에 실행 오류로 거절한다."""
     root, _ = repo_with_capabilities
     monkeypatch.setenv("AI_DISMISSED_SAMPLE_SIZE", size)
-    harness = BackendHarness(Sandbox(), store, root, log=lambda _: None)
+    harness = BackendHarness(store, root, log=lambda _: None)
     collected = []
 
     def collect(policy_root):
@@ -556,15 +497,15 @@ def test_a_run_reports_the_model_usage_of_its_source_check(tmp_path, repo_with_c
     root, _ = repo_with_capabilities
     checked = {**CHECK_RESULT, "changes": [ZOLPIDEM_CHANGE], "llm_usage": CHECKER_USAGE}
     makers = {"make_collector": collector_of(checked)}
-    client = client_for(tmp_path, root, store, Sandbox(), **makers)
+    client = client_for(tmp_path, root, store, **makers)
     run_id = client.post("/runs", json=OFFICIAL_SOURCES, headers=HEADERS).json()["run_id"]
     run, proposal, report = results(client, run_id)
-    assert (run["status"], run["result"]) == ("DONE", "VALIDATED")
+    assert (run["status"], run["result"]) == ("DONE", "UNVALIDATED")
     assert errors("change-proposal", proposal) == []
     log = tmp_path / "runs" / run_id / run_id / "logs" / "check-result.json"
     assert proposal["llm_usage"] == json.loads(log.read_text("utf-8"))["llm_usage"]
     assert proposal["llm_usage"] == CHECKER_USAGE
-    assert "- 비용: 모델 요청 1회(토큰 2713+11097), 샌드박스 검증 1회," in report
+    assert "- 비용: 모델 요청 1회(토큰 2713+11097)," in report
 
 
 @pytest.mark.parametrize(
@@ -582,12 +523,12 @@ def test_a_run_without_model_calls_reports_zero_model_requests(
 ):
     root, _ = repo_with_capabilities
     makers = {"make_collector": collector_of(checked)} if checked else {}
-    client = client_for(tmp_path, root, store, Sandbox(), **makers)
+    client = client_for(tmp_path, root, store, **makers)
     run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
     run, proposal, report = results(client, run_id)
-    assert (run["status"], run["result"]) == ("DONE", "VALIDATED")
+    assert (run["status"], run["result"]) == ("DONE", "UNVALIDATED")
     assert errors("change-proposal", proposal) == [] and proposal["llm_usage"] is None
-    assert "- 비용: 모델 요청 0회(토큰 0+0), 샌드박스 검증 1회," in report
+    assert "- 비용: 모델 요청 0회(토큰 0+0)," in report
 
 
 # 재검증(#190): 기준 커밋이 바뀐 수정안의 같은 diff를 새 기준에 적용해 모델 없이 검증한다 ------
@@ -619,8 +560,7 @@ def test_revalidation_applies_the_same_diff_to_the_new_base_without_a_model(
     tmp_path, repo_with_capabilities, store, monkeypatch
 ):
     root, base = repo_with_capabilities
-    sandbox = Sandbox()
-    patch = first_proposal(client_for(tmp_path, root, store, sandbox), store, base)
+    patch = first_proposal(client_for(tmp_path, root, store), store, base)
     new_base = commit_other_change(root)  # 다른 파일이 바뀌어 기준 커밋이 달라졌다
     model_calls = []
 
@@ -630,61 +570,41 @@ def test_revalidation_applies_the_same_diff_to_the_new_base_without_a_model(
 
     monkeypatch.setattr(worker, "build_llm_client", no_model)
     client = client_for(
-        tmp_path / "second", root, store, sandbox, make_research=no_model, make_collector=no_model
+        tmp_path / "second", root, store, make_research=no_model, make_collector=no_model
     )
     proposal_hash = hashlib.sha256(patch.encode()).hexdigest()
     body = revalidation(patch, new_base)
     body["input"]["proposal_hash"] = proposal_hash
-    sandbox.calls.clear()
     run_id = client.post("/runs", json=body, headers=HEADERS).json()["run_id"]
     run, proposal, report = results(client, run_id)
     assert errors("maintenance-run", run) == [] and errors("change-proposal", proposal) == []
-    assert (run["status"], run["result"], run["approvable"]) == ("DONE", "VALIDATED", True)
+    assert (run["status"], run["result"], run["approvable"]) == ("DONE", "UNVALIDATED", False)
     assert run["input_kind"] == "revalidation" and run["base_commit"] == new_base
     assert model_calls == [] and proposal["llm_usage"] is None
     assert proposal["base_commit"] == new_base and base != new_base
-    assert list(proposal["files"]) == [ZOLPIDEM] and len(sandbox.calls) == 1
-    checked, _ = sandbox.calls[0]
-    assert json.loads(checked[ZOLPIDEM])["parameters"]["maximum"] == 150
-    assert json.loads(checked[PRESCRIPTION_DAYS])["parameters"]["maxDays"] == 21  # 새 기준 위에서
+    assert list(proposal["files"]) == [ZOLPIDEM]
     # 승인자가 본 변경과 같다: 바뀐 파일과 값이 같고, 새 수정안 해시는 새 diff의 해시다
     new_patch = client.get(f"/runs/{run_id}/diff", headers=HEADERS).text
     assert proposal["proposal_hash"] == hashlib.sha256(new_patch.encode()).hexdigest()
     assert '-    "maximum": 300' in new_patch and '+    "maximum": 150' in new_patch
-    assert "재검증" in report
-
-
-def test_revalidation_fails_when_the_new_base_validation_fails(
-    tmp_path, repo_with_capabilities, store
-):
-    root, base = repo_with_capabilities
-    client = client_for(tmp_path, root, store, Sandbox())
-    patch = first_proposal(client, store, base)
-    new_base = commit_other_change(root)
-    failing = client_for(tmp_path / "again", root, store, Sandbox(fail_paths=[ZOLPIDEM]))
-    run_id = failing.post("/runs", json=revalidation(patch, new_base), headers=HEADERS)
-    run, proposal, _ = results(failing, run_id.json()["run_id"])
-    assert (run["result"], run["approvable"]) == ("FAILED", False)
-    assert proposal is not None and proposal["status"] == "FAILED"
+    assert "다시 적용" in report
 
 
 def test_revalidation_that_does_not_apply_ends_as_escalated_with_the_conflicting_file(
     tmp_path, repo_with_capabilities, store
 ):
     root, base = repo_with_capabilities
-    sandbox = Sandbox()
-    client = client_for(tmp_path, root, store, sandbox)
+    client = client_for(tmp_path, root, store)
     patch = first_proposal(client, store, base)
     data = json.loads((root / ZOLPIDEM).read_text(encoding="utf-8"))
     data["parameters"]["maximum"] = 200  # 같은 줄이 다른 값으로 바뀌었다
     (root / ZOLPIDEM).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     git(root, "commit", "-q", "-am", "conflict")
     new_base = git(root, "rev-parse", "HEAD")
-    sandbox.calls.clear()
     run_id = client.post("/runs", json=revalidation(patch, new_base), headers=HEADERS)
     run, proposal, report = results(client, run_id.json()["run_id"])
     assert (run["status"], run["result"], run["approvable"]) == ("DONE", "ESCALATED", False)
-    assert run["base_commit"] == new_base and proposal is None and sandbox.calls == []
+    assert run["base_commit"] == new_base and proposal is None
     [item] = run["delta_results"]
     assert item["status"] == "ESCALATED" and ZOLPIDEM in " ".join(item["reasons"])
     assert "충돌한 파일" in item["reasons"][0] and "새 기준 커밋" in item["reasons"][0]
@@ -706,7 +626,7 @@ def test_revalidation_rejects_a_diff_that_is_not_a_policy_data_change(
     tmp_path, repo_with_capabilities, store, patch, message
 ):
     root, base = repo_with_capabilities
-    client = client_for(tmp_path, root, store, Sandbox())
+    client = client_for(tmp_path, root, store)
     run_id = client.post("/runs", json=revalidation(patch, base), headers=HEADERS)
     run, proposal, _ = results(client, run_id.json()["run_id"])
     assert run["status"] == "ERROR" and message in run["error"] and proposal is None
@@ -717,10 +637,9 @@ def test_revalidation_keeps_the_previous_diff_hash_in_the_report(
 ):
     """새 수정안이 어느 이전 diff를 다시 검증한 것인지 보고서로 이어 볼 수 있다."""
     root, base = repo_with_capabilities
-    sandbox = Sandbox()
-    patch = first_proposal(client_for(tmp_path, root, store, sandbox), store, base)
+    patch = first_proposal(client_for(tmp_path, root, store), store, base)
     new_base = commit_other_change(root)
-    client = client_for(tmp_path / "second", root, store, sandbox)
+    client = client_for(tmp_path / "second", root, store)
     run_id = client.post("/runs", json=revalidation(patch, new_base), headers=HEADERS).json()[
         "run_id"
     ]
@@ -733,12 +652,12 @@ def test_revalidation_rejects_a_base_commit_outside_the_service_history(
 ):
     """서비스가 체크아웃한 이력에 없는 커밋(다른 브랜치·포크)은 기준으로 삼지 않는다."""
     root, base = repo_with_capabilities
-    patch = first_proposal(client_for(tmp_path, root, store, Sandbox()), store, base)
+    patch = first_proposal(client_for(tmp_path, root, store), store, base)
     trunk = git(root, "rev-parse", "--abbrev-ref", "HEAD")
     git(root, "switch", "-q", "-c", "elsewhere")
     stray = commit_other_change(root)
     git(root, "switch", "-q", trunk)
-    client = client_for(tmp_path / "second", root, store, Sandbox())
+    client = client_for(tmp_path / "second", root, store)
     run_id = client.post("/runs", json=revalidation(patch, stray), headers=HEADERS).json()["run_id"]
     run, proposal, _ = results(client, run_id)
     assert run["status"] == "ERROR" and "이력에 있어야" in run["error"] and proposal is None
@@ -746,7 +665,7 @@ def test_revalidation_rejects_a_base_commit_outside_the_service_history(
 
 def test_revalidation_requests_are_checked_before_starting(tmp_path, repo_with_capabilities, store):
     root, base = repo_with_capabilities
-    client = client_for(tmp_path, root, store, Sandbox())
+    client = client_for(tmp_path, root, store)
     patch = first_proposal(client, store, base)
     post = lambda body: client.post("/runs", json=body, headers=HEADERS)  # noqa: E731
     no_base = {"purpose": "operation", "input": {"kind": "revalidation", "patch": patch}}

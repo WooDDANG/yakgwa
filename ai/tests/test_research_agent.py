@@ -12,7 +12,7 @@ import shutil
 import httpx
 import pytest
 from test_contracts import errors
-from test_delta_apply import ROWS, Recorder, git
+from test_delta_apply import ROWS, git
 from test_delta_v2 import COLLECTED_AT, LIMITS_URL, POLICIES, save
 from test_research_tools import CAPABILITIES, _files, _public_resolver
 from test_research_tools import ctx as ctx  # noqa: F401 - pytest fixture
@@ -23,7 +23,7 @@ from api.planning import InputError, plan_request
 from api.worker import default_research
 from checker.store import SnapshotStore
 from core.admission import admit
-from core.runner import repo_snapshot
+from core.target import repo_snapshot
 from llm.client import NEMOTRON_NVIDIA, PRIMARY, Budget, LlmClient, LlmError
 from patcher.backend import RESEARCH_LOG, BackendHarness
 from patcher.proposal import write_outputs
@@ -527,7 +527,7 @@ def test_backend_run_researches_unconverted_changes_only_when_asked(be_repo, be_
     report = {"changes": [zolpidem_change("Zolpidem 150 mg per day")]}  # 원문에 없는 인용
     stages: list[str] = []
     on_stage = lambda stage, _: stages.append(stage)  # noqa: E731
-    harness = BackendHarness(Recorder(), be_store, root, on_stage=on_stage, log=lambda _: None)
+    harness = BackendHarness(be_store, root, on_stage=on_stage, log=lambda _: None)
 
     plain, _ = harness.propose("점검 결과", run_id="r0", purpose="operation", check_result=report)
     assert [i["id"] for i in plain.delta_results] == ["check_result/changes/0"]
@@ -549,7 +549,7 @@ def test_backend_run_researches_unconverted_changes_only_when_asked(be_repo, be_
     item = state.delta_results[0]
     # 연구가 낸 delta도 같은 경로를 탄다: 시행일은 근거 출처의 업데이트 일자로 정해져 승인을
     # 막지 않으므로 적용·검증까지 간다(#325)
-    assert item["id"] == "UPDATE-jp-psychotropic-zolpidem" and item["status"] == "VALIDATED"
+    assert item["id"] == "UPDATE-jp-psychotropic-zolpidem" and item["status"] == "UNVALIDATED"
     assert item["effective_date"]["date"] == COLLECTED_AT[:10]
     # 연구 진행은 RESEARCHING 단계로 남는다
     assert stages == ["ROUTING", "RESEARCHING", "DATA_PATCH"]
@@ -561,7 +561,7 @@ def test_backend_run_researches_unconverted_changes_only_when_asked(be_repo, be_
 def test_backend_run_keeps_research_reasons_when_research_escalates(be_repo, be_store):
     root, base = be_repo
     report = {"changes": [zolpidem_change("Zolpidem 150 mg per day")]}
-    harness = BackendHarness(Recorder(), be_store, root, log=lambda _: None)
+    harness = BackendHarness(be_store, root, log=lambda _: None)
     model = ScriptedModel(escalate(["상위 법령의 개정 여부를 확인하지 못했다"], ["시행일"]))
     state, _ = harness.propose(
         "점검 결과",
@@ -614,7 +614,7 @@ def test_backend_run_adds_the_research_model_usage_to_the_run_cost(be_repo, be_s
         "requests_left_today": {"nvidia": 299},
     }
     report = {"changes": [zolpidem_change("Zolpidem 150 mg per day")], "llm_usage": checker}
-    harness = BackendHarness(Recorder(), be_store, root, log=lambda _: None)
+    harness = BackendHarness(be_store, root, log=lambda _: None)
     state, patch = harness.propose(
         "공식 출처 점검",
         run_id="r4",
@@ -622,7 +622,7 @@ def test_backend_run_adds_the_research_model_usage_to_the_run_cost(be_repo, be_s
         collect=lambda _: (report, []),
         research=research_factory(root, be_store, model, []),
     )
-    assert state.status == "VALIDATED" and model.usage.requests == 1
+    assert state.status == "UNVALIDATED" and model.usage.requests == 1
     assert state.llm_usage == {
         "requests": 2,
         "cached": 0,
@@ -648,7 +648,7 @@ def test_backend_run_researches_delta_v2_that_failed_the_check(be_repo, be_store
     broken = zolpidem_delta(base, be_store)
     broken["evidence"][0]["excerpt"] = "Zolpidem 100mg"  # 원문에 없다
     model = ScriptedModel(submit(zolpidem_delta(base, be_store)))
-    harness = BackendHarness(Recorder(), be_store, root, log=lambda _: None)
+    harness = BackendHarness(be_store, root, log=lambda _: None)
     state, _ = harness.propose(
         "Delta v2",
         run_id="r3",

@@ -1,9 +1,9 @@
 """유지보수 실행의 결과 파일(reports/patches/<run_id>/): 변경 보고서와, 있으면 수정안.
 
 - report.md: 변경 보고서(사람이 읽는 요약). 끝난 실행마다 쓴다.
-- logs/: 검증 시도(validation_attempts)마다의 결과 파일
-- 수정안은 검증 통과와 검증 실패에만 있다(용어집). 그때만 쓴다.
-  - proposal.json: 실행 상태 전체(변경, 경로, 모델 시도, 검증, 판정 변화, 비용). 형식은 저장소
+- logs/: 점검 결과와 연구 기록
+- 수정안은 미검증(UNVALIDATED)과 검증 실패에만 있다(용어집). 그때만 쓴다.
+  - proposal.json: 실행 상태 전체(변경, 경로, 모델 시도, 비용). 형식은 저장소
     루트 contracts/change-proposal.schema.json이 정한다.
   - patch.diff: 바꾼 파일의 차이(그 SHA-256이 proposal_hash), files/: 바꾼 파일의 새 내용
 
@@ -18,21 +18,26 @@ import json
 from pathlib import Path
 
 from core.target import AI
-from patcher.pr_body import _cell, render_pr_body
 from patcher.state import AgentState
 
 REPORTS = AI.parent / "reports" / "patches"
 STATUS_KO = {
-    "VALIDATED": "검증 통과",
+    "UNVALIDATED": "미검증",
+    "VALIDATED": "검증 통과",  # 검증하던 때에 남은 실행
     "NO_CHANGE": "변경 없음",
     "ESCALATED": "사람 확인 필요",
     "FAILED": "검증 실패",
 }
-HAS_PROPOSAL = ("VALIDATED", "FAILED")  # 수정안이 있는 실행 결과(용어집)
+# 수정안이 있는 실행 결과(용어집). VALIDATED는 검증하던 때에 남은 실행을 읽을 때만 나온다
+HAS_PROPOSAL = ("UNVALIDATED", "VALIDATED", "FAILED")
 NO_PROPOSAL_KO = {
     "NO_CHANGE": "바꿀 규정 변경이 없어 수정안이 없다.",
     "ESCALATED": "사람 확인 필요로 넘긴 변경만 있어 수정안이 없다. 위의 까닭을 사람이 확인한다.",
 }
+
+
+def _cell(text) -> str:
+    return str(text).replace("|", "/").replace("\n", " ")
 
 
 def _sha(text: str) -> str:
@@ -69,9 +74,6 @@ def write_outputs(state: AgentState, out: Path = REPORTS, *, patch: str = "") ->
         (folder / "logic-plans.json").write_text(
             json.dumps(plans, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
         )
-    body = render_pr_body(state)  # 샌드박스·정답 관문을 통과한 수정안만 PR 본문이 있다
-    if body is not None:
-        (folder / "pr-body.md").write_text(body, encoding="utf-8")
     if state.source_checks is not None:
         checks = {"run_id": state.run_id, "sources": state.source_checks}
         (folder / "source-checks.json").write_text(
@@ -98,8 +100,9 @@ def render_report(state: AgentState, patch: str) -> str:
         "",
         f"- 목표: {state.goal}",
         f"- 상태: **{STATUS_KO.get(state.status, state.status)}**",
-        f"- 검증 기준: {_base_label(state)}, 대상 지문 {state.base_fingerprint[:12]}",
+        f"- 기준: {_base_label(state)}, 대상 지문 {state.base_fingerprint[:12]}",
     ]
+    lines.append("- 검증: 실행하지 않음(이 수정안의 동작은 확인하지 않았다)")
     purpose = PURPOSE_KO.get(state.purpose or "", "CLI 실행")
     lines.append(f"- 대상: {TARGET_KO[state.target_kind]}, {purpose}")
     if state.proposal_hash:
@@ -108,7 +111,7 @@ def render_report(state: AgentState, patch: str) -> str:
     lines.append(
         f"- 비용: 모델 요청 {usage.get('requests', 0)}회"
         f"(토큰 {usage.get('prompt_tokens', 0)}+{usage.get('completion_tokens', 0)}), "
-        f"샌드박스 검증 {state.runner_runs}회, {state.seconds}초"
+        f"{state.seconds}초"
     )
     lines += [
         "",
@@ -167,68 +170,6 @@ def render_report(state: AgentState, patch: str) -> str:
         lines += ["", "## 바꾼 파일", "", *[f"- `{path}`" for path in state.files]]
         lines += [f"- `{path}`(지움)" for path in state.deleted_files]
         lines.append(f"- 차이는 `patch.diff`(더한 줄 {added}, 뺀 줄 {removed})")
-    if state.validation:
-        v = state.validation
-        lines += [
-            "",
-            "## 전체 검증(일회용 컨테이너, 네트워크 없음)",
-            "",
-            f"- 타입 검사: {'통과' if v['typecheck_ok'] else '실패'}",
-            f"- 시험: {v['tests_total']}개 중 실패 {v['tests_failed']}개",
-        ]
-    if state.impact:
-        changed = [row for row in state.impact if row["changed"]]
-        lines += [
-            "",
-            "## 대표 입력의 판정 변화(Shadow Impact Diff)",
-            "",
-            f"대표 입력 {len(state.impact)}개 중 {len(changed)}개의 판정이 바뀐다.",
-        ]
-        if changed:
-            lines += ["", "| 입력 | 전 | 후 | |", "| :-- | :-- | :-- | :-- |"]
-            for row in changed:
-                mark = "완화(확인 필요)" if row["looser"] else ""
-                lines.append(f"| {row['label_ko']} | {row['before']} | {row['after']} | {mark} |")
-    truth = state.ground_truth
-    if truth:
-        lines += [
-            "",
-            "## 독립 정답 검사",
-            "",
-            f"모델에게 보여 주지 않은 기대 판정 {truth['total']}개로 반영 뒤 엔진을 검사했다"
-            f"(`{truth['source']}`).",
-        ]
-        if truth.get("error"):
-            lines += [
-                "",
-                f"검사하지 못함: {_cell(truth['error'])[:300]}",
-                "",
-                "**독립 정답 검사를 하지 못해 이 수정안은 승인할 수 없다.**",
-            ]
-        else:
-            lines += _backend_truth_lines(truth)
-            if truth.get("failed"):
-                lines += [
-                    "",
-                    "**틀린 판정이 있어 이 수정안은 승인할 수 없다.**",
-                    "",
-                    "법령이 실제로 바뀌어 정답이 낡았다면 사람이 독립 정답을 먼저 고친 뒤 다시"
-                    " 실행한다(에이전트는 독립 정답을 고치지 않는다).",
-                ]
-    if state.validation_attempts:
-        lines += [
-            "",
-            "## 검증 시도",
-            "",
-            "| 종류 | 결과 | 시작 | 끝 | 로그 |",
-            "| :-- | :-- | :-- | :-- | :-- |",
-        ]
-        for attempt in state.validation_attempts:
-            lines.append(
-                f"| {attempt['kind']} | {'통과' if attempt['ok'] else '실패'} "
-                f"| {attempt['started_at']} "
-                f"| {attempt['finished_at']} | `{attempt['log_path']}` |"
-            )
     risks = [f"{rid}: {r['risk']}" for rid, r in state.routes.items() if r.get("risk")]
     if risks or state.escalations or state.notes:
         lines += ["", "## 사람이 볼 것", ""]
@@ -239,14 +180,10 @@ def render_report(state: AgentState, patch: str) -> str:
             for e in state.escalations
         ]
         lines += [f"- {note}" for note in state.notes]
-    if state.approvable:
+    if state.status in HAS_PROPOSAL:
         next_step = (
-            "승인할 수 있는 수정안이다. 승인·반려와 반영은 #8의 BE가 맡는다"
-            "(하네스는 대상 코드를 바꾸지 않는다)."
-        )
-    elif state.status in HAS_PROPOSAL:
-        next_step = (
-            "승인할 수 없는 수정안이다(위의 까닭을 본다). 하네스는 대상 코드를 바꾸지 않았다."
+            "검증을 실행하지 않은 수정안이다. 사람이 내용을 확인해야 한다."
+            " 하네스는 대상 코드를 바꾸지 않았다."
         )
     else:
         next_step = f"{NO_PROPOSAL_KO[state.status]} 하네스는 대상 코드를 바꾸지 않았다."
@@ -287,45 +224,6 @@ EFFECTIVE_STATUS_KO = {
     "UNVERIFIED": "확인되지 않음",
     "UNKNOWN": "불명",
 }
-
-
-def _truth_mark(row: dict) -> str:
-    """실제 BE 대상 독립 정답 평가의 사례 한 줄 표시."""
-    if row["ok"]:
-        return "맞음: 이 수정안이 바로잡았다" if row.get("before") != row["got"] else "맞음"
-    if row.get("pre_existing"):
-        mark = "기존 불일치: 과소판정" if row["under"] else "기존 불일치"
-    else:
-        mark = "틀림: 과소판정" if row["under"] else "틀림"
-    return f"{mark} ({_cell(row['error'])[:80]})" if row.get("error") else mark
-
-
-def _backend_truth_lines(truth: dict) -> list[str]:
-    """실제 BE 대상 독립 정답 평가(#296): 기준 정책과 수정안 정책의 판정을 기대와 함께 보인다.
-
-    판정이 기대와 다르거나 수정안이 바꾼 사례만 표에 싣고, 나머지는 건수만 적는다.
-    """
-    rows = truth["cases"]
-    shown = [row for row in rows if not row["ok"] or row.get("before") != row["got"]]
-    lines = [
-        "",
-        f"같은 입력을 기준 정책과 수정안 정책으로 판정했다. 맞음 {sum(r['ok'] for r in rows)}건,"
-        f" 틀림 {truth['failed']}건, 기존 불일치 {truth.get('pre_existing', 0)}건이다."
-        " 기존 불일치는 기준 정책부터 기대와 달랐고 이 수정안이 바꾸지 않은 판정이라 승인을"
-        " 막지 않지만, 정답이 낡았거나 정책 원본이 틀렸다는 뜻이므로 사람이 확인한다.",
-    ]
-    if shown:
-        lines += ["", "| 입력 | 기대 | 기준 | 수정안 | |", "| :-- | :-- | :-- | :-- | :-- |"]
-        for row in shown:
-            before = row.get("before") or "판정 못 함"
-            got = row["got"] or "판정 못 함"
-            lines.append(
-                f"| {_cell(row['label_ko'])} | {row['expect']} | {before} | {got}"
-                f" | {_truth_mark(row)} |"
-            )
-    if len(rows) > len(shown):
-        lines += ["", f"나머지 {len(rows) - len(shown)}건은 기준과 수정안 모두 기대와 같다."]
-    return lines
 
 
 def _effective_label(effective: dict | None) -> str:
