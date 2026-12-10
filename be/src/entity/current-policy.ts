@@ -1,7 +1,12 @@
-import type { RuleView } from "./assessment-input.js";
-import type { AssessmentMedicationData, AssessmentRule } from "./assessment.js";
+import { toAssessmentRule, type RuleView } from "./assessment-input.js";
+import type {
+  AssessmentBatch,
+  AssessmentMedicationData,
+  AssessmentRule,
+} from "./assessment.js";
 import { contentSha256 } from "./canonical-json.js";
 import type { CountryCoverage } from "./coverage.js";
+import { destinationClassFor } from "./destination-class.js";
 import type { IngredientClassificationList } from "./ingredient-classification.js";
 import {
   compareCodeUnits,
@@ -113,5 +118,55 @@ export function toCurrentPolicySnapshot(
         ...judgedFields(data),
       })),
     }),
+  };
+}
+
+/** 현재 정책 스냅샷에서 판정 입력을 만든다. 날짜로 규정을 고르지 않고, 정책 버전 자리에는 상태 해시를 둔다. */
+export function currentAssessmentBatch(
+  snapshot: CurrentPolicySnapshot,
+  destination: string
+): AssessmentBatch {
+  const country = snapshot.countries.find((c) => c.countryCode === destination);
+  const sources = new Map(
+    snapshot.sources.map((source) => [source.id, source])
+  );
+  return {
+    policy: {
+      policyVersion: snapshot.stateHash,
+      policyCommitSha: snapshot.stateHash,
+      reviewedOn: snapshot.reviewedOn,
+      coverage: country?.coverage ?? {},
+      ingredientClassificationList: country?.classifications ?? null,
+      rules: snapshot.regulations
+        .filter(
+          (r) => r.countryCode === destination && r.direction === "IMPORT"
+        )
+        .map((regulation) =>
+          toAssessmentRule(
+            {
+              ...regulation,
+              id: regulation.regulationId,
+              // 스냅샷을 만들 때 근거의 출처가 있는지 확인했다
+              evidence: regulation.evidence.map((item) => ({
+                ...item,
+                ...sources.get(item.sourceId)!,
+              })),
+            },
+            snapshot.reviewedOn
+          )
+        ),
+    },
+    medications: new Map(
+      snapshot.medications.map(({ medicationId, data }) => [
+        medicationId.toLowerCase(),
+        {
+          ...data,
+          destinationClass: destinationClassFor(
+            data.destinationClasses,
+            destination
+          ),
+        },
+      ])
+    ),
   };
 }

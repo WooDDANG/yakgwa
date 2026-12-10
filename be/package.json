@@ -11,6 +11,7 @@
     "db:import:catalog": "tsx --env-file-if-exists=../.env src/loaders/import-catalog.ts",
     "db:import:mfds": "tsx --env-file-if-exists=../.env src/loaders/import-mfds-catalog.ts",
     "db:load:policies": "tsx --env-file-if-exists=../.env src/loaders/load-policies.ts",
+    "db:migrate:current-policy": "tsx src/loaders/migrate-current-policy.ts",
     "compare:jp-policy": "tsx src/loaders/compare-jp-policy.ts",
     "db:seed:demo": "node --env-file-if-exists=../.env dist/loaders/seed-demo.js",
     "db:seed:demo-runs": "node --env-file-if-exists=../.env dist/loaders/seed-demo-runs.js",
