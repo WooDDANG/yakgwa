@@ -300,3 +300,26 @@ export function assessCurrentPolicy(
     };
   });
 }
+
+/** 판정이 달라지는 품목. 성분군은 여러 나라의 규정이 함께 쓰므로 모든 나라를 비교한다. */
+export function changedAssessments(
+  before: CurrentPolicySnapshot,
+  after: CurrentPolicySnapshot
+) {
+  // 정책 갱신은 품목을 바꾸지 않으므로 전후의 품목 순서가 같다.
+  return before.countries.flatMap(({ countryCode }) => {
+    const previous = assessCurrentPolicy(before, countryCode);
+    return assessCurrentPolicy(after, countryCode).flatMap((item, index) =>
+      canonicalJson(item) === canonicalJson(previous[index])
+        ? []
+        : [
+            {
+              countryCode,
+              medicationId: item.medicationId,
+              before: previous[index],
+              after: item,
+            },
+          ]
+    );
+  });
+}

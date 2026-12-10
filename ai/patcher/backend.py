@@ -216,6 +216,7 @@ class BackendHarness:
             state.notes.append(f"Delta 3.0.0 검증을 하지 못했다: {exc}")
             return
         record = {"state_hash": policy["stateHash"], "purpose": state.purpose, "items": items}
+        state.delta_v3 = record
         state.logs["delta-v3.json"] = json.dumps(record, ensure_ascii=False, indent=1) + "\n"
 
     @staticmethod

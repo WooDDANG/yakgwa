@@ -45,6 +45,7 @@ class AgentState:
     regulation_deltas: list[dict] = field(default_factory=list)  # Delta v2(실제 BE 대상)
     delta_results: list[dict] = field(default_factory=list)  # 항목마다 처리 결과와 까닭
     deleted_files: list[str] = field(default_factory=list)  # 수정안이 지우는 파일
+    delta_v3: dict | None = None  # Delta 3.0.0과 검증 결과. BE가 승인 대상으로 읽는다(#501)
     # 점검 결과 항목의 표준 로직 유형 단위 처리 계획(#462, patcher.logic_plan). 별도 산출물이다
     logic_plans: list[dict] = field(default_factory=list)
     logs: dict[str, str] = field(default_factory=dict, repr=False)  # 로그 경로 → 내용(파일로만)
