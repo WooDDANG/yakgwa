@@ -9,18 +9,21 @@ import type {
 import { currentAssessmentBatch } from "../src/entity/current-policy.js";
 import type { PolicySourceSet } from "../src/entity/policy-source.js";
 import type { Prisma, PrismaClient } from "../src/generated/prisma/client.js";
-import { migrateCurrentPolicy } from "../src/repositories/current-policy-migration.js";
+import {
+  migrateCurrentPolicy,
+  seedCurrentPolicy,
+} from "../src/repositories/current-policy-migration.js";
 import { readCurrentPolicy } from "../src/repositories/current-policy.js";
-import { readReleaseAssessments } from "../src/repositories/mysql.js";
 import { storePolicyRelease } from "../src/repositories/policy-release.js";
 import {
   assessGolden,
   project,
   type GoldenRequest,
 } from "./support/golden-judgement.js";
+import { clearCurrentPolicy } from "./support/policy-mysql.js";
 import { withTestPrisma } from "./support/mysql.js";
 
-/** golden fixture(#494)를 릴리스로 적재하고 현재 정책으로 이행해 구/신 경로의 판정을 비교한다(#497). */
+/** golden fixture(#494)를 릴리스로 적재하고 현재 정책으로 이행해 golden 판정과 비교한다(#497). */
 function fixture<T>(name: string): T {
   const url = new URL(`./fixtures/golden-judgement/${name}`, import.meta.url);
   return JSON.parse(readFileSync(url, "utf8")) as T;
@@ -161,18 +164,8 @@ const byName = (batch: AssessmentBatch, ids: Map<string, string>) =>
 const hasBlankInn = (name: string) =>
   golden.medications[name]!.ingredients.some(({ whoInn }) => !whoInn);
 
-/** 새 모델에 없는 값(정책 버전·커밋·시행일)을 뺀다. */
-const comparable = (result: object): unknown =>
-  JSON.parse(
-    JSON.stringify(result, (name, value: unknown) =>
-      /^(policyVersion|policyCommitSha|effectiveFrom|effectiveTo)$/.test(name)
-        ? undefined
-        : value
-    )
-  );
-
 describe.skipIf(!process.env.TEST_DATABASE_URL)("현재 정책 이행", () => {
-  test("golden 전체에서 구/신 경로의 판정이 같고, 한 번만 적재한다", async () => {
+  test("옮긴 현재 정책의 판정이 golden과 같고, 한 번만 적재한다", async () => {
     await withTestPrisma(async (prisma) => {
       await prisma
         .$transaction(
@@ -201,42 +194,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("현재 정책 이행", () => {
               (await readCurrentPolicy(db))!,
               "JP"
             );
-            const old = (await readReleaseAssessments(
-              db,
-              releaseId,
-              [...medicationIds.values()],
-              "JP"
-            ))!;
-            // 구 경로의 기준 ID(규정 버전 UUID)를 규정 ID로 바꾼다.
-            const regulationIds = new Map(
-              (await db.regulationVersion.findMany()).map((v) => [
-                v.id,
-                v.regulationId,
-              ])
-            );
-            const oldPolicy = {
-              ...old.policy,
-              rules: old.policy.rules.map((rule) => ({
-                ...rule,
-                id: regulationIds.get(rule.id)!,
-              })),
-            };
-            for (const item of cases) {
-              const before = assessGolden(
-                oldPolicy,
-                byName(old, medicationIds),
-                item
-              );
-              const after = assessGolden(
-                next.policy,
-                byName(next, medicationIds),
-                item
-              );
-              expect(comparable(after), item.id).toEqual(comparable(before));
-              // DB의 성분 ID는 WHO INN이라, INN이 빈 합성 품목은 golden의 성분 ID를 담지 못한다.
+            // DB의 성분 ID는 WHO INN이라, INN이 빈 합성 품목은 golden의 성분 ID를 담지 못한다.
+            for (const item of cases)
               if (!item.medications.some((m) => hasBlankInn(m.medicationId)))
-                expect(project(after), item.id).toEqual(item.expected);
-            }
+                expect(
+                  project(
+                    assessGolden(next.policy, byName(next, medicationIds), item)
+                  ),
+                  item.id
+                ).toEqual(item.expected);
 
             await expect(
               migrateCurrentPolicy(db, { releaseId, apply: true })
@@ -251,3 +217,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("현재 정책 이행", () => {
     });
   }, 90_000);
 });
+
+test.skipIf(!process.env.TEST_DATABASE_URL)(
+  "빈 현재 정책 채우기는 가장 최근이 아닌 정책 버전과 이미 있는 현재 정책을 건드리지 않는다",
+  async () => {
+    await withTestPrisma(async (prisma) => {
+      await prisma.$transaction(clearCurrentPolicy);
+      expect(await seedCurrentPolicy(prisma, randomUUID())).toBe(false);
+      expect(await prisma.currentPolicyState.count()).toBe(0);
+      await prisma.currentPolicyState.create({
+        data: { id: 1, reviewedOn: new Date("2026-01-01") },
+      });
+      expect(await seedCurrentPolicy(prisma, randomUUID())).toBe(false);
+      await prisma.$transaction(clearCurrentPolicy);
+    });
+  }
+);

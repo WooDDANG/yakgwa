@@ -8,7 +8,10 @@ import {
   representativeStatus,
   type DecisionStatus,
 } from "../../entity/decision-status.js";
-import { inRegulationOrder } from "../../entity/regulation.js";
+import {
+  inRegulationOrder,
+  isRegulationEffective,
+} from "../../entity/regulation.js";
 import {
   toAssessmentMedication,
   toAssessmentRule,
@@ -88,8 +91,6 @@ function toRuleView(
     id: regulation.id,
     ruleType: regulation.ruleType,
     parameters: regulation.parameters,
-    effectiveFrom: regulation.effectiveFrom,
-    effectiveTo: regulation.effectiveTo ?? null,
     targetType: regulation.targetType,
     targetMedicationClass: regulation.targetMedicationClass,
     targetDestinationClass: regulation.targetDestinationClass,
@@ -150,9 +151,12 @@ export function policyAssessmentBatch(
       ingredientClassificationList: policy.classifications[destination] ?? null,
       // 적재본 조회와 같은 순서(규정 ID 순)로 읽는다. 규정 버전이 없으니 규정 ID로 대신한다.
       rules: inRegulationOrder(
+        // 현재 정책으로 옮길 때처럼 검토일에 효력이 있는 규정만 판정한다.
         policy.regulations.filter(
-          ({ countryCode, direction }) =>
-            countryCode === destination && direction === "IMPORT"
+          (rule) =>
+            rule.countryCode === destination &&
+            rule.direction === "IMPORT" &&
+            isRegulationEffective(rule, policy.reviewedOn)
         ),
         ({ id }) => ({ regulationId: id, versionId: id })
       ).map((regulation) =>

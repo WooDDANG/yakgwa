@@ -1,119 +1,21 @@
 import { createAssessmentHistoryRepository } from "./assessment-history.js";
-import { createCurrentPolicyRepository } from "./current-policy.js";
+import {
+  createCurrentPolicyRepository,
+  readCurrentPolicy,
+} from "./current-policy.js";
 import { createDebugRepository } from "./debug.js";
 import { createPolicyOperationsRepository } from "./policy-operations.js";
 import { createMaintenanceRunViewRepository } from "./maintenance-run-view.js";
 import { createJudgementSessionRepository } from "./judgement-session.js";
 import { silentLogger, type Logger } from "../config/logger.js";
 import { createPrisma } from "./prisma.js";
-import type { Prisma } from "../generated/prisma/client.js";
+import { Prisma } from "../generated/prisma/client.js";
 import type { AssessmentBatch } from "../entity/assessment.js";
-import {
-  toAssessmentMedication,
-  toAssessmentRule,
-} from "../entity/assessment-input.js";
-import type { CountryCoverage } from "../entity/coverage.js";
+import { currentAssessmentBatch } from "../entity/current-policy.js";
 import type { ActivePolicyRelease } from "../entity/policy-release.js";
-import type { DestinationRegulations } from "../entity/regulation.js";
 import type { MedicationSearchResult } from "../entity/medication-search.js";
 import type { MedicationDetailData } from "../entity/medication-detail.js";
-import {
-  regulationOrder,
-  releaseRegulations,
-  storedClassifications,
-  storedCoverage,
-  storedEvidence,
-  toIngredientStrengths,
-  toMedicationView,
-  toRuleView,
-  toUtcDate,
-  type RegulationVersion,
-  type SourceMeta,
-} from "./mysql-mappers.js";
-
-async function loadSourcesFor(
-  db: Prisma.TransactionClient,
-  regulations: readonly { regulationVersion: RegulationVersion }[]
-): Promise<Map<string, SourceMeta>> {
-  const sourceIds = [
-    ...new Set(
-      regulations.flatMap(({ regulationVersion }) =>
-        storedEvidence
-          .parse(regulationVersion.evidenceJson)
-          .map(({ sourceId }) => sourceId)
-      )
-    ),
-  ];
-  if (sourceIds.length === 0) return new Map();
-  const docs = await db.sourceDocument.findMany({
-    where: { id: { in: sourceIds } },
-    select: { id: true, url: true, authority: true },
-  });
-  return new Map(docs.map((doc) => [doc.id, doc]));
-}
-
-/** 릴리스 경로의 판정 입력. 이행 검증(#497)이 같은 트랜잭션에서 새 경로와 비교한다. */
-export async function readReleaseAssessments(
-  db: Prisma.TransactionClient,
-  releaseId: string,
-  medicationIds: readonly string[],
-  destination: string
-): Promise<AssessmentBatch | null> {
-  const release = await db.policyRelease.findUnique({
-    where: { id: releaseId },
-    select: {
-      policyCommitSha: true,
-      reviewedOn: true,
-      coverageJson: true,
-      classificationJson: true,
-      regulations: releaseRegulations(destination),
-      medications: {
-        where: { medicationId: { in: [...medicationIds] } },
-        select: {
-          medicationId: true,
-          medicationVersion: true,
-        },
-      },
-    },
-  });
-  if (!release) return null;
-  const reviewedOn = toUtcDate(release.reviewedOn);
-  const sourcesById = release.medications.length
-    ? await loadSourcesFor(db, release.regulations)
-    : new Map<string, SourceMeta>();
-  const allCoverage = storedCoverage.parse(release.coverageJson);
-  const destinationCoverage = (allCoverage[destination] ??
-    {}) as Partial<CountryCoverage>;
-  return {
-    policy: {
-      policyVersion: releaseId,
-      policyCommitSha: release.policyCommitSha,
-      reviewedOn,
-      coverage: destinationCoverage,
-      ingredientClassificationList:
-        storedClassifications.parse(release.classificationJson)?.[
-          destination
-        ] ?? null,
-      rules: release.medications.length
-        ? regulationOrder(release.regulations).map(({ regulationVersion }) =>
-            toAssessmentRule(
-              toRuleView(regulationVersion, sourcesById),
-              reviewedOn
-            )
-          )
-        : [],
-    },
-    medications: new Map(
-      release.medications.map(({ medicationId, medicationVersion }) => [
-        medicationId.toLowerCase(),
-        toAssessmentMedication(
-          toMedicationView(medicationVersion),
-          destination
-        ),
-      ])
-    ),
-  };
-}
+import { toIngredientStrengths } from "./mysql-mappers.js";
 
 export function createMysqlRepository(
   databaseUrl: string,
@@ -131,8 +33,12 @@ export function createMysqlRepository(
     logger.warn({ prisma: message }, "DB 클라이언트 경고");
   });
 
+  const currentPolicy = createCurrentPolicyRepository(prisma);
+  const hasCurrentPolicy = async () =>
+    (await prisma.currentPolicyState.findUnique({ where: { id: 1 } })) !== null;
+
   return {
-    currentPolicy: createCurrentPolicyRepository(prisma),
+    currentPolicy,
     history: createAssessmentHistoryRepository(prisma),
     debug: createDebugRepository(prisma),
     judgementSessions: createJudgementSessionRepository(prisma),
@@ -144,115 +50,80 @@ export function createMysqlRepository(
         select: { id: true, policyCommitSha: true },
       });
     },
-    async loadDestinationRegulations(
-      releaseId: string
-    ): Promise<DestinationRegulations | null> {
-      const release = await prisma.policyRelease.findUnique({
-        where: { id: releaseId },
-        select: {
-          reviewedOn: true,
-          regulations: {
-            where: { regulationVersion: { direction: "IMPORT" } },
-            select: {
-              regulationVersion: {
-                select: {
-                  countryCode: true,
-                  effectiveFrom: true,
-                  effectiveTo: true,
-                },
+    async findCurrentStateHash(): Promise<string | null> {
+      return (await currentPolicy.load())?.stateHash ?? null;
+    },
+    async loadDestinations(): Promise<string[] | null> {
+      if (!(await hasCurrentPolicy())) return null;
+      const rows = await prisma.currentRegulation.findMany({
+        where: { direction: "IMPORT" },
+        select: { countryCode: true },
+        distinct: ["countryCode"],
+        orderBy: { countryCode: "asc" },
+      });
+      return rows.map(({ countryCode }) => countryCode);
+    },
+    async loadAssessments(
+      destination: string
+    ): Promise<AssessmentBatch | null> {
+      const snapshot = await currentPolicy.load();
+      return snapshot && currentAssessmentBatch(snapshot, destination);
+    },
+    loadMedicationDetail(
+      medicationId: string
+    ): Promise<MedicationDetailData | "medication_not_found" | null> {
+      // 규정과 품목 정보를 한 시점의 스냅샷으로 읽는다.
+      return prisma.$transaction(
+        async (db) => {
+          const snapshot = await readCurrentPolicy(db);
+          if (!snapshot) return null;
+          const row = await db.currentMedication.findUnique({
+            where: { medicationId },
+            include: {
+              medicationVersion: {
+                include: { catalogEntry: { select: { approvedDosage: true } } },
               },
             },
-          },
-        },
-      });
-      if (!release) return null;
-      return {
-        reviewedOn: toUtcDate(release.reviewedOn),
-        regulations: release.regulations.map(({ regulationVersion }) => ({
-          countryCode: regulationVersion.countryCode,
-          effectiveFrom: toUtcDate(regulationVersion.effectiveFrom),
-          effectiveTo:
-            regulationVersion.effectiveTo &&
-            toUtcDate(regulationVersion.effectiveTo),
-        })),
-      };
-    },
-    loadAssessments: (
-      releaseId: string,
-      medicationIds: readonly string[],
-      destination: string
-    ) => readReleaseAssessments(prisma, releaseId, medicationIds, destination),
-    async loadMedicationDetail(
-      releaseId: string,
-      medicationId: string
-    ): Promise<MedicationDetailData | "medication_not_found"> {
-      const entry = await prisma.releaseMedication.findUnique({
-        where: {
-          policyReleaseId_medicationId: {
-            policyReleaseId: releaseId,
-            medicationId,
-          },
-        },
-        select: {
-          medicationVersion: {
-            include: {
-              catalogEntry: { select: { approvedDosage: true } },
+          });
+          if (!row) return "medication_not_found" as const;
+          const { medicationVersion } = row;
+          // 목적지 없이 만든 판정 입력. 목적지 분류는 상세가 나라마다 정한다.
+          const { policy, medications } = currentAssessmentBatch(snapshot, "");
+          const data = medications.get(medicationId.toLowerCase())!;
+          const countries = new Set(
+            snapshot.regulations.map(({ countryCode }) => countryCode)
+          );
+          return {
+            medication: {
+              medicationId,
+              productName: data.productName,
+              manufacturer: medicationVersion.manufacturer,
+              dosageForm: medicationVersion.dosageForm,
+              medicationClass: medicationVersion.medicationClass,
+              approvedDosage: medicationVersion.catalogEntry.approvedDosage,
+              category: medicationVersion.category,
+              imageUrl: medicationVersion.imageUrl,
+              strengths: toIngredientStrengths(
+                medicationVersion.ingredientsJson
+              ),
             },
-          },
-          policyRelease: {
-            select: {
-              policyCommitSha: true,
-              reviewedOn: true,
-              regulations: releaseRegulations(),
-            },
-          },
+            data: { ...policy, ...data },
+            rules: [...countries].flatMap((countryCode) =>
+              currentAssessmentBatch(snapshot, countryCode).policy.rules.map(
+                (rule) => ({ countryCode, rule })
+              )
+            ),
+          };
         },
-      });
-      if (!entry) return "medication_not_found" as const;
-      const { medicationVersion, policyRelease } = entry;
-      const reviewedOn = toUtcDate(policyRelease.reviewedOn);
-      const sourcesById = await loadSourcesFor(
-        prisma,
-        policyRelease.regulations
+        { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead }
       );
-      const data = {
-        policyVersion: releaseId,
-        policyCommitSha: policyRelease.policyCommitSha,
-        reviewedOn,
-        ...toAssessmentMedication(toMedicationView(medicationVersion)),
-      };
-      const rules = regulationOrder(policyRelease.regulations).map(
-        ({ regulationVersion }) => ({
-          countryCode: regulationVersion.countryCode,
-          rule: toAssessmentRule(
-            toRuleView(regulationVersion, sourcesById),
-            reviewedOn
-          ),
-        })
-      );
-      return {
-        medication: {
-          medicationId,
-          productName: data.productName,
-          manufacturer: medicationVersion.manufacturer,
-          dosageForm: medicationVersion.dosageForm,
-          medicationClass: medicationVersion.medicationClass,
-          approvedDosage: medicationVersion.catalogEntry.approvedDosage,
-          category: medicationVersion.category,
-          imageUrl: medicationVersion.imageUrl,
-          strengths: toIngredientStrengths(medicationVersion.ingredientsJson),
-        },
-        data,
-        rules,
-      };
     },
     async searchMedications(
-      releaseId: string,
       query: string
-    ): Promise<MedicationSearchResult[]> {
-      const entries = await prisma.releaseMedication.findMany({
+    ): Promise<MedicationSearchResult[] | null> {
+      if (!(await hasCurrentPolicy())) return null;
+      const entries = await prisma.currentMedication.findMany({
         where: {
-          policyReleaseId: releaseId,
           medicationVersion: {
             productName: { contains: query.replace(/[\\%_]/g, "\\$&") },
           },

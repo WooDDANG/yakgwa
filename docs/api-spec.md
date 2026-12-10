@@ -76,7 +76,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 | 헬스체크   | `GET`    | `/health`                                          | 서버 기동 확인                                          | 없음               | 구현 완료            |
 | 문서       | `GET`    | `/openapi.json`                                    | OpenAPI 3.1.0 명세 JSON 반환                            | 없음               | 구현 완료            |
 | 문서       | `GET`    | `/api-docs`                                        | Swagger UI 문서 화면                                    | 없음               | 구현 완료            |
-| 국가       | `GET`    | `/api/countries`                                   | 최근 정책 버전의 지원 목적지 국가 목록 조회             | 없음               | 구현 완료            |
+| 국가       | `GET`    | `/api/countries`                                   | 현재 정책의 지원 목적지 국가 목록 조회                  | 없음               | 구현 완료            |
 | 의약품     | `GET`    | `/api/medications`                                 | 의약품 이름 검색 (드롭다운)                             | 없음               | 구현 완료            |
 | 의약품     | `GET`    | `/api/medications/{medicationId}`                  | 약 상세 모달 (기본정보·국가별 요약·최근 업데이트)       | 없음               | 구현 완료            |
 | 판정       | `POST`   | `/api/assessments`                                 | 다중 품목 반입 판정, 판정 세션 관리 및 조회 기록 저장   | 쿠키 `yakgwa.sid`  | 구현 완료            |
@@ -87,7 +87,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 | 유지보수   | `GET`    | `/api/maintenance-runs/{runId}`                    | 유지보수 실행 상세·이벤트·수정안·스냅샷 조회(시연용)    | 없음               | 구현 완료            |
 | 유지보수   | `GET`    | `/api/maintenance-runs/{runId}/snapshots/{sha256}` | 실행 근거 원문 스냅샷 읽기 전용 중계(시연용)            | 없음               | 구현 완료            |
 | 내부 점검  | `GET`    | `/internal/health`                                 | MySQL·AI 하네스 연결 상태 점검                          | `x-internal-token` | 구현 완료            |
-| 내부 점검  | `GET`    | `/internal/health/policy-release`                  | 최근 정책 버전을 판정에 쓸 수 있는지 점검               | `x-internal-token` | 구현 완료            |
+| 내부 점검  | `GET`    | `/internal/health/policy-release`                  | 현재 정책을 판정에 쓸 수 있는지 점검                    | `x-internal-token` | 구현 완료            |
 | 내부 알림  | `POST`   | `/internal/maintenance-runs/notifications`         | AI 유지보수 실행 상태 변경 알림 수신 및 동기화          | `x-internal-token` | 구현 완료            |
 | (2차 확장) | `POST`   | `/api/medications/recognize`                       | 사진 촬영·파일 업로드 기반 의약품 인식                  | 미정               | 2차 범위 (추후 설계) |
 
@@ -107,7 +107,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 ### 3-2. 지원 목적지 국가 목록 조회
 
 - **Method & Path**: `GET /api/countries`
-- **용도**: 메인 화면 도착 국가 선택 드롭다운 구성 (가장 최근에 적재한 정책 버전에서 `reviewedOn` 기준 시행 중인 `IMPORT` 규정의 국가 목록 반환)
+- **용도**: 메인 화면 도착 국가 선택 드롭다운 구성 (현재 정책의 `IMPORT` 규정 국가 목록 반환. 시행일로 거르지 않는다)
 - **Response (`200 OK`)**:
 
 ```json
@@ -134,7 +134,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 ### 3-3. 의약품 이름 검색
 
 - **Method & Path**: `GET /api/medications`
-- **용도**: 메인 화면 약 이름 검색 드롭다운 및 추가 목록 카드 구성 (가장 최근에 적재한 정책 버전에 포함된 품목 중 상품명 부분 일치, 최대 50건)
+- **용도**: 메인 화면 약 이름 검색 드롭다운 및 추가 목록 카드 구성 (현재 정책의 품목 중 상품명 부분 일치, 최대 50건)
 - **Query Parameters**:
   - `q` (string, 필수): 앞뒤 공백 제거 후 1~100자
 - **Response (`200 OK`)**:
@@ -258,10 +258,10 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 ```
 
 - **비고**:
-  - `policyVersion`은 활성 `PolicyRelease`의 UUID이며, `reviewedOn`(ISO 날짜 `YYYY-MM-DD`)과 `disclaimer`를 포함한다.
+  - `policyVersion`은 현재 정책의 상태 해시(64자)이며(`policyCommitSha`도 같은 값), `reviewedOn`(ISO 날짜 `YYYY-MM-DD`)과 `disclaimer`를 포함한다.
   - `countrySummaries`는 `noRestrictionOrConditional`(`NO_RESTRICTION_FOUND`, `APPROVAL_REQUIRED`), `restricted`(`PROHIBITED`, `summary` 대신 `reason`), `undetermined`(`UNKNOWN`) 세 배열로 구분되며, 각 항목은 `conditions`(수량 상한 조건 배열: `maximum`, `unit`, `onExceed`, `ingredients`)와 `evidence` 배열을 포함한다.
   - `recentUpdates[].sourceAuthority`는 `string | null`이다.
-  - `countrySummaries`와 `recentUpdates`는 현재 활성 `PolicyRelease`의 `RegulationVersion`(`evidence_json` 포함)과 `SourceDocument`에서 수량 무관(성분·품목·목적지 분류 기준)으로 동적 집계한다.
+  - `countrySummaries`와 `recentUpdates`는 현재 정책의 규정(`current_regulation`, `evidence_json` 포함)과 `SourceDocument`에서 수량 무관(성분·품목·목적지 분류 기준)으로 동적 집계한다.
 - **에러**: `400` (`INVALID_MEDICATION_ID`), `404` (`MEDICATION_NOT_FOUND`), `503` (`POLICY_RELEASE_UNAVAILABLE`)
 
 ---
@@ -269,7 +269,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 ### 3-5. 의약품 반입 판정 조회 (다중 품목)
 
 - **Method & Path**: `POST /api/assessments`
-- **용도**: 메인 화면 `조회`, 추가 질문 답변 재제출, 기록 화면 `재조회` (활성 `PolicyRelease` 기준 판정 + 판정 세션 생성/갱신 + 조회 기록 스냅샷 자동 저장)
+- **용도**: 메인 화면 `조회`, 추가 질문 답변 재제출, 기록 화면 `재조회` (현재 정책 기준 판정 + 판정 세션 생성/갱신 + 조회 기록 스냅샷 자동 저장)
 - **Request Body** (최대 16 KB, `z.strictObject` — 정의되지 않은 필드 및 `origin` 불허):
 
 ```json
@@ -638,7 +638,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 
 - **Method & Path**: `GET /internal/health/policy-release`
 - **인증**: 헤더 `x-internal-token` 필수
-- **용도**: 가장 최근에 적재한 `PolicyRelease`를 판정에 쓸 수 있는지 확인한다. 서비스 환경의 활성 정책 버전·실행본 커밋과는 대조하지 않는다.
+- **용도**: 현재 정책을 판정에 쓸 수 있는지 확인한다. `releaseId`와 `policyCommitSha`는 모두 상태 해시이며, 아래 예시의 형식과 달리 64자다.
 - **Response (`200 OK` — 준비 완료)**:
 
 ```json

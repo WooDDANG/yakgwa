@@ -228,8 +228,6 @@ model PolicyRelease {
   medications                   ReleaseMedication[]
   regulations                   ReleaseRegulation[]
   environments                  ServiceEnvironment[]
-  assessmentHistories           AssessmentHistory[]
-  judgementSessions             JudgementSession[]
   maintenanceRuns               MaintenanceRun[]
 
   @@map("policy_release")
@@ -268,7 +266,8 @@ model ServiceEnvironment {
 model AssessmentHistory {
   id              String        @id @default(uuid()) @db.Char(36)
   sessionId       String        @map("session_id") @db.VarChar(128)
-  policyReleaseId String        @map("policy_release_id") @db.Char(36)
+  /// 판정에 쓴 정책 상태 해시. 전환(#498) 전 행은 정책 버전 ID다.
+  policyReleaseId String        @map("policy_release_id") @db.VarChar(64)
   traceId         String        @unique @map("trace_id") @db.VarChar(64)
   origin          String        @db.Char(2)
   destination     String        @db.Char(2)
@@ -277,7 +276,6 @@ model AssessmentHistory {
   evidence        Json
   assessedAt      DateTime      @default(now()) @map("assessed_at")
   deletedAt       DateTime?     @map("deleted_at")
-  policyRelease   PolicyRelease @relation(fields: [policyReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([sessionId, deletedAt, assessedAt, id])
   @@index([policyReleaseId])
@@ -297,12 +295,12 @@ model AssessmentSession {
 // 첫 판정에서 만들어 정책 버전을 고정하고, 발급한 추가 질문 ID와 마지막 판정 입력을 둔다.
 model JudgementSession {
   id                String        @id @db.Char(36)
-  policyReleaseId   String        @map("policy_release_id") @db.Char(36)
+  /// 판정에 쓴 정책 상태 해시. 전환(#498) 전 행은 정책 버전 ID다.
+  policyReleaseId   String        @map("policy_release_id") @db.VarChar(64)
   issuedQuestionIds Json          @map("issued_question_ids")
   lastInput         Json          @map("last_input")
   createdAt         DateTime      @default(now()) @map("created_at")
   expiresAt         DateTime      @map("expires_at")
-  policyRelease     PolicyRelease @relation(fields: [policyReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([expiresAt])
   @@index([policyReleaseId])
@@ -312,7 +310,8 @@ model JudgementSession {
 /// 판정 실행 추적(단일 앱 DB 통합). assessment_history와는 trace_id로만 느슨하게 연결한다(외래 키 없음).
 model DebugTrace {
   traceId         String   @id @map("trace_id") @db.VarChar(64)
-  policyReleaseId String   @map("policy_release_id") @db.Char(36)
+  /// 판정에 쓴 정책 상태 해시. 전환(#498) 전 행은 정책 버전 ID다.
+  policyReleaseId String   @map("policy_release_id") @db.VarChar(64)
   startedAt       DateTime @map("started_at")
   durationMs      Int      @map("duration_ms") @db.UnsignedInt
   outcome         String

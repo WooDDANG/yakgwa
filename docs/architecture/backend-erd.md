@@ -168,7 +168,7 @@ erDiagram
 - **품목당 단일 버전 고정:** `ReleaseMedication`은 `(policy_release_id, medication_id)`를 기본 키로 두어 한 릴리스에서 품목당 한 버전만 선택한다. `(medication_id, medication_version_id)`는 `MedicationVersion(medication_id, id)`를 참조하는 복합 외래 키로 다른 품목의 버전 연결을 원천 차단한다.
 - **릴리스 생성 경로 제약:** `policy_release_origin_matches_creation_path` CHECK 제약으로 `INITIAL_SEED`일 때 `origin_change_proposal_version_id IS NULL`, `CHANGE_PROPOSAL`일 때 `IS NOT NULL`을 DB 수준에서 강제한다.
 - **시간대별 규정 개정본:** 같은 논리 규정 ID의 시간대별 개정본은 한 릴리스에 함께 넣을 수 있으며, 적용 기간이 겹치는 버전은 발행 검증에서 걸러낸다.
-- **불변성과 판정 기준:** 발행한 `PolicyRelease`와 연결된 `MedicationVersion`·`RegulationVersion`·`JpReferenceSet` 및 내장 JSON 스냅샷은 불변으로 다룬다. 판정은 실행본이 고정한 릴리스 데이터만 읽는다.
+- **불변성과 판정 기준:** 발행한 `PolicyRelease`와 연결된 `MedicationVersion`·`RegulationVersion`·`JpReferenceSet` 및 내장 JSON 스냅샷은 불변으로 다룬다. 판정은 릴리스가 아니라 현재 정책(`current_*`)을 읽는다(ADR-0018). 판정 세션·조회 기록·실행 추적의 `policy_release_id`는 상태 해시를 담으며 외래 키가 없다.
 - **함량 합산 및 `UNKNOWN` 처리:**
   - 적용한 성분과 함량·단위·염 형태는 `MedicationVersion.ingredients_json`에서 읽고, 기준 수량은 양수로 검증한다.
   - 동일 WHO INN 성분 중 정책이 요구하는 형태·단위로 검증된 환산이 가능한 양을 합산한다. 자료가 모자라면 확정 총량과 확인된 소계를 구분하고, 근거가 확인되지 않은 기준은 이유와 함께 `UNKNOWN`으로 처리한다. 정책 저장소 조회 장애는 HTTP `503`으로 처리한다.
@@ -187,13 +187,11 @@ erDiagram
 
 ```mermaid
 erDiagram
-    POLICY_RELEASE ||--o{ ASSESSMENT_HISTORY : evaluates
-    POLICY_RELEASE ||--o{ JUDGEMENT_SESSION : pins
 
     ASSESSMENT_HISTORY {
         char_36 id PK
         varchar_128 session_id
-        char_36 policy_release_id FK
+        varchar_64 policy_release_id "정책 상태 해시"
         varchar_64 trace_id UK
         char_2 origin
         char_2 destination
@@ -210,7 +208,7 @@ erDiagram
     }
     JUDGEMENT_SESSION {
         char_36 id PK
-        char_36 policy_release_id FK
+        varchar_64 policy_release_id "정책 상태 해시"
         json issued_question_ids
         json last_input
         datetime created_at
@@ -218,7 +216,7 @@ erDiagram
     }
     DEBUG_TRACE {
         varchar_64 trace_id PK
-        char_36 policy_release_id
+        varchar_64 policy_release_id "정책 상태 해시"
         datetime started_at
         int duration_ms "UNSIGNED"
         varchar_191 outcome
@@ -230,7 +228,7 @@ erDiagram
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AssessmentHistory` | 이력 ID, 익명 브라우저 세션 ID(`session_id`), 릴리스 ID, 요청 추적 ID(`trace_id`, 고유), 출발·목적지 국가, 표준 입력·결과·근거 JSON 스냅샷, 실행·소프트 삭제 시각                                                                                                                           |
 | `AssessmentSession` | `express-mysql-session` 익명 브라우저 세션 저장소(`session_id`, 만료 시각 `expires`, 직렬화된 `data`). `AssessmentHistory.session_id`와 논리적으로 연결하며 외래 키는 두지 않는다                                                                                                           |
-| `JudgementSession`  | 판정 세션 ID(UUID), 고정한 정책 릴리스 ID, 발급한 추가 질문 ID 목록(`issued_question_ids`), 마지막 판정 입력(`last_input`), 생성·만료 시각(24시간, ADR-0010). 브라우저 세션(`AssessmentSession`)과 별개다                                                                                   |
+| `JudgementSession`  | 판정 세션 ID(UUID), 첫 판정의 정책 상태 해시(`policy_release_id`), 발급한 추가 질문 ID 목록(`issued_question_ids`), 마지막 판정 입력(`last_input`), 생성·만료 시각(24시간, ADR-0010). 브라우저 세션(`AssessmentSession`)과 별개다                                                           |
 | `DebugTrace`        | 단일 앱 DB에 통합된 판정 실행 추적 테이블. `trace_id`(PK), 추적용 `policy_release_id`, 시작 시각, 전체 소요 시간(ms), 최종 결과, 단계별 이벤트 배열(`events_json`: `[{ stage, occurredAt, durationMs, errorCode }]`). `AssessmentHistory`와는 외래 키 없이 `trace_id`로만 느슨하게 연결한다 |
 
 ### 이력 보관 및 디버깅 원칙

@@ -206,39 +206,21 @@ async function assessLoaded(assess: typeof policy.assess, fixture: Fixture) {
 }
 
 test.skipIf(!testDatabaseUrl)(
-  "격리 판정 실행은 MySQL에 적재한 정책 버전의 판정 API와 같은 판정을 낸다",
+  "격리 판정 실행은 현재 정책의 판정 API와 같은 판정을 낸다",
   async () => {
-    // 격리 실행의 식별자(품목기준코드·규정 ID·커밋) → 적재본의 식별자
-    const ids = new Map<string, string>([
-      [`release:${policy.commitSha}`, policy.release.id],
-    ]);
+    // 격리 실행의 식별자(품목기준코드) → 현재 정책의 식별자. 기준 ID는 두 경로 모두 규정 ID다.
+    const ids = new Map<string, string>();
     await withTestPrisma(async (prisma) => {
-      const [releaseMedications, releaseRegulations] = await Promise.all([
-        prisma.releaseMedication.findMany({
-          where: { policyReleaseId: policy.release.id },
-          select: { medicationId: true, medicationVersionId: true },
-        }),
-        prisma.releaseRegulation.findMany({
-          where: { policyReleaseId: policy.release.id },
-          select: {
-            regulationVersionId: true,
-            regulationVersion: { select: { regulationId: true } },
-          },
-        }),
-      ]);
+      const rows = await prisma.currentMedication.findMany();
       for (const name of Object.keys(medications)) {
         const medicationId = policy.medicationId(name);
         ids.set(policy.itemCode(name), medicationId);
-        const version = releaseMedications.find(
-          (row) => row.medicationId === medicationId
-        );
         ids.set(
           `version:${policy.itemCode(name)}`,
-          version!.medicationVersionId
+          rows.find((row) => row.medicationId === medicationId)!
+            .medicationVersionId
         );
       }
-      for (const row of releaseRegulations)
-        ids.set(row.regulationVersion.regulationId, row.regulationVersionId);
     });
 
     const simulated = simulatePolicyFiles(
@@ -255,10 +237,12 @@ test.skipIf(!testDatabaseUrl)(
       const outcome = simulated.results[index]!;
       if (outcome.verdict === null) throw new Error(outcome.error);
       const loaded = await assessLoaded(policy.assess, fixture);
-      // 격리 실행은 정책 버전을 커밋으로, 품목 데이터 버전을 품목기준코드로 적는다
+      // 격리 실행은 정책 버전을 커밋으로, 품목 데이터 버전을 품목기준코드로 적는다.
+      // 판정 API는 둘 다 현재 정책의 상태 해시다.
       const isolated = {
         ...outcome.result,
-        policyVersion: `release:${outcome.result.policyVersion}`,
+        policyVersion: loaded.policyVersion,
+        policyCommitSha: loaded.policyCommitSha,
         medicationDataVersion: `version:${outcome.result.medicationDataVersion}`,
         medications: outcome.result.medications.map((medication) => ({
           ...medication,

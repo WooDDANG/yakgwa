@@ -1,3 +1,5 @@
+import { readCurrentPolicy } from "../src/repositories/current-policy.js";
+import { replaceCurrentPolicy } from "./support/policy-mysql.js";
 import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import request from "supertest";
 import { expect, test } from "vitest";
@@ -127,7 +129,7 @@ async function counts(prisma: PrismaClient, key: string, itemCodes: string[]) {
 }
 
 test.skipIf(!databaseUrl)(
-  "정책 원본 커밋을 적재·활성화하면 상태 확인과 검색·판정이 같은 정책 버전을 쓴다",
+  "정책 원본을 적재해 현재 정책으로 옮기면 상태 확인과 검색·판정이 같은 정책을 쓴다",
   async () => {
     await withTestPrisma(async (prisma) => {
       const { key, itemCodes, files } = await catalogAndFiles(prisma);
@@ -145,6 +147,8 @@ test.skipIf(!databaseUrl)(
           select: { creationPath: true },
         })
       ).toEqual({ creationPath: "INITIAL_SEED" });
+      await replaceCurrentPolicy(prisma, release.id);
+      const { stateHash } = (await prisma.$transaction(readCurrentPolicy))!;
 
       const { app, close } = composeApp(
         readConfig({
@@ -160,8 +164,8 @@ test.skipIf(!databaseUrl)(
           .set("x-internal-token", "test-token")
           .expect(200, {
             status: "ready",
-            releaseId: release.id,
-            policyCommitSha: commitSha,
+            releaseId: stateHash,
+            policyCommitSha: stateHash,
           });
         const search = await request(app)
           .get("/api/medications")
@@ -183,7 +187,7 @@ test.skipIf(!databaseUrl)(
           })
           .expect(200);
         expect(assessment.body).toMatchObject({
-          policyVersion: release.id,
+          policyVersion: stateHash,
           medications: [
             {
               status: "PROHIBITED",

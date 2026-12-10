@@ -15,7 +15,7 @@ function throwing(): never {
 }
 
 test.each([
-  ["/api/countries", { loadDestinationRegulations: async () => throwing() }],
+  ["/api/countries", { loadDestinations: async () => throwing() }],
   ["/api/medications?q=test", { searchMedications: async () => throwing() }],
   [
     `/api/medications/${medicationId}`,

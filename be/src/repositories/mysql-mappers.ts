@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { evidenceQuoteFields } from "../entity/evidence-quote.js";
 import type { Prisma } from "../generated/prisma/client.js";
-import type { MedicationView, RuleView } from "../entity/assessment-input.js";
+import type { MedicationView } from "../entity/assessment-input.js";
 import { coverageStatuses, regulatoryAreas } from "../entity/coverage.js";
-import { inRegulationOrder, type NextActions } from "../entity/regulation.js";
+import type { NextActions } from "../entity/regulation.js";
 import {
   classificationCodes,
   psychotropicSchedules,
@@ -98,80 +98,6 @@ export function toIngredientStrengths(
       basisQuantity,
       basisUnit,
     }));
-}
-
-export function releaseRegulations(destination?: string) {
-  return {
-    where: {
-      regulationVersion: { countryCode: destination, direction: "IMPORT" },
-    },
-    // 판정 엔진이 읽는 순서는 regulationOrder가 정한다. 조회도 같은 순서(규정 ID 순)로 받는다.
-    orderBy: [
-      { regulationVersion: { regulationId: "asc" } },
-      { regulationVersionId: "asc" },
-    ],
-    select: {
-      regulationVersion: true,
-    },
-  } as const satisfies Prisma.PolicyRelease$regulationsArgs;
-}
-
-export type RegulationVersion = Prisma.ReleaseRegulationGetPayload<
-  Pick<ReturnType<typeof releaseRegulations>, "select">
->["regulationVersion"];
-
-export type SourceMeta = { id: string; url: string; authority: string };
-
-/**
- * 정책 버전의 규정을 판정 엔진이 읽는 순서(규정 ID 순)로 늘어놓는다. DB 정렬 규칙에 기대지 않도록
- * 조회 뒤에 다시 정렬한다. 격리 판정 실행도 같은 순서를 쓴다(`inRegulationOrder`).
- */
-export function regulationOrder<
-  T extends { regulationVersion: RegulationVersion },
->(regulations: readonly T[]): T[] {
-  return inRegulationOrder(regulations, ({ regulationVersion }) => ({
-    regulationId: regulationVersion.regulationId,
-    versionId: regulationVersion.id,
-  }));
-}
-
-/** 규정 버전 행에서 판정 입력 매핑(`entity/assessment-input.ts`)이 받는 기준 view를 만든다. */
-export function toRuleView(
-  rule: RegulationVersion,
-  sourcesById: ReadonlyMap<string, SourceMeta>
-): RuleView {
-  const evidence = storedEvidence.parse(rule.evidenceJson).map((item) => {
-    const doc = sourcesById.get(item.sourceId);
-    if (!doc) {
-      throw new Error(`규정 근거의 출처 문서(${item.sourceId})를 찾지 못함`);
-    }
-    return {
-      sourceId: doc.id,
-      locator: item.locator,
-      url: doc.url,
-      authority: doc.authority,
-      quote: item.quote,
-      quoteLocation: item.quoteLocation,
-      grade: item.grade,
-      translation: item.translation,
-      quoteVerification: item.quoteVerification,
-    };
-  });
-  return {
-    id: rule.id,
-    ruleType: rule.ruleType,
-    parameters: rule.parameters,
-    effectiveFrom: toUtcDate(rule.effectiveFrom),
-    effectiveTo: rule.effectiveTo ? toUtcDate(rule.effectiveTo) : null,
-    targetType: rule.targetType,
-    targetMedicationClass: rule.targetMedicationClass,
-    targetDestinationClass: rule.targetDestinationClass,
-    targetIngredientIds: storedTargetIngredients.parse(
-      rule.targetIngredientsJson
-    ),
-    evidence,
-    nextActions: storedNextActions.parse(rule.nextActions),
-  };
 }
 
 /** 품목 버전 행에서 판정 입력 매핑이 받는 품목 view를 만든다. */

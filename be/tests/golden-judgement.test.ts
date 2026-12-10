@@ -116,7 +116,7 @@ describe("의도적 변경 후보", () => {
   });
 
   const { case: id, ruleId, variants } = candidates.effectiveDateFilter;
-  test.each(variants)("시행일 필터: $id", (variant) => {
+  test.each(variants)("시행일·종료일은 판정에 영향이 없다: $id", (variant) => {
     const changed = {
       ...policy,
       rules: policy.rules.map((rule) =>

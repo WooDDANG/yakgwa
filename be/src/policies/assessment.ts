@@ -1,5 +1,4 @@
 import { assessmentDisclaimer } from "../entity/assessment.js";
-import { isRegulationEffective } from "../entity/regulation.js";
 import type {
   AssessmentData,
   AssessmentRule,
@@ -42,7 +41,6 @@ const actions: Record<DecisionStatus, string> = {
 };
 
 function applies(rule: AssessmentRule, data: AssessmentData) {
-  if (!isRegulationEffective(rule, data.reviewedOn)) return false;
   switch (rule.targetType) {
     case "ALL":
       return true;
