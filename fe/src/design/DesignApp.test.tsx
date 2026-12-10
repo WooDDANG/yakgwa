@@ -414,6 +414,8 @@ test("검색 방식은 STEP 1과 함께 접히고 여정 수정 시 기존 선�
   expect(screen.queryByRole("spinbutton", { name: "체류 기간" })).toBeNull();
   expect(screen.getByText("STEP 2 / 2")).toBeTruthy();
   addMedication("A");
+  click(/STEP 2.*소지 예정 약 목록/);
+  expect(screen.queryByRole("button", { name: "간략 검색" })).toBeNull();
   expect(screen.queryByRole("heading", { name: "검색 방식" })).toBeNull();
   expect(
     screen
@@ -478,6 +480,7 @@ test("검색 방식을 고른 뒤 입력을 시작하며 상세의 미정 단계
   expect(screen.queryByRole("button", { name: /약 상세 정보/ })).toBeNull();
   click(/STEP 1.*출발지 및 도착지/);
   expect(screen.queryByRole("combobox", { name: "출발 국가" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "간략 검색" })).toBeNull();
   click(/STEP 1.*출발지 및 도착지/);
   expect(screen.getByRole("combobox", { name: "출발 국가" })).toBeTruthy();
 

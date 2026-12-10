@@ -69,7 +69,7 @@ export default function LookupPage() {
             <div className="pass-lookup-fields">
               <div className="px-6 pt-0 mobile:px-4">
                 <SearchModeFields
-                  open={flow.active === "route" || flow.active === null}
+                  open={!trip.mode || flow.active === "route"}
                   mode={trip.mode}
                   onChange={flow.chooseMode}
                 />

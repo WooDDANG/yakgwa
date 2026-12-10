@@ -3,6 +3,20 @@ import type { KeyboardEvent } from "react";
 
 export type CountryOption = { code: string; code3: string; name: string };
 
+function calculatePlacement(
+  bounds: Pick<DOMRect, "top" | "bottom">,
+  scrollHeight: number,
+  viewportHeight: number
+) {
+  const below = viewportHeight - bounds.bottom - 12;
+  const above = bounds.top - 12;
+  const placeAbove = below < Math.min(288, scrollHeight) && above > below;
+  return {
+    above: placeAbove,
+    maxHeight: Math.max(44, Math.min(288, placeAbove ? above : below)),
+  };
+}
+
 export function useCountrySelect(
   value: string,
   options: CountryOption[],
@@ -75,14 +89,13 @@ export function useCountrySelect(
   useLayoutEffect(() => {
     if (!open || !triggerRef.current || !listRef.current) return;
     const bounds = triggerRef.current.getBoundingClientRect();
-    const below = window.innerHeight - bounds.bottom - 12;
-    const above = bounds.top - 12;
-    const desiredHeight = Math.min(288, listRef.current.scrollHeight);
-    const placeAbove = below < desiredHeight && above > below;
-    setPlacement({
-      above: placeAbove,
-      maxHeight: Math.max(44, Math.min(288, placeAbove ? above : below)),
-    });
+    setPlacement(
+      calculatePlacement(
+        bounds,
+        listRef.current.scrollHeight,
+        window.innerHeight
+      )
+    );
   }, [open, options.length]);
 
   useEffect(() => {
@@ -92,7 +105,7 @@ export function useCountrySelect(
       `${listId}-${activeCode || "empty"}`
     );
     if (!list || !option) return;
-    // 페이지를 움직이면 열린 목록이 닫히므로 목록 내부만 스크롤한다.
+    // 페이지 위치를 유지하면서 활성 항목이 보이도록 목록 내부만 스크롤한다.
     const listBounds = list.getBoundingClientRect();
     const optionBounds = option.getBoundingClientRect();
     if (optionBounds.top < listBounds.top)
@@ -127,14 +140,9 @@ export function useCountrySelect(
         return;
       }
       // 페이지가 움직여도 선택을 취소하지 않고 보이는 공간에 목록을 맞춘다.
-      const below = window.innerHeight - bounds.bottom - 12;
-      const above = bounds.top - 12;
-      const placeAbove =
-        below < Math.min(288, list.scrollHeight) && above > below;
-      setPlacement({
-        above: placeAbove,
-        maxHeight: Math.max(44, Math.min(288, placeAbove ? above : below)),
-      });
+      setPlacement(
+        calculatePlacement(bounds, list.scrollHeight, window.innerHeight)
+      );
     }
     document.addEventListener("pointerdown", onOutsidePointer);
     window.addEventListener("resize", onViewportChange);
