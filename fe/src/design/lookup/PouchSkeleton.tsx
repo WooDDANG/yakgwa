@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import PouchMetalSurface from "./PouchMetalSurface";
+import PouchLoadingSurface from "./PouchLoadingSurface";
 import "./pouch-skeleton-motion.css";
 
 export default function PouchSkeleton() {
@@ -21,7 +21,7 @@ export default function PouchSkeleton() {
       aria-hidden="true"
       className="pass-pouch-skeleton relative mx-auto box-border aspect-[16/19] w-full max-w-[320px] overflow-hidden rounded-[18px] border-[6px] border-solid border-white/90 bg-white shadow-pass"
     >
-      <PouchMetalSurface />
+      <PouchLoadingSurface />
       <div className="relative grid gap-1 px-[18px] pt-[18px]">
         <div className="pass-skeleton-bar h-7 w-48 max-w-full rounded-full bg-pass-fold" />
         <div className="pass-skeleton-bar h-5 w-20 rounded-full bg-pass-fold" />

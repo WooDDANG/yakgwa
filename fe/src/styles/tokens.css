@@ -62,8 +62,6 @@
   --color-pass-fold: #dcdee1;
   --font-pass-label: "Montserrat", var(--font-body);
   --font-display: "Gowun Batang", "Noto Sans KR Variable", serif;
-  --shadow-pass-metal-inset:
-    inset 0 0 0 1px #ffffff99, inset 0 1px 12px #ffffff88;
   --shadow-pass: 0 14px 24px -6px rgb(19 35 58 / 15%);
   --drop-shadow-pass-ticket: 0 10px 12px rgb(19 35 58 / 15%);
   --shadow-pass-modal: 0 24px 80px rgb(19 35 58 / 28%);
