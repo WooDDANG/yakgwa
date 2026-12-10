@@ -1,14 +1,15 @@
 # Yakgwa (약과) 문서 인덱스
 
-이 디렉터리는 약과(YakGwa) 프로젝트의 현행 아키텍처·기획·규제 조사·에이전트 작업 규칙 문서를 관리합니다.
+이 디렉터리는 약과(YakGwa) 프로젝트의 현행 아키텍처·기획·규제 조사·평가 보고서·에이전트 작업 규칙 문서를 관리합니다.
 
 ## 1. 아키텍처 및 설계 (`architecture/`, `adr/`, `assets/`)
 
 - [약과(Yakgwa) 유저 플로우 및 FE · BE · AI 전체 동작 구조](./architecture/system-flows-and-architecture.md) — 실제 코드 기반 End-to-End 아키텍처, 여행자·관리자 유저 플로우, FE·BE·AI 동작 구조 Mermaid 다이어그램
-- [약과 (YakGwa) FE-BE API 명세서](./api-spec.md) — FE 화면 계획과 BE 코드 기준 합의 API 계약
+- [약과 (YakGwa) FE-BE API 명세서](./api-spec.md) — FE 화면 계획과 BE 코드 기준 합의 API 계약 (원문 인용, 필요 절차, 출처 점검 내역 포함)
 - [백엔드 코드 가이드](./architecture/backend-guide.md) — ADR-0004 기반 BE 레이어별 책임·의존 방향·호환성 체크리스트
-- [약과 전체 백엔드 ERD](./architecture/backend-erd.md) ([VS Code ERD Editor 파일](./architecture/backend-erd.erd.json)) — 단일 MySQL DB 17개 테이블(카탈로그, 정책 릴리스, 조회 이력·세션, 디버깅, AI 유지보수)
+- [약과 전체 백엔드 ERD](./architecture/backend-erd.md) ([핵심 테이블 VS Code ERD Editor 파일](./architecture/backend-erd.erd.json)) — 단일 MySQL DB **57개 테이블**(핵심 운영 18 + 일본 참조 데이터 16 + 일본 판정 설계·검수 기록 23)
 - [약과 글로벌 여행객 의약품 규제 시스템 구현 설계서](./architecture/global-regulatory-architecture.md) — 국제 자료 기반 공통 도메인·입력 계약, 나라별 JSON 확장, 실제 BE 대상 AI 규정 유지보수(명세 #271)
+- [일본 규정 교체 전후 판정 비교 (#461)](./japan-curated-rules-before-after.md) — 식약처 카탈로그 정상 품목 35,173개(전체 42,677개) 대상 일본 확정 규칙 38건(규정 파일 44개) 교체 전후 판정·절차 변화 분석 보고서
 - **ADR (`adr/`)**
   - [0001 — 결정론적 판단 엔진과 Agentic AI 유지보수 분리](./adr/0001-deterministic-engine-and-agentic-maintenance.md)
   - [0002 — Git 정책 SSOT 및 MySQL 동기화](./adr/0002-git-policy-ssot-and-mysql-sync.md)
@@ -22,6 +23,11 @@
   - [0010 — 판정 세션이 정책 버전을 고정하고 버전이 바뀌면 409로 알린다](./adr/0010-judgement-session-pins-policy-version.md)
   - [0011 — 모든 출처 레코드의 원본은 BE이고 AI는 BE 출처 ID만 쓴다](./adr/0011-be-owns-source-records.md)
   - [0012 — 규정 변경의 시행일은 근거 출처 문서의 최신 업데이트 일자로 정한다](./adr/0012-effective-date-from-source-update-date.md)
+  - [0013 — 반입 판정 상태와 필요 절차를 독립적으로 반환](./adr/0013-assessment-required-procedures.md)
+  - [0014 — 식약처 카탈로그 판정용 필드는 파생값만 MySQL에 적재한다](./adr/0014-mfds-catalog-derived-fields-in-mysql.md)
+  - [0015 — 식약처 성분 연결표는 정책 원본 JSON이 정본이고, 연결되지 않은 성분은 판단 보류다](./adr/0015-mfds-ingredient-links.md)
+  - [0016 — 일본 참조 데이터는 정책 JSON이 정본이고 정책 버전마다 묶음으로 MySQL에 적재한다](./adr/0016-jp-reference-data.md)
+  - [0017 — 판정 설계·검수 기록은 일본 참조 데이터와 같은 묶음으로 두고 엔진은 읽지 않는다](./adr/0017-jp-design-records.md)
 - **아키텍처 다이어그램 (`assets/`)**
   - [약과 서버 아키텍처 (PNG)](./assets/약과%20서버%20아키텍처.png)
   - [AWS EC2 배포 아키텍처 16x9 (PNG)](<./assets/카드1%20약과%20-%20AWS%20EC2%20배포%20아키텍처%20(16x9).png>)
@@ -35,9 +41,9 @@
 
 ## 3. 시스템 설명 (`explanation/`)
 
-- [약과 AI 유지보수 시스템 설명](./explanation/약과%20AI%20유지보수%20시스템%20설명.md) — 변경 점검기, Agentic 유지보수 하네스, 유지보수 실행 API, 시험 시나리오를 팀원용으로 한 번에 정리
-- [약과 AI 유지보수 시스템 설명 (Word)](./explanation/약과%20AI%20유지보수%20시스템%20설명.docx) — 위 문서의 한국어 Word 파일
-- [AI agent explanation (Word, 영문)](./explanation/AI%20agent%20explanation.docx) — 위 문서와 같은 내용을 영문 Word 파일로 정리
+- [약과 AI 유지보수 시스템 설명](./explanation/약과%20AI%20유지보수%20시스템%20설명.md) — 변경 점검기, Agentic 유지보수 하네스(표준 로직 유형 갈래·실제 BE 독립 정답 관문·출처 점검 내역), 유지보수 실행 API, 평가 결과를 팀원용으로 한 번에 정리
+- [약과 AI 유지보수 시스템 설명 (Word)](./explanation/약과%20AI%20유지보수%20시스템%20설명.docx) — 위 문서의 한국어 Word 파일(2026-12-08 기준)
+- [AI agent explanation (Word, 영문)](./explanation/AI%20agent%20explanation.docx) — 위 문서의 영문 Word 파일(2026-12-08 기준)
 
 ## 4. 시장·규제·데이터·사례 조사 (`research/`)
 
@@ -46,6 +52,7 @@
 - [약과 서비스 공식 데이터 출처 및 내용 리스트업](./research/약과%20서비스%20공식%20데이터%20출처%20및%20내용%20리스트업.md) — 식약처·MHLW·NCD·INCB·FDA·HSA 출처 및 일본 MVP 검증 결과
 - [약과 서비스 유사 Agentic AI 유지보수 사례 및 아키텍처 조사](./research/약과%20서비스%20유사%20Agentic%20AI%20유지보수%20사례%20및%20아키텍처%20조사.md) — 해외 의약품 체커, Stripe Minions·AWS·Ramp 등 유사 사례 비교 분석
 - [TypeScript + Express 백엔드의 MVC 구조](./research/TypeScript%20Express%20MVC%20아키텍처%20조사.md) — Express 라우팅과 계층 배치 조사
+- [일본 개인 휴대 반입 의약품 종합 조사](./research/japan-personal-medication-import.md) — 일본 개인 휴대 반입 기준·절차 종합 정리
 - [일본 입국 데모 품목과 정책 근거](./research/japan-demo-policy-evidence.md) — 일본 입국 시연 품목·정책 근거 정리(#51)
 - **일본 규정 조사 (`research/japan-rules/`)**
   - [171 — 일본 개인 휴대 반입 의약품의 수량 기준과 수입확인증 절차](./research/japan-rules/171-period-limit.md)

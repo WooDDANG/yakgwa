@@ -41,21 +41,21 @@ Tailwind는 `@tailwindcss/vite` 플러그인과 `src/styles/tailwind.css`를 통
 
 그림자 값은 `src/styles/tokens.css`에서 한 번만 정의합니다.
 
-| Tailwind 클래스     | 사용 영역                |
-| ------------------- | ------------------------ |
-| `shadow-control`    | 검색 입력·사진 검색 버튼 |
-| `shadow-card`       | 메인 조회 카드           |
-| `shadow-header`     | 공통 헤더                |
-| `shadow-navigation` | 하단 메뉴                |
-| `shadow-popover`    | 검색 결과 목록           |
-| `shadow-modal`      | 상세보기 모달            |
+| Tailwind 클래스     | 사용 영역        |
+| ------------------- | ---------------- |
+| `shadow-control`    | 검색 입력 컨트롤 |
+| `shadow-card`       | 메인 조회 카드   |
+| `shadow-header`     | 공통 헤더        |
+| `shadow-navigation` | 하단 메뉴        |
+| `shadow-popover`    | 검색 결과 목록   |
+| `shadow-modal`      | 상세보기 모달    |
 
 설정 방식은 [Tailwind의 테마 문서](https://tailwindcss.com/docs/theme)와 [Preflight 제외 안내](https://tailwindcss.com/docs/preflight#disabling-preflight)를 참고합니다.
 
 ### 원본 디자인 값
 
 - `src/styles/tokens.css`에서 등록 색상 15개(판정 상태 `사전 승인·서류 필요`용 주의 색 2개 포함), 티켓 그라디언트 2개, 글꼴, 공통 그림자를 관리합니다. 로고·보조 아이콘·구분선의 별도 색상은 컴포넌트에 유지합니다.
-- `src/styles/fonts.css`에서 Noto Sans KR과 Source Code Pro의 Fontsource 가변 글꼴을 불러옵니다. 폰트 파일은 빌드에 포함되며 외부 폰트 서버에 요청하지 않습니다.
+- `src/main.tsx`에서 Noto Sans KR과 Source Code Pro의 Fontsource 가변 글꼴을 불러옵니다. 폰트 파일은 빌드에 포함되며 외부 폰트 서버에 요청하지 않습니다.
 - Noto Sans KR은 본문·제목·버튼·레이블에 적용하며 서비스 배지의 350 굵기도 가변 글꼴로 표현합니다.
 - 티켓 헤더와 국가명은 Source Code Pro를 우선 지정합니다. 해당 글꼴에 없는 한글은 Noto Sans KR로 표시합니다.
 - 데스크톱은 전달받은 크기·굵기·줄 높이·자간(px)을 적용합니다. 모바일에서는 제목·국가명·로고·배지를 축소하고 검색 입력은 16px을 유지합니다.
@@ -64,16 +64,14 @@ Tailwind는 `@tailwindcss/vite` 플러그인과 `src/styles/tailwind.css`를 통
 
 ## 페이지
 
-- `/`: 메인 페이지 — 서비스의 주요 화면
+- `/`: 메인 페이지 — 서비스의 주요 의약품 반입 조회 화면
 - `/history`: 기록 페이지 — 이전 조회 기록
 - `/guide`: 안내 페이지 — 서비스 이용 방법
-- `/about`: 설명 페이지 — 서비스 소개
 - `/maintenance`: 유지보수 실행 목록 — 읽기 전용 시연 화면
 - `/maintenance/:runId`: 유지보수 실행 상세 — 읽기 전용 시연 화면
 
-하단 공통 메뉴의 조회 / 기록 / 안내 버튼으로 이동합니다. 현재 페이지는 민트색으로 표시됩니다.
-서비스 소개 메뉴 버튼은 숨겼으며 `/about` 주소로 직접 접속할 수 있고, `/maintenance`와 `/maintenance/:runId`도 하단 메뉴에 노출되지 않고 직접 접속합니다.
-기존 `/info` 주소는 `/guide`로 이동합니다.
+하단 공통 메뉴(`PageNavigation`)의 **조회(`/`) / 기록(`/history`) / 안내(`/guide`) / 점검(`/maintenance`)** 4개 버튼으로 이동합니다. 현재 페이지는 민트색으로 표시됩니다.
+기존 `/info` 주소는 `/guide`로 이동하며, 정의되지 않은 경로는 `/`로 이동합니다.
 
 ### 메인 조회 화면
 
@@ -82,12 +80,11 @@ Tailwind는 `@tailwindcss/vite` 플러그인과 `src/styles/tailwind.css`를 통
 - 검색 중, 결과 없음, 입력 오류(400), 정책 버전 사용 불가(503), 서버 연결 실패(연결 오류, 프록시의 502·504)를 각각 다른 문구로 안내합니다.
 - 담은 약마다 소지 수량(양의 정수)과 함량 기준 단위를 입력할 수 있습니다. 비워 두면 수량 없이 판정합니다.
 - 상세보기는 `GET /api/medications/{medicationId}`로 기본 정보·전문/일반 구분·허가 용법과 국가별 반입 요약(확인 범위 내 제한 미발견·조건부, 제한, 판단 보류), 최근 업데이트, 정책 버전·면책 고지를 모달에 표시합니다.
-- 조회는 `POST /api/assessments`로 담은 약 전체를 판정하고 같은 화면에 결과를 보여 줍니다. 적용 범위·판정 한계 배너(`ScopeBanner`: 적용·제외 범위와 규제 영역별 coverage 칩, 판정 한계 펼침), 검토일·정책 버전·품목 데이터 버전(`medicationDataVersion`), 상태별 개수, 약별 `displayLabel`·이유·다음 행동·근거 링크, WHO INN 성분별 총량·품목별 기여량(확정할 수 없으면 확인된 소계), 참고 자료·면책 고지를 표시합니다. 판정 상태는 색만으로 구분하지 않고 아이콘과 텍스트 라벨을 함께 씁니다. 판정을 기다리는 동안에는 조회를 다시 보낼 수 없고, 결과에서 돌아가면 담은 약·수량·목적지가 그대로 남습니다.
+- 조회는 `POST /api/assessments`로 담은 약 전체를 판정하고 같은 화면에 결과를 보여 줍니다. 적용 범위·판정 한계 배너(`ScopeBanner`: 적용·제외 범위와 규제 영역별 coverage 칩, 판정 한계 펼침), 검토일·정책 버전·품목 데이터 버전(`medicationDataVersion`), 상태별 개수, 약별 `displayLabel`·이유·다음 행동·**필요 절차(`requiredProcedures`)**·**원문 인용 근거(`EvidenceLinks`)**, WHO INN 성분별 총량·품목별 기여량(확정할 수 없으면 확인된 소계), 참고 자료·면책 고지를 표시합니다. 판정 상태는 색만으로 구분하지 않고 아이콘과 텍스트 라벨을 함께 씁니다. 판정을 기다리는 동안에는 조회를 다시 보낼 수 없고, 결과에서 돌아가면 담은 약·수량·목적지가 그대로 남습니다.
 - 결과 화면의 추가 질문은 4종(`quantity`, `boolean`, `enum`, `date`)과 모든 종류 공통 `모름`을 지원합니다. 품목 질문은 해당 품목 카드 안에서, 여행 전체 질문(`medicationId === null`)은 품목 목록 위 `여행 전체 추가 질문` 영역에서 답하며, 계약 밖의 구 `kind`는 입력 없이 확인 필요 안내만 표시합니다.
 - 판정 세션(`sessionId`, ADR-0010): 추가 질문에 답해 다시 판정할 때는 직전 응답의 `sessionId`를 함께 보냅니다. 정책 버전이 바뀌었거나 세션이 만료돼 `409`를 받으면 이전 결과를 유지한 채 인라인 경고를 띄우고 `sessionId` 없이 1회 자동 재판정합니다. 재판정이 끝나면 토스트를 띄우고 새로 생긴 질문은 `새 질문` 배지·테두리로 강조하며, 새 결과에 없는 질문의 답은 정리합니다.
 - 최근 검색 기록은 BE 조회 기록(`GET /api/assessments/history?limit=2`)의 최근 2개를 표시하며, 판정이 끝나면 다시 불러옵니다. 누르면 기록 상세(`GET /api/assessments/history/{historyId}`)의 당시 요청 입력으로 목적지·약 목록·수량·단위를 다시 채웁니다. 품목 정보는 약 상세 API로 가져옵니다.
 - 초기화, 도착 국가 변경, 최근 검색 복원 시 저장해 둔 추가 질문 답도 함께 초기화되며(약을 빼면 해당 약의 질문 답만 제거), 초기화하면 담은 약과 수량이 비워지고 도착 국가는 기본 목적지로 돌아갑니다.
-- 사진 검색은 아직 연결하지 않았으며 브라우저 기본 `alert('준비중')`을 표시합니다.
 
 ### 기록 화면
 
@@ -99,12 +96,12 @@ Tailwind는 `@tailwindcss/vite` 플러그인과 `src/styles/tailwind.css`를 통
 
 ### 유지보수 실행 시연 화면
 
-- `/maintenance`와 `/maintenance/:runId`는 누구나 직접 접속해 볼 수 있는 읽기 전용 시연 화면입니다. 실행 시작·승인·반려 동작은 제공하지 않습니다.
-- 목록과 상세 화면은 진행 중(`QUEUED`·`RUNNING`)인 실행이 있는 동안 BE 읽기 API(`/api/maintenance-runs`, `/api/maintenance-runs/:runId`)를 주기적으로 폴링해 갱신합니다.
-- 상세 화면에서는 실행 결과 배지, 입력 종류·대상·시각, 진행 기록, 수정안별 기준 커밋·승인 가능 여부·공식 근거와 원문 스냅샷 보기 링크(`/api/maintenance-runs/:runId/snapshots/:sha256`)·정책 diff·대표 입력의 변경 전후 판정·검증 시도·독립 정답 결과·사람 확인 필요 항목·변경 보고서를 표시합니다. 재검증 실행과 원본 수정안 사이를 오가는 양방향 링크도 제공하며, 수정안이 없는 실행은 변경 보고서를 바로 보여 줍니다.
+- `/maintenance`와 `/maintenance/:runId`는 하단 **점검** 메뉴로 이동하거나 직접 접속해 볼 수 있는 읽기 전용 시연 화면입니다. 실행 시작·승인·반려 동작은 제공하지 않습니다.
+- 목록과 상세 화면은 진행 중(`QUEUED`·`RUNNING`)인 실행이 있는 동안 `useApiGet`의 조건부 폴링으로 BE 읽기 API(`/api/maintenance-runs`, `/api/maintenance-runs/:runId`)를 주기적으로 갱신합니다.
+- 목록 카드에서는 실행 결과 배지와 함께 점검 내역에서 도출된 반영 방식 배지(`applyModes`: `데이터 수정`·`코드 수정 필요`·`코드 수정안`)를 표시합니다.
+- 상세 화면에서는 실행 결과 배지, 입력 종류·대상·시각, 진행 기록, **출처 점검 내역(`SourceChecks`, `WordDiff`: 출처별 버전 라벨 `v3 → v4`, 단어 단위 변경 비교, 한국어 번역, AI 판단 및 분류 이유, 반영 방식)**, 수정안별 기준 커밋·승인 가능 여부·공식 근거와 원문 스냅샷 보기 링크(`/api/maintenance-runs/:runId/snapshots/:sha256`)·정책 diff·대표 입력의 변경 전후 판정·검증 시도·독립 정답 결과·사람 확인 필요 항목·변경 보고서를 표시합니다. 재검증 실행과 원본 수정안 사이를 오가는 양방향 링크도 제공하며, 수정안이 없는 실행은 변경 보고서를 바로 보여 줍니다.
 
-안내 페이지는 기본 화면입니다.
-설명 페이지는 소개 제목, 서비스 설명, 메인 이동 링크를 갖추고 있으며 이후 소개 콘텐츠를 확장할 수 있습니다.
+안내 페이지(`/guide`)는 기본 이용 안내 화면입니다.
 
 ## 구조
 
@@ -115,42 +112,37 @@ src/
   api/
     client.ts                  # 공통 JSON 요청(GET·POST·DELETE), 오류 code 해석, API 실패 종류 분류
     failureMessages.ts         # API 실패 종류별 공통 안내 문구
-    useApiGet.ts               # GET 요청 상태(불러오는 중·실패·성공)와 다시 시도
+    useApiGet.ts               # GET 요청 상태(불러오는 중·실패·성공), 조건부 폴링과 다시 시도
   assets/
-    icons/                     # 개별 SVG·PNG 아이콘 파일
+    icons/                     # 개별 SVG·PNG 아이콘 파일 (checklist, pill, history, info, status-* 등)
   components/
     AssessmentReport/          # 판정 결과·조회 기록 스냅샷 공통 결과 화면
-      AssessmentReport.tsx     # 결과 본문·품목 카드·여행 전체 추가 질문 배치
+      AssessmentReport.tsx     # 결과 본문·품목 카드·필요 절차·여행 전체 추가 질문 배치
       FollowUpQuestion.tsx     # 추가 질문 카드와 걸린 기준 표시
       followUpFields.tsx       # quantity·boolean·enum·date 입력과 모름·질문 상태 표시
       IngredientTotals.tsx     # WHO INN 성분별 총량·품목별 기여량
       ReassessmentNotice.tsx   # 409 자동 재판정 인라인 경고와 완료 토스트
       ScopeBanner.tsx          # 적용 범위·제외 범위와 규제 영역별 coverage·판정 한계 배너
-    Badge/                     # 서비스 설명·출입국 팁의 공통 라벨
-    EvidenceLinks/             # 판정 근거 공식 원문 링크 목록
-    Icon/                      # 이미지 파일 매핑과 공통 아이콘 표시
-    Modal/                     # 공통 모달·키보드 포커스·배경 스크롤 처리
-    MedicationDetailsModal/    # 의약품 상세 정보와 국가별 반입 요약
+    EvidenceLinks/             # 판정 근거 공식 원문 링크 및 원문 인용 표시
+    History/                   # 조회 기록 카드(HistoryCard)·스냅샷 모달(HistorySnapshot)·시각·안내 문구
+    Icon/                      # 이미지 파일 매핑(iconSources.ts)과 공통 아이콘 표시
+    MedicationDetailsModal/    # 의약품 상세 정보와 국가별 반입 요약 모달
     MedicationList/            # 추가한 약 목록과 수량 입력
     MedicationSearch/          # 이름·성분 검색
-    ProductImage/              # 제품 사진 또는 기본 이미지
     PageNavigation/
-      PageNavigation.tsx       # 하단 페이지 이동 메뉴
+      PageNavigation.tsx       # 하단 4개 페이지 이동 메뉴 (조회 · 기록 · 안내 · 점검)
+    ProductImage/              # 제품 사진 또는 기본 이미지
     RunOutcomeBadge/           # 유지보수 실행 상태·결과 배지
     RunProposal/               # 유지보수 수정안 근거·스냅샷·diff·영향·검증·독립 정답 표시
     SiteHeader/                # 로고와 서비스 이름
+    SourceChecks/              # 공식 출처별 점검 내역(SourceChecks.tsx)과 단어 단위 비교(WordDiff.tsx)
     StatusBadge/               # 판정 상태의 아이콘·텍스트 라벨
     TravelTip/                 # 이용 안내 연결
-    TripTicket/                # 국가 선택과 최근 검색
-      TripTicket.tsx           # 출발·도착 티켓과 최근 검색 기록
-      CountrySelect.tsx        # 공통 국가 선택 입력
-      CountryOptions.tsx       # 국가 선택 옵션 목록
-      useCountrySelect.ts      # 국가 선택 드롭다운 상태·키보드 제어
+    TripTicket/                # 국가 선택(CountrySelect.tsx)과 출발·도착 티켓·최근 검색(TripTicket.tsx)
   contracts/
     assessment.generated.ts    # contracts/assessment/*.schema.json에서 생성된 TS 타입
   features/
     assessment/
-      format.ts                # 판정 결과·스냅샷 제목 포맷
       types.ts                 # 판정 상태·근거·판정 요청과 결과 타입
       useAssessment.ts         # 판정·추가 질문 재판정·409 자동 재판정과 오류 안내
     countries/
@@ -159,14 +151,9 @@ src/
       historyDetail.ts         # 조회 기록 상세(스냅샷·당시 요청 입력)와 재조회 요청
       useHistoryList.ts        # 조회 기록 목록, 이어 불러오기, 다시 불러오기
     maintenance/
-      format.ts                # 유지보수 상태·결과·단계·차단 사유 라벨과 폴링 주기
-      types.ts                 # 유지보수 실행 목록·상세·수정안 타입
-      useMaintenanceRuns.ts    # 유지보수 실행 목록·상세 폴링 훅
-      usePolledGet.ts          # 조건부 폴링 GET 훅
-    medication-detail/
-      useMedicationDetail.ts   # 약 상세와 국가별 반입 요약
+      format.ts                # 유지보수 상태·결과·단계·반영 방식·차단 사유 라벨과 폴링 주기
+      types.ts                 # 유지보수 실행 목록·상세·출처 점검·수정안 타입
     medication-search/
-      api.ts                   # BE 의약품 검색·단건 조회 요청
       format.ts                # 함량·제형·업체 표시 문구와 수량 단위
       types.ts                 # 의약품(BE 응답 형태) 타입
       useMedicationResults.ts  # 검색어 지연 요청과 검색 결과 상태
@@ -175,19 +162,15 @@ src/
     MainPage.tsx               # 메인 조회 페이지 조합
     HistoryPage.tsx            # 기록 페이지(기록 목록·스냅샷·재조회)
     MaintenanceRunsPage.tsx    # 유지보수 실행 목록 페이지(읽기 전용 시연)
-    MaintenanceRunPage.tsx     # 유지보수 실행 상세 페이지(읽기 전용 시연)
+    MaintenanceRunPage.tsx     # 유지보수 실행 상세 페이지(출처 점검·수정안·변경 보고서)
     GuidePage.tsx              # 이용 안내 페이지
-    AboutPage.tsx              # 서비스 소개 페이지
   styles/
-    fonts.css                  # 프로젝트에 포함한 웹폰트
     tokens.css                 # Tailwind 공통 색상·글꼴·그림자 테마
     global.css                 # 브라우저 기본 설정·공통 포커스
-    tailwind.css               # Tailwind 진입점·반응형 접두사
+    tailwind.css               # Tailwind 진입점·반응형 접두사·공통 버튼 클래스
   test/                        # Vitest 공통 설정, API 목, 판정 fixture, 렌더 헬퍼
-  utils/
-    showComingSoon.ts          # 공통 준비중 alert
   App.tsx                      # 라우트와 공통 레이아웃
-  main.tsx                     # 진입점과 BrowserRouter
+  main.tsx                     # 진입점, 웹폰트 로드와 BrowserRouter
 ```
 
 ## 검증 및 빌드
@@ -202,7 +185,7 @@ pnpm --filter @yakgwa/fe build
 pnpm --filter @yakgwa/fe preview
 ```
 
-모든 `pull_request`와 `main` 푸시마다 GitHub Actions의 Frontend CI가 `contracts:check` → `typecheck` → `lint`(oxlint) → `test` → `build` 순서로 실행합니다(`main`이 아닌 브랜치를 base로 한 PR은 FE·계약 관련 경로가 바뀐 경우에만 실행).
+모든 `pull_request`와 `main` 푸시마다 GitHub Actions의 Frontend CI가 `contracts:check` → `typecheck` → `lint`(oxlint) → `test`(18개 파일, 143개 테스트) → `build` 순서로 실행합니다(`main`이 아닌 브랜치를 base로 한 PR은 FE·계약 관련 경로가 바뀐 경우에만 실행).
 `test`는 Vitest와 React Testing Library로 jsdom 환경에서 화면을 렌더링해 검증합니다. 테스트 파일은 대상 옆에 `*.test.tsx`로 둡니다.
 `build`는 TypeScript 검사 후 `dist/`에 배포 파일을 생성합니다.
-배포 서버에서는 `/history`, `/maintenance`, `/maintenance/:runId`, `/guide`, `/about` 등의 경로에 직접 접속하거나 새로고침할 때도 `index.html`을 제공하도록 SPA fallback을 설정합니다.
+배포 서버에서는 `/history`, `/maintenance`, `/maintenance/:runId`, `/guide` 등의 경로에 직접 접속하거나 새로고침할 때도 `index.html`을 제공하도록 SPA fallback을 설정합니다.

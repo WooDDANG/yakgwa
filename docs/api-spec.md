@@ -456,6 +456,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
   - `rules[].type` (`ruleType` 8종): `prohibited`, `approval_required`, `no_restriction_found`, `requires_review`, `quantity_limit`, `concentration_limit`, `days_supply_limit`, `count_limit` (`contracts/capabilities/rule-types.json` 참조).
   - `rules[].targetType`: `ALL` | `INGREDIENTS` | `MEDICATION_CLASS` | `DESTINATION_CLASS`. `DESTINATION_CLASS`일 때 `targetDestinationClass`는 `PRESCRIPTION_CATEGORY` | `OTHER` | `UNREVIEWED` 중 하나다.
   - `rules[].nextAction`: 해당 기준이 판정 상태별로 정한 다음 행동(`string | null`). `medications[].nextAction`은 품목의 대표 다음 행동(`string`).
+  - `rules[].evidence[]` 및 `referenceSources[]`(의약품 상세 `countrySummaries.*[].evidence[]` 포함): `url`, `locator`, `authority?`, `checkedOn?` 외에 원문 인용이 등록된 근거에는 `quote`(원문 인용문), `quoteLocation`(`locator`·`file`·`lineStart`·`lineEnd`), `grade`(법령 등급: `law` > `cabinet_order` > `ministerial_ordinance` > `notice`/`official_list` > `guidance`/`official_guidance` > `official_faq` > `official_guidance_en` > `reference`), `translation`(한국어 번역), `quoteVerification`(`verified`, `foundLine?`, `note?`)을 함께 반환한다(#450).
   - `medications[].requiredProcedures`는 확인된 필요 절차 목록이다. 각 절차는 `type`, `guidance`, 근거 규칙과 출처를 담는 `basis[]`를 가진다. 같은 유형은 품목별로 한 번 반환한다. 대표 판정이 `UNKNOWN`이어도 확인된 절차는 남으며, `PROHIBITED`인 품목의 목록은 비어 있다.
   - `questions[]`: `kind`는 `quantity` | `boolean` | `enum` | `date`, `state`는 `AWAITING_ANSWER` | `ANSWERED` | `DONT_KNOW`, `medicationId`는 여행 전체 질문이면 `null`, `unit`은 `quantity` 질문일 때 `constraints.unit`과 같은 값(선택)을 함께 제공한다.
   - `coverage`: 규제 영역(`CUSTOMS`, `PHARMACEUTICAL`, `CONTROLLED_SUBSTANCE`)별 `status`(`REVIEWED`, `PARTIAL`, `UNSUPPORTED`, `STALE`)와 판정 한계(`limitation`, `REVIEWED`면 `null`). 모든 영역이 `REVIEWED`일 때만 `complete: true`.
@@ -567,7 +568,8 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
       "startedAt": "2026-12-08T01:00:00.000Z",
       "finishedAt": "2026-12-08T01:02:30.000Z",
       "eventCount": 5,
-      "latestStage": "VALIDATING"
+      "latestStage": "VALIDATING",
+      "applyModes": ["DATA"]
     }
   ]
 }
@@ -579,19 +581,22 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
   - `inputKind`: `scenario` | `official_sources` | `check_result` | `deltas` | `deltas_v2` | `revalidation` | `null`
   - `target`: `backend` | `demo` | `null`
   - `latestStage`: `CHECKING_SOURCES` | `ROUTING` | `RESEARCHING` | `BASELINE` | `DATA_PATCH` | `CODE_PATCH` | `VALIDATING` | `EVALUATING` | `null`
+  - `applyModes`: 점검 내역의 변경 구간이 사용한 반영 방식 배열(`DATA` 데이터 수정, `CODE_REQUIRED` 코드 수정 필요, `CODE_PATCH` 코드 수정안). 없으면 빈 배열
 
 ---
 
 ### 3-10. 유지보수 실행 상세 조회 (시연용, 인증 없음)
 
 - **Method & Path**: `GET /api/maintenance-runs/{runId}`
-- **용도**: 실행 상태·결과, 단계별 이벤트(`events`), 수정안 버전별 정책 diff·변경 보고서·근거·판정 변화(`impact`)·사람 확인 항목(`humanChecks`)·독립 정답 평가(`groundTruth`)·검증 시도(`validationAttempts`), 비교 원문 스냅샷(`snapshots`), 재검증 대상(`revalidates`)을 조회한다.
+- **용도**: 실행 상태·결과, 단계별 이벤트(`events`), 공식 출처별 점검 내역(`sourceChecksOverview`, `sourceChecks`), 수정안 버전별 정책 diff·변경 보고서·근거·판정 변화(`impact`)·사람 확인 항목(`humanChecks`)·독립 정답 평가(`groundTruth`)·검증 시도(`validationAttempts`), 비교 원문 스냅샷(`snapshots`), 재검증 대상(`revalidates`)을 조회한다.
 - **Path Parameters**:
   - `runId`: `^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$` (형식 불일치 시 `404 MAINTENANCE_RUN_NOT_FOUND`)
 - **Response (`200 OK`)**: `maintenanceRunSummary` 필드에 다음 필드를 추가한다.
   - `reportText` (`string | null`): 수정안이 없는 결과(`NO_CHANGE`, `ESCALATED`)의 변경 보고서. 수정안이 있으면 `null`이고 보고서는 `proposals[].reportText`에 있다.
   - `proposals` (배열): `version`, `baselineCommitSha`, `approvable`, `notApprovable` (`VALIDATION_FAILED` | `GROUND_TRUTH_FAILED` | `HYPOTHETICAL_RULE` | `DEMO_TARGET` | `DEMO_REQUEST` | `UNRESOLVED_QUESTIONS` | `NOT_MARKED_APPROVABLE`), `patchText`, `reportText`, `changes`, `evidence`, `impact`, `humanChecks`, `groundTruth`, `validationAttempts`, `revalidatedByRunIds`
   - `snapshots` (배열): `{ sourceId, sourceUrl, role: "PREVIOUS" | "CURRENT", sha256, capturedAt }`
+  - `sourceChecksOverview` (`string | null`): 어디를 점검했고 무엇이 바뀌었는지 BE가 고정 문구로 요약한 문장. 점검한 출처가 없으면 `null`
+  - `sourceChecks` (배열): 출처마다 `{ sourceId, authority, sourceUrl, status, statusLabel, previousVersion, currentVersion, versionLabel, summary, findings[] }`. 각 `finding`은 `kind`, `kindLabel`, `meaningChanged`, `locator`, `previousText`, `currentText`, `currentTextKo`, `reason`, `applyMode`, `applyModeLabel`, `changeId`를 담는다
   - `revalidates` (`{ runId, version } | null`)
   - `events` (배열): `{ seq, at, stage, message }`
 - **에러**: `404` (`MAINTENANCE_RUN_NOT_FOUND`)

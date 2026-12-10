@@ -30,7 +30,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 - **기존 유지보수 계약 (위 목록의 유지보수 스키마)**
   - 원본: 이 폴더의 JSON Schema
   - 표기: snake_case
-  - 규칙: 소비자(AI 하네스, 테스트용 FE·BE)가 새 계약으로 옮겨갈 때까지 지금처럼 손으로 관리한다. 옮겨가기 전에는 지우거나 이름을 바꾸지 않는다. 실제 BE 대상은 이미 Delta v2(`regulation/delta.schema.json`, [#287](https://github.com/WooDDANG/yakgwa/issues/287))를 쓰며, 구 `RegulationDelta`(`regulation-delta.schema.json`)는 데모 대상(`ai/demo-target`) 호환용으로 유지한다
+  - 규칙: 소비자(AI 하네스, FE·BE)가 새 계약으로 옮겨갈 때까지 지금처럼 손으로 관리한다. 옮겨가기 전에는 지우거나 이름을 바꾸지 않는다. 실제 BE 대상은 이미 Delta v2(`regulation/delta.schema.json`, [#287](https://github.com/WooDDANG/yakgwa/issues/287))를 쓰며, 구 `RegulationDelta`(`regulation-delta.schema.json`)는 과거 실행 기록 및 `examples/` 조회 호환용으로 유지한다
 
 - 계약을 바꾸는 PR은 저장소 소유자가 승인한다.
 - 판정·규정·capability·출처 계약의 생성 명령(`pnpm run contracts:generate`)과 생성물 위치는 아래 각 절([판정 계약](#판정-계약-assessment-277), [규정 변경 계약](#규정-변경-계약-regulation-287), [판정 엔진 capability 목록](#판정-엔진-capability-목록-capabilities-268), [출처 레코드와 출처 목록](#출처-레코드와-출처-목록-source-324))에 정리했다.
@@ -46,7 +46,7 @@ AI 유지보수 하네스와 FE·BE가 주고받는 데이터의 형식이다. �
 - `GET /runs/{run_id}/proposal`: `ChangeProposal`. 실행 결과가 검증 통과나 검증 실패일 때만 있다. 실행이 아직 끝나지 않았으면 `409`, 실행 오류이거나 수정안이 없는 실행 결과(변경 없음, 사람 확인 필요)면 `404`
 - `GET /runs/{run_id}/diff`: `patch.diff`(텍스트). 응답 코드는 `/proposal`과 같다
 - `GET /runs/{run_id}/report`: 변경 보고서(Markdown). 끝난 실행(`DONE`)마다 있다. 아직 끝나지 않았으면 `409`, 실행 오류면 `404`
-- `GET /runs/{run_id}/source-checks`: `SourceCheckSummary`(출처 점검 내역). 끝난 실행(`DONE`)이면 수정안이 있든 없든 있을 수 있다. 아직 끝나지 않았으면 `409`, 없으면 `404`이며, BE는 `404`를 "내역 없음"으로 받아 실행 산출물 저장을 막지 않는다. 하네스 쪽 구현은 아직 없다(BE가 먼저 받을 준비를 했다)
+- `GET /runs/{run_id}/source-checks`: `SourceCheckSummary`(출처 점검 내역). 끝난 실행(`DONE`)이면 수정안이 있든 없든 `source-checks.json`을 반환한다(`ai/checker/source_checks.py` 생성, `ai/api/app.py` 제공). 아직 끝나지 않았으면 `409`, 내역이 없는 실행이면 `404`이며, BE는 `404`를 "내역 없음"으로 받아 실행 산출물 저장을 막지 않는다
 - `GET /snapshots/{sha256}`: 보관된 원문 스냅샷(ADR-0006)을 읽기 전용으로 돌려준다. 해시는 수정안의 `snapshots[].new_hash`·`previous_hash`나 Delta v2 근거의 `snapshotSha256` 같은 내려받은 원문의 SHA-256(소문자 16진수 64자)이다. 원래 형식의 Content-Type(`text/html`, `application/pdf`)으로 원문 바이트를 내주고, 브라우저가 형식을 추측하거나 실행하지 못하게 `X-Content-Type-Options: nosniff`를 붙이고 HTML에는 `Content-Security-Policy: sandbox`도 붙인다. 해시 형식이 아니면 저장소를 읽지 않고 `422`, 없는 해시나 저장된 파일이 해시와 어긋난 경우는 `404`다. 스냅샷 폴더는 서버 설정(`YAKGWA_SNAPSHOT_DIR`)이 정한다
 
 - **내부 토큰:** BE의 내부 HTTP 계약을 따른다. 모든 요청(`/health` 포함)은 `x-internal-token` 헤더에 BE와 같은 내부 토큰(`AI_INTERNAL_TOKEN`)을 담는다. 하네스는 환경 변수나 저장소 루트 `.env`에서 읽고, 없거나 다르면 `401`로 답한다. `.env.example`의 예시 값 그대로면 하네스를 띄우지 않는다. 토큰 검사는 앱의 모든 라우트에 걸린다. 테스트용 FE도 같은 값을 쓴다.
@@ -161,9 +161,9 @@ AI는 실행 상태가 바뀔 때(단계가 넘어갈 때, 끝났을 때) `BE_IN
 uv run pytest tests/test_contracts.py tests/test_api.py
 ```
 
-## 예시 다시 만들기
+## 예시 다시 만들기 (과거 데모 태그 기준)
 
-계약이나 하네스가 바뀌면 `ai/`에서 다음을 실행한다. 시나리오마다 새 응답 캐시로 실제 실행하므로 Docker와 LLM 키가 필요하고, S3와 S3b는 모델 요청을 한 번씩 쓴다. 결과가 시나리오의 기대와 다르거나 실행 오류가 나면 종료 코드 1로 알린다.
+`examples/<시나리오>/`는 데모 대상(`ai/demo-target`, 현재 `legacy-demo-before-415` 태그로 은퇴)의 시나리오 실행 결과 보존본이다. 다시 만들려면 `legacy-demo-before-415` 태그의 `ai/`에서 아래 명령을 실행한다(Docker와 LLM 키 필요, S3·S3b는 모델 요청 각 1회).
 
 ```bash
 uv run python -m patcher examples
