@@ -31,7 +31,7 @@ from checker.triage import (
     verify,
 )
 from checker.triage_models import load_logic_types
-from checker.triage_verify import same_numbers
+from checker.triage_verify import contradicts_itself, same_numbers
 from llm.client import (
     BACKUP,
     DEFAULT_MODELS,
@@ -232,6 +232,19 @@ def test_numbers_compare_periods_in_days():
     assert same_numbers(unit_numbers(["2週間分"]), unit_numbers(["14日分"]))
     assert not same_numbers(unit_numbers(["Up to 2 month"]), unit_numbers(["Up to 61 days"]))
     assert not same_numbers(unit_numbers(["30 mg"]), unit_numbers(["30 days"]))
+
+
+def test_file_size_values_do_not_contradict_a_not_a_rule_answer():
+    """메일 첨부 한도 10MB→20MB를 '규칙 아님'이라 하면서 값을 적은 답은 어긋난 답이 아니다."""
+    sizes = normalise_finding(item(1, "NOT_A_RULE", "q", old="10", new="20", unit="MB"))
+    assert contradicts_itself(sizes) is False
+    days = normalise_finding(item(1, "NOT_A_RULE", "q", old="30", new="60", unit="days"))
+    assert contradicts_itself(days) is True
+    bare = normalise_finding(item(1, "NOT_A_RULE", "q", old="10", new="20"))
+    assert contradicts_itself(bare) is True  # 단위가 없으면 전처럼 사람에게 보낸다
+    dated = normalise_finding(item(1, "NOT_A_RULE", "q", old="10", new="20", unit="MB"))
+    dated["effective_from"] = "2027-01-01"
+    assert contradicts_itself(dated) is True
 
 
 def test_a_period_converted_to_days_matches_the_quoted_period():

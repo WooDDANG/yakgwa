@@ -124,10 +124,23 @@ def rule_terms(lines: list[str], ingredients: frozenset[str] = frozenset()) -> s
     return found
 
 
+# 규칙에 쓰이지 않는 단위(파일 크기). 이 단위의 값은 '규칙 아님' 답과 어긋나지 않는다
+NOT_RULE_UNITS = frozenset({"b", "byte", "bytes", "kb", "mb", "gb", "tb", "kib", "mib", "gib"})
+
+
 def contradicts_itself(finding: dict) -> bool:
-    """'규칙 아님'·'문구만'이라면서 시행일·조건 유형·값을 적은 답(2026-12-02 평가의 ERNIE B1)."""
-    filled = finding["effective_from"] or finding["new_value"] or finding["old_value"]
-    return bool(filled) or finding["condition_type"] not in ("", "NONE")
+    """'규칙 아님'·'문구만'이라면서 시행일·조건 유형·값을 적은 답(2026-12-02 평가의 ERNIE B1).
+
+    값의 단위가 파일 크기(MB 등)면 값은 보지 않는다. 가상 변경 평가에서 메일 첨부 한도
+    10MB→20MB를 모델이 '규칙 아님'이라 하면서 값을 적어 3번 중 2번 사람에게 갔다.
+    """
+    values = finding["new_value"] or finding["old_value"]
+    if finding["unit"].strip().lower() in NOT_RULE_UNITS:
+        values = ""
+    return bool(finding["effective_from"] or values) or finding["condition_type"] not in (
+        "",
+        "NONE",
+    )
 
 
 def _number(text: str) -> int | float | None:
