@@ -128,6 +128,7 @@ model MedicationVersion {
   medication         Medication          @relation(fields: [medicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   catalogEntry       CatalogEntry        @relation(fields: [medicationId, catalogEntryId], references: [medicationId, id], onDelete: Restrict, onUpdate: Restrict)
   releases           ReleaseMedication[]
+  current            CurrentMedication[]
 
   @@unique([medicationId, id])
   @@index([medicationId, contentSha256])
@@ -1127,4 +1128,74 @@ model JpChemblCandidate {
 
   @@id([referenceSetId, candidateId])
   @@map("jp_chembl_candidate")
+}
+
+// ---------------------------------------------------------------------------
+// 현재 정책(ADR-0018). 승인된 정책 한 벌만 둔다. 지금은 릴리스 모델 옆에 있고(expand),
+// 판정은 아직 읽지 않는다. 출처는 source_document·source_snapshot을 그대로 쓴다.
+// ---------------------------------------------------------------------------
+
+/// 행 하나(id = 1)뿐이다. 검토일은 표시용이며, 승인 반영은 이 행을 잠근다.
+model CurrentPolicyState {
+  id         Int      @id
+  reviewedOn DateTime @map("reviewed_on") @db.Date
+
+  @@map("current_policy_state")
+}
+
+model CurrentCountryPolicy {
+  countryCode        String @id @map("country_code") @db.Char(2)
+  coverageJson       Json   @map("coverage_json")
+  classificationJson Json?  @map("classification_json")
+  ingredientLinkJson Json?  @map("ingredient_link_json")
+
+  @@map("current_country_policy")
+}
+
+model CurrentIngredientGroup {
+  name            String              @id
+  ingredientsJson Json                @map("ingredients_json")
+  regulations     CurrentRegulation[]
+
+  @@map("current_ingredient_group")
+}
+
+model CurrentRegulation {
+  regulationId           String                  @id @map("regulation_id")
+  countryCode            String                  @map("country_code") @db.Char(2)
+  direction              RegulationDirection
+  targetType             RegulationTargetType    @map("target_type")
+  targetMedicationClass  MedicationClass?        @map("target_medication_class")
+  targetDestinationClass DestinationClassTarget? @map("target_destination_class")
+  ingredientGroupName    String?                 @map("ingredient_group_name")
+  targetIngredientsJson  Json                    @map("target_ingredients_json")
+  ruleType               String                  @map("rule_type")
+  parameters             Json
+  nextActions            Json?                   @map("next_actions")
+  evidenceJson           Json                    @map("evidence_json")
+  ingredientGroup        CurrentIngredientGroup? @relation(fields: [ingredientGroupName], references: [name], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([countryCode, direction])
+  @@map("current_regulation")
+}
+
+model CurrentMedication {
+  medicationId        String            @id @map("medication_id") @db.Char(36)
+  medicationVersionId String            @map("medication_version_id") @db.Char(36)
+  medicationVersion   MedicationVersion @relation(fields: [medicationId, medicationVersionId], references: [medicationId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("current_medication")
+}
+
+/// 현재 정책에 반영한 변경의 감사 기록. id는 수정안 ID라서 같은 수정안은 한 번만 남는다.
+model PolicyChangeLog {
+  id             String   @id @db.VarChar(64)
+  approvedBy     String   @map("approved_by")
+  approvedAt     DateTime @default(now()) @map("approved_at")
+  beforeJson     Json     @map("before_json")
+  afterJson      Json     @map("after_json")
+  evidenceSha256 String   @map("evidence_sha256") @db.Char(64)
+  validationJson Json     @map("validation_json")
+
+  @@map("policy_change_log")
 }

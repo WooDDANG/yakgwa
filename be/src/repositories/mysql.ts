@@ -1,4 +1,5 @@
 import { createAssessmentHistoryRepository } from "./assessment-history.js";
+import { createCurrentPolicyRepository } from "./current-policy.js";
 import { createDebugRepository } from "./debug.js";
 import { createPolicyOperationsRepository } from "./policy-operations.js";
 import { createMaintenanceRunViewRepository } from "./maintenance-run-view.js";
@@ -66,6 +67,7 @@ export function createMysqlRepository(
   }
 
   return {
+    currentPolicy: createCurrentPolicyRepository(prisma),
     history: createAssessmentHistoryRepository(prisma),
     debug: createDebugRepository(prisma),
     judgementSessions: createJudgementSessionRepository(prisma),

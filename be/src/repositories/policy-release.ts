@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
+import { contentSha256 } from "../entity/canonical-json.js";
 import { loadJpReference } from "./jp-reference.js";
 import type { ActivePolicyRelease } from "../entity/policy-release.js";
 import type {
@@ -11,22 +11,6 @@ import type {
 } from "../entity/policy-source.js";
 
 type Transaction = Prisma.TransactionClient;
-
-/** 키 순서와 무관하게 같은 내용이면 같은 문자열이 되도록 직렬화한다. */
-function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.entries(value)
-      .filter(([, item]) => item !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`)
-      .join(",")}}`;
-  }
-  return JSON.stringify(value);
-}
-
-const contentSha256 = (value: unknown) =>
-  createHash("sha256").update(canonicalJson(value)).digest("hex");
 
 /**
  * 원문 근거를 적재한다. 출처 문서는 ID 하나에 한 행이라 기관·URL을 Git의 값으로 갱신하고,
