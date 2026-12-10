@@ -1,9 +1,8 @@
-type Props = { part: "body" | "footer" | "edge"; patterned?: boolean };
+type Props = { part: "body" | "footer" | "edge" };
 
-export default function TicketSurface({ part, patterned = false }: Props) {
-  const darkBackground = patterned
-    ? "bg-pass-navy bg-[url('/images/design/pattern-navy.png')] bg-repeat"
-    : "bg-linear-to-r from-pass-navy to-pass-midnight";
+export default function TicketSurface({ part }: Props) {
+  const darkBackground =
+    "bg-pass-navy bg-[url('/images/design/pattern-navy.png')] bg-repeat";
   return (
     <span
       aria-hidden="true"

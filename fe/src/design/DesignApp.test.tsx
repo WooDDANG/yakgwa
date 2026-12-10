@@ -481,6 +481,73 @@ test("검색 방식은 STEP 1과 함께 접히고 여정 수정 시 기존 선�
   ).toBe(false);
 });
 
+test.each(["간략 검색", "상세 검색"])(
+  "%s는 출발 국가를 도착 목록에서 제외하고 변경·해제하면 선택지를 복원한다",
+  (mode) => {
+    openApp("/lookup");
+    click(mode);
+    const destination = screen.getByRole("combobox", { name: "도착 국가" });
+    const destinationOptions = () =>
+      within(screen.getByRole("listbox", { name: "도착 국가" }))
+        .getAllByRole("option")
+        .map((option) => option.getAttribute("aria-label"));
+    fireEvent.click(destination);
+    const allOptions = destinationOptions();
+    expect(allOptions).toContain("미국 (USA)");
+    expect(allOptions).toContain("대한민국 (KOR)");
+    fireEvent.keyDown(destination, { key: "Escape" });
+
+    selectCountry("출발 국가", "미국 (USA)");
+    fireEvent.click(destination);
+    expect(destinationOptions()).toEqual(
+      allOptions.filter((option) => option !== "미국 (USA)")
+    );
+    fireEvent.keyDown(destination, { key: "Escape" });
+
+    selectCountry("출발 국가", "대한민국 (KOR)");
+    fireEvent.click(destination);
+    expect(destinationOptions()).toEqual(
+      allOptions.filter((option) => option !== "대한민국 (KOR)")
+    );
+    fireEvent.keyDown(destination, { key: "Escape" });
+
+    selectCountry("출발 국가", "출발 국가 선택");
+    fireEvent.click(destination);
+    expect(destinationOptions()).toEqual(allOptions);
+  }
+);
+
+test.each(["간략 검색", "상세 검색"])(
+  "%s는 출발 변경 시 다른 도착값을 유지하고 같은 국가일 때만 비워 조회를 막는다",
+  (mode) => {
+    openApp("/lookup");
+    prepareTicket(mode);
+    addMedication("A");
+    const submit = screen.getByRole("button", { name: "티켓 뜯고 조회하기" });
+    expect(submit.hasAttribute("disabled")).toBe(false);
+    click(/STEP 1.*출발지 및 도착지/);
+
+    selectCountry("출발 국가", "대한민국 (KOR)");
+    const destination = screen.getByRole("combobox", { name: "도착 국가" });
+    expect(destination.textContent).toContain("일본");
+    expect(submit.hasAttribute("disabled")).toBe(false);
+
+    selectCountry("출발 국가", "일본 (JPN)");
+    expect(destination.textContent).toBe("도착 국가 선택");
+    expect(submit.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(destination);
+    expect(
+      within(screen.getByRole("listbox", { name: "도착 국가" }))
+        .getByRole("option", { selected: true })
+        .getAttribute("aria-label")
+    ).toBe("도착 국가 선택");
+    fireEvent.keyDown(destination, { key: "Escape" });
+
+    selectCountry("도착 국가", "미국 (USA)");
+    expect(submit.hasAttribute("disabled")).toBe(false);
+  }
+);
+
 test("국가 목록은 키보드로 선택하고 Escape와 외부 클릭으로 닫는다", () => {
   openApp("/lookup");
   click("상세 검색");

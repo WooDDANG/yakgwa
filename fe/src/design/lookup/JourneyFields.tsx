@@ -31,8 +31,22 @@ export function DestinationFields({ trip, onChange }: Props) {
           label={label}
           placeholder={placeholder}
           value={trip[field]}
-          options={demoCountries}
-          onChange={(value) => onChange({ [field]: value })}
+          options={
+            field === "destination"
+              ? demoCountries.filter(({ code }) => code !== trip.origin)
+              : demoCountries
+          }
+          onChange={(value) =>
+            onChange(
+              field === "origin"
+                ? {
+                    origin: value,
+                    destination:
+                      trip.destination === value ? "" : trip.destination,
+                  }
+                : { destination: value }
+            )
+          }
         />
       ))}
     </div>
