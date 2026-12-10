@@ -1,6 +1,7 @@
 import { countryOf } from "../model/fixtures";
 import type { DemoTrip } from "../model/types";
 import TicketSurface from "./TicketSurface";
+import { validTravel } from "./validation";
 import { travelSummaryOf } from "../model/tripSummary";
 
 type FooterContentProps = {
@@ -13,6 +14,8 @@ type FooterContentProps = {
 function FooterContent({ trip, ready, loading, onLookup }: FooterContentProps) {
   const country = countryOf(trip.destination);
   const origin = countryOf(trip.origin);
+  const travelSummary =
+    trip.mode === "simple" || validTravel(trip) ? travelSummaryOf(trip) : "";
   return (
     <>
       <TicketSurface part="footer" />
@@ -29,7 +32,7 @@ function FooterContent({ trip, ready, loading, onLookup }: FooterContentProps) {
             {ready
               ? `총 ${trip.items.length}종 의약품 · ${country?.name ?? ""} 반입 기준 조회`
               : country
-                ? `${origin?.code3 ?? "---"} → ${country.code3} · ${travelSummaryOf(trip)}`
+                ? `${origin?.code3 ?? "---"} → ${country.code3}${travelSummary ? " · " + travelSummary : ""}`
                 : "여정과 약을 입력해 주세요"}
           </p>
         </div>

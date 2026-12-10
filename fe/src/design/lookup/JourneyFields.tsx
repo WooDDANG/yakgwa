@@ -6,8 +6,6 @@ import CountrySelect from "./CountrySelect";
 
 export const fieldClassName =
   "min-h-[46px] w-full min-w-0 rounded-none border-0 bg-pass-bg px-4 py-2.5 text-sm text-pass-navy outline-none focus:border-pass-blue mobile:text-base";
-export const nextButtonClassName =
-  "mt-4 min-h-11 w-full rounded-xl border-0 bg-pass-navy px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-pass-night disabled:cursor-not-allowed disabled:opacity-40";
 
 type Props = { trip: DemoTrip; onChange: (change: Partial<DemoTrip>) => void };
 

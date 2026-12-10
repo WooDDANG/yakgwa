@@ -1,10 +1,13 @@
 import { countryOf, endDateOf } from "../model/fixtures";
 import type { DemoTrip } from "../model/types";
+import { validTravel } from "./validation";
 
 export default function LookupRouteArtwork({ trip }: { trip: DemoTrip }) {
   const origin = countryOf(trip.origin);
   const destination = countryOf(trip.destination);
-  const showDates = Boolean(origin && destination && trip.mode === "detailed");
+  const showDates = Boolean(
+    origin && destination && trip.mode === "detailed" && validTravel(trip)
+  );
   const endDate = showDates ? endDateOf(trip) : "";
 
   return (

@@ -53,11 +53,11 @@ export const demoMedications: DemoMedication[] = [
 ];
 export function emptyTrip(): DemoTrip {
   return {
-    mode: null,
+    mode: "detailed",
     origin: "",
     destination: "",
-    purpose: "관광",
-    stayDays: 5,
+    purpose: "",
+    stayDays: 0,
     startDate: "2026-12-25",
     items: [],
   };

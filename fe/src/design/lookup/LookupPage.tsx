@@ -3,16 +3,12 @@ import LookupRouteArtwork from "./LookupRouteArtwork";
 import LookupTicketHeading from "./LookupTicketHeading";
 import { useDemo } from "../model/useDemo";
 import type { DemoTrip } from "../model/types";
-import {
-  DestinationFields,
-  TravelFields,
-  nextButtonClassName,
-} from "./JourneyFields";
+import { DestinationFields, TravelFields } from "./JourneyFields";
 import MedicationFields from "./MedicationFields";
 import SearchModeFields from "./SearchModeFields";
 import StepSection from "./StepSection";
 import TicketFooter from "./TicketFooter";
-import { readyTrip, validItems } from "./validation";
+import { readyTrip } from "./validation";
 import { isDeferredStep, stepMessage, stepSummary } from "./lookupSteps";
 import { useLookupSteps } from "./useLookupSteps";
 import TicketSurface from "./TicketSurface";
@@ -89,41 +85,22 @@ export default function LookupPage() {
                         summary={stepSummary(id, trip)}
                         open={flow.active === id}
                         completed={
-                          !stepMessage(id, trip) &&
-                          (flow.completed.includes(id) ||
-                            (id === "items" && validItems(trip)))
+                          !isDeferredStep(id) && !stepMessage(id, trip)
                         }
-                        disabled={isDeferredStep(id)}
                         openLabel={
                           id === "items" && trip.items.length
                             ? trip.items.length + "개 담김"
-                            : "입력 중"
+                            : isDeferredStep(id)
+                              ? ""
+                              : "입력 중"
                         }
                         onOpen={() => flow.open(id)}
                       >
                         {id === "route" && (
-                          <>
-                            <DestinationFields trip={trip} onChange={change} />
-                            <button
-                              type="button"
-                              className={nextButtonClassName}
-                              onClick={() => flow.next("route")}
-                            >
-                              여정 확인 · 다음 단계 →
-                            </button>
-                          </>
+                          <DestinationFields trip={trip} onChange={change} />
                         )}
                         {id === "travel" && (
-                          <>
-                            <TravelFields trip={trip} onChange={change} />
-                            <button
-                              type="button"
-                              className={nextButtonClassName}
-                              onClick={() => flow.next("travel")}
-                            >
-                              체류 기간 확인 · 다음 단계 →
-                            </button>
-                          </>
+                          <TravelFields trip={trip} onChange={change} />
                         )}
                         {id === "items" && (
                           <MedicationFields

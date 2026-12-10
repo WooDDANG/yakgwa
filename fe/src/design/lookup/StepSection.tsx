@@ -7,7 +7,6 @@ type Props = {
   summary: string;
   open: boolean;
   completed: boolean;
-  disabled: boolean;
   onOpen: () => void;
   children: ReactNode;
   openLabel?: string;
@@ -19,7 +18,6 @@ export default function StepSection({
   summary,
   open,
   completed,
-  disabled,
   onOpen,
   children,
   openLabel = "입력 중",
@@ -48,10 +46,9 @@ export default function StepSection({
       <button
         ref={headerRef}
         type="button"
-        disabled={disabled}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex min-h-[74px] w-full items-center justify-between gap-3 border-0 bg-transparent px-5 py-5 text-left text-sm text-pass-night disabled:cursor-default mobile:gap-2 mobile:px-3 mobile:text-xs"
+        className="flex min-h-[74px] w-full items-center justify-between gap-3 border-0 bg-transparent px-5 py-5 text-left text-sm text-pass-night mobile:gap-2 mobile:px-3 mobile:text-xs"
         onClick={onOpen}
         data-motion="none"
         data-action={`입력 단계 ${index} 열기`}
