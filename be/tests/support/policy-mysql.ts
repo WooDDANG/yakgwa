@@ -223,11 +223,9 @@ export async function loadRepositoryPolicy(
     }
 
     const { commitSha, files: committed } = await commitPolicyFiles(files);
-    const environment = key;
     const release = await storePolicyRelease(prisma, {
       commitSha,
       policy: parsePolicyFiles(committed),
-      environment,
     });
     await replaceCurrentPolicy(prisma, release.id);
     const policyApp = composePolicyApp(databaseUrl);
@@ -236,7 +234,6 @@ export async function loadRepositoryPolicy(
       ...policyApp,
       release,
       commitSha,
-      environment,
       /** 적재한 커밋의 정책 원본(`data/policies/` 기준 경로 → 내용) */
       files: committed,
       /** 테스트 품목 이름의 의약품 ID */

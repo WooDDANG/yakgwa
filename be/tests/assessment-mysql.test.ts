@@ -633,7 +633,6 @@ test.skipIf(!databaseUrl)(
         }
       } finally {
         await prisma.$transaction(async (db) => {
-          await db.serviceEnvironment.deleteMany({ where: { id: key } });
           await clearCurrentPolicy(db);
           const release = { policyRelease: { policyCommitSha } };
           const judged = { policyReleaseId: { in: stateHashes } };

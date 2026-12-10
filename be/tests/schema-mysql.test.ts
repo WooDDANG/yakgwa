@@ -195,31 +195,15 @@ test.skipIf(!databaseUrl)(
               },
             },
           });
-          const environment = await db.serviceEnvironment.create({
-            data: { id: "test-demo" },
-          });
-          expect(environment.activeReleaseId).toBeNull();
-          expect(environment.activationGeneration).toBe(0);
-          await db.serviceEnvironment.update({
-            where: { id: environment.id },
-            data: { activeReleaseId: release.id, activationGeneration: 1 },
-          });
-          const stored = await db.serviceEnvironment.findUniqueOrThrow({
-            where: { id: environment.id },
+          const stored = await db.policyRelease.findUniqueOrThrow({
+            where: { id: release.id },
             include: {
-              activeRelease: {
-                include: {
-                  medications: true,
-                  regulations: { include: { regulationVersion: true } },
-                },
-              },
+              medications: true,
+              regulations: { include: { regulationVersion: true } },
             },
           });
-          expect(stored.activationGeneration).toBe(1);
-          expect(
-            stored.activeRelease?.medications[0]?.medicationVersionId
-          ).toBe(version.id);
-          const rule = stored.activeRelease?.regulations[0]?.regulationVersion;
+          expect(stored.medications[0]?.medicationVersionId).toBe(version.id);
+          const rule = stored.regulations[0]?.regulationVersion;
           expect(rule?.targetIngredientsJson).toEqual(["ibuprofen"]);
           expect(rule?.evidenceJson).toEqual([
             {

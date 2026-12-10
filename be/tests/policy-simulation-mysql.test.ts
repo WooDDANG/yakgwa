@@ -306,12 +306,10 @@ test.skipIf(!testDatabaseUrl)(
       first.push(await assessLoaded(policy.assess, fixture));
 
     // 같은 커밋을 다른 서비스 환경에 다시 적재하고, 새 실행본으로 판정한다
-    const environment = randomUUID();
     const reloaded = await withTestPrisma((prisma) =>
       storePolicyRelease(prisma, {
         commitSha: policy.commitSha,
         policy: parsePolicyFiles(policy.files),
-        environment,
       })
     );
     expect(reloaded.id).toBe(policy.release.id);

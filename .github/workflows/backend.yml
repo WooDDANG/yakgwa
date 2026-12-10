@@ -111,16 +111,13 @@ jobs:
           stage_count=$("${mysql[@]}" -e "SELECT COUNT(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL;")
           test "$stage_count" = 2
           "${mysql[@]}" -e "INSERT INTO medication (id, item_code) VALUES ('00000000-0000-4000-8000-000000000037', 'migration-fixture');"
-          "${mysql[@]}" -e "
-            INSERT INTO policy_release (id, policy_commit_sha, reviewed_on, creation_path)
-              VALUES ('00000000-0000-4000-8000-000000000038', 'migration-release', '2026-12-04', 'INITIAL_SEED');
-            INSERT INTO service_environment (id, active_release_id)
-              VALUES ('migration-environment', '00000000-0000-4000-8000-000000000038');"
+          "${mysql[@]}" -e "INSERT INTO policy_release (id, policy_commit_sha, reviewed_on, creation_path)
+            VALUES ('00000000-0000-4000-8000-000000000038', 'migration-release', '2026-12-04', 'INITIAL_SEED');"
           pnpm --filter @yakgwa/be db:migrate
           pnpm --filter @yakgwa/be db:migrate
           preserved_code=$("${mysql[@]}" -e "SELECT item_code FROM medication WHERE id = '00000000-0000-4000-8000-000000000037';")
           test "$preserved_code" = migration-fixture
-          preserved_release=$("${mysql[@]}" -e "SELECT r.policy_commit_sha FROM service_environment e JOIN policy_release r ON r.id = e.active_release_id WHERE e.id = 'migration-environment';")
+          preserved_release=$("${mysql[@]}" -e "SELECT policy_commit_sha FROM policy_release WHERE id = '00000000-0000-4000-8000-000000000038';")
           test "$preserved_release" = migration-release
           pnpm --filter @yakgwa/be test
         env:

@@ -227,7 +227,6 @@ model PolicyRelease {
   jpReferenceSet                JpReferenceSet?        @relation(fields: [jpReferenceSetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   medications                   ReleaseMedication[]
   regulations                   ReleaseRegulation[]
-  environments                  ServiceEnvironment[]
   maintenanceRuns               MaintenanceRun[]
 
   @@map("policy_release")
@@ -252,15 +251,6 @@ model ReleaseRegulation {
 
   @@id([policyReleaseId, regulationVersionId])
   @@map("release_regulation")
-}
-
-model ServiceEnvironment {
-  id                   String         @id
-  activeReleaseId      String?        @map("active_release_id") @db.Char(36)
-  activationGeneration Int            @default(0) @map("activation_generation") @db.UnsignedInt
-  activeRelease        PolicyRelease? @relation(fields: [activeReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@map("service_environment")
 }
 
 model AssessmentHistory {
