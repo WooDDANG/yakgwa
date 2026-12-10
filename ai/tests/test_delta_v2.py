@@ -438,6 +438,24 @@ def test_update_of_a_shared_regulation_asks_a_question(store):
     assert result.admissions[delta["id"]].verdict == BLOCKED
 
 
+def test_a_whole_regulation_update_of_a_group_rule_asks_no_split_question(store):
+    """점검기가 근거 줄로 맞춘 성분군 규정의 변경(`<규정 ID>:*`)은 규정 전체의 변경이다."""
+    change = {
+        **table_update("jp-psychotropic-one-month:*", "value", 30, 14, "시험용 원문 첫 줄"),
+        "source_id": "ncd-application",
+        "source_url": PAGE_URL,
+    }
+    result = convert(store, change)
+    (delta,) = result.deltas
+    assert result.escalations == []
+    assert delta["proposedChanges"] == [{"path": "/parameters/maxDays", "before": 30, "after": 14}]
+    assert not any("성분 밖에도" in q for q in delta["unresolvedQuestions"])
+    # 성분 하나의 변경은 전처럼 규정 전체를 바꿀지 묻는다
+    one = {**change, "rule_id": "jp-psychotropic-one-month:zolpidem"}
+    (delta,) = convert(store, one).deltas
+    assert any("zolpidem 성분 밖에도 적용된다" in q for q in delta["unresolvedQuestions"])
+
+
 def test_add_builds_a_complete_candidate_regulation(store):
     result = convert(store, new_rule())
     (delta,) = result.deltas

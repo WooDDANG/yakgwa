@@ -186,23 +186,30 @@ class _SourceTriage:
         return None
 
     def shared_target_rules(self, finding: dict, item: Item) -> list[tuple[dict, int | float]]:
-        """성분이 아닌 대상의 규칙 중 바뀐 줄을 근거로 들고 모델 답의 이전 값과 같은 값을 가진 것과
-        규칙 단위의 새 값.
+        """성분이 정해지지 않은 값 변경을 받을 규정: 바뀐 줄을 근거로 들고 모델 답의 이전 값과 같은
+        값을 가진 규정과 규칙 단위의 새 값.
 
         값만 맞추면 같은 페이지의 다른 줄(예: 영문 안내의 주사제 "Up to 1 month supply")이 같은
         값의 다른 규정(처방약 30일)에 붙는다. 그래서 규칙의 근거가 바뀐 줄을 가리켜야 한다.
+        성분이 아닌 대상의 규정은 성분 `*` 행 하나다. 성분군처럼 성분마다 행이 있는 정책 원본
+        규정은 행을 모아 규정 전체의 변경(`<규정 ID>:*`) 하나로 맞춘다(예: 마약단속부 안내의
+        "psychotropics more than 1 month supply" → 성분군 규정 jp-psychotropic-one-month).
         """
         condition = finding["condition_type"]
         if finding["ingredient"] or condition not in VALUE_TYPES:
             return []
-        found = []
+        found, regulations = [], set()
         for rule in self.ruleset.rules:
-            if (
-                rule.get("ingredient_inn") != "*"
-                or rule["condition_type"] != condition
-                or not cites_line(rule, self.source, item.removed)
+            if rule["condition_type"] != condition or not cites_line(
+                rule, self.source, item.removed
             ):
                 continue
+            if rule.get("ingredient_inn") != "*":
+                regulation = rule.get("regulation_id")
+                if "cited_text" not in rule or regulation is None or regulation in regulations:
+                    continue  # 근거 글을 모르는 데모 형식 규칙은 성분 행으로 맞추지 않는다
+                rule = {**rule, "rule_id": f"{regulation}:*", "ingredient_inn": "*"}
+            regulations.add(rule.get("regulation_id"))
             old = _in_unit(finding["old_value"], finding["unit"], rule.get("unit"))
             new = _in_unit(finding["new_value"], finding["unit"], rule.get("unit"))
             value = rule.get("value")

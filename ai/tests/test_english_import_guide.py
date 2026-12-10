@@ -132,7 +132,7 @@ def test_value_change_of_the_english_guide_becomes_a_delta_of_the_days_supply_ru
     assert untouched(root)
 
 
-def _triage_line(tmp_path, sources, removed, added, answer):
+def _triage_line(tmp_path, sources, removed, added, answer, source=EN_GUIDE):
     hunk = {
         "op": "replace",
         "removed": [removed],
@@ -140,8 +140,8 @@ def _triage_line(tmp_path, sources, removed, added, answer):
         "context_before": [],
         "context_after": [],
     }
-    outcome = Outcome(EN_GUIDE, sources[EN_GUIDE].url, "changed", lines=[], hunks=[hunk])
-    model, _ = fake_model(tmp_path, {EN_GUIDE: [answer]})
+    outcome = Outcome(source, sources[source].url, "changed", lines=[], hunks=[hunk])
+    model, _ = fake_model(tmp_path, {source: [answer]})
     return triage([outcome], None, POLICY_RULES, sources, model, "2026-12-07T00:00:00Z")
 
 
@@ -180,6 +180,55 @@ def test_a_line_no_rule_cites_goes_to_people_even_if_its_value_matches(tmp_path,
         result = _triage_line(tmp_path / str(n), sources, removed, added, answer)
         assert result.changes == []
         assert [r["reason"] for r in result.needs_review] == ["LLM_RULE_CHANGE"]
+
+
+def test_a_group_rule_whose_cited_line_changed_is_changed_as_a_whole(tmp_path, sources):
+    """마약단속부 안내의 향정신성 의약품 1개월 줄은 성분군 규정 jp-psychotropic-one-month의 근거다.
+
+    성분이 정해지지 않은 값 변경이라도 그 줄을 근거로 든 성분군 규정 하나를 통째로 바꾼다
+    (가상 변경 평가에서 모델이 3번 모두 맞게 30→14 days로 답했지만 사람에게 갔다).
+    """
+    removed = (
+        "*1. If you import the psychotropics more than 1 month supply, "
+        "please contact the following E-mail adress."
+    )
+    added = removed.replace("1 month", "2 weeks")
+    answer = item(
+        1,
+        "VALUE_CHANGED",
+        added,
+        "days_supply_limit",
+        applies_to="psychotropics",
+        old="30",
+        new="14",
+        unit="days",
+    )
+    result = _triage_line(tmp_path, sources, removed, added, answer, source="ncd-application")
+    assert [(c["rule_id"], c["old"], c["new"], c["effect"]) for c in result.changes] == [
+        ("jp-psychotropic-one-month:*", 30, 14, "stricter")
+    ]
+    assert result.needs_review == []
+    # 같은 값이라도 근거 줄이 아닌 줄의 변경은 성분군 규정에 붙지 않는다
+    other = "*2. If you import the stimulants more than 1 month supply, contact us."
+    answer = item(
+        1,
+        "VALUE_CHANGED",
+        other.replace("1 month", "2 weeks"),
+        "days_supply_limit",
+        old="30",
+        new="14",
+        unit="days",
+    )
+    result = _triage_line(
+        tmp_path / "other",
+        sources,
+        other,
+        other.replace("1 month", "2 weeks"),
+        answer,
+        source="ncd-application",
+    )
+    assert result.changes == []
+    assert [r["reason"] for r in result.needs_review] == ["LLM_RULE_CHANGE"]
 
 
 def test_research_and_maintenance_runs_accept_the_english_guide(snapshots):
