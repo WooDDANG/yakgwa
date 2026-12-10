@@ -1,33 +1,30 @@
-.pass-pouch-skeleton .pass-pouch-sheen {
-  opacity: 0;
-  animation: pass-pouch-metal-sweep 2.8s ease-in-out infinite;
+.pass-pouch-skeleton .pass-pouch-wave {
+  animation: pass-pouch-wave 4.8s ease-in-out infinite;
   animation-play-state: paused;
 }
 .pass-lookup-envelope[data-visible="true"]
   .pass-pouch-skeleton[data-page-visible="true"]
-  .pass-pouch-sheen {
+  .pass-pouch-wave {
   animation-play-state: running;
 }
-@keyframes pass-pouch-metal-sweep {
+@keyframes pass-pouch-wave {
   0%,
-  8% {
-    transform: translateX(-100%) skewX(-18deg);
-    opacity: 0;
-  }
-  22% {
-    opacity: 0.65;
-  }
-  42% {
-    opacity: 1;
-  }
-  65%,
   100% {
-    transform: translateX(300%) skewX(-18deg);
-    opacity: 0;
+    transform: translate(-12%, 18%) rotate(-24deg) scale(1.05);
+  }
+  25% {
+    transform: translate(14%, 2%) rotate(8deg) scale(0.94);
+  }
+  50% {
+    transform: translate(5%, -19%) rotate(28deg) scale(1.08);
+  }
+  75% {
+    transform: translate(-19%, -4%) rotate(-5deg) scale(0.98);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pass-pouch-skeleton .pass-pouch-sheen {
+  .pass-pouch-skeleton .pass-pouch-wave {
     animation: none;
+    transform: translate(14%, 2%) rotate(8deg) scale(0.94);
   }
 }
