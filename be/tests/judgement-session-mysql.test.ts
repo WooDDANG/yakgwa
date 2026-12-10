@@ -49,13 +49,16 @@ test.skipIf(!databaseUrl)(
             ...lastInput,
             answers: [{ questionId, value: { amount: 2 } }],
           };
+          const policyVersion = "b".repeat(64);
           await sessions.update(alive.id, {
+            policyVersion,
             issuedQuestionIds: [],
             lastInput: answered,
           });
-          // 정책 버전과 만료 시각은 바꾸지 않는다.
+          // 만료 시각은 바꾸지 않는다.
           expect(await sessions.find(alive.id)).toEqual({
             ...alive,
+            policyVersion,
             issuedQuestionIds: [],
             lastInput: answered,
           });

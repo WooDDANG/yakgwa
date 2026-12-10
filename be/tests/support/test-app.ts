@@ -43,7 +43,7 @@ export function saveOnlyHistoryRepository(): AssessmentHistoryRepository {
 
 /**
  * 판정 세션 저장소의 in-memory 구현. 여러 테스트 앱에 같은 저장소를 넘기면
- * 정책 버전이 바뀐 서버로 세션을 이어 가는 상황을 재현할 수 있다.
+ * 정책이 바뀐 서버로 세션을 이어 가는 상황을 재현할 수 있다.
  */
 export function inMemoryJudgementSessions(): JudgementSessionRepository & {
   sessions: Map<string, JudgementSession>;

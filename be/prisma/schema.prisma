@@ -291,11 +291,11 @@ model AssessmentSession {
   @@map("assessment_session")
 }
 
-// 판정 세션(ADR-0010). 조회 기록을 묶는 브라우저 세션(assessment_session)과 다르다.
-// 첫 판정에서 만들어 정책 버전을 고정하고, 발급한 추가 질문 ID와 마지막 판정 입력을 둔다.
+// 판정 세션(ADR-0018). 조회 기록을 묶는 브라우저 세션(assessment_session)과 다르다.
+// 첫 판정에서 만들어 발급한 추가 질문 ID와 마지막 판정 입력을 둔다.
 model JudgementSession {
   id                String        @id @db.Char(36)
-  /// 판정에 쓴 정책 상태 해시. 전환(#498) 전 행은 정책 버전 ID다.
+  /// 마지막 판정에 쓴 정책 상태 해시. 전환(#498) 전 행은 정책 버전 ID다.
   policyReleaseId   String        @map("policy_release_id") @db.VarChar(64)
   issuedQuestionIds Json          @map("issued_question_ids")
   lastInput         Json          @map("last_input")

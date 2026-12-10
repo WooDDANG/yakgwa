@@ -63,17 +63,6 @@ export const failures = {
     description:
       "판정 세션이 만료됐거나 없습니다. sessionId 없이 다시 판정하면 새 판정 세션이 시작됩니다.",
   },
-  policy_version_changed: {
-    status: 409,
-    code: "POLICY_VERSION_CHANGED",
-    description:
-      "판정 세션이 고정한 정책 버전이 더는 활성이 아닙니다. sessionId 없이 다시 판정하면 활성 정책 버전으로 새 판정 세션이 시작됩니다.",
-    detail: {
-      activePolicyVersion: z.string().meta({
-        description: "지금 활성인 정책 버전",
-      }),
-    },
-  },
   history_not_found: {
     status: 404,
     code: "HISTORY_NOT_FOUND",

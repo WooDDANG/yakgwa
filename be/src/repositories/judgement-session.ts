@@ -36,10 +36,14 @@ export function createJudgementSessionRepository(
         },
       });
     },
-    async update(id, { issuedQuestionIds, lastInput }) {
+    async update(id, { policyVersion, issuedQuestionIds, lastInput }) {
       await prisma.judgementSession.update({
         where: { id },
-        data: { issuedQuestionIds, lastInput: jsonValue(lastInput) },
+        data: {
+          policyReleaseId: policyVersion,
+          issuedQuestionIds,
+          lastInput: jsonValue(lastInput),
+        },
       });
     },
     async deleteExpired(now) {
