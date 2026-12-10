@@ -17,17 +17,32 @@ interface Target {
   evidence: { sourceId: string; snapshotSha256: string }[];
 }
 
+/** 변경 기록의 전후 문서 */
+export interface ChangedDocument {
+  targetKind: Target["targetKind"];
+  targetId: string;
+  document: unknown;
+}
+
+type Planned<Delta> = { deltas: Delta[]; confirm: string; held: unknown[] };
+
 interface Options<Delta extends Target> {
-  runId: string;
+  /** 승인할 수정안의 실행. `corrects`를 주면 쓰지 않는다. */
+  runId?: string;
+  /** 보정할 변경 기록 ID */
+  corrects?: string;
   /** 미리보기에서 확인한 해시. 없으면 아무것도 쓰지 않는다. */
   confirm?: string;
   approvedBy: string;
   /** 승인 대상 선택과 적용(`loaders/policy-change.ts`) */
   plan: {
-    target: (
-      proposalJson: unknown,
-      approvable: boolean
-    ) => { deltas: Delta[]; confirm: string; held: unknown[] };
+    target: (proposalJson: unknown, approvable: boolean) => Planned<Delta>;
+    correction: (
+      changeId: string,
+      log: { before: ChangedDocument[]; after: ChangedDocument[] },
+      originals: Delta[],
+      current: CurrentPolicySnapshot
+    ) => Planned<Delta>;
     apply: (
       current: CurrentPolicySnapshot,
       deltas: Delta[]
@@ -127,29 +142,86 @@ async function writeTargets(
 
 export function applyPolicyChange<Delta extends Target>(
   prisma: PrismaClient,
-  { runId, confirm, approvedBy, plan }: Options<Delta>
+  { runId, corrects, confirm, approvedBy, plan }: Options<Delta>
 ) {
   return prisma.$transaction(
     async (db) => {
       // 잠금을 첫 읽기로 해야 뒤의 읽기가 앞선 승인의 커밋을 본다.
       await db.$queryRaw`SELECT id FROM current_policy_state WHERE id = 1 FOR UPDATE`;
+      const findChange = (id: string) =>
+        db.policyChangeLog.findUnique({ where: { id } });
+      let source = { runId, version: undefined as number | undefined };
+      let log;
+      if (corrects !== undefined) {
+        // 반영한 보정은 전후 값이 더는 맞지 않아 다시 만들 수 없으므로 먼저 본다.
+        const done = confirm === undefined ? null : await findChange(confirm);
+        if (
+          confirm !== undefined &&
+          (done?.validationJson as { corrects?: string } | undefined)
+            ?.corrects === corrects
+        )
+          return {
+            status: "ALREADY_APPLIED" as const,
+            confirm,
+            deltas: [],
+            held: [],
+            changed: [],
+          };
+        log = await findChange(corrects);
+        if (!log) throw new Error(`없는 변경 기록: ${corrects}`);
+        // 같은 대상을 나중에 바꾼 기록이 있으면, 값이 우연히 같아도 덮어쓰지 않는다.
+        const targetsOf = (documents: unknown) =>
+          (documents as ChangedDocument[]).map(
+            (d) => `${d.targetKind}:${d.targetId}`
+          );
+        const own = new Set(targetsOf(log.beforeJson));
+        const later = await db.policyChangeLog.findMany({
+          where: { id: { not: log.id }, approvedAt: { gte: log.approvedAt } },
+          select: { id: true, beforeJson: true },
+        });
+        const newer = later.find((item) =>
+          targetsOf(item.beforeJson).some((target) => own.has(target))
+        );
+        if (newer)
+          throw new Error(
+            `같은 대상을 나중에 바꾼 기록이 있음. 그 기록부터 보정하세요: ${newer.id}`
+          );
+        // 규제 영역·근거는 원래 수정안의 것을 쓴다. 보정 기록도 원래 수정안을 가리킨다.
+        const record = log.validationJson as {
+          runId: string;
+          proposalVersion: number;
+        };
+        source = { runId: record.runId, version: record.proposalVersion };
+      }
+      if (source.runId === undefined)
+        throw new Error("실행 ID나 변경 ID가 필요함");
       const proposal = await db.changeProposalVersion.findFirst({
-        where: { maintenanceRunId: runId },
+        where: { maintenanceRunId: source.runId, version: source.version },
         orderBy: { version: "desc" },
       });
-      if (!proposal) throw new Error(`수정안이 없는 실행: ${runId}`);
-      const target = plan.target(proposal.proposalJson, proposal.approvable);
-      if (confirm !== undefined && confirm !== target.confirm)
-        throw new Error("확인한 해시가 저장된 수정안과 다름");
-      const { deltas, held } = target;
-      const base = { confirm: target.confirm, deltas, held };
-      if (
-        await db.policyChangeLog.findUnique({ where: { id: target.confirm } })
-      )
-        return { status: "ALREADY_APPLIED" as const, ...base, changed: [] };
-
+      if (!proposal) throw new Error(`수정안이 없는 실행: ${source.runId}`);
+      let target = plan.target(proposal.proposalJson, proposal.approvable);
       const current = await readCurrentPolicy(db);
       if (!current) throw new Error("현재 정책을 적재하지 않았습니다.");
+      if (log)
+        target = plan.correction(
+          log.id,
+          {
+            before: log.beforeJson as unknown as ChangedDocument[],
+            after: log.afterJson as unknown as ChangedDocument[],
+          },
+          target.deltas,
+          current
+        );
+      if (confirm !== undefined && confirm !== target.confirm)
+        throw new Error(
+          "확인한 해시가 승인 대상과 다름. 해시 없이 다시 확인하세요."
+        );
+      const { deltas, held } = target;
+      const base = { confirm: target.confirm, deltas, held };
+      if (await findChange(target.confirm))
+        return { status: "ALREADY_APPLIED" as const, ...base, changed: [] };
+
       const { next, changed } = plan.apply(current, deltas);
       for (const { evidence } of deltas) {
         for (const item of evidence) {
@@ -178,9 +250,11 @@ export function applyPolicyChange<Delta extends Target>(
           afterJson: documents(written),
           evidenceSha256: contentSha256(deltas.map((d) => d.evidence)),
           validationJson: {
-            runId,
+            runId: source.runId,
+            corrects,
             proposalVersion: proposal.version,
-            validations: proposal.validationsJson,
+            // 보정은 원래 수정안의 샌드박스 검증을 받은 것이 아니다.
+            validations: log ? [] : proposal.validationsJson,
             beforeStateHash: current.stateHash,
             afterStateHash: written.stateHash,
             changed,
