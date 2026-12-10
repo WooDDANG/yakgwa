@@ -226,13 +226,20 @@ class SimulationError(Exception):
 # 격리 판정 진입점(#323). 저장소 사본의 BE에 있으므로 기준 커밋의 판단 엔진으로 판정한다.
 SIMULATE_ENTRY = "be/src/loaders/simulate-assessments.ts"
 # 이미지에 설치한 의존성을 링크하고 진입점을 부른다. 결과는 표준 출력의 JSON 한 줄이다.
-ASSESS_SCRIPT = (
+BE_SCRIPT = (
     f"ln -sfn /opt/repo/node_modules {WORKDIR}/node_modules"
     f" && ln -sfn /opt/repo/be/node_modules {WORKDIR}/be/node_modules"
     f" && cd {WORKDIR}/be"
-    " && HOME=/tmp exec /opt/repo/be/node_modules/.bin/tsx"
-    " src/loaders/simulate-assessments.ts"
+    " && HOME=/tmp exec /opt/repo/be/node_modules/.bin/tsx "
+)
+ASSESS_SCRIPT = BE_SCRIPT + (
+    "src/loaders/simulate-assessments.ts"
     " --policies ../data/policies --fixtures ../.harness/fixtures.json"
+)
+# 현재 정책 사본에 Delta 3.0.0을 적용해 판정하는 진입점(#500)
+VERIFY_DELTA_ENTRY = "be/src/loaders/verify-policy-delta.ts"
+VERIFY_DELTA_SCRIPT = (
+    BE_SCRIPT + "src/loaders/verify-policy-delta.ts --input ../.harness/delta.json"
 )
 
 
@@ -413,20 +420,50 @@ class RepoRunner:
         BE 형식(`SimulationFixture`)이다. 진입점의 보고서 {"ok", "results"} 또는 {"ok": false,
         "errors"}(정책 원본 검증 실패)를 돌려주고, 판정하지 못하면 SimulationError를 던진다.
         """
+        return self._report(
+            files, SIMULATE_ENTRY, "fixtures.json", fixtures, ASSESS_SCRIPT, kind="assess"
+        )
+
+    def verify_policy_delta(self, files: dict[str, bytes], policy: dict, delta: dict) -> dict:
+        """현재 정책 사본(policy)에 Delta 3.0.0을 적용해 저장소 사본의 BE로 판정한다(#500).
+
+        {"ok": true, "changed"} 또는 {"ok": false, "errors"}를 돌려주고, 실행하지 못하면
+        SimulationError를 던진다.
+        """
+        return self._report(
+            files,
+            VERIFY_DELTA_ENTRY,
+            "delta.json",
+            {"policy": policy, "delta": delta},
+            VERIFY_DELTA_SCRIPT,
+            kind="delta",
+        )
+
+    def _report(
+        self,
+        files: dict[str, bytes],
+        entry: str,
+        input_name: str,
+        payload: object,
+        script: str,
+        *,
+        kind: str,
+    ) -> dict:
+        """네트워크 없는 샌드박스에서 BE 진입점을 돌려 표준 출력의 보고서를 읽는다."""
         blocked = sorted(path for path in files if protected(path))
         if blocked:
             raise SimulationError(f"보호 경로는 사본에 넣을 수 없다: {', '.join(blocked)}")
-        if SIMULATE_ENTRY not in files:
-            raise SimulationError(f"저장소 사본에 격리 판정 진입점({SIMULATE_ENTRY})이 없다")
+        if entry not in files:
+            raise SimulationError(f"저장소 사본에 격리 판정 진입점({entry})이 없다")
         self.runs += 1
         try:
             with self._sandbox(
                 files,
-                {"fixtures.json": json.dumps(fixtures, ensure_ascii=False)},
-                kind="assess",
-                prefix="yakgwa-repo-assess-",
+                {input_name: json.dumps(payload, ensure_ascii=False)},
+                kind=kind,
+                prefix=f"yakgwa-repo-{kind}-",
                 entrypoint="sh",
-                args=["-c", ASSESS_SCRIPT],
+                args=["-c", script],
             ) as (_work, done):
                 pass
         except TimeoutError as exc:

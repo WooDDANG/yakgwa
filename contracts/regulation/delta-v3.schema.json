@@ -1,0 +1,1457 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:contract:regulation:delta-v3",
+  "$comment": "생성물: BE Zod 정의(be/src/dto/)에서 `pnpm run contracts:generate`로 만든다. 직접 고치지 말고 Zod 정의를 고친 뒤 다시 생성한다.",
+  "anyOf": [
+    {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "contractVersion": {
+              "type": "string",
+              "const": "3.0.0"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "jurisdiction": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "regulatoryArea": {
+              "type": "string",
+              "enum": [
+                "CUSTOMS",
+                "PHARMACEUTICAL",
+                "CONTROLLED_SUBSTANCE"
+              ]
+            },
+            "baseStateHash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "description": "변경안을 만든 현재 정책의 상태 해시"
+            },
+            "evidence": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "sourceId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]*$",
+                    "description": "공식 출처 ID(BE 출처 ID, `data/policies/sources/<출처 ID>.json`). 변경 점검기가 원문 스냅샷을 모으는 출처다"
+                  },
+                  "snapshotSha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "원문 스냅샷(내려받은 원문)의 SHA-256"
+                  },
+                  "locator": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "원문 스냅샷 안의 위치. `line:<n>`, `line:<n>-<m>`(정규화한 본문 줄, 1부터), `row:<key>`(표 행)"
+                  },
+                  "excerpt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "위치에서 찾을 수 있는 원문 발췌"
+                  }
+                },
+                "required": [
+                  "sourceId",
+                  "snapshotSha256",
+                  "locator",
+                  "excerpt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "unresolvedQuestions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "hypothetical": {
+              "type": "boolean"
+            },
+            "targetKind": {
+              "type": "string",
+              "const": "REGULATION"
+            },
+            "targetId": {
+              "type": "string",
+              "minLength": 1,
+              "description": "규정 ID나 성분군 이름(ADD면 새로 만들 값)"
+            },
+            "op": {
+              "type": "string",
+              "const": "ADD"
+            },
+            "proposedChanges": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "const": ""
+                    },
+                    "before": {
+                      "type": "null"
+                    },
+                    "after": {
+                      "type": "object",
+                      "properties": {
+                        "regulationId": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]*$"
+                        },
+                        "countryCode": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{2}$"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "IMPORT",
+                            "EXPORT"
+                          ]
+                        },
+                        "targetType": {
+                          "type": "string",
+                          "enum": [
+                            "ALL",
+                            "INGREDIENTS",
+                            "MEDICATION_CLASS",
+                            "DESTINATION_CLASS"
+                          ]
+                        },
+                        "targetMedicationClass": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "OTC",
+                                "PRESCRIPTION"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "targetDestinationClass": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "PRESCRIPTION_CATEGORY",
+                                "OTHER",
+                                "UNREVIEWED"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "ingredientGroupName": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "targetIngredientIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "ruleType": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "parameters": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        "nextActions": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "enum": [
+                                  "PROHIBITED",
+                                  "UNKNOWN",
+                                  "APPROVAL_REQUIRED",
+                                  "NO_RESTRICTION_FOUND"
+                                ]
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "evidence": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "sourceId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "locator": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "quote": {
+                                "description": "원문 인용문. 연결된 원문 스냅샷에 실제로 있는 문장입니다. 인용이 없는 근거에는 없습니다.",
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "quoteLocation": {
+                                "description": "인용문의 원문 위치(조문 표기, 파일, 줄)",
+                                "type": "object",
+                                "properties": {
+                                  "locator": {
+                                    "description": "조문 표기(예: 関税法 第六十九条の十一第一項第一号)",
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "file": {
+                                    "description": "원문 파일 경로",
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "lineStart": {
+                                    "description": "원문 파일의 시작 줄(1부터)",
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "lineEnd": {
+                                    "description": "원문 파일의 끝 줄",
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "grade": {
+                                "description": "근거 등급. 법률(law) > 정령(cabinet_order) > 성령(ministerial_ordinance) > 告示·통지(notice, official_list) > 안내문(guidance, official_guidance) > FAQ(official_faq) > 영문 안내(official_guidance_en) > 참고(reference)",
+                                "type": "string",
+                                "enum": [
+                                  "law",
+                                  "cabinet_order",
+                                  "ministerial_ordinance",
+                                  "notice",
+                                  "official_list",
+                                  "guidance",
+                                  "official_guidance",
+                                  "official_faq",
+                                  "official_guidance_en",
+                                  "reference"
+                                ]
+                              },
+                              "translation": {
+                                "description": "인용문의 한국어 번역",
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "quoteVerification": {
+                                "description": "인용문의 원문 대조 결과(verified, 찾은 줄, 메모)",
+                                "type": "object",
+                                "properties": {
+                                  "verified": {
+                                    "type": "boolean"
+                                  },
+                                  "foundLine": {
+                                    "description": "원문에서 인용문을 찾은 줄",
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "note": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": [
+                                  "verified"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "sourceSha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              }
+                            },
+                            "required": [
+                              "sourceId",
+                              "locator",
+                              "sourceSha256"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "regulationId",
+                        "countryCode",
+                        "direction",
+                        "targetType",
+                        "targetMedicationClass",
+                        "targetDestinationClass",
+                        "ingredientGroupName",
+                        "targetIngredientIds",
+                        "ruleType",
+                        "parameters",
+                        "nextActions",
+                        "evidence"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "before",
+                    "after"
+                  ],
+                  "additionalProperties": false
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          },
+          "required": [
+            "contractVersion",
+            "id",
+            "jurisdiction",
+            "regulatoryArea",
+            "baseStateHash",
+            "evidence",
+            "unresolvedQuestions",
+            "hypothetical",
+            "targetKind",
+            "targetId",
+            "op",
+            "proposedChanges"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractVersion": {
+              "type": "string",
+              "const": "3.0.0"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "jurisdiction": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "regulatoryArea": {
+              "type": "string",
+              "enum": [
+                "CUSTOMS",
+                "PHARMACEUTICAL",
+                "CONTROLLED_SUBSTANCE"
+              ]
+            },
+            "baseStateHash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "description": "변경안을 만든 현재 정책의 상태 해시"
+            },
+            "evidence": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "sourceId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]*$",
+                    "description": "공식 출처 ID(BE 출처 ID, `data/policies/sources/<출처 ID>.json`). 변경 점검기가 원문 스냅샷을 모으는 출처다"
+                  },
+                  "snapshotSha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "원문 스냅샷(내려받은 원문)의 SHA-256"
+                  },
+                  "locator": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "원문 스냅샷 안의 위치. `line:<n>`, `line:<n>-<m>`(정규화한 본문 줄, 1부터), `row:<key>`(표 행)"
+                  },
+                  "excerpt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "위치에서 찾을 수 있는 원문 발췌"
+                  }
+                },
+                "required": [
+                  "sourceId",
+                  "snapshotSha256",
+                  "locator",
+                  "excerpt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "unresolvedQuestions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "hypothetical": {
+              "type": "boolean"
+            },
+            "targetKind": {
+              "type": "string",
+              "const": "REGULATION"
+            },
+            "targetId": {
+              "type": "string",
+              "minLength": 1,
+              "description": "규정 ID나 성분군 이름(ADD면 새로 만들 값)"
+            },
+            "op": {
+              "type": "string",
+              "const": "UPDATE"
+            },
+            "proposedChanges": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "pattern": "^\\/((parameters|nextActions)(\\/([^~/]|~[01])*)*|evidence|targetIngredientIds|ingredientGroupName)$"
+                  },
+                  "before": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "array",
+                        "items": {}
+                      },
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      }
+                    ]
+                  },
+                  "after": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "array",
+                        "items": {}
+                      },
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "path",
+                  "before",
+                  "after"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "contractVersion",
+            "id",
+            "jurisdiction",
+            "regulatoryArea",
+            "baseStateHash",
+            "evidence",
+            "unresolvedQuestions",
+            "hypothetical",
+            "targetKind",
+            "targetId",
+            "op",
+            "proposedChanges"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractVersion": {
+              "type": "string",
+              "const": "3.0.0"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "jurisdiction": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "regulatoryArea": {
+              "type": "string",
+              "enum": [
+                "CUSTOMS",
+                "PHARMACEUTICAL",
+                "CONTROLLED_SUBSTANCE"
+              ]
+            },
+            "baseStateHash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "description": "변경안을 만든 현재 정책의 상태 해시"
+            },
+            "evidence": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "sourceId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]*$",
+                    "description": "공식 출처 ID(BE 출처 ID, `data/policies/sources/<출처 ID>.json`). 변경 점검기가 원문 스냅샷을 모으는 출처다"
+                  },
+                  "snapshotSha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "원문 스냅샷(내려받은 원문)의 SHA-256"
+                  },
+                  "locator": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "원문 스냅샷 안의 위치. `line:<n>`, `line:<n>-<m>`(정규화한 본문 줄, 1부터), `row:<key>`(표 행)"
+                  },
+                  "excerpt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "위치에서 찾을 수 있는 원문 발췌"
+                  }
+                },
+                "required": [
+                  "sourceId",
+                  "snapshotSha256",
+                  "locator",
+                  "excerpt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "unresolvedQuestions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "hypothetical": {
+              "type": "boolean"
+            },
+            "targetKind": {
+              "type": "string",
+              "const": "REGULATION"
+            },
+            "targetId": {
+              "type": "string",
+              "minLength": 1,
+              "description": "규정 ID나 성분군 이름(ADD면 새로 만들 값)"
+            },
+            "op": {
+              "type": "string",
+              "const": "REMOVE"
+            },
+            "removal": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "basis": {
+                      "type": "string",
+                      "const": "REPEALED"
+                    }
+                  },
+                  "required": [
+                    "basis"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "basis": {
+                      "type": "string",
+                      "const": "REPLACED"
+                    },
+                    "replacedBy": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]*$",
+                      "description": "대체하는 규정 ID나 성분군 이름"
+                    }
+                  },
+                  "required": [
+                    "basis",
+                    "replacedBy"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "proposedChanges": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "const": ""
+                    },
+                    "before": {
+                      "type": "object",
+                      "properties": {
+                        "regulationId": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]*$"
+                        },
+                        "countryCode": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{2}$"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "IMPORT",
+                            "EXPORT"
+                          ]
+                        },
+                        "targetType": {
+                          "type": "string",
+                          "enum": [
+                            "ALL",
+                            "INGREDIENTS",
+                            "MEDICATION_CLASS",
+                            "DESTINATION_CLASS"
+                          ]
+                        },
+                        "targetMedicationClass": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "OTC",
+                                "PRESCRIPTION"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "targetDestinationClass": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "PRESCRIPTION_CATEGORY",
+                                "OTHER",
+                                "UNREVIEWED"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "ingredientGroupName": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "targetIngredientIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "ruleType": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "parameters": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        "nextActions": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "enum": [
+                                  "PROHIBITED",
+                                  "UNKNOWN",
+                                  "APPROVAL_REQUIRED",
+                                  "NO_RESTRICTION_FOUND"
+                                ]
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "evidence": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "sourceId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "locator": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "quote": {
+                                "description": "원문 인용문. 연결된 원문 스냅샷에 실제로 있는 문장입니다. 인용이 없는 근거에는 없습니다.",
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "quoteLocation": {
+                                "description": "인용문의 원문 위치(조문 표기, 파일, 줄)",
+                                "type": "object",
+                                "properties": {
+                                  "locator": {
+                                    "description": "조문 표기(예: 関税法 第六十九条の十一第一項第一号)",
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "file": {
+                                    "description": "원문 파일 경로",
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "lineStart": {
+                                    "description": "원문 파일의 시작 줄(1부터)",
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "lineEnd": {
+                                    "description": "원문 파일의 끝 줄",
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "grade": {
+                                "description": "근거 등급. 법률(law) > 정령(cabinet_order) > 성령(ministerial_ordinance) > 告示·통지(notice, official_list) > 안내문(guidance, official_guidance) > FAQ(official_faq) > 영문 안내(official_guidance_en) > 참고(reference)",
+                                "type": "string",
+                                "enum": [
+                                  "law",
+                                  "cabinet_order",
+                                  "ministerial_ordinance",
+                                  "notice",
+                                  "official_list",
+                                  "guidance",
+                                  "official_guidance",
+                                  "official_faq",
+                                  "official_guidance_en",
+                                  "reference"
+                                ]
+                              },
+                              "translation": {
+                                "description": "인용문의 한국어 번역",
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "quoteVerification": {
+                                "description": "인용문의 원문 대조 결과(verified, 찾은 줄, 메모)",
+                                "type": "object",
+                                "properties": {
+                                  "verified": {
+                                    "type": "boolean"
+                                  },
+                                  "foundLine": {
+                                    "description": "원문에서 인용문을 찾은 줄",
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "note": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": [
+                                  "verified"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "sourceSha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              }
+                            },
+                            "required": [
+                              "sourceId",
+                              "locator",
+                              "sourceSha256"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "regulationId",
+                        "countryCode",
+                        "direction",
+                        "targetType",
+                        "targetMedicationClass",
+                        "targetDestinationClass",
+                        "ingredientGroupName",
+                        "targetIngredientIds",
+                        "ruleType",
+                        "parameters",
+                        "nextActions",
+                        "evidence"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "after": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "before",
+                    "after"
+                  ],
+                  "additionalProperties": false
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          },
+          "required": [
+            "contractVersion",
+            "id",
+            "jurisdiction",
+            "regulatoryArea",
+            "baseStateHash",
+            "evidence",
+            "unresolvedQuestions",
+            "hypothetical",
+            "targetKind",
+            "targetId",
+            "op",
+            "removal",
+            "proposedChanges"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "contractVersion": {
+              "type": "string",
+              "const": "3.0.0"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "jurisdiction": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "regulatoryArea": {
+              "type": "string",
+              "enum": [
+                "CUSTOMS",
+                "PHARMACEUTICAL",
+                "CONTROLLED_SUBSTANCE"
+              ]
+            },
+            "baseStateHash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "description": "변경안을 만든 현재 정책의 상태 해시"
+            },
+            "evidence": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "sourceId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]*$",
+                    "description": "공식 출처 ID(BE 출처 ID, `data/policies/sources/<출처 ID>.json`). 변경 점검기가 원문 스냅샷을 모으는 출처다"
+                  },
+                  "snapshotSha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "원문 스냅샷(내려받은 원문)의 SHA-256"
+                  },
+                  "locator": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "원문 스냅샷 안의 위치. `line:<n>`, `line:<n>-<m>`(정규화한 본문 줄, 1부터), `row:<key>`(표 행)"
+                  },
+                  "excerpt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "위치에서 찾을 수 있는 원문 발췌"
+                  }
+                },
+                "required": [
+                  "sourceId",
+                  "snapshotSha256",
+                  "locator",
+                  "excerpt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "unresolvedQuestions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "hypothetical": {
+              "type": "boolean"
+            },
+            "targetKind": {
+              "type": "string",
+              "const": "INGREDIENT_GROUP"
+            },
+            "targetId": {
+              "type": "string",
+              "minLength": 1,
+              "description": "규정 ID나 성분군 이름(ADD면 새로 만들 값)"
+            },
+            "op": {
+              "type": "string",
+              "const": "ADD"
+            },
+            "proposedChanges": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "const": ""
+                    },
+                    "before": {
+                      "type": "null"
+                    },
+                    "after": {
+                      "type": "object",
+                      "properties": {
+                        "ingredients": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "required": [
+                        "ingredients"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "before",
+                    "after"
+                  ],
+                  "additionalProperties": false
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          },
+          "required": [
+            "contractVersion",
+            "id",
+            "jurisdiction",
+            "regulatoryArea",
+            "baseStateHash",
+            "evidence",
+            "unresolvedQuestions",
+            "hypothetical",
+            "targetKind",
+            "targetId",
+            "op",
+            "proposedChanges"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractVersion": {
+              "type": "string",
+              "const": "3.0.0"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "jurisdiction": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "regulatoryArea": {
+              "type": "string",
+              "enum": [
+                "CUSTOMS",
+                "PHARMACEUTICAL",
+                "CONTROLLED_SUBSTANCE"
+              ]
+            },
+            "baseStateHash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "description": "변경안을 만든 현재 정책의 상태 해시"
+            },
+            "evidence": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "sourceId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]*$",
+                    "description": "공식 출처 ID(BE 출처 ID, `data/policies/sources/<출처 ID>.json`). 변경 점검기가 원문 스냅샷을 모으는 출처다"
+                  },
+                  "snapshotSha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "원문 스냅샷(내려받은 원문)의 SHA-256"
+                  },
+                  "locator": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "원문 스냅샷 안의 위치. `line:<n>`, `line:<n>-<m>`(정규화한 본문 줄, 1부터), `row:<key>`(표 행)"
+                  },
+                  "excerpt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "위치에서 찾을 수 있는 원문 발췌"
+                  }
+                },
+                "required": [
+                  "sourceId",
+                  "snapshotSha256",
+                  "locator",
+                  "excerpt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "unresolvedQuestions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "hypothetical": {
+              "type": "boolean"
+            },
+            "targetKind": {
+              "type": "string",
+              "const": "INGREDIENT_GROUP"
+            },
+            "targetId": {
+              "type": "string",
+              "minLength": 1,
+              "description": "규정 ID나 성분군 이름(ADD면 새로 만들 값)"
+            },
+            "op": {
+              "type": "string",
+              "const": "UPDATE"
+            },
+            "proposedChanges": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "pattern": "^\\/ingredients$"
+                  },
+                  "before": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "array",
+                        "items": {}
+                      },
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      }
+                    ]
+                  },
+                  "after": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "array",
+                        "items": {}
+                      },
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "path",
+                  "before",
+                  "after"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "contractVersion",
+            "id",
+            "jurisdiction",
+            "regulatoryArea",
+            "baseStateHash",
+            "evidence",
+            "unresolvedQuestions",
+            "hypothetical",
+            "targetKind",
+            "targetId",
+            "op",
+            "proposedChanges"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractVersion": {
+              "type": "string",
+              "const": "3.0.0"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "jurisdiction": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "regulatoryArea": {
+              "type": "string",
+              "enum": [
+                "CUSTOMS",
+                "PHARMACEUTICAL",
+                "CONTROLLED_SUBSTANCE"
+              ]
+            },
+            "baseStateHash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "description": "변경안을 만든 현재 정책의 상태 해시"
+            },
+            "evidence": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "sourceId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]*$",
+                    "description": "공식 출처 ID(BE 출처 ID, `data/policies/sources/<출처 ID>.json`). 변경 점검기가 원문 스냅샷을 모으는 출처다"
+                  },
+                  "snapshotSha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "원문 스냅샷(내려받은 원문)의 SHA-256"
+                  },
+                  "locator": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "원문 스냅샷 안의 위치. `line:<n>`, `line:<n>-<m>`(정규화한 본문 줄, 1부터), `row:<key>`(표 행)"
+                  },
+                  "excerpt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "위치에서 찾을 수 있는 원문 발췌"
+                  }
+                },
+                "required": [
+                  "sourceId",
+                  "snapshotSha256",
+                  "locator",
+                  "excerpt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "unresolvedQuestions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "hypothetical": {
+              "type": "boolean"
+            },
+            "targetKind": {
+              "type": "string",
+              "const": "INGREDIENT_GROUP"
+            },
+            "targetId": {
+              "type": "string",
+              "minLength": 1,
+              "description": "규정 ID나 성분군 이름(ADD면 새로 만들 값)"
+            },
+            "op": {
+              "type": "string",
+              "const": "REMOVE"
+            },
+            "removal": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "basis": {
+                      "type": "string",
+                      "const": "REPEALED"
+                    }
+                  },
+                  "required": [
+                    "basis"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "basis": {
+                      "type": "string",
+                      "const": "REPLACED"
+                    },
+                    "replacedBy": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]*$",
+                      "description": "대체하는 규정 ID나 성분군 이름"
+                    }
+                  },
+                  "required": [
+                    "basis",
+                    "replacedBy"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "proposedChanges": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "const": ""
+                    },
+                    "before": {
+                      "type": "object",
+                      "properties": {
+                        "ingredients": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "required": [
+                        "ingredients"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "after": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "before",
+                    "after"
+                  ],
+                  "additionalProperties": false
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          },
+          "required": [
+            "contractVersion",
+            "id",
+            "jurisdiction",
+            "regulatoryArea",
+            "baseStateHash",
+            "evidence",
+            "unresolvedQuestions",
+            "hypothetical",
+            "targetKind",
+            "targetId",
+            "op",
+            "removal",
+            "proposedChanges"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  ]
+}

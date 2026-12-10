@@ -27,6 +27,11 @@ export const failures = {
     description: "요청 형식이 잘못되었습니다.",
     issues: true,
   },
+  current_policy_unavailable: {
+    status: 503,
+    code: "CURRENT_POLICY_UNAVAILABLE",
+    description: "현재 정책을 아직 적재하지 않았습니다.",
+  },
   unsupported_medication: {
     status: 400,
     code: "UNSUPPORTED_MEDICATION",

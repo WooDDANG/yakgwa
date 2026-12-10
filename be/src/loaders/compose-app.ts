@@ -63,6 +63,7 @@ export function composeApp(
     internalToken: config.AI_INTERNAL_TOKEN,
     checkConnections: () => checkConnections(mysql.check, checkHarness),
     catalog,
+    currentPolicy: mysql.currentPolicy,
     maintenanceRuns,
     maintenanceRunViews: createMaintenanceRunViews(
       mysql.maintenanceRunViews,
