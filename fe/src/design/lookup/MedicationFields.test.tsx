@@ -55,20 +55,21 @@ function openMedicationResults() {
   };
 }
 
-function expectHeightWithin(list: HTMLElement, availableHeight: number) {
-  expect(list.style.maxHeight).not.toBe("");
-  expect(Number.parseFloat(list.style.maxHeight)).toBeGreaterThan(0);
-  expect(Number.parseFloat(list.style.maxHeight)).toBeLessThanOrEqual(
-    availableHeight
-  );
+function expectHeightWithin(
+  list: HTMLElement,
+  availableHeight: number,
+  smallerSideHeight: number
+) {
+  const maxHeight = Number.parseFloat(getComputedStyle(list).maxHeight);
+  expect(maxHeight).toBeGreaterThan(smallerSideHeight);
+  expect(maxHeight).toBeLessThanOrEqual(availableHeight);
 }
 
 test("약 검색 목록은 티켓 아래 공간에 맞춰 줄어들어도 마지막 약을 키보드로 담을 수 있다", () => {
   mockGeometry(300, 180, 566);
   const { input, list } = openMedicationResults();
 
-  expectHeightWithin(list, 218);
-  expect(list.classList.contains("top-[calc(100%+8px)]")).toBe(true);
+  expectHeightWithin(list, 218, 112);
   for (let index = 0; index < 3; index += 1) {
     fireEvent.keyDown(input, { key: "ArrowDown" });
   }
@@ -91,18 +92,15 @@ test("티켓 스크롤과 화면 높이 변경 뒤 약 검색 목록의 방향�
   const geometry = mockGeometry(490, 350, 566);
   const { input, list } = openMedicationResults();
 
-  expectHeightWithin(list, 132);
-  expect(list.classList.contains("bottom-[calc(100%+8px)]")).toBe(true);
+  expectHeightWithin(list, 132, 28);
 
   geometry.input = new DOMRect(0, 390, 300, 40);
   fireEvent.scroll(input.closest("[data-lookup-scroll]")!);
-  expectHeightWithin(list, 128);
-  expect(list.classList.contains("top-[calc(100%+8px)]")).toBe(true);
+  expectHeightWithin(list, 128, 32);
 
   vi.stubGlobal("innerHeight", 450);
   fireEvent.resize(window);
-  expectHeightWithin(list, 32);
-  expect(list.classList.contains("bottom-[calc(100%+8px)]")).toBe(true);
+  expectHeightWithin(list, 32, 12);
   expect(input.getAttribute("aria-expanded")).toBe("true");
 });
 
@@ -110,6 +108,5 @@ test("화면 위로 벗어난 티켓 부분을 제외하고 약 검색 목록이
   mockGeometry(70, -300, 310);
   const { list } = openMedicationResults();
 
-  expectHeightWithin(list, 192);
-  expect(list.classList.contains("top-[calc(100%+8px)]")).toBe(true);
+  expectHeightWithin(list, 192, 62);
 });
