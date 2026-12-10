@@ -1,3 +1,4 @@
+import { textActionClassName } from "../components/controlStyles";
 import { useState } from "react";
 import RouteArtwork from "../components/RouteArtwork";
 import { countryOf, endDateOf, medicationOf } from "../model/fixtures";
@@ -135,7 +136,10 @@ export default function HistoryCard({ pass, onOpen, onDelete }: Props) {
         ) : (
           <button
             type="button"
-            className="min-h-8 rounded-full border-0 bg-transparent px-2 text-[10px] text-pass-muted hover:bg-pass-bg hover:text-pass-coral"
+            className={
+              textActionClassName +
+              " min-h-8 rounded-full border-0 bg-transparent px-2 text-[10px] text-pass-muted hover:bg-pass-bg hover:text-pass-coral"
+            }
             onClick={() => setConfirming(true)}
             aria-label={`${destination?.name} 기록 삭제`}
           >

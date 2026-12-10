@@ -1,3 +1,4 @@
+import { textActionClassName } from "../components/controlStyles";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import DesignModal from "../components/DesignModal";
@@ -97,7 +98,10 @@ export default function AssessmentDetailsDialog({
               >
                 <button
                   type="button"
-                  className="border-0 bg-transparent p-0 text-left text-sm/[1.7] font-semibold text-pass-navy underline decoration-pass-blue/50 underline-offset-4 hover:text-pass-blue"
+                  className={
+                    textActionClassName +
+                    " border-0 bg-transparent p-0 text-left text-sm/[1.7] font-semibold text-pass-navy hover:text-pass-blue"
+                  }
                   onClick={() => {
                     const message = "공식 근거를 준비하고 있어요.";
                     setSourceNotice(message);

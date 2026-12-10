@@ -1,3 +1,4 @@
+import { textActionClassName } from "../components/controlStyles";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router";
@@ -66,7 +67,10 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
                 </label>
                 <button
                   type="button"
-                  className="border-0 bg-transparent p-0 text-xs font-semibold text-pass-blue hover:underline"
+                  className={
+                    textActionClassName +
+                    " border-0 bg-transparent p-0 text-xs font-semibold text-pass-blue"
+                  }
                   data-action="비밀번호 찾기"
                   onClick={() =>
                     showNotice(
@@ -107,7 +111,10 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
             <span className="text-pass-muted">아직 계정이 없으신가요?</span>
             <button
               type="button"
-              className="border-0 bg-transparent p-0 font-semibold text-pass-coral hover:shadow-none!"
+              className={
+                textActionClassName +
+                " border-0 bg-transparent p-0 font-semibold text-pass-coral"
+              }
               data-action="계정 만들기"
               onClick={() =>
                 showNotice("계정 만들기를 선택했어요. 화면 준비 중입니다.")

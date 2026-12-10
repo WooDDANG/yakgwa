@@ -1,3 +1,4 @@
+import { textActionClassName } from "../components/controlStyles";
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import DemoIcon from "../components/DemoIcon";
@@ -121,7 +122,10 @@ export default function ResultsPage() {
       {fromHistory && (
         <Link
           to="/history"
-          className="mt-5 inline-block text-sm font-semibold text-pass-navy underline-offset-4 hover:underline"
+          className={
+            textActionClassName +
+            " mt-5 inline-block text-sm font-semibold text-pass-navy"
+          }
         >
           ← 조회 기록으로 돌아가기
         </Link>

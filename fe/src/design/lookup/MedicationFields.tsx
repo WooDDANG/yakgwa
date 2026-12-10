@@ -1,3 +1,4 @@
+import { textActionClassName } from "../components/controlStyles";
 import { useId, useState } from "react";
 import DemoIcon from "../components/DemoIcon";
 import { demoMedications, medicationOf } from "../model/fixtures";
@@ -176,7 +177,10 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
                     )
                   )
                 }
-                className="min-h-8 shrink-0 border-0 bg-transparent p-1 text-xs font-semibold text-pass-coral"
+                className={
+                  textActionClassName +
+                  " min-h-8 shrink-0 border-0 bg-transparent p-1 text-xs font-semibold text-pass-coral"
+                }
               >
                 삭제
               </button>
