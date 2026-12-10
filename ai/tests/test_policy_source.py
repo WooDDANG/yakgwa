@@ -12,8 +12,9 @@ from test_compare import LIMITS_ID, LIST_ID, outcome
 from test_contracts import errors
 
 import checker.__main__ as cli
-from checker.compare import cites, compare
+from checker.compare import cites, cites_line, compare
 from checker.config import Source
+from checker.policy_source import cited_text
 from checker.rules import load_rules
 from checker.tables import parse_psychotropic_limits
 
@@ -77,6 +78,36 @@ def test_destination_class_target_applies_to_every_ingredient(policies):
         30,
         "days",
     )
+
+
+def test_a_rule_cites_a_changed_line_only_through_its_evidence_text():
+    evidence = [
+        {"sourceId": "guide", "quote": "Other Drugs : Up to 2 month supply", "locator": " "},
+        {"sourceId": "guide", "locator": "1. Drugs · Poison, Prescription drug: Up to 1 month"},
+        {"sourceId": 7, "quote": "숫자 출처 ID는 건너뛴다"},
+        None,
+    ]
+    cited = cited_text(evidence)
+    assert cited == {
+        "guide": [
+            "Other Drugs : Up to 2 month supply",
+            "1. Drugs · Poison, Prescription drug: Up to 1 month",
+        ]
+    }
+    rule = {"source_ids": ["guide"], "cited_text": cited}
+    guide = Source(id="guide", country="JP", url="https://example.invalid/guide", kind="html")
+    # 줄이 위치 글 안에 있거나 인용이 줄 안에 있으면 가리킨다(글머리표·공백은 보지 않는다)
+    assert cites_line(rule, guide, ["◆ Poison, Prescription drug : Up to 1 month"])
+    assert cites_line(rule, guide, ["◆ Other Drugs : Up to 2 month supply (see note)"])
+    # 값이 같아도 다른 줄이면 가리키지 않는다
+    assert not cites_line(rule, guide, ["◆ Injectable drug : Up to 1 month"])
+    # 다른 출처의 근거 글이나 너무 짧은 줄로는 가리지 않는다
+    other = Source(id="other", country="JP", url="https://example.invalid/o", kind="html")
+    assert not cites_line(rule, other, ["◆ Poison, Prescription drug : Up to 1 month"])
+    assert not cites_line(rule, guide, ["◆ Up to"])
+    # 근거 글이 없는 데모 형식 규칙은 출처만 본다
+    demo = {"source_id": "guide"}
+    assert cites_line(demo, guide, ["아무 줄"]) and cites(demo, guide)
 
 
 def test_cites_follows_evidence_source_ids(policies):

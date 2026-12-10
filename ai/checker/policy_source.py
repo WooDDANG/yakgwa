@@ -79,6 +79,18 @@ def regulation_record(
     }
 
 
+def cited_text(evidence: object) -> dict[str, list[str]]:
+    """출처 ID → 그 출처를 든 근거의 인용과 위치 글(점검기가 바뀐 줄의 규칙을 가릴 때 쓴다)."""
+    cited: dict[str, list[str]] = {}
+    for item in evidence if isinstance(evidence, list) else []:
+        if isinstance(item, dict) and isinstance(item.get("sourceId"), str):
+            texts = cited.setdefault(item["sourceId"], [])
+            for key in ("quote", "locator"):
+                if isinstance(item.get(key), str) and item[key].strip():
+                    texts.append(item[key])
+    return cited
+
+
 def is_policy_source(path: Path) -> bool:
     """정책 원본 폴더인가(regulations/ 폴더가 있으면 그렇다)."""
     return path.is_dir() and (path / "regulations").is_dir()
@@ -208,6 +220,7 @@ class _Adapter:
             "effective_from": data.get("effectiveFrom"),
             "effective_until": data.get("effectiveTo"),
             "source_ids": source_ids,
+            "cited_text": cited_text(data["evidence"]),
             "policy_record": regulation_record(country, regulation_id, data, self.groups),
         }
         return [

@@ -167,6 +167,21 @@ def test_a_previous_value_no_rule_has_goes_to_people(tmp_path, sources):
     assert [r["reason"] for r in result.needs_review] == ["LLM_RULE_CHANGE"]
 
 
+def test_a_line_no_rule_cites_goes_to_people_even_if_its_value_matches(tmp_path, sources):
+    """주사제 줄(1개월분)은 어느 규정도 근거로 들지 않는다. 값(30일)만 같은 처방약·미검토 규정에
+    붙이지 않는다(가상 변경 평가에서 주사제 1개월→2주 줄이 두 규정의 30→14일 수정이 됐다)."""
+    removed = "◆ Injectable drug and Syringe for the drug: Up to 1 month supply"
+    variants = [
+        (removed.replace("1 month", "2 month"), "1", "2", "months"),
+        (removed.replace("1 month", "2 weeks"), "30", "14", "days"),
+    ]
+    for n, (added, old, new, unit) in enumerate(variants):
+        answer = item(1, "VALUE_CHANGED", added, "days_supply_limit", old=old, new=new, unit=unit)
+        result = _triage_line(tmp_path / str(n), sources, removed, added, answer)
+        assert result.changes == []
+        assert [r["reason"] for r in result.needs_review] == ["LLM_RULE_CHANGE"]
+
+
 def test_research_and_maintenance_runs_accept_the_english_guide(snapshots):
     sources = load_sources()
     # 유지보수 실행의 source_ids

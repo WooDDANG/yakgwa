@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from checker.capabilities import NOT_IN_ENGINE, VALUE_TYPES, Capabilities
-from checker.compare import RULE_SUFFIX, VERDICT_OF, cites, rule_slug
+from checker.compare import RULE_SUFFIX, VERDICT_OF, cites, cites_line, rule_slug
 from checker.tables import number as parse_number
 from checker.tables import term_key
 from checker.triage_models import DISMISS_KINDS, Item, back_to_people
@@ -156,7 +156,7 @@ class _SourceTriage:
             return
         rule = self.matching_rule(finding)
         new_value = _number(finding["new_value"]) if finding["new_value"] else None
-        shared = [] if rule is not None else self.shared_target_rules(finding)
+        shared = [] if rule is not None else self.shared_target_rules(finding, item)
         if rule is not None and condition in VALUE_TYPES and new_value is not None:
             self.update_value(rule, finding, entry, new_value)
         elif shared and new_value is not None:
@@ -185,8 +185,13 @@ class _SourceTriage:
                 return rule
         return None
 
-    def shared_target_rules(self, finding: dict) -> list[tuple[dict, int | float]]:
-        """성분이 아닌 대상의 규칙 중 모델 답의 이전 값과 같은 값을 가진 것과 규칙 단위의 새 값."""
+    def shared_target_rules(self, finding: dict, item: Item) -> list[tuple[dict, int | float]]:
+        """성분이 아닌 대상의 규칙 중 바뀐 줄을 근거로 들고 모델 답의 이전 값과 같은 값을 가진 것과
+        규칙 단위의 새 값.
+
+        값만 맞추면 같은 페이지의 다른 줄(예: 영문 안내의 주사제 "Up to 1 month supply")이 같은
+        값의 다른 규정(처방약 30일)에 붙는다. 그래서 규칙의 근거가 바뀐 줄을 가리켜야 한다.
+        """
         condition = finding["condition_type"]
         if finding["ingredient"] or condition not in VALUE_TYPES:
             return []
@@ -195,7 +200,7 @@ class _SourceTriage:
             if (
                 rule.get("ingredient_inn") != "*"
                 or rule["condition_type"] != condition
-                or not cites(rule, self.source)
+                or not cites_line(rule, self.source, item.removed)
             ):
                 continue
             old = _in_unit(finding["old_value"], finding["unit"], rule.get("unit"))

@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 
 from checker.capabilities import VALUE_TYPES
 from checker.config import Source
+from checker.normalize import squash
 from checker.rules import SOURCE_ONLY_CONDITIONS, VERDICTS, RuleSet, stricter
 from checker.tables import _GREEK, split_names
 
@@ -102,6 +103,28 @@ def cites(rule: dict, source: Source) -> bool:
         return source.id in rule["source_ids"]
     # 데모 형식 규칙: 예전 점검기 출처 ID는 읽을 때(checker.rules) 지금 ID로 옮겼다
     return rule.get("source_id") == source.id
+
+
+# 이보다 짧은 줄(글머리표·공백을 뺀 글자 수)은 근거를 가리는 데 쓰지 않는다(점검기 인용 기준과 같다)
+MIN_LINE_CHARS = 8
+
+
+def cites_line(rule: dict, source: Source, lines: list[str]) -> bool:
+    """규칙의 근거(인용·위치 글)가 이 출처의 바뀐 줄 중 하나를 가리키는가.
+
+    줄 앞의 글머리표(◆, * 등)는 보지 않고, 줄이 근거 글 안에 있거나 근거 인용이 줄 안에 있으면
+    가리킨다고 본다. 근거 글을 모르는 데모 형식 규칙은 출처만 본다(`cites`).
+    """
+    if "cited_text" not in rule:
+        return cites(rule, source)
+    texts = [squash(text) for text in rule["cited_text"].get(source.id, [])]
+    keys = [re.sub(r"^\W+", "", squash(line)) for line in lines]
+    return any(
+        len(key) >= MIN_LINE_CHARS and (key in text or text in key)
+        for key in keys
+        for text in texts
+        if text
+    )
 
 
 def public(row: dict) -> dict:
