@@ -74,6 +74,6 @@ await withPrisma(databaseUrl.data, async (prisma) => {
   console.info(
     (await seedCurrentPolicy(prisma, release.id))
       ? "비어 있던 현재 정책을 이 정책 버전으로 채웠습니다. 판정이 바로 이 정책을 읽습니다."
-      : "현재 정책이 이미 있어 바꾸지 않았습니다. 판정에는 이 정책 버전이 반영되지 않습니다."
+      : "현재 정책이 이미 있거나 더 최근 정책 버전이 있어 바꾸지 않았습니다. 판정에는 이 정책 버전이 반영되지 않습니다."
   );
 });

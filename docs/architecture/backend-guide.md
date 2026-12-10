@@ -80,12 +80,7 @@ async function assess(
   load: LoadAssessments,
   { destination, medications, answers }: AssessmentInput
 ) {
-  const medicationIds = [
-    ...new Set(
-      medications.map(({ medicationId }) => medicationId.toLowerCase())
-    ),
-  ];
-  const loaded = await load(medicationIds, destination);
+  const loaded = await load(destination);
   if (!loaded.ok) return failAssessment(loaded.failure);
   const batch = loaded.value;
 
@@ -114,7 +109,7 @@ async function assess(
 // 6. ok({ ...snapshot, sessionId: judgementSessionId }) 반환
 ```
 
-**Repository와 Entity (#342 단일 판정 입력 매핑)**. Prisma 조회(`repositories/mysql.ts`)와 DB 없는 격리 판정 실행(`loaders/policy-release/policy-simulation.ts`)이 십진수 문자열화·목적지 분류·근거 정렬에서 어긋나지 않도록 변환을 두 단계로 나눈다. `mysql-mappers.ts`의 `toMedicationView`(Prisma 행)와 현재 정책 스냅샷(`entity/current-policy.ts`)이 필요한 필드를 꺼내 `MedicationView`·`RuleView`를 만들고, `entity/assessment-input.ts`의 `toAssessmentMedication`·`toAssessmentRule`이 `DecimalValue` 문자열화(`Decimal.toString()`), `destinationClassFor` 계산, 성분·근거 정렬을 한곳에서 수행한다. 조회한 정책 버전의 검토일과 규정·coverage는 `AssessmentBatch.policy`에 한 번만 둔다. [Prisma 조회와 view 투영](../../be/src/repositories/mysql.ts) · [판정 입력 매핑](../../be/src/entity/assessment-input.ts) · [판정 Entity](../../be/src/entity/assessment.ts)
+**Repository와 Entity (#342 단일 판정 입력 매핑)**. Prisma 조회(`repositories/mysql.ts`)와 DB 없는 격리 판정 실행(`loaders/policy-release/policy-simulation.ts`)이 십진수 문자열화·목적지 분류·근거 정렬에서 어긋나지 않도록 변환을 두 단계로 나눈다. `mysql-mappers.ts`의 `toMedicationView`(Prisma 행)와 현재 정책 스냅샷(`entity/current-policy.ts`)이 필요한 필드를 꺼내 `MedicationView`·`RuleView`를 만들고, `entity/assessment-input.ts`의 `toAssessmentMedication`·`toAssessmentRule`이 `DecimalValue` 문자열화(`Decimal.toString()`), `destinationClassFor` 계산, 성분·근거 정렬을 한곳에서 수행한다. 현재 정책의 검토일과 규정·coverage는 `AssessmentBatch.policy`에 한 번만 둔다. [Prisma 조회와 view 투영](../../be/src/repositories/mysql.ts) · [판정 입력 매핑](../../be/src/entity/assessment-input.ts) · [판정 Entity](../../be/src/entity/assessment.ts)
 
 ```ts
 // repositories/mysql.ts: Prisma 행 → MedicationView / RuleView 투영

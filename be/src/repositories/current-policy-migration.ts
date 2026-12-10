@@ -20,7 +20,7 @@ const optionalJson = (value: unknown) =>
 
 /**
  * 현재 정책이 없는 환경(새 개발 DB, 데모 시드)을 방금 적재한 정책 버전으로 채운다.
- * 이미 있으면 덮어쓰지 않고 false를 돌려준다.
+ * 이미 있거나 더 최근에 적재한 정책 버전이 있으면 바꾸지 않고 false를 돌려준다.
  */
 export async function seedCurrentPolicy(
   prisma: PrismaClient,
@@ -28,6 +28,12 @@ export async function seedCurrentPolicy(
 ) {
   if (await prisma.currentPolicyState.findUnique({ where: { id: 1 } }))
     return false;
+  // 이전 커밋을 다시 활성화한 경우. 이행 도구는 가장 최근 정책 버전만 옮긴다.
+  const latest = await prisma.policyRelease.findFirst({
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { id: true },
+  });
+  if (latest?.id !== releaseId) return false;
   await runCurrentPolicyMigration(prisma, { releaseId, apply: true });
   return true;
 }
