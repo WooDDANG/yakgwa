@@ -4,6 +4,7 @@ import DemoIcon from "../components/DemoIcon";
 import { demoMedications, medicationOf } from "../model/fixtures";
 import type { DemoMedication, DemoTrip, TripMedication } from "../model/types";
 import { fieldClassName } from "./JourneyFields";
+import { useMedicationOptionsLayout } from "./useMedicationOptionsLayout";
 
 type Props = {
   trip: DemoTrip;
@@ -25,6 +26,13 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
         .includes(query.trim().toLowerCase())
   );
 
+  const layout = useMedicationOptionsLayout(
+    showOptions,
+    results.length,
+    active,
+    setShowOptions
+  );
+
   function add(medication: DemoMedication) {
     if (selected.has(medication.id)) return;
     onChange([...trip.items, { medicationId: medication.id, quantity: "" }]);
@@ -39,6 +47,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <input
+            ref={layout.inputRef}
             type="search"
             value={query}
             placeholder="약 이름 또는 성분명 검색"
@@ -91,51 +100,51 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
             }}
           />
           {showOptions && (
-            <div className="absolute top-[calc(100%+6px)] right-0 left-0 z-20 overflow-hidden rounded-xl border border-solid border-pass-line bg-white shadow-pass">
-              <ul
-                id={listId}
-                role="listbox"
-                aria-label="의약품 검색 결과"
-                className="m-0 max-h-60 list-none overflow-y-auto p-1"
-              >
-                {results.map((medication, index) => (
-                  <li
-                    key={medication.id}
-                    id={listId + "-" + index}
-                    role="option"
-                    aria-selected={index === active}
-                    className={index === active ? "rounded-lg bg-pass-bg" : ""}
+            <ul
+              ref={layout.listRef}
+              id={listId}
+              role="listbox"
+              aria-label="의약품 검색 결과"
+              style={{ maxHeight: layout.placement.maxHeight }}
+              className={`absolute inset-x-0 z-20 m-0 box-border list-none overflow-y-auto overscroll-contain rounded-xl border border-solid border-pass-line bg-white p-1 shadow-pass ${layout.placement.above ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+8px)]"}`}
+            >
+              {results.map((medication, index) => (
+                <li
+                  key={medication.id}
+                  id={listId + "-" + index}
+                  role="option"
+                  aria-selected={index === active}
+                  className={index === active ? "rounded-lg bg-pass-bg" : ""}
+                >
+                  <button
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => add(medication)}
+                    className="flex min-h-14 w-full items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-3 py-2 text-left text-pass-navy hover:bg-pass-bg"
                   >
-                    <button
-                      type="button"
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => add(medication)}
-                      className="flex min-h-14 w-full items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-3 py-2 text-left text-pass-navy hover:bg-pass-bg"
-                    >
-                      <span className="min-w-0">
-                        <strong className="block text-sm">
-                          {medication.name}
-                        </strong>
-                        <span className="text-xs text-pass-muted">
-                          {medication.ingredient}
-                        </span>
+                    <span className="min-w-0">
+                      <strong className="block text-sm">
+                        {medication.name}
+                      </strong>
+                      <span className="text-xs text-pass-muted">
+                        {medication.ingredient}
                       </span>
-                      <span className="shrink-0 text-xs font-semibold text-pass-blue">
-                        + 담기
-                      </span>
-                    </button>
-                  </li>
-                ))}
-                {!results.length && (
-                  <li
-                    role="presentation"
-                    className="px-3 py-4 text-xs text-pass-muted"
-                  >
-                    검색 결과가 없거나 모두 담았어요.
-                  </li>
-                )}
-              </ul>
-            </div>
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold text-pass-blue">
+                      + 담기
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {!results.length && (
+                <li
+                  role="presentation"
+                  className="px-3 py-4 text-xs text-pass-muted"
+                >
+                  검색 결과가 없거나 모두 담았어요.
+                </li>
+              )}
+            </ul>
           )}
         </div>
         <button
