@@ -234,6 +234,8 @@ Canonical Regulation Delta v2다. 유지보수 실행이 정책 원본의 규정
 - **승인·반영(#501):** BE 저장소의 수정안(`proposal.json`)에서 `delta_v3`의 검증 통과 항목만 승인한다. Delta v2는 현재 정책에 반영할 수 없다. 수정안이 `approvable`이고 운영 요청이어야 한다. 관리자가 `DATABASE_URL`을 export하고 CLI로 승인하며, AI가 쓸 수 있는 HTTP 경로는 없다. 바뀐 규정·성분군은 BE가 한 트랜잭션으로 쓰고 `policy_change_log`에 남긴다. 반영 상태는 따로 두지 않고 이 기록(ID = 확인 해시)이 있으면 반영된 것이다. 보류 항목(`held`)은 빼고 검증 통과 항목만 함께 반영한다.
   - 확인: `pnpm --dir be run policy:approve --run <실행 ID>` (전후 값·근거·판정이 달라지는 품목·보류 항목·확인 해시)
   - 승인: `pnpm --dir be run policy:approve --run <실행 ID> --confirm <해시> --by <승인자 이름>`
+- **중복·동시 승인(#502):** 같은 승인을 다시 요청하면 `ALREADY_APPLIED`이고 한 번만 반영한다. 수정안을 만든 뒤 현재 정책이 바뀌었으면(상태 해시가 다름) 거절한다. 유지보수 실행을 다시 돌려 새 수정안을 검증하고 승인한다.
+- **보정(#502):** 잘못 반영한 변경은 `policy:approve --correct <변경 ID>`로 되돌린다. 변경 ID는 반영할 때 쓴 확인 해시(`policy_change_log.id`)다. 변경 기록의 전후 값으로 보정 Delta를 만들어 같은 적용 검사·미리보기·확인 해시·승인을 거친다. 샌드박스를 따로 부르지 않는다(AI가 만든 것이 아니고, 샌드박스와 같은 `applyPolicyDelta`로 검사한다). 같은 대상을 나중에 바꾼 기록이 있으면 거절하므로 가장 최근 기록부터 보정한다. 인용문(`quote`)이 없는 근거를 되살려야 하는 보정도 거절한다.
 - **fixture:** `regulation/fixtures/delta-v3/{valid,invalid}/`
 
 ## 판정 엔진 capability 목록 (`capabilities/`, #268)
