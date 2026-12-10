@@ -2,6 +2,7 @@
 
 - **상태:** Accepted
 - **일자:** 2026-12-07
+- **대체됨(이행 전):** 출처 업데이트 일자를 시행일로 정하는 결정은 [ADR-0018](0018-mysql-current-policy-ssot.md)이 대체한다. 이행이 끝날 때까지 코드는 이 문서대로 동작한다.
 - **관련 이슈:** #271, #325(결정 2026-12-07: 시행일은 출처 문서의 업데이트 일자를 기준으로 최신을 쓴다)
 - **보충:** [ADR-0001](0001-deterministic-engine-and-agentic-maintenance.md)의 HITL 승인, [ADR-0011](0011-be-owns-source-records.md)의 BE 출처 ID
 

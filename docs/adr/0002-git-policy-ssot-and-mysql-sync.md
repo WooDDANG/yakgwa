@@ -2,6 +2,7 @@
 
 - **상태:** Accepted (승인 후 동기화와 롤백 결정은 [ADR-0006](0006-git-policy-source-and-release-loading.md)으로 대체)
 - **일자:** 2026-11-29
+- **대체됨(이행 전):** Git 정책 SSOT와 MySQL 동기화·롤백 결정은 [ADR-0018](0018-mysql-current-policy-ssot.md)이 대체한다. 이행이 끝날 때까지 코드는 이 문서대로 동작한다.
 
 ## 배경
 
