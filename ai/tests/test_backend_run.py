@@ -104,7 +104,7 @@ def test_an_operation_run_makes_one_data_proposal_on_the_backend(
     assert proposal["regulation_deltas"] == [delta]
     assert proposal["validation_attempts"] == [] and proposal["validation"] is None
     assert errors("maintenance-report", report) == []
-    assert "검증을 실행하지 않은" in report["next_step"]
+    assert "반영되지 않았다" in report["next_step"]
     (change,) = report["changes"]
     assert (change["id"], change["previous"], change["current"]) == (
         "jp-psychotropic-zolpidem",

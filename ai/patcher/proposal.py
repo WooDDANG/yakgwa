@@ -179,7 +179,7 @@ def build_report(state: AgentState) -> dict:
     if counts[REVIEW]:
         human.insert(0, f"{REVIEW} {counts[REVIEW]}건: 변경 목록의 까닭을 확인한다.")
     if state.status in HAS_PROPOSAL:
-        next_step = "검증을 실행하지 않은 수정안이다. 사람이 내용을 확인해야 한다."
+        next_step = "AI가 만든 수정안은 반영되지 않았다. 사람이 확인해야 한다."
     else:
         next_step = NO_PROPOSAL_KO[state.status]
     diff = state.policy_diff if state.status in HAS_PROPOSAL else None
@@ -190,5 +190,5 @@ def build_report(state: AgentState) -> dict:
         "summary": summary,
         "changes": changes,
         "human_checks": human,
-        "next_step": f"{next_step} 하네스는 대상 코드를 바꾸지 않았다.",
+        "next_step": next_step,
     }
