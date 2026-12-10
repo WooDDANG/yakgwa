@@ -1,8 +1,6 @@
 import { useEffect } from "react";
 import type { RefObject } from "react";
-import { createStars } from "./sceneStars";
-import { createMeteors } from "./sceneMeteors";
-import { createMoonClouds, createLowerClouds } from "./sceneClouds";
+import { createCloudDrift } from "./sceneClouds";
 import { createFlight } from "./sceneFlight";
 import type { SceneEffect } from "./sceneTypes";
 
@@ -13,19 +11,20 @@ export function useNightMotion(
   useEffect(() => {
     const scene = ref.current;
     if (!enabled || !scene) return;
-    const select = (selector: string) =>
-      Array.from(scene.querySelectorAll<HTMLElement>(selector));
+    const plane = scene.querySelector<HTMLElement>("[data-night-plane]");
+    const trail = Array.from(
+      scene.querySelectorAll<HTMLElement>("[data-flight-segment]")
+    );
+    if (!plane) return;
     const size = { width: scene.clientWidth, height: scene.clientHeight };
     const effects: SceneEffect[] = [
-      createStars(select("[data-night-star]")),
-      createMeteors(select("[data-night-meteor]"), size),
-      createMoonClouds(select("[data-night-cloud]")),
-      createLowerClouds(select("[data-night-lower-cloud]"), size),
-      createFlight(
-        scene.querySelector<HTMLElement>("[data-night-plane]")!,
-        select("[data-flight-segment]"),
+      createCloudDrift(
+        Array.from(
+          scene.querySelectorAll<HTMLImageElement>("[data-night-cloud]")
+        ),
         size
       ),
+      createFlight(plane, trail, size),
     ];
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     let frame: number | null = null;

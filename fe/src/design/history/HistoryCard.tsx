@@ -2,6 +2,7 @@ import { useState } from "react";
 import RouteArtwork from "../components/RouteArtwork";
 import { countryOf, endDateOf, medicationOf } from "../model/fixtures";
 import type { DemoPass } from "../model/types";
+import { travelSummaryOf } from "../model/tripSummary";
 import { statusPresentation } from "../results/statusPresentation";
 
 type Props = { pass: DemoPass; onOpen: () => void; onDelete: () => void };
@@ -42,13 +43,17 @@ export default function HistoryCard({ pass, onOpen, onDelete }: Props) {
           </span>
           <span className="block overflow-hidden rounded-2xl bg-pass-navy">
             <span className="block px-4 pt-4 text-[10px]/4 font-bold tracking-[1.5px] text-pass-blue">
-              TRAVEL DESTINATION & DATE
+              {trip.mode === "simple"
+                ? "TRAVEL DESTINATION"
+                : "TRAVEL DESTINATION & DATE"}
             </span>
-            <span className="mt-2 mx-4 inline-block rounded-full border border-solid border-pass-blue px-2.5 py-1 text-[10px]/4 font-medium text-white">
-              {trip.startDate.replaceAll("-", ".")} –{" "}
-              {endDateOf(trip).slice(5).replaceAll("-", ".")} · {trip.stayDays}{" "}
-              DAYS
-            </span>
+            {trip.mode !== "simple" && (
+              <span className="mt-2 mx-4 inline-block rounded-full border border-solid border-pass-blue px-2.5 py-1 text-[10px]/4 font-medium text-white">
+                {trip.startDate.replaceAll("-", ".")} –{" "}
+                {endDateOf(trip).slice(5).replaceAll("-", ".")} ·{" "}
+                {trip.stayDays} DAYS
+              </span>
+            )}
             <RouteArtwork trip={trip} compact />
           </span>
         </span>
@@ -64,7 +69,7 @@ export default function HistoryCard({ pass, onOpen, onDelete }: Props) {
           <span className="mb-3 flex items-center justify-between gap-2 text-[11px]/4">
             <b>조회한 의약품 목록</b>
             <span className="text-pass-blue">
-              총 {trip.items.length}종 · {trip.purpose} {trip.stayDays}일
+              총 {trip.items.length}종 · {travelSummaryOf(trip)}
             </span>
           </span>
           <span className="flex flex-col gap-2">

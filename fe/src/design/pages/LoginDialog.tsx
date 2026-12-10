@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { useNavigate } from "react-router";
 import DesignModal from "../components/DesignModal";
 import { useDemo } from "../model/useDemo";
-import { darkButton, formInput } from "./pageStyles";
+import { formInput } from "./pageStyles";
 
 function LoginDialog({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState("traveler@yakgwa.kr");
@@ -28,6 +28,8 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
   return (
     <DesignModal
       title="약과 로그인"
+      appearance="login"
+      description="조회한 보딩패스 기록을 계정에 안전하게 저장할 수 있어요."
       onClose={() => {
         onClose();
         if (submitted.current) {
@@ -41,12 +43,12 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
         <>
           <form
             onSubmit={(event) => submit(event, close)}
-            className="grid gap-5"
+            className="grid gap-5 px-9 pt-7 pb-7 mobile:px-5"
           >
             <label className="grid gap-2 text-sm font-bold text-pass-navy">
               이메일 주소
               <input
-                className={formInput}
+                className={formInput + " font-normal"}
                 type="email"
                 autoComplete="off"
                 value={email}
@@ -79,7 +81,7 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
                 id="demo-password"
                 type="password"
                 autoComplete="off"
-                className={formInput}
+                className={formInput + " font-normal"}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
@@ -87,13 +89,21 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
             </div>
             <button
               type="submit"
-              className={darkButton + " mt-1 min-h-[54px] w-full"}
+              className="mt-1 flex min-h-14 w-full items-center justify-center rounded-full border-0 bg-pass-navy bg-[url('/images/design/pattern-navy.png')] bg-repeat px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-pass-midnight"
               data-action="로그인"
             >
-              로그인하고 조회 시작하기
+              로그인
             </button>
           </form>
-          <div className="mt-7 flex items-center justify-between gap-3 border-0 border-t-2 border-dashed border-pass-line pt-5 text-sm mobile:flex-wrap">
+          {feedback && (
+            <p
+              role="status"
+              className="mx-9 mt-0 mb-5 rounded-xl bg-pass-bg px-4 py-3 text-xs/[1.7] text-pass-muted mobile:mx-5"
+            >
+              {feedback}
+            </p>
+          )}
+          <div className="relative box-border flex h-[60px] items-center justify-between gap-3 border-0 border-t-2 border-dashed border-pass-line px-9 text-sm mobile:px-5 compact:text-xs">
             <span className="text-pass-muted">아직 계정이 없으신가요?</span>
             <button
               type="button"
@@ -106,14 +116,6 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
               계정 만들기 <span aria-hidden="true">→</span>
             </button>
           </div>
-          {feedback && (
-            <p
-              role="status"
-              className="mb-0 mt-4 rounded-xl bg-pass-bg px-4 py-3 text-xs/[1.7] text-pass-muted"
-            >
-              {feedback}
-            </p>
-          )}
         </>
       )}
     </DesignModal>

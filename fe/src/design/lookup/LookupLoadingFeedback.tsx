@@ -1,4 +1,5 @@
 import DemoIcon from "../components/DemoIcon";
+import { travelSummaryOf } from "../model/tripSummary";
 import { countryOf } from "../model/fixtures";
 import type { DemoTrip } from "../model/types";
 
@@ -27,8 +28,7 @@ export function LookupLoadingHeading({
           : "티켓 절취선을 뜯어 반입 규정을 조회하고 있어요"}
       </h2>
       <p className="m-0 mt-2 text-[13px] leading-[1.6] text-pass-muted mobile:mx-auto mobile:max-w-[310px] mobile:px-1.5 mobile:text-[11px] mobile:break-keep">
-        {origin?.name} → {destination?.name} · {trip.purpose} {trip.stayDays}일
-        ·{" "}
+        {origin?.name} → {destination?.name} · {travelSummaryOf(trip)}·{" "}
         {pouchCopy
           ? "반입 기준 및 주의 성분 정리 중"
           : `의약품 ${trip.items.length}종 대조 중`}

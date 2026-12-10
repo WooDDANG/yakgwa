@@ -54,6 +54,13 @@
   --color-pass-muted: #50617a;
   --color-pass-line: #d8e0e9;
   --color-pass-pale: #f4f8fc;
+  --color-pass-midnight: #1c3558;
+  --color-pass-secondary: #4a5a70;
+  --color-pass-slate: #92969d;
+  --color-pass-light-sky: #8fc0ea;
+  --color-pass-deep-coral: #d14e32;
+  --color-pass-fold: #dcdee1;
+  --font-pass-label: "Montserrat", var(--font-body);
   --font-display: "Gowun Batang", "Noto Sans KR Variable", serif;
   --shadow-pass: 0 14px 24px -6px rgb(19 35 58 / 15%);
   --drop-shadow-pass-ticket: 0 10px 12px rgb(19 35 58 / 15%);

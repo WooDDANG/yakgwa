@@ -11,7 +11,7 @@ export default function RouteArtwork({
 }) {
   const country = countryOf(trip.destination);
   const origin = countryOf(trip.origin);
-  const end = endDateOf(trip);
+  const end = trip.mode === "simple" ? "" : endDateOf(trip);
   return (
     <div
       className={`relative isolate overflow-hidden bg-linear-to-br from-pass-navy to-pass-night text-white ${compact ? "min-h-[150px] px-4 py-6" : "min-h-[134px] px-8 py-7 mobile:px-5"}`}
@@ -28,7 +28,7 @@ export default function RouteArtwork({
           <p className="m-0 text-[11px] text-white/80">
             {origin?.name ?? "출발지를 선택하세요"}
           </p>
-          {trip.startDate && (
+          {trip.mode !== "simple" && trip.startDate && (
             <p className="m-0 mt-1 text-[10px] text-[#9bc6e8]">
               {trip.startDate.replaceAll("-", ".")} 입국 예정
             </p>

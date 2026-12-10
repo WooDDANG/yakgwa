@@ -86,10 +86,19 @@ export function useCountrySelect(
   }, [open, options.length]);
 
   useEffect(() => {
-    if (open)
-      document
-        .getElementById(`${listId}-${activeCode || "empty"}`)
-        ?.scrollIntoView({ block: "nearest" });
+    if (!open) return;
+    const list = listRef.current;
+    const option = document.getElementById(
+      `${listId}-${activeCode || "empty"}`
+    );
+    if (!list || !option) return;
+    // 페이지를 움직이면 열린 목록이 닫히므로 목록 내부만 스크롤한다.
+    const listBounds = list.getBoundingClientRect();
+    const optionBounds = option.getBoundingClientRect();
+    if (optionBounds.top < listBounds.top)
+      list.scrollTop -= listBounds.top - optionBounds.top;
+    else if (optionBounds.bottom > listBounds.bottom)
+      list.scrollTop += optionBounds.bottom - listBounds.bottom;
   }, [open, activeCode, listId]);
 
   useEffect(() => {
@@ -104,15 +113,29 @@ export function useCountrySelect(
     }
 
     function onViewportChange(event: Event) {
-      // 목록 내부 스크롤은 유지하고 페이지 이동·크기 변경 때만 닫는다.
       if (
         event.target instanceof Node &&
-        rootRef.current?.contains(event.target)
+        listRef.current?.contains(event.target)
       )
         return;
-      setOpen(false);
+      const trigger = triggerRef.current;
+      const list = listRef.current;
+      if (!trigger || !list) return;
+      const bounds = trigger.getBoundingClientRect();
+      if (bounds.bottom < 0 || bounds.top > window.innerHeight) {
+        setOpen(false);
+        return;
+      }
+      // 페이지가 움직여도 선택을 취소하지 않고 보이는 공간에 목록을 맞춘다.
+      const below = window.innerHeight - bounds.bottom - 12;
+      const above = bounds.top - 12;
+      const placeAbove =
+        below < Math.min(288, list.scrollHeight) && above > below;
+      setPlacement({
+        above: placeAbove,
+        maxHeight: Math.max(44, Math.min(288, placeAbove ? above : below)),
+      });
     }
-
     document.addEventListener("pointerdown", onOutsidePointer);
     window.addEventListener("resize", onViewportChange);
     window.addEventListener("scroll", onViewportChange, true);

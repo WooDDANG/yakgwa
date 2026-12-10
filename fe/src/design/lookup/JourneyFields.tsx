@@ -5,7 +5,7 @@ import { validTravel } from "./validation";
 import CountrySelect from "./CountrySelect";
 
 export const fieldClassName =
-  "min-h-11 w-full min-w-0 rounded-xl border border-solid border-pass-line bg-pass-bg px-4 py-2.5 text-sm text-pass-navy outline-none focus:border-pass-blue mobile:text-base";
+  "min-h-[46px] w-full min-w-0 rounded-none border-0 bg-pass-bg px-4 py-2.5 text-sm text-pass-navy outline-none focus:border-pass-blue mobile:text-base";
 export const nextButtonClassName =
   "mt-4 min-h-11 w-full rounded-xl border-0 bg-pass-navy px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-pass-night disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -16,11 +16,15 @@ export function DestinationFields({ trip, onChange }: Props) {
     <div className="grid grid-cols-2 gap-3 compact:grid-cols-1">
       {(
         [
-          { field: "origin", label: "출발 국가", placeholder: "출발지 선택" },
+          {
+            field: "origin",
+            label: "출발 국가",
+            placeholder: "출발 국가 선택",
+          },
           {
             field: "destination",
             label: "도착 국가",
-            placeholder: "여행지 선택",
+            placeholder: "도착 국가 선택",
           },
         ] as const
       ).map(({ field, label, placeholder }) => (
@@ -51,7 +55,7 @@ export function TravelFields({ trip, onChange }: Props) {
   return (
     <div className="grid gap-4">
       <fieldset className="m-0 min-w-0 border-0 p-0">
-        <legend className="mb-2 text-xs font-medium text-pass-muted">
+        <legend className="mb-2 text-xs font-medium text-pass-night">
           방문 목적 (신분)
         </legend>
         <div className="grid grid-cols-4 gap-2 compact:grid-cols-2">
@@ -72,7 +76,7 @@ export function TravelFields({ trip, onChange }: Props) {
         <div className="mb-2 flex items-center justify-between gap-2">
           <label
             htmlFor={durationId}
-            className="shrink-0 text-xs font-medium text-pass-muted"
+            className="shrink-0 text-xs font-medium text-pass-night"
           >
             체류 기간
           </label>
@@ -91,7 +95,7 @@ export function TravelFields({ trip, onChange }: Props) {
               inputMode="numeric"
               min={1}
               step={1}
-              className="min-h-11 w-28 min-w-0 rounded-xl border border-solid border-pass-line bg-pass-bg px-4 py-2.5 text-sm font-semibold text-pass-navy outline-none focus:border-pass-blue mobile:text-base compact:w-20"
+              className="min-h-11 w-28 min-w-0 rounded-none border-0 bg-pass-bg px-4 py-2.5 text-sm font-semibold text-pass-navy outline-none focus:border-pass-blue mobile:text-base compact:w-20"
               value={trip.stayDays || ""}
               onChange={(event) =>
                 onChange({ stayDays: Number(event.target.value) })

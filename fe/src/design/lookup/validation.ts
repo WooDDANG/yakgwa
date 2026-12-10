@@ -39,7 +39,7 @@ export function readyTrip(trip: DemoTrip) {
     trip.mode &&
     countryOf(trip.origin) &&
     countryOf(trip.destination) &&
-    validTravel(trip) &&
+    (trip.mode === "simple" || validTravel(trip)) &&
     validItems(trip)
   );
 }

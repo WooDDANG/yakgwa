@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import DesignModal from "../components/DesignModal";
 import { useDemo } from "../model/useDemo";
 import { countryOf } from "../model/fixtures";
+import { travelSummaryOf } from "../model/tripSummary";
 import type { DemoMedication, DemoTrip, TripMedication } from "../model/types";
 import { statusPresentation } from "./statusPresentation";
 
@@ -77,9 +78,10 @@ export default function AssessmentDetailsDialog({
                   : "수량 미입력"}
               </Field>
             </div>
-            <Field label="SEARCH & STAY">
-              {trip.mode === "simple" ? "간략 검색" : "상세 검색"} ·{" "}
-              {destination?.name} · {trip.purpose} {trip.stayDays}일 체류
+            <Field label={trip.mode === "simple" ? "SEARCH" : "SEARCH & STAY"}>
+              {trip.mode !== "simple" && "상세 검색 · "}
+              {destination?.name} · {travelSummaryOf(trip)}
+              {trip.mode !== "simple" && " 체류"}
             </Field>
             <Field
               label="ASSESSMENT"

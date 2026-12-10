@@ -43,16 +43,18 @@ function selectCountry(label: string, optionName: string) {
 }
 function login() {
   click(/로그인하고 기록 저장하기/);
-  click("로그인하고 조회 시작하기");
+  click("로그인");
 }
-function prepareTicket(mode = "간략 검색") {
+function prepareTicket(mode = "상세 검색") {
   click(mode);
   selectCountry("출발 국가", "미국 (USA)");
   selectCountry("도착 국가", "일본 (JPN)");
   click(/여정 확인/);
-  click("출장");
-  click("14일");
-  click(/체류 기간 확인/);
+  if (mode === "상세 검색") {
+    click("출장");
+    click("14일");
+    click(/체류 기간 확인/);
+  }
 }
 function addMedication(letter: string) {
   const search = screen.getByRole("combobox", {
@@ -103,13 +105,15 @@ test("로그인은 회원 메뉴를 표시하며 로그아웃하면 시작 화�
 });
 
 test.each(["간략 검색", "상세 검색"])(
-  "%s는 세 단계로 입력하며 약을 담거나 빼면 즉시 조회 가능 상태가 바뀐다",
+  "%s는 해당 입력 흐름을 거치며 약을 담거나 빼면 즉시 조회 가능 상태가 바뀐다",
   (mode) => {
     openApp();
     click("비회원으로 바로 시작하기");
-    expect(screen.getByText("STEP 1/3")).toBeTruthy();
+    expect(screen.getByText("STEP 0 / 5")).toBeTruthy();
     prepareTicket(mode);
-    expect(screen.getByText("STEP 3/3")).toBeTruthy();
+    expect(
+      screen.getByText(mode === "간략 검색" ? "STEP 2 / 2" : "STEP 3 / 5")
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /약 목록 확인/ })).toBeNull();
     expect(
       screen
@@ -308,8 +312,8 @@ test("앞 단계를 수정해 국가 선택을 지우면 조회를 막고 담은
   click("비회원으로 바로 시작하기");
   prepareTicket();
   addMedication("A");
-  click(/출발지 및 도착지.*수정/);
-  selectCountry("도착 국가", "여행지 선택");
+  click(/STEP 1.*출발지 및 도착지/);
+  selectCountry("도착 국가", "도착 국가 선택");
   expect(
     screen
       .getByRole("button", { name: /^(티켓 뜯고 )?조회하기$/ })
@@ -336,8 +340,9 @@ test("누락 오류는 하단 알림으로 표시하고 새 알림이 이전 만
   vi.useFakeTimers();
   openApp();
   click("비회원으로 바로 시작하기");
+  click("상세 검색");
   click(/여정 확인/);
-  expect(screen.getByRole("alert").textContent).toContain("검색 방식");
+  expect(screen.getByRole("alert").textContent).toContain("출발 국가");
   expect(
     screen
       .getByRole("region", { name: "의약품 반입 조회" })
@@ -346,13 +351,13 @@ test("누락 오류는 하단 알림으로 표시하고 새 알림이 이전 만
   act(() => {
     vi.advanceTimersByTime(2000);
   });
-  click("상세 검색");
+  selectCountry("출발 국가", "미국 (USA)");
   click(/여정 확인/);
-  expect(screen.getByRole("alert").textContent).toContain("출발 국가");
+  expect(screen.getByRole("alert").textContent).toContain("도착 국가");
   act(() => {
     vi.advanceTimersByTime(1900);
   });
-  expect(screen.getByRole("alert").textContent).toContain("출발 국가");
+  expect(screen.getByRole("alert").textContent).toContain("도착 국가");
   act(() => {
     vi.advanceTimersByTime(2000);
   });
@@ -366,7 +371,7 @@ test("체류 기간 입력과 빠른 선택이 날짜 범위를 갱신하고 유
   selectCountry("출발 국가", "미국 (USA)");
   selectCountry("도착 국가", "일본 (JPN)");
   click(/여정 확인/);
-  expect(screen.getByText("STEP 2/3")).toBeTruthy();
+  expect(screen.getByText("STEP 2 / 5")).toBeTruthy();
   expect(screen.queryByLabelText("입국 예정일")).toBeNull();
   expect(screen.getByText(/5일 \(2026.12.25 – 12.29\)/)).toBeTruthy();
   const duration = screen.getByRole("spinbutton", { name: "체류 기간" });
@@ -377,7 +382,7 @@ test("체류 기간 입력과 빠른 선택이 날짜 범위를 갱신하고 유
   expect((duration as HTMLInputElement).value).toBe("14");
   expect(screen.getByText(/14일 \(2026.12.25 – 2027.01.07\)/)).toBeTruthy();
   click(/체류 기간 확인/);
-  expect(screen.getByText("STEP 3/3")).toBeTruthy();
+  expect(screen.getByText("STEP 3 / 5")).toBeTruthy();
 });
 
 test("검색 방식은 STEP 1과 함께 접히고 여정 수정 시 기존 선택으로 다시 열린다", () => {
@@ -390,9 +395,9 @@ test("검색 방식은 STEP 1과 함께 접히고 여정 수정 시 기존 선�
   expect(screen.queryByRole("heading", { name: "검색 방식" })).toBeNull();
   expect(screen.queryByRole("button", { name: "상세 검색" })).toBeNull();
   expect(screen.queryByRole("combobox", { name: "출발 국가" })).toBeNull();
-  expect(screen.getByText("STEP 2/3")).toBeTruthy();
+  expect(screen.getByText("STEP 2 / 5")).toBeTruthy();
 
-  click(/출발지 및 도착지.*수정/);
+  click(/STEP 1.*출발지 및 도착지/);
   expect(
     screen
       .getByRole("button", { name: "상세 검색" })
@@ -406,7 +411,8 @@ test("검색 방식은 STEP 1과 함께 접히고 여정 수정 시 기존 선�
   ).toContain("일본");
   click("간략 검색");
   click(/여정 확인/);
-  click(/체류 기간 확인/);
+  expect(screen.queryByRole("spinbutton", { name: "체류 기간" })).toBeNull();
+  expect(screen.getByText("STEP 2 / 2")).toBeTruthy();
   addMedication("A");
   expect(screen.queryByRole("heading", { name: "검색 방식" })).toBeNull();
   expect(
@@ -418,6 +424,7 @@ test("검색 방식은 STEP 1과 함께 접히고 여정 수정 시 기존 선�
 
 test("국가 목록은 키보드로 선택하고 Escape와 외부 클릭으로 닫는다", () => {
   openApp("/lookup");
+  click("상세 검색");
   const origin = screen.getByRole("combobox", { name: "출발 국가" });
   origin.focus();
   fireEvent.keyDown(origin, { key: "ArrowDown" });
@@ -456,4 +463,127 @@ test("약을 담아도 제거한 조회 안내 문구를 표시하지 않는다"
       .getByRole("button", { name: "티켓 뜯고 조회하기" })
       .hasAttribute("disabled")
   ).toBe(false);
+});
+
+test("검색 방식을 고른 뒤 입력을 시작하며 상세의 미정 단계는 열리지 않는다", () => {
+  openApp("/lookup");
+  expect(screen.getByText("STEP 0 / 5")).toBeTruthy();
+  expect(screen.queryByRole("combobox", { name: "출발 국가" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /출발지 및 도착지/ })).toBeNull();
+
+  click("간략 검색");
+  expect(screen.getByText("STEP 1 / 2")).toBeTruthy();
+  expect(screen.getByRole("combobox", { name: "출발 국가" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /여행 신분/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /약 상세 정보/ })).toBeNull();
+  click(/STEP 1.*출발지 및 도착지/);
+  expect(screen.queryByRole("combobox", { name: "출발 국가" })).toBeNull();
+  click(/STEP 1.*출발지 및 도착지/);
+  expect(screen.getByRole("combobox", { name: "출발 국가" })).toBeTruthy();
+
+  click("상세 검색");
+  expect(screen.getByText("STEP 1 / 5")).toBeTruthy();
+  for (const title of ["약 상세 정보", "보유 서류 정보"]) {
+    const deferred = screen.getByRole("button", { name: new RegExp(title) });
+    expect(deferred.hasAttribute("disabled")).toBe(true);
+    expect(deferred.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(deferred);
+    expect(deferred.getAttribute("aria-expanded")).toBe("false");
+  }
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByRole("spinbutton", { name: /소지 수량/ })).toBeNull();
+
+  click(/STEP 3.*소지 예정 약 목록/);
+  expect(screen.getByRole("alert").textContent).toContain("출발 국가");
+  expect(screen.getByRole("combobox", { name: "출발 국가" })).toBeTruthy();
+  expect(
+    screen.queryByRole("combobox", { name: "약 이름 또는 성분 검색" })
+  ).toBeNull();
+});
+
+test("모드를 바꿔도 국가와 약을 보존하며 간략 검색은 숨겨진 체류 입력에 영향받지 않는다", async () => {
+  vi.useFakeTimers();
+  openApp("/lookup");
+  prepareTicket("상세 검색");
+  addMedication("A");
+  click(/STEP 2.*여행 신분 및 체류 기간/);
+  fireEvent.change(screen.getByRole("spinbutton", { name: "체류 기간" }), {
+    target: { value: "0" },
+  });
+  expect(
+    screen
+      .getByRole("button", { name: "티켓 뜯고 조회하기" })
+      .hasAttribute("disabled")
+  ).toBe(true);
+
+  click(/STEP 1.*출발지 및 도착지/);
+  click("간략 검색");
+  expect(
+    screen.getByRole("combobox", { name: "출발 국가" }).textContent
+  ).toContain("미국");
+  expect(
+    screen.getByRole("combobox", { name: "도착 국가" }).textContent
+  ).toContain("일본");
+  click(/여정 확인/);
+  expect(
+    screen.getByRole("heading", { name: "예시 의약품 A 500mg" })
+  ).toBeTruthy();
+  expect(screen.queryByRole("spinbutton", { name: "체류 기간" })).toBeNull();
+  expect(
+    screen
+      .getByRole("button", { name: "티켓 뜯고 조회하기" })
+      .hasAttribute("disabled")
+  ).toBe(false);
+
+  click(/STEP 1.*출발지 및 도착지/);
+  click("상세 검색");
+  expect(
+    screen
+      .getByRole("button", { name: "티켓 뜯고 조회하기" })
+      .hasAttribute("disabled")
+  ).toBe(true);
+  click(/여정 확인/);
+  expect(
+    (screen.getByRole("spinbutton", { name: "체류 기간" }) as HTMLInputElement)
+      .value
+  ).toBe("");
+  click(/체류 기간 확인/);
+  expect(screen.getByRole("alert").textContent).toContain("체류 기간");
+
+  click(/STEP 1.*출발지 및 도착지/);
+  click("간략 검색");
+  click(/여정 확인/);
+  click("티켓 뜯고 조회하기");
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10000);
+  });
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/results");
+  const routeSummary = screen.getByText(/미국 → 일본/);
+  expect(routeSummary.textContent).toContain("간략 검색");
+  expect(routeSummary.textContent).not.toContain("출장");
+  expect(routeSummary.textContent).not.toContain("0일");
+  click("예시 의약품 A 500mg 반입 판정 상세 열기");
+  const dialog = screen.getByRole("dialog", { name: "반입 판정 상세" });
+  expect(within(dialog).getByText(/일본 · 간략 검색/)).toBeTruthy();
+  expect(within(dialog).queryByText(/출장|0일 체류/)).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test("국가 목록은 페이지가 스크롤되어도 선택할 수 있다", () => {
+  openApp("/lookup");
+  click("간략 검색");
+  fireEvent.click(screen.getByRole("combobox", { name: "출발 국가" }));
+  fireEvent.scroll(window);
+  fireEvent.click(
+    within(screen.getByRole("listbox", { name: "출발 국가" })).getByRole(
+      "option",
+      {
+        name: "대한민국 (KOR)",
+      }
+    )
+  );
+  expect(
+    screen.getByRole("combobox", { name: "출발 국가" }).textContent
+  ).toContain("대한민국");
+  expect(screen.queryByRole("listbox", { name: "출발 국가" })).toBeNull();
 });

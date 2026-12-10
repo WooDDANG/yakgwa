@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import DemoIcon from "../components/DemoIcon";
 import { useDemo } from "../model/useDemo";
 import { countryOf, medicationOf } from "../model/fixtures";
+import { travelSummaryOf } from "../model/tripSummary";
 import AssessmentDetailsDialog from "./AssessmentDetailsDialog";
 import MedicationPouch from "./MedicationPouch";
 import { statusOrder, statusPresentation } from "./statusPresentation";
@@ -41,7 +42,7 @@ export default function ResultsPage() {
           </strong>
           <span className="text-xs/5 text-white/80">
             {origin?.name} → {destination?.name} ({destination?.city}) ·{" "}
-            {trip.purpose} {trip.stayDays}일
+            {travelSummaryOf(trip)}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
