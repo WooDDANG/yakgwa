@@ -8,6 +8,7 @@
 - [약과 (YakGwa) FE-BE API 명세서](./api-spec.md) — FE 화면 계획과 BE 코드 기준 합의 API 계약 (원문 인용, 필요 절차, 출처 점검 내역 포함)
 - [판정 엔진 리팩토링 기준선](./architecture/refactoring-baseline.md) — 현행 판정 golden fixture, 정책 파일 매핑, 정책 릴리스·시행일·기준 커밋 의존성 조사표(#494)
 - [판정 엔진 리팩토링 기준선](./architecture/refactoring-baseline.md) — 현행 판정 golden fixture, 정책 파일 매핑, 정책 릴리스·시행일·기준 커밋 의존성 조사표(#494)
+- [현재 정책 일회성 이행 절차](./architecture/current-policy-migration.md) — 백업, 현재 적용 집합 확인, 적재, 단일 쓰기 원칙(#497)
 - [백엔드 코드 가이드](./architecture/backend-guide.md) — ADR-0004 기반 BE 레이어별 책임·의존 방향·호환성 체크리스트
 - [약과 전체 백엔드 ERD](./architecture/backend-erd.md) ([핵심 테이블 VS Code ERD Editor 파일](./architecture/backend-erd.erd.json)) — 단일 MySQL DB **57개 테이블**(핵심 운영 18 + 일본 참조 데이터 16 + 일본 판정 설계·검수 기록 23)
 - [약과 글로벌 여행객 의약품 규제 시스템 구현 설계서](./architecture/global-regulatory-architecture.md) — 국제 자료 기반 공통 도메인·입력 계약, 나라별 JSON 확장, 실제 BE 대상 AI 규정 유지보수(명세 #271)
