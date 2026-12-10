@@ -1,0 +1,106 @@
+import type { RuleView } from "./assessment-input.js";
+import type { AssessmentMedicationData, AssessmentRule } from "./assessment.js";
+import { contentSha256 } from "./canonical-json.js";
+import type { CountryCoverage } from "./coverage.js";
+import type { IngredientClassificationList } from "./ingredient-classification.js";
+import {
+  inEvidenceOrder,
+  inIngredientOrder,
+  inRegulationOrder,
+  type NextActions,
+} from "./regulation.js";
+
+export interface CurrentRegulation {
+  regulationId: string;
+  countryCode: string;
+  direction: "IMPORT" | "EXPORT";
+  targetType: AssessmentRule["targetType"];
+  targetMedicationClass: AssessmentRule["targetMedicationClass"];
+  targetDestinationClass: AssessmentRule["targetDestinationClass"];
+  ingredientGroupName: string | null;
+  /** 성분군을 가리키면 스냅샷에서 그 성분군의 성분으로 채운다. */
+  targetIngredientIds: string[];
+  ruleType: string;
+  parameters: unknown;
+  nextActions: NextActions;
+  evidence: (Omit<RuleView["evidence"][number], "url" | "authority"> & {
+    /** 근거 원문 스냅샷의 해시 */
+    sourceSha256: string;
+  })[];
+}
+
+export interface CurrentPolicyRows {
+  /** 표시용 검토일. 판정과 상태 해시에 영향을 주지 않는다. */
+  reviewedOn: string;
+  countries: {
+    countryCode: string;
+    coverage: Partial<CountryCoverage>;
+    classifications: IngredientClassificationList | null;
+    ingredientLinks: unknown;
+  }[];
+  groups: { name: string; ingredients: string[] }[];
+  regulations: CurrentRegulation[];
+  sources: { id: string; authority: string; url: string }[];
+  medications: { medicationId: string; data: AssessmentMedicationData }[];
+}
+
+export type CurrentPolicySnapshot = CurrentPolicyRows & {
+  /** 판정과 승인에 영향을 주는 내용의 해시. 버전 번호가 아니다. */
+  stateHash: string;
+};
+
+const byKey = <T>(items: readonly T[], key: (item: T) => string) =>
+  [...items].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+
+/** 품목의 판정 입력에서 행 ID와 표시용 값을 뺀다. */
+function judgedFields(data: AssessmentMedicationData) {
+  const display = ["medicationDataVersion", "productName", "imageUrl"];
+  return Object.fromEntries(
+    Object.entries(data).filter(([key]) => !display.includes(key))
+  );
+}
+
+/** DB에서 읽은 행을 안정 ID 순서로 정리하고 상태 해시를 붙인다. */
+export function toCurrentPolicySnapshot(
+  rows: CurrentPolicyRows
+): CurrentPolicySnapshot {
+  const groups = byKey(rows.groups, (group) => group.name).map((group) => ({
+    name: group.name,
+    ingredients: inIngredientOrder(group.ingredients),
+  }));
+  const members = new Map(groups.map((g) => [g.name, g.ingredients]));
+  const regulations = inRegulationOrder(rows.regulations, (item) => ({
+    regulationId: item.regulationId,
+    versionId: item.regulationId,
+  })).map((regulation) => {
+    const { ingredientGroupName: name } = regulation;
+    const ingredients =
+      name === null ? regulation.targetIngredientIds : members.get(name);
+    if (!ingredients) {
+      throw new Error(`${regulation.regulationId}: 성분군 ${name}이 없음`);
+    }
+    return {
+      ...regulation,
+      targetIngredientIds: inIngredientOrder(ingredients),
+      evidence: inEvidenceOrder(regulation.evidence, (item) => item),
+    };
+  });
+  const content = {
+    countries: byKey(rows.countries, (c) => c.countryCode),
+    groups,
+    regulations,
+    sources: byKey(rows.sources, (source) => source.id),
+    medications: byKey(rows.medications, (m) => m.medicationId),
+  };
+  return {
+    ...content,
+    reviewedOn: rows.reviewedOn,
+    stateHash: contentSha256({
+      ...content,
+      medications: content.medications.map(({ medicationId, data }) => ({
+        medicationId,
+        ...judgedFields(data),
+      })),
+    }),
+  };
+}

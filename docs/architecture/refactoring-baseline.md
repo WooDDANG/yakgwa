@@ -164,3 +164,13 @@ golden에 그대로 고정했고 #494에서 바꾸지 않았다.
 
 - `jp-days-supply-unreviewed`와 `jp-days-supply-prescription`은 외용 제형을 제외하지 않는다. 미검토 분류의 외용제를 '개' 단위로 25개 넣으면 며칠분 계산이 단위 불일치로 UNKNOWN이 되어, 개수 초과(APPROVAL_REQUIRED)를 덮는다(`count-25-unreviewed`).
 - 며칠분 기준은 목적지 분류 대상이라 모든 성분을 덮는다. 성분 대상 기준이 없는 성분도 NO_RESTRICTION_FOUND가 될 수 있다(`real-ibuprofen`, `unlisted-ingredient`).
+
+## 현재 정책 모델과 기존 FK 의존성 (#496)
+
+`current_*` 테이블과 `policy_change_log`는 릴리스 모델 옆에 추가했고 판정은 아직 읽지 않는다.
+
+- 새 모델이 기존 모델을 가리키는 것은 `current_medication` → `medication_version`(불변 품목 버전)뿐이다. 출처는 `source_document`·`source_snapshot`을 ID로 다시 쓴다(외래 키 없음).
+- `policy_release`를 가리키는 모델: `release_medication`, `release_regulation`, `service_environment`, `assessment_history`, `judgement_session`, `maintenance_run`. 릴리스를 지우려면(#503) 이 외래 키를 먼저 옮겨야 한다.
+- `policy_release`가 가리키는 모델: `change_proposal_version`, `jp_reference_set`.
+- 일본 참조 데이터(`jp_*`)는 판정 조회가 읽지 않아 현재 정책 스냅샷에 넣지 않았다.
+- 시험 DB에서 스키마와 마이그레이션 사이에 `catalog_entry`·`catalog_entry_ingredient` 외래 키 차이가 보였다. 이번 마이그레이션에는 넣지 않았다.
