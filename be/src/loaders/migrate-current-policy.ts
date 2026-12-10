@@ -25,6 +25,6 @@ const plan = await withPrisma(databaseUrl.data, (prisma) =>
 console.info(JSON.stringify(plan, null, 2));
 console.info(
   values.apply
-    ? "현재 정책에 적재했고 구/신 경로의 판정 입력이 같음을 확인했습니다."
+    ? "현재 정책에 적재했습니다."
     : `확인만 했습니다. 목록이 맞으면 --release ${plan.releaseId} --apply로 적재하세요.`
 );

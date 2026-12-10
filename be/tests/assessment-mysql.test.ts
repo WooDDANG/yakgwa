@@ -10,12 +10,17 @@ import {
   historyDetail,
   historySnapshot,
 } from "../src/dto/assessment-history.dto.js";
+import {
+  clearCurrentPolicy,
+  replaceCurrentPolicy,
+} from "./support/policy-mysql.js";
+import { readCurrentPolicy } from "../src/repositories/current-policy.js";
 import { withTestPrisma } from "./support/mysql.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
 test.skipIf(!databaseUrl)(
-  "MySQL에 가상 정책 버전을 재적재하고 같은 버전으로 검색과 판정을 제공한다",
+  "MySQL의 현재 정책으로 검색·상세·판정을 제공한다",
   async () => {
     const key = randomUUID();
     const { hash, policyCommitSha, itemCode, productName, prescription, url } =
@@ -27,11 +32,14 @@ test.skipIf(!databaseUrl)(
       ASSESSMENT_SESSION_SECRET: "integration-session-secret".repeat(2),
     });
     await withTestPrisma(async (prisma) => {
-      let releaseId: string | undefined;
+      const stateHashes: string[] = [];
       try {
         const release = await seedDemoFixture(prisma, key);
-        releaseId = release.id;
         expect((await seedDemoFixture(prisma, key)).id).toBe(release.id);
+        await replaceCurrentPolicy(prisma, release.id);
+        const stateHash = (await prisma.$transaction(readCurrentPolicy))!
+          .stateHash;
+        stateHashes.push(stateHash);
         const { app, close } = composeApp(config);
         try {
           await request(app)
@@ -93,13 +101,8 @@ test.skipIf(!databaseUrl)(
             "적용 기준에 따라 반입이 금지됩니다.",
           ]);
           const expectedVersion =
-            await prisma.releaseMedication.findUniqueOrThrow({
-              where: {
-                policyReleaseId_medicationId: {
-                  policyReleaseId: release.id,
-                  medicationId,
-                },
-              },
+            await prisma.currentMedication.findUniqueOrThrow({
+              where: { medicationId },
               select: { medicationVersionId: true },
             });
           const owner = request.agent(app);
@@ -118,12 +121,12 @@ test.skipIf(!databaseUrl)(
             .poll(() => prisma.debugTrace.findUnique({ where: { traceId } }))
             .toMatchObject({
               traceId,
-              policyReleaseId: release.id,
+              policyReleaseId: stateHash,
               eventsJson: [expect.objectContaining({ stage: "decision" })],
             });
           expect(result.body).toMatchObject({
-            policyVersion: release.id,
-            policyCommitSha,
+            policyVersion: stateHash,
+            policyCommitSha: stateHash,
             reviewedOn: "2026-12-04",
             medications: [
               {
@@ -400,7 +403,7 @@ test.skipIf(!databaseUrl)(
             });
             const threshold = await db.regulationVersion.create({
               data: {
-                regulationId: key,
+                regulationId: `${key}-sg`,
                 contentSha256: hash,
                 countryCode: "SG",
                 direction: "IMPORT",
@@ -430,12 +433,16 @@ test.skipIf(!databaseUrl)(
             });
             return medication.id;
           });
+          await replaceCurrentPolicy(prisma, release.id);
+          const nextHash = (await prisma.$transaction(readCurrentPolicy))!
+            .stateHash;
+          stateHashes.push(nextHash);
           const secondDetail = await request(app)
             .get(`/api/medications/${secondId}`)
             .expect(200);
           expect(secondDetail.body).toMatchObject({
             category: "가상 분류",
-            policyVersion: release.id,
+            policyVersion: nextHash,
             reviewedOn: "2026-12-04",
             // DB의 Decimal(20, 8) 함량은 검색과 같은 규칙으로 정밀도를 유지한 문자열이 된다.
             strengths: [
@@ -476,7 +483,7 @@ test.skipIf(!databaseUrl)(
             })
             .expect(200);
           expect(withSecond.body).toMatchObject({
-            policyVersion: release.id,
+            policyVersion: nextHash,
             medications: [
               { medicationId, imageUrl: null },
               {
@@ -616,9 +623,12 @@ test.skipIf(!databaseUrl)(
       } finally {
         await prisma.$transaction(async (db) => {
           await db.serviceEnvironment.deleteMany({ where: { id: key } });
+          await clearCurrentPolicy(db);
           const release = { policyRelease: { policyCommitSha } };
-          await db.assessmentHistory.deleteMany({ where: release });
-          await db.judgementSession.deleteMany({ where: release });
+          const judged = { policyReleaseId: { in: stateHashes } };
+          await db.assessmentHistory.deleteMany({ where: judged });
+          await db.judgementSession.deleteMany({ where: judged });
+          await db.debugTrace.deleteMany({ where: judged });
           await db.releaseRegulation.deleteMany({ where: release });
           await db.releaseMedication.deleteMany({ where: release });
           await db.policyRelease.deleteMany({ where: { policyCommitSha } });
@@ -636,11 +646,6 @@ test.skipIf(!databaseUrl)(
           await db.catalogEntry.deleteMany({ where: medication });
           await db.medication.deleteMany({ where: { itemCode: itemCodes } });
           await db.catalogImport.deleteMany({ where: { sourceSha256: hash } });
-          if (releaseId) {
-            await db.debugTrace.deleteMany({
-              where: { policyReleaseId: releaseId },
-            });
-          }
         });
       }
     });

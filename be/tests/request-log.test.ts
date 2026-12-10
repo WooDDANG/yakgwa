@@ -333,7 +333,6 @@ test("debug 수준에서 Service 로그는 요청 ID와 함께 조회 이름·�
       level: "debug",
       reqId,
       useCase: "listDestinations",
-      releaseId: "release-1",
       durationMs: expect.any(Number),
       count: 1,
     })

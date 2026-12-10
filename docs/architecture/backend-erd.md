@@ -187,13 +187,11 @@ erDiagram
 
 ```mermaid
 erDiagram
-    POLICY_RELEASE ||--o{ ASSESSMENT_HISTORY : evaluates
-    POLICY_RELEASE ||--o{ JUDGEMENT_SESSION : pins
 
     ASSESSMENT_HISTORY {
         char_36 id PK
         varchar_128 session_id
-        char_36 policy_release_id FK
+        varchar_64 policy_release_id "정책 상태 해시"
         varchar_64 trace_id UK
         char_2 origin
         char_2 destination
@@ -210,7 +208,7 @@ erDiagram
     }
     JUDGEMENT_SESSION {
         char_36 id PK
-        char_36 policy_release_id FK
+        varchar_64 policy_release_id "정책 상태 해시"
         json issued_question_ids
         json last_input
         datetime created_at
@@ -218,7 +216,7 @@ erDiagram
     }
     DEBUG_TRACE {
         varchar_64 trace_id PK
-        char_36 policy_release_id
+        varchar_64 policy_release_id "정책 상태 해시"
         datetime started_at
         int duration_ms "UNSIGNED"
         varchar_191 outcome

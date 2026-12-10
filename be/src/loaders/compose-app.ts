@@ -32,7 +32,6 @@ export function composeApp(
   }: ComposeOptions = {}
 ) {
   const catalog = createPolicyCatalog(mysql, logger);
-  void catalog.checkPolicyRelease();
   const checkHarness = createHarnessCheck(
     config.AI_SERVICE_URL,
     config.AI_INTERNAL_TOKEN

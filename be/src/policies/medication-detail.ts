@@ -10,7 +10,6 @@ import type {
   MedicationDetailData,
 } from "../entity/medication-detail.js";
 import { destinationClassFor } from "../entity/destination-class.js";
-import { isRegulationEffective } from "../entity/regulation.js";
 import { assessMedicationRules, medicationStatus } from "./assessment.js";
 import { daysSupplyLimit } from "./days-supply.js";
 import { quantityLimit } from "./quantity-limit.js";
@@ -22,7 +21,6 @@ export function describeMedication(
 ): MedicationDetail {
   const countryRules = new Map<string, AssessmentRule[]>();
   for (const { countryCode, rule } of regulations) {
-    if (!isRegulationEffective(rule, data.reviewedOn)) continue;
     const rules = countryRules.get(countryCode) ?? [];
     rules.push(rule);
     countryRules.set(countryCode, rules);

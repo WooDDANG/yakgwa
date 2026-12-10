@@ -36,12 +36,7 @@ async function assess(
   load: LoadAssessments,
   { destination, medications, answers }: AssessmentInput
 ) {
-  const medicationIds = [
-    ...new Set(
-      medications.map(({ medicationId }) => medicationId.toLowerCase())
-    ),
-  ];
-  const loaded = await load(medicationIds, destination);
+  const loaded = await load(destination);
   if (!loaded.ok) return fail(loaded.failure);
   const batch = loaded.value;
 

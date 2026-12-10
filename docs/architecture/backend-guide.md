@@ -9,7 +9,7 @@
 | `api/`, `review/` (예정) | Express 라우트와 핸들러에서 요청 검증, 인증·세션 처리, HTTP 상태와 응답 변환 (`review/`는 관리자 승인·반려 경로로 미구현) | `dto/`, `middlewares/`, 애플리케이션 모듈              |
 | `middlewares/`           | 요청 로깅(`request-log`), `Cache-Control: no-store`, 내부 토큰 검증, 공통 404·오류 응답                                   | `api/failures.ts`, `api/result-response.ts`, `config/` |
 | `dto/`                   | HTTP 입력·출력 형식, OpenAPI·계약 생성과 공유하는 Zod 스키마, HTTP 경계의 데이터 변환                                     | 내부 입력·결과의 타입, `entity/`의 공통 값             |
-| `services/`              | 최근 정책 버전 조회, 작업 순서, 판정 세션·조회 기록·유지보수 실행 조율                                                    | `entity/`, `policies/`, 필요한 저장·클라이언트 계약    |
+| `services/`              | 현재 정책 조회, 작업 순서, 판정 세션·조회 기록·유지보수 실행 조율                                                         | `entity/`, `policies/`, 필요한 저장·클라이언트 계약    |
 | `entity/`                | 표준 판단 입력, 판정 입력 매핑(`assessment-input`), 공통 도메인 값과 타입                                                 | 다른 Entity와 도메인 값                                |
 | `policies/`              | 규정 적용 여부, 며칠분, 성분량, 함유 비율, 추가 질문(Input Registry), 판정 상태 계산                                      | `entity/`, 순수 계산에 필요한 라이브러리               |
 | `repositories/`          | Prisma 쿼리, 저장과 트랜잭션, 저장된 행과 내부 데이터(또는 view)의 변환                                                   | Prisma Client, `entity/`, 구현하는 저장 계약           |
@@ -17,7 +17,7 @@
 | `config/`                | 환경 변수 검증(`env.ts`), 로거 설정(`logger.ts`)                                                                          | `zod`, 로깅 라이브러리                                 |
 | `loaders/`, 시작 지점    | 의존성 생성과 주입, CLI 인자·파일 읽기, 계약 생성, 프로세스 생명주기                                                      | 연결할 애플리케이션 모듈과 adapter                     |
 
-라우트 핸들러가 Controller 역할을 맡는다. 파일을 나누는 기준은 재사용하거나 독립적으로 설명할 책임이다. 요청마다 필요한 정책 버전 선택이나 조회 흐름은 `services/`가 조율하고, 앱 조립 코드(`loaders/compose-app.ts`)에는 의존성 연결과 시작·종료 처리를 둔다. 앱 생성 함수(`createApp`)는 `internalToken`, `checkConnections`, `assessmentHistory`, `catalog`, `assess`, `maintenanceRuns`, `maintenanceRunViews`를 모두 필수 인자로 받고(`trustProxyHops`, `logger`는 선택) 스스로 Service를 조립하지 않는다. HTTP 테스트는 같은 Service를 in-memory 저장소로 조립한다(`tests/support/test-app.ts`). 목적지 목록의 시행일 필터 같은 업무 규칙도 Service가 맡고, 저장소는 조회한 행을 내부 타입으로 돌려준다. 정책 적재 CLI는 커밋 파일을 읽고 적재를 요청하며, Prisma adapter가 DB 기록과 트랜잭션을 맡는다.
+라우트 핸들러가 Controller 역할을 맡는다. 파일을 나누는 기준은 재사용하거나 독립적으로 설명할 책임이다. 요청마다 필요한 정책 버전 선택이나 조회 흐름은 `services/`가 조율하고, 앱 조립 코드(`loaders/compose-app.ts`)에는 의존성 연결과 시작·종료 처리를 둔다. 앱 생성 함수(`createApp`)는 `internalToken`, `checkConnections`, `assessmentHistory`, `catalog`, `assess`, `maintenanceRuns`, `maintenanceRunViews`를 모두 필수 인자로 받고(`trustProxyHops`, `logger`는 선택) 스스로 Service를 조립하지 않는다. HTTP 테스트는 같은 Service를 in-memory 저장소로 조립한다(`tests/support/test-app.ts`). 업무 규칙은 Service가 맡고, 저장소는 조회한 행을 내부 타입으로 돌려준다. 정책 적재 CLI는 커밋 파일을 읽고 적재를 요청하며, Prisma adapter가 DB 기록과 트랜잭션을 맡는다.
 
 ## 데이터가 바뀌는 지점
 
@@ -73,7 +73,7 @@ send<AssessmentResponse>(
 
 `/api`와 `/internal` 아래 응답은 앱에서 한 번에 `Cache-Control: no-store`를 붙인다.
 
-**Service**. [판정 Service](../../be/src/services/assessment.ts)는 순수 판정 실행(`assess`)과 세션·이력·디버깅 조율(`createAssessment`)로 역할을 나눈다. `assess`는 [정책 카탈로그](../../be/src/services/policy-catalog.ts)(`PolicyCatalog`)의 `loadAssessments`로 요청에 담긴 품목을 한 번에 조회해 원래 요청 순서대로 기본 입력과 짝지어 결정론적 판단 엔진(`assessSelection`)과 적용 범위(`assessmentScope`)에 넘긴다. 같은 품목이 여러 줄에 있으면 조회는 한 번만 하고 각 줄의 수량과 단위는 판정 입력에 보존한다. `createAssessment`는 그 바깥에서 ① `sessionId`가 있으면 판정 세션을 열어 만료 여부를 확인하고 발급된 질문의 답만 필터링하며, ② 판정 결과의 활성 정책 버전이 세션 고정 버전과 다르면 `policy_version_changed`(`409`)를 돌려주고, ③ 판정 세션을 생성하거나 갱신한 뒤, ④ 브라우저 세션 확정(`prepareSession`)과 조회 기록·디버깅 추적 저장(`history.record`)을 조율한다.
+**Service**. [판정 Service](../../be/src/services/assessment.ts)는 순수 판정 실행(`assess`)과 세션·이력·디버깅 조율(`createAssessment`)로 역할을 나눈다. `assess`는 [정책 카탈로그](../../be/src/services/policy-catalog.ts)(`PolicyCatalog`)의 `loadAssessments`로 현재 정책의 목적지 규정과 품목을 한 시점에 읽어 원래 요청 순서대로 기본 입력과 짝지어 결정론적 판단 엔진(`assessSelection`)과 적용 범위(`assessmentScope`)에 넘긴다. 같은 품목이 여러 줄에 있어도 각 줄의 수량과 단위는 판정 입력에 보존한다. `createAssessment`는 그 바깥에서 ① `sessionId`가 있으면 판정 세션을 열어 만료 여부를 확인하고 발급된 질문의 답만 필터링하며, ② 판정 결과의 활성 정책 버전이 세션 고정 버전과 다르면 `policy_version_changed`(`409`)를 돌려주고, ③ 판정 세션을 생성하거나 갱신한 뒤, ④ 브라우저 세션 확정(`prepareSession`)과 조회 기록·디버깅 추적 저장(`history.record`)을 조율한다.
 
 ```ts
 async function assess(
@@ -114,7 +114,7 @@ async function assess(
 // 6. ok({ ...snapshot, sessionId: judgementSessionId }) 반환
 ```
 
-**Repository와 Entity (#342 단일 판정 입력 매핑)**. Prisma 조회(`repositories/mysql.ts`)와 DB 없는 격리 판정 실행(`loaders/policy-release/policy-simulation.ts`)이 십진수 문자열화·목적지 분류·근거 정렬에서 어긋나지 않도록 변환을 두 단계로 나눈다. `mysql.ts`의 `toMedicationView`·`toRuleView`가 Prisma 행에서 필요한 필드를 꺼내 `MedicationView`·`RuleView`를 만들고, `entity/assessment-input.ts`의 `toAssessmentMedication`·`toAssessmentRule`이 `DecimalValue` 문자열화(`Decimal.toString()`), `destinationClassFor` 계산, 성분·근거 정렬을 한곳에서 수행한다. 조회한 정책 버전의 검토일과 규정·coverage는 `AssessmentBatch.policy`에 한 번만 둔다. [Prisma 조회와 view 투영](../../be/src/repositories/mysql.ts) · [판정 입력 매핑](../../be/src/entity/assessment-input.ts) · [판정 Entity](../../be/src/entity/assessment.ts)
+**Repository와 Entity (#342 단일 판정 입력 매핑)**. Prisma 조회(`repositories/mysql.ts`)와 DB 없는 격리 판정 실행(`loaders/policy-release/policy-simulation.ts`)이 십진수 문자열화·목적지 분류·근거 정렬에서 어긋나지 않도록 변환을 두 단계로 나눈다. `mysql-mappers.ts`의 `toMedicationView`(Prisma 행)와 현재 정책 스냅샷(`entity/current-policy.ts`)이 필요한 필드를 꺼내 `MedicationView`·`RuleView`를 만들고, `entity/assessment-input.ts`의 `toAssessmentMedication`·`toAssessmentRule`이 `DecimalValue` 문자열화(`Decimal.toString()`), `destinationClassFor` 계산, 성분·근거 정렬을 한곳에서 수행한다. 조회한 정책 버전의 검토일과 규정·coverage는 `AssessmentBatch.policy`에 한 번만 둔다. [Prisma 조회와 view 투영](../../be/src/repositories/mysql.ts) · [판정 입력 매핑](../../be/src/entity/assessment-input.ts) · [판정 Entity](../../be/src/entity/assessment.ts)
 
 ```ts
 // repositories/mysql.ts: Prisma 행 → MedicationView / RuleView 투영

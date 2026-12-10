@@ -11,21 +11,21 @@
     }
   },
   "effectiveDateFilter": {
-    "intended": "시행일·종료일로 규칙 적용 여부를 정하지 않고 현재 승인 정책의 규칙을 모두 적용한다(#498). 폐지·미래 규정은 이행 때 적재하지 않는다(#497).",
+    "intended": "#498에서 의도적으로 바꿨다(ADR-0018). 시행일·종료일로 규칙 적용 여부를 정하지 않고 현재 승인 정책의 규칙을 모두 적용한다. 변경 전에는 두 변형 모두 규칙을 빼고 UNKNOWN이었다. 폐지·미래 규정은 이행 때 적재하지 않는다(#497).",
     "case": "approval-narcotic",
     "ruleId": "jp-narcotics",
     "variants": [
       {
         "id": "not-yet-effective",
         "rule": { "effectiveFrom": "2026-12-10" },
-        "currentStatus": "UNKNOWN",
-        "currentlyApplied": false
+        "currentStatus": "APPROVAL_REQUIRED",
+        "currentlyApplied": true
       },
       {
         "id": "expired",
         "rule": { "effectiveTo": "2026-12-08" },
-        "currentStatus": "UNKNOWN",
-        "currentlyApplied": false
+        "currentStatus": "APPROVAL_REQUIRED",
+        "currentlyApplied": true
       }
     ]
   }

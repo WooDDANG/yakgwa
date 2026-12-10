@@ -20,7 +20,12 @@ import {
   assessmentResult,
 } from "../../src/dto/assessment.dto.js";
 import { composeApp } from "../../src/loaders/compose-app.js";
+import { migrateCurrentPolicy } from "../../src/repositories/current-policy-migration.js";
 import { storePolicyRelease } from "../../src/repositories/policy-release.js";
+import type {
+  Prisma,
+  PrismaClient,
+} from "../../src/generated/prisma/client.js";
 import { createPrisma } from "../../src/repositories/prisma.js";
 import {
   parsePolicyFiles,
@@ -31,7 +36,7 @@ import {
  * 정책 원본 MySQL 통합 테스트 도구(#206).
  *
  * 저장소 작업 트리의 `data/policies/`(규정·출처·성분군·검토일)에 테스트가 정한 검토 품목을 더해
- * 임시 Git 저장소에 커밋하고, 그 커밋을 정책 버전으로 적재·활성화한 뒤 앱을 조립한다.
+ * 임시 Git 저장소에 커밋하고, 그 커밋을 정책 버전으로 적재해 현재 정책으로 옮긴 뒤 앱을 조립한다.
  * 저장소의 검토 품목 파일은 실제 식약처 카탈로그 적재본을 가리키므로 넣지 않는다.
  * 테스트 품목은 매번 새 가상 카탈로그 적재본과 품목기준코드로 만들어 다른 테스트와 겹치지 않는다.
  *
@@ -43,6 +48,29 @@ import {
  */
 
 export const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+
+/** 현재 정책 테이블을 비운다. 시험 DB 전용이다. */
+export async function clearCurrentPolicy(db: Prisma.TransactionClient) {
+  await db.currentRegulation.deleteMany();
+  await db.currentIngredientGroup.deleteMany();
+  await db.currentMedication.deleteMany();
+  await db.currentCountryPolicy.deleteMany();
+  await db.currentPolicyState.deleteMany();
+}
+
+/** 가장 최근에 적재한 정책 버전으로 시험 DB의 현재 정책을 바꾼다. */
+export async function replaceCurrentPolicy(
+  prisma: PrismaClient,
+  releaseId: string
+) {
+  await prisma.$transaction(
+    async (db) => {
+      await clearCurrentPolicy(db);
+      await migrateCurrentPolicy(db, { releaseId, apply: true });
+    },
+    { timeout: 120_000 }
+  );
+}
 
 /** 검토 품목 파일(`medications/<품목기준코드>.json`) 내용. 카탈로그 해시와 상품명은 도구가 채운다. */
 export type TestMedication = Record<string, unknown> & {
@@ -121,10 +149,7 @@ export async function commitPolicyFiles(
   }
 }
 
-/**
- * 서비스 환경과 정책 커밋으로 판정 API를 부르는 앱을 조립한다. 앱은 처음 확인한 활성 정책 버전을
- * 프로세스 수명 동안 고정하므로, 정책 버전을 바꾼 뒤에는 새 커밋으로 새 앱(실행본)을 조립한다(ADR-0005).
- */
+/** 시험 DB의 현재 정책으로 판정 API를 부르는 앱을 조립한다. */
 export function composePolicyApp(databaseUrl: string) {
   const { app, close } = composeApp(
     readConfig({
@@ -148,7 +173,7 @@ export function composePolicyApp(databaseUrl: string) {
   };
 }
 
-/** 저장소 정책 원본 + 테스트 품목을 적재·활성화하고, 그 정책 버전으로 판정 API를 부르는 앱을 조립한다. */
+/** 저장소 정책 원본 + 테스트 품목을 적재해 현재 정책으로 옮기고, 판정 API를 부르는 앱을 조립한다. */
 export async function loadRepositoryPolicy(
   databaseUrl: string,
   { medications, files: overrides = {} }: RepositoryPolicyOptions
@@ -204,6 +229,7 @@ export async function loadRepositoryPolicy(
       policy: parsePolicyFiles(committed),
       environment,
     });
+    await replaceCurrentPolicy(prisma, release.id);
     const policyApp = composePolicyApp(databaseUrl);
 
     return {

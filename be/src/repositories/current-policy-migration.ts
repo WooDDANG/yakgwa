@@ -1,11 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
-import type { AssessmentBatch } from "../entity/assessment.js";
-import { currentAssessmentBatch } from "../entity/current-policy.js";
 import { isRegulationEffective } from "../entity/regulation.js";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
-import { readCurrentPolicy } from "./current-policy.js";
 import { storedTargetIngredients, toUtcDate } from "./mysql-mappers.js";
-import { readReleaseAssessments } from "./mysql.js";
 
 /** 이행 전체를 한 트랜잭션, 한 시점의 스냅샷으로 실행한다. */
 export const runCurrentPolicyMigration = (
@@ -23,9 +19,22 @@ const optionalJson = (value: unknown) =>
     : (value as Prisma.InputJsonValue);
 
 /**
+ * 현재 정책이 없는 환경(새 개발 DB, 데모 시드)을 방금 적재한 정책 버전으로 채운다.
+ * 이미 있으면 덮어쓰지 않고 false를 돌려준다.
+ */
+export async function seedCurrentPolicy(
+  prisma: PrismaClient,
+  releaseId: string
+) {
+  if (await prisma.currentPolicyState.findUnique({ where: { id: 1 } }))
+    return false;
+  await runCurrentPolicyMigration(prisma, { releaseId, apply: true });
+  return true;
+}
+
+/**
  * 릴리스 경로의 현재 운영 정책을 현재 정책(ADR-0018)에 한 번 옮긴다(#497).
  * `apply`가 없으면 옮길 규정과 뺄 규정만 돌려준다. 운영에서는 `runCurrentPolicyMigration`으로 부른다.
- * 옮긴 뒤 두 경로의 판정 입력이 다르면 던져서 전부 되돌린다.
  * 절차는 docs/architecture/current-policy-migration.md를 따른다.
  */
 export async function migrateCurrentPolicy(
@@ -138,66 +147,5 @@ export async function migrateCurrentPolicy(
       medicationVersionId,
     })),
   });
-
-  await verify(
-    db,
-    release.id,
-    release.medications.map((m) => m.medicationId),
-    included
-  );
   return plan;
 }
-
-/**
- * 모든 목적지에서 두 경로의 판정 입력이 같은지 확인한다. 판단 엔진은 이 입력만 읽으므로,
- * 같으면 어떤 품목·수량·답변에서도 판정이 같다. 식별자(규정 버전 → 규정 ID, 정책 버전)와
- * 시행일 필드만 새 모델에 맞춰 바꾼다.
- */
-async function verify(
-  db: Prisma.TransactionClient,
-  releaseId: string,
-  medicationIds: string[],
-  included: { id: string; regulationId: string; countryCode: string }[]
-) {
-  const snapshot = (await readCurrentPolicy(db))!;
-  const regulationIds = new Map(included.map((r) => [r.id, r.regulationId]));
-  const destinations = new Set([
-    ...snapshot.countries.map((c) => c.countryCode),
-    ...included.map((r) => r.countryCode),
-  ]);
-  for (const destination of destinations) {
-    const old = (await readReleaseAssessments(
-      db,
-      releaseId,
-      medicationIds,
-      destination
-    ))!;
-    const expected: AssessmentBatch = {
-      medications: old.medications,
-      policy: {
-        ...old.policy,
-        policyVersion: snapshot.stateHash,
-        policyCommitSha: snapshot.stateHash,
-        // 옮기지 않은 규정은 릴리스 경로에서도 효력이 없으므로 뺀다.
-        rules: old.policy.rules.flatMap((rule) => {
-          const id = regulationIds.get(rule.id);
-          return id ? [{ ...rule, id }] : [];
-        }),
-      },
-    };
-    const actual = currentAssessmentBatch(snapshot, destination);
-    if (!isDeepStrictEqual(plain(expected), plain(actual))) {
-      throw new Error(`${destination}: 구/신 경로의 판정 입력이 다릅니다.`);
-    }
-  }
-}
-
-/** JSON으로 바꿔 시행일 필드, 값이 undefined인 필드, 키 순서의 차이를 없앤다. */
-const plain = ({ policy, medications }: AssessmentBatch): unknown =>
-  JSON.parse(
-    JSON.stringify(
-      { policy, medications: Object.fromEntries(medications) },
-      (name, value: unknown) =>
-        name === "effectiveFrom" || name === "effectiveTo" ? undefined : value
-    )
-  );

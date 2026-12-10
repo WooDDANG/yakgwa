@@ -5,20 +5,11 @@ export type NextActions = Partial<Record<DecisionStatus, string>> | null;
 
 type CalendarDate = string | Date;
 
-/** 정책 버전의 검토일과 그 버전에 묶인 입국 규정의 목적지·시행 기간. */
-export interface DestinationRegulations {
-  reviewedOn: string;
-  regulations: {
-    countryCode: string;
-    effectiveFrom: string;
-    effectiveTo: string | null;
-  }[];
-}
-
 function calendarDate(value: CalendarDate) {
   return typeof value === "string" ? value : value.toISOString().slice(0, 10);
 }
 
+/** 시행일이 있는 릴리스·정책 원본 규정을 현재 정책으로 바꿀 때만 쓴다. 판정은 날짜로 규정을 고르지 않는다(ADR-0018). */
 export function isRegulationEffective(
   {
     effectiveFrom,
@@ -57,7 +48,7 @@ function sortedBy<T>(
  *
  * 판정 상태가 같은 기준이 둘 이상이면 먼저 읽은 기준의 다음 행동을 품목의 대표 다음 행동으로 쓴다.
  * 그래서 이 순서가 적재 때 정해지는 규정 버전 ID(UUID)에 기대면 같은 정책 커밋을 다시 적재했을 때
- * 다음 행동이 달라질 수 있다. 적재본 조회(`repositories/mysql.ts`)와 격리 판정 실행
+ * 다음 행동이 달라질 수 있다. 현재 정책 조회(`entity/current-policy.ts`)와 격리 판정 실행
  * (`policy-simulation.ts`)이 모두 이 순서를 쓴다. 격리 판정 실행은 규정 버전이 없으므로 규정 ID를
  * 버전 자리에도 넣는다.
  */

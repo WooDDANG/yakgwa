@@ -1,11 +1,6 @@
 import { silentLogger, type Logger } from "../config/logger.js";
 import { describeMedication } from "../policies/medication-detail.js";
 import type { AssessmentBatch } from "../entity/assessment.js";
-import type { ActivePolicyRelease } from "../entity/policy-release.js";
-import {
-  isRegulationEffective,
-  type DestinationRegulations,
-} from "../entity/regulation.js";
 import type { MedicationSearchResult } from "../entity/medication-search.js";
 import type {
   MedicationDetail,
@@ -19,17 +14,17 @@ export type PolicyReleaseStatus =
       status: "no_active_release" | "unavailable";
     };
 
-/** 활성 정책 버전을 쓸 수 없을 때의 실패 */
+/** 현재 정책을 쓸 수 없을 때의 실패 */
 export type PolicyUnavailable = "policy_release_unavailable";
 
 /**
- * 가장 최근 정책 버전에 묶인 조회. 그 정책 버전을 확인해 고정하고, 쓸 수 없으면
+ * 현재 승인 정책(ADR-0018) 조회. 정책을 고정하지 않고 요청마다 읽으며, 아직 적재하지 않았으면
  * 모든 조회가 policy_release_unavailable로 실패한다.
  */
 export interface PolicyCatalog {
-  /** 활성 정책 버전 상태. 내부 점검 경로가 그대로 보여 준다. */
+  /** 현재 정책 상태. 내부 점검 경로가 그대로 보여 준다. 정책 버전 자리에는 상태 해시를 둔다. */
   checkPolicyRelease(): Promise<PolicyReleaseStatus>;
-  /** 정책 버전 검토일에 시행 중인 규정이 있는 목적지 나라 코드(정렬, 중복 없음) */
+  /** 현재 입국 규정이 있는 목적지 나라 코드(정렬, 중복 없음) */
   listDestinations(): Promise<Result<string[], PolicyUnavailable>>;
   searchMedications(
     query: string
@@ -39,173 +34,93 @@ export interface PolicyCatalog {
   ): Promise<
     Result<MedicationDetail, PolicyUnavailable | "medication_not_found">
   >;
-  /** 요청한 품목의 검토 품목 데이터와 목적지 규정. 정책 버전에 없는 품목은 배치에서 빠진다. */
+  /** 검토 품목 데이터와 목적지 규정. 현재 정책에 없는 품목은 배치에 없다. */
   loadAssessments(
-    medicationIds: readonly string[],
     destination: string
   ): Promise<Result<AssessmentBatch, PolicyUnavailable>>;
 }
 
-/** 정책 카탈로그가 저장소에 요구하는 정책 버전 ID 기반 조회 계약 */
+/** 정책 카탈로그가 저장소에 요구하는 조회 계약. 현재 정책이 없으면 null이다. */
 export interface PolicyCatalogRepository {
-  /** 가장 최근에 적재한 정책 버전. 정책 버전이 하나도 없으면 null */
-  findLatestRelease(): Promise<ActivePolicyRelease | null>;
-  loadDestinationRegulations(
-    releaseId: string
-  ): Promise<DestinationRegulations | null>;
-  loadAssessments(
-    releaseId: string,
-    medicationIds: readonly string[],
-    destination: string
-  ): Promise<AssessmentBatch | null>;
+  findCurrentStateHash(): Promise<string | null>;
+  loadDestinations(): Promise<string[] | null>;
+  loadAssessments(destination: string): Promise<AssessmentBatch | null>;
   loadMedicationDetail(
-    releaseId: string,
     medicationId: string
-  ): Promise<MedicationDetailData | "medication_not_found">;
-  searchMedications(
-    releaseId: string,
-    query: string
-  ): Promise<MedicationSearchResult[]>;
+  ): Promise<MedicationDetailData | "medication_not_found" | null>;
+  searchMedications(query: string): Promise<MedicationSearchResult[] | null>;
 }
-
-// 확정된 결과(ready·no_active_release)만 프로세스 수명 동안 고정한다.
-// 조회 불가(unavailable)와 확인 중 발생한 오류는 고정하지 않고 다음 요청에서
-// 다시 확인하며, 진행 중인 확인은 동시에 들어온 요청이 함께 기다린다.
-function pinPolicyRelease(
-  check: () => Promise<PolicyReleaseStatus>,
-  logger: Logger
-) {
-  let pending: Promise<PolicyReleaseStatus> | undefined;
-  return () => {
-    pending ??= check()
-      .catch((error: unknown): PolicyReleaseStatus => {
-        logger.error({ err: error }, "활성 정책 버전을 확인하지 못했습니다");
-        return { status: "unavailable" };
-      })
-      .then((status) => {
-        if (status.status === "unavailable") pending = undefined;
-        return status;
-      });
-    return pending;
-  };
-}
-
-/** 정책 버전 검토일에 시행 중인 규정이 있는 목적지 나라 코드를 중복 없이 정렬한다. */
-function effectiveDestinations({
-  reviewedOn,
-  regulations,
-}: DestinationRegulations) {
-  const codes = regulations
-    .filter((rule) => isRegulationEffective(rule, reviewedOn))
-    .map(({ countryCode }) => countryCode);
-  return [...new Set(codes)].sort();
-}
-
-/** 정책 버전이 준비되지 않았거나 고정한 정책 버전이 사라져 조회할 수 없다. */
-const releaseUnavailable = fail("policy_release_unavailable");
 
 export function createPolicyCatalog(
   repository: PolicyCatalogRepository,
   logger: Logger = silentLogger
 ): PolicyCatalog {
-  const checkPolicyRelease = pinPolicyRelease(async () => {
-    const release = await repository.findLatestRelease();
-    if (!release) {
-      logger.warn("적재된 정책 버전이 없습니다");
-      return { status: "no_active_release" };
-    }
-    logger.info(
-      { releaseId: release.id, policyCommitSha: release.policyCommitSha },
-      "가장 최근 정책 버전을 확인했습니다"
-    );
-    return {
-      status: "ready",
-      releaseId: release.id,
-      policyCommitSha: release.policyCommitSha,
-    };
-  }, logger);
-
-  /**
-   * 활성 정책 버전으로 조회하고, 조회 이름·소요 시간·결과 요약을 debug로 남긴다.
-   * 정책 버전을 쓸 수 없으면 조회하지 않고 policy_release_unavailable로 실패한다.
-   */
-  async function withReadyRelease<T, Failure extends string>(
+  /** 조회하고, 조회 이름·소요 시간·결과 요약을 debug로 남긴다. 현재 정책이 없으면 실패한다. */
+  async function query<T>(
     useCase: string,
-    load: (releaseId: string) => Promise<Result<T, Failure>>,
-    summarize: (result: Result<T, Failure>) => object = () => ({})
-  ): Promise<Result<T, Failure | PolicyUnavailable>> {
-    const release = await checkPolicyRelease();
-    if (release.status !== "ready") {
-      logger.warn(
-        { useCase, policyRelease: release.status },
-        "활성 정책 버전을 쓸 수 없어 요청을 거절합니다"
-      );
-      return releaseUnavailable;
-    }
+    load: () => Promise<T | null>,
+    summarize: (value: T) => object = () => ({})
+  ): Promise<Result<T, PolicyUnavailable>> {
     const startedAt = performance.now();
-    const result = await load(release.releaseId);
+    const value = await load();
+    if (value === null) {
+      logger.warn(
+        { useCase, policyRelease: "no_active_release" },
+        "적재한 현재 정책이 없어 요청을 거절합니다"
+      );
+      return fail("policy_release_unavailable");
+    }
     logger.debug(
       {
         useCase,
-        releaseId: release.releaseId,
         durationMs: Math.round(performance.now() - startedAt),
-        ...summarize(result),
+        ...summarize(value),
       },
       "정책 데이터 조회 완료"
     );
-    return result;
+    return ok(value);
   }
 
   return {
-    checkPolicyRelease,
+    async checkPolicyRelease() {
+      try {
+        const stateHash = await repository.findCurrentStateHash();
+        return stateHash === null
+          ? { status: "no_active_release" }
+          : {
+              status: "ready",
+              releaseId: stateHash,
+              policyCommitSha: stateHash,
+            };
+      } catch (error) {
+        logger.error({ err: error }, "현재 정책을 확인하지 못했습니다");
+        return { status: "unavailable" };
+      }
+    },
     listDestinations: () =>
-      withReadyRelease(
+      query(
         "listDestinations",
-        async (releaseId) => {
-          const data = await repository.loadDestinationRegulations(releaseId);
-          return data ? ok(effectiveDestinations(data)) : releaseUnavailable;
-        },
-        (result) => ({ count: result.ok ? result.value.length : null })
+        () => repository.loadDestinations(),
+        (codes) => ({ count: codes.length })
       ),
-    loadAssessments: (medicationIds, destination) =>
-      withReadyRelease(
-        "loadAssessments",
-        async (releaseId) => {
-          const batch = await repository.loadAssessments(
-            releaseId,
-            medicationIds,
-            destination
-          );
-          return batch ? ok(batch) : releaseUnavailable;
-        },
-        (result) => ({
-          requested: medicationIds.length,
-          found: result.ok ? result.value.medications.size : null,
-        })
-      ),
-    loadMedicationDetail: (medicationId) =>
-      withReadyRelease(
-        "loadMedicationDetail",
-        async (releaseId) => {
-          const detail = await repository.loadMedicationDetail(
-            releaseId,
-            medicationId
-          );
-          return detail === "medication_not_found"
-            ? fail(detail)
-            : ok(
-                describeMedication(detail.medication, detail.data, detail.rules)
-              );
-        },
-        (result) => ({ found: result.ok })
-      ),
+    loadAssessments: (destination) =>
+      query("loadAssessments", () => repository.loadAssessments(destination)),
+    async loadMedicationDetail(medicationId) {
+      const loaded = await query("loadMedicationDetail", () =>
+        repository.loadMedicationDetail(medicationId)
+      );
+      if (!loaded.ok) return loaded;
+      const detail = loaded.value;
+      return detail === "medication_not_found"
+        ? fail(detail)
+        : ok(describeMedication(detail.medication, detail.data, detail.rules));
+    },
     // 검색어는 여행자 입력이라 남기지 않고 결과 수만 남긴다.
-    searchMedications: (query) =>
-      withReadyRelease(
+    searchMedications: (text) =>
+      query(
         "searchMedications",
-        async (releaseId) =>
-          ok(await repository.searchMedications(releaseId, query)),
-        (result) => ({ count: result.ok ? result.value.length : null })
+        () => repository.searchMedications(text),
+        (found) => ({ count: found.length })
       ),
   };
 }

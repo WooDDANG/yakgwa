@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { seedCurrentPolicy } from "../repositories/current-policy-migration.js";
 import { storePolicyRelease } from "../repositories/policy-release.js";
 import { mysqlUrl, withPrisma } from "../repositories/prisma.js";
 import {
@@ -69,5 +70,10 @@ await withPrisma(databaseUrl.data, async (prisma) => {
   });
   console.info(
     `정책 버전 ${release.id}(커밋 ${release.policyCommitSha})을 적재하고 ${environment}에서 활성화했습니다`
+  );
+  console.info(
+    (await seedCurrentPolicy(prisma, release.id))
+      ? "비어 있던 현재 정책을 이 정책 버전으로 채웠습니다. 판정이 바로 이 정책을 읽습니다."
+      : "현재 정책이 이미 있어 바꾸지 않았습니다. 판정에는 이 정책 버전이 반영되지 않습니다."
   );
 });
