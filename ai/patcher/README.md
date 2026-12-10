@@ -1,17 +1,15 @@
 # 규정 패치 에이전트 (`ai/patcher/`, 두 번째 버전)
 
-2026-12-08
+2026-12-10
 
-첫 번째 버전(`ai/checker/`)은 점검 결과(JSON)만 쓰고 아무것도 고치지 않는다. 두 번째 버전은 팀 AI 계획서([의약품 반출·반입 서비스의 Agentic AI 기반 유지보수 계획서](../../docs/architecture/의약품%20반출·반입%20서비스의%20Agentic%20AI%20기반%20유지보수%20계획서.md)) 5.2절과 6장의 구조대로, 그 점검 결과를 받아 판단 엔진의 **규칙 데이터와 코드를 고치는 수정안**을 만든다. 수정안은 일회용 컨테이너에서 검증하고, 사람이 승인해야 반영된다.
+첫 번째 버전(`ai/checker/`)은 점검 결과(JSON)만 쓰고 아무것도 고치지 않는다. 두 번째 버전은 팀 AI 계획서([의약품 반출·반입 서비스의 Agentic AI 기반 유지보수 계획서](../../docs/archive/architecture/의약품%20반출·반입%20서비스의%20Agentic%20AI%20기반%20유지보수%20계획서.md)) 5.2절과 6장의 구조대로, 그 점검 결과를 받아 판단 엔진의 **규칙 데이터 수정안**을 만든다. 수정안은 일회용 컨테이너에서 검증하고, 사람이 승인해야 반영된다.
 
-대상은 둘이다(#290).
+현재 저장소는 **실제 BE 대상**(`target: backend`, `backend.py`) 전용으로 동작한다(#290, #415).
 
 - **실제 BE 대상**(`target: backend`, `backend.py`): 저장소의 정책 원본(`data/policies/`)과 그것을 적재·판정하는 BE. 공식 출처 점검(`official_sources`)·점검 결과(`check_result`)·Delta v2(`deltas_v2`)·재검증(`revalidation`)을 받아 규정 파일(`data/policies/regulations/`)과 성분군 파일(`data/policies/ingredient-groups/`) 단위의 DATA 수정안만 만든다(아래 "실제 BE 대상 실행").
-- **데모 대상**(`target: demo`): 시연용 판단 엔진([`ai/demo-target/`](../demo-target/README.md)). 시험 시나리오와 `RegulationDelta` 목록을 아래 "흐름"대로 실행해 기존 시연·평가를 재현한다. 데모 대상의 수정안은 승인 가능이 되지 않는다.
+- **과거 데모 대상(은퇴, `legacy-demo-before-415` 태그):** 시연용 판단 엔진(`ai/demo-target/`)과 코드 패치 시험 시나리오 CLI(`propose`, `evaluate`, `examples`)는 실제 BE 통합 완료 후 저장소에서 은퇴했다. 아래 "흐름"과 "시나리오 결과"·"평가" 절은 해당 태그의 데모 코드 생성 실험 기록을 보존한 것이며, 재현이 필요하면 `legacy-demo-before-415` 태그를 체크아웃해 실행한다.
 
-유지보수 실행 요청은 운영 요청(`purpose: operation`)과 시연 요청(`purpose: demo`, 기본)으로 나뉜다. 운영 요청은 실제 BE 대상의 4종 입력(`official_sources`, `check_result`, `deltas_v2`, `revalidation`)만 받고, 데모 대상이나 시험 시나리오(`scenario`)·`deltas`를 가리키면 `422`(실행 프로세스에서는 실행 오류)다. 승인 가능은 실제 BE 대상 운영 요청의 검증 통과 수정안뿐이다.
-
-유지보수 실행 API는 실제 BE 대상으로 실행한다. 기존 데모 코드 생성 실험은 `legacy-demo-before-415` 태그의 CLI와 아래 재현 절차를 사용한다.
+유지보수 실행 요청은 운영 요청(`purpose: operation`)과 시연 요청(`purpose: demo`, 기본)으로 나뉜다. 두 요청 모두 실제 BE 대상의 4종 입력(`official_sources`, `check_result`, `deltas_v2`, `revalidation`)만 받으며, 데모 대상이나 구 입력(`scenario`, `deltas`)을 가리키면 `422`로 거절한다. 승인 가능은 실제 BE 대상 운영 요청의 검증 통과 수정안뿐이다.
 
 ## 흐름
 
@@ -92,18 +90,17 @@
 
 ## 실행
 
+현행 저장소의 `patcher` CLI는 실제 BE 검증 이미지 빌드와 실제 BE 독립 정답 검사를 제공한다. 유지보수 실행은 `uv run python -m api`(또는 BE `pnpm --dir be run run:start`)를 통해 실행한다.
+
 ```bash
 cd ai
-uv run python -m patcher build-runner                  # 검증 이미지(한 번, node:24-slim을 받는다)
-uv run python -m patcher build-repo-runner             # 실제 저장소 검증 이미지(lockfile·runner 정의가 바뀌면 다시)
-uv run python -m patcher build-repo-runner --print-label   # 이미지에 붙일 정의 해시 라벨만 출력(CI)
-uv run python -m patcher scenarios                     # 시나리오 목록
-uv run python -m patcher propose --scenario S2         # 데이터 패치(LLM 없음)
-uv run python -m patcher propose --scenario S3         # 코드 패치(LLM)
-uv run python -m patcher propose --check-result ../reports/changes/<점검 결과>.json
-uv run python -m patcher check <run_id> --ground-truth 기대.json   # 검토자가 적은 기대 판정으로 검사
-uv run python -m patcher evaluate --repeat 3           # 시나리오 평가(계획서 10장의 지표)
+uv run python -m patcher build-repo-runner                  # 실제 저장소 검증 이미지(lockfile·runner 정의가 바뀌면 다시)
+uv run python -m patcher build-repo-runner --print-label    # 이미지에 붙일 정의 해시 라벨만 출력(CI)
+uv run python -m patcher truth-check                        # 실제 BE 대상 독립 정답의 형식·정책 원본 참조 검사
+uv run python -m patcher truth-check --assess               # 지금 정책 원본으로 판정해 기대와 비교(검증 이미지 필요)
 ```
+
+과거 데모 대상의 코드 생성 시나리오(`build-runner`, `scenarios`, `propose`, `check`, `evaluate`, `examples`)를 재현하려면 `legacy-demo-before-415` 태그를 체크아웃해 실행한다.
 
 ## 시나리오 결과 (2026-12-03)
 
@@ -315,8 +312,8 @@ uv run python -m patcher evaluate --repeat 3           # 시나리오 평가(계
 
 `uv run python -m api`로 FastAPI 유지보수 실행 API를 띄운다(기본 `127.0.0.1:8000`, 포트는 `AI_PORT`, 내부망 전용). 요청·응답과 규칙은 `contracts/README.md`에 있다.
 
-- `api/app.py`: 요청 검사(`contracts/`의 JSON Schema, 오류마다 필드 경로), BE와 같은 내부 토큰(`x-internal-token` 헤더, `AI_INTERNAL_TOKEN`, 앱의 모든 라우트), 응답 코드(202, 401, 404, 409, 422). FastAPI 기본 문서 경로는 껐다. 수정안과 diff는 검증 통과·검증 실패에만, 변경 보고서는 끝난 실행마다 준다. 보관된 원문 스냅샷을 해시(SHA-256)로 읽기 전용 조회하는 `GET /snapshots/{sha256}`도 제공한다.
-- `api/planning.py`: 요청(`PatchRequest`)의 요청 종류(`operation`·`demo`), 대상(`backend`·`demo`), 입력 6종(`scenario`, `deltas`, `official_sources`, `check_result`, `deltas_v2`, `revalidation`)과 옵션 조합을 해석·검증하고 맞지 않으면 `422`로 거절한다.
+- `api/app.py`: 요청 검사(`contracts/`의 JSON Schema, 오류마다 필드 경로), BE와 같은 내부 토큰(`x-internal-token` 헤더, `AI_INTERNAL_TOKEN`, 앱의 모든 라우트), 응답 코드(202, 401, 404, 409, 422). FastAPI 기본 문서 경로는 껐다. 수정안과 diff는 검증 통과·검증 실패에만, 변경 보고서(`/report`)와 출처 점검 내역(`/source-checks`)은 끝난 실행마다 준다. 보관된 원문 스냅샷을 해시(SHA-256)로 읽기 전용 조회하는 `GET /snapshots/{sha256}`도 제공한다.
+- `api/planning.py`: 요청(`PatchRequest`)의 요청 종류(`operation`·`demo`), 대상(`backend` 전용), 실제 BE 대상 입력 4종(`official_sources`, `check_result`, `deltas_v2`, `revalidation`)과 옵션·보관본 재생 사례(`replay_case`) 조합을 해석·검증하고 맞지 않으면 `422`로 거절한다.
 - `api/notify.py`: 환경 변수 `BE_INTERNAL_URL`이 있으면 실행 접수·단계 전환·종료 시 BE의 `POST /internal/maintenance-runs/notifications`로 `{run_id, status}` 신호를 `x-internal-token` 헤더와 함께 별도 스레드에서 전송하고 실패 시 백오프로 재시도한다(#187). 상태 상세는 알림에 싣지 않고 BE가 `GET /runs/{run_id}`로 읽는다.
 - `api/runs.py`: 실행 폴더(`reports/runs/<실행 ID>/`, Git에 올리지 않는다), 한 번에 한 실행, 제한 시간(기본 15분)과 마감 시각. 하네스가 끝나거나 다시 시작할 때 남은 실행 프로세스(명령줄로 찾는다)와 검증 컨테이너를 멈추고, 남은 것이 없음을 확인하지 못하면 새 실행을 받지 않는다.
 - `api/worker.py`: 실행마다 따로 띄우는 프로세스. 하네스를 실행하고 단계 이벤트, 결과 파일(변경 보고서와, 있으면 수정안), 결과(실행 결과와 `approvable`)를 쓴다. 실행 API가 먼저 닫은 실행의 결과는 덮어쓰지 않는다. 제한 시간을 넘기면 실행을 `ERROR`(제한 시간을 넘겨 멈췄다)로 적고, 프로세스 그룹과 그 실행의 검증 컨테이너(`yakgwa-runner-<실행 ID>-…`)를 멈춘다(#166).
@@ -329,7 +326,7 @@ uv run python -m patcher evaluate --repeat 3           # 시나리오 평가(계
 
 ## 한계
 
-- 위 "흐름"의 코드 패치는 데모 대상에만 있다. 실제 BE 대상은 DATA 수정안과 정책 적재 검증·BE 정책 시험이 기본이고, 요청하면(`options.assessment_impact: true`) 대표 입력 판정 비교(#323)를, 사람이 쓴 정답이 있으면 독립 정답 평가(#296)를 더한다. 정답이 다루지 않는 판정의 의미 오류는 사람 검토만 잡는다.
+- 위 "흐름"의 코드 패치는 은퇴한 데모 대상(`legacy-demo-before-415`)에만 있다. 현행 실제 BE 대상은 표준 로직 유형 갈래 분류(`logic_plan.py`), DATA 수정안과 정책 적재 검증·BE 정책 시험이 기본이고, 요청하면(`options.assessment_impact: true`) 대표 입력 판정 비교(#323)를, 사람이 쓴 정답이 있으면 독립 정답 평가(#296)를 더한다. 정답이 다루지 않는 판정의 의미 오류는 사람 검토만 잡는다.
 - 코드 패치는 새 조건 처리기를 더하는 것만 한다. 기존 처리기를 고쳐야 하는 변경(단위 추가 등)은 사람에게 보낸다.
 - 모델이 쓴 시험은 모델 자신의 해석을 시험한다(S3 4번째 실행처럼 거꾸로 구현해도 통과한다). 독립 정답 검사가 이를 잡지만, 정답이 있는 경우에만이다. 실제 보고서의 수정안은 검토자가 기대 판정을 적어야 한다.
 - 같은 지시문·같은 모델로도 실행마다 결과가 다르다(1차 평가의 S3: 3번 중 2번 거꾸로 구현). 반복 실행과 독립 정답 검사가 필요한 까닭이다.

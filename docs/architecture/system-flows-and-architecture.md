@@ -1,6 +1,6 @@
 # 약과(Yakgwa) 유저 플로우 및 FE · BE · AI 전체 동작 구조
 
-기준 시점: 2026-12-08 (`main` 커밋 `153d5e7`, PR #419~#422 반영)
+기준 시점: 2026-12-10 (`main` 커밋 `35d79dd`, PR #463~#486 반영)
 
 이 문서는 실제 저장소 코드(`fe/`, `be/`, `ai/`, `contracts/`, `data/policies/`, `infra/`)를 바탕으로 여행자·관리자 **유저 플로우**와 **FE · BE · AI 전체 동작 구조**를 Mermaid 다이어그램으로 정리합니다. 용어는 [`GLOSSARY.md`](../../GLOSSARY.md)를 따릅니다.
 
@@ -20,15 +20,15 @@
    - [4.3 정책 적재 및 공유 계약 생성 파이프라인](#43-정책-적재-및-공유-계약-생성-파이프라인)
 5. [AI 유지보수 하네스 동작 구조 (`ai/`)](#5-ai-유지보수-하네스-동작-구조-ai)
    - [5.1 BE–AI 유지보수 실행 및 알림·산출물 저장 시퀀스](#51-beai-유지보수-실행-및-알림산출물-저장-시퀀스)
-   - [5.2 변경 점검기 파이프라인 (`ai/checker/`)](#52-변경-점검기-파이프라인-aichecker)
-   - [5.3 실제 BE 대상 패치 · 연구 · 격리 검증 파이프라인 (`ai/patcher/backend.py`)](#53-실제-be-대상-패치--연구--격리-검증-파이프라인-aipatcherbackendpy)
+   - [5.2 변경 점검기 및 출처 점검 내역 파이프라인 (`ai/checker/`)](#52-변경-점검기-및-출처-점검-내역-파이프라인-aichecker)
+   - [5.3 실제 BE 대상 로직 분류 · 패치 · 연구 · 격리 검증 · 독립 정답 파이프라인 (`ai/patcher/backend.py`)](#53-실제-be-대상-로직-분류--패치--연구--격리-검증--독립-정답-파이프라인-aipatcherbackendpy)
    - [5.4 유지보수 실행 상태 머신 및 승인 가능(`approvable`) 경계](#54-유지보수-실행-상태-머신-및-승인-가능approvable-경계)
 
 ---
 
 ## 1. 전체 시스템 아키텍처 (End-to-End)
 
-약과는 **사용자 판정 요청(결정론적 판단 엔진)**과 **외부 규정 변경 대응(Agentic AI 유지보수 하네스)**을 완전히 분리합니다. 여행자 요청에는 LLM을 호출하지 않으며, AI는 운영 MySQL에 직접 쓰지 않고 격리 Docker 검증과 사람 승인을 거친 수정안만 제안합니다.
+약과는 **사용자 판정 요청(결정론적 판단 엔진)**과 **외부 규정 변경 대응(Agentic AI 유지보수 하네스)**을 완전히 분리합니다. 여행자 요청에는 LLM을 호출하지 않으며, AI는 운영 MySQL에 직접 쓰지 않고 표준 로직 유형 분류·격리 Docker 검증·독립 정답 관문과 사람 승인을 거친 수정안만 제안합니다.
 
 ```mermaid
 flowchart TD
@@ -40,23 +40,23 @@ flowchart TD
 
     subgraph BE_Core["Backend (be/)"]
         BE --> Services["애플리케이션 (be/src/services/)"]
-        Services --> Engine["결정론적 판단 엔진 (be/src/policies/)"]
+        Services --> Engine["결정론적 판단 엔진 (be/src/policies/ · classify → verdict → combine)"]
         Services --> Repo["데이터 접근 (be/src/repositories/ · Prisma)"]
         Services --> HarnessClient["하네스 HTTP 클라이언트 (be/src/clients/)"]
     end
 
-    Repo --> MainDB[("MySQL 단일 DB (PolicyRelease · History · Session · DebugTrace · MaintenanceRun)")]
+    Repo --> MainDB[("MySQL 단일 DB · 57개 테이블 (PolicyRelease · Catalog · History · Session · JpReference · MaintenanceRun)")]
 
-    GitSSOT[("Git 정책 원본 (data/policies/)")] -->|db:load:policies| MainDB
-    CatalogCSV[("식약처 참고 CSV (datasets/ · data-pipeline/)")] -->|db:import:catalog| MainDB
-    BE -->|contracts:generate| Contracts["공유 계약 생성물 (contracts/)"]
+    GitSSOT[("Git 정책 정본 (data/policies/ · 규정 44 · 출처 30 · 참조/설계 38)")] -->|db:load:policies| MainDB
+    CatalogCSV[("식약처 정규화 CSV (data-pipeline/ · db:import:mfds)")] --> MainDB
+    BE -->|contracts:generate| Contracts["공유 계약 생성물 8개 (contracts/)"]
     Contracts -.->|TS 타입 생성| FE
     Contracts -.->|JSON Schema · capability · source catalog| AI_API
 
-    subgraph AI_Core["AI Maintenance Harness (ai/ · Python + FastAPI)"]
+    subgraph AI_Core["AI Maintenance Harness (ai/ · Python + FastAPI · 실제 BE 전용)"]
         AI_API["유지보수 실행 API (ai/api/app.py · x-internal-token)"] --> Worker["실행 프로세스 (ai/api/worker.py)"]
-        Worker --> Checker["변경 점검기 (ai/checker/)"]
-        Worker --> BackendHarness["실제 BE 하네스 (ai/patcher/backend.py)"]
+        Worker --> Checker["변경 점검기 · 출처 점검 내역 (ai/checker/)"]
+        Worker --> BackendHarness["실제 BE 하네스 · 로직 계획 (ai/patcher/backend.py · logic_plan.py)"]
         BackendHarness --> Researcher["연구 에이전트 (ai/researcher/ · 선택)"]
         Checker --> LLM["공용 LLM 클라이언트 (ai/llm/ · NVIDIA/OpenRouter/OpenAI)"]
         Researcher --> LLM
@@ -68,7 +68,7 @@ flowchart TD
     Notifier -->|POST /internal/maintenance-runs/notifications| BE
 
     BackendHarness --> Sandbox["일회용 Docker 샌드박스 (yakgwa-repo-runner · 네트워크/비밀값 차단)"]
-    Sandbox -->|"포맷 · Prisma · tsc · parsePolicyFiles · test:policy · RepoSimulator"| BackendHarness
+    Sandbox -->|"포맷 · Prisma · tsc · parsePolicyFiles · test:policy · RepoSimulator · 독립 정답"| BackendHarness
     Sandbox -.->|기준 커밋 사본 읽기| GitSSOT
 ```
 
@@ -78,15 +78,15 @@ flowchart TD
 
 ### 2.1 여행자 의약품 반입 판정 전체 플로우
 
-여행자는 메인(`/`)에서 도착국을 고르고 의약품을 담아 반입 가능 여부를 조회합니다. 추가 질문에 답하거나 조회 기록(`/history`)에서 과거 스냅샷을 다시 열고 최신 정책 버전으로 재조회할 수 있습니다.
+여행자는 메인(`/`)에서 도착국을 고르고 의약품을 담아 반입 가능 여부를 조회합니다. 추가 질문에 답하거나 조회 기록(`/history`)에서 과거 스냅샷을 다시 열고 최신 정책 버전으로 재조회할 수 있으며, 하단 **점검**(`/maintenance`) 메뉴에서 AI 규정 유지보수 실행 내역을 확인할 수 있습니다.
 
 ```mermaid
 flowchart TD
     Start(["웹 접속 (fe/)"]) --> Main["메인 화면 (/) · TripTicket + 검색"]
 
-    Main --> NavHistory["하단 메뉴: 조회 기록 (/history)"]
-    Main --> NavGuide["하단 메뉴: 이용 안내 (/guide)"]
-    Main --> NavAbout["서비스 소개 (/about · 직접 이동)"]
+    Main --> NavHistory["하단 메뉴: 기록 (/history)"]
+    Main --> NavGuide["하단 메뉴: 안내 (/guide)"]
+    Main --> NavMaint["하단 메뉴: 점검 (/maintenance)"]
 
     Main --> SelectCountry["1. 도착 국가 선택 (GET /api/countries)"]
     SelectCountry --> SearchMed["2. 의약품 검색 (GET /api/medications?q=...)"]
@@ -102,7 +102,7 @@ flowchart TD
     Submit --> Report["판정 결과 화면 (AssessmentReport)"]
 
     Report --> CheckBanner["적용 범위·판정 한계 배너 (ScopeBanner) 확인"]
-    CheckBanner --> CheckStatus["품목별 4단계 판정 상태·근거 링크·성분별 총량 확인"]
+    CheckBanner --> CheckStatus["품목별 4단계 상태 · 필요 절차 4종 · 원문 인용 근거 · 성분별 총량 확인"]
     CheckStatus --> HasQuestion{"추가 질문 (AWAITING_ANSWER) 존재?"}
 
     HasQuestion -->|예| AnswerQ["품목별·여행 전체 추가 질문 응답 (quantity / boolean / enum / date / 모름)"]
@@ -138,14 +138,14 @@ sequenceDiagram
     FE->>Route: POST /api/assessments (destination, medications)
     Route->>Route: Zod strictObject + Input Registry 답변 검증
     Route->>Svc: createAssessment(input, browserSessionId)
-    Svc->>DB: 활성 PolicyRelease + 품목·규정 조회
+    Svc->>DB: 활성 PolicyRelease + 품목·규정·성분 분류 조회
     Svc->>Engine: assessSelection(medications, answers)
-    Engine-->>Svc: 4단계 상태, 근거, 성분 총량, 추가 질문(questions), coverage
+    Engine-->>Svc: 4단계 상태, 필요 절차, 원문 인용 근거, 성분 총량, 추가 질문, coverage
     Svc->>DB: JudgementSession 생성(24h 만료) + AssessmentHistory 저장
     Svc-->>DB: DebugTrace 비동기 기록 (events_json 포함)
     Svc-->>Route: 200 OK (sessionId, historyId, 결과)
     Route-->>FE: Set-Cookie yakgwa.sid + 판정 결과 JSON
-    FE-->>User: 적용 범위 배너 · 품목 카드 · 추가 질문 표시
+    FE-->>User: 적용 범위 배너 · 품목 카드 · 필요 절차 · 추가 질문 표시
 
     User->>FE: 추가 질문 응답 (값 입력 또는 모름 선택)
     FE->>Route: POST /api/assessments (destination, medications, answers, sessionId)
@@ -157,7 +157,7 @@ sequenceDiagram
         Engine-->>Svc: 갱신된 판정 결과
         Svc->>DB: JudgementSession 갱신 + 새 AssessmentHistory 저장
         Svc-->>FE: 200 OK (갱신 결과)
-        FE-->>User: 판정 상태·다음 행동 갱신 표시
+        FE-->>User: 판정 상태·필요 절차·다음 행동 갱신 표시
     else 409 POLICY_VERSION_CHANGED 또는 JUDGEMENT_SESSION_EXPIRED
         Svc-->>FE: 409 Conflict (activePolicyVersion 포함)
         FE->>FE: ReassessingWarning 표시 후 sessionId 제외하고 자동 재요청
@@ -171,11 +171,11 @@ sequenceDiagram
 
 ### 2.3 유지보수 실행 확인 및 HITL 승인·반영 플로우
 
-현재 웹에는 인증 없이 결과를 확인하는 **읽기 전용 시연 화면(`/maintenance`, `/maintenance/:runId`)**이 구현되어 있으며, 향후 목표 관리자 승인·반영·복구 흐름(ADR-0005)은 점선으로 구분합니다.
+현재 웹에는 하단 **점검** 메뉴로 이동하는 **읽기 전용 시연 화면(`/maintenance`, `/maintenance/:runId`)**이 구현되어 있으며, 향후 목표 관리자 승인·반영·복구 흐름(ADR-0005)은 점선으로 구분합니다.
 
 ```mermaid
 flowchart TD
-    AdminStart(["관리자 · 시연자 접속 (/maintenance)"]) --> RunList["유지보수 실행 목록 (GET /api/maintenance-runs · 3초 폴링)"]
+    AdminStart(["관리자 · 시연자 접속 (/maintenance)"]) --> RunList["유지보수 실행 목록 (GET /api/maintenance-runs · 반영 방식 배지 · 폴링)"]
     RunList --> RunDetail["실행 상세 (/maintenance/:runId · GET /api/maintenance-runs/:runId)"]
 
     RunDetail --> StatusCheck{"실행 상태 (status)"}
@@ -183,13 +183,14 @@ flowchart TD
     Polling --> RunDetail
 
     StatusCheck -->|ERROR| ShowError["실행 오류 사유(errorMessage) 확인"]
-    StatusCheck -->|DONE| HasProposal{"수정안 버전(proposals) 존재?"}
+    StatusCheck -->|DONE| ShowChecks["출처 점검 내역 (SourceChecks · WordDiff · 버전 라벨 · 번역 · 분류 이유)"]
+    ShowChecks --> HasProposal{"수정안 버전(proposals) 존재?"}
 
     HasProposal -->|"아니오 (NO_CHANGE / ESCALATED)"| ShowReport["변경 보고서(reportText) 확인"]
     HasProposal -->|"예 (VALIDATED / FAILED)"| ProposalView["수정안 상세 (RunProposal)"]
 
     ProposalView --> Evidence["공식 근거 · 공식 출처 링크 · 원문 스냅샷 열람 (GET /api/maintenance-runs/:runId/snapshots/:sha256)"]
-    ProposalView --> DiffView["정책 파일 diff · 대표 입력 판정 영향(impact) 확인"]
+    ProposalView --> DiffView["정책 파일 diff · 대표 입력 판정 영향(impact) · 독립 정답(groundTruth) 확인"]
     ProposalView --> Attempts["검증 시도(validationAttempts) · 재검증 연결(revalidates / revalidatedByRunIds) 이동"]
 
     Attempts -.->|"향후 HITL 목표 (ADR-0005 · 미구현)"| Gate{"승인 가능(approvable) 여부"}
@@ -207,16 +208,15 @@ React + TypeScript + Vite 기반 SPA로, `App.tsx`의 라우트에서 페이지 
 ```mermaid
 flowchart TD
     Entry["main.tsx -> App.tsx (React Router)"] --> Header["SiteHeader"]
-    Entry --> Nav["PageNavigation (하단 3개 메뉴: / · /history · /guide)"]
+    Entry --> Nav["PageNavigation (하단 4개 메뉴: / · /history · /guide · /maintenance)"]
     Entry --> Routes["Routes"]
 
     subgraph Pages["페이지 (fe/src/pages/)"]
         Routes --> MainPage["MainPage (/)"]
         Routes --> HistoryPage["HistoryPage (/history)"]
-        Routes --> MaintListPage["MaintenanceRunsPage (/maintenance · 직접 접속)"]
+        Routes --> MaintListPage["MaintenanceRunsPage (/maintenance)"]
         Routes --> MaintDetailPage["MaintenanceRunPage (/maintenance/:runId)"]
         Routes --> GuidePage["GuidePage (/guide · /info 리다이렉트)"]
-        Routes --> AboutPage["AboutPage (/about)"]
     end
 
     subgraph Features["상태 · 비동기 훅 (fe/src/features/)"]
@@ -227,28 +227,30 @@ flowchart TD
         HistoryPage --> UseHistList
         HistoryPage --> HistDetail["historyDetail (스냅샷 · 재조회 · 삭제)"]
         MainPage --> HistDetail
-        MaintListPage --> UseMaint["useMaintenanceRuns / usePolledGet"]
-        MaintDetailPage --> UseMaint
+        MaintListPage --> MaintFmt["maintenance/format.ts · types.ts"]
+        MaintDetailPage --> MaintFmt
     end
 
     subgraph Components["주요 UI 컴포넌트 (fe/src/components/)"]
-        MainPage --> TripTicket["TripTicket (CountrySelect · CountryOptions · 최근 2건)"]
+        MainPage --> TripTicket["TripTicket (CountrySelect · 최근 2건)"]
         MainPage --> MedSearch["MedicationSearch · MedicationList"]
-        MainPage --> MedModal["MedicationDetailsModal (useMedicationDetail)"]
-        MainPage --> AssessReport["AssessmentReport (ScopeBanner · FollowUpQuestion · followUpFields · IngredientTotals · ReassessmentNotice)"]
+        MainPage --> MedModal["MedicationDetailsModal"]
+        MainPage --> AssessReport["AssessmentReport (ScopeBanner · 필요 절차 · FollowUpQuestion · followUpFields · IngredientTotals · ReassessmentNotice)"]
         HistoryPage --> AssessReport
         MaintListPage --> RunBadge["RunOutcomeBadge"]
         MaintDetailPage --> RunBadge
-        MaintDetailPage --> RunProposal["RunProposal (근거 · 스냅샷 링크 · diff · 검증 · 재검증)"]
+        MaintDetailPage --> SourceChecksComp["SourceChecks (출처별 버전 · WordDiff · 한국어 번역 · 반영 방식)"]
+        MaintDetailPage --> RunProposal["RunProposal (근거 · 스냅샷 링크 · diff · 영향 · 검증 · 독립 정답)"]
     end
 
     subgraph API_Contracts["HTTP · 공유 계약 (fe/src/api/, fe/src/contracts/)"]
-        UseCountries --> ApiClient["api/client.ts · useApiGet.ts (AbortController 경쟁 방지)"]
+        UseCountries --> ApiClient["api/client.ts · useApiGet.ts (AbortController · 조건부 폴링)"]
         UseMedSearch --> ApiClient
         UseAssess --> ApiClient
         UseHistList --> ApiClient
         HistDetail --> ApiClient
-        UseMaint --> ApiClient
+        MaintListPage --> ApiClient
+        MaintDetailPage --> ApiClient
         MedModal --> ApiClient
         GenTypes["contracts/assessment.generated.ts (contracts:generate 생성)"] -.->|타입 별칭| UseAssess
         GenTypes -.->|타입 별칭| HistDetail
@@ -263,11 +265,11 @@ flowchart TD
 
 ### 4.1 레이어 아키텍처 및 의존 방향
 
-[ADR-0004](../adr/0004-layered-backend-architecture.md)와 [backend-guide.md](./backend-guide.md)에 따라 레이어를 나누며, `be/eslint.config.mjs`와 `be/tests/layer-lint.test.ts`가 import 방향 위반을 자동 차단합니다.
+[ADR-0004](../adr/0004-layered-backend-architecture.md)와 [backend-guide.md](./backend-guide.md)에 따라 레이어를 나누며, `be/eslint.config.mjs`와 `be/tests/layer-lint.test.ts`가 import 방향 위반을 자동 차단합니다. 또한 `be/tests/jp-design.test.ts`가 판정 계층의 설계 기록 테이블 접근을 차단합니다(ADR-0017).
 
 ```mermaid
 flowchart TD
-    Boot["index.ts -> loaders/compose-app.ts (조립 · CLI 적재 진입점)"] --> Config["config/ (env.ts · logger.ts)"]
+    Boot["server.ts -> loaders/compose-app.ts (조립 · CLI 적재 진입점)"] --> Config["config/ (env.ts · logger.ts)"]
     Boot --> App["app.ts (Express 앱 · helmet · requestLog · noStore · errorResponse)"]
     Boot --> Cleanup["loaders/judgement-session-cleanup.ts (만료 판정 세션 주기 정리)"]
 
@@ -283,6 +285,7 @@ flowchart TD
         AssessRoute --> DTO["dto/ (Zod 요청·응답 스키마 · 계약 원본)"]
         MedRoute --> DTO
         HistRoute --> DTO
+        MaintViewRoute --> DTO
         MaintNotifRoute --> InternalAuth["middlewares/internal-token.ts (x-internal-token)"]
         HealthRoute --> InternalAuth
         AssessRoute --> SessionMW["loaders/assessment-session.ts (yakgwa.sid 쿠키)"]
@@ -295,14 +298,14 @@ flowchart TD
         MedRoute --> CatalogSvc
         AssessRoute --> AssessSvc["assessment.ts (세션 검증 · 판정 · 이력 · 디버깅 조율)"]
         HistRoute --> HistSvc["assessment-history.ts (스냅샷 조회 · 삭제)"]
-        MaintNotifRoute --> MaintRunSvc["maintenance-run.ts (실행 동기화 · 산출물 검증/저장)"]
-        MaintViewRoute --> MaintViewSvc["maintenance-run-view.ts (시연 조회 · 스냅샷 중계)"]
+        MaintNotifRoute --> MaintRunSvc["maintenance-run.ts (실행 동기화 · 산출물·출처 점검 검증/저장)"]
+        MaintViewRoute --> MaintViewSvc["maintenance-run-view.ts (시연 조회 · 출처 점검 요약 · 스냅샷 중계)"]
     end
 
     subgraph Domain["도메인 레이어 (policies/ · entity/ · 순수 함수, Express/Prisma 금지)"]
-        AssessSvc --> Policies["policies/ (결정론적 판단 엔진 · Input Registry · coverage · scope)"]
+        AssessSvc --> Policies["policies/ (성분 분류 · 8종 규칙 handler · Input Registry · coverage · scope)"]
         CatalogSvc --> MedDetailPolicy["policies/medication-detail.ts"]
-        Policies --> Entity["entity/ (도메인 모델 · decision-status · assessment-input)"]
+        Policies --> Entity["entity/ (도메인 모델 · decision-status · evidence-quote · assessment-input)"]
     end
 
     subgraph DataAccess["데이터 접근 레이어 (repositories/ · clients/)"]
@@ -310,7 +313,7 @@ flowchart TD
         AssessSvc --> MysqlRepo
         HistSvc --> MysqlRepo
         HistSvc --> DebugRepo["repositories/debug.ts (DebugTrace 비동기 기록)"]
-        MaintRunSvc --> PolicyOpsRepo["repositories/policy-operations.ts (실행 직렬화 · 수정안 저장)"]
+        MaintRunSvc --> PolicyOpsRepo["repositories/policy-operations.ts (실행 직렬화 · 수정안·출처 점검 저장)"]
         MaintRunSvc --> HarnessClient["clients/maintenance-harness.ts (AI HTTP)"]
         MaintViewSvc --> MysqlRepo
         MaintViewSvc --> HarnessClient
@@ -318,7 +321,7 @@ flowchart TD
         ConnSvc --> HarnessClient
     end
 
-    MysqlRepo --> MainDB[("MySQL 단일 DB")]
+    MysqlRepo --> MainDB[("MySQL 단일 DB (57개 테이블)")]
     PolicyOpsRepo --> MainDB
     DebugRepo --> MainDB
     HarnessClient --> AI_HTTP["AI Maintenance API (FastAPI)"]
@@ -326,37 +329,39 @@ flowchart TD
 
 ### 4.2 결정론적 판단 엔진 파이프라인 (`be/src/policies/`)
 
-판단 엔진은 외부 I/O 없이 순수 함수(`assessSelection`)로 동작하며, 근거가 부족하거나 지원 범위 밖 조건은 보수적으로 `UNKNOWN`을 반환합니다.
+판단 엔진은 외부 I/O 없이 순수 함수(`assessSelection`)로 **`classify → verdict → combine`** 3단계로 동작하며, 근거가 부족하거나 분류 불가·해석 필요·지원 범위 밖 조건은 보수적으로 `UNKNOWN`을 반환합니다.
 
 ```mermaid
 flowchart LR
-    Input["AssessmentSelection (도착국 · 검토 품목 목록 · 소지 수량 · 답변)"] --> Totals["1. 성분별 총량 집계 (ingredient-totals.ts)"]
-    Input --> Filter["2. 적용 규정 필터링 (효력 기간 reviewedOn + targetType 4종: ALL / MEDICATION_CLASS / INGREDIENTS / DESTINATION_CLASS)"]
+    Input["AssessmentSelection (도착국 · 검토 품목 목록 · 소지 수량 · 답변)"] --> Classify["1. 성분 분류 단계 (classify.ts · WHO INN → 규제 분류 코드 N/P/S/SRM/C/O/DS/NOT_LISTED)"]
+    Input --> Totals["2. 성분별 총량 집계 (ingredient-totals.ts)"]
+    Input --> Filter["3. 적용 규정 필터링 (효력 기간 reviewedOn + targetType 4종: ALL / MEDICATION_CLASS / INGREDIENTS / DESTINATION_CLASS)"]
 
-    Totals --> Dispatch["3. 규칙 유형별 handler 실행 (rule-handlers.ts)"]
+    Classify --> Dispatch["4. 규칙 유형별 handler 실행 (rule-handlers.ts)"]
+    Totals --> Dispatch
     Filter --> Dispatch
 
     subgraph Handlers["8종 규칙 handler (be/src/policies/)"]
         H1["prohibited (무조건 금지)"]
-        H2["approval_required (사전 승인·서류)"]
+        H2["approval_required (사전 승인·서류 + 필요 절차 선언)"]
         H3["no_restriction_found (제한 미발견)"]
         H4["requires_review (사례별 판단 보류)"]
         H5["quantity_limit (성분 총량 한도 · INGREDIENTS 전용)"]
-        H6["concentration_limit (함유 비율 상한)"]
-        H7["days_supply_limit (며칠분 한도 · Input Registry 기반 추가 질문)"]
-        H8["count_limit (개수 한도 · 적용 제형)"]
+        H6["concentration_limit (함유 비율 상한 · 유리 염기/표시 염 계산)"]
+        H7["days_supply_limit (며칠분 한도 · 외용제/허가 성분 제외 · 경계 보류 · 추가 질문)"]
+        H8["count_limit (외용제 개수 한도 24개 · dosageForms 대조)"]
     end
 
     Dispatch --> Handlers
-    Handlers --> MissingHandler{"등록되지 않은 ruleType 또는 데이터 누락?"}
+    Handlers --> MissingHandler{"미등록 ruleType 또는 데이터 누락?"}
     MissingHandler -->|예| UnknownRule["해당 기준만 UNKNOWN (다른 기준 판정 유지)"]
-    MissingHandler -->|아니오| RuleResult["기준별 판정 + ingredientDecisions + FollowUpQuestion"]
+    MissingHandler -->|아니오| RuleResult["기준별 판정 + 필요 절차 + ingredientDecisions + FollowUpQuestion"]
 
-    UnknownRule --> Aggregate["4. 품목·전체 대표 상태 집계 (PROHIBITED -> UNKNOWN -> APPROVAL_REQUIRED -> NO_RESTRICTION_FOUND)"]
+    UnknownRule --> Aggregate["5. 결합 단계 (combine): 상태 우선순위 (PROHIBITED -> UNKNOWN -> APPROVAL_REQUIRED -> NO_RESTRICTION_FOUND) + 분류 불가 방어"]
     RuleResult --> Aggregate
 
-    Aggregate --> Guard["5. 미검토 성분 방어 (모든 성분이 규정에 덮이지 않으면 NO_RESTRICTION_FOUND -> UNKNOWN)"]
-    Guard --> Output["6. 최종 응답 조합 (대표 nextAction · coverage 영역별 한계 · scope 적용 범위 · disclaimer)"]
+    Aggregate --> Guard["6. 미검토 성분 방어 + 필요 절차 정리 (PROHIBITED 시 절차 비움 · 긴급도 순 대표 nextAction 선택)"]
+    Guard --> Output["7. 최종 응답 조합 (4단계 상태 · 필요 절차 · 원문 인용 근거 · coverage · scope · disclaimer)"]
 ```
 
 ### 4.3 정책 적재 및 공유 계약 생성 파이프라인
@@ -365,24 +370,24 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    subgraph PolicyLoad["정책 적재 흐름 (ADR-0006)"]
-        KoreaCSV["datasets/medication-reference/korea/*.csv"] --> Pipeline["data-pipeline/korea_catalog.py"]
-        Pipeline -->|db:import:catalog| CatDB[("CatalogImport · CatalogEntry")]
-        GitCommit["Git 커밋의 data/policies/ (sources · ingredient-groups · medications · regulations · release.json)"] --> Loader["be/src/loaders/load-policies.ts (Zod 검증 + 카탈로그 대조 + SHA-256)"]
+    subgraph PolicyLoad["정책 적재 흐름 (ADR-0006 · 0014 · 0015 · 0016 · 0017)"]
+        KoreaCSV["식약처 정규화 CSV 4종 (약 42,677 품목)"] --> MfdsImport["db:import:mfds / korea_catalog.py"]
+        MfdsImport --> CatDB[("CatalogImport · CatalogEntry · CatalogEntryIngredient")]
+        GitCommit["Git 커밋의 data/policies/ (release · sources 30 · medications 7 · regulations 44 · ingredient-groups 7 · ingredient-classifications · ingredient-links · jp-reference 38)"] --> Loader["be/src/loaders/load-policies.ts (Zod 검증 · 원문 인용 대조 · 카탈로그 대조 · SHA-256)"]
         CatDB --> Loader
-        Loader -->|Prisma 단일 트랜잭션| RelDB[("PolicyRelease(coverage_json) · MedicationVersion · RegulationVersion")]
+        Loader -->|Prisma 단일 트랜잭션| RelDB[("PolicyRelease · MedicationVersion · RegulationVersion · JpReferenceSet(38 테이블)")]
     end
 
     subgraph ContractGen["공유 계약 생성 흐름 (ADR-0009 · ADR-0011)"]
         BeDto["be/src/dto/ (판정 · Delta v2 Zod)"] --> GenBE["pnpm --dir be run contracts:generate"]
-        BeHandlers["be/src/policies/rule-handlers.ts"] --> GenBE
-        BeSources["data/policies/sources/*.json"] --> GenBE
+        BeHandlers["be/src/policies/rule-handlers.ts (8종 handler)"] --> GenBE
+        BeSources["data/policies/sources/*.json (30개 출처)"] --> GenBE
         GenBE --> OutAssess["contracts/assessment/*.schema.json"]
         GenBE --> OutDelta["contracts/regulation/delta.schema.json"]
         GenBE --> OutCap["contracts/capabilities/rule-types.json"]
         GenBE --> OutSrc["contracts/source/{record.schema.json, catalog.json}"]
         OutAssess --> GenFE["pnpm --dir fe run contracts:generate -> fe/src/contracts/assessment.generated.ts"]
-        OutDelta --> AIConsume["AI 하네스 (ai/checker · ai/core · ai/researcher)"]
+        OutDelta --> AIConsume["AI 하네스 (ai/checker · ai/core · ai/patcher · ai/researcher)"]
         OutCap --> AIConsume
         OutSrc --> AIConsume
     end
@@ -392,11 +397,11 @@ flowchart LR
 
 ## 5. AI 유지보수 하네스 동작 구조 (`ai/`)
 
-PR #419 이후 실행 API(`ai/api/`)는 운영 요청(`purpose: operation`)과 시연 요청(`purpose: demo`) 모두 **실제 BE 대상(`target: backend`)**에서만 실행합니다. 데모 판단 엔진(`ai/demo-target/`)과 코드 생성 시나리오(`ai/patcher/harness.py`)는 독립 CLI 평가 도구로 분리되어 있습니다.
+현재 저장소의 AI 유지보수 하네스는 운영 요청(`purpose: operation`)과 시연 요청(`purpose: demo`) 모두 **실제 BE 대상(`target: backend`) 전용**으로 실행합니다. 과거 데모 판단 엔진(`ai/demo-target/`)과 코드 패치 시나리오 CLI는 은퇴하여 `legacy-demo-before-415` 태그에 보존되어 있습니다.
 
 ### 5.1 BE–AI 유지보수 실행 및 알림·산출물 저장 시퀀스
 
-BE가 트랜잭션 행 잠금(`SELECT ... FOR UPDATE`)과 진행 상태 확인으로 동시 실행을 막은 뒤 실행을 시작하면, AI는 별도 worker 프로세스에서 하네스를 돌리고 상태 전환마다 BE 내부 알림 경로로 신호만 보냅니다. BE는 신호를 받거나 누락 시 직접 조회해 산출물을 해시 검증한 뒤 MySQL에 저장합니다.
+BE가 트랜잭션 행 잠금(`SELECT ... FOR UPDATE`)과 진행 상태 확인으로 동시 실행을 막은 뒤 실행을 시작하면, AI는 별도 worker 프로세스에서 하네스를 돌리고 상태 전환마다 BE 내부 알림 경로로 신호만 보냅니다. BE는 신호를 받거나 누락 시 직접 조회해 산출물(`/report`, `/source-checks`, `/proposal`, `/diff`, 미보유 스냅샷)을 해시 검증한 뒤 MySQL에 저장합니다.
 
 ```mermaid
 sequenceDiagram
@@ -422,7 +427,7 @@ sequenceDiagram
         AIAPI-->>BESvc: 현재 status · stage · events
         BESvc->>DB: 상태 · 단계 이벤트 순번별 저장
 
-        loop 단계 전환마다 (CHECKING_SOURCES -> RESEARCHING -> PATCHING -> VALIDATING -> DONE/ERROR)
+        loop 단계 전환마다 (CHECKING_SOURCES -> RESEARCHING -> DATA_PATCH -> VALIDATING -> EVALUATING -> DONE/ERROR)
             Worker->>Worker: events.jsonl 및 산출물 기록
             Notify->>NotifRoute: POST /internal/maintenance-runs/notifications ({run_id, status})
             NotifRoute->>BESvc: maintenanceRuns.sync(run_id)
@@ -430,40 +435,40 @@ sequenceDiagram
             BESvc->>DB: 진행 이벤트 갱신
         end
 
-        Note over BESvc,AIAPI: 실행이 DONE으로 끝나면 BE가 산출물까지 회수·검증 (#388)
-        BESvc->>AIAPI: GET /runs/{run_id}/report
+        Note over BESvc,AIAPI: 실행이 DONE으로 끝나면 BE가 산출물·출처 점검 내역까지 회수·검증 (#388)
+        BESvc->>AIAPI: GET /runs/{run_id}/report 및 /source-checks
         opt 실행 결과가 VALIDATED 또는 FAILED
             BESvc->>AIAPI: GET /runs/{run_id}/proposal 및 /diff
             BESvc->>DB: BE 미보유 원문 스냅샷 해시 대조 (checkSnapshots)
             BESvc->>AIAPI: GET /snapshots/{sha256} (미보유 원문만 다운로드)
             BESvc->>BESvc: diff SHA-256 · 원문 SHA-256 · 계약 무결성 검증
-            BESvc->>DB: ChangeProposalVersion(validations_json) + MaintenanceRun(snapshots_json) + SourceSnapshot 저장
+            BESvc->>DB: ChangeProposalVersion(validations_json) + MaintenanceRun(source_checks_json · snapshots_json) + SourceSnapshot 저장
         end
     end
 ```
 
-### 5.2 변경 점검기 파이프라인 (`ai/checker/`)
+### 5.2 변경 점검기 및 출처 점검 내역 파이프라인 (`ai/checker/`)
 
-`ai/checker/`는 BE가 소유한 공식 출처 목록과 기준 커밋의 정책·capability를 읽어 변경 구간만 LLM에 분류시키고, 코드 기반 사후 검증으로 누락과 환각을 막습니다.
+`ai/checker/`는 BE가 소유한 공식 출처 목록과 기준 커밋의 정책·capability를 읽어 변경 구간만 LLM에 분류시키고, 코드 기반 사후 검증으로 누락과 할루시네이션을 막으며, 운영자 화면용 출처 점검 내역(`source-checks.json`)도 함께 생성합니다.
 
 ```mermaid
 flowchart TD
     Catalog["contracts/source/catalog.json (BE 출처 ID · ADR-0011)"] --> Select["수집 대상 선택 (ai/checker/sources.toml · 일본 웹 4 + PDF 2)"]
-    Select --> Mode{"수집 모드 (YAKGWA_COLLECT_MODE)"}
+    Select --> Mode{"수집 모드 (YAKGWA_COLLECT_MODE / replay_case)"}
     Mode -->|live| Fetch["공식 URL 수집 (fetch.py)"]
-    Mode -->|replay| Replay["로컬 보관본 재생 (replay.py · YAKGWA_REPLAY_DIR)"]
+    Mode -->|replay| Replay["로컬 보관본 재생 (replay.py · replay_cases.toml)"]
 
     Fetch --> Store["원문 스냅샷 저장 · SHA-256 (store.py)"]
     Replay --> Store
 
     Store --> Diff["이전 스냅샷과 비교: HTML 줄 비교(normalize/diff.py) · PDF 표 행 비교(tables/rowdiff.py)"]
-    Diff --> Compare["기준 커밋 data/policies/ 전체 기존 규정과 대조 (compare.py · 타 출처 기존 규정 포함 · #412)"]
+    Diff --> Compare["기준 커밋 data/policies/ 전체 기존 규정과 대조 (compare.py · #412)"]
 
     Compare --> Cap["기준 커밋 contracts/capabilities/rule-types.json 로드 (#413)"]
     Cap --> TriageLLM["바뀐 구간만 LLM 분류 (ai/llm/ LlmSettings · NVIDIA/OpenRouter/OpenAI · MAX_COST_USD · prompts/triage_system.txt)"]
 
     TriageLLM --> Verify["결정론적 사후 검증 (triage.verify)"]
-    Verify --> GuardCheck{"안전장치 위반? (원문 미일치 · 규칙 삭제 · LLM_INCONSISTENT · NUMBERS_CHANGED · RULE_TERMS_CHANGED · 후보 한도 초과)"}
+    Verify --> GuardCheck{"안전장치 위반? (원문 미일치 · 규칙 삭제 · LLM_INCONSISTENT · NUMBERS_CHANGED · RULE_TERMS_CHANGED · 한도 초과)"}
     GuardCheck -->|"예"| NeedsReview["needs_review (사람 확인 필요)"]
     GuardCheck -->|"아니오 (NOT_IN_ENGINE)"| NeedsReview
     GuardCheck -->|"아니오 (유효 변경)"| Changes["changes (규칙 변경 후보)"]
@@ -472,31 +477,38 @@ flowchart TD
     NeedsReview --> CheckResult["CheckResult JSON + source_alerts"]
     Changes --> CheckResult
     Sampling --> CheckResult
+    CheckResult --> SourceChecksOut["출처 점검 내역 생성 (checker/source_checks.py -> source-checks.json · 한국어 번역·분류 이유·반영 방식)"]
 ```
 
-### 5.3 실제 BE 대상 패치 · 연구 · 격리 검증 파이프라인 (`ai/patcher/backend.py`)
+### 5.3 실제 BE 대상 로직 분류 · 패치 · 연구 · 격리 검증 · 독립 정답 파이프라인 (`ai/patcher/backend.py`)
 
-`BackendHarness`는 기준 커밋 사본 위에서 입력 4종을 처리하며, 실제 BE 대상 MVP 원칙(#271)에 따라 `DATA` 수정안과 `ESCALATED`만 생성합니다.
+`BackendHarness`는 기준 커밋 사본 위에서 입력 4종을 처리하며, 일본 설계 기록(`data/policies/jp-reference/`) 기반의 표준 로직 유형 갈래 분류(`logic_plan.py`)와 실제 BE 독립 정답 평가(`truth.py`)를 거쳐 승인 가능한 `DATA` 수정안과 PR 본문(`pr-body.md`)을 생성합니다.
 
 ```mermaid
 flowchart TD
     Req["유지보수 실행 요청 (target: backend · purpose: operation | demo)"] --> Prep["기준 커밋(base_commit) Git 사본 추출 및 지문 계산 (core/target.py)"]
     Prep --> Branch{"input.kind 분기"}
 
-    Branch -->|official_sources| OfficialCollect["공식 출처 수집·점검 (patcher/official.py -> CheckResult)"]
-    OfficialCollect --> ToDelta["Delta v2 변환 (core/delta_v2.py)"]
-    Branch -->|check_result| ToDelta
+    Branch -->|official_sources| OfficialCollect["공식 출처 수집·점검 (patcher/official.py -> CheckResult + source-checks.json)"]
+    OfficialCollect --> LogicPlan["표준 로직 유형 갈래 분류 (patcher/logic_plan.py · #462 · ADR-0017)"]
+    Branch -->|check_result| LogicPlan
+
+    LogicPlan --> PlanBranch{"로직 갈래 (DATA / CODE / HUMAN)"}
+    PlanBranch -->|"HUMAN (해석 결정 묶임 · out_of_scope · 인용 미검증)"| EscalateItem["사람 확인 필요 (연구 미위임 · 까닭·누락 정보 기록)"]
+    PlanBranch -->|"CODE (new_handler · classify_stage · NOT_IN_ENGINE)"| CodeEsc["route: CODE -> 사람 확인 필요 (ESCALATED)"]
+    PlanBranch -->|"DATA (existing · existing_extend · 숫자 상한 변경)"| ToDelta["Delta v2 변환 (core/delta_v2.py)"]
+
     Branch -->|deltas_v2| Admit["항목별 승인 판정 (core/admission.py)"]
     ToDelta --> Admit
 
     Admit --> AdmitChecks["검사: 계약 · 의미 · 기준 커밋 · 기준 capability(#413) · 시행일 결정(ADR-0012)"]
     AdmitChecks --> RouteDecision{"판정 결과"}
 
-    RouteDecision -->|"기준 capability에 없는 규칙 유형"| CodeEsc["route: CODE -> 사람 확인 필요 (ESCALATED)"]
+    RouteDecision -->|"기준 capability에 없는 규칙 유형"| CodeEsc
     RouteDecision -->|"의미 실패 또는 미변환 + options.research"| Research["연구 에이전트 (ai/researcher/ · 읽기 전용 도구 9종 · simulate_assessment 포함)"]
     Research --> ResearchOut{"승인 가능한 Delta v2 도출?"}
     ResearchOut -->|"예 (출처 일자 덮어쓰기)"| ApplyDelta["규정·성분군 JSON DATA 패치 적용 (core/delta_apply.py)"]
-    ResearchOut -->|"아니오"| EscalateItem["사람 확인 필요 (까닭·누락 정보 기록)"]
+    ResearchOut -->|"아니오"| EscalateItem
     RouteDecision -->|"의미 실패 (연구 꺼짐)"| EscalateItem
     RouteDecision -->|"승인 가능 DATA"| ApplyDelta
 
@@ -507,23 +519,28 @@ flowchart TD
 
     ApplyDelta --> RepoRunner["일회용 Docker 샌드박스 검증 (RepoRunner · yakgwa-repo-runner)"]
     RepoRunner --> RunnerSteps["의존성 대조 -> 서식 -> Prisma generate -> tsc -> parsePolicyFiles -> BE test:policy"]
-    RunnerSteps --> ValidCheck{"전체 검증 통과?"}
+    RunnerSteps --> ValidCheck{"샌드박스 검증 통과?"}
 
     ValidCheck -->|실패| ResultFailed["실행 결과: FAILED (수정안 + 변경 보고서)"]
     ValidCheck -->|통과| ImpactOpt{"options.assessment_impact: true?"}
-    ImpactOpt -->|예| RepoSim["격리 판정 비교 (RepoSimulator · MySQL 없이 Shadow Impact Diff)"]
-    RepoSim --> ResultValid["실행 결과: VALIDATED (수정안 + diff + 변경 보고서)"]
-    ImpactOpt -->|아니오| ResultValid
+    ImpactOpt -->|예| RepoSim["격리 판정 비교 (RepoSimulator · Shadow Impact Diff)"]
+    RepoSim --> TruthGate{"실제 BE 독립 정답 존재? (be/tests/evaluation/ground_truth/backend/)"}
+    ImpactOpt -->|아니오| TruthGate
+
+    TruthGate -->|있음| EvalTruth["독립 정답 관문 평가 (patcher/truth.py · EVALUATING · 과소판정 차단 #296)"]
+    EvalTruth -->|불일치 발생| ResultFailed
+    EvalTruth -->|통과| PrBody["승인 가능 수정안 PR 본문 생성 (patcher/pr_body.py) -> VALIDATED"]
+    TruthGate -->|없음| PrBody
 
     CodeEsc --> NoPatchCheck{"검증 통과 수정안 없음?"}
     EscalateItem --> NoPatchCheck
-    NoPatchCheck -->|사람 확인 항목 있음| ResultEsc["실행 결과: ESCALATED (변경 보고서만)"]
+    NoPatchCheck -->|사람 확인 항목 있음| ResultEsc["실행 결과: ESCALATED (변경 보고서 + logic-plans.json)"]
     NoPatchCheck -->|변경 없음| ResultNoChange["실행 결과: NO_CHANGE (변경 보고서만)"]
 ```
 
 ### 5.4 유지보수 실행 상태 머신 및 승인 가능(`approvable`) 경계
 
-실행 상태(`status`)와 실행 결과(`result`)는 엄격히 구분되며, `approvable: true`는 실제 BE 대상 운영 요청의 검증 통과 수정안에만 부여됩니다.
+실행 상태(`status`)와 실행 결과(`result`)는 엄격히 구분되며, `approvable: true`는 실제 BE 대상 운영 요청에서 샌드박스 검증과(있을 경우) 독립 정답 관문까지 모두 통과한 수정안에만 부여됩니다.
 
 ```mermaid
 stateDiagram-v2
@@ -535,11 +552,12 @@ stateDiagram-v2
         state input_entry <<choice>>
         [*] --> input_entry
         input_entry --> CHECKING_SOURCES: official_sources
-        input_entry --> PATCHING: check_result / deltas_v2 / revalidation
+        input_entry --> DATA_PATCH: check_result / deltas_v2 / revalidation
         CHECKING_SOURCES --> RESEARCHING: options.research 활성 및 미해결 항목
-        CHECKING_SOURCES --> PATCHING: Delta v2 준비 완료
-        RESEARCHING --> PATCHING: 연구 결과 정리 완료
-        PATCHING --> VALIDATING: DATA 수정안 생성 완료
+        CHECKING_SOURCES --> DATA_PATCH: 로직 분류 · Delta v2 준비 완료
+        RESEARCHING --> DATA_PATCH: 연구 결과 정리 완료
+        DATA_PATCH --> VALIDATING: DATA 수정안 생성 완료
+        VALIDATING --> EVALUATING: 샌드박스 통과 및 독립 정답 존재
     }
 
     RUNNING --> DONE: 정상 종료 (실행 결과 확정)
@@ -548,8 +566,8 @@ stateDiagram-v2
     state DONE {
         state result_choice <<choice>>
         [*] --> result_choice
-        result_choice --> VALIDATED: RepoRunner 검증 통과
-        result_choice --> FAILED: RepoRunner 검증 실패 (approvable = false)
+        result_choice --> VALIDATED: RepoRunner 및 독립 정답 관문 통과
+        result_choice --> FAILED: RepoRunner 또는 독립 정답 실패 (approvable = false)
         result_choice --> ESCALATED: 사람 확인 필요 항목만 존재 (수정안 없음)
         result_choice --> NO_CHANGE: 정책 변경 없음 (수정안 없음)
 
@@ -571,3 +589,4 @@ stateDiagram-v2
 - 백엔드 코드 가이드 · API · ERD: [`backend-guide.md`](./backend-guide.md), [`api-spec.md`](../api-spec.md), [`backend-erd.md`](./backend-erd.md)
 - 프런트엔드 가이드: [`fe/README.md`](../../fe/README.md)
 - AI 유지보수 시스템 설명 · 계약: [`약과 AI 유지보수 시스템 설명.md`](../explanation/약과%20AI%20유지보수%20시스템%20설명.md), [`contracts/README.md`](../../contracts/README.md)
+- 일본 확정 규칙 교체 전후 비교 보고서: [`japan-curated-rules-before-after.md`](../japan-curated-rules-before-after.md)
