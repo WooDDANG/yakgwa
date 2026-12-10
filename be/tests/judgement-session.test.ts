@@ -1,7 +1,12 @@
 import request from "supertest";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { assessmentResponse } from "../src/dto/assessment-history.dto.js";
+import {
+  assessmentDisclaimer,
+  policyChangedNotice,
+} from "../src/entity/assessment.js";
 import type { AssessmentInput } from "../src/entity/assessment.js";
+import type { AssessmentSnapshot } from "../src/entity/assessment-history.js";
 import type { AssessmentRule } from "../src/entity/assessment.js";
 import { judgementSessionLifetimeMs } from "../src/entity/judgement-session.js";
 import { scheduleJudgementSessionCleanup } from "../src/loaders/judgement-session-cleanup.js";
@@ -15,8 +20,8 @@ import {
 } from "./support/test-app.js";
 
 /**
- * 판정 세션(#283, ADR-0010). 첫 판정이 정책 버전을 고정하고, 답변 요청은 세션이 발급한
- * 추가 질문의 답만 쓰며, 정책 버전이 바뀌거나 세션이 만료되면 409로 알린다.
+ * 판정 세션(#283, ADR-0018). 답변 요청은 현재 정책으로 판정하고 세션이 발급한 추가 질문의
+ * 답만 쓰며, 세션이 만료되면 409로 알린다.
  * 규정 값은 가상이다.
  */
 const rx = "11111111-1111-4111-8111-111111111111";
@@ -97,7 +102,7 @@ const daysRuleStatus = (result: Awaited<ReturnType<typeof assess>>) =>
     .status;
 
 describe("판정 세션", () => {
-  test("판정 응답에 판정 세션 ID가 있고, 같은 세션의 답변 요청은 세션의 정책 버전으로 판정된다", async () => {
+  test("판정 응답에 판정 세션 ID가 있고, 같은 세션의 답변 요청은 같은 판정 세션을 잇는다", async () => {
     const app = createTestApp({ fixture: fixture("release-1") });
     const first = await assess(app);
 
@@ -181,25 +186,60 @@ describe("판정 세션", () => {
     ]);
   });
 
-  test("정책 버전이 바뀐 뒤의 답변 요청은 409와 활성 정책 버전을 받고, sessionId 없이 다시 판정하면 새 세션이 시작된다", async () => {
+  test("정책이 바뀐 뒤의 답변 요청은 409 없이 현재 정책으로 다시 판정하고, 바뀐 응답에서만 안내한다", async () => {
+    const saved: AssessmentSnapshot[] = [];
+    const useCase = createAssessmentHistory({
+      ...saveOnlyHistoryRepository(),
+      async save(_sessionId, _input, snapshot) {
+        saved.push(snapshot);
+      },
+    });
     const sessions = inMemoryJudgementSessions();
     const before = createTestApp({ fixture: fixture("release-1"), sessions });
-    const after = createTestApp({ fixture: fixture("release-2"), sessions });
+    const after = createTestApp({
+      fixture: fixture("release-2"),
+      sessions,
+      history: { useCase },
+    });
     const first = await assess(before);
+    expect(first.disclaimer).toBe(assessmentDisclaimer);
 
-    const conflict = await post(after, {
+    const body = {
       sessionId: first.sessionId,
       answers: [answer(rxQuestionId)],
-    }).expect(409);
-    expect(conflict.body).toEqual({
-      code: "POLICY_VERSION_CHANGED",
-      activePolicyVersion: "release-2",
+    };
+    const answered = await assess(after, body);
+    expect(answered).toMatchObject({
+      sessionId: first.sessionId,
+      policyVersion: "release-2",
+      disclaimer: `${policyChangedNotice} ${assessmentDisclaimer}`,
     });
+    expect(daysRuleStatus(answered)).toBe("NO_RESTRICTION_FOUND");
 
-    const retried = await assess(after, { answers: [answer(rxQuestionId)] });
-    expect(retried.policyVersion).toBe("release-2");
-    expect(retried.sessionId).not.toBe(first.sessionId);
-    expect(daysRuleStatus(retried)).toBe("NO_RESTRICTION_FOUND");
+    expect((await assess(after, body)).disclaimer).toBe(assessmentDisclaimer);
+    // 안내는 조회 기록 스냅샷에는 저장하지 않는다.
+    expect(
+      saved.every(({ disclaimer }) => disclaimer === assessmentDisclaimer)
+    ).toBe(true);
+  });
+
+  test("새 정책이 새로 묻는 질문은 앞서 받은 답을 쓰지 않고 다시 발급한다", async () => {
+    const sessions = inMemoryJudgementSessions();
+    const before = createTestApp({
+      fixture: { ...fixture("release-1"), regulations: [] },
+      sessions,
+    });
+    const after = createTestApp({ fixture: fixture("release-2"), sessions });
+    const first = await assess(before);
+    expect(first.questions).toEqual([]);
+
+    const answered = await assess(after, {
+      sessionId: first.sessionId,
+      answers: [answer(rxQuestionId)],
+    });
+    expect(answered.questions).toMatchObject([
+      { questionId: rxQuestionId, state: "AWAITING_ANSWER" },
+    ]);
   });
 
   test("만료된 세션과 없는 세션은 409 JUDGEMENT_SESSION_EXPIRED를 받는다", async () => {
