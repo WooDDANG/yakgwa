@@ -33,6 +33,10 @@
     "approvable"
   ],
   "properties": {
+    "delta_v3": {
+      "type": ["object", "null"],
+      "description": "Delta 3.0.0과 검증 결과(state_hash, purpose, items). BE가 승인 대상으로 읽는다(#501). 만들지 않은 실행은 null이다"
+    },
     "run_id": {
       "type": "string",
       "minLength": 1,

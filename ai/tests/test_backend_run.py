@@ -33,6 +33,7 @@ from api.runs import RunManager
 from core.runner import RepoRunner, ValidationResult
 from core.target import REPO
 from patcher.backend import BackendHarness, RunError
+from patcher.proposal import write_outputs
 
 FAILED = ValidationResult(
     ok=False,
@@ -354,6 +355,10 @@ def test_a_check_result_also_records_delta_v3(
         assert any("Delta 3.0.0" in note for note in state.notes)
         return
     (item,) = json.loads(state.logs["delta-v3.json"])["items"]
+    write_outputs(state, tmp_path / "out", patch="")
+    proposal = json.loads((tmp_path / "out" / state.run_id / "proposal.json").read_text())
+    assert proposal["delta_v3"]["items"] == [item]
+    assert errors("change-proposal", proposal) == []
     assert item["status"] == status
     assert item["delta"]["targetId"] == "jp-psychotropic-zolpidem"
 
