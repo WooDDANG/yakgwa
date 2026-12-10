@@ -98,7 +98,7 @@ def plan_request(request: dict, *, allow_replay: bool = False) -> Plan:
         duplicates = sorted(i for i, count in Counter(ids).items() if count > 1)
         if duplicates:
             raise InputError(f"Delta v2 ID가 겹친다: {', '.join(duplicates)}")
-        goal = f"Delta v2 {len(ids)}건"
+        goal = f"규정 변경 {len(ids)}건"
         return Plan(purpose, target, goal, deltas=spec["deltas"])
     if kind == "revalidation":
         patch = spec["patch"]

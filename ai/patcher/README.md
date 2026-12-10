@@ -44,6 +44,8 @@
 - **1. 기준 커밋:** 요청의 `base_commit`(없으면 저장소 HEAD)에서 저장소 사본을 읽는다(`runner.repo_snapshot`). 작업 트리는 보지도 쓰지도 않는다. 사본 전체의 해시가 대상 지문이고, 기준 커밋과 함께 실행 상태·수정안·변경 보고서에 남는다.
 - **2. Delta v2:** 점검 결과는 기준 커밋의 정책 원본으로 `delta_v2.deltas_from_check_result`를 돌려 Delta v2로 바꾼다. 바꾸지 못한 변경, `needs_review`, `source_alerts`는 사람 확인 필요 항목이 된다. Delta v2 입력(`deltas_v2`)은 그대로 쓴다. 요청의 `options.research`가 켜져 있으면 바꾸지 못한 변경(CODE 경로 제외)과 의미 검사를 통과하지 못한 Delta v2를 연구 에이전트(`researcher/agent.py`, #294)에 맡기고, 항목마다 `RESEARCHING` 이벤트를 남긴다(#327). 연구를 켜지 않은 실행에는 이 단계가 없다.
 - **2b. 표준 로직 유형 단위 갈래(`logic_plan.py`, #462):** 점검 결과의 변경·검토 항목을 Delta v2로 바꾸기 전에, 기준 커밋의 설계 기록(`data/policies/jp-reference/`, ADR-0017)으로 규칙(확정 규칙)·표준 로직 유형·엔진 적용 계획·묶인 결정을 찾아 갈래를 정한다. 원문 변경은 규칙 근거의 출처 ID·파일·줄·인용으로 규칙에 이어진다. 인용 검증에 실패한 근거(`quoteVerification.verified`가 false)는 연결과 수정안 근거에 쓰지 않는다.
+  - 보고서·화면의 판단 표시는 "수정 필요"(DATA·CODE)·"검토 필요"(HUMAN)·"변경 없음"이다(저장 값은 그대로).
+  - 분류 모델은 같은 호출에서 표준 로직 유형 14개 중 하나(또는 "없음")와 까닭을 고른다. 갈래는 대응표와 AI 선택 중 더 엄격한 쪽이며, 유형·까닭·대응표와의 차이는 `report.json`의 `logic_type`에 담는다. 정책 파일의 필드 단위 전·후는 `policy_diff`에 담는다.
   - 데이터 수정(`DATA`): 엔진 적용 계획이 `existing`·`existing_extend`면 기존 경로(Delta v2 → 승인 판정)를 탄다.
   - 코드 수정(`CODE`): 엔진 적용 계획이 새 처리기(`new_handler`)·분류 단계(`classify_stage`)면 데이터를 고치지 않고 사람 확인 필요(`route: CODE`)로 끝낸다.
   - 사람 확인(`HUMAN`): 해석에 기댄 결정(`is_interpretation`=1)에 묶인 규칙, 엔진 적용 계획이 없는 유형(`out_of_scope`·`deferred_*`·`not_a_rule`), 표준 로직 유형을 모르는 규칙, 검증된 근거가 없는 규칙. 연구 에이전트에도 맡기지 않는다.

@@ -1,3 +1,4 @@
+import { outcomeOf } from "../features/maintenance/format";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { pollIntervalMs } from "../features/maintenance/format";
@@ -92,12 +93,10 @@ test("목록은 실행마다 상태와 결과를 용어집 표기로 구분해 �
       await screen.findByRole("article", { name: `유지보수 실행 ${runId}` })
     );
   expect((await labelOf("run-no-change")).getByText("변경 없음")).toBeTruthy();
-  expect(
-    (await labelOf("run-escalated")).getByText("사람 확인 필요")
-  ).toBeTruthy();
+  expect((await labelOf("run-escalated")).getByText("검토 필요")).toBeTruthy();
   expect((await labelOf("run-validated")).getByText("검증 통과")).toBeTruthy();
   const unvalidated = await labelOf("run-unvalidated");
-  expect(unvalidated.getByText("미검증")).toBeTruthy();
+  expect(unvalidated.getByText("수정 필요")).toBeTruthy();
   expect(unvalidated.queryByText("검증 통과")).toBeNull();
   expect((await labelOf("run-failed")).getByText("검증 실패")).toBeTruthy();
   expect((await labelOf("run-error")).getByText("실행 오류")).toBeTruthy();
@@ -242,7 +241,7 @@ test("진행 중인 실행은 다시 읽어 늘어난 단계와 끝난 결과로
   await act(() => vi.advanceTimersByTimeAsync(pollIntervalMs));
 
   expect(await screen.findByText("변경 분류")).toBeTruthy();
-  expect(screen.getByText("사람 확인 필요")).toBeTruthy();
+  expect(screen.getByText("검토 필요")).toBeTruthy();
   expect(screen.queryByText(/진행 중이에요/)).toBeNull();
   expect(reads).toBe(2);
 
@@ -380,4 +379,17 @@ test("실행 목록 카드에 반영 방식 태그를 달아 데이터 수정과
   );
   expect((await tags("run-patch"))?.textContent).toBe("코드 수정안");
   expect(await tags("run-plain")).toBeNull();
+});
+
+test("배지는 변경 목록을 따라 검토가 섞이면 검토 필요, 코드 수정만이면 수정 필요다", () => {
+  const done = { status: "DONE" as const };
+  expect(
+    outcomeOf({ ...done, result: "UNVALIDATED", reviewState: "REVIEW" })
+  ).toBe("ESCALATED");
+  expect(outcomeOf({ ...done, result: "ESCALATED", reviewState: "FIX" })).toBe(
+    "UNVALIDATED"
+  );
+  expect(outcomeOf({ ...done, result: "FAILED", reviewState: "REVIEW" })).toBe(
+    "FAILED"
+  );
 });

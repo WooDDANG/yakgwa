@@ -29,6 +29,7 @@ from checker.sampling import mark_dismissed_samples, sample_size_from
 from checker.source_directory import SourceDirectory
 from checker.store import SnapshotStore
 from checker.triage import triage
+from checker.triage_models import load_logic_types
 from llm.client import (
     LlmClient,
     LlmSettings,
@@ -124,7 +125,17 @@ def cmd_run(args) -> int:
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
         client, reason = _llm_client(args, http)
         with client or nullcontext():
-            llm = triage(outcomes, comparison, ruleset, by_id, client, checked_at, reason)
+            types = load_logic_types(args.rules)
+            llm = triage(
+                outcomes,
+                comparison,
+                ruleset,
+                by_id,
+                client,
+                checked_at,
+                reason,
+                logic_types=types,
+            )
     report = _report(checked_at, outcomes, comparison, ruleset, llm, sample_size)
     path = write_report(report, args.reports_dir)
 
@@ -172,7 +183,17 @@ def cmd_replay(args) -> int:
     with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
         client, reason = _llm_client(args, http)
         with client or nullcontext():
-            llm = triage([outcome], comparison, ruleset, sources, client, checked_at, reason)
+            types = load_logic_types(args.rules)
+            llm = triage(
+                [outcome],
+                comparison,
+                ruleset,
+                sources,
+                client,
+                checked_at,
+                reason,
+                logic_types=types,
+            )
     report = _report(checked_at, [outcome], comparison, ruleset, llm, sample_size)
     text = json.dumps(report, ensure_ascii=False, indent=2)
     if args.out:

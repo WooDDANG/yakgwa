@@ -8,6 +8,7 @@ from datetime import date
 
 from checker.capabilities import NOT_IN_ENGINE, RULE_TYPES, Capabilities, engine_condition
 from checker.normalize import squash
+from checker.source_checks import _clean
 from checker.tables import _GREEK, clean
 from checker.tables import number as parse_number
 from checker.triage_models import (
@@ -15,6 +16,7 @@ from checker.triage_models import (
     DISMISS_KINDS,
     FIELDS,
     MIN_QUOTE_CHARS,
+    NO_LOGIC_TYPE,
     RULE_KINDS,
     Item,
 )
@@ -116,6 +118,26 @@ def normalise_finding(raw: dict, capabilities: Capabilities | None = None) -> di
     finding["ingredient"] = finding["ingredient"].lower()
     finding["condition_type"] = condition_of(finding["condition_type"], capabilities)
     return finding
+
+
+def logic_type_of(raw: dict, item: Item, logic_types: list[dict]) -> dict | None:
+    """모델이 고른 표준 로직 유형. 목록 밖 ID는 버리고(None), "NONE"은 id가 없는 선택이다.
+
+    까닭은 모델이 쓴 문장이다. 원문에 없는 숫자나 내부 코드가 있으면 버리고 비워 둔다.
+    """
+    chosen = str(raw.get("logic_type") or "").strip()
+    names = {row["canonical_id"]: row["name_ko"] for row in logic_types}
+    if chosen != NO_LOGIC_TYPE and chosen not in names:
+        return None
+    evidence = [*item.removed, *item.added, *item.context_before, *item.context_after]
+    reason = _clean(str(raw.get("logic_type_reason") or ""), evidence)
+    if reason and any(name in reason for name in names):
+        reason = None
+    return {
+        "id": chosen if chosen in names else None,
+        "name_ko": names.get(chosen),
+        "reason": reason,
+    }
 
 
 def condition_of(name: str, capabilities: Capabilities | None = None) -> str:

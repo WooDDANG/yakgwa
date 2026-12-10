@@ -62,10 +62,7 @@ INVALID = "INVALID"
 BLOCKED = "BLOCKED"
 UNSUPPORTED = "UNSUPPORTED"
 
-CODE_REASON = (
-    "실제 BE 대상에서는 CODE 경로(판정 엔진에 없는 규칙 유형)를 자동으로 만들지 않는다. "
-    "사람 확인 필요"
-)
+CODE_REASON = "판정 코드를 고쳐야 하는 변경이라 자동으로 만들지 않는다. 사람이 확인한다"
 # 근거 출처 문서의 업데이트 일자로 정했다는 상태(checker.revision의 근거)
 SOURCE_DATE_STATUSES = tuple(RANK)
 

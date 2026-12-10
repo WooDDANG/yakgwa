@@ -5,7 +5,10 @@ import {
   type MaintenanceStage,
   type MaintenanceTarget,
 } from "../entity/maintenance-run.js";
-import { parseMaintenanceReport } from "../entity/maintenance-report.js";
+import {
+  parseMaintenanceReport,
+  reviewStateOf,
+} from "../entity/maintenance-report.js";
 import {
   applyModes,
   type ApplyMode,
@@ -71,14 +74,15 @@ function toSummary(
   > & { proposals: { version: number; reportText: string }[] }
 ): MaintenanceRunSummary {
   const events = parseEvents(run.eventsJson);
+  // 수정안이 있으면 가장 새 버전의 보고서가 본문이다
+  const report = parseMaintenanceReport(
+    run.proposals.toSorted((a, b) => b.version - a.version)[0]?.reportText ??
+      run.reportText
+  );
   return {
     id: run.id,
-    // 수정안이 있으면 가장 새 버전의 보고서가 본문이다
-    title:
-      parseMaintenanceReport(
-        run.proposals.toSorted((a, b) => b.version - a.version)[0]
-          ?.reportText ?? run.reportText
-      )?.title ?? null,
+    title: report?.title ?? null,
+    reviewState: reviewStateOf(report),
     status: run.status,
     result: run.result,
     inputKind: run.inputKind as MaintenanceInputKind | null,

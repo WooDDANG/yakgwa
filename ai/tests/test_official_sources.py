@@ -253,7 +253,7 @@ def test_a_source_that_fails_after_retry_goes_to_people(tmp_path, repo, snapshot
     # 수집하지 못한 출처의 이전 스냅샷은 그대로 남는다
     assert snapshots.load(EN)[0] is not None
     text = client.get(f"/runs/{run['run_id']}/report", headers=HEADERS).text
-    assert "사람 확인 필요" in text and EN in text
+    assert "검토 필요" in text and EN in text
     assert untouched(root)
 
 

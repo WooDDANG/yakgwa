@@ -34,6 +34,7 @@ export type MaintenanceRunSummary = {
   latestStage: RunStage | null;
   /** 변경 구간이 쓴 반영 방식. 점검 내역이 없으면 빈 배열 */
   applyModes: ApplyMode[];
+  reviewState?: "FIX" | "REVIEW" | null;
 };
 
 export type MaintenanceRunEvent = {
@@ -111,6 +112,22 @@ export type ValidationAttempt = {
   attempt: number | null;
 };
 
+export type LogicTypeName = { id: string | null; nameKo: string | null };
+
+export type LogicType = LogicTypeName & {
+  reason: string | null;
+  chosenBy: "AI" | "MAPPING";
+  mapped: LogicTypeName[];
+  mismatch: boolean;
+};
+
+export type PolicyDiffFile = {
+  file: string;
+  id: string;
+  kind: "ADDED" | "REMOVED" | "MODIFIED";
+  fields: { path: string; before: unknown; after: unknown }[];
+};
+
 export type MaintenanceReport = {
   title: string;
   summary: string;
@@ -121,7 +138,9 @@ export type MaintenanceReport = {
     status: string;
     route: string;
     reason: string | null;
+    logicType?: LogicType | null;
   }[];
+  policyDiff?: PolicyDiffFile[] | null;
   humanChecks: string[];
   nextStep: string;
 };

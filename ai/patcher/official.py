@@ -34,6 +34,7 @@ from checker.source_checks import build_source_checks
 from checker.source_directory import SourceDirectory
 from checker.store import SnapshotStore
 from checker.triage import triage
+from checker.triage_models import load_logic_types
 from llm.client import LlmClient
 from patcher.backend import RunError
 
@@ -147,6 +148,7 @@ def collect(
         checked_at,
         llm_reason,
         capabilities=capabilities,
+        logic_types=load_logic_types(policy_root),
     )
     report = build_report(
         checked_at,

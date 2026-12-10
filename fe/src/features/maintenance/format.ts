@@ -25,9 +25,15 @@ export type Outcome =
 export function outcomeOf({
   status,
   result,
-}: Pick<MaintenanceRunSummary, "status" | "result">): Outcome {
-  if (status === "DONE" && result) return result;
-  return status;
+  reviewState,
+}: Pick<MaintenanceRunSummary, "status" | "result" | "reviewState">): Outcome {
+  if (status !== "DONE" || !result) return status;
+  // 수정안이 있든 없든 배지는 변경 목록을 따른다(저장 값은 그대로다)
+  if (result === "UNVALIDATED" || result === "ESCALATED") {
+    if (reviewState === "REVIEW") return "ESCALATED";
+    if (reviewState === "FIX") return "UNVALIDATED";
+  }
+  return result;
 }
 
 export const outcomeLabels: Record<Outcome, string> = {
@@ -35,8 +41,8 @@ export const outcomeLabels: Record<Outcome, string> = {
   RUNNING: "실행 중",
   DONE: "끝남",
   NO_CHANGE: "변경 없음",
-  ESCALATED: "사람 확인 필요",
-  UNVALIDATED: "미검증",
+  ESCALATED: "검토 필요",
+  UNVALIDATED: "수정 필요",
   VALIDATED: "검증 통과",
   FAILED: "검증 실패",
   ERROR: "실행 오류",
@@ -47,10 +53,9 @@ export const outcomeDescriptions: Record<Outcome, string> = {
   RUNNING: "AI가 공식 출처를 점검하고 있어요.",
   DONE: "끝났지만 실행 결과가 기록되지 않았어요.",
   NO_CHANGE: "공식 출처에서 반영할 규정 변경을 찾지 못했어요.",
-  ESCALATED:
-    "자동으로 고치면 안 되는 규정 변경이라 사람에게 넘겼어요. 수정안은 만들지 않았어요.",
+  ESCALATED: "사람이 검토해야 하는 규정 변경이 있어요.",
   UNVALIDATED:
-    "AI가 수정안을 만들었어요. 검증은 실행하지 않았으니 내용을 직접 확인해야 해요.",
+    "고쳐야 하는 규정 변경이 있어요. 검증은 실행하지 않았으니 내용을 직접 확인해야 해요.",
   VALIDATED: "AI가 만든 수정안이 검증을 통과했어요.",
   FAILED: "AI가 만든 수정안이 검증이나 독립 정답 평가를 통과하지 못했어요.",
   ERROR:
@@ -72,8 +77,8 @@ export const inputKindLabels: Record<RunInputKind, string> = {
   scenario: "시험 시나리오",
   official_sources: "공식 출처 점검",
   check_result: "점검 결과",
-  deltas: "규정 변경 목록(Delta)",
-  deltas_v2: "규정 변경 목록(Delta v2)",
+  deltas: "규정 변경 목록",
+  deltas_v2: "규정별 변경 목록",
   revalidation: "기준 커밋 재검증",
 };
 

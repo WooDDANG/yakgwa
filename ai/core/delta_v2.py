@@ -136,6 +136,8 @@ class Conversion:
     deltas: list[dict] = field(default_factory=list)  # 시행일을 정한 delta(승인 판정의 delta)
     admissions: dict[str, Admission] = field(default_factory=dict)  # delta id → 승인 판정
     escalations: list[Escalation] = field(default_factory=list)
+    # delta ID → 그 delta를 만든 changes 순번
+    sources: dict[str, list[int]] = field(default_factory=dict)
 
 
 class _Unconvertible(Exception):
@@ -516,6 +518,7 @@ class _Converter:
                     result.deltas.append(delta)
                 else:
                     raise _Unconvertible(f"알 수 없는 op {op!r}")
+                result.sources.setdefault(delta["id"], []).append(index)
                 if evidence not in delta["evidence"]:
                     delta["evidence"].append(evidence)
             except _Unconvertible as exc:

@@ -45,10 +45,21 @@ def condition_lines(capabilities: Capabilities | None = None) -> str:
 _CONDITIONS = condition_lines()
 
 
-def system_prompt(country: str, capabilities: Capabilities | None = None) -> str:
+def system_prompt(
+    country: str,
+    capabilities: Capabilities | None = None,
+    logic_types: list[dict] | None = None,
+) -> str:
     """분류 프롬프트(`prompts/triage_system.txt`)에 나라 이름과 조건 유형 목록을 채운다."""
     conditions = _CONDITIONS if capabilities is None else condition_lines(capabilities)
-    return load_prompt("triage_system", country=country, conditions=conditions)
+    prompt = load_prompt("triage_system", country=country, conditions=conditions)
+    if logic_types:
+        types = "\n".join(
+            f"- {row['canonical_id']} | {row['name_ko']} | {row['description_ko']}"
+            for row in logic_types
+        )
+        prompt += load_prompt("triage_logic_types", types=types)
+    return prompt
 
 
 def build_messages(
@@ -57,6 +68,7 @@ def build_messages(
     items: list[Item],
     rules: list[dict],
     capabilities: Capabilities | None = None,
+    logic_types: list[dict] | None = None,
 ) -> list[dict]:
     lines = [f"Page: {source.id} ({url})", f"Country: {source.country}", ""]
     lines.append("Existing rules relevant to this page:")
@@ -106,7 +118,7 @@ def build_messages(
         lines += [f"  {line}" for line in item.context_after]
     country = COUNTRY_NAMES.get(source.country, source.country)
     return [
-        {"role": "system", "content": system_prompt(country, capabilities)},
+        {"role": "system", "content": system_prompt(country, capabilities, logic_types)},
         {"role": "user", "content": "\n".join(lines)},
     ]
 
@@ -119,8 +131,9 @@ def prompt_too_long(
     *,
     capabilities: Capabilities | None = None,
     max_chars: int = MAX_PROMPT_CHARS,
+    logic_types: list[dict] | None = None,
 ) -> bool:
-    messages = build_messages(source, url, items, rules, capabilities)
+    messages = build_messages(source, url, items, rules, capabilities, logic_types)
     return sum(len(m["content"]) for m in messages) > max_chars
 
 

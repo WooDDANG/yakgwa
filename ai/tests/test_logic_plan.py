@@ -8,14 +8,16 @@ import json
 
 import pytest
 from test_backend_run import CHECK_RESULT
+from test_contracts import errors
 from test_delta_apply import repo as repo  # noqa: F401 - pytest fixture
 from test_delta_apply import repo_with_capabilities as repo_with_capabilities  # noqa: F401
 from test_delta_apply import store as store  # noqa: F401 - pytest fixture
 from test_delta_v2 import BASE, CONTROLLED_ROWS, CONTROLLED_URL, new_row, save
 
+from core.policy_diff import policy_diff
 from patcher.backend import BackendHarness
 from patcher.logic_plan import CODE, DATA, HUMAN, LogicPlanner, branch_of_plan
-from patcher.proposal import write_outputs
+from patcher.proposal import build_report, write_outputs
 
 ZOLPIDEM = "data/policies/regulations/JP/jp-psychotropic-zolpidem.json"
 CODEINE = "data/policies/regulations/JP/jp-codeine.json"
@@ -256,5 +258,72 @@ def test_a_change_that_needs_new_engine_code_is_a_code_fix(repo_with_capabilitie
     state, patch = propose(root, store, [row])
     (item,) = state.delta_results
     assert (item["status"], item["route"]) == ("ESCALATED", "CODE")
-    assert "CODE 경로" in item["reasons"][0] and "새 처리기" in item["reasons"][1]
+    assert "판정 코드를 고쳐야" in item["reasons"][0] and "새 처리기" in item["reasons"][1]
     assert (state.status, patch, state.files) == ("ESCALATED", "", {})
+
+
+# 분류 모델이 고른 로직 유형 --------------------------------------------------------------------
+def chosen(canonical_id, reason="목록에 물질을 더하는 변경이다") -> dict:
+    return {"ai_logic_type": {"id": canonical_id, "reason": reason}}
+
+
+def test_the_ai_choice_can_only_make_the_branch_stricter():
+    stricter = only(
+        planner().plan({"changes": [{**limit_change(), **chosen("C3_residue_limit_by_form")}]})
+    )
+    assert (stricter.branch, stricter.logic_types) == (HUMAN, ["V3_per_substance_total_cap"])
+    assert "AI가 고른 로직 유형" in stricter.reasons[0]
+    verdict = limit_change(field="verdict_if_triggered", old="APPROVAL_REQUIRED", new="PROHIBITED")
+    looser = {**verdict, **chosen("V1_absolute_prohibition")}
+    assert only(planner().plan({"changes": [looser]})).branch == HUMAN
+    # 목록 밖 ID와 "없음"은 갈래를 바꾸지 않는다
+    for value in ("Z9_unknown", None):
+        change = {**limit_change(), **chosen(value)}
+        assert only(planner().plan({"changes": [change]})).branch == DATA
+
+
+def test_the_report_carries_the_ai_choice_and_the_mismatch(tmp_path, repo_with_capabilities, store):
+    root, _ = repo_with_capabilities
+    state, patch = propose(root, store, [{**limit_change(), **chosen("V2_prior_permit")}])
+    folder = write_outputs(state, tmp_path / "out", patch=patch)
+    report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+    assert errors("maintenance-report", report) == []
+    logic = report["changes"][0]["logic_type"]
+    assert (logic["id"], logic["chosen_by"], logic["mismatch"]) == ("V2_prior_permit", "AI", True)
+    assert logic["reason"] == "목록에 물질을 더하는 변경이다" and logic["name_ko"]
+    assert [m["id"] for m in logic["mapped"]] == ["V3_per_substance_total_cap"]
+    assert any("대응표와 다름" in line for line in report["human_checks"])
+    (diff,) = report["policy_diff"]
+    assert (diff["id"], diff["kind"]) == ("jp-psychotropic-zolpidem", "MODIFIED")
+    assert any(f["after"] == 150 for f in diff["fields"])
+
+
+def test_a_new_rule_outside_the_mapping_still_shows_the_ai_choice(repo_with_capabilities, store):
+    root, _ = repo_with_capabilities
+    review = {"type": "UNCLEAR", "source_id": "elsewhere", **chosen("V1_absolute_prohibition")}
+    state, _ = propose(root, store, needs_review=[review])
+    logic = build_report(state)["changes"][0]["logic_type"]
+    assert (logic["id"], logic["mapped"], logic["mismatch"]) == (
+        "V1_absolute_prohibition",
+        [],
+        False,
+    )
+
+
+def test_policy_diff_ignores_layout_and_shows_added_members_and_files():
+    base = {"a/g.json": b'{"ingredients": ["x"]}', "a/gone.json": b'{"n": 1}'}
+    assert policy_diff(base, {"a/g.json": b'{\n "ingredients": [\n  "x"\n ]\n}'}) == []
+    made = policy_diff(
+        base,
+        {
+            "a/g.json": b'{"ingredients": ["x", "y"]}',
+            "a/gone.json": None,
+            "a/new.json": b'{"n": 2}',
+        },
+    )
+    assert [(d["id"], d["kind"]) for d in made] == [
+        ("g", "MODIFIED"),
+        ("gone", "REMOVED"),
+        ("new", "ADDED"),
+    ]
+    assert made[0]["fields"] == [{"path": "/ingredients/-", "before": None, "after": "y"}]

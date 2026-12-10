@@ -76,10 +76,23 @@
       },
       "description": "코드 검사 이름 → 통과 여부(인용 확인, 숫자 확인 등)"
     },
+    "LogicTypeChoice": {
+      "type": "object",
+      "description": "분류 모델이 고른 표준 로직 유형. id가 null이면 '없음'",
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Text" },
+        "name_ko": { "$ref": "#/$defs/Text" },
+        "reason": { "$ref": "#/$defs/Text" }
+      }
+    },
     "Change": {
       "type": "object",
       "required": ["op"],
       "properties": {
+        "ai_logic_type": {
+          "$ref": "#/$defs/LogicTypeChoice"
+        },
         "op": {
           "enum": ["ADD", "UPDATE", "REMOVE"]
         },
@@ -234,6 +247,9 @@
     "ReviewItem": {
       "type": "object",
       "properties": {
+        "ai_logic_type": {
+          "$ref": "#/$defs/LogicTypeChoice"
+        },
         "type": {
           "type": "string"
         },

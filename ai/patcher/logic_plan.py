@@ -22,6 +22,11 @@
 
 설계 기록(`data/policies/jp-reference/`)이 없는 기준 커밋이거나 일본 규정이 아닌 변경은 이 계획이
 다루지 않는다(None). 그때는 기존 경로가 그대로 처리한다.
+
+분류 모델이 고른 표준 로직 유형(`ai_logic_type`)이 있으면 그 유형의 engine_plan도 본다.
+갈래는 대응표와 AI 선택 중 더 엄격한 쪽(DATA < CODE < HUMAN)이다. 느슨해지지는 않는다. 선택이
+없으면(모델 없음·실패·목록 밖) 대응표만 쓴다. 대응표에 이어지지 않는 일본 항목도 AI가 고른 유형이
+데이터 수정이 아니면 계획을 만들어 갈래를 올린다.
 """
 
 from __future__ import annotations
@@ -52,6 +57,7 @@ _CURATED_RULE = re.compile(r"확정 규칙 (\S+)")
 LIMIT_TYPES = ("days_supply_limit", "concentration_limit", "quantity_limit", "count_limit")
 _DATA_PLANS = ("existing", "existing_extend")
 MAX_CITATIONS = 3
+_STRICTNESS = {DATA: 0, CODE: 1, HUMAN: 2}
 
 
 @dataclass
@@ -85,6 +91,7 @@ class LogicPlan:
     reasons: list[str] = field(default_factory=list)
     source_id: str | None = None  # 바뀐 원문의 출처(지금 BE 출처 ID)
     delta_ids: list[str] = field(default_factory=list)  # 이 계획으로 만든 Delta(실행이 채운다)
+    ai_logic_type: str | None = None  # 분류 모델이 고른 표준 로직 유형
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -168,10 +175,13 @@ class LogicPlanner:
             regulations = [regulation_id] if self._is_jp(regulation_id) else []
         else:
             regulations = self._candidates(rule, source)
-        if not regulations:
-            return None
         numeric = op == "UPDATE" and change.get("field") == "value"
-        return self._build(item_id, regulations, source, _text(change), numeric_update=numeric)
+        if not regulations:
+            jp = rule.get("country") == "JP" or self._jp_source(source)
+            return self._unmapped(item_id, change, source, numeric) if jp else None
+        return self._build(
+            item_id, regulations, source, _text(change), change, numeric_update=numeric
+        )
 
     def _plan_review(self, item_id: str, review: dict) -> LogicPlan | None:
         source = self._source(review)
@@ -181,8 +191,77 @@ class LogicPlanner:
         else:
             regulations = self._by_text(source, _text(review))
         if not regulations:
+            if not self._jp_source(source):
+                return None
+            return self._unmapped(item_id, review, source, False)
+        return self._build(
+            item_id, regulations, source, _text(review), review, numeric_update=False
+        )
+
+    # AI가 고른 유형 ------------------------------------------------------------------
+    def _choice(self, item: dict) -> dict | None:
+        """항목의 AI 선택. 기준 커밋의 목록에 없는 ID는 버린다. id가 None이면 "없음"이다."""
+        raw = item.get("ai_logic_type")
+        if not self.enabled or not isinstance(raw, dict):
             return None
-        return self._build(item_id, regulations, source, _text(review), numeric_update=False)
+        chosen = raw.get("id")
+        if chosen is not None and (not isinstance(chosen, str) or chosen not in self.logic):
+            return None
+        return {"id": chosen, "reason": raw.get("reason") or None}
+
+    def describe(self, item: dict, plan: LogicPlan | None) -> dict | None:
+        """변경 보고서에 싣는 로직 유형: AI 선택, 없으면 대응표. 둘 다 없으면 None."""
+        mapped = plan.logic_types if plan else []
+        choice = self._choice(item)
+        if choice is None and not mapped:
+            return None
+        chosen = choice["id"] if choice else mapped[0]
+        return {
+            **self._named(chosen),
+            "reason": choice["reason"] if choice else None,
+            "chosen_by": "AI" if choice else "MAPPING",
+            "mapped": [self._named(canonical) for canonical in mapped],
+            "mismatch": bool(choice and mapped and chosen not in mapped),
+        }
+
+    def _named(self, canonical: str | None) -> dict:
+        row = self.logic.get(canonical, {}) if self.enabled else {}
+        return {"id": canonical, "name_ko": row.get("name_ko")}
+
+    def _jp_source(self, source: str | None) -> bool:
+        return source is not None and any(
+            country == "JP" and self._cited(document, source)
+            for country, document in self.regulations.values()
+        )
+
+    def _stricter(
+        self, branch: str, reasons: list[str], choice: dict | None, limit_update: bool
+    ) -> tuple[str, list[str]]:
+        """AI가 고른 유형의 engine_plan이 더 엄격하면 그 갈래로 올린다."""
+        if choice is None or choice["id"] is None:
+            return branch, reasons
+        row = self.logic[choice["id"]]
+        engine_plan = str(row.get("engine_plan") or "")
+        by_ai = branch_of_plan(engine_plan)
+        if by_ai == CODE and limit_update:
+            by_ai = DATA
+        if _STRICTNESS[by_ai] <= _STRICTNESS[branch]:
+            return branch, reasons
+        how = "새 처리기·분류 단계라 코드 수정이다" if by_ai == CODE else "데이터 수정이 아니다"
+        reason = f"AI가 고른 로직 유형({row.get('name_ko')})은 {how}"
+        return by_ai, [reason, *reasons]
+
+    def _unmapped(
+        self, item_id: str, item: dict, source: str | None, limit_update: bool
+    ) -> LogicPlan | None:
+        """대응표에 이어지지 않는 항목: AI 선택이 갈래를 올릴 때만 계획을 만든다."""
+        choice = self._choice(item)
+        branch, reasons = self._stricter(DATA, [], choice, limit_update)
+        if branch == DATA:
+            return None
+        return LogicPlan(
+            item_id, branch, reasons=reasons, source_id=source, ai_logic_type=choice["id"]
+        )
 
     # 규정 찾기 ----------------------------------------------------------------------
     def _is_jp(self, regulation_id: str) -> bool:
@@ -239,6 +318,7 @@ class LogicPlanner:
         regulations: list[str],
         source: str | None,
         text: str,
+        item: dict,
         *,
         numeric_update: bool,
     ) -> LogicPlan:
@@ -257,9 +337,11 @@ class LogicPlanner:
             plan.decisions += [d for d in self.bound.get(rule_id, []) if d not in plan.decisions]
         plan.decisions.sort()
         engine_known = rule_types <= set(self.capabilities.rule_types if self.capabilities else ())
-        plan.branch, plan.reasons = self._decide(
-            plan, numeric_update and rule_types <= set(LIMIT_TYPES) and engine_known
-        )
+        limit_update = numeric_update and rule_types <= set(LIMIT_TYPES) and engine_known
+        choice = self._choice(item)
+        plan.ai_logic_type = choice["id"] if choice else None
+        branch, reasons = self._decide(plan, limit_update)
+        plan.branch, plan.reasons = self._stricter(branch, reasons, choice, limit_update)
         return plan
 
     def _collect(

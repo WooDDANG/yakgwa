@@ -26,6 +26,7 @@ from core.patch_apply import (
     data_patch_paths,
     validate_data_patch,
 )
+from core.policy_diff import policy_diff
 from core.target import REPO, repo_snapshot
 from llm.client import merge_usage
 from patcher.backend_helpers import (
@@ -244,6 +245,7 @@ class BackendHarness:
         """새 기준에 적용된 파일로 상태를 채우고 새 diff를 돌려준다."""
         state.status = "UNVALIDATED"
         diff = unified_diff(base, files)
+        state.policy_diff = policy_diff(base, files)
         state.files = {p: c.decode("utf-8") for p, c in sorted(files.items()) if c is not None}
         state.deleted_files = sorted(p for p, c in files.items() if c is None)
         state.actions.append(f"이전 수정안 다시 적용: {', '.join(sorted(files))}")
@@ -267,7 +269,8 @@ class BackendHarness:
         researcher: _Research | None = None,
     ) -> str:
         self.on_stage(
-            "ROUTING", f"실제 BE 대상(기준 커밋 {commit[:12]})의 변경을 Delta v2로 정리한다"
+            "ROUTING",
+            f"실제 BE 대상(기준 커밋 {commit[:12]})의 바뀐 내용을 규정별 변경 목록으로 정리한다",
         )
         if check_result is not None:
             admissions = items_from_check_result(
@@ -300,7 +303,8 @@ class BackendHarness:
 
         proposals: list[DataProposal] = []
         if applicable:
-            self.on_stage("DATA_PATCH", f"정책 원본에 Delta v2를 적용한다({len(applicable)}건)")
+            count = len(applicable)
+            self.on_stage("DATA_PATCH", f"변경 목록을 정책 원본 사본에 적용한다({count}건)")
         for admission in applicable:
             delta = admission.delta
             proposal = apply_delta(admission)
@@ -354,6 +358,7 @@ class BackendHarness:
                 "(변경 보고서의 까닭을 본다)"
             )
         _link_plans(state)
+        state.policy_diff = policy_diff(base, files)
         return unified_diff(base, files) if files else ""
 
     def _without_overlaps(self, drafted: list[DataProposal], state: AgentState):

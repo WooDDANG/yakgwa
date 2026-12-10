@@ -34,6 +34,7 @@ from checker.triage_models import (
     MAX_PROMPT_RULES,
     MAX_SPLITS,
     MIN_QUOTE_CHARS,
+    NO_LOGIC_TYPE,
     NOT_IN_ENGINE_HINT,
     RESPONSE_SCHEMA,
     RULE_KINDS,
@@ -118,6 +119,7 @@ def prompt_too_long(
     items: list[Item],
     *,
     capabilities: Capabilities | None = None,
+    logic_types: list[dict] | None = None,
 ) -> bool:
     return _prompt_too_long(
         source,
@@ -126,6 +128,7 @@ def prompt_too_long(
         items,
         capabilities=capabilities,
         max_chars=MAX_PROMPT_CHARS,
+        logic_types=logic_types,
     )
 
 
@@ -152,13 +155,22 @@ def _ask_model(
     _label,
     *,
     capabilities: Capabilities | None = None,
+    logic_types: list[dict] | None = None,
 ) -> LlmAnswer:
-    messages = build_messages(source, url, batch, rules, capabilities)
-    schema = RESPONSE_SCHEMA
+    messages = build_messages(source, url, batch, rules, capabilities, logic_types)
+    schema = deepcopy(RESPONSE_SCHEMA)
+    row = schema["properties"]["items"]["items"]
     if capabilities is not None:
-        schema = deepcopy(RESPONSE_SCHEMA)
-        fields = schema["properties"]["items"]["items"]["properties"]
-        fields["condition_type"]["enum"] = [*capabilities.rule_types, NOT_IN_ENGINE, "NONE"]
+        row["properties"]["condition_type"]["enum"] = [
+            *capabilities.rule_types,
+            NOT_IN_ENGINE,
+            "NONE",
+        ]
+    if logic_types:
+        ids = [logic_type["canonical_id"] for logic_type in logic_types]
+        row["properties"]["logic_type"] = {"type": "string", "enum": [*ids, NO_LOGIC_TYPE]}
+        row["properties"]["logic_type_reason"] = {"type": "string"}
+        row["required"] += ["logic_type", "logic_type_reason"]
     return client.complete_json(messages, SCHEMA_NAME, schema)
 
 
@@ -227,6 +239,7 @@ def triage(
     disabled_reason: str = "LLM 키가 없어 LLM 단계를 건너뜀",
     *,
     capabilities: Capabilities | None = None,
+    logic_types: list[dict] | None = None,
 ) -> TriageResult:
     """바뀐 곳이 있는 출처마다 모델을 한 번 부른다(구간이 많으면 MAX_CHANGES_PER_CALL씩 나눠서).
 
@@ -248,8 +261,9 @@ def triage(
         rules, incomplete_policy = _select_prompt_rules(ruleset, source, items)
         result.handled_sources.add(source.id)
         result.replaced_reviews += [item.review for item in items if item.review is not None]
-        ask = partial(_ask_model, client, source, url, rules, capabilities=capabilities)
-        too_long = partial(prompt_too_long, source, url, rules, capabilities=capabilities)
+        extra = {"capabilities": capabilities, "logic_types": logic_types}
+        ask = partial(_ask_model, client, source, url, rules, **extra)
+        too_long = partial(prompt_too_long, source, url, rules, **extra)
         for start in range(0, len(items), MAX_CHANGES_PER_CALL):
             chunk = items[start : start + MAX_CHANGES_PER_CALL]
             if budget_note is not None:
@@ -268,6 +282,7 @@ def triage(
                         checked_at[:10],
                         capabilities,
                         incomplete_policy,
+                        logic_types,
                     )
                     triaged.run()
                     continue

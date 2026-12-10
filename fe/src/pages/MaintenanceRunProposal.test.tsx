@@ -280,7 +280,7 @@ test("가상 규칙과 사람이 답할 질문 때문에 승인할 수 없으면
     "사람이 답해야 할 질문이 남아 있어요."
   );
   const checks = screen.getByRole("list", {
-    name: "수정안 버전 1 사람 확인 필요 항목",
+    name: "수정안 버전 1 검토 필요 항목",
   });
   expect(checks.textContent).toContain("시행일을 확인해 주세요");
   expect(checks.textContent).toContain("근거가 충돌한다");
@@ -378,13 +378,13 @@ test("JSON 변경 보고서는 제목을 화면 제목으로 쓰고 항목별로
           reportText: null,
           report: {
             title: "반입 한도 변경",
-            summary: "변경 1건: 미검증 1건",
+            summary: "변경 1건: 수정 필요 1건",
             changes: [
               {
                 id: "jp-rule",
                 previous: "14",
                 current: "up to one month's supply",
-                status: "미검증",
+                status: "수정 필요",
                 route: "데이터 수정",
                 reason: null,
               },
@@ -401,9 +401,59 @@ test("JSON 변경 보고서는 제목을 화면 제목으로 쓰고 항목별로
   const report = screen.getByRole("group", {
     name: "수정안 버전 1 변경 보고서",
   });
-  expect(report.textContent).toContain("jp-rule · 미검증 · 데이터 수정");
+  expect(report.textContent).toContain("jp-rule · 수정 필요 · 데이터 수정");
   expect(report.textContent).toContain("이전: 14");
   expect(report.textContent).not.toContain("up to one month's supply");
   expect(report.textContent).toContain("시행일을 확인한다");
   expect(report.textContent).toContain("사람이 확인해야 한다.");
+});
+
+test("구조화 diff와 로직 유형이 있으면 필드별 표와 고른 까닭을 보여 준다", async () => {
+  const report = {
+    title: "반입 한도 변경",
+    summary: "변경 1건",
+    changes: [
+      {
+        id: "jp-rule",
+        previous: "14",
+        current: "30",
+        status: "수정 필요",
+        route: "데이터 수정",
+        reason: null,
+        logicType: {
+          id: "V3",
+          nameKo: "성분별 총량 상한",
+          reason: null,
+          chosenBy: "AI" as const,
+          mapped: [{ id: "C1", nameKo: "목록 포함 여부" }],
+          mismatch: true,
+        },
+      },
+    ],
+    policyDiff: [
+      {
+        file: "data/policies/regulations/JP/jp-rule.json",
+        id: "jp-rule",
+        kind: "MODIFIED" as const,
+        fields: [{ path: "/parameters/maxDays", before: 14, after: 30 }],
+      },
+    ],
+    humanChecks: [],
+    nextStep: "확인",
+  };
+  open(
+    detail("run-diff", {
+      proposals: [proposal({ report, reportText: null })],
+    })
+  );
+
+  const table = await screen.findByRole("table", {
+    name: "jp-rule 정책 diff",
+  });
+  expect(table.textContent).toContain("/parameters/maxDays14 → 30");
+  expect(screen.queryByLabelText("수정안 버전 1 정책 diff")).toBeNull();
+  const changes = screen.getByRole("list", { name: "변경 목록" }).textContent;
+  expect(changes).toContain("로직 유형: 성분별 총량 상한 (V3) · AI 선택");
+  expect(changes).toContain("고른 까닭: 비어 있음");
+  expect(changes).toContain("대응표와 다름: 목록 포함 여부 (C1)");
 });

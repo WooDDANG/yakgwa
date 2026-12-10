@@ -30,6 +30,7 @@ from checker.triage import (
     unit_numbers,
     verify,
 )
+from checker.triage_models import load_logic_types
 from llm.client import (
     BACKUP,
     DEFAULT_MODELS,
@@ -875,3 +876,41 @@ def test_build_messages_uses_only_valid_policy_evidence_ids(sources):
     rule["policy_record"]["evidence"] = [{"locator": "§1"}]
     messages = build_messages(sources[EN], sources[EN].url, [], [rule])
     assert "evidence=['fallback']" in messages[-1]["content"]
+
+
+# 표준 로직 유형 선택 ----------------------------------------------------------------------
+LOGIC_TYPES = load_logic_types(Path(__file__).resolve().parents[2] / "data" / "policies")
+
+
+@pytest.mark.parametrize(
+    ("chosen", "reason", "expected"),
+    [
+        (
+            "V3_per_substance_total_cap",
+            "총량 한도다",
+            ("V3_per_substance_total_cap", "총량 한도다"),
+        ),
+        ("V3_per_substance_total_cap", "7일 한도다", ("V3_per_substance_total_cap", None)),
+        ("NONE", "맞는 유형이 없다", (None, "맞는 유형이 없다")),
+        ("Z9_unknown", "목록 밖", None),
+    ],
+)
+def test_the_model_picks_a_logic_type_in_the_same_call(tmp_path, sources, chosen, reason, expected):
+    assert len(LOGIC_TYPES) == 14
+    line = "The certificate must be issued within 3 months."
+    hunk = {"op": "replace", "removed": [], "added": [line], "context_before": []}
+    outcome = Outcome(
+        EN, sources[EN].url, "changed", lines=[], hunks=[{**hunk, "context_after": []}]
+    )
+    answer = {
+        **item(1, "NEW_RULE", line, "NOT_IN_ENGINE"),
+        "logic_type": chosen,
+        "logic_type_reason": reason,
+    }
+    client, pages = fake_model(tmp_path, {EN: [answer]})
+    result = triage([outcome], None, None, sources, client, NOW, logic_types=LOGIC_TYPES)
+    assert pages == [EN]
+    (entry,) = result.needs_review
+    choice = entry.get("ai_logic_type")
+    assert (choice and (choice["id"], choice["reason"])) == expected
+    assert errors("check-result", build_report(NOW, [outcome], llm=result)) == []
