@@ -2,10 +2,20 @@ import { isDeepStrictEqual } from "node:util";
 import type { AssessmentBatch } from "../entity/assessment.js";
 import { currentAssessmentBatch } from "../entity/current-policy.js";
 import { isRegulationEffective } from "../entity/regulation.js";
-import { Prisma } from "../generated/prisma/client.js";
+import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
 import { readCurrentPolicy } from "./current-policy.js";
 import { storedTargetIngredients, toUtcDate } from "./mysql-mappers.js";
 import { readReleaseAssessments } from "./mysql.js";
+
+/** 이행 전체를 한 트랜잭션, 한 시점의 스냅샷으로 실행한다. */
+export const runCurrentPolicyMigration = (
+  prisma: PrismaClient,
+  options: Parameters<typeof migrateCurrentPolicy>[1]
+) =>
+  prisma.$transaction((db) => migrateCurrentPolicy(db, options), {
+    isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+    timeout: 120_000,
+  });
 
 const optionalJson = (value: unknown) =>
   value === undefined || value === null
@@ -14,7 +24,7 @@ const optionalJson = (value: unknown) =>
 
 /**
  * 릴리스 경로의 현재 운영 정책을 현재 정책(ADR-0018)에 한 번 옮긴다(#497).
- * `apply`가 없으면 옮길 규정과 뺄 규정만 돌려준다. 트랜잭션 안에서 불러야 하며,
+ * `apply`가 없으면 옮길 규정과 뺄 규정만 돌려준다. 운영에서는 `runCurrentPolicyMigration`으로 부른다.
  * 옮긴 뒤 두 경로의 판정 입력이 다르면 던져서 전부 되돌린다.
  * 절차는 docs/architecture/current-policy-migration.md를 따른다.
  */
@@ -129,7 +139,12 @@ export async function migrateCurrentPolicy(
     })),
   });
 
-  await verify(db, release.id, included);
+  await verify(
+    db,
+    release.id,
+    release.medications.map((m) => m.medicationId),
+    included
+  );
   return plan;
 }
 
@@ -141,6 +156,7 @@ export async function migrateCurrentPolicy(
 async function verify(
   db: Prisma.TransactionClient,
   releaseId: string,
+  medicationIds: string[],
   included: { id: string; regulationId: string; countryCode: string }[]
 ) {
   const snapshot = (await readCurrentPolicy(db))!;
@@ -153,7 +169,7 @@ async function verify(
     const old = (await readReleaseAssessments(
       db,
       releaseId,
-      snapshot.medications.map((m) => m.medicationId),
+      medicationIds,
       destination
     ))!;
     const expected: AssessmentBatch = {

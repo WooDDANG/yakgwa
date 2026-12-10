@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { migrateCurrentPolicy } from "../repositories/current-policy-migration.js";
+import { runCurrentPolicyMigration } from "../repositories/current-policy-migration.js";
 import { mysqlUrl, withPrisma } from "../repositories/prisma.js";
 
 // 일회성 이행(#497). 절차는 docs/architecture/current-policy-migration.md를 따른다.
@@ -17,14 +17,10 @@ if (!databaseUrl.success) {
   throw new Error("DATABASE_URL에 MySQL 연결 주소를 설정하세요.");
 }
 const plan = await withPrisma(databaseUrl.data, (prisma) =>
-  prisma.$transaction(
-    (db) =>
-      migrateCurrentPolicy(db, {
-        releaseId: values.release,
-        apply: values.apply,
-      }),
-    { isolationLevel: "RepeatableRead", timeout: 120_000 }
-  )
+  runCurrentPolicyMigration(prisma, {
+    releaseId: values.release,
+    apply: values.apply,
+  })
 );
 console.info(JSON.stringify(plan, null, 2));
 console.info(

@@ -4,7 +4,7 @@
 
 ## 단일 쓰기 원칙
 
-이행 기간에 Git과 DB에 **동시에 쓰지 않는다**. 3번의 백업을 시작하기 전부터 #498 전환이 끝날 때까지 정책 쓰기를 모두 멈춘다.
+이행 기간에 Git과 DB에 **동시에 쓰지 않는다**. 2번의 백업을 시작하기 전부터 #498 전환이 끝날 때까지 정책 쓰기를 모두 멈춘다.
 
 - `data/policies/`를 바꾸는 PR을 머지하지 않는다.
 - `db:load:policies`와 데모 시드(`db:seed:demo`, `db:seed:demo-runs`)를 서비스 DB에 실행하지 않는다.
@@ -20,13 +20,14 @@
 저장소 루트에서 실행한다. 이행 도구는 환경 변수 파일을 읽지 않으므로 대상 DB의 `DATABASE_URL`을 직접 export한다.
 
 1. 정책 쓰기를 멈추고 팀에 알린다.
-2. `DATABASE_URL`을 export하고 마이그레이션을 적용한다: `pnpm --dir be run db:migrate`
-3. **백업한다.** 파일은 저장소 밖에 둔다. 크기가 0이 아니고 마지막 줄이 `Dump completed`인지 확인한다.
+2. **DB를 바꾸기 전에 백업한다.** 파일은 저장소 밖에 둔다. 크기가 0이 아니고 마지막 줄이 `Dump completed`인지 확인한다.
 
    ```bash
    docker exec yakgwa-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --no-tablespaces "$MYSQL_DATABASE"' > ~/yakgwa-before-current-policy.sql
    tail -1 ~/yakgwa-before-current-policy.sql
    ```
+
+3. `DATABASE_URL`을 export하고 마이그레이션을 적용한다: `pnpm --dir be run db:migrate`
 
 4. **현재 적용 집합을 확인한다.** 아무것도 쓰지 않는다.
 
@@ -40,7 +41,7 @@
    - `excluded`에 적용해야 하는 규정이 없다.
    - `medicationCount`가 검토 품목 수와 같다.
 
-   목록이 틀리면 적재하지 않는다. `data/policies/`를 고쳐 새 정책 버전을 적재한 뒤 다시 확인한다.
+   목록이 틀리면 적재하지 않는다. 적재 전에 한해 단일 쓰기 원칙을 풀고, `data/policies/`를 고쳐 새 정책 버전을 적재한 뒤 1번부터 다시 한다.
 
 5. 확인한 `releaseId`를 지정해 적재한다.
 
@@ -64,8 +65,9 @@ DELETE FROM current_country_policy;
 DELETE FROM current_policy_state;
 ```
 
-DB 자체가 손상됐을 때만 3번의 백업을 복원한다.
+DB 자체가 손상됐을 때만 2번의 백업을 복원한다. 백업 뒤에 만든 테이블이 남지 않도록 DB를 새로 만들고 복원한다.
 
 ```bash
+docker exec yakgwa-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE \`$MYSQL_DATABASE\`; CREATE DATABASE \`$MYSQL_DATABASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"'
 docker exec -i yakgwa-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < ~/yakgwa-before-current-policy.sql
 ```
