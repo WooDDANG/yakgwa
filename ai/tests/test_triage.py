@@ -36,6 +36,7 @@ from llm.client import (
     DEFAULT_MODELS,
     PRIMARY,
     Budget,
+    BudgetExhausted,
     CostLimitReached,
     LlmAnswer,
     LlmClient,
@@ -658,6 +659,78 @@ def test_ask_in_halves_splits_only_batches_that_are_too_big():
 
     (piece,) = ask_in_halves(parts, broken)
     assert piece.label == "" and len(piece.items) == 8 and piece.answer is None
+
+
+def test_a_cut_off_batch_that_cannot_be_split_is_asked_once_more_in_short():
+    parts = [Item(n, "text", [], [f"line {n}"]) for n in range(1, 4)]
+    shorter = []
+
+    def cut(batch, label):
+        raise LlmCutOff("답이 잘렸다")
+
+    def short(batch, label):
+        shorter.append((label, len(batch)))
+        if label == "b":
+            raise LlmCutOff("짧은 질문의 답도 잘렸다")
+        return LlmAnswer({"items": []}, "model", "model")
+
+    # 나눌 수 있는 동안은 나누고, 더 나눌 수 없는 묶음만 한 번 더 묻는다
+    pieces = ask_in_halves(parts, cut, max_splits=1, ask_short=short)
+    assert shorter == [("a", 2), ("b", 1)]
+    assert [p.answer is not None for p in pieces] == [True, False]
+    assert "짧은 질문" in str(pieces[1].error)
+
+    def broken(batch, label):
+        raise LlmError("HTTP 500")
+
+    shorter.clear()
+    (piece,) = ask_in_halves(parts[:1], broken, ask_short=short)  # 잘린 것이 아닌 실패
+    assert shorter == [] and piece.answer is None
+
+    def spent(batch, label):
+        raise BudgetExhausted("하루 한도를 다 썼다")
+
+    pieces = ask_in_halves(parts, cut, max_splits=1, ask_short=spent)
+    assert [type(p.error) for p in pieces] == [BudgetExhausted, BudgetExhausted]
+
+
+def test_a_single_change_cut_off_is_asked_again_without_the_logic_types(tmp_path, sources):
+    """가상 변경 평가에서 가장 단순한 값 변경의 답이 3번 중 2번 잘려 답 없이 사람에게 갔다.
+
+    로직 유형 질문이 답을 길게 만들어서, 한 곳짜리 묶음의 답이 잘리면 그 질문만 빼고 다시 묻는다.
+    """
+    line = "Other Drugs, Quasi drugs : Up to 1 month supply"
+    hunk = {"op": "replace", "removed": [line.replace("1", "2")], "added": [line]}
+    hunk |= {"context_before": [], "context_after": []}
+    outcome = Outcome(JP, sources[JP].url, "changed", lines=[], hunks=[hunk])
+    answer = item(1, "VALUE_CHANGED", line, "days_supply_limit", old="2", new="1", unit="months")
+    asked = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        asked.append("Standard logic types" in body["messages"][0]["content"])
+        content = "" if asked[-1] else json.dumps({"items": [answer]})
+        choice = {
+            "message": {"content": content},
+            "finish_reason": "length" if asked[-1] else "stop",
+        }
+        usage = {"prompt_tokens": 1000, "completion_tokens": 24000 if asked[-1] else 300}
+        reply = {"model": body["model"], "provider": "Nvidia", "choices": [choice]}
+        return httpx.Response(200, json={**reply, "usage": usage})
+
+    client = LlmClient(
+        "test-key",
+        httpx.Client(transport=httpx.MockTransport(handler)),
+        Budget(tmp_path / "usage.json", 10, today="2026-12-02"),
+        models=(PRIMARY,),
+        sleep=lambda seconds: None,
+        clock=lambda: 0.0,
+    )
+    result = triage([outcome], None, None, sources, client, NOW, logic_types=LOGIC_TYPES)
+    assert asked == [True, False]
+    (entry,) = result.needs_review
+    assert (entry["llm"]["old_value"], entry["llm"]["new_value"]) == ("2", "1")
+    assert "ai_logic_type" not in entry  # 유형은 대응표가 정한다
 
 
 def test_prompt_holds_only_the_page_changes_and_rules(sources, page):

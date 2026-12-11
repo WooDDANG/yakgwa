@@ -243,7 +243,8 @@ def triage(
 ) -> TriageResult:
     """바뀐 곳이 있는 출처마다 모델을 한 번 부른다(구간이 많으면 MAX_CHANGES_PER_CALL씩 나눠서).
 
-    답이 잘린 묶음은 반으로 나눠 다시 부른다(ask_in_halves). client가 None이면 모두 건너뛴다.
+    답이 잘린 묶음은 반으로 나눠 다시 부르고, 더 나눌 수 없으면 로직 유형 질문을 빼고 한 번 더
+    부른다(ask_in_halves). client가 None이면 모두 건너뛴다.
     부르지 못한 묶음의 구간은 사람에게 보낸다.
     """
     result = TriageResult()
@@ -263,13 +264,18 @@ def triage(
         result.replaced_reviews += [item.review for item in items if item.review is not None]
         extra = {"capabilities": capabilities, "logic_types": logic_types}
         ask = partial(_ask_model, client, source, url, rules, **extra)
+        # 잘린 답을 더 나눌 수 없으면 로직 유형 질문을 빼고 한 번 더 묻는다. 그 질문을 빼면 답이
+        # 짧아지고(가상 변경 21건 짝 비교에서 전체 1.8배 차이) 유형은 대응표가 정한다
+        short = partial(_ask_model, client, source, url, rules, capabilities=capabilities)
         too_long = partial(prompt_too_long, source, url, rules, **extra)
         for start in range(0, len(items), MAX_CHANGES_PER_CALL):
             chunk = items[start : start + MAX_CHANGES_PER_CALL]
             if budget_note is not None:
                 pieces = [Piece(chunk, "", error=BudgetExhausted(budget_note))]
             else:
-                pieces = ask_in_halves(chunk, ask, too_long)
+                pieces = ask_in_halves(
+                    chunk, ask, too_long, ask_short=short if logic_types else None
+                )
             for piece in pieces:
                 if piece.answer is not None:
                     triaged = _SourceTriage(

@@ -142,11 +142,13 @@ def ask_in_halves(
     ask: Callable[[list[Item], str], LlmAnswer],
     too_long: Callable[[list[Item]], bool] | None = None,
     max_splits: int = MAX_SPLITS,
+    ask_short: Callable[[list[Item], str], LlmAnswer] | None = None,
 ) -> list[Piece]:
     """묶음을 한 번에 부르고, 너무 크면 반으로 나눠 다시 부른다.
 
     너무 크다는 것은 답이 잘렸거나(LlmCutOff) 보내기 전에 too_long이 참인 것이다. 나누기는
-    max_splits번까지 하고, 그래도 크면 그 묶음을 error와 함께 돌려준다. 다른 실패는 나눠도
+    max_splits번까지 하고, 그래도 크면 그 묶음을 error와 함께 돌려준다. 다만 답이 잘린 묶음은
+    돌려주기 전에 ask_short(답이 짧아지는 질문)로 한 번 더 묻는다. 다른 실패는 나눠도
     나아지지 않으므로 나누지 않는다. 하루 한도를 다 쓰면(BudgetExhausted) 남은 묶음은 부르지
     않는다. ask(묶음, 나눈 자리)는 답을 돌려주거나 LlmError를 던진다. 돌려주는 묶음들은 items를
     순서대로 빠짐없이 나눈다.
@@ -173,6 +175,14 @@ def ask_in_halves(
             visit(batch[:middle], label + "a")
             visit(batch[middle:], label + "b")
             return
+        if isinstance(error, LlmCutOff) and ask_short is not None:
+            try:
+                pieces.append(Piece(batch, label, answer=ask_short(batch, label)))
+                return
+            except BudgetExhausted as exc:
+                error = stopped = exc
+            except LlmError as exc:
+                error = exc
         pieces.append(Piece(batch, label, error=error))
 
     visit(list(items), "")
