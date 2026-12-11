@@ -203,21 +203,36 @@ def condition_of(name: str, capabilities: Capabilities | None = None) -> str:
     return NOT_IN_ENGINE
 
 
+def _quote_place(quote: str, item: Item, changed: list[str]) -> str | None:
+    """인용이 나온 자리: "changed"(바뀐 줄과 겹침), "nearby"(앞뒤의 그대로인 글만), None(없음).
+
+    글은 페이지 순서(앞 글, 바뀐 줄, 뒤 글)로 잇는다. 한 문장이 두 줄로 나뉘어 있어도
+    ("…products containing CBD into" 다음 줄 "Japan.") 이어진 인용을 찾는다.
+    """
+    head, middle = squash("\n".join(item.context_before)), squash("\n".join(changed))
+    text = head + middle + squash("\n".join(item.context_after))
+    place, start = None, text.find(quote) if quote else -1
+    while start != -1:
+        if start < len(head) + len(middle) and start + len(quote) > len(head):
+            return "changed"
+        place, start = "nearby", text.find(quote, start + 1)
+    return place
+
+
 def verify(finding: dict, item: Item) -> dict:
     """코드 검사. 하나라도 False면 changes로 보내지 않는다."""
     kind = finding["kind"]
-    if kind == "RULE_REMOVED":
-        source_lines = item.removed + item.context_before + item.context_after
-    elif kind in DISMISS_KINDS:
-        source_lines = item.removed + item.added + item.context_before + item.context_after
-    else:
-        source_lines = item.added + item.context_before + item.context_after
     quote = squash(finding["quote"])
     whole_lines = {squash(line) for line in item.removed + item.added}
     long_enough = len(quote) >= MIN_QUOTE_CHARS or quote in whole_lines
-    checks = {
-        "quote_found": bool(quote) and long_enough and quote in squash("\n".join(source_lines))
-    }
+    if kind in DISMISS_KINDS:
+        places = [_quote_place(quote, item, lines) for lines in (item.added, item.removed)]
+        checks = {"quote_found": long_enough and any(places)}
+    else:
+        place = _quote_place(quote, item, item.removed if kind == "RULE_REMOVED" else item.added)
+        checks = {"quote_found": long_enough and place is not None}
+        if checks["quote_found"]:  # 규칙 변경의 근거는 바뀐 줄에 있어야 한다
+            checks["quote_in_change"] = place == "changed"
     which = "old" if kind == "RULE_REMOVED" else "new"
     value = finding[f"{which}_value"]
     for name in ("old_value", "new_value"):

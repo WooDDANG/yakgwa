@@ -104,8 +104,12 @@ def _classified(report: dict) -> dict[tuple[str, tuple], dict]:
     for item in report.get("llm_dismissed", []):
         change = item.get("change") or {}
         llm = item.get("llm") or {}
-        found[(item["source_id"], _key(change.get("removed"), change.get("added")))] = {
-            "kind": llm.get("kind") if llm.get("kind") in ("WORDING_ONLY", "NOT_A_RULE") else None,
+        key = (item["source_id"], _key(change.get("removed"), change.get("added")))
+        kind = llm.get("kind") if llm.get("kind") in ("WORDING_ONLY", "NOT_A_RULE") else None
+        if kind is None and key in found:  # 옆 글을 인용한 답이 그 구간의 분류를 덮지 않게 한다
+            continue
+        found[key] = {
+            "kind": kind,
             "reason": llm.get("summary_ko"),
             "apply_mode": None,
         }

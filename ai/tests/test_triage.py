@@ -197,6 +197,7 @@ def test_2024_update_is_sorted_into_rules_and_noise(tmp_path, sources, page):
     three_months = [e for e in result.needs_review if e["llm"]["new_value"] == "3"][0]
     assert three_months["checks"] == {
         "quote_found": True,
+        "quote_in_change": True,
         "number_in_quote": True,
         "condition_type_given": True,
     }
@@ -236,6 +237,50 @@ def test_short_quote_counts_only_as_a_whole_line():
     line = Item(1, "text", [], ["Yes. You can bring it with a permit."])
     finding = normalise_finding(item(1, "NEW_RULE", "Yes.", "PERMIT_REQUIRED"))
     assert verify(finding, line)["quote_found"] is False
+
+
+def test_a_sentence_split_over_two_lines_can_be_quoted_whole():
+    """가상 변경 평가에서 CBD 금지 문장의 인용이 다음 줄("Japan.")까지 이어져 검사에 떨어졌다."""
+    line = Item(
+        number=1,
+        origin="text",
+        removed=["you cannot bring prohibited drugs and controlled drugs into"],
+        added=["you cannot bring prohibited drugs and products containing CBD into"],
+        context_before=["in the purpose of self-medication during your stay."],
+        context_after=["Japan."],
+    )
+    quote = "you cannot bring prohibited drugs and products containing CBD into Japan."
+    checks = verify(normalise_finding(item(1, "NEW_RULE", quote, "prohibited")), line)
+    assert (checks["quote_found"], checks["quote_in_change"]) == (True, True)
+    beside = "in the purpose of self-medication during your stay."
+    checks = verify(normalise_finding(item(1, "NEW_RULE", beside, "prohibited")), line)
+    assert (checks["quote_found"], checks["quote_in_change"]) == (True, False)
+
+
+def test_an_answer_about_unchanged_text_is_set_aside_or_sent_to_people(tmp_path, sources):
+    """바뀐 줄 옆의 그대로인 문장을 새 규칙으로 본 답은 넘기되, 그 답뿐이면 사람에게 간다."""
+    added = "◆ Other Drugs, Quasi drugs : Up to 3 month supply"
+    beside = "In addition, no product containing the designated ingredients shall be imported."
+    hunk = {
+        "op": "replace",
+        "removed": [added.replace("3 month", "2 month")],
+        "added": [added],
+        "context_before": [],
+        "context_after": [beside],
+    }
+    outcome = Outcome(JP, sources[JP].url, "changed", lines=[], hunks=[hunk])
+    real = item(1, "NEW_RULE", added, "days_supply_limit", new="3", unit="months")
+    wrong = item(1, "NEW_RULE", beside, "approval_required", applies_to="designated ingredients")
+    client, _ = fake_model(tmp_path, {JP: [real, wrong]})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert [r["llm"]["quote"] for r in result.needs_review] == [added]
+    assert [(d["llm"]["quote"], d["note"]) for d in result.dismissed] == [
+        (beside, "바뀌지 않은 옆 글을 인용한 답이라 넘긴다")
+    ]
+    client, _ = fake_model(tmp_path / "alone", {JP: [wrong]})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert reasons(result) == ["LLM_CHECK_FAILED"] and result.dismissed == []
+    assert "quote_in_change" in result.needs_review[0]["note"]
 
 
 def test_each_value_keeps_its_own_unit():

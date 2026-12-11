@@ -82,16 +82,29 @@ class _SourceTriage:
         self.result.needs_review.append({"type": kind, "reason": reason, "note": note, **entry})
 
     def run(self) -> None:
-        classified: set[int] = set()
+        found = []
         for raw in self.answer.data.get("items", []):
             item = self.items.get(raw.get("change")) if isinstance(raw, dict) else None
             if item is None:
                 continue  # 없는 번호를 가리키는 답은 버린다(그 구간은 아래에서 사람에게 간다)
-            classified.add(item.number)
             finding = normalise_finding(raw, self.capabilities)
             if chosen := logic_type_of(raw, item, self.logic_types):
                 finding["logic_type"] = chosen
-            self.route(finding, item, verify(finding, item))
+            found.append((finding, item, verify(finding, item)))
+        # 바뀐 줄을 읽은 답이 있는 구간. 이 구간에서 그대로인 옆 글만 인용한 답은 바뀌지 않은
+        # 규정을 새 규칙으로 본 것이라 넘긴다. 그런 답뿐이면 코드 검사 실패로 사람에게 간다
+        read = {
+            item.number
+            for _, item, checks in found
+            if checks["quote_found"] and checks.get("quote_in_change", True)
+        }
+        for finding, item, checks in found:
+            if checks.get("quote_in_change", True) or item.number not in read:
+                self.route(finding, item, checks)
+            else:
+                note = "바뀌지 않은 옆 글을 인용한 답이라 넘긴다"
+                self.result.dismissed.append({**self.entry(finding, item, checks), "note": note})
+        classified = {item.number for _, item, _ in found}
         for number, item in self.items.items():
             if number not in classified:
                 self.unclassified(item)
