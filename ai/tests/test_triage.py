@@ -15,17 +15,20 @@ from test_contracts import errors
 from checker import triage as triage_module
 from checker.capabilities import Capabilities
 from checker.compare import compare
+from checker.config import load_sources
 from checker.pipeline import Outcome, analyze
 from checker.report import build_report
 from checker.rowdiff import diff_rows
-from checker.rules import RuleSet
+from checker.rules import RuleSet, load_rules
 from checker.triage import (
     Item,
+    _select_prompt_rules,
     apply_answer,
     ask_in_halves,
     build_items,
     build_messages,
     normalise_finding,
+    prompt_too_long,
     triage,
     unit_numbers,
     verify,
@@ -606,6 +609,28 @@ def test_long_prompt_is_split_before_it_is_sent(tmp_path, sources, page, monkeyp
     assert asked[:2] == [(PRIMARY.id, [1, 2, 3, 4]), (PRIMARY.id, [5, 6, 7, 8])]  # 8곳은 안 보냄
     assert len(result.dismissed) == 8  # 2번은 RULE_TERMS_CHANGED
     assert not [e for e in result.needs_review if e["type"] == "TEXT_CHANGED"]
+
+
+def test_one_changed_line_fits_in_one_call_for_every_source():
+    """정책 원본의 규칙·capability 목록·표준 로직 유형을 다 넣어도 한 줄 변경은 한 번에 보낸다.
+
+    표준 로직 유형(#532)이 프롬프트에 더해지면서 마약단속부 신청 안내(ncd-application)의 한 줄
+    변경 프롬프트가 옛 한도(24,000자)를 넘어, 그 페이지의 변경은 모델 없이 모두 사람에게 갔다.
+    """
+    policies = Path(__file__).resolve().parents[2] / "data" / "policies"
+    ruleset = load_rules(policies)
+    capabilities = Capabilities.load()
+    logic_types = load_logic_types(policies)
+    line = "◆ Listed medicines : Up to 1 month supply"
+    item = Item(1, "text", [line], [line.replace("1 month", "2 month")], ["앞 줄"], ["뒤 줄"])
+    too_long = []
+    for source in load_sources():
+        rules, _ = _select_prompt_rules(ruleset, source, [item])
+        if prompt_too_long(
+            source, source.url, rules, [item], capabilities=capabilities, logic_types=logic_types
+        ):
+            too_long.append(source.id)
+    assert too_long == []
 
 
 def test_cut_off_batch_is_split_in_half_and_asked_again(tmp_path, sources, page):
