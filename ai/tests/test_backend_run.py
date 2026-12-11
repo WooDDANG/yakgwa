@@ -179,6 +179,79 @@ def test_failed_and_escalated_items_are_reported_with_their_reasons(
     assert "같은 파일" in report["changes"][3]["reason"]
 
 
+# 목적지 분류를 검토하지 않은 품목은 가장 엄격한 기준을 쓴다(#175) ------------------------------
+def days_supply_run(tmp_path, root, base, store, **changes) -> tuple[dict, dict, dict]:
+    """며칠분 규정의 기준을 바꾸는 실행. changes는 규정 이름의 끝 → (이전, 새) 일수."""
+    deltas = [
+        {
+            **update(store, base, f"jp-days-supply-{name}", ("/parameters/maxDays", *days)),
+            "id": name,
+        }
+        for name, days in changes.items()
+    ]
+    client = client_for(tmp_path, root, store)
+    run = client.post("/runs", json=operation(*deltas), headers=HEADERS).json()
+    run, proposal, report = results(client, run["run_id"])
+    assert errors("maintenance-run", run) == []
+    assert errors("change-proposal", proposal) == []
+    assert errors("maintenance-report", report) == []
+    return run, proposal, report
+
+
+def drafted_days(report) -> dict[str, int]:
+    """수정안이 바꾸는 며칠분 규정의 새 기준."""
+    changes = {change["id"]: change["fields"] for change in report["policy_diff"]}
+    return {rule_id.rsplit("-", 1)[-1]: field["after"] for rule_id, (field,) in changes.items()}
+
+
+def test_the_unreviewed_limit_is_not_raised_above_the_strictest_one(
+    tmp_path, repo_with_capabilities, store
+):
+    """처방약 기준만 늘고 그 외 기준이 줄면 검토 안 됨 기준은 늘리지 않는다(근거는 같은 줄)."""
+    run, proposal, report = days_supply_run(
+        tmp_path,
+        *repo_with_capabilities,
+        store,
+        prescription=(30, 60),
+        unreviewed=(30, 60),
+        other=(60, 30),
+    )
+    assert run["result"] == "UNVALIDATED"
+    assert drafted_days(report) == {"prescription": 60, "other": 30}
+    items = {item["id"]: item for item in proposal["delta_results"]}
+    held = items["unreviewed"]
+    assert (held["status"], held["route"]) == ("ESCALATED", "ESCALATE")
+    assert (held["changed_files"], held["diff"]) == ([], "")
+    assert "30일" in held["reasons"][0] and "#175" in held["reasons"][0]
+    assert [e["delta"] for e in proposal["escalations"]] == ["unreviewed"]
+    assert any("검토 필요 1건" in line for line in report["human_checks"])
+
+
+def test_a_stricter_class_asks_whether_to_lower_the_unreviewed_limit(
+    tmp_path, repo_with_capabilities, store
+):
+    """그 외 기준만 검토 안 됨 기준보다 엄격해지면, 검토 안 됨 기준을 낮출지 사람에게 묻는다."""
+    run, proposal, report = days_supply_run(
+        tmp_path, *repo_with_capabilities, store, other=(60, 14)
+    )
+    assert run["result"] == "UNVALIDATED"
+    assert drafted_days(report) == {"other": 14}
+    asked = [item for item in run["delta_results"] if item["status"] == "ESCALATED"]
+    assert [item["target_rule_id"] for item in asked] == ["jp-days-supply-unreviewed"]
+    assert "14일" in asked[0]["reasons"][0] and "30일" in asked[0]["reasons"][0]
+    assert "jp-days-supply-unreviewed" in [change["id"] for change in report["changes"]]
+
+
+def test_the_unreviewed_limit_may_follow_when_it_stays_the_strictest(
+    tmp_path, repo_with_capabilities, store
+):
+    run, proposal, report = days_supply_run(
+        tmp_path, *repo_with_capabilities, store, prescription=(30, 60), unreviewed=(30, 60)
+    )
+    assert run["result"] == "UNVALIDATED" and proposal["escalations"] == []
+    assert drafted_days(report) == {"prescription": 60, "unreviewed": 60}
+
+
 def test_only_failed_items_make_a_failed_proposal(tmp_path, repo_with_capabilities, store):
     root, base = repo_with_capabilities
     client = client_for(tmp_path, root, store)

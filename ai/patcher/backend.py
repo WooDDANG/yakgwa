@@ -28,6 +28,7 @@ from core.patch_apply import (
 )
 from core.policy_diff import policy_diff
 from core.target import REPO, repo_snapshot
+from core.unreviewed_limit import looser_limits
 from llm.client import merge_usage
 from patcher.backend_helpers import (
     CHECK_RESULT_LOG,
@@ -324,6 +325,7 @@ class BackendHarness:
             proposals.append(proposal)
 
         drafted = self._without_overlaps([p for p in proposals if p.status == "UNVALIDATED"], state)
+        drafted = self._without_looser_limits(drafted, state, base)
         failed = [p for p in proposals if p.status == "FAILED"]
         files: dict[str, bytes | None] = {}
         for proposal in drafted or failed:
@@ -367,13 +369,48 @@ class BackendHarness:
         for proposal in drafted:
             overlap = seen & set(proposal.files)
             if overlap:
-                item = next(i for i in state.delta_results if i["id"] == proposal.delta_id)
-                item.update(
-                    status="ESCALATED",
-                    route="ESCALATE",
-                    reasons=[f"앞의 항목과 같은 파일을 바꾼다: {', '.join(sorted(overlap))}"],
-                )
+                reason = f"앞의 항목과 같은 파일을 바꾼다: {', '.join(sorted(overlap))}"
+                self._hand_over(state, proposal, reason)
                 continue
             seen |= set(proposal.files)
             kept.append(proposal)
         return kept
+
+    def _without_looser_limits(
+        self, drafted: list[DataProposal], state: AgentState, base: dict[str, bytes]
+    ) -> list[DataProposal]:
+        """검토 안 됨 기준이 가장 엄격한 분류보다 느슨해지면 사람 확인 필요로 돌린다(#175).
+
+        그 기준을 늘리는 항목은 수정안에서 뺀다. 다른 분류만 엄격해졌으면 낮출지 묻는 항목을 더한다.
+        """
+        files = {path: content for p in drafted for path, content in p.files.items()}
+        for limit in looser_limits(base, files):
+            rule = (
+                "목적지 분류를 검토하지 않은 품목은 가장 엄격한 기준을 쓴다(#175). "
+                f"이 변경 뒤 가장 엄격한 기준은 {limit.strictest}일인데 "
+            )
+            proposal = next((p for p in drafted if limit.path in p.files), None)
+            if proposal is not None:
+                reason = f"{rule}{limit.days}일로 바꾸는 변경이라 수정안에 넣지 않았다"
+                self._hand_over(state, proposal, reason)
+                drafted = [p for p in drafted if p is not proposal]
+                continue
+            reason = f"{rule}이 규정은 {limit.days}일 그대로다. {limit.strictest}일로 낮출지 정한다"
+            state.delta_results.append(
+                _item(
+                    f"unreviewed_limit/{limit.rule_id}",
+                    "ESCALATED",
+                    "ESCALATE",
+                    [reason],
+                    target_rule_id=limit.rule_id,
+                )
+            )
+        return drafted
+
+    @staticmethod
+    def _hand_over(state: AgentState, proposal: DataProposal, reason: str) -> None:
+        """수정안에 넣지 않은 항목을 사람 확인 필요로 돌린다."""
+        item = next(i for i in state.delta_results if i["id"] == proposal.delta_id)
+        item.update(
+            status="ESCALATED", route="ESCALATE", reasons=[reason], changed_files=[], diff=""
+        )

@@ -166,7 +166,7 @@ BE 알림(#187): 환경 변수 `BE_INTERNAL_URL`(예: `http://127.0.0.1:3000`)�
 
 `api/`는 유지보수 실행 API다(#359): HTTP 앱(`app.py`), 실행 관리와 산출물 접근 규칙(`runs.py`의 RunManager), 요청 입력 해석(`planning.py`), BE 내부 알림 전송(`notify.py`의 `RunNotifier`), 실행마다 따로 뜨는 프로세스(`worker.py`, `python -m api.worker <실행 폴더>`), 서버 실행(`python -m api`). `patcher`는 `api`를 import하지 않는다.
 
-`core/`는 패치 하네스와 연구 에이전트가 함께 쓰는 것이다: 저장소 대상·허용 경로와 기준 커밋 저장소 사본 읽기(`target.py`), 계약 검사(`contracts.py`), Delta v2(`delta_v2.py`), Delta 적용(`delta_apply.py`), diff 재적용(`patch_apply.py`), 승인 판정(`admission.py`), 글 자르기(`text.py`). `CODEOWNERS`와 PR 경계 검사가 `ai/core/target.py`를 지킨다. 점검기와 패치 하네스가 함께 쓰는 현재 시각 문자열(`now_utc`)은 `checker/pipeline.py`에 하나만 둔다.
+`core/`는 패치 하네스와 연구 에이전트가 함께 쓰는 것이다: 저장소 대상·허용 경로와 기준 커밋 저장소 사본 읽기(`target.py`), 계약 검사(`contracts.py`), Delta v2(`delta_v2.py`), Delta 적용(`delta_apply.py`), 검토 안 된 품목의 기준 확인(`unreviewed_limit.py`), diff 재적용(`patch_apply.py`), 승인 판정(`admission.py`), 글 자르기(`text.py`). `CODEOWNERS`와 PR 경계 검사가 `ai/core/target.py`를 지킨다. 점검기와 패치 하네스가 함께 쓰는 현재 시각 문자열(`now_utc`)은 `checker/pipeline.py`에 하나만 둔다.
 
 ## 연구 에이전트의 읽기 전용 도구 (`researcher/`, #293)
 
