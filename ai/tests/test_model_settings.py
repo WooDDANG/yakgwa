@@ -11,7 +11,7 @@ import httpx
 import pytest
 
 from llm.client import (
-    ERNIE,
+    BACKUP,
     GPT_4O_MINI,
     NEMOTRON,
     NEMOTRON_NVIDIA,
@@ -99,7 +99,7 @@ def test_provider_alone_picks_the_default_models():
     assert choose_models("openai", {"nvidia": "testkey-n"}) == ()
     assert choose_models("auto", both) == (
         NEMOTRON_NVIDIA,
-        ERNIE,
+        BACKUP,
     )  # auto는 유료 공급자를 고르지 않는다
 
 
@@ -303,7 +303,7 @@ def test_built_clients_carry_the_limit_and_price_known_models(tmp_path):
 
 
 def test_existing_free_defaults_have_free_prices():
-    assert all(m.price == FREE for m in (NEMOTRON, ERNIE, NEMOTRON_NVIDIA))
+    assert all(m.price == FREE for m in (NEMOTRON, BACKUP, NEMOTRON_NVIDIA))
     assert GPT_4O_MINI.price != FREE
 
 

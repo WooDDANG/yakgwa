@@ -79,6 +79,11 @@ class ModelChoice:
 # 둘 다 추론 모델이라 추론 토큰이 max_tokens에 들어간다. 2026-12-02 실측: 바뀐 구간 13곳에
 # 출력 11,250토큰(대부분 추론), 107초. 그래서 넉넉히 잡고, 구간이 많으면 triage에서 나눠 부른다.
 NEMOTRON = ModelChoice("nvidia/nemotron-3.5-super-vl:free", "nvidia", seed=True)
+# 예비 모델. 다른 회사(Meta)의 모델·서버라 NVIDIA와 함께 멈출 일이 적다. 실제 보관본 평가
+# (2026-12-11, evaluation/README.md)에서 규정 변경 8곳을 모두 사람에게 보냈다. seed는 받지 않는다.
+MUSE_EMBER = ModelChoice("meta/muse-ember-1.1:free", "meta")
+# 2026-12-11까지의 예비 모델. 무료 제공이 끝나 부를 수 없고(HTTP 404), 저장된 평가 답을 다시 채점할
+# 때만 쓴다
 ERNIE = ModelChoice("baidu/ernie-5.5-flash-preview:free", "baidu")
 # 같은 Nemotron 3.5 Super를 NVIDIA에서 직접 부른다(2026-12-03 NVIDIA 모델 목록 기준).
 # response_format(json_schema)·seed를 받고, 추론은 기본값(reasoning_effort high)이다.
@@ -93,9 +98,8 @@ GPT_4O_MINI = ModelChoice(
     price=price_for("openai", "gpt-4o-mini"),
     max_output_tokens=16_384,
 )
-KNOWN_MODELS = (NEMOTRON, ERNIE, NEMOTRON_NVIDIA, GPT_4O_MINI)
-# 2026-12-02 평가의 구성(OpenRouter만)
-PRIMARY, BACKUP = NEMOTRON, ERNIE
+KNOWN_MODELS = (NEMOTRON, MUSE_EMBER, ERNIE, NEMOTRON_NVIDIA, GPT_4O_MINI)
+PRIMARY, BACKUP = NEMOTRON, MUSE_EMBER
 DEFAULT_MODELS = (PRIMARY, BACKUP)
 
 
@@ -103,14 +107,14 @@ def choose_models(api: str, keys: dict[str, str]) -> tuple[ModelChoice, ...]:
     """부를 모델 순서. 키가 없는 API의 모델은 뺀다.
 
     auto는 NVIDIA 키가 있으면 NVIDIA의 Nemotron, 없으면 OpenRouter의 Nemotron이 주 모델이다.
-    예비 모델은 어느 쪽이든 OpenRouter의 ERNIE다(다른 회사의 모델·서버라 함께 멈출 일이 적다).
+    예비 모델은 어느 쪽이든 OpenRouter의 Muse Ember다(다른 회사의 모델·서버라 함께 멈출 일이 적다).
     """
     if api not in ("auto", *PROVIDERS):
         raise ValueError(f"알 수 없는 LLM API: {api}")
     if api == OPENAI.name:
         return (GPT_4O_MINI,) if OPENAI.name in keys else ()
     use_nvidia = api == NVIDIA.name or (api == "auto" and NVIDIA.name in keys)
-    order = (NEMOTRON_NVIDIA if use_nvidia else NEMOTRON, ERNIE)
+    order = (NEMOTRON_NVIDIA if use_nvidia else NEMOTRON, BACKUP)
     return tuple(model for model in order if model.api.name in keys)
 
 
@@ -294,7 +298,7 @@ def add_llm_args(
         choices=("auto", *PROVIDERS),
         default="auto",
         help="주 모델을 부를 곳(auto: LLM_PROVIDER, 없으면 NVIDIA 키가 있을 때 NVIDIA). "
-        "예비 모델은 OpenRouter의 ERNIE(openai는 예비 없음)",
+        "예비 모델은 OpenRouter의 Muse Ember(openai는 예비 없음)",
     )
     for api in APIS:
         parser.add_argument(

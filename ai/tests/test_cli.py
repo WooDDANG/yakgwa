@@ -7,7 +7,7 @@ from pathlib import Path
 import httpx
 
 import checker.__main__ as cli
-from llm.client import ERNIE, NEMOTRON, NEMOTRON_NVIDIA
+from llm.client import BACKUP, NEMOTRON, NEMOTRON_NVIDIA
 
 PAGES = Path(__file__).parent / "fixtures" / "pages"
 
@@ -52,17 +52,17 @@ def test_nvidia_is_used_first_when_its_key_is_saved(tmp_path, monkeypatch):
 
     env.write_text("OPENROUTER_API_KEY=testkey-sk-or-test\n")
     client, _ = client_for()
-    assert client.models == (NEMOTRON, ERNIE) and set(client.budgets) == {"openrouter"}
+    assert client.models == (NEMOTRON, BACKUP) and set(client.budgets) == {"openrouter"}
     client, why = client_for("--llm-api", "nvidia")
     assert client is None and "NVIDIA_API_KEY" in why
 
     env.write_text("OPENROUTER_API_KEY=testkey-sk-or-test\nNVIDIA_API_KEY=testkey-nvapi-test\n")
     client, _ = client_for("--nvidia-daily-limit", "50")
-    assert client.models == (NEMOTRON_NVIDIA, ERNIE)
+    assert client.models == (NEMOTRON_NVIDIA, BACKUP)
     assert client.budgets["nvidia"].path == tmp_path / "s" / "_llm" / "usage-nvidia.json"
     assert (client.budgets["nvidia"].daily_limit, client.budgets["openrouter"].daily_limit) == (
         50,
         40,
     )
     client, _ = client_for("--llm-api", "openrouter")
-    assert client.models == (NEMOTRON, ERNIE)
+    assert client.models == (NEMOTRON, BACKUP)

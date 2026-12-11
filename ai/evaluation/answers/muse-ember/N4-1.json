@@ -1,0 +1,122 @@
+{
+ "requests": 1,
+ "case": "N4",
+ "chunk": 1,
+ "piece": "",
+ "model": "meta/muse-ember-1.1:free",
+ "served_by": "meta/muse-ember-1.1:free @ Meta",
+ "prompt_tokens": 2989,
+ "completion_tokens": 6233,
+ "reasoning_tokens": 5257,
+ "from_cache": false,
+ "seconds": 25.1,
+ "recorded_at": "2026-12-11T06:44:50Z",
+ "data": {
+  "items": [
+   {
+    "change": 1,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "・December 27th, 2025 to January 4th, 2026",
+    "summary_ko": "처리 일정 안내의 서식만 바뀌었고 반입 규칙에는 변화가 없습니다."
+   },
+   {
+    "change": 2,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "・When you enter/leave Japan carrying your medicine containing controlled substances in Japan for your own medical use, you needto get a permission in advance.",
+    "summary_ko": "사전 허가 필요 안내의 문장 의미는 그대로이고 목록 표시만 바뀌었습니다."
+   },
+   {
+    "change": 3,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "・The list does not include brand names of medicines.",
+    "summary_ko": "통제물질 목록 안내 문장의 표시만 바뀌었고 의미는 그대로입니다."
+   },
+   {
+    "change": 4,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "If your medicine is in “Narcotics” and/or “Stimulants' Raw Materials”, you need to get a permission before you enter/leave Japan.",
+    "summary_ko": "마약류 사전 허가 안내의 따옴표 표기만 바뀌었고 의미는 그대로입니다."
+   },
+   {
+    "change": 5,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Application form for Narcotics(Word:14KB) ※Sample(PDF:41KB)",
+    "summary_ko": "신청서 링크에 파일 형식과 용량이 추가되었을 뿐 반입 규칙은 바뀌지 않았습니다."
+   },
+   {
+    "change": 6,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "Application form for Narcotics(Word:14KB) ※Sample(PDF:41KB)",
+    "summary_ko": "수출 신청서 링크에 파일 형식과 용량이 추가되었을 뿐 반입 규칙은 바뀌지 않았습니다."
+   },
+   {
+    "change": 7,
+    "kind": "NOT_A_RULE",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "・When you submitted an application form with your electronic signature, please make sure to indicate to that effect in your email.",
+    "summary_ko": "신청서 작성 및 이메일 안내의 표시만 바뀌었고 의미는 그대로입니다."
+   },
+   {
+    "change": 8,
+    "kind": "WORDING_ONLY",
+    "condition_type": "NONE",
+    "ingredient": "",
+    "applies_to": "",
+    "old_value": "",
+    "new_value": "",
+    "unit": "",
+    "effective_from": "",
+    "quote": "・Your name",
+    "summary_ko": "의료증명서 기재 항목 목록의 표시만 바뀌었고 의미는 그대로입니다."
+   }
+  ]
+ }
+}

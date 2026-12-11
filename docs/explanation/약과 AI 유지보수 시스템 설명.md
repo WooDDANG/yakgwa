@@ -17,7 +17,7 @@ flowchart LR
 
 - 공식 출처 레코드(`data/policies/sources/<출처 ID>.json`, 30개)는 BE가 소유하고, AI는 생성물 `contracts/source/catalog.json`을 읽어 BE 출처 ID만 쓴다([ADR-0011](../adr/0011-be-owns-source-records.md)). `ai/checker/sources.toml`에는 그중 수집할 일본 공식 출처 6개(웹 페이지 4개: 후생노동성 개인 수입 안내 영문·일문, 마약단속부 안내 영문·일문 / PDF 2개: 규제 약물 목록, 향정신약 휴대 총량 표)의 BE 출처 ID와 수집 설정만 적는다. 날짜나 페이지 배치 같은 잡음은 무시하고 원문 스냅샷으로 남긴다.
 - 출처마다 이전 원문 스냅샷과 비교한다. 웹 페이지는 줄 단위 차이를, PDF 표는 행 단위 차이를 보며, 표의 행은 실제 정책 원본(`data/policies/`)의 현재 규칙과도 대조한다.
-- 바뀐 구간만 공용 LLM 클라이언트(`ai/llm/`, `LlmSettings`)로 보낸다. 공급자는 `nvidia`·`openrouter`·`openai`를 지원하며 기본(`auto`)은 NVIDIA API의 Nemotron(예비로 OpenRouter의 ERNIE)이고 `openai`는 유료라 명시적으로 골라야 한다. 실행당 비용 한도(`MAX_COST_USD`, 기본 1.00달러)와 API별 하루 요청 한도로 비용·호출을 통제하고, 시스템 프롬프트는 `ai/prompts/*.txt`에서 읽는다.
+- 바뀐 구간만 공용 LLM 클라이언트(`ai/llm/`, `LlmSettings`)로 보낸다. 공급자는 `nvidia`·`openrouter`·`openai`를 지원하며 기본(`auto`)은 NVIDIA API의 Nemotron(예비로 OpenRouter의 Muse Ember)이고 `openai`는 유료라 명시적으로 골라야 한다. 실행당 비용 한도(`MAX_COST_USD`, 기본 1.00달러)와 API별 하루 요청 한도로 비용·호출을 통제하고, 시스템 프롬프트는 `ai/prompts/*.txt`에서 읽는다.
 - 분류할 조건 유형은 BE 규칙 handler(8종)에서 생성한 판정 엔진 capability 목록(`contracts/capabilities/rule-types.json`, #268)을 그대로 쓴다. 어느 `ruleType`으로도 나타낼 수 없는 조건은 **엔진에 없는 유형**(`NOT_IN_ENGINE`)으로 분류해 사람 확인 필요로 넘긴다.
 - 코드가 모델의 답을 다시 확인한다. 인용한 문장이 바뀐 원문에 글자 그대로 있어야 하며, 규칙 삭제, 자기모순(`LLM_INCONSISTENT`), 단위가 붙은 숫자 변경(`NUMBERS_CHANGED`), 금지·허가 표현이나 규제 대상 이름 변경(`RULE_TERMS_CHANGED`, #213)은 모델이 "규칙 변경 아님"이라 답해도 믿지 않고 사람 확인 필요로 보낸다.
 - 걸러 낸 구간(`llm_dismissed`) 중 일부에는 확인용 표본 표시(`sample: true`, 기본 3개, 환경 변수 `AI_DISMISSED_SAMPLE_SIZE`, #369)를 붙여 사람이 사후 점검할 수 있게 한다.
