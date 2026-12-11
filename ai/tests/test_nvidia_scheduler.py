@@ -14,7 +14,7 @@ import httpx
 import pytest
 
 from llm.client import (
-    ERNIE,
+    BACKUP,
     NEMOTRON_NVIDIA,
     Budget,
     LlmClient,
@@ -68,10 +68,10 @@ def nvidia_ok(content: str = '{"ok": true}') -> httpx.Response:
     return httpx.Response(200, json=body)
 
 
-def ernie_ok(content: str = '{"ok": true}') -> httpx.Response:
+def backup_ok(content: str = '{"ok": true}') -> httpx.Response:
     body = {
-        "model": ERNIE.id,
-        "provider": "Baidu",
+        "model": BACKUP.id,
+        "provider": "Meta",
         "choices": [{"message": {"content": content}, "finish_reason": "stop"}],
         "usage": {"prompt_tokens": 80, "completion_tokens": 8},
     }
@@ -393,7 +393,7 @@ def _make_pooled_client(tmp_path, responses, creds, clock, *, rpm=40, limit=1):
             "nvidia": Budget(tmp_path / "usage-nvidia.json", 50, day, "NVIDIA"),
             "openrouter": Budget(tmp_path / "usage.json", 50, day, "OpenRouter"),
         },
-        models=(NEMOTRON_NVIDIA, ERNIE),
+        models=(NEMOTRON_NVIDIA, BACKUP),
         sleep=fake_sleep,
         clock=lambda: clock() / 1000.0,
         nvidia_pool=pool,
@@ -402,7 +402,7 @@ def _make_pooled_client(tmp_path, responses, creds, clock, *, rpm=40, limit=1):
     return client, seen, sleeps
 
 
-def test_llm_client_rotates_on_401_and_429_without_falling_back_to_ernie(tmp_path):
+def test_llm_client_rotates_on_401_and_429_without_falling_back_to_the_backup(tmp_path):
     clock = FakeClock()
     creds = [
         NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-key-1"),
@@ -425,7 +425,7 @@ def test_llm_client_rotates_on_401_and_429_without_falling_back_to_ernie(tmp_pat
     assert sleeps == []
 
 
-def test_llm_client_falls_back_to_ernie_when_all_nvidia_keys_fail_auth(tmp_path):
+def test_llm_client_falls_back_to_the_backup_when_all_nvidia_keys_fail_auth(tmp_path):
     clock = FakeClock()
     creds = [
         NvidiaCredential("NVIDIA_API_KEY_1", "testkey-nvapi-bad-1"),
@@ -434,12 +434,12 @@ def test_llm_client_falls_back_to_ernie_when_all_nvidia_keys_fail_auth(tmp_path)
     responses = [
         httpx.Response(401, json={"detail": "invalid testkey-nvapi-bad-1"}),
         httpx.Response(401, json={"detail": "invalid testkey-nvapi-bad-2"}),
-        ernie_ok(),
+        backup_ok(),
     ]
     client, seen, _ = _make_pooled_client(tmp_path, responses, creds, clock)
     answer = client.complete_json(MESSAGES, "check", SCHEMA)
 
-    assert answer.model == ERNIE.id
+    assert answer.model == BACKUP.id
     assert "nvidia" in client.blocked
     # 오류 메시지에 키가 노출되지 않는다
     for failure in client.usage.failures:
@@ -668,7 +668,7 @@ def test_openrouter_calls_wait_for_a_slot(tmp_path):
     other = AiCallScheduler(scheduler_db_path(), limit=1, enable_heartbeat=False)
     held = other.acquire()
     done = threading.Event()
-    with httpx.Client(transport=httpx.MockTransport(lambda _req: ernie_ok())) as http:
+    with httpx.Client(transport=httpx.MockTransport(lambda _req: backup_ok())) as http:
         client, _ = build_llm_client(settings, state_dir, http)
 
         def call() -> None:

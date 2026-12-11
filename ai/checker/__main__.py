@@ -5,7 +5,7 @@
 
 replay는 내려받아 둔 두 판(예: 보관본)을 출처 하나로 비교해 보고서를 출력한다(평가용).
 LLM은 NVIDIA_API_KEY가 있으면 NVIDIA의 Nemotron, 없으면 OpenRouter의 Nemotron을 먼저 부르고,
-답하지 못하면 OpenRouter의 ERNIE를 부른다(--llm-api로 고정할 수 있다).
+답하지 못하면 OpenRouter의 Muse Ember를 부른다(--llm-api로 고정할 수 있다).
 """
 
 from __future__ import annotations

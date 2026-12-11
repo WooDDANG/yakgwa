@@ -67,12 +67,12 @@ uv run ruff check . && uv run ruff format --check .
 
 LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네스·평가 실행기가 함께 쓰는 공용 패키지 `ai/llm/`에 있다(`llm/client.py`, `llm/nvidia_scheduler.py`, `.env` 읽기는 `llm/env.py`). 모든 LLM 호출은 `build_llm_client()`가 조립한 클라이언트를 거친다. 공용 패키지 밖의 코드가 LLM API 주소(`chat/completions` 등)를 직접 부르면 `tests/test_llm_harness.py`가 실패한다(#307).
 
-- 모델: 주 모델은 Nemotron 3.5 Super다. `NVIDIA_API_KEY`가 있으면 NVIDIA API 카탈로그(build.nvidia.com)의 `nvidia/nemotron-3.5-super-vl-120b-a12b`를, 없으면 OpenRouter 무료 모델 `nvidia/nemotron-3.5-super-vl:free`를 부른다. 주 모델이 답하지 못하면 OpenRouter의 `baidu/ernie-5.5-flash-preview:free`를 부른다. 요청마다 모델과 제공자를 고정한다(OpenRouter는 `allow_fallbacks: false`).
+- 모델: 주 모델은 Nemotron 3.5 Super다. `NVIDIA_API_KEY`가 있으면 NVIDIA API 카탈로그(build.nvidia.com)의 `nvidia/nemotron-3.5-super-vl-120b-a12b`를, 없으면 OpenRouter 무료 모델 `nvidia/nemotron-3.5-super-vl:free`를 부른다. 주 모델이 답하지 못하면 OpenRouter의 `meta/muse-ember-1.1:free`를 부른다(2026-12-11까지는 `baidu/ernie-5.5-flash-preview:free`였으나 무료 제공이 끝났다). 요청마다 모델과 제공자를 고정한다(OpenRouter는 `allow_fallbacks: false`).
 - 키: 저장소 루트 `.env`에 `NVIDIA_API_KEY=...`(build.nvidia.com에서 무료로 발급)와 `OPENROUTER_API_KEY=...`를 넣는다. 하나만 있어도 된다(`.env`는 Git에 올라가지 않는다). 키는 출력하지 않는다. 한 API에서 키·계정 오류(401·402·403)가 나면 그 실행에서는 그 API를 다시 부르지 않고 다른 API의 모델만 쓴다.
 - 런타임 설정: 점검기·패치 하네스·평가 실행기는 설정 객체(`LlmSettings`) 하나로 LLM 클라이언트를 만든다. 다음 값을 저장소 루트 `.env`와 환경 변수에서 한 번만 읽는다. 같은 이름이 둘 다 있으면 환경 변수가 이긴다. 값이 범위를 벗어나면 조립 전에 거절한다.
   - 키: `NVIDIA_API_KEY_1`, `_2`, … (없으면 `NVIDIA_API_KEY`), `OPENROUTER_API_KEY`, `OPENAI_API_KEY`
   - 공급자: `LLM_PROVIDER`, `nvidia`·`openrouter`·`openai` 중 하나(대소문자 무관), 기본은 비어 있음(auto: NVIDIA 키가 있으면 NVIDIA, 없으면 OpenRouter). 명령행 `--llm-api`가 있으면 그것이 이긴다. `openai`는 유료라 auto에는 끼지 않고 이 값으로 골라야만 부른다
-  - 모델: `LLM_MODEL`, 기본은 비어 있음(공급자의 기본 모델과 예비 모델: nvidia·openrouter는 Nemotron 3.5 Super와 ERNIE, openai는 `gpt-4o-mini`). 주면 그 모델 하나만 쓰고 예비 모델은 없다. `LLM_PROVIDER` 없이 줄 수 없다. OpenRouter 모델은 id 앞부분(`vendor/model`의 `vendor`)을 제공자로 고정한다
+  - 모델: `LLM_MODEL`, 기본은 비어 있음(공급자의 기본 모델과 예비 모델: nvidia·openrouter는 Nemotron 3.5 Super와 Muse Ember 1.1, openai는 `gpt-4o-mini`). 주면 그 모델 하나만 쓰고 예비 모델은 없다. `LLM_PROVIDER` 없이 줄 수 없다. OpenRouter 모델은 id 앞부분(`vendor/model`의 `vendor`)을 제공자로 고정한다
   - 코드 수정 시도 횟수: `MAX_RETRY_COUNT`, 1..3, 기본 3. 패치 하네스가 모델에게 정책 코드를 다시 쓰게 하는 최대 횟수다(실행 요청의 `options.max_attempts`와 명령행 `--max-attempts`가 있으면 그것이 이긴다). 일시적 오류(네트워크·5xx) 재시도(`retries`, 기본 2)와는 다르다
   - 실행당 비용 한도: `MAX_COST_USD`, 0 초과 1000 이하(달러), 기본 1.00. 비용은 `LlmClient` 하나(점검기·패치 하네스의 한 실행, 평가·`examples`는 반복마다)가 따로 센다
   - 옛 `.env.example`은 `LLM_PROVIDER=openai`·`LLM_MODEL=gpt-4o-mini`를 켠 채로 두었다. 그 값을 복사해 둔 `.env`는 이제 유료 OpenAI 경로로 바뀌고(`gemini` 같은 모르는 공급자는 거절), 무료 경로로 돌아가려면 두 줄을 지운다. OpenAI 요청의 `max_tokens`는 모델 상한(`gpt-4o-mini` 16,384)에 맞춰 줄이며, 실제 OpenAI 호출은 이 저장소 시험에서 해 보지 않았다
@@ -101,18 +101,18 @@ LLM 클라이언트와 NVIDIA 키 풀·스케줄러는 점검기·패치 하네�
 - NVIDIA는 답이 늦으면 202(처리 중)와 요청 id를 돌려준다. 점검기는 5초마다 `/v1/status/<id>`로 답을 묻는다(최대 10분).
 - 약관: NVIDIA 체험판(API Trial Terms of Service)은 내부 시험·평가 용도만 허용하고 서비스 운영(production)에는 쓸 수 없다. 개발과 평가에는 NVIDIA를 쓰고, 서비스에서 정기 점검을 돌릴 때의 유료 경로는 팀이 정한다(아래 '팀 확인이 필요한 것').
 - 보내는 것: 공개된 규정 페이지의 바뀐 줄과 그 출처를 가리키는 규칙 행뿐이다. 무료 모델 제공자는 요청을 기록할 수 있다. NVIDIA 체험판 약관은 세션이 끝나면 입력과 출력을 저장하지 않는다고 적고 있다.
-- 실측(2026-12-02): 바뀐 구간 13곳을 한 번에 보내니 107초, 입력 2,215토큰과 출력 11,250토큰(대부분 추론)이 들었다. 그래서 8곳씩 나눠 부르고 `max_tokens`는 24,000으로 둔다. 그 실제 답은 `tests/fixtures/llm/`에 시험 자료로 남겼다.
-- 답이 잘리면(`finish_reason: length`, 추론이 `max_tokens`를 넘음) 예비 모델로 넘어가고, 예비 모델도 답하지 못하면 그 묶음을 반으로 나눠 다시 부른다. 나누기는 두 번까지다(8곳 → 4곳 → 2곳). 모델이 추론을 끝없이 이어 가도 한 묶음에서 모델을 부르는 횟수는 모델마다 7번(1+2+4)을 넘지 않는다(실제로 보내는 요청 수는 아래 '요청 수 상한'). 프롬프트가 24,000자를 넘는 묶음도 보내기 전에 같은 방법으로 나눈다. 잘린 답의 토큰도 `llm_usage`에 센다.
+- 실측(2026-12-02): 바뀐 구간 13곳을 한 번에 보내니 107초, 입력 2,215토큰과 출력 11,250토큰(대부분 추론)이 들었다. 그래서 8곳씩 나눠 부른다. 답 한도(`max_tokens`)는 40,000이다. 처음에는 24,000이었는데 한 곳짜리 변경도 추론이 길면 넘어서(2026-12-11 가상 변경 63회 중 4회) 늘렸다. 끝까지 쓰면 6분쯤 걸리고, 유지보수 실행의 제한 시간(15분)에 맞춰 더 늘리지 않았다. 그 실제 답은 `tests/fixtures/llm/`에 시험 자료로 남겼다.
+- 답이 잘리면(`finish_reason: length`, 추론이 `max_tokens`를 넘음) 예비 모델로 넘어가고, 예비 모델도 답하지 못하면 그 묶음을 반으로 나눠 다시 부른다. 나누기는 두 번까지다(8곳 → 4곳 → 2곳). 더 나눌 수 없는 묶음(한 곳짜리나 두 번 나눈 묶음)은 표준 로직 유형 질문을 빼고 한 번 더 부른다(답 한도 24,000). 그 질문을 빼면 답이 짧아지고(2026-12-11 가상 변경 21건에서 전체 답이 1.8배 차이), 그 구간의 로직 유형은 대응표가 정한다. 모델이 추론을 끝없이 이어 가도 한 묶음에서 모델을 부르는 횟수는 모델마다 11번(1+2+4, 그리고 나뉜 4묶음을 한 번씩 더)을 넘지 않는다(실제로 보내는 요청 수는 아래 '요청 수 상한'). 프롬프트가 24,000자를 넘는 묶음도 보내기 전에 같은 방법으로 나눈다. 잘린 답의 토큰도 `llm_usage`에 센다.
 - 요청 수 상한(NVIDIA 키 K개, 기본값 기준): 모델을 한 번 부를 때 보내는 요청(POST)은 다음 셋을 곱한 수를 넘지 않는다.
   - 재시도 수는 설정 `retries`(기본 2) 하나로 정한다. 일시적 오류(네트워크, 5xx, lease 상실) 재시도와 키 풀의 429 재시도가 함께 쓴다. 기본값이면 시도 3번이다.
   - 한 시도 안에서 키 풀이 다른 키로 다시 보내는 수: 401 K번, 403 K번, 429 2+(K−1)번, 첫 요청 1번. 합해 3K+2번
-  - 그래서 모델 한 번에 3×(3K+2)번이고, 키 1개면 15번, 2개면 24번이다. 묶음 하나에서는 모델 호출이 7번까지라 21×(3K+2)번이다.
-  - OpenRouter는 키 풀이 없어 모델 한 번에 3번, 묶음 하나에 21번이다.
+  - 그래서 모델 한 번에 3×(3K+2)번이고, 키 1개면 15번, 2개면 24번이다. 묶음 하나에서는 모델 호출이 11번까지라 33×(3K+2)번이다.
+  - OpenRouter는 키 풀이 없어 모델 한 번에 3번, 묶음 하나에 33번이다.
   - 202 상태 묻기(GET)는 요청 하나마다 120번까지 따로 든다. 실제로는 401로 꺼진 키와 403 쿨다운이 쌓여 이보다 훨씬 적고, 하루 한도(`--nvidia-daily-limit`)가 마지막 울타리다.
 - 모델 답: 바뀐 구간마다 종류(`NEW_RULE`·`VALUE_CHANGED`·`RULE_REMOVED`·`WORDING_ONLY`·`NOT_A_RULE`), 조건 유형, 성분, 값·단위, 시행일, 원문 인용, 한국어 요약(JSON 형식 고정).
 - 코드 검사: 인용이 바뀐 줄에 글자 그대로 있는지(8자보다 짧으면 바뀐 줄 전체일 때만 인정), 값이 인용 안에 있는지, 값·날짜 형식. 하나라도 틀리면 사람에게 보낸다.
 - 나누기: 기존 규칙의 값만 바뀐 것과 성분이 정해진 새 규칙은 `changes`, 규칙 삭제·엔진에 없는 유형(`NOT_IN_ENGINE`)·성분 하나로 정해지지 않는 규칙은 `needs_review`, '문구만'·'규칙 아님'은 `llm_dismissed`. 단, 기간·함량처럼 단위가 붙은 숫자가 바뀐 구간(`NUMBERS_CHANGED`)과 금지·허가 표현이나 규제 대상 이름(마약·향정신약·각성제 원료·대마·에페드린, 이 출처를 인용하는 규칙의 성분명)이 생기거나 사라진 구간(`RULE_TERMS_CHANGED`, #213)은 모델이 무엇이라 하든 사람에게 보낸다. 영어는 신청 안내에 흔한 'permit'·'cannot'을 빼고 명시적 금지와 대상 이름만 본다.
-- 모델이 분류하지 않은 구간, 호출이 실패한(두 번 나눠도 답이 잘린 경우 포함) 구간, 한도를 넘은 출처의 구간은 `TEXT_CHANGED`로 남고 `llm_status`에 까닭을 적는다.
+- 모델이 분류하지 않은 구간, 호출이 실패한(두 번 나누고 짧게 다시 물어도 답이 잘린 경우 포함) 구간, 한도를 넘은 출처의 구간은 `TEXT_CHANGED`로 남고 `llm_status`에 까닭을 적는다.
 
 ## 보고서 필드
 
@@ -192,6 +192,5 @@ BE 알림(#187): 환경 변수 `BE_INTERNAL_URL`(예: `http://127.0.0.1:3000`)�
 
 ## 다음 단계
 
-- ERNIE의 실패한 묶음(N2)을 OpenRouter 한도가 돌아온 뒤 다시 돌린다(1회, `evaluation/README.md`의 '다음').
 - 반복 실행(k=3)으로 답의 흔들림을 잰다(Nemotron은 NVIDIA로 하루 한도 걱정 없이 할 수 있다).
 - 다른 나라 출처(영국 GOV.UK Content API, 미국 eCFR·Federal Register API, 싱가포르 HSA)

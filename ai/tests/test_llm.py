@@ -10,7 +10,6 @@ import pytest
 
 from llm.client import (
     BACKUP,
-    ERNIE,
     NEMOTRON,
     NEMOTRON_NVIDIA,
     NVIDIA,
@@ -126,7 +125,7 @@ def test_backup_model_answers_when_primary_keeps_failing(tmp_path):
     answer = client.complete_json(MESSAGES, "check", SCHEMA)
     assert answer.model == BACKUP.id
     backup_body = json.loads(seen[-1].content)
-    assert backup_body["provider"]["order"] == ["baidu"] and "seed" not in backup_body
+    assert backup_body["provider"]["order"] == [BACKUP.provider] and "seed" not in backup_body
     assert len(client.usage.failures) == 1
 
 
@@ -224,7 +223,7 @@ def pending(request_id=REQUEST_ID):
 
 
 def two_apis(tmp_path, responses, nvidia_limit=10, openrouter_limit=10):
-    """점검기의 기본 구성: NVIDIA의 Nemotron, 안 되면 OpenRouter의 ERNIE."""
+    """점검기의 기본 구성: NVIDIA의 Nemotron, 안 되면 OpenRouter의 예비 모델."""
     seen, sleeps = [], []
     replies = iter(responses)
 
@@ -240,7 +239,7 @@ def two_apis(tmp_path, responses, nvidia_limit=10, openrouter_limit=10):
             "nvidia": Budget(tmp_path / "usage-nvidia.json", nvidia_limit, day, "NVIDIA"),
             "openrouter": Budget(tmp_path / "usage.json", openrouter_limit, day, "OpenRouter"),
         },
-        models=(NEMOTRON_NVIDIA, ERNIE),
+        models=(NEMOTRON_NVIDIA, BACKUP),
         sleep=sleeps.append,
         clock=lambda: 0.0,
     )
@@ -278,30 +277,30 @@ def test_pending_nvidia_answer_is_fetched_from_the_status_address(tmp_path):
 
 
 def test_pending_answer_with_a_strange_request_id_is_not_followed(tmp_path):
-    client, seen, _ = two_apis(tmp_path, [pending("../../v1/models"), reply(model=ERNIE.id)])
-    assert client.complete_json(MESSAGES, "check", SCHEMA).model == ERNIE.id
+    client, seen, _ = two_apis(tmp_path, [pending("../../v1/models"), reply(model=BACKUP.id)])
+    assert client.complete_json(MESSAGES, "check", SCHEMA).model == BACKUP.id
     assert [request.method for request in seen] == ["POST", "POST"]
     assert "요청 id" in client.usage.failures[0]
 
 
 def test_waiting_for_a_pending_answer_has_an_end(tmp_path):
-    client, seen, sleeps = two_apis(tmp_path, [pending()] * 4 + [reply(model=ERNIE.id)])
+    client, seen, sleeps = two_apis(tmp_path, [pending()] * 4 + [reply(model=BACKUP.id)])
     client.max_polls = 3
-    assert client.complete_json(MESSAGES, "check", SCHEMA).model == ERNIE.id
+    assert client.complete_json(MESSAGES, "check", SCHEMA).model == BACKUP.id
     assert "3번" in client.usage.failures[0]
     assert sleeps == [5.0, 5.0, 5.0, 3.2]  # 세 번 묻고, 예비 모델 전에 요청 간격
 
 
 def test_key_error_on_one_api_leaves_the_other_working(tmp_path):
     bad_key = httpx.Response(401, json={"title": "Unauthorized", "detail": "Invalid API key"})
-    responses = [bad_key, reply(model=ERNIE.id), reply(model=ERNIE.id)]
+    responses = [bad_key, reply(model=BACKUP.id), reply(model=BACKUP.id)]
     client, seen, _ = two_apis(tmp_path, responses)
-    assert client.complete_json(MESSAGES, "check", SCHEMA).model == ERNIE.id
+    assert client.complete_json(MESSAGES, "check", SCHEMA).model == BACKUP.id
     assert "Invalid API key" in client.usage.failures[0]
     assert "NVIDIA_API_KEY" in client.usage.failures[0]
     # 다음 묶음부터는 키가 틀린 NVIDIA를 부르지 않는다
     other = [{"role": "user", "content": "다른 규정 글"}]
-    assert client.complete_json(other, "check", SCHEMA).model == ERNIE.id
+    assert client.complete_json(other, "check", SCHEMA).model == BACKUP.id
     hosts = [request.url.host for request in seen]
     assert hosts == ["integrate.api.nvidia.com", "openrouter.ai", "openrouter.ai"]
 
@@ -309,18 +308,18 @@ def test_key_error_on_one_api_leaves_the_other_working(tmp_path):
 def test_other_api_key_in_an_error_reply_is_not_kept_in_failures(tmp_path):
     # NVIDIA에 보낸 요청의 오류 답에 OpenRouter 키가 들어 있다(#121 회귀: 그 요청의 키만 가렸다)
     leaked = error(500, "upstream said testkey-sk-or-test")
-    client, _, _ = two_apis(tmp_path, [leaked] * 3 + [reply(model=ERNIE.id)])
-    assert client.complete_json(MESSAGES, "check", SCHEMA).model == ERNIE.id
+    client, _, _ = two_apis(tmp_path, [leaked] * 3 + [reply(model=BACKUP.id)])
+    assert client.complete_json(MESSAGES, "check", SCHEMA).model == BACKUP.id
     assert "[REDACTED]" in client.usage.failures[0]
     assert "testkey-sk-or-test" not in client.usage.failures[0]
 
 
 def test_each_api_has_its_own_daily_limit(tmp_path):
-    responses = [nvidia_reply(), reply(model=ERNIE.id)]
+    responses = [nvidia_reply(), reply(model=BACKUP.id)]
     client, seen, _ = two_apis(tmp_path, responses, nvidia_limit=1, openrouter_limit=1)
     first = client.complete_json(MESSAGES, "check", SCHEMA)
     second = client.complete_json([{"role": "user", "content": "둘째"}], "check", SCHEMA)
-    assert (first.model, second.model) == (NEMOTRON_NVIDIA.id, ERNIE.id)
+    assert (first.model, second.model) == (NEMOTRON_NVIDIA.id, BACKUP.id)
     with pytest.raises(BudgetExhausted, match="NVIDIA 요청 한도") as raised:
         client.complete_json([{"role": "user", "content": "셋째"}], "check", SCHEMA)
     assert "OpenRouter 요청 한도" in str(raised.value) and len(seen) == 2
@@ -332,10 +331,10 @@ def test_each_api_has_its_own_daily_limit(tmp_path):
 
 def test_nvidia_comes_first_when_its_key_is_saved():
     both = {"nvidia": "testkey-nvapi-test", "openrouter": "testkey-sk-or-test"}
-    assert choose_models("auto", both) == (NEMOTRON_NVIDIA, ERNIE)
-    assert choose_models("auto", {"openrouter": "testkey-sk-or-test"}) == (NEMOTRON, ERNIE)
+    assert choose_models("auto", both) == (NEMOTRON_NVIDIA, BACKUP)
+    assert choose_models("auto", {"openrouter": "testkey-sk-or-test"}) == (NEMOTRON, BACKUP)
     assert choose_models("auto", {"nvidia": "testkey-nvapi-test"}) == (NEMOTRON_NVIDIA,)
-    assert choose_models("openrouter", both) == (NEMOTRON, ERNIE)
+    assert choose_models("openrouter", both) == (NEMOTRON, BACKUP)
     assert choose_models("auto", {}) == ()
     with pytest.raises(ValueError):
         choose_models("other", both)

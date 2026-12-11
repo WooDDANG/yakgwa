@@ -1,0 +1,31 @@
+{
+ "requests": 1,
+ "case": "I3",
+ "chunk": 1,
+ "piece": "",
+ "model": "meta/muse-ember-1.1:free",
+ "served_by": "meta/muse-ember-1.1:free @ Meta",
+ "prompt_tokens": 1564,
+ "completion_tokens": 1472,
+ "reasoning_tokens": 1315,
+ "from_cache": false,
+ "seconds": 6.0,
+ "recorded_at": "2026-12-11T06:43:52Z",
+ "data": {
+  "items": [
+   {
+    "applies_to": "",
+    "change": 1,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "NOT_A_RULE",
+    "new_value": "",
+    "old_value": "",
+    "quote": "Due to ongoing technical issues with Microsoft Outlook, the sending and receiving of emails related to the application process are currently affected.",
+    "summary_ko": "이메일 시스템 문제로 휴대품 수입·수출 허가 신청 처리가 지연되고 있다는 안내가 추가되었습니다.",
+    "unit": ""
+   }
+  ]
+ }
+}
