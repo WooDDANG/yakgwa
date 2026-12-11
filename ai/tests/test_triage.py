@@ -708,13 +708,13 @@ def test_a_single_change_cut_off_is_asked_again_without_the_logic_types(tmp_path
 
     def handler(request):
         body = json.loads(request.content)
-        asked.append("Standard logic types" in body["messages"][0]["content"])
-        content = "" if asked[-1] else json.dumps({"items": [answer]})
+        long = "Standard logic types" in body["messages"][0]["content"]
+        asked.append((long, body["max_tokens"]))
         choice = {
-            "message": {"content": content},
-            "finish_reason": "length" if asked[-1] else "stop",
+            "message": {"content": "" if long else json.dumps({"items": [answer]})},
+            "finish_reason": "length" if long else "stop",
         }
-        usage = {"prompt_tokens": 1000, "completion_tokens": 24000 if asked[-1] else 300}
+        usage = {"prompt_tokens": 1000, "completion_tokens": 40_000 if long else 300}
         reply = {"model": body["model"], "provider": "Nvidia", "choices": [choice]}
         return httpx.Response(200, json={**reply, "usage": usage})
 
@@ -727,7 +727,7 @@ def test_a_single_change_cut_off_is_asked_again_without_the_logic_types(tmp_path
         clock=lambda: 0.0,
     )
     result = triage([outcome], None, None, sources, client, NOW, logic_types=LOGIC_TYPES)
-    assert asked == [True, False]
+    assert asked == [(True, 40_000), (False, 24_000)]
     (entry,) = result.needs_review
     assert (entry["llm"]["old_value"], entry["llm"]["new_value"]) == ("2", "1")
     assert "ai_logic_type" not in entry  # 유형은 대응표가 정한다

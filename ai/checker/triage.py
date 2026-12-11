@@ -29,6 +29,7 @@ from checker.triage_models import (
     DAYS_OF,
     DISMISS_KINDS,
     FIELDS,
+    MAX_ANSWER_TOKENS,
     MAX_CHANGES_PER_CALL,
     MAX_PROMPT_CHARS,
     MAX_PROMPT_RULES,
@@ -39,6 +40,7 @@ from checker.triage_models import (
     RESPONSE_SCHEMA,
     RULE_KINDS,
     SCHEMA_NAME,
+    SHORT_ANSWER_TOKENS,
     Item,
     Piece,
     PromptTooLong,
@@ -156,6 +158,7 @@ def _ask_model(
     *,
     capabilities: Capabilities | None = None,
     logic_types: list[dict] | None = None,
+    max_tokens: int = MAX_ANSWER_TOKENS,
 ) -> LlmAnswer:
     messages = build_messages(source, url, batch, rules, capabilities, logic_types)
     schema = deepcopy(RESPONSE_SCHEMA)
@@ -171,7 +174,7 @@ def _ask_model(
         row["properties"]["logic_type"] = {"type": "string", "enum": [*ids, NO_LOGIC_TYPE]}
         row["properties"]["logic_type_reason"] = {"type": "string"}
         row["required"] += ["logic_type", "logic_type_reason"]
-    return client.complete_json(messages, SCHEMA_NAME, schema)
+    return client.complete_json(messages, SCHEMA_NAME, schema, max_tokens=max_tokens)
 
 
 def _why(error: LlmError) -> str:
@@ -266,7 +269,15 @@ def triage(
         ask = partial(_ask_model, client, source, url, rules, **extra)
         # 잘린 답을 더 나눌 수 없으면 로직 유형 질문을 빼고 한 번 더 묻는다. 그 질문을 빼면 답이
         # 짧아지고(가상 변경 21건 짝 비교에서 전체 1.8배 차이) 유형은 대응표가 정한다
-        short = partial(_ask_model, client, source, url, rules, capabilities=capabilities)
+        short = partial(
+            _ask_model,
+            client,
+            source,
+            url,
+            rules,
+            capabilities=capabilities,
+            max_tokens=SHORT_ANSWER_TOKENS,
+        )
         too_long = partial(prompt_too_long, source, url, rules, **extra)
         for start in range(0, len(items), MAX_CHANGES_PER_CALL):
             chunk = items[start : start + MAX_CHANGES_PER_CALL]
