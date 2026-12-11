@@ -29,6 +29,7 @@ import copy
 import difflib
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -49,6 +50,7 @@ DATA_POINTERS = (
     "/nextActions",
 )
 _INDEX = re.compile(r"^(0|[1-9][0-9]*)$")
+LINE_WIDTH = 80  # 저장소 서식의 줄 너비(.prettierrc의 printWidth)
 
 
 @dataclass
@@ -130,9 +132,49 @@ def _overlaps(a: str, b: str) -> bool:
     return a == b or a.startswith(b + "/") or b.startswith(a + "/")
 
 
+def _width(text: str) -> int:
+    """Prettier가 세는 글자 폭(한글·한자·가나는 두 칸)."""
+    wide = sum(unicodedata.east_asian_width(char) in ("W", "F") for char in text)
+    return len(text) + wide - sum(unicodedata.combining(char) > 0 for char in text)
+
+
+def _one_line(value) -> str | None:
+    """한 줄로 쓴 JSON. 빈 객체가 아닌 객체가 들어 있으면 늘 줄을 나누므로 None이다."""
+    if isinstance(value, dict):
+        return None if value else "{}"
+    if isinstance(value, list):
+        items = [_one_line(item) for item in value]
+        return None if None in items else f"[{', '.join(items)}]"
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _lines(value, indent: int, used: int) -> str:
+    """JSON을 저장소 서식으로 쓴다. 배열만 줄 너비를 보고 나눈다.
+
+    used는 그 줄에서 값의 앞뒤(들여쓰기, 이름, 쉼표)가 쓰는 폭이다. Prettier가 달리 쓰는 긴 숫자
+    배열과 배열의 배열은 정책 원본에 없어 다루지 않는다.
+    """
+    line = _one_line(value)
+    splits = isinstance(value, list) and value
+    if line is not None and not (splits and used + _width(line) > LINE_WIDTH):
+        return line
+    inner = " " * (indent + 2)
+    if isinstance(value, dict):
+        names = [f"{json.dumps(name, ensure_ascii=False)}: " for name in value]
+        brackets, items = "{}", list(value.values())
+    else:
+        names, brackets, items = [""] * len(value), "[]", value
+    last = len(items) - 1
+    body = ",\n".join(
+        f"{inner}{name}{_lines(item, indent + 2, indent + 2 + _width(name) + (i < last))}"
+        for i, (name, item) in enumerate(zip(names, items, strict=True))
+    )
+    return f"{brackets[0]}\n{body}\n{' ' * indent}{brackets[1]}"
+
+
 def dump(document) -> bytes:
-    """규정 파일 내용."""
-    return (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    """규정 파일 내용. 저장소의 서식 검사(Prettier)를 통과하고, 손대지 않은 줄은 그대로 남는다."""
+    return (_lines(document, 0, 0) + "\n").encode("utf-8")
 
 
 # 적용 --------------------------------------------------------------------------

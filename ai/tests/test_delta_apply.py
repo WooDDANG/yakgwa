@@ -15,7 +15,7 @@ from test_delta_v2 import FIXTURES, LIMITS_URL, POLICIES, load, save
 
 from checker.store import SnapshotStore
 from core.admission import admit
-from core.delta_apply import DATA_POINTERS, DataProposal, apply_delta
+from core.delta_apply import DATA_POINTERS, DataProposal, apply_delta, dump
 from core.target import REPO, repo_snapshot
 
 ZOLPIDEM = "data/policies/regulations/JP/jp-psychotropic-zolpidem.json"
@@ -149,6 +149,36 @@ def test_existing_value_and_ingredient_changes_become_data_proposals(repo, store
     }
     applies(root, proposal)
     assert (root / path).read_bytes() == original  # 작업 트리에는 쓰지 않는다
+
+
+def test_a_value_change_touches_only_its_own_line(repo, store):
+    root, base = repo
+    delta = update(store, base, "jp-days-supply-other", ("/parameters/maxDays", 60, 30))
+    diff = apply(delta, store, root).diff
+    lines = [line for line in diff.splitlines() if line[:1] in ("-", "+")]
+    assert lines[2:] == ['-    "maxDays": 60,', '+    "maxDays": 30,']  # 앞의 둘은 파일 이름
+
+
+def test_files_are_written_in_the_repository_format():
+    """정책 원본을 읽어 그대로 다시 쓰면 바이트까지 같다(저장소 서식 검사를 통과하는 글).
+
+    일본 참조 데이터(jp-reference)는 저장소 서식 검사에서 뺀 폴더라 보지 않는다(.prettierignore).
+    """
+    paths = [p for p in sorted(POLICIES.rglob("*.json")) if "jp-reference" not in p.parts]
+    assert paths
+    for path in paths:
+        assert dump(json.loads(path.read_bytes())) == path.read_bytes(), path.name
+
+
+@pytest.mark.parametrize(
+    ("word", "one_line"),
+    [("a" * 64, True), ("a" * 65, False), ("가" * 32, True), ("가" * 33, False)],
+    ids=["80칸", "81칸", "한글 80칸", "한글 82칸"],
+)
+def test_a_list_takes_one_line_only_when_it_fits(word, one_line):
+    text = dump({"target": {"list": [word]}}).decode("utf-8")
+    assert (f'    "list": ["{word}"]\n' in text) is one_line
+    assert (f'    "list": [\n      "{word}"\n    ]\n' in text) is not one_line
 
 
 def test_add_creates_the_whole_candidate_regulation(repo, store):
