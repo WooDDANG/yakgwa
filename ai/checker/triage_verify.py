@@ -39,6 +39,19 @@ def unit_numbers(lines: list[str]) -> set[tuple[str, str]]:
     return {(str(float(n)), unit.rstrip("s")) for n, unit in _UNIT_NUMBER.findall(text.lower())}
 
 
+# 기간 단위(unit_numbers의 단위) → 일수. 모델은 "2 weeks"를 규칙 단위인 14 days로 옮겨 답하기도 한다
+_PERIOD_DAYS = {"day": 1, "日分": 1, "日": 1, "week": 7, "週間": 7, "month": 30, "か月": 30}
+
+
+def _quoted_days(quote: str) -> set[float]:
+    """인용문에 나온 기간을 일수로 옮긴 값("more than 2 weeks supply" → {14.0})."""
+    return {
+        float(number) * _PERIOD_DAYS[unit]
+        for number, unit in unit_numbers([quote])
+        if unit in _PERIOD_DAYS
+    }
+
+
 # 규정의 효력을 정하는 말(#213): 금지·허가 표현과 규제 대상 이름. 이 말이 구간 앞뒤에서
 # 생기거나 사라지면 모델이 '문구만 바뀜'이라 해도 사람에게 보낸다(숫자 보호와 같은 방식).
 # 2026-12-06 재실행에서 모델이 WORDING_ONLY로 넘긴 A-2(허가 대상에 각성제 원료 추가)와
@@ -176,7 +189,12 @@ def verify(finding: dict, item: Item) -> dict:
     if value and (parsed := _number(value)) is not None:
         quote_text = unicodedata.normalize("NFKC", finding["quote"])
         pattern = rf"(?<![\d.]){re.escape(str(parsed))}(?![\d])"
-        checks["number_in_quote"] = re.search(pattern, quote_text) is not None
+        found = re.search(pattern, quote_text) is not None
+        # 기간 값은 단위를 옮겨도 인용문의 기간과 같으면 된다(14 days ↔ "2 weeks")
+        days = DAYS_OF.get(finding["unit"].lower())
+        if not found and days is not None:
+            found = parsed * days in _quoted_days(finding["quote"])
+        checks["number_in_quote"] = found
     if finding["effective_from"]:
         try:
             date.fromisoformat(finding["effective_from"])
