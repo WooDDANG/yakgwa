@@ -51,8 +51,19 @@ NOW = "2026-12-02T00:00:00Z"
 
 
 def item(
-    change, kind, quote, condition="NONE", ingredient="", applies_to="", old="", new="", unit=""
+    change,
+    kind,
+    quote,
+    condition="NONE",
+    ingredient="",
+    applies_to="",
+    old="",
+    new="",
+    unit="",
+    units=None,
 ):
+    """모델 답 하나. unit만 주면 단위가 하나뿐이던 예전 답, units면 (이전 값, 새 값)의 단위다."""
+    own = {"unit": unit} if units is None else {"old_unit": units[0], "new_unit": units[1]}
     return {
         "change": change,
         "kind": kind,
@@ -61,7 +72,7 @@ def item(
         "applies_to": applies_to,
         "old_value": old,
         "new_value": new,
-        "unit": unit,
+        **own,
         "effective_from": "",
         "quote": quote,
         "summary_ko": "요약",
@@ -227,6 +238,18 @@ def test_short_quote_counts_only_as_a_whole_line():
     assert verify(finding, line)["quote_found"] is False
 
 
+def test_each_value_keeps_its_own_unit():
+    def units(**fields) -> tuple[str, str, str]:
+        finding = normalise_finding({**item(1, "VALUE_CHANGED", "인용문"), **fields})
+        return finding["old_unit"], finding["new_unit"], finding["unit"]
+
+    own = {"old_unit": "months", "new_unit": "weeks"}
+    assert units(old_value="1", new_value="2", **own) == ("months", "weeks", "weeks")
+    assert units(old_value="1", new_value="", **own) == ("months", "weeks", "months")  # 삭제
+    assert units(new_value="2", old_unit="", new_unit="days") == ("days", "days", "days")
+    assert units(old_value="1", new_value="2", unit="months") == ("months", "months", "months")
+
+
 def test_numbers_compare_periods_in_days():
     assert same_numbers(unit_numbers(["Up to 2 month supply"]), unit_numbers(["60 days supply"]))
     assert same_numbers(unit_numbers(["2週間分"]), unit_numbers(["14日分"]))
@@ -245,6 +268,16 @@ def test_file_size_values_do_not_contradict_a_not_a_rule_answer():
     dated = normalise_finding(item(1, "NOT_A_RULE", "q", old="10", new="20", unit="MB"))
     dated["effective_from"] = "2027-01-01"
     assert contradicts_itself(dated) is True
+
+
+def test_the_same_period_in_two_units_does_not_contradict_a_wording_only_answer():
+    def contradicts(old: str, new: str, units: tuple[str, str]) -> bool:
+        answer = item(1, "WORDING_ONLY", "인용문", old=old, new=new, units=units)
+        return contradicts_itself(normalise_finding(answer))
+
+    assert not contradicts("2", "60", ("months", "days"))
+    assert contradicts("2", "61", ("months", "days"))
+    assert contradicts("2", "3", ("months", "months"))
 
 
 def test_a_period_converted_to_days_matches_the_quoted_period():

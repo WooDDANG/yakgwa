@@ -16,6 +16,7 @@ from checker.triage_verify import (
     normalise_finding,
     rule_terms,
     same_numbers,
+    same_period,
     unit_numbers,
     verify,
 )
@@ -140,6 +141,11 @@ class _SourceTriage:
             failed = [name for name, ok in checks.items() if not ok]
             self.review("UNCLEAR", "LLM_CHECK_FAILED", f"코드 검사 실패: {failed}", entry)
             return
+        if kind == "VALUE_CHANGED" and same_period(finding) and self.same_meaning(item):
+            entry["llm"] = {**entry["llm"], "kind": "WORDING_ONLY"}
+            note = "모델은 값 변경이라 했지만 같은 기간을 다른 단위로 적었다"
+            self.result.dismissed.append({**entry, "note": note})
+            return
         if condition == NOT_IN_ENGINE:
             self.review(
                 "NEW_CONDITION_TYPE",
@@ -172,6 +178,12 @@ class _SourceTriage:
                 "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
                 entry,
             )
+
+    def same_meaning(self, item: Item) -> bool:
+        """바뀐 줄 앞뒤로 기간·함량 같은 숫자와 금지·허가 표현·규제 대상 이름이 같은가."""
+        return same_numbers(unit_numbers(item.removed), unit_numbers(item.added)) and rule_terms(
+            item.removed, self.ingredients
+        ) == rule_terms(item.added, self.ingredients)
 
     def matching_rule(self, finding: dict) -> dict | None:
         if not finding["ingredient"]:
@@ -211,8 +223,8 @@ class _SourceTriage:
                     continue  # 근거 글을 모르는 데모 형식 규칙은 성분 행으로 맞추지 않는다
                 rule = {**rule, "rule_id": f"{regulation}:*", "ingredient_inn": "*"}
             regulations.add(rule.get("regulation_id"))
-            old = _in_unit(finding["old_value"], finding["unit"], rule.get("unit"))
-            new = _in_unit(finding["new_value"], finding["unit"], rule.get("unit"))
+            old = _in_unit(finding["old_value"], finding["old_unit"], rule.get("unit"))
+            new = _in_unit(finding["new_value"], finding["new_unit"], rule.get("unit"))
             value = rule.get("value")
             if None not in (old, new, value) and float(value) == old:
                 found.append((rule, parse_number(new)))

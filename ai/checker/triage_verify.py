@@ -132,12 +132,16 @@ def contradicts_itself(finding: dict) -> bool:
     """'규칙 아님'·'문구만'이라면서 시행일·조건 유형·값을 적은 답(2026-12-02 평가의 ERNIE B1).
 
     값의 단위가 파일 크기(MB 등)면 값은 보지 않는다. 가상 변경 평가에서 메일 첨부 한도
-    10MB→20MB를 모델이 '규칙 아님'이라 하면서 값을 적어 3번 중 2번 사람에게 갔다.
+    10MB→20MB를 모델이 '규칙 아님'이라 하면서 값을 적어 3번 중 2번 사람에게 갔다. 두 값이
+    같은 기간("2 months"와 "60 days")이면 값이 안 바뀌었다는 말이라 어긋나지 않는다.
     """
-    values = finding["new_value"] or finding["old_value"]
-    if finding["unit"].strip().lower() in NOT_RULE_UNITS:
-        values = ""
-    return bool(finding["effective_from"] or values) or finding["condition_type"] not in (
+    values = [
+        finding[f"{which}_value"]
+        for which in ("old", "new")
+        if finding[f"{which}_unit"].strip().lower() not in NOT_RULE_UNITS
+    ]
+    stated = any(values) and not same_period(finding)
+    return bool(finding["effective_from"] or stated) or finding["condition_type"] not in (
         "",
         "NONE",
     )
@@ -155,6 +159,13 @@ def normalise_finding(raw: dict, capabilities: Capabilities | None = None) -> di
     finding["change"] = raw.get("change")
     finding["ingredient"] = finding["ingredient"].lower()
     finding["condition_type"] = condition_of(finding["condition_type"], capabilities)
+    if "old_unit" not in raw and "new_unit" not in raw:  # 단위가 하나뿐인 저장해 둔 예전 답
+        finding["old_unit"] = finding["new_unit"] = str(raw.get("unit") or "").strip()
+    # 한쪽 단위만 적었으면 두 값이 같은 단위라는 뜻으로 본다(규칙의 값과 다르면 붙지 않는다)
+    finding["old_unit"] = finding["old_unit"] or finding["new_unit"]
+    finding["new_unit"] = finding["new_unit"] or finding["old_unit"]
+    # 보고서를 읽는 쪽이 쓰는 단위는 새 값의 것이다(삭제처럼 새 값이 없으면 이전 값의 것)
+    finding["unit"] = finding["new_unit"] if finding["new_value"] else finding["old_unit"]
     return finding
 
 
@@ -207,7 +218,8 @@ def verify(finding: dict, item: Item) -> dict:
     checks = {
         "quote_found": bool(quote) and long_enough and quote in squash("\n".join(source_lines))
     }
-    value = finding["old_value"] if kind == "RULE_REMOVED" else finding["new_value"]
+    which = "old" if kind == "RULE_REMOVED" else "new"
+    value = finding[f"{which}_value"]
     for name in ("old_value", "new_value"):
         if finding[name] and _number(finding[name]) is None:
             checks["values_are_numbers"] = False
@@ -216,7 +228,7 @@ def verify(finding: dict, item: Item) -> dict:
         pattern = rf"(?<![\d.]){re.escape(str(parsed))}(?![\d])"
         found = re.search(pattern, quote_text) is not None
         # 기간 값은 단위를 옮겨도 인용문의 기간과 같으면 된다(14 days ↔ "2 weeks")
-        days = DAYS_OF.get(finding["unit"].lower())
+        days = DAYS_OF.get(finding[f"{which}_unit"].lower())
         if not found and days is not None:
             found = parsed * days in _quoted_days(finding["quote"])
         checks["number_in_quote"] = found
@@ -252,3 +264,12 @@ def _in_unit(text: str, unit: str, rule_unit: str | None) -> float | None:
     if rule_unit == "days" and unit in DAYS_OF:
         return number * DAYS_OF[unit]
     return None
+
+
+def same_period(finding: dict) -> bool:
+    """모델 답의 이전 값과 새 값이 같은 기간인가("2 months" → "60 days")."""
+    old, new = (
+        _in_unit(finding[f"{which}_value"], finding[f"{which}_unit"], "days")
+        for which in ("old", "new")
+    )
+    return old is not None and old == new
