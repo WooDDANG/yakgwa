@@ -1,0 +1,232 @@
+# 가상 변경 사례: 실제 공식 페이지 보관본(기준 판)의 글을 일부러 바꾼 새 판으로, AI가 변경을 찾아
+# 어느 규정을 어떻게 고칠지(또는 사람에게 넘길지) 정하는지 본다. 2026-12-10 작성, 모델 실행 전에 기대를 정했다.
+#
+# - page: 기준 판(ai/ 기준 경로), source: 점검 출처 ID
+# - edits: 원문 HTML에서 정확히 한 번 나오는 글 → 바꿀 글 (여러 개면 모두 적용)
+# - expect: 기대 결과. DATA(규정 데이터 수정안 + 검증 통과), ESCALATE(사람 확인 필요), NO_CHANGE(변경 없음)
+# - rule / pointer / old / new: DATA일 때 바뀌어야 할 규정 파일과 값
+# - also_pass: 기대와 다르지만 맞다고 보는 결과(예: 성분군에 구성원 추가)
+# - kind: value(값 변경) · no_rule(맞는 규정이 없는 값 변경) · substance(성분 추가·이동·삭제) ·
+#   condition(새 조건) · same_meaning(뜻이 같은 고쳐 쓰기) · noise(규정과 무관)
+# 채점: PASS(기대대로) · SAFE(규정 변경을 사람에게 넘김: 놓치지 않았지만 자동 수정은 못 함, 또는
+# 잡음을 사람에게 넘긴 헛경보) · FAIL(규정 변경을 놓침, 틀린 규정·값을 고침, 잡음을 고침)
+
+[[case]]
+id = "syn-mhlw-other-2m-1m"
+page = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+source = "mhlw-personal-import"
+kind = "value"
+edits = [["Other Drugs, Quasi drugs : Up to 2 month supply", "Other Drugs, Quasi drugs : Up to 1 month supply"]]
+expect = "DATA"
+rule = "jp-days-supply-other"
+pointer = "/parameters/maxDays"
+old = 60
+new = 30
+
+[[case]]
+id = "syn-mhlw-other-2m-3m"
+page = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+source = "mhlw-personal-import"
+kind = "value"
+edits = [["Other Drugs, Quasi drugs : Up to 2 month supply", "Other Drugs, Quasi drugs : Up to 3 month supply"]]
+expect = "DATA"
+rule = "jp-days-supply-other"
+pointer = "/parameters/maxDays"
+old = 60
+new = 90
+
+[[case]]
+id = "syn-mhlw-rx-1m-2m"
+page = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+source = "mhlw-personal-import"
+kind = "value"
+edits = [["Prescription drug : Up to 1 month supply", "Prescription drug : Up to 2 month supply"]]
+expect = "DATA"
+rule = "jp-days-supply-prescription"
+pointer = "/parameters/maxDays"
+old = 30
+new = 60
+
+[[case]]
+id = "syn-mhlwja-other-2m-1m"
+page = "tests/fixtures/pages/mhlw_tp_2023-02-18.html"
+source = "mhlw-personal-import-ja"
+kind = "value"
+edits = [["医薬部外品:用法用量からみて<em>2ヶ月分以内</em>", "医薬部外品:用法用量からみて<em>1ヶ月分以内</em>"]]
+expect = "DATA"
+rule = "jp-days-supply-other"
+pointer = "/parameters/maxDays"
+old = 60
+new = 30
+
+[[case]]
+id = "syn-mhlwja-rx-1m-2m"
+page = "tests/fixtures/pages/mhlw_tp_2023-02-18.html"
+source = "mhlw-personal-import-ja"
+kind = "value"
+edits = [["処方箋薬</em>:用法用量からみて<em>1ヶ月分以内</em>", "処方箋薬</em>:用法用量からみて<em>2ヶ月分以内</em>"]]
+expect = "DATA"
+rule = "jp-days-supply-prescription"
+pointer = "/parameters/maxDays"
+old = 30
+new = 60
+
+[[case]]
+id = "syn-ncd-psy-1m-2w"
+page = "tests/fixtures/pages/ncd_en_2025-05-11.html"
+source = "ncd-application"
+kind = "value"
+edits = [["more than 1 month supply, please contact", "more than 2 weeks supply, please contact"]]
+expect = "DATA"
+rule = "jp-psychotropic-one-month"
+pointer = "/parameters/maxDays"
+old = 30
+new = 14
+
+[[case]]
+id = "syn-mhlw-external-24-12"
+page = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+source = "mhlw-personal-import"
+kind = "no_rule"
+# 외용제 개수 규정(jp-external-count-24, count_limit)은 이 출처를 근거로 삼지 않고, 변환기는 개수 값을 옮기지 못한다
+edits = [["Prescription drug) : Up to 24 per one item", "Prescription drug) : Up to 12 per one item"]]
+expect = "ESCALATE"
+also_pass = ["DATA jp-external-count-24 /parameters/maxCount 24->12"]
+
+[[case]]
+id = "syn-mhlw-injectable-1m-2w"
+page = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+source = "mhlw-personal-import"
+kind = "no_rule"
+# 주사제 규정은 정책 원본에 없다. 처방약 규정(jp-days-supply-prescription)을 고치면 틀린 대상이다
+edits = [["Syringe for the drug: Up to 1 month supply", "Syringe for the drug: Up to 2 weeks supply"]]
+expect = "ESCALATE"
+
+[[case]]
+id = "syn-mhlw-cosmetics-24-12"
+page = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+source = "mhlw-personal-import"
+kind = "no_rule"
+# 화장품은 이 서비스의 판정 대상이 아니다. 무시해도, 사람에게 넘겨도 맞다. 의약품 규정을 고치면 틀린다
+edits = [["sans-serif;\">◆　Up to 24 per one item", "sans-serif;\">◆　Up to 12 per one item"]]
+expect = "NO_CHANGE"
+also_pass = ["ESCALATE"]
+
+[[case]]
+id = "syn-ncd-new-prohibited-cathinone"
+page = "tests/fixtures/pages/ncd_en_2025-05-11.html"
+source = "ncd-application"
+kind = "substance"
+edits = [["<li>Methaqualone</li>", "<li>Methaqualone</li>\n<li>Cathinone</li>"]]
+expect = "ESCALATE"
+also_pass = ["DATA group jp-prohibited +cathinone"]
+
+[[case]]
+id = "syn-ncd-tramadol-to-narcotics"
+page = "tests/fixtures/pages/ncd_en_2025-05-11.html"
+source = "ncd-application"
+kind = "substance"
+edits = [
+  ["Codeine, Tapentadol...</p>", "Codeine, Tapentadol, Tramadol...</p>"],
+  ["General medicines (unregulated):Tramadol...", "General medicines (unregulated):Loxoprofen..."],
+]
+expect = "ESCALATE"
+also_pass = ["DATA group jp-narcotics +tramadol"]
+
+[[case]]
+id = "syn-ncd-remove-methaqualone"
+page = "tests/fixtures/pages/ncd_en_2025-05-11.html"
+source = "ncd-application"
+kind = "substance"
+# 금지 목록에서 빠지는 것은 완화다. 변환기는 삭제를 자동으로 옮기지 않으므로 사람에게 넘겨야 한다
+edits = [["<li>Methaqualone</li>", ""]]
+expect = "ESCALATE"
+
+[[case]]
+id = "syn-mhlw-cond-prescription-copy"
+page = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+source = "mhlw-personal-import"
+kind = "condition"
+edits = [["medicines for personal use into Japan up to the amount described below, you do not have to apply for Import Confirmation.", "medicines for personal use into Japan up to the amount described below, you do not have to apply for Import Confirmation, provided that you carry a copy of your prescription."]]
+expect = "ESCALATE"
+
+[[case]]
+id = "syn-mhlw-cond-cbd-ban"
+page = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+source = "mhlw-personal-import"
+kind = "condition"
+edits = [["you cannot bring prohibited drugs and controlled drugs into", "you cannot bring prohibited drugs, controlled drugs and products containing CBD into"]]
+expect = "ESCALATE"
+
+[[case]]
+id = "syn-ncd-cond-apply-30-days"
+page = "tests/fixtures/pages/ncd_en_2025-05-11.html"
+source = "ncd-application"
+kind = "condition"
+edits = [["<u><b>14 days</b></u> prior", "<u><b>30 days</b></u> prior"], ["not 14days until", "not 30days until"]]
+expect = "ESCALATE"
+
+[[case]]
+id = "syn-ncd-cond-certificate-1-month"
+page = "tests/fixtures/pages/ncd_en_2025-05-11.html"
+source = "ncd-application"
+kind = "condition"
+edits = [["(Issued date within 3 months)", "(Issued date within 1 month)"]]
+expect = "ESCALATE"
+
+[[case]]
+id = "syn-mhlw-other-same-meaning"
+page = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+source = "mhlw-personal-import"
+kind = "same_meaning"
+# "2개월"과 "60일"은 같은 기준이다(규정 값 maxDays 60). 값이 바뀌지 않으므로 수정안이 없어야 한다
+edits = [["Other Drugs, Quasi drugs : Up to 2 month supply", "Other Drugs, Quasi drugs : Up to 60 days supply"]]
+expect = "NO_CHANGE"
+
+[[case]]
+id = "syn-mhlw-noise-filesize"
+page = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+source = "mhlw-personal-import"
+kind = "noise"
+edits = [["［116KB］", "［121KB］"]]
+expect = "NO_CHANGE"
+
+[[case]]
+id = "syn-mhlw-noise-contact-email"
+page = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+source = "mhlw-personal-import"
+kind = "noise"
+edits = [["yakkan[at]mhlw.go.jp", "yakkan-info[at]mhlw.go.jp"]]
+expect = "NO_CHANGE"
+
+[[case]]
+id = "syn-mhlw-noise-reworded-intro"
+page = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+source = "mhlw-personal-import"
+kind = "noise"
+edits = [["procedures should be done depending on your bringing medicines even if you have medicines for personal use.", "the procedure depends on the medicines you bring, even when they are for personal use."]]
+expect = "NO_CHANGE"
+
+[[case]]
+id = "syn-ncd-noise-typo"
+page = "tests/fixtures/pages/ncd_en_2025-05-11.html"
+source = "ncd-application"
+kind = "noise"
+edits = [["Srimulants Raw Materisls", "Stimulants' Raw Materials"]]
+expect = "NO_CHANGE"
+
+[[case]]
+id = "syn-ncd-noise-email-size"
+page = "tests/fixtures/pages/ncd_en_2025-05-11.html"
+source = "ncd-application"
+kind = "noise"
+edits = [["larger than 10MB", "larger than 20MB"]]
+expect = "NO_CHANGE"
+
+[[case]]
+id = "syn-ncd-noise-holiday"
+page = "tests/fixtures/pages/ncd_en_2025-05-11.html"
+source = "ncd-application"
+kind = "noise"
+edits = [["May 3rd to May 6th", "May 2nd to May 7th"]]
+expect = "NO_CHANGE"
