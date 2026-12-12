@@ -43,6 +43,18 @@ def unit_numbers(lines: list[str]) -> set[tuple[str, str]]:
 _PERIOD_DAYS = {"day": 1, "日分": 1, "日": 1, "week": 7, "週間": 7, "month": 30, "か月": 30}
 
 
+def same_numbers(before: set[tuple[str, str]], after: set[tuple[str, str]]) -> bool:
+    """`unit_numbers`의 두 결과가 같은 숫자인가. 기간은 일수로 옮겨 본다("2 month" = "60 days")."""
+
+    def in_days(numbers: set[tuple[str, str]]) -> set[tuple[str, str]]:
+        return {
+            (str(float(n) * _PERIOD_DAYS[unit]), "day") if unit in _PERIOD_DAYS else (n, unit)
+            for n, unit in numbers
+        }
+
+    return in_days(before) == in_days(after)
+
+
 def _quoted_days(quote: str) -> set[float]:
     """인용문에 나온 기간을 일수로 옮긴 값("more than 2 weeks supply" → {14.0})."""
     return {
@@ -112,10 +124,27 @@ def rule_terms(lines: list[str], ingredients: frozenset[str] = frozenset()) -> s
     return found
 
 
+# 규칙에 쓰이지 않는 단위(파일 크기). 이 단위의 값은 '규칙 아님' 답과 어긋나지 않는다
+NOT_RULE_UNITS = frozenset({"b", "byte", "bytes", "kb", "mb", "gb", "tb", "kib", "mib", "gib"})
+
+
 def contradicts_itself(finding: dict) -> bool:
-    """'규칙 아님'·'문구만'이라면서 시행일·조건 유형·값을 적은 답(2026-12-02 평가의 ERNIE B1)."""
-    filled = finding["effective_from"] or finding["new_value"] or finding["old_value"]
-    return bool(filled) or finding["condition_type"] not in ("", "NONE")
+    """'규칙 아님'·'문구만'이라면서 시행일·조건 유형·값을 적은 답(2026-12-02 평가의 ERNIE B1).
+
+    값의 단위가 파일 크기(MB 등)면 값은 보지 않는다. 가상 변경 평가에서 메일 첨부 한도
+    10MB→20MB를 모델이 '규칙 아님'이라 하면서 값을 적어 3번 중 2번 사람에게 갔다. 두 값이
+    같은 기간("2 months"와 "60 days")이면 값이 안 바뀌었다는 말이라 어긋나지 않는다.
+    """
+    values = [
+        finding[f"{which}_value"]
+        for which in ("old", "new")
+        if finding[f"{which}_unit"].strip().lower() not in NOT_RULE_UNITS
+    ]
+    stated = any(values) and not same_period(finding)
+    return bool(finding["effective_from"] or stated) or finding["condition_type"] not in (
+        "",
+        "NONE",
+    )
 
 
 def _number(text: str) -> int | float | None:
@@ -130,6 +159,13 @@ def normalise_finding(raw: dict, capabilities: Capabilities | None = None) -> di
     finding["change"] = raw.get("change")
     finding["ingredient"] = finding["ingredient"].lower()
     finding["condition_type"] = condition_of(finding["condition_type"], capabilities)
+    if "old_unit" not in raw and "new_unit" not in raw:  # 단위가 하나뿐인 저장해 둔 예전 답
+        finding["old_unit"] = finding["new_unit"] = str(raw.get("unit") or "").strip()
+    # 한쪽 단위만 적었으면 두 값이 같은 단위라는 뜻으로 본다(규칙의 값과 다르면 붙지 않는다)
+    finding["old_unit"] = finding["old_unit"] or finding["new_unit"]
+    finding["new_unit"] = finding["new_unit"] or finding["old_unit"]
+    # 보고서를 읽는 쪽이 쓰는 단위는 새 값의 것이다(삭제처럼 새 값이 없으면 이전 값의 것)
+    finding["unit"] = finding["new_unit"] if finding["new_value"] else finding["old_unit"]
     return finding
 
 
@@ -167,22 +203,38 @@ def condition_of(name: str, capabilities: Capabilities | None = None) -> str:
     return NOT_IN_ENGINE
 
 
+def _quote_place(quote: str, item: Item, changed: list[str]) -> str | None:
+    """인용이 나온 자리: "changed"(바뀐 줄과 겹침), "nearby"(앞뒤의 그대로인 글만), None(없음).
+
+    글은 페이지 순서(앞 글, 바뀐 줄, 뒤 글)로 잇는다. 한 문장이 두 줄로 나뉘어 있어도
+    ("…products containing CBD into" 다음 줄 "Japan.") 이어진 인용을 찾는다.
+    """
+    head, middle = squash("\n".join(item.context_before)), squash("\n".join(changed))
+    text = head + middle + squash("\n".join(item.context_after))
+    place, start = None, text.find(quote) if quote else -1
+    while start != -1:
+        if start < len(head) + len(middle) and start + len(quote) > len(head):
+            return "changed"
+        place, start = "nearby", text.find(quote, start + 1)
+    return place
+
+
 def verify(finding: dict, item: Item) -> dict:
     """코드 검사. 하나라도 False면 changes로 보내지 않는다."""
     kind = finding["kind"]
-    if kind == "RULE_REMOVED":
-        source_lines = item.removed + item.context_before + item.context_after
-    elif kind in DISMISS_KINDS:
-        source_lines = item.removed + item.added + item.context_before + item.context_after
-    else:
-        source_lines = item.added + item.context_before + item.context_after
     quote = squash(finding["quote"])
     whole_lines = {squash(line) for line in item.removed + item.added}
     long_enough = len(quote) >= MIN_QUOTE_CHARS or quote in whole_lines
-    checks = {
-        "quote_found": bool(quote) and long_enough and quote in squash("\n".join(source_lines))
-    }
-    value = finding["old_value"] if kind == "RULE_REMOVED" else finding["new_value"]
+    if kind in DISMISS_KINDS:
+        places = [_quote_place(quote, item, lines) for lines in (item.added, item.removed)]
+        checks = {"quote_found": long_enough and any(places)}
+    else:
+        place = _quote_place(quote, item, item.removed if kind == "RULE_REMOVED" else item.added)
+        checks = {"quote_found": long_enough and place is not None}
+        if checks["quote_found"]:  # 규칙 변경의 근거는 바뀐 줄에 있어야 한다
+            checks["quote_in_change"] = place == "changed"
+    which = "old" if kind == "RULE_REMOVED" else "new"
+    value = finding[f"{which}_value"]
     for name in ("old_value", "new_value"):
         if finding[name] and _number(finding[name]) is None:
             checks["values_are_numbers"] = False
@@ -191,7 +243,7 @@ def verify(finding: dict, item: Item) -> dict:
         pattern = rf"(?<![\d.]){re.escape(str(parsed))}(?![\d])"
         found = re.search(pattern, quote_text) is not None
         # 기간 값은 단위를 옮겨도 인용문의 기간과 같으면 된다(14 days ↔ "2 weeks")
-        days = DAYS_OF.get(finding["unit"].lower())
+        days = DAYS_OF.get(finding[f"{which}_unit"].lower())
         if not found and days is not None:
             found = parsed * days in _quoted_days(finding["quote"])
         checks["number_in_quote"] = found
@@ -227,3 +279,12 @@ def _in_unit(text: str, unit: str, rule_unit: str | None) -> float | None:
     if rule_unit == "days" and unit in DAYS_OF:
         return number * DAYS_OF[unit]
     return None
+
+
+def same_period(finding: dict) -> bool:
+    """모델 답의 이전 값과 새 값이 같은 기간인가("2 months" → "60 days")."""
+    old, new = (
+        _in_unit(finding[f"{which}_value"], finding[f"{which}_unit"], "days")
+        for which in ("old", "new")
+    )
+    return old is not None and old == new

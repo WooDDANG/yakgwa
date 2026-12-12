@@ -98,6 +98,19 @@ def report():
 SNAPSHOTS = [{"source_id": "mhlw", "previous_hash": HASH_A, "new_hash": HASH_B}]
 
 
+def test_an_answer_about_unchanged_text_does_not_hide_the_classification():
+    """같은 구간에서 옆 글을 인용해 넘긴 답(종류 NEW_RULE)이 '문구만 바뀜' 분류를 덮지 않는다."""
+    given = report()
+    beside = {"kind": "NEW_RULE", "summary_ko": "옆 글"}
+    given["llm_dismissed"].append(entry(["See below."], ["Please see below."], llm=beside))
+    mhlw = build_source_checks(outcomes(), given, SNAPSHOTS)[0][0]
+    assert [f["kind"] for f in mhlw["findings"]] == [
+        "NEEDS_REVIEW",
+        "WORDING_ONLY",
+        "NEEDS_REVIEW",
+    ]
+
+
 def test_classification_and_texts_come_from_the_checker_and_validate_against_the_contract():
     sources = build_source_checks(outcomes(), report(), SNAPSHOTS)[0]
 

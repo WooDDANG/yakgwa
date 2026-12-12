@@ -34,6 +34,7 @@ from checker.triage import (
     verify,
 )
 from checker.triage_models import load_logic_types
+from checker.triage_verify import contradicts_itself, same_numbers
 from llm.client import (
     BACKUP,
     DEFAULT_MODELS,
@@ -54,8 +55,19 @@ NOW = "2026-12-02T00:00:00Z"
 
 
 def item(
-    change, kind, quote, condition="NONE", ingredient="", applies_to="", old="", new="", unit=""
+    change,
+    kind,
+    quote,
+    condition="NONE",
+    ingredient="",
+    applies_to="",
+    old="",
+    new="",
+    unit="",
+    units=None,
 ):
+    """모델 답 하나. unit만 주면 단위가 하나뿐이던 예전 답, units면 (이전 값, 새 값)의 단위다."""
+    own = {"unit": unit} if units is None else {"old_unit": units[0], "new_unit": units[1]}
     return {
         "change": change,
         "kind": kind,
@@ -64,7 +76,7 @@ def item(
         "applies_to": applies_to,
         "old_value": old,
         "new_value": new,
-        "unit": unit,
+        **own,
         "effective_from": "",
         "quote": quote,
         "summary_ko": "요약",
@@ -189,6 +201,7 @@ def test_2024_update_is_sorted_into_rules_and_noise(tmp_path, sources, page):
     three_months = [e for e in result.needs_review if e["llm"]["new_value"] == "3"][0]
     assert three_months["checks"] == {
         "quote_found": True,
+        "quote_in_change": True,
         "number_in_quote": True,
         "condition_type_given": True,
     }
@@ -228,6 +241,92 @@ def test_short_quote_counts_only_as_a_whole_line():
     line = Item(1, "text", [], ["Yes. You can bring it with a permit."])
     finding = normalise_finding(item(1, "NEW_RULE", "Yes.", "PERMIT_REQUIRED"))
     assert verify(finding, line)["quote_found"] is False
+
+
+def test_a_sentence_split_over_two_lines_can_be_quoted_whole():
+    """가상 변경 평가에서 CBD 금지 문장의 인용이 다음 줄("Japan.")까지 이어져 검사에 떨어졌다."""
+    line = Item(
+        number=1,
+        origin="text",
+        removed=["you cannot bring prohibited drugs and controlled drugs into"],
+        added=["you cannot bring prohibited drugs and products containing CBD into"],
+        context_before=["in the purpose of self-medication during your stay."],
+        context_after=["Japan."],
+    )
+    quote = "you cannot bring prohibited drugs and products containing CBD into Japan."
+    checks = verify(normalise_finding(item(1, "NEW_RULE", quote, "prohibited")), line)
+    assert (checks["quote_found"], checks["quote_in_change"]) == (True, True)
+    beside = "in the purpose of self-medication during your stay."
+    checks = verify(normalise_finding(item(1, "NEW_RULE", beside, "prohibited")), line)
+    assert (checks["quote_found"], checks["quote_in_change"]) == (True, False)
+
+
+def test_an_answer_about_unchanged_text_is_set_aside_or_sent_to_people(tmp_path, sources):
+    """바뀐 줄 옆의 그대로인 문장을 새 규칙으로 본 답은 넘기되, 그 답뿐이면 사람에게 간다."""
+    added = "◆ Other Drugs, Quasi drugs : Up to 3 month supply"
+    beside = "In addition, no product containing the designated ingredients shall be imported."
+    hunk = {
+        "op": "replace",
+        "removed": [added.replace("3 month", "2 month")],
+        "added": [added],
+        "context_before": [],
+        "context_after": [beside],
+    }
+    outcome = Outcome(JP, sources[JP].url, "changed", lines=[], hunks=[hunk])
+    real = item(1, "NEW_RULE", added, "days_supply_limit", new="3", unit="months")
+    wrong = item(1, "NEW_RULE", beside, "approval_required", applies_to="designated ingredients")
+    client, _ = fake_model(tmp_path, {JP: [real, wrong]})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert [r["llm"]["quote"] for r in result.needs_review] == [added]
+    assert [(d["llm"]["quote"], d["note"]) for d in result.dismissed] == [
+        (beside, "바뀌지 않은 옆 글을 인용한 답이라 넘긴다")
+    ]
+    client, _ = fake_model(tmp_path / "alone", {JP: [wrong]})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert reasons(result) == ["LLM_CHECK_FAILED"] and result.dismissed == []
+    assert "quote_in_change" in result.needs_review[0]["note"]
+
+
+def test_each_value_keeps_its_own_unit():
+    def units(**fields) -> tuple[str, str, str]:
+        finding = normalise_finding({**item(1, "VALUE_CHANGED", "인용문"), **fields})
+        return finding["old_unit"], finding["new_unit"], finding["unit"]
+
+    own = {"old_unit": "months", "new_unit": "weeks"}
+    assert units(old_value="1", new_value="2", **own) == ("months", "weeks", "weeks")
+    assert units(old_value="1", new_value="", **own) == ("months", "weeks", "months")  # 삭제
+    assert units(new_value="2", old_unit="", new_unit="days") == ("days", "days", "days")
+    assert units(old_value="1", new_value="2", unit="months") == ("months", "months", "months")
+
+
+def test_numbers_compare_periods_in_days():
+    assert same_numbers(unit_numbers(["Up to 2 month supply"]), unit_numbers(["60 days supply"]))
+    assert same_numbers(unit_numbers(["2週間分"]), unit_numbers(["14日分"]))
+    assert not same_numbers(unit_numbers(["Up to 2 month"]), unit_numbers(["Up to 61 days"]))
+    assert not same_numbers(unit_numbers(["30 mg"]), unit_numbers(["30 days"]))
+
+
+def test_file_size_values_do_not_contradict_a_not_a_rule_answer():
+    """메일 첨부 한도 10MB→20MB를 '규칙 아님'이라 하면서 값을 적은 답은 어긋난 답이 아니다."""
+    sizes = normalise_finding(item(1, "NOT_A_RULE", "q", old="10", new="20", unit="MB"))
+    assert contradicts_itself(sizes) is False
+    days = normalise_finding(item(1, "NOT_A_RULE", "q", old="30", new="60", unit="days"))
+    assert contradicts_itself(days) is True
+    bare = normalise_finding(item(1, "NOT_A_RULE", "q", old="10", new="20"))
+    assert contradicts_itself(bare) is True  # 단위가 없으면 전처럼 사람에게 보낸다
+    dated = normalise_finding(item(1, "NOT_A_RULE", "q", old="10", new="20", unit="MB"))
+    dated["effective_from"] = "2027-01-01"
+    assert contradicts_itself(dated) is True
+
+
+def test_the_same_period_in_two_units_does_not_contradict_a_wording_only_answer():
+    def contradicts(old: str, new: str, units: tuple[str, str]) -> bool:
+        answer = item(1, "WORDING_ONLY", "인용문", old=old, new=new, units=units)
+        return contradicts_itself(normalise_finding(answer))
+
+    assert not contradicts("2", "60", ("months", "days"))
+    assert contradicts("2", "61", ("months", "days"))
+    assert contradicts("2", "3", ("months", "months"))
 
 
 def test_a_period_converted_to_days_matches_the_quoted_period():

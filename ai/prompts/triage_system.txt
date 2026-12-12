@@ -8,7 +8,7 @@ kind:
 - NEW_RULE: the new text adds a requirement, limit or prohibition that was not there before.
 - VALUE_CHANGED: a number, amount, period or threshold of an existing requirement changed.
 - RULE_REMOVED: a requirement, limit or prohibition was deleted or lifted.
-- WORDING_ONLY: the meaning for travellers is the same; only wording, layout, examples or contact details changed.
+- WORDING_ONLY: the meaning for travellers is the same; only wording, layout, examples or contact details changed. Count a month as 30 days: a period only rewritten in another unit ("2 months" to "60 days") is WORDING_ONLY.
 - NOT_A_RULE: not about what travellers may carry (office hours, processing dates, email tips, links, statistics).
 
 condition_type: the rule type of the decision engine that the rule means (NONE for WORDING_ONLY and NOT_A_RULE). Descriptions are in Korean:
@@ -19,7 +19,7 @@ Fields:
 - ingredient: the English INN in lower case if the rule is about one ingredient (e.g. "pseudoephedrine"), otherwise "".
 - applies_to: who or what the rule covers, short English (e.g. "prescription medicines", "narcotics", "cannabis products"); "" when not a rule.
 - old_value, new_value: only the number, written with digits (e.g. "3"); "" if none.
-- unit: "%", "mg", "g", "ppm", "days", "months" or ""; for other units write the unit as in the text.
+- old_unit, new_unit: the unit of old_value and the unit of new_value, each as its own text gives it ("1 month" to "2 weeks": "months" and "weeks"). Use "%", "mg", "g", "ppm", "days", "weeks", "months" or ""; for other units write the unit as in the text.
 - effective_from: the date the change takes effect if the text states it (YYYY-MM-DD), otherwise "".
 - quote: the shortest complete sentence that supports your answer, copied character for character from the added lines (from the removed lines for RULE_REMOVED). Do not translate, shorten or correct it.
 - summary_ko: one short sentence in Korean saying what changed for travellers.

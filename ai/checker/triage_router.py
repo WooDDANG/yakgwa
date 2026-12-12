@@ -15,6 +15,8 @@ from checker.triage_verify import (
     logic_type_of,
     normalise_finding,
     rule_terms,
+    same_numbers,
+    same_period,
     unit_numbers,
     verify,
 )
@@ -80,16 +82,29 @@ class _SourceTriage:
         self.result.needs_review.append({"type": kind, "reason": reason, "note": note, **entry})
 
     def run(self) -> None:
-        classified: set[int] = set()
+        found = []
         for raw in self.answer.data.get("items", []):
             item = self.items.get(raw.get("change")) if isinstance(raw, dict) else None
             if item is None:
                 continue  # 없는 번호를 가리키는 답은 버린다(그 구간은 아래에서 사람에게 간다)
-            classified.add(item.number)
             finding = normalise_finding(raw, self.capabilities)
             if chosen := logic_type_of(raw, item, self.logic_types):
                 finding["logic_type"] = chosen
-            self.route(finding, item, verify(finding, item))
+            found.append((finding, item, verify(finding, item)))
+        # 바뀐 줄을 읽은 답이 있는 구간. 이 구간에서 그대로인 옆 글만 인용한 답은 바뀌지 않은
+        # 규정을 새 규칙으로 본 것이라 넘긴다. 그런 답뿐이면 코드 검사 실패로 사람에게 간다
+        read = {
+            item.number
+            for _, item, checks in found
+            if checks["quote_found"] and checks.get("quote_in_change", True)
+        }
+        for finding, item, checks in found:
+            if checks.get("quote_in_change", True) or item.number not in read:
+                self.route(finding, item, checks)
+            else:
+                note = "바뀌지 않은 옆 글을 인용한 답이라 넘긴다"
+                self.result.dismissed.append({**self.entry(finding, item, checks), "note": note})
+        classified = {item.number for _, item, _ in found}
         for number, item in self.items.items():
             if number not in classified:
                 self.unclassified(item)
@@ -112,7 +127,7 @@ class _SourceTriage:
                     "모델이 규칙 변경이 아니라면서 시행일·조건·값을 적었다",
                     entry,
                 )
-            elif before != after:
+            elif not same_numbers(before, after):
                 self.review(
                     "UNCLEAR",
                     "NUMBERS_CHANGED",
@@ -138,6 +153,11 @@ class _SourceTriage:
         if not all(checks.values()):
             failed = [name for name, ok in checks.items() if not ok]
             self.review("UNCLEAR", "LLM_CHECK_FAILED", f"코드 검사 실패: {failed}", entry)
+            return
+        if kind == "VALUE_CHANGED" and same_period(finding) and self.same_meaning(item):
+            entry["llm"] = {**entry["llm"], "kind": "WORDING_ONLY"}
+            note = "모델은 값 변경이라 했지만 같은 기간을 다른 단위로 적었다"
+            self.result.dismissed.append({**entry, "note": note})
             return
         if condition == NOT_IN_ENGINE:
             self.review(
@@ -172,6 +192,12 @@ class _SourceTriage:
                 entry,
             )
 
+    def same_meaning(self, item: Item) -> bool:
+        """바뀐 줄 앞뒤로 기간·함량 같은 숫자와 금지·허가 표현·규제 대상 이름이 같은가."""
+        return same_numbers(unit_numbers(item.removed), unit_numbers(item.added)) and rule_terms(
+            item.removed, self.ingredients
+        ) == rule_terms(item.added, self.ingredients)
+
     def matching_rule(self, finding: dict) -> dict | None:
         if not finding["ingredient"]:
             return None
@@ -186,25 +212,32 @@ class _SourceTriage:
         return None
 
     def shared_target_rules(self, finding: dict, item: Item) -> list[tuple[dict, int | float]]:
-        """성분이 아닌 대상의 규칙 중 바뀐 줄을 근거로 들고 모델 답의 이전 값과 같은 값을 가진 것과
-        규칙 단위의 새 값.
+        """성분이 정해지지 않은 값 변경을 받을 규정: 바뀐 줄을 근거로 들고 모델 답의 이전 값과 같은
+        값을 가진 규정과 규칙 단위의 새 값.
 
         값만 맞추면 같은 페이지의 다른 줄(예: 영문 안내의 주사제 "Up to 1 month supply")이 같은
         값의 다른 규정(처방약 30일)에 붙는다. 그래서 규칙의 근거가 바뀐 줄을 가리켜야 한다.
+        성분이 아닌 대상의 규정은 성분 `*` 행 하나다. 성분군처럼 성분마다 행이 있는 정책 원본
+        규정은 행을 모아 규정 전체의 변경(`<규정 ID>:*`) 하나로 맞춘다(예: 마약단속부 안내의
+        "psychotropics more than 1 month supply" → 성분군 규정 jp-psychotropic-one-month).
         """
         condition = finding["condition_type"]
         if finding["ingredient"] or condition not in VALUE_TYPES:
             return []
-        found = []
+        found, regulations = [], set()
         for rule in self.ruleset.rules:
-            if (
-                rule.get("ingredient_inn") != "*"
-                or rule["condition_type"] != condition
-                or not cites_line(rule, self.source, item.removed)
+            if rule["condition_type"] != condition or not cites_line(
+                rule, self.source, item.removed
             ):
                 continue
-            old = _in_unit(finding["old_value"], finding["unit"], rule.get("unit"))
-            new = _in_unit(finding["new_value"], finding["unit"], rule.get("unit"))
+            if rule.get("ingredient_inn") != "*":
+                regulation = rule.get("regulation_id")
+                if "cited_text" not in rule or regulation is None or regulation in regulations:
+                    continue  # 근거 글을 모르는 데모 형식 규칙은 성분 행으로 맞추지 않는다
+                rule = {**rule, "rule_id": f"{regulation}:*", "ingredient_inn": "*"}
+            regulations.add(rule.get("regulation_id"))
+            old = _in_unit(finding["old_value"], finding["old_unit"], rule.get("unit"))
+            new = _in_unit(finding["new_value"], finding["new_unit"], rule.get("unit"))
             value = rule.get("value")
             if None not in (old, new, value) and float(value) == old:
                 found.append((rule, parse_number(new)))
