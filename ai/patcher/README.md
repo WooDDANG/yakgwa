@@ -52,8 +52,8 @@
   - 예외: 기준 값이 있는 규칙 유형의 숫자 상한만 바뀐 변경(UPDATE `value`)은 해석이 바뀌지 않으므로 묶인 결정이나 새 처리기·분류 단계 계획이어도 데이터 수정이다. 묶인 결정은 수정안에 적어 검토자가 확인하게 한다.
   - 일본 설계 규칙과 이어지지 않는 변경은 계획이 없고 기존 경로 그대로다. 계획은 `logic-plans.json`과 변경 보고서의 "표준 로직 유형별 처리"에 남는다(`proposal.json`에는 넣지 않는다).
 - **3. CODE 경로:** 엔진에 없는 유형(기준 커밋의 capability 목록에 없음)이 필요한 변경은 CODE 경로로 표시하고 사람 확인 필요로 끝낸다(#271 결정: 실제 BE MVP는 DATA와 ESCALATE).
-- **4. 적용:** delta마다 `delta_apply.apply_delta`로 적용한다. 승인 가능이 아닌 delta(근거 발췌 불일치, 미해결 질문 등)와 `basePolicyCommit`이 실행의 기준 커밋과 다른 delta는 적용하지 않는다. 적용한 수정안은 실행해 검증하지 않는다.
-- **5. 수정안 합치기:** 적용한 delta들을 diff 하나의 DATA 수정안(`UNVALIDATED`)으로 합친다. 같은 파일을 바꾸는 항목이 겹치면 뒤의 것은 사람 확인 필요다. 적용한 항목이 없고 capability 불일치 항목만 있으면 그것을 검증 실패(`FAILED`) 수정안으로 남긴다.
+- **4. 적용:** delta마다 `delta_apply.apply_delta`로 적용한다. 승인 가능이 아닌 delta(근거 발췌 불일치, 미해결 질문 등)와 `basePolicyCommit`이 실행의 기준 커밋과 다른 delta는 적용하지 않는다. 적용한 수정안은 실행해 검증하지 않는다. 규정 파일은 저장소 서식(Prettier)으로 써서 바뀐 줄만 diff에 남는다.
+- **5. 수정안 합치기:** 적용한 delta들을 diff 하나의 DATA 수정안(`UNVALIDATED`)으로 합친다. 같은 파일을 바꾸는 항목이 겹치면 뒤의 것은 사람 확인 필요다. 목적지 분류를 검토하지 않은 품목의 며칠분 기준이 가장 엄격한 분류보다 느슨해져도 사람 확인 필요다(`core/unreviewed_limit.py`, #175). 그 기준을 늘리는 항목은 수정안에서 빼고, 다른 분류만 엄격해졌으면 낮출지 묻는 항목을 더한다. 적용한 항목이 없고 capability 불일치 항목만 있으면 그것을 검증 실패(`FAILED`) 수정안으로 남긴다.
 - **6. 결과:** 항목마다 처리 결과(`UNVALIDATED`·`FAILED`·`ESCALATED`·`NO_CHANGE`), 경로, 까닭을 `delta_results`로 실행 상태(`MaintenanceRun`), 수정안(`ChangeProposal`, 항목별 diff 포함), 변경 보고서("Delta v2 처리 결과")에 남긴다.
 - **재적용(`BackendHarness.revalidate`, `input.kind: revalidation`, #190):** 모델과 연구 에이전트를 부르지 않고 `core/patch_apply.py`가 이전 수정안의 `patch.diff`를 새 `base_commit`의 저장소 사본에 `git apply`로 적용한다. 깨끗이 적용되면 미검증 수정안을 내고, 충돌이 나면 충돌한 파일을 까닭으로 적은 사람 확인 필요(`ESCALATED`)로 끝낸다.
 

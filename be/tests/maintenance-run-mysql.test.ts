@@ -245,6 +245,80 @@ test.skipIf(!databaseUrl)(
 );
 
 test.skipIf(!databaseUrl)(
+  "이전 판은 새 판보다 먼저 확보한 것으로 저장한다(화면의 버전 번호는 확보한 순서다)",
+  async () => {
+    await withTestPrisma(async (db) => {
+      const operations = createPolicyOperationsRepository(db);
+      const baseline = await release(db);
+      const sourceId = `src-${crypto.randomUUID()}`;
+      await db.sourceDocument.create({
+        data: { id: sourceId, authority: "기관", url: "https://example.test/" },
+      });
+      const store = async (
+        previousHash: string,
+        newHash: string,
+        fetchedAt: string
+      ) => {
+        const run = await db.maintenanceRun.create({
+          data: {
+            baselineReleaseId: baseline.id,
+            eventsJson: [],
+            snapshotsJson: [],
+          },
+        });
+        return operations.storeProposal(
+          {
+            runId: run.id,
+            baseCommit: null,
+            proposalJson: {},
+            patchText: "",
+            patchSha256: "a".repeat(64),
+            reportText: "",
+            reportSha256: "b".repeat(64),
+            approvable: false,
+            sourceChecksJson: null,
+            snapshots: [
+              {
+                sourceId,
+                fetchedAt: new Date(fetchedAt),
+                previousHash,
+                newHash,
+              },
+            ],
+            validationAttempts: [],
+          },
+          [previousHash, newHash].map((sha256) => ({ sourceId, sha256 }))
+        );
+      };
+      const [oldest, middle, newest] = ["1", "2", "3"].map((digit) =>
+        digit.repeat(64)
+      ) as [string, string, string];
+
+      // 두 판을 처음 함께 저장할 때
+      expect(await store(middle, newest, "2026-12-08T00:50:00Z")).toBe(
+        "stored"
+      );
+      // 새 판은 이미 알고 이전 판만 처음 볼 때
+      expect(await store(oldest, middle, "2026-12-09T00:50:00Z")).toBe(
+        "stored"
+      );
+
+      const snapshots = await db.sourceSnapshot.findMany({
+        where: { sourceDocumentId: sourceId },
+        orderBy: { capturedAt: "asc" },
+      });
+      expect(snapshots.map(({ sourceSha256 }) => sourceSha256)).toEqual([
+        oldest,
+        middle,
+        newest,
+      ]);
+      const times = snapshots.map(({ capturedAt }) => capturedAt.getTime());
+      expect(new Set(times).size).toBe(3);
+    });
+  }
+);
+
+test.skipIf(!databaseUrl)(
   "변경 보고서만 남기는 실행과 산출물이 틀린 실행은 수정안 버전 없이 닫힌다",
   async () => {
     await withTestPrisma(async (db) => {

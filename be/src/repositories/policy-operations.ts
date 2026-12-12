@@ -253,25 +253,27 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
         const received = new Set(
           fetched.map(({ sourceId, sha256 }) => `${sourceId}:${sha256}`)
         );
-        async function snapshotId(
+        async function storedSnapshot(
           sourceDocumentId: string,
           sourceSha256: string,
           capturedAt: Date
         ) {
-          const found = await tx.sourceSnapshot.findFirst({
-            where: { sourceDocumentId, sourceSha256 },
-            select: { id: true },
-          });
-          if (found) return found.id;
-          const created = await tx.sourceSnapshot.create({
-            data: {
-              sourceDocumentId,
-              sourceSha256,
-              sourceLocation: `sha256:${sourceSha256}`,
-              capturedAt,
-            },
-          });
-          return created.id;
+          const select = { id: true, capturedAt: true } as const;
+          return (
+            (await tx.sourceSnapshot.findFirst({
+              where: { sourceDocumentId, sourceSha256 },
+              select,
+            })) ??
+            (await tx.sourceSnapshot.create({
+              data: {
+                sourceDocumentId,
+                sourceSha256,
+                sourceLocation: `sha256:${sourceSha256}`,
+                capturedAt,
+              },
+              select,
+            }))
+          );
         }
 
         // 원문을 확인하지 못한 스냅샷이 하나라도 있으면 아무것도 만들지 않는다.
@@ -294,23 +296,27 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
           role: "PREVIOUS" | "CURRENT";
         }[] = [];
         for (const snapshot of output.snapshots) {
+          const current = await storedSnapshot(
+            snapshot.sourceId,
+            snapshot.newHash,
+            snapshot.fetchedAt
+          );
           snapshotsJson.push({
             sourceDocumentId: snapshot.sourceId,
-            sourceSnapshotId: await snapshotId(
-              snapshot.sourceId,
-              snapshot.newHash,
-              snapshot.fetchedAt
-            ),
+            sourceSnapshotId: current.id,
             role: "CURRENT",
           });
           if (snapshot.previousHash) {
+            // AI는 이전 판을 확보한 시각을 주지 않는다. 화면의 버전 번호는 확보한 순서라서(v1 → v2),
+            // 처음 보는 이전 판은 새 판 바로 앞에 둔다.
+            const previous = await storedSnapshot(
+              snapshot.sourceId,
+              snapshot.previousHash,
+              new Date(current.capturedAt.getTime() - 1)
+            );
             snapshotsJson.push({
               sourceDocumentId: snapshot.sourceId,
-              sourceSnapshotId: await snapshotId(
-                snapshot.sourceId,
-                snapshot.previousHash,
-                snapshot.fetchedAt
-              ),
+              sourceSnapshotId: previous.id,
               role: "PREVIOUS",
             });
           }
