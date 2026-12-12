@@ -1,0 +1,26 @@
+/* 장면 배치와 진행률 이동이며 종이 절취는 motion 모듈이 제어한다. */
+.pass-lookup-root {
+  overflow-anchor: none;
+  transition: margin-top 640ms cubic-bezier(0.22, 0.72, 0.2, 1);
+}
+.pass-lookup-root:not([data-phase="idle"]) {
+  margin-top: 22px;
+}
+.pass-progress-fill {
+  transition: width 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.pass-progress-plane {
+  transition: left 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (max-width: 600px) {
+  .pass-lookup-root:not([data-phase="idle"]) {
+    margin-top: 26px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pass-lookup-root,
+  .pass-progress-fill,
+  .pass-progress-plane {
+    transition: none;
+  }
+}
