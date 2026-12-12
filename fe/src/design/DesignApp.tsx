@@ -12,7 +12,6 @@ import ResultsPage from "./results/ResultsPage";
 import HistoryPage from "./history/HistoryPage";
 import MaintenanceRunsPage from "../pages/MaintenanceRunsPage";
 import MaintenanceRunPage from "../pages/MaintenanceRunPage";
-import AboutPage from "../pages/AboutPage";
 import "./fonts.css";
 import "./motion/controls.css";
 import { useControlMotion } from "./motion/useControlMotion";
@@ -85,14 +84,6 @@ function DesignRoutes() {
           />
           <Route path="/guide" element={<GuidePage />} />
           <Route path="/info" element={<Navigate to="/guide" replace />} />
-          <Route
-            path="/about"
-            element={
-              <ExistingPage>
-                <AboutPage />
-              </ExistingPage>
-            }
-          />
           <Route
             path="/maintenance"
             element={
