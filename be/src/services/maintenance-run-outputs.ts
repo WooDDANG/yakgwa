@@ -11,6 +11,7 @@ import type {
   SyncFailure,
 } from "./maintenance-run.js";
 import { fail, ok, type Result } from "./result.js";
+import { collectSnapshotHashes } from "./maintenance-snapshot-store.js";
 
 type Collected = "stored" | "unavailable" | { code: string; message: string };
 
@@ -26,10 +27,13 @@ export function createMaintenanceOutputCollector({
   repository,
   harness,
   logger,
+  archiveSnapshots,
 }: {
   repository: MaintenanceRunRepository;
   harness: HarnessRuns;
   logger: Logger;
+  /** 저장한 실행이 쓴 원문 스냅샷을 보관한다. 없으면 보관하지 않는다. */
+  archiveSnapshots?: (runId: string, hashes: string[]) => Promise<void>;
 }) {
   /**
    * 출처 점검 내역은 화면에만 쓰는 선택 산출물이다. 없거나(예전 하네스 포함) JSON이 아니거나 읽지
@@ -61,13 +65,15 @@ export function createMaintenanceOutputCollector({
         ? "unavailable"
         : invalid("REPORT_MISSING", "AI에 변경 보고서가 없다");
     }
-    return (await repository.storeReport(
+    const stored = await repository.storeReport(
       state.id,
       report.text,
       sourceChecksJson
-    ))
-      ? "stored"
-      : invalid("REPORT_NOT_STORED", "변경 보고서를 저장하지 못했다");
+    );
+    if (!stored)
+      return invalid("REPORT_NOT_STORED", "변경 보고서를 저장하지 못했다");
+    await archiveSnapshots?.(state.id, collectSnapshotHashes(sourceChecksJson));
+    return "stored";
   }
 
   async function collectProposal(
@@ -195,9 +201,16 @@ export function createMaintenanceOutputCollector({
         "원문 스냅샷을 확인하지 못해 수정안을 저장하지 못했다"
       );
     }
-    return stored === "run_not_found"
-      ? invalid("PROPOSAL_NOT_STORED", "실행이 없어 수정안을 저장하지 못했다")
-      : "stored";
+    if (stored === "run_not_found")
+      return invalid(
+        "PROPOSAL_NOT_STORED",
+        "실행이 없어 수정안을 저장하지 못했다"
+      );
+    await archiveSnapshots?.(
+      id,
+      collectSnapshotHashes(sourceChecksJson, proposal.raw)
+    );
+    return "stored";
   }
 
   /** 끝난 실행의 산출물을 받아 맞춰 보고 저장한다. 이미 저장했거나 끝나지 않았으면 아무것도 하지 않는다. */

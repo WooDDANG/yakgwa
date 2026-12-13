@@ -5,6 +5,7 @@ import {
 } from "./current-policy.js";
 import { createDebugRepository } from "./debug.js";
 import { createPolicyOperationsRepository } from "./policy-operations.js";
+import { createMaintenanceSnapshotRepository } from "./maintenance-snapshot.js";
 import { createMaintenanceRunViewRepository } from "./maintenance-run-view.js";
 import { createJudgementSessionRepository } from "./judgement-session.js";
 import { silentLogger, type Logger } from "../config/logger.js";
@@ -44,6 +45,7 @@ export function createMysqlRepository(
     judgementSessions: createJudgementSessionRepository(prisma),
     operations: createPolicyOperationsRepository(prisma),
     maintenanceRunViews: createMaintenanceRunViewRepository(prisma),
+    snapshots: createMaintenanceSnapshotRepository(prisma),
     async findLatestRelease(): Promise<ActivePolicyRelease | null> {
       return prisma.policyRelease.findFirst({
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
