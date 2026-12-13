@@ -15,6 +15,7 @@ import {
   type RequiredProcedure,
 } from "../entity/assessment-result.js";
 import {
+  controlledClearedLabel,
   controlledReviewLabel,
   decisionLabels,
   type DecisionLabel,
@@ -35,6 +36,8 @@ import {
 import { ruleHandlerFor } from "./rule-handlers.js";
 
 const reasons = statusReasons;
+const controlledClearedAction =
+  "한도 이내라도 통제 성분입니다. 처방전과 영문 진단서(약 이름·용량 포함)를 지참하고 출국 전에 공식 안내를 확인하세요.";
 const actions: Record<DecisionStatus, string> = {
   PROHIBITED: "해당 의약품의 반입을 피하고 공식 안내를 확인하세요.",
   UNKNOWN: "출국 전에 관할 기관의 공식 안내를 확인하세요.",
@@ -228,19 +231,20 @@ export function assessSelection(
     const status = medicationStatus(data, rules);
     counts[status]++;
     const classifications = classifyIngredients(data);
-    // 규제 목록에 있는 성분이 답을 기다려 보류된 품목은 "문제 없음"으로 읽히지 않게 문구만 바꾼다.
-    const controlledPending =
-      status === "UNKNOWN" &&
-      awaitingAnswer &&
-      classifications.some(
-        ({ code }) =>
-          code !== "NOT_IN_LIST" &&
-          code !== "NOT_LISTED" &&
-          code !== "UNCLASSIFIABLE"
-      );
-    const displayLabel: DecisionLabel = controlledPending
-      ? controlledReviewLabel
-      : decisionLabels[status];
+    // 규제 목록에 있는 성분은 "문제 없음"으로 읽히지 않게 문구만 바꾼다(상태는 그대로).
+    const controlled = classifications.some(
+      ({ code }) =>
+        code !== "NOT_IN_LIST" &&
+        code !== "NOT_LISTED" &&
+        code !== "UNCLASSIFIABLE"
+    );
+    const cleared = controlled && status === "NO_RESTRICTION_FOUND";
+    const displayLabel: DecisionLabel =
+      controlled && status === "UNKNOWN" && awaitingAnswer
+        ? controlledReviewLabel
+        : cleared
+          ? controlledClearedLabel
+          : decisionLabels[status];
     const unclassified = classifications
       .filter(({ code }) => code === "UNCLASSIFIABLE")
       .map(({ whoInn, ingredientId }) => whoInn || ingredientId);
@@ -259,13 +263,16 @@ export function assessSelection(
           ? `${reasons[status]} 분류할 수 없는 성분: ${unclassified.join(", ")}`
           : reasons[status],
       rules,
-      nextAction: representativeNextAction(
-        status,
-        rules.map((rule) => ({
-          ...rule,
-          requiredProcedure: urgencies[rule.id],
-        }))
-      ),
+      nextAction: [
+        representativeNextAction(
+          status,
+          rules.map((rule) => ({
+            ...rule,
+            requiredProcedure: urgencies[rule.id],
+          }))
+        ),
+        ...(cleared ? [controlledClearedAction] : []),
+      ].join(" "),
       requiredProcedures:
         status === "PROHIBITED" ? [] : [...procedures.values()],
     };

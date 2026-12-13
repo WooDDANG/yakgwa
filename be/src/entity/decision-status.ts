@@ -18,8 +18,13 @@ export type DecisionStatus = keyof typeof decisionLabels;
  */
 export const controlledReviewLabel = "확인 필요(규제 성분)";
 
+/** 통제 성분 품목이 한도 안이라 제한을 못 찾았을 때 쓰는 표시 문구. "완전 안전"으로 읽히지 않게 한다. */
+export const controlledClearedLabel = "한도 이내(서류 확인 필요)";
+
 export type DecisionLabel =
-  (typeof decisionLabels)[DecisionStatus] | typeof controlledReviewLabel;
+  | (typeof decisionLabels)[DecisionStatus]
+  | typeof controlledReviewLabel
+  | typeof controlledClearedLabel;
 
 /** 판정 상태 4단계. HTTP 스키마·정책 파일 검증·저장소 검증이 함께 쓴다. */
 export const decisionStatuses = [
