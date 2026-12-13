@@ -49,7 +49,7 @@ def finish(manager, folder, result, files=("report.json", "proposal.json", "patc
     out.mkdir(exist_ok=True)
     for name in files:
         (out / name).write_text(f"{name} 내용", encoding="utf-8")
-    manager._running = None
+    manager._running.clear()
 
 
 def test_없는_실행은_UnknownRun(manager):
@@ -73,7 +73,7 @@ def test_대기와_진행_중에는_RunNotFinished(manager):
 def test_실행_오류로_끝나면_RunErrored(manager):
     folder = started(manager)
     write_result(folder, "ERROR", error="깨졌다")
-    manager._running = None
+    manager._running.clear()
     for name in ("report.json", "proposal.json", "patch.diff"):
         with pytest.raises(RunErrored):
             manager.artifact("run-a", name)
@@ -112,6 +112,6 @@ def test_산출물_폴더_자체가_없어도_ArtifactMissing(manager):
     write_json(
         folder / "result.json", {"status": "DONE", "finished_at": None, "result": "NO_CHANGE"}
     )
-    manager._running = None
+    manager._running.clear()
     with pytest.raises(ArtifactMissing, match="report.json"):
         manager.artifact("run-a", "report.json")

@@ -28,10 +28,13 @@ history/의 `<시각>.state.json`은 그 버전이 지금 판이던 때의 확�
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
+import os
 import re
 import shutil
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -279,13 +282,31 @@ class SnapshotStore:
         )
         return found
 
-    def save_check(self, source_id: str, state: SourceState) -> None:
-        """본문은 그대로이고 확인 정보만 갱신한다."""
+    @contextmanager
+    def _locked(self, source_id: str):
+        """같은 출처를 동시에 저장하는 실행 프로세스끼리 차례로 저장하게 한다."""
         folder = self._write_dir(source_id)
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / "state.json").write_text(
-            json.dumps(asdict(state), ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        with (folder / ".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            yield folder
+
+    @staticmethod
+    def _write(path: Path, data: str | bytes) -> None:
+        """읽는 쪽이 반쯤 쓴 파일을 보지 않도록 임시 파일에 쓴 뒤 바꾼다."""
+        temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        if isinstance(data, bytes):
+            temp.write_bytes(data)
+        else:
+            temp.write_text(data, encoding="utf-8")
+        temp.replace(path)
+
+    def save_check(self, source_id: str, state: SourceState) -> None:
+        """본문은 그대로이고 확인 정보만 갱신한다."""
+        with self._locked(source_id) as folder:
+            self._write(
+                folder / "state.json", json.dumps(asdict(state), ensure_ascii=False, indent=2)
+            )
 
     def save_version(
         self,
@@ -297,25 +318,27 @@ class SnapshotStore:
         rows: list[dict] | None = None,
     ) -> None:
         """새 버전을 저장하고, 이전 버전은 history/로 옮긴다."""
-        folder = self._write_dir(source_id)
-        history = folder / "history"
-        old_state, _ = self.load(source_id)
-        if old_state is not None:
-            history.mkdir(parents=True, exist_ok=True)
-            stamp = (old_state.changed_at or old_state.checked_at).replace(":", "-")
-            for name in ("latest.txt", "latest.rows.json", f"latest.{ext}"):
-                src = folder / name
-                if src.exists():
-                    shutil.move(src, history / name.replace("latest", stamp, 1))
-            # 옮긴 버전의 문서 정보(Last-Modified·판 날짜·수집 시각)도 남긴다(#325)
-            (history / f"{stamp}.state.json").write_text(
-                json.dumps(asdict(old_state), ensure_ascii=False, indent=2), encoding="utf-8"
+        with self._locked(source_id) as folder:
+            history = folder / "history"
+            old_state, _ = self.load(source_id)
+            if old_state is not None:
+                history.mkdir(parents=True, exist_ok=True)
+                stamp = (old_state.changed_at or old_state.checked_at).replace(":", "-")
+                for name in ("latest.txt", "latest.rows.json", f"latest.{ext}"):
+                    src = folder / name
+                    if src.exists():
+                        shutil.move(src, history / name.replace("latest", stamp, 1))
+                # 옮긴 버전의 문서 정보(Last-Modified·판 날짜·수집 시각)도 남긴다(#325)
+                self._write(
+                    history / f"{stamp}.state.json",
+                    json.dumps(asdict(old_state), ensure_ascii=False, indent=2),
+                )
+            self._write(folder / "latest.txt", "\n".join(lines))
+            self._write(folder / f"latest.{ext}", raw)
+            if rows is not None:
+                self._write(
+                    folder / "latest.rows.json", json.dumps(rows, ensure_ascii=False, indent=1)
+                )
+            self._write(
+                folder / "state.json", json.dumps(asdict(state), ensure_ascii=False, indent=2)
             )
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "latest.txt").write_text("\n".join(lines), encoding="utf-8")
-        (folder / f"latest.{ext}").write_bytes(raw)
-        if rows is not None:
-            (folder / "latest.rows.json").write_text(
-                json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8"
-            )
-        self.save_check(source_id, state)

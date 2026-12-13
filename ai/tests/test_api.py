@@ -155,7 +155,11 @@ def test_only_one_run_at_a_time(tmp_path):
     first = client.post("/runs", json={"run_id": "run-1", **REQUEST}, headers=HEADERS)
     assert first.status_code == 202 and first.json()["status"] == "QUEUED"
     second = client.post("/runs", json=REQUEST, headers=HEADERS)
-    assert second.status_code == 409 and second.json()["running_run_id"] == "run-1"
+    assert (
+        second.status_code == 409
+        and second.json()["running_run_id"] == "run-1"
+        and second.json()["running_run_ids"] == ["run-1"]
+    )
     for item in ("proposal", "diff", "report"):  # 아직 끝나지 않았다
         assert client.get(f"/runs/run-1/{item}", headers=HEADERS).status_code == 409
 

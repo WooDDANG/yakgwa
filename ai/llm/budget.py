@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import fcntl
 import json
+import os
 import threading
 from collections import Counter
 from dataclasses import dataclass, field
@@ -53,14 +55,21 @@ class Budget:
         return max(0, self.daily_limit - self.used)
 
     def spend(self) -> None:
+        """요청 하나를 센다. 실행 프로세스가 여럿이어도 잃지 않게 잠그고 파일을 다시 읽어 센다."""
         with self._lock:
-            if self.remaining() <= 0:
-                raise BudgetExhausted(
-                    f"오늘 {self.label} 요청 한도({self.daily_limit}회)를 다 썼다"
-                )
-            self.data.setdefault(self.today, {})["requests"] = self.used + 1
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(json.dumps(self.data, indent=1, sort_keys=True), encoding="utf-8")
+            with self.path.with_name(f".{self.path.name}.lock").open("a") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                if self.path.exists():
+                    self.data = json.loads(self.path.read_text(encoding="utf-8"))
+                if self.remaining() <= 0:
+                    raise BudgetExhausted(
+                        f"오늘 {self.label} 요청 한도({self.daily_limit}회)를 다 썼다"
+                    )
+                self.data.setdefault(self.today, {})["requests"] = self.used + 1
+                temp = self.path.with_name(f".{self.path.name}.{os.getpid()}.tmp")
+                temp.write_text(json.dumps(self.data, indent=1, sort_keys=True), encoding="utf-8")
+                temp.replace(self.path)
 
 
 def make_budget(folder: Path, api: Api, daily_limit: int | None = None) -> Budget:

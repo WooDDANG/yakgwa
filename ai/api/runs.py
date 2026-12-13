@@ -11,8 +11,10 @@
 - <실행 ID>/: 결과 파일. 변경 보고서(report.json)와 로그(logs/)는 끝난 실행마다, 수정안
   (proposal.json, patch.diff, files/)은 미검증·검증 실패일 때만 있다.
 
-실행은 별도 프로세스(python -m api.worker <실행 폴더>)가 맡고, 한 번에 한 실행만 받는다
-(ADR-0005).
+실행은 별도 프로세스(python -m api.worker <실행 폴더>)가 맡고, 동시에 최대 max_runs개
+(환경 변수 AI_MAX_CONCURRENT_RUNS, 1..16, 기본 1)를 받는다. 상한에 닿으면 대기시키지 않고
+거절한다(Busy, HTTP 409). BE는 ADR-0005에 따라 여전히 한 건씩만 시작한다. 실행마다 상태·제한
+시간·종료·정리가 따로여서 한 실행의 실패가 다른 실행을 멈추지 않는다.
 
 - 제한 시간을 넘기면 ERROR를 적고 그 프로세스를 멈춘다. 프로세스에는
   먼저 SIGTERM으로 쥔 키·슬롯 lease를 풀 기회(STOP_GRACE초)를 주고, 그 안에 끝나지 않으면
@@ -21,8 +23,8 @@
 - 하네스가 끝날 때는 진행 중인 실행의 프로세스(그룹)를 곧바로 SIGKILL로 멈춘다.
   다시 시작할 때는 끝나지 않은 채
   남은 실행의 프로세스를 찾아 멈추고 ERROR로 닫는다.
-- 프로세스가 남지 않았음을 확인하지 못하면(ps에 묻지 못함)
-  확인될 때까지 새 실행을 받지 않는다.
+- 프로세스가 남지 않았음을 확인하지 못하면(ps에 묻지 못함) 그 실행은 확인될 때까지 상한을
+  계산할 때 진행 중으로 센다(상한 1이면 확인될 때까지 새 실행을 받지 않는다).
 """
 
 from __future__ import annotations
@@ -49,6 +51,8 @@ from patcher.proposal import HAS_PROPOSAL, STATUS_KO
 
 RUNS = REPO / "reports" / "runs"
 RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
+DEFAULT_MAX_RUNS = 1
+MAX_RUNS_LIMIT = 16
 DEFAULT_TIMEOUT = 15 * 60  # 초(실행마다 제한 시간, 기본 15분)
 STOP_GRACE = 10  # 초(제한 시간을 넘긴 실행 프로세스가 키·슬롯 lease를 풀고 끝나기를 기다리는 시간)
 TIME = "%Y-%m-%dT%H:%M:%SZ"  # now_utc()의 꼴
@@ -63,6 +67,16 @@ STAGES = (
     "VALIDATING",
     "EVALUATING",
 )
+
+
+def max_runs_from_env(value: str | None) -> int:
+    """AI_MAX_CONCURRENT_RUNS(정수 1..16, 없으면 1). 아니면 ValueError."""
+    if not value or not value.strip():
+        return DEFAULT_MAX_RUNS
+    text = value.strip()
+    if not text.isdigit() or not 1 <= int(text) <= MAX_RUNS_LIMIT:
+        raise ValueError(f"AI_MAX_CONCURRENT_RUNS는 1..{MAX_RUNS_LIMIT}의 정수여야 한다: {value!r}")
+    return int(text)
 
 
 def new_run_id() -> str:
@@ -265,8 +279,11 @@ class WorkerProcess:
 
 
 class Busy(Exception):
-    def __init__(self, running: str, message: str | None = None) -> None:
-        super().__init__(message or f"다른 유지보수 실행({running})이 진행 중이다")
+    """동시 실행 상한에 닿았다. running: 자리를 차지한 실행 ID들(진행 중 + 정리 미확인)."""
+
+    def __init__(self, running: list[str], message: str | None = None) -> None:
+        ids = ", ".join(running)
+        super().__init__(message or f"동시 실행 상한에 닿았다. 진행 중인 실행: {ids}")
         self.running = running
 
 
@@ -313,7 +330,7 @@ class ArtifactMissing(Exception):
 
 
 class RunManager:
-    """유지보수 실행을 시작하고 상태를 알려 준다. 한 번에 한 실행, 실행마다 제한 시간."""
+    """유지보수 실행을 시작하고 상태를 알려 준다. 동시에 max_runs개까지, 실행마다 제한 시간."""
 
     def __init__(
         self,
@@ -324,7 +341,11 @@ class RunManager:
         clock: Callable[[], float] = time.monotonic,
         stop_grace: float = STOP_GRACE,
         notifier: RunNotifier | None = None,
+        max_runs: int = DEFAULT_MAX_RUNS,
     ) -> None:
+        if not 1 <= max_runs <= MAX_RUNS_LIMIT:
+            raise ValueError(f"max_runs는 1..{MAX_RUNS_LIMIT}이어야 한다: {max_runs}")
+        self.max_runs = max_runs
         self.root = root
         self._notifier = notifier
         # 실행 ID → 마지막으로 알린 (상태, 이벤트 수)
@@ -336,7 +357,8 @@ class RunManager:
         self._stop_worker = stop_worker
         self._clock = clock
         self._lock = threading.Lock()
-        self._running: tuple[str, Any, float] | None = None
+        # 실행 ID → (실행 프로세스, 시작 시각)
+        self._running: dict[str, tuple[Any, float]] = {}
         # 정리를 확인하지 못한 실행 → 그 실행 프로세스가 끝난 것은 확인했는가
         self._unsettled: dict[str, bool] = {}
         self.root.mkdir(parents=True, exist_ok=True)
@@ -355,15 +377,17 @@ class RunManager:
     def start(self, request: dict) -> dict:
         with self._lock:
             self._reap()
-            if self._running is not None:
-                raise Busy(self._running[0])
-            if self._unsettled:
-                left = min(self._unsettled)
-                raise Busy(
-                    left,
-                    f"이전 실행({left})의 실행 프로세스가 남지 않았는지 확인하지 "
-                    "못해 새 실행을 받지 않는다",
-                )
+            # 정리를 확인하지 못한 실행은 프로세스가 남았을 수 있어 자리를 차지한 것으로 센다
+            occupied = sorted({*self._running, *self._unsettled})
+            if len(occupied) >= self.max_runs:
+                if not self._running:
+                    left = ", ".join(occupied)
+                    raise Busy(
+                        occupied,
+                        f"이전 실행({left})의 실행 프로세스가 남지 않았는지 확인하지 "
+                        "못해 새 실행을 받지 않는다",
+                    )
+                raise Busy(occupied)
             run_id = request.get("run_id") or new_run_id()
             if not RUN_ID.fullmatch(run_id):
                 raise ValueError(f"실행 ID 형식이 아니다: {run_id!r}")
@@ -382,7 +406,7 @@ class RunManager:
                 write_result(folder, "ERROR", error=f"실행 프로세스를 시작하지 못했다: {exc}")
                 (folder / WORKER_FILE).unlink(missing_ok=True)
                 raise
-            self._running = (run_id, process, self._clock())
+            self._running[run_id] = (process, self._clock())
             self._announce(run_id)
         return self.status(run_id)
 
@@ -411,21 +435,33 @@ class RunManager:
         """하네스가 끝날 때: 진행 중인 실행의 프로세스를 멈추고 ERROR로 닫는다."""
         with self._lock:
             self._reap()
-            if self._running is not None:
-                run_id, process, _ = self._running
-                process.kill()
-                self._finish(run_id, "하네스가 종료되어 실행을 멈췄다", worker_gone=True)
-                self._running = None
-                self._announce(run_id)
+            for run_id, (process, _) in sorted(self._running.items()):
+                try:
+                    process.kill()
+                    self._finish(run_id, "하네스가 종료되어 실행을 멈췄다", worker_gone=True)
+                    self._running.pop(run_id, None)
+                    self._announce(run_id)
+                except Exception as exc:  # noqa: BLE001 - 한 실행의 실패가 다른 실행 종료를 막지 않는다
+                    print(f"실행 종료 중 오류({run_id}): {type(exc).__name__}", flush=True)
         if self._notifier is not None:
             self._notifier.close()
 
     def _reap(self) -> None:
+        """실행마다 따로 정리한다. 한 실행에서 오류가 나도 다른 실행은 계속 살핀다."""
         for run_id, worker_gone in sorted(self._unsettled.items()):
-            self._settle(run_id, worker_gone)
-        if self._running is None:
-            return
-        run_id, process, started = self._running
+            self._isolated(run_id, self._settle, run_id, worker_gone)
+        for run_id in sorted(self._running):
+            self._isolated(run_id, self._reap_one, run_id)
+
+    @staticmethod
+    def _isolated(run_id: str, work: Callable[..., None], *args: Any) -> None:
+        try:
+            work(*args)
+        except Exception as exc:  # noqa: BLE001 - 다음 감시 때 이 실행을 다시 살핀다
+            print(f"실행 감시 중 오류({run_id}): {type(exc).__name__}", flush=True)
+
+    def _reap_one(self, run_id: str) -> None:
+        process, started = self._running[run_id]
         code = process.poll()
         if code is None and self._clock() - started <= self.timeout:
             self._announce(run_id)
@@ -439,7 +475,7 @@ class RunManager:
         else:
             error = f"실행 프로세스가 결과 없이 끝났다(종료 코드 {code})"
         self._finish(run_id, error, worker_gone=True)
-        self._running = None
+        self._running.pop(run_id, None)
         self._announce(run_id)
 
     def _finish(self, run_id: str, error: str, worker_gone: bool) -> None:
