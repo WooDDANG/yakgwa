@@ -7,10 +7,13 @@ import { useDemo } from "../model/useDemo";
 import { formInput } from "./pageStyles";
 
 function LoginDialog({ onClose }: { onClose: () => void }) {
-  const [email, setEmail] = useState("traveler@yakgwa.kr");
-  const [password, setPassword] = useState("yakgwa-demo");
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [feedback, setFeedback] = useState("");
-  const { login, resetTrip, notify } = useDemo();
+  const [busy, setBusy] = useState(false);
+  const { signIn, signUp, resetTrip, notify } = useDemo();
   const navigate = useNavigate();
   const submitted = useRef(false);
 
@@ -19,9 +22,20 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
     notify(message);
   }
 
-  function submit(event: FormEvent<HTMLFormElement>, close: () => void) {
+  async function submit(event: FormEvent<HTMLFormElement>, close: () => void) {
     event.preventDefault();
-    // 화면 시연만 수행하며 입력한 자격 증명은 저장하거나 전송하지 않는다.
+    if (busy) return;
+    setBusy(true);
+    setFeedback("");
+    const failure =
+      mode === "login"
+        ? await signIn(email, password)
+        : await signUp(name.trim(), email, password);
+    setBusy(false);
+    if (failure) {
+      setFeedback(failure);
+      return;
+    }
     submitted.current = true;
     close();
   }
@@ -34,7 +48,6 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
       onClose={() => {
         onClose();
         if (submitted.current) {
-          login();
           resetTrip();
           navigate("/lookup");
         }
@@ -43,15 +56,29 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
       {(close) => (
         <>
           <form
-            onSubmit={(event) => submit(event, close)}
+            onSubmit={(event) => void submit(event, close)}
             className="grid gap-5 px-9 pt-7 pb-7 mobile:px-5"
           >
+            {mode === "signup" && (
+              <label className="grid gap-2 text-sm font-bold text-pass-navy">
+                이름
+                <input
+                  className={formInput + " font-normal"}
+                  type="text"
+                  autoComplete="name"
+                  maxLength={64}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                />
+              </label>
+            )}
             <label className="grid gap-2 text-sm font-bold text-pass-navy">
               이메일 주소
               <input
                 className={formInput + " font-normal"}
                 type="email"
-                autoComplete="off"
+                autoComplete="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 required
@@ -84,7 +111,10 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
               <input
                 id="demo-password"
                 type="password"
-                autoComplete="off"
+                autoComplete={
+                  mode === "login" ? "current-password" : "new-password"
+                }
+                minLength={mode === "signup" ? 8 : undefined}
                 className={formInput + " font-normal"}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
@@ -94,9 +124,10 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
             <button
               type="submit"
               className="mt-1 flex min-h-14 w-full items-center justify-center rounded-full border-0 bg-pass-navy bg-[url('/images/design/pattern-navy.png')] bg-repeat px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-pass-midnight"
-              data-action="로그인"
+              data-action={mode === "login" ? "로그인" : "가입하기"}
+              disabled={busy}
             >
-              로그인
+              {mode === "login" ? "로그인" : "가입하기"}
             </button>
           </form>
           {feedback && (
@@ -108,19 +139,25 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
             </p>
           )}
           <div className="relative box-border flex h-[60px] items-center justify-between gap-3 border-0 border-t-2 border-dashed border-pass-line px-9 text-sm mobile:px-5 compact:text-xs">
-            <span className="text-pass-muted">아직 계정이 없으신가요?</span>
+            <span className="text-pass-muted">
+              {mode === "login"
+                ? "아직 계정이 없으신가요?"
+                : "이미 계정이 있나요?"}
+            </span>
             <button
               type="button"
               className={
                 textActionClassName +
                 " border-0 bg-transparent p-0 font-semibold text-pass-coral"
               }
-              data-action="계정 만들기"
-              onClick={() =>
-                showNotice("계정 만들기를 선택했어요. 화면 준비 중입니다.")
-              }
+              data-action={mode === "login" ? "계정 만들기" : "로그인으로"}
+              onClick={() => {
+                setMode(mode === "login" ? "signup" : "login");
+                setFeedback("");
+              }}
             >
-              계정 만들기 <span aria-hidden="true">→</span>
+              {mode === "login" ? "계정 만들기" : "로그인으로"}{" "}
+              <span aria-hidden="true">→</span>
             </button>
           </div>
         </>

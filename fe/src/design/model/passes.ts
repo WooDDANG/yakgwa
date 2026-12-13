@@ -49,12 +49,12 @@ export function passFromHistoryDetail(
   detail: HistoryDetail
 ): DemoPass {
   const trip: DemoTrip = {
-    mode: "simple",
+    mode: detail.input.trip ? "detailed" : "simple",
     origin: detail.origin ?? "",
     destination: detail.destination ?? "",
-    purpose: "",
-    stayDays: 0,
-    startDate: "",
+    purpose: detail.input.trip?.purpose ?? "",
+    stayDays: detail.input.trip?.stayDays ?? 0,
+    startDate: detail.input.trip?.startDate ?? "",
     items: detail.input.medications.map(({ medicationId, quantity, unit }) => ({
       medicationId,
       quantity: quantity === undefined ? "" : String(quantity),
