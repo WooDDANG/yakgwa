@@ -28,6 +28,7 @@ test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 �
     "/api/maintenance-runs/{runId}",
     "/api/maintenance-runs/{runId}/snapshots/{sha256}",
     "/api/medications",
+    "/api/medications/photo-search",
     "/api/medications/{medicationId}",
     "/health",
   ]);
