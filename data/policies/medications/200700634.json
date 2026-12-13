@@ -1,0 +1,21 @@
+{
+  "catalogSha256": "a66592c2aa29b11c056bbdc338c8c4de2ec5d6a4aaee74fc62689a215fd05ef0",
+  "productName": "스틸녹스정10밀리그램(졸피뎀타르타르산염)",
+  "manufacturer": "(주)한독",
+  "dosageForm": "정제",
+  "medicationClass": "PRESCRIPTION",
+  "ingredients": [
+    {
+      "whoInn": "zolpidem",
+      "amount": "10",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "tartrate"
+    }
+  ],
+  "maxDaily": null,
+  "destinationClasses": {
+    "JP": "PRESCRIPTION_CATEGORY"
+  }
+}

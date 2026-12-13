@@ -4,7 +4,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { exampleKeys, mainCheckoutPath, resolveEnvFile } from "./run-app.mjs";
+import {
+  exampleKeys,
+  mainCheckoutPath,
+  resolveEnvFile,
+  withDatabaseName,
+} from "./run-app.mjs";
 
 const SCRIPT_PATH = path.join(import.meta.dirname, "run-app.mjs");
 const ENV_FILE = ".env";
@@ -111,5 +116,21 @@ test("예시 파일에서 필수 키와 선택 키 이름만 뽑는다", () => {
   assert.deepEqual(
     exampleKeys('# 제목\nA=1\n# B=\n  C="x"\nnot a key\n# 설명 문장\n'),
     { required: ["A", "C"], optional: ["B"] }
+  );
+});
+
+test("YAKGWA_DB_NAME이 있으면 DATABASE_URL의 데이터베이스 이름만 바꾼다", () => {
+  const env = {
+    DATABASE_URL: "mysql://user:secret@127.0.0.1:13306/yakgwa",
+    YAKGWA_DB_NAME: "yakgwa_dev",
+  };
+  assert.equal(
+    withDatabaseName(env).DATABASE_URL,
+    "mysql://user:secret@127.0.0.1:13306/yakgwa_dev"
+  );
+  const untouched = { DATABASE_URL: env.DATABASE_URL };
+  assert.equal(withDatabaseName(untouched), untouched);
+  assert.throws(() =>
+    withDatabaseName({ ...env, YAKGWA_DB_NAME: "yakgwa; DROP DATABASE x" })
   );
 });
