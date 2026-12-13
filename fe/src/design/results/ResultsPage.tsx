@@ -136,6 +136,14 @@ export default function ResultsPage() {
           medication={selected.medication}
           item={selected.item}
           trip={trip}
+          question={
+            result.questions?.find(
+              (q) =>
+                q.medicationId === selected.medication.id &&
+                q.kind === "quantity" &&
+                q.state === "AWAITING_ANSWER"
+            ) ?? null
+          }
           onClose={() => setSelectedId(null)}
         />
       )}

@@ -15,7 +15,9 @@ import {
   type RequiredProcedure,
 } from "../entity/assessment-result.js";
 import {
+  controlledReviewLabel,
   decisionLabels,
+  type DecisionLabel,
   representativeStatus,
   type DecisionStatus,
 } from "../entity/decision-status.js";
@@ -179,6 +181,7 @@ export function assessSelection(
   const medications = selection.map(({ input, data }) => {
     const procedures = new Map<RequiredProcedure["type"], RequiredProcedure>();
     const urgencies: Partial<Record<string, RequiredProcedure["type"]>> = {};
+    let awaitingAnswer = false;
     const rules = assessMedicationRules(data, ingredientTotals, {
       medicationId: input.medicationId,
       quantity: quantities.get(input.medicationId)!,
@@ -208,6 +211,7 @@ export function assessSelection(
             entry
           );
         if (question) {
+          if (question.state === "AWAITING_ANSWER") awaitingAnswer = true;
           const existing = questions.get(question.questionId);
           if (!existing)
             questions.set(question.questionId, {
@@ -223,7 +227,21 @@ export function assessSelection(
     );
     const status = medicationStatus(data, rules);
     counts[status]++;
-    const unclassified = classifyIngredients(data)
+    const classifications = classifyIngredients(data);
+    // 규제 목록에 있는 성분이 답을 기다려 보류된 품목은 "문제 없음"으로 읽히지 않게 문구만 바꾼다.
+    const controlledPending =
+      status === "UNKNOWN" &&
+      awaitingAnswer &&
+      classifications.some(
+        ({ code }) =>
+          code !== "NOT_IN_LIST" &&
+          code !== "NOT_LISTED" &&
+          code !== "UNCLASSIFIABLE"
+      );
+    const displayLabel: DecisionLabel = controlledPending
+      ? controlledReviewLabel
+      : decisionLabels[status];
+    const unclassified = classifications
       .filter(({ code }) => code === "UNCLASSIFIABLE")
       .map(({ whoInn, ingredientId }) => whoInn || ingredientId);
     return {
@@ -232,7 +250,7 @@ export function assessSelection(
       productName: data.productName,
       imageUrl: data.imageUrl ?? null,
       status,
-      displayLabel: decisionLabels[status],
+      displayLabel,
       reason:
         // 분류 때문에 보류된 경우에만 이유에 적는다(기준이 이미 UNKNOWN이면 그쪽이 원인이다).
         status === "UNKNOWN" &&

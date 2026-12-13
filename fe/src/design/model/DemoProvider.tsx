@@ -9,7 +9,10 @@ import {
 } from "../../api/client";
 import { apiFailureMessage } from "../../api/failureMessages";
 import { assessmentErrorMessage } from "../../features/assessment/useAssessment";
-import type { AssessmentResponse } from "../../features/assessment/types";
+import type {
+  AssessmentResponse,
+  FollowUpAnswer,
+} from "../../features/assessment/types";
 import { useCountries } from "../../features/countries/useCountries";
 import type { HistoryDetail } from "../../features/history/historyDetail";
 import {
@@ -95,23 +98,40 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     }
   }, [notify]);
 
-  const submitLookup = useCallback(async () => {
-    try {
-      const response = await postJson<AssessmentResponse>("/assessments", {
-        destination: trip.destination,
-        medications: trip.items.map(({ medicationId, quantity, unit }) => ({
-          medicationId,
-          ...(quantity && unit ? { quantity: Number(quantity), unit } : {}),
-        })),
-      });
-      setResult(passFromAssessment(response, trip));
-      if (session === "member") void loadHistories();
-      return true;
-    } catch (error) {
-      notify(assessmentErrorMessage(error), "error");
-      return false;
-    }
-  }, [trip, session, loadHistories, notify]);
+  const assess = useCallback(
+    async (
+      target: DemoTrip,
+      answers: FollowUpAnswer[] = [],
+      sessionId?: string
+    ) => {
+      try {
+        const response = await postJson<AssessmentResponse>("/assessments", {
+          destination: target.destination,
+          medications: target.items.map(({ medicationId, quantity, unit }) => ({
+            medicationId,
+            ...(quantity && unit ? { quantity: Number(quantity), unit } : {}),
+          })),
+          ...(answers.length > 0 && { answers }),
+          ...(sessionId && { sessionId }),
+        });
+        setResult(passFromAssessment(response, target));
+        if (session === "member") void loadHistories();
+        return true;
+      } catch (error) {
+        notify(assessmentErrorMessage(error), "error");
+        return false;
+      }
+    },
+    [session, loadHistories, notify]
+  );
+  const submitLookup = useCallback(() => assess(trip), [assess, trip]);
+  const answerFollowUps = useCallback(
+    (answers: FollowUpAnswer[]) =>
+      result
+        ? assess(result.trip, answers, result.sessionId)
+        : Promise.resolve(false),
+    [assess, result]
+  );
 
   const openPass = useCallback(
     async (pass: DemoPass) => {
@@ -200,6 +220,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         resetTrip,
         result,
         submitLookup,
+        answerFollowUps,
         openPass,
         histories,
         historyLoading,

@@ -325,7 +325,7 @@
           {
             "medicationId": "200200234",
             "status": "UNKNOWN",
-            "displayLabel": "판단 보류",
+            "displayLabel": "확인 필요(규제 성분)",
             "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
             "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
             "rules": [

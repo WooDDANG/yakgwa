@@ -38,6 +38,8 @@ export function passFromAssessment(
     trip: structuredClone(trip),
     createdAt: response.assessedAt ?? new Date().toISOString(),
     medications: medicationsOf(response, trip),
+    questions: response.questions,
+    sessionId: response.sessionId,
   };
 }
 
