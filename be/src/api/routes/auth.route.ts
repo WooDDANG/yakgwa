@@ -52,6 +52,12 @@ function signIn(request: Request, accountId: string) {
 export function createAuthRouter(accounts: Accounts) {
   const router = Router();
   router.use(express.json({ limit: "16kb" }));
+  // 쿠키 경로를 /api로 넓히기 전의 쿠키(/api/assessments)가 남아 있으면 더 구체적인 경로라 먼저 읽혀
+  // 로그인한 세션 대신 옛 비회원 세션으로 조회 기록이 나온다. 인증 요청 때 지운다.
+  router.use((_request, response, next) => {
+    response.clearCookie("yakgwa.sid", { path: "/api/assessments" });
+    next();
+  });
   router.post("/signup", async (request, response) => {
     const body = parseOr(signupRequest, request.body, "invalid_auth_request");
     if (!body.ok) {

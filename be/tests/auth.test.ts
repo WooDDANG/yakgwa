@@ -106,3 +106,11 @@ test("판정 요청의 여행 정보는 형식을 검증한다", async () => {
       false
     );
 });
+
+test("옛 경로의 세션 쿠키는 인증 요청 때 지운다", async () => {
+  const { agent } = appWithAccounts();
+  const response = await agent.get("/api/auth/me").expect(401);
+  expect(String(response.headers["set-cookie"])).toMatch(
+    /yakgwa\.sid=;[^,]*Path=\/api\/assessments/
+  );
+});
