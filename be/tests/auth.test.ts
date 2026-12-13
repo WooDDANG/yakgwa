@@ -87,3 +87,22 @@ test("형식이 틀린 가입 요청은 400이다", async () => {
     .send({ ...credentials, email: "not-an-email" })
     .expect(400);
 });
+
+test("판정 요청의 여행 정보는 형식을 검증한다", async () => {
+  const { assessmentRequest } = await import("../src/dto/assessment.dto.js");
+  const base = {
+    destination: "JP",
+    medications: [{ medicationId: crypto.randomUUID() }],
+  };
+  const trip = { purpose: "관광", startDate: "2026-12-20", stayDays: 5 };
+  expect(assessmentRequest.safeParse({ ...base, trip }).success).toBe(true);
+  expect(assessmentRequest.safeParse(base).success).toBe(true);
+  for (const bad of [
+    { ...trip, stayDays: 0 },
+    { ...trip, startDate: "2026-13-40" },
+    { ...trip, purpose: "" },
+  ])
+    expect(assessmentRequest.safeParse({ ...base, trip: bad }).success).toBe(
+      false
+    );
+});

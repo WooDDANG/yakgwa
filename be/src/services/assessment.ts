@@ -131,6 +131,7 @@ export function createAssessment({
       destination: requested.destination,
       medications: requested.medications,
       ...(answers !== undefined && { answers }),
+      ...(requested.trip !== undefined && { trip: requested.trip }),
     };
 
     const startedAt = new Date();

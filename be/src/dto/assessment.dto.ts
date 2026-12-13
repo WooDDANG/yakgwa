@@ -82,6 +82,17 @@ export const assessmentRequest = z.strictObject({
     description:
       "추가 질문의 답. 지금 필요하지 않은 질문의 답은 무시합니다. sessionId를 주면 그 판정 세션이 발급한 질문의 답만 씁니다.",
   }),
+  trip: z
+    .strictObject({
+      purpose: z.string().trim().min(1).max(32),
+      startDate: z.iso.date(),
+      stayDays: z.number().int().min(1).max(365),
+    })
+    .optional()
+    .meta({
+      description:
+        "여행 목적·입국일·체류 일수. 판정에는 쓰지 않고 조회 기록에 저장해 다시 열 때 보여 줍니다.",
+    }),
   sessionId: z.uuid().optional().meta({
     description:
       "이어 갈 판정 세션의 ID(앞선 판정 응답의 sessionId). 주면 세션이 고정한 정책 버전으로 판정하고, 세션이 발급한 추가 질문의 답만 씁니다. 생략하면 새 판정 세션을 시작합니다.",
