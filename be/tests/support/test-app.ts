@@ -120,7 +120,7 @@ export function createTestApp({
   }),
   maintenanceRuns = {
     sync: async () => fail("maintenance_run_not_found"),
-    start: async () => fail("maintenance_in_progress"),
+    start: async () => fail("maintenance_harness_unavailable"),
   },
   now,
 }: TestAppOptions = {}) {

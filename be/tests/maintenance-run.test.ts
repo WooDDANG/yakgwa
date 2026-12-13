@@ -66,7 +66,7 @@ test("실행을 시작하면 run_id·기준 릴리스·기준 커밋·입력을 
     inputKind: "official_sources",
     target: "backend",
   });
-  expect(store.lockHolder()).toBe(id);
+  expect(store.openRuns()).toEqual([id]);
 });
 
 test("보관본 재생 사례로 시작하면 replay_case를 실은 시연 요청으로 보낸다", async () => {
@@ -83,35 +83,27 @@ test("보관본 재생 사례로 시작하면 replay_case를 실은 시연 요�
   });
 });
 
-test("실행이 진행 중이면 다른 실행을 시작하지 않고 AI도 부르지 않는다", async () => {
-  const { harness, runs } = await maintenanceFixture();
-  await runs.start();
-  const second = await runs.start();
-  expect(second).toMatchObject({
-    ok: false,
-    failure: "maintenance_in_progress",
-  });
-  expect(harness.requests).toHaveLength(1);
-});
-
-test("동시에 시작해도 한 건만 AI에 요청한다", async () => {
-  const { harness, runs } = await maintenanceFixture();
+test("실행이 진행 중이어도 새 실행을 시작하고 둘 다 AI에 요청한다", async () => {
+  const { harness, runs, store } = await maintenanceFixture();
   const results = await Promise.all([runs.start(), runs.start()]);
-  expect(results.filter((result) => result.ok)).toHaveLength(1);
+  expect(results.every((result) => result.ok)).toBe(true);
+  const ids = results.map((result) => (result.ok ? result.value.id : ""));
+  expect(new Set(ids).size).toBe(2);
+  expect(store.openRuns().sort()).toEqual([...ids].sort());
   expect(
     harness.requests.filter(({ method }) => method === "POST")
-  ).toHaveLength(1);
+  ).toHaveLength(2);
 });
 
 test.each([
-  [409, { detail: "다른 실행이 진행 중이다" }, "maintenance_conflict"],
+  [409, { detail: "동시 실행 상한에 닿았다" }, "maintenance_conflict"],
   [
     422,
     { detail: "요청이 계약에 맞지 않는다", errors: ["input/kind: 틀렸다"] },
     "maintenance_rejected",
   ],
 ])(
-  "AI가 %i로 거절하면 실행 오류로 남기고 잠금을 풀며 이유를 돌려준다",
+  "AI가 상한에 닿아 409로, 또는 422로 거절하면: %i. 어느 쪽이든 실행 오류로 남기고 이유를 돌려준다",
   async (status, body, failure) => {
     const { harness, runs, store } = await maintenanceFixture();
     harness.failNextStart(status, body);
@@ -121,12 +113,12 @@ test.each([
     const [saved] = [...store.states.values()];
     expect(saved).toMatchObject({ status: "ERROR" });
     expect(saved!.errorMessage).toContain(body.detail);
-    expect(store.lockHolder()).toBeNull();
+    expect(store.openRuns()).toEqual([]);
     expect((await runs.start()).ok).toBe(true);
   }
 );
 
-test("AI에 연결하지 못해 수락 여부를 모르면 잠금을 유지하고, 조회로 따라잡아 닫는다", async () => {
+test("AI에 연결하지 못해 수락 여부를 모르면 실행을 닫지 않고, 조회로 따라잡아 닫는다", async () => {
   const { harness, store, baseline } = await maintenanceFixture();
   harness.stop();
   const clock = new Date();
@@ -141,7 +133,7 @@ test("AI에 연결하지 못해 수락 여부를 모르면 잠금을 유지하�
     failure: "maintenance_harness_unavailable",
   });
   const id = [...store.states.keys()][0]!;
-  expect(store.lockHolder()).toBe(id);
+  expect(store.openRuns()).toEqual([id]);
   expect((await runs.start()).ok).toBe(false);
 });
 
@@ -169,7 +161,7 @@ test("AI가 시작 요청에 답하지 못했어도 실행을 받았다면 그 �
     ok: true,
     value: { id: "run-adopt", status: "RUNNING" },
   });
-  expect(store.lockHolder()).toBe("run-adopt");
+  expect(store.openRuns()).toEqual(["run-adopt"]);
 });
 
 test("시작 직후 AI가 모른다고 해도 실행을 닫지 않고, 시간이 지난 뒤에야 닫는다", async () => {
@@ -188,13 +180,13 @@ test("시작 직후 AI가 모른다고 해도 실행을 닫지 않고, 시간이
     ok: true,
     value: { status: "RUNNING" },
   });
-  expect(store.lockHolder()).toBe(id);
+  expect(store.openRuns()).toEqual([id]);
   clock = new Date(clock.getTime() + 61_000);
   expect(await runs.sync(id)).toMatchObject({
     ok: true,
     value: { status: "ERROR" },
   });
-  expect(store.lockHolder()).toBeNull();
+  expect(store.openRuns()).toEqual([]);
 });
 
 test("활성 정책 버전이 없으면 시작하지 않는다", async () => {
@@ -219,7 +211,7 @@ test("알림은 토큰이 맞을 때만 받는다", async () => {
   expect((await notify(body, "wrong")).status).toBe(401);
 });
 
-test("알림을 받으면 AI에서 전체를 다시 읽어 상태·결과·이벤트를 저장하고 잠금을 푼다", async () => {
+test("알림을 받으면 AI에서 전체를 다시 읽어 상태·결과·이벤트를 저장하고 실행을 닫는다", async () => {
   const { harness, runs, store } = await maintenanceFixture();
   const notify = await notifyingApp({ maintenanceRuns: runs });
   await runs.start();
@@ -240,7 +232,7 @@ test("알림을 받으면 AI에서 전체를 다시 읽어 상태·결과·이�
   expect(store.states.get(id)!.finishedAt).toEqual(
     new Date("2026-12-08T01:05:00Z")
   );
-  expect(store.lockHolder()).toBeNull();
+  expect(store.openRuns()).toEqual([]);
 });
 
 test("같은 알림이 다시 와도 한 번 받은 것과 결과가 같다", async () => {
@@ -273,7 +265,7 @@ test("끝나지 않은 실행의 알림을 되풀이해도 이벤트는 순번�
     status: "RUNNING",
     eventCount: 2,
   });
-  expect(store.lockHolder()).toBe(id);
+  expect(store.openRuns()).toEqual([id]);
 });
 
 test("알림이 없어도 실행 ID로 조회해 저장 상태를 따라잡는다", async () => {
@@ -290,7 +282,7 @@ test("알림이 없어도 실행 ID로 조회해 저장 상태를 따라잡는�
     ok: true,
     value: { status: "ERROR", errorMessage: "제한 시간을 넘겼다" },
   });
-  expect(store.lockHolder()).toBeNull();
+  expect(store.openRuns()).toEqual([]);
 });
 
 test("AI에 연결하지 못하면 저장 상태를 그대로 두고 503으로 알린다", async () => {
@@ -305,7 +297,7 @@ test("AI에 연결하지 못하면 저장 상태를 그대로 두고 503으로 �
     code: "MAINTENANCE_HARNESS_UNAVAILABLE",
   });
   expect(store.states.get(id)!.status).toBe("RUNNING");
-  expect(store.lockHolder()).toBe(id);
+  expect(store.openRuns()).toEqual([id]);
 });
 
 test("모르는 실행의 알림은 404, 형식이 틀린 알림은 400이다", async () => {

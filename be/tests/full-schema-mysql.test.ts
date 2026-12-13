@@ -79,9 +79,8 @@ test.skipIf(!databaseUrl)(
         },
       });
       const started = await operations.startMaintenance(baseline.id);
-      expect(started).not.toBeNull();
+      expect(started).toMatchObject({ status: "RUNNING" });
       const run = started!;
-      expect(await operations.startMaintenance(baseline.id)).toBeNull();
 
       const proposal = await db.changeProposalVersion.create({
         data: {
