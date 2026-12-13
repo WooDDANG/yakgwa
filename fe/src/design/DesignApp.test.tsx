@@ -231,9 +231,7 @@ test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와
   }
   expect(screen.getByText(/대한민국 → 일본/)).toBeTruthy();
   expect(screen.getByText(/실제 의약품 반입 판정이 아닙니다/)).toBeTruthy();
-  expect(
-    screen.getByText(/공식 출처·확인 일자·정책 버전은 아직 연결되지/)
-  ).toBeTruthy();
+  expect(screen.getByText(/확인 일자·정책 버전은 아직 연결되지/)).toBeTruthy();
   const card = screen.getByRole("button", {
     name: "예시 의약품 B 200mg 반입 판정 상세 열기",
   });
@@ -246,8 +244,27 @@ test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와
   expect(
     within(details).getByText(/공식 통관 허가를 제공하지 않습니다/)
   ).toBeTruthy();
+  const source = within(details).getByRole("link", { name: /원문 보기/ });
+  expect(source.getAttribute("href")).toBe("https://example.gov/rule");
+  expect(source.getAttribute("target")).toBe("_blank");
+  expect(source.getAttribute("rel")).toContain("noopener");
+  expect(within(details).getByText(/예시 기관 · 제1조/)).toBeTruthy();
   click("닫기");
   expect(document.activeElement).toBe(card);
+  // 근거가 연결되지 않은 품목은 링크 대신 안내를 보여 준다.
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "예시 의약품 A 500mg 반입 판정 상세 열기",
+    })
+  );
+  const noEvidence = screen.getByRole("dialog", { name: "반입 판정 상세" });
+  expect(
+    within(noEvidence).getByText(/연결된 공식 근거가 없어요/)
+  ).toBeTruthy();
+  expect(
+    within(noEvidence).queryByRole("link", { name: /원문 보기/ })
+  ).toBeNull();
+  click("닫기");
   // 판정은 StrictMode에서도 한 번만 보냈고, 저장된 기록이 한 건 늘었다.
   expect(requestsTo("POST /api/assessments")).toHaveLength(1);
   fireEvent.click(screen.getByRole("link", { name: "기록" }));

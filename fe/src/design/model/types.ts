@@ -1,5 +1,6 @@
 import type {
   DecisionStatus,
+  Evidence,
   FollowUpQuestion,
 } from "../../features/assessment/types";
 
@@ -16,6 +17,8 @@ export type DemoMedication = {
   displayLabel: string;
   reason: string;
   nextAction: string;
+  /** 판정 규칙이 인용한 공식 근거. 기록 목록만 있을 때는 비어 있다. */
+  evidence: Evidence[];
 };
 export type TripMedication = {
   medicationId: string;
