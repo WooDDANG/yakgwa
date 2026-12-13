@@ -253,6 +253,17 @@ model ReleaseRegulation {
   @@map("release_regulation")
 }
 
+/// 로그인 계정. 비밀번호는 scrypt 해시로만 둔다.
+model Account {
+  id           String   @id @default(uuid()) @db.Char(36)
+  email        String   @unique @db.VarChar(191)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  name         String   @db.VarChar(64)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("account")
+}
+
 model AssessmentHistory {
   id              String        @id @default(uuid()) @db.Char(36)
   sessionId       String        @map("session_id") @db.VarChar(128)

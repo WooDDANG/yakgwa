@@ -85,10 +85,19 @@ export type FollowUpAnswer =
   | { questionId: string; value: FollowUpAnswerValue }
   | { questionId: string; dontKnow: true };
 
+/** 여행 정보. 지금은 판정에 쓰지 않고 조회 기록에 함께 저장해 다시 열 때 보여 준다. */
+export interface AssessmentTrip {
+  purpose: string;
+  /** YYYY-MM-DD */
+  startDate: string;
+  stayDays: number;
+}
+
 export interface AssessmentInput {
   destination: string;
   medications: AssessmentMedication[];
   answers?: FollowUpAnswer[];
+  trip?: AssessmentTrip;
 }
 
 /** 성분 함량: 기준 수량(basis)당 성분량. 함량을 확인하지 못했으면 amount가 null이다. */

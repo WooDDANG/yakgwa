@@ -8,6 +8,8 @@ import type { AssessmentHistory } from "./services/assessment-history.js";
 import helmet from "helmet";
 import swaggerUi from "swagger-ui-express";
 import { openApiDocument } from "./api/openapi.js";
+import { createAuthRouter } from "./api/routes/auth.route.js";
+import type { Accounts } from "./services/account.js";
 import { createAssessmentsRouter } from "./api/routes/assessments.route.js";
 import type { Assess } from "./services/assessment.js";
 import { createMaintenanceNotificationRouter } from "./api/routes/maintenance-notification.route.js";
@@ -36,6 +38,8 @@ interface AppDependencies {
     useCase: AssessmentHistory;
     session: RequestHandler;
   };
+  /** 가입·로그인·프로필 Service. 세션 미들웨어를 조회 기록과 함께 쓴다. */
+  accounts: Accounts;
   /** 활성 정책 버전에 묶인 조회 */
   catalog: PolicyCatalog;
   /** 약 사진으로 품목을 찾는 Service */
@@ -54,6 +58,7 @@ export function createApp({
   internalToken,
   checkConnections,
   assessmentHistory,
+  accounts,
   catalog,
   searchByPhoto,
   assess,
@@ -90,6 +95,7 @@ export function createApp({
   app.use(createMaintenanceRunViewRouter(maintenanceRunViews));
   app.use(createCountriesRouter(catalog));
   app.use(createMedicationsRouter(catalog, searchByPhoto));
+  app.use("/api/auth", assessmentHistory.session, createAuthRouter(accounts));
   app.use(
     "/api/assessments",
     assessmentHistory.session,

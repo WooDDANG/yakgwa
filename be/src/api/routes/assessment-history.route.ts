@@ -5,6 +5,7 @@ import {
   type HistoryDetailResponse,
   type HistoryListResponse,
 } from "../../dto/assessment-history.dto.js";
+import { historyOwner } from "../history-owner.js";
 import type { AssessmentHistory } from "../../services/assessment-history.js";
 import { fail, ok } from "../../services/result.js";
 import type { FailureName } from "../failures.js";
@@ -63,7 +64,7 @@ export function createAssessmentHistoryRouter(history: AssessmentHistory) {
     }
     const { limit = 10, cursor } = query.value;
     const after = cursor === undefined ? undefined : decodeCursor(cursor);
-    const page = await history.list(request.sessionID, limit, after);
+    const page = await history.list(historyOwner(request), limit, after);
     if (page === "invalid_cursor") {
       sendList(response, fail("invalid_history_query"));
       return;
@@ -86,7 +87,7 @@ export function createAssessmentHistoryRouter(history: AssessmentHistory) {
       return;
     }
     const record = await history.find(
-      request.sessionID,
+      historyOwner(request),
       params.value.historyId
     );
     sendRecord<HistoryDetailResponse>(
@@ -100,7 +101,9 @@ export function createAssessmentHistoryRouter(history: AssessmentHistory) {
       sendRecord(response, params);
       return;
     }
-    if (!(await history.remove(request.sessionID, params.value.historyId))) {
+    if (
+      !(await history.remove(historyOwner(request), params.value.historyId))
+    ) {
       sendRecord(response, fail("history_not_found"));
       return;
     }

@@ -1,3 +1,4 @@
+import { historyOwner } from "../history-owner.js";
 import express, {
   Router,
   type ErrorRequestHandler,
@@ -75,7 +76,7 @@ async function prepareSession(request: Request) {
       )
     );
   }
-  return request.sessionID;
+  return historyOwner(request);
 }
 
 export function createAssessmentsRouter(assess: Assess) {

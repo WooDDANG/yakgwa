@@ -1,3 +1,4 @@
+import { createAccounts } from "../services/account.js";
 import { createAssessmentSession } from "./assessment-session.js";
 import { scheduleJudgementSessionCleanup } from "./judgement-session-cleanup.js";
 import { createApp } from "../app.js";
@@ -56,6 +57,7 @@ export function composeApp(
     logger
   );
   const app = createApp({
+    accounts: createAccounts(mysql.accounts),
     assessmentHistory: {
       useCase: history,
       session: session.middleware,

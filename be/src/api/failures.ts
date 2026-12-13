@@ -32,6 +32,27 @@ export const failures = {
     code: "UNSUPPORTED_MEDICATION",
     description: "판정을 지원하지 않는 품목입니다.",
   },
+  invalid_auth_request: {
+    status: 400,
+    code: "INVALID_AUTH_REQUEST",
+    description: "가입·로그인 요청 형식이 잘못되었습니다.",
+    issues: true,
+  },
+  email_taken: {
+    status: 409,
+    code: "EMAIL_TAKEN",
+    description: "이미 가입한 이메일입니다.",
+  },
+  invalid_credentials: {
+    status: 401,
+    code: "INVALID_CREDENTIALS",
+    description: "이메일 또는 비밀번호가 맞지 않습니다.",
+  },
+  not_signed_in: {
+    status: 401,
+    code: "NOT_SIGNED_IN",
+    description: "로그인이 필요합니다.",
+  },
   invalid_search_query: {
     status: 400,
     code: "INVALID_SEARCH_QUERY",

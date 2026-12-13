@@ -246,6 +246,13 @@ export const storedAssessmentInput = z.object({
     )
     .max(100)
     .optional(),
+  trip: z
+    .object({
+      purpose: z.string().trim().min(1).max(32),
+      startDate: z.iso.date(),
+      stayDays: z.number().int().min(1).max(365),
+    })
+    .optional(),
 }) satisfies z.ZodType<AssessmentInput>;
 
 /** 조회 기록 상세: 당시 판정 스냅샷과 재조회에 쓰는 당시 요청 입력 */
