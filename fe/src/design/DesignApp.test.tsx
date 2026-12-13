@@ -735,6 +735,13 @@ test("모드를 바꿔도 국가와 약을 보존하며 간략 검색은 숨겨�
   expect(requestsTo("POST /api/assessments")[0].body).toEqual({
     destination: "JP",
     medications: [{ medicationId: expect.any(String) }],
+    // 시연용으로 1일 복용량을 1회분으로 고정해 보낸다. 단위를 모르면 보내지 않는다.
+    answers: [
+      {
+        questionId: expect.stringMatching(/^medication\.dailyDose:/),
+        value: { amount: 1, unit: expect.any(String) },
+      },
+    ],
   });
 });
 

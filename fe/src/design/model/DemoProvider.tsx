@@ -38,6 +38,25 @@ import NotificationBar from "../components/NotificationBar";
 // shortcut: 조회 기록은 최근 50건만 불러온다, 더 많이 쌓이면 nextCursor로 이어 받기.
 const HISTORY_LIMIT = 50;
 
+// 시연용으로 모든 약의 1일 복용량을 1회분으로 고정해 처음부터 판정한다. 직접 한 답이 있으면 그 답이 우선한다.
+function withFixedDoses(
+  trip: DemoTrip,
+  answers: FollowUpAnswer[]
+): FollowUpAnswer[] {
+  const answered = new Set(answers.map(({ questionId }) => questionId));
+  const fixed = trip.items.flatMap(({ medicationId, unit }) =>
+    unit && !answered.has(`medication.dailyDose:${medicationId}`)
+      ? [
+          {
+            questionId: `medication.dailyDose:${medicationId}`,
+            value: { amount: 1, unit },
+          },
+        ]
+      : []
+  );
+  return [...fixed, ...answers];
+}
+
 export function DemoProvider({ children }: { children: ReactNode }) {
   const countries = useCountries();
   const [session, setSession] = useState<DemoSession>(null);
@@ -111,7 +130,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             medicationId,
             ...(quantity && unit ? { quantity: Number(quantity), unit } : {}),
           })),
-          ...(answers.length > 0 && { answers }),
+          answers: withFixedDoses(target, answers),
           ...(sessionId && { sessionId }),
         });
         setResult(passFromAssessment(response, target));
