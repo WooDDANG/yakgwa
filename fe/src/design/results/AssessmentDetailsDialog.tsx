@@ -1,11 +1,13 @@
-import { textActionClassName } from "../components/controlStyles";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import DesignModal from "../components/DesignModal";
 import { useDemo } from "../model/useDemo";
 import { countryOf } from "../model/catalog";
 import { travelSummaryOf } from "../model/tripSummary";
-import type { FollowUpQuestion } from "../../features/assessment/types";
+import type {
+  Evidence,
+  FollowUpQuestion,
+} from "../../features/assessment/types";
 import type { DemoMedication, DemoTrip, TripMedication } from "../model/types";
 import { statusPresentation } from "./statusPresentation";
 import DemoResultNotice from "./DemoResultNotice";
@@ -31,6 +33,46 @@ function Field({
   );
 }
 
+const safeUrl = (url: string) => /^https?:\/\//i.test(url);
+
+/** 판정 규칙이 인용한 공식 근거. 원문 링크는 새 탭에서 연다. */
+function EvidenceList({ evidence }: { evidence: Evidence[] }) {
+  if (evidence.length === 0) {
+    return <span className="font-normal">연결된 공식 근거가 없어요.</span>;
+  }
+  return (
+    <ul className="m-0 grid list-none gap-3 p-0">
+      {evidence.map((source) => (
+        <li
+          key={JSON.stringify([source.url, source.locator, source.quote])}
+          className="grid gap-1"
+        >
+          <span className="text-xs/5 text-pass-muted">
+            {[source.authority, source.locator].filter(Boolean).join(" · ")}
+          </span>
+          {source.quote && (
+            <q className="text-xs/5 font-normal">{source.quote}</q>
+          )}
+          {safeUrl(source.url) ? (
+            <a
+              href={source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-pass-navy hover:text-pass-blue"
+            >
+              원문 보기 ↗
+            </a>
+          ) : (
+            <span className="text-xs/5 font-normal break-all">
+              {source.url}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function AssessmentDetailsDialog({
   medication,
   item,
@@ -45,12 +87,11 @@ export default function AssessmentDetailsDialog({
   question: FollowUpQuestion | null;
   onClose: () => void;
 }) {
-  const { notify, answerFollowUps } = useDemo();
+  const { answerFollowUps } = useDemo();
   const [dose, setDose] = useState("");
   const [sending, setSending] = useState(false);
   const amount = Number(dose);
   const validDose = dose.trim() !== "" && Number.isFinite(amount) && amount > 0;
-  const [sourceNotice, setSourceNotice] = useState<string | null>(null);
   const destination = countryOf(trip.destination);
   const presentation = statusPresentation[medication.status];
   return (
@@ -105,21 +146,7 @@ export default function AssessmentDetailsDialog({
                 label="POLICY SOURCE"
                 className="border-0 border-l border-solid border-pass-line mobile:border-l-0 mobile:border-t"
               >
-                <button
-                  type="button"
-                  className={
-                    textActionClassName +
-                    " border-0 bg-transparent p-0 text-left text-sm/[1.7] font-semibold text-pass-navy hover:text-pass-blue"
-                  }
-                  onClick={() => {
-                    const message = "공식 근거를 준비하고 있어요.";
-                    setSourceNotice(message);
-                    notify(message);
-                  }}
-                  data-action="공식 근거 확인"
-                >
-                  공식 근거 확인 →
-                </button>
+                <EvidenceList evidence={medication.evidence} />
               </Field>
             </div>
           </dl>
@@ -165,14 +192,6 @@ export default function AssessmentDetailsDialog({
           <div className="mt-4">
             <DemoResultNotice />
           </div>
-          {sourceNotice && (
-            <p
-              role="status"
-              className="mt-4 rounded-xl bg-pass-bg px-4 py-3 text-sm/6 text-pass-navy"
-            >
-              {sourceNotice}
-            </p>
-          )}
           <button
             type="button"
             onClick={close}

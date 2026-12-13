@@ -2,12 +2,28 @@ import type {
   AssessmentResponse,
   DisplayedAssessment,
 } from "../../features/assessment/types";
+import type { Evidence } from "../../features/assessment/types";
 import type { HistoryDetail } from "../../features/history/historyDetail";
 import type { HistorySummary } from "../../features/history/useHistoryList";
 import { medicationLabelOf } from "./catalog";
 import type { DemoMedication, DemoPass, DemoTrip } from "./types";
 
 type Assessed = Pick<DisplayedAssessment, "medications">;
+
+/** 규칙마다 같은 출처가 겹쳐 나오므로 url·조문·인용문이 같은 근거는 한 번만 둔다. */
+function evidenceOf(
+  rules: Assessed["medications"][number]["rules"]
+): Evidence[] {
+  const unique = new Map(
+    rules
+      .flatMap(({ evidence }) => evidence)
+      .map((source) => [
+        JSON.stringify([source.url, source.locator, source.quote]),
+        source,
+      ])
+  );
+  return [...unique.values()];
+}
 
 function medicationsOf(assessment: Assessed, trip: DemoTrip): DemoMedication[] {
   return assessment.medications.map((medication) => {
@@ -24,6 +40,7 @@ function medicationsOf(assessment: Assessed, trip: DemoTrip): DemoMedication[] {
       displayLabel: medication.displayLabel,
       reason: medication.reason,
       nextAction: medication.nextAction,
+      evidence: evidenceOf(medication.rules),
     };
   });
 }
@@ -95,6 +112,7 @@ export function passFromHistorySummary(summary: HistorySummary): DemoPass {
       displayLabel: item.displayLabel,
       reason: "",
       nextAction: "",
+      evidence: [],
     })),
   };
 }

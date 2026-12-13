@@ -52,6 +52,24 @@ function medicationEntry(medicationId: string) {
   return fakeMedications.find((entry) => entry.medicationId === medicationId);
 }
 
+const fakeRule = {
+  id: "fake-rule",
+  type: "unconditional",
+  parameters: {},
+  targetType: "ALL",
+  targetMedicationClass: null,
+  targetIngredientIds: [],
+  evidence: [
+    {
+      url: "https://example.gov/rule",
+      locator: "제1조",
+      authority: "예시 기관",
+      quote: "예시 인용문",
+    },
+  ],
+  nextAction: null,
+};
+
 function assessedMedication(medicationId: string) {
   const entry = medicationEntry(medicationId)!;
   const [status, displayLabel] = entry.outcome;
@@ -63,7 +81,7 @@ function assessedMedication(medicationId: string) {
     status,
     displayLabel,
     reason: `${entry.productName} 판정 사유`,
-    rules: [],
+    rules: status === "APPROVAL_REQUIRED" ? [fakeRule] : [],
     nextAction: `${entry.productName} 다음 행동`,
   };
 }
