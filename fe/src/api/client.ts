@@ -75,7 +75,7 @@ async function apiError(response: Response) {
 }
 
 type RequestOptions = {
-  method?: "GET" | "POST" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
 };
@@ -105,6 +105,15 @@ export async function getJson<T>(path: string, signal?: AbortSignal) {
 
 export async function postJson<T>(path: string, body: unknown) {
   return (await (await request(path, { method: "POST", body })).json()) as T;
+}
+
+export async function patchJson<T>(path: string, body: unknown) {
+  return (await (await request(path, { method: "PATCH", body })).json()) as T;
+}
+
+/** 본문 없는 응답(204)을 돌려주는 POST. 로그아웃에 쓴다. */
+export async function postAction(path: string) {
+  await request(path, { method: "POST" });
 }
 
 export async function deleteResource(path: string) {

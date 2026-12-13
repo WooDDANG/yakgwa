@@ -80,6 +80,26 @@ export function installFakeApi({ histories = 6 } = {}) {
   const items = (): AssessmentRequestItem[] =>
     fakeMedications.slice(0, 2).map(({ medicationId }) => ({ medicationId }));
 
+  const account = {
+    id: crypto.randomUUID(),
+    email: "traveler@yakgwa.kr",
+    name: "김여행",
+  };
+  onApi("POST /api/auth/login", ({ body }) =>
+    (body as { password: string }).password === "demo-pass-1"
+      ? jsonResponse(account)
+      : jsonResponse({ code: "INVALID_CREDENTIALS" }, 401)
+  );
+  onApi("POST /api/auth/signup", ({ body }) =>
+    (body as { email: string }).email === account.email
+      ? jsonResponse({ code: "EMAIL_TAKEN" }, 409)
+      : jsonResponse({ ...account, name: (body as { name: string }).name })
+  );
+  onApi("PATCH /api/auth/me", ({ body }) => {
+    account.name = (body as { name: string }).name;
+    return jsonResponse(account);
+  });
+  onApi("POST /api/auth/logout", () => new Response(null, { status: 204 }));
   onApi("GET /api/countries", () => jsonResponse(countries));
   onApi("POST /api/medications/photo-search", () => {
     const { outcome: _outcome, ...medication } = fakeMedications[1];

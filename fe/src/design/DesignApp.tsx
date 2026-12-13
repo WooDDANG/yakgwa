@@ -17,7 +17,8 @@ import "./motion/controls.css";
 import { useControlMotion } from "./motion/useControlMotion";
 
 function MemberOnly({ children }: { children: ReactNode }) {
-  const { session } = useDemo();
+  const { session, sessionChecked } = useDemo();
+  if (!sessionChecked) return null;
   return session === "member" ? children : <Navigate to="/" replace />;
 }
 function ExistingPage({ children }: { children: ReactNode }) {

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import DesignApp from "./DesignApp";
-import { requestsTo } from "../test/apiMock";
+import { jsonResponse, onApi, requestsTo } from "../test/apiMock";
 import { installFakeApi } from "./test/fakeApi";
 
 let api: ReturnType<typeof installFakeApi>;
@@ -59,9 +59,16 @@ function selectCountry(label: string, optionName: string) {
     })
   );
 }
-function login() {
+async function login(password = "demo-pass-1") {
   click(/로그인하고 기록 저장하기/);
+  fireEvent.change(screen.getByLabelText("이메일 주소"), {
+    target: { value: "traveler@yakgwa.kr" },
+  });
+  fireEvent.change(screen.getByLabelText("비밀번호"), {
+    target: { value: password },
+  });
   click("로그인");
+  await settle();
 }
 async function prepareTicket(mode = "상세 검색") {
   click(mode);
@@ -105,7 +112,7 @@ test("시작·로그인 메뉴를 숨기고 비회원에게 조회·안내만 �
 
 test("로그인은 회원 메뉴를 표시하며 로그아웃하면 시작 화면으로 돌아간다", async () => {
   await openApp();
-  login();
+  await login();
   const nav = screen.getByRole("navigation");
   expect(
     within(nav)
@@ -158,7 +165,7 @@ test.each(["간략 검색", "상세 검색"])(
 test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와 기록 한 건만 만든다", async () => {
   vi.useFakeTimers();
   await openApp();
-  login();
+  await login();
   await prepareTicket();
   for (const letter of ["A", "B", "C", "D"]) await addMedication(letter);
   const ticketHeading = screen.getByRole("heading", {
@@ -251,7 +258,7 @@ test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와
 test("조회 진행 중 다른 화면으로 이동하면 결과로 넘어가지 않고 이미 저장된 기록만 늘어난다", async () => {
   vi.useFakeTimers();
   await openApp();
-  login();
+  await login();
   await prepareTicket();
   await addMedication("A");
   click("티켓 뜯고 조회하기");
@@ -281,7 +288,7 @@ test("모션 감소 설정에서도 5초 동안 조회한 뒤 결과와 기록 �
     }))
   );
   await openApp();
-  login();
+  await login();
   await prepareTicket();
   await addMedication("A");
   click("티켓 뜯고 조회하기");
@@ -310,7 +317,7 @@ test("모션 감소 설정에서도 5초 동안 조회한 뒤 결과와 기록 �
 
 test("기록 전체 초기화는 확인 후 반영되고 빈 목록을 안내한다", async () => {
   await openApp();
-  login();
+  await login();
   await settle();
   fireEvent.click(screen.getByRole("link", { name: "내 정보" }));
   click("기록 초기화");
@@ -787,7 +794,7 @@ test("판정이 실패하면 결과로 가지 않고 입력 화면에서 오류�
 
 test("조회 기록 카드를 열면 상세를 불러와 그때의 판정 결과를 보여 준다", async () => {
   await openApp();
-  login();
+  await login();
   await settle();
   fireEvent.click(screen.getByRole("link", { name: "기록" }));
   await settle();
@@ -802,4 +809,61 @@ test("조회 기록 카드를 열면 상세를 불러와 그때의 판정 결과
     })
   ).toBeTruthy();
   expect(requestsTo("GET /api/assessments/history/:historyId")).toHaveLength(1);
+});
+
+test("잘못된 비밀번호는 안내하고 로그인 화면에 머문다", async () => {
+  await openApp();
+  await login("wrong-password");
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  expect(
+    within(screen.getByRole("dialog")).getByRole("status").textContent
+  ).toContain("맞지 않아요");
+  expect(screen.queryByRole("navigation")).toBeNull();
+});
+
+test("계정 만들기는 이름·이메일·비밀번호를 보내 가입하고 바로 로그인한다", async () => {
+  await openApp();
+  click(/로그인하고 기록 저장하기/);
+  click(/계정 만들기/);
+  fireEvent.change(screen.getByLabelText("이름"), {
+    target: { value: "새 여행자" },
+  });
+  fireEvent.change(screen.getByLabelText("이메일 주소"), {
+    target: { value: "new@yakgwa.kr" },
+  });
+  fireEvent.change(screen.getByLabelText("비밀번호"), {
+    target: { value: "long-enough-pass" },
+  });
+  click("가입하기");
+  await settle();
+  expect(requestsTo("POST /api/auth/signup")[0].body).toEqual({
+    name: "새 여행자",
+    email: "new@yakgwa.kr",
+    password: "long-enough-pass",
+  });
+  expect(screen.getByRole("navigation")).toBeTruthy();
+});
+
+test("상세 검색의 여행 정보는 판정 요청에 함께 보낸다", async () => {
+  vi.useFakeTimers();
+  await openApp();
+  await login();
+  await prepareTicket();
+  await addMedication("A");
+  click("티켓 뜯고 조회하기");
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5000);
+  });
+  expect(requestsTo("POST /api/assessments")[0].body).toMatchObject({
+    trip: { purpose: "출장", stayDays: 14, startDate: expect.any(String) },
+  });
+});
+
+test("새로고침해도 서버 세션으로 로그인이 이어져 보호된 경로에 머문다", async () => {
+  onApi("GET /api/auth/me", () =>
+    jsonResponse({ id: crypto.randomUUID(), email: "a@b.kr", name: "김여행" })
+  );
+  await openApp("/history");
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
+  expect(screen.getByRole("navigation")).toBeTruthy();
 });

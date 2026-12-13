@@ -5,17 +5,17 @@ import { useDemo } from "../model/useDemo";
 import { darkButton, formInput, lightButton } from "./pageStyles";
 
 export function EditNameDialog({ onClose }: { onClose: () => void }) {
-  const { profileName, setProfileName, notify } = useDemo();
+  const { profileName, renameProfile, notify } = useDemo();
   const [name, setName] = useState(profileName);
   const [error, setError] = useState("");
 
-  function submit(event: FormEvent<HTMLFormElement>, close: () => void) {
+  async function submit(event: FormEvent<HTMLFormElement>, close: () => void) {
     event.preventDefault();
     if (!name.trim()) {
       setError("이름을 입력해 주세요.");
       return;
     }
-    setProfileName(name.trim());
+    if (!(await renameProfile(name.trim()))) return;
     notify("이름을 수정했어요.");
     close();
   }
@@ -23,7 +23,10 @@ export function EditNameDialog({ onClose }: { onClose: () => void }) {
   return (
     <DesignModal title="이름 수정" onClose={onClose}>
       {(close) => (
-        <form onSubmit={(event) => submit(event, close)} className="grid gap-5">
+        <form
+          onSubmit={(event) => void submit(event, close)}
+          className="grid gap-5"
+        >
           <label className="grid gap-2 text-sm font-semibold text-pass-navy">
             여행자 이름
             <input

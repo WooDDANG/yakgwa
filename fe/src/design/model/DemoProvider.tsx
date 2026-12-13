@@ -5,6 +5,8 @@ import {
   classifyApiFailure,
   deleteResource,
   getJson,
+  patchJson,
+  postAction,
   postJson,
 } from "../../api/client";
 import { apiFailureMessage } from "../../api/failureMessages";
@@ -32,6 +34,7 @@ import {
   passFromHistorySummary,
 } from "./passes";
 import type { DemoPass, DemoSession, DemoTrip } from "./types";
+import { validTravel } from "../lookup/validation";
 import { DemoContext } from "./DemoContext";
 import NotificationBar from "../components/NotificationBar";
 
@@ -60,6 +63,7 @@ function withFixedDoses(
 export function DemoProvider({ children }: { children: ReactNode }) {
   const countries = useCountries();
   const [session, setSession] = useState<DemoSession>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const [profileName, setProfileName] = useState("김여행");
   const [trip, setTrip] = useState<DemoTrip>(() => emptyTrip());
   const [result, setResult] = useState<DemoPass | null>(null);
@@ -131,6 +135,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             ...(quantity && unit ? { quantity: Number(quantity), unit } : {}),
           })),
           answers: withFixedDoses(target, answers),
+          ...(target.mode === "detailed" &&
+            validTravel(target) && {
+              trip: {
+                purpose: target.purpose,
+                startDate: target.startDate,
+                stayDays: target.stayDays,
+              },
+            }),
           ...(sessionId && { sessionId }),
         });
         setResult(passFromAssessment(response, target));
@@ -150,6 +162,54 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         ? assess(result.trip, answers, result.sessionId)
         : Promise.resolve(false),
     [assess, result]
+  );
+
+  const enter = useCallback(
+    (account: { name: string }) => {
+      setSession("member");
+      setProfileName(account.name);
+      void loadHistories();
+    },
+    [loadHistories]
+  );
+  // 새로고침해도 로그인이 이어지도록 세션 쿠키로 계정을 되찾는다. 비회원이면 아무것도 하지 않는다.
+  useEffect(() => {
+    getJson<{ name: string }>("/auth/me")
+      .then(enter, () => undefined)
+      .finally(() => setSessionChecked(true));
+  }, [enter]);
+  const authenticate = useCallback(
+    async (
+      path: "/auth/login" | "/auth/signup",
+      body: Record<string, string>
+    ) => {
+      try {
+        enter(await postJson<{ name: string }>(path, body));
+        return null;
+      } catch (error) {
+        const code = error instanceof ApiError ? error.code : undefined;
+        if (code === "INVALID_CREDENTIALS")
+          return "이메일 또는 비밀번호가 맞지 않아요.";
+        if (code === "EMAIL_TAKEN") return "이미 가입한 이메일이에요.";
+        if (code === "INVALID_AUTH_REQUEST")
+          return "이메일 형식과 8자 이상의 비밀번호를 확인해 주세요.";
+        return apiFailureMessage(classifyApiFailure(error));
+      }
+    },
+    [enter]
+  );
+  const renameProfile = useCallback(
+    async (name: string) => {
+      try {
+        const account = await patchJson<{ name: string }>("/auth/me", { name });
+        setProfileName(account.name);
+        return true;
+      } catch (error) {
+        notify(apiFailureMessage(classifyApiFailure(error)), "error");
+        return false;
+      }
+    },
+    [notify]
   );
 
   const openPass = useCallback(
@@ -191,7 +251,10 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setResult(null);
   }
   function logout() {
+    // 서버 세션은 실패해도 화면에서는 로그아웃한다(다음 요청에서 다시 확인된다).
+    void postAction("/auth/logout").catch(() => undefined);
     setSession(null);
+    setHistories([]);
     resetTrip();
     notify("로그아웃했어요.");
   }
@@ -221,17 +284,17 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     <DemoContext.Provider
       value={{
         session,
+        sessionChecked,
         profileName,
-        setProfileName,
         enterGuest: () => {
           setSession("guest");
           resetTrip();
         },
-        login: (name) => {
-          setSession("member");
-          if (name?.trim()) setProfileName(name.trim());
-          void loadHistories();
-        },
+        signIn: (email, password) =>
+          authenticate("/auth/login", { email, password }),
+        signUp: (name, email, password) =>
+          authenticate("/auth/signup", { name, email, password }),
+        renameProfile,
         logout,
         countries,
         trip,
