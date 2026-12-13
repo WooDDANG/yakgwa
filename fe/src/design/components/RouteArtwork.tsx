@@ -1,5 +1,5 @@
 import type { DemoTrip } from "../model/types";
-import { countryOf, endDateOf } from "../model/fixtures";
+import { countryOf, endDateOf } from "../model/catalog";
 import NightScene from "./NightScene";
 
 export default function RouteArtwork({
@@ -42,9 +42,7 @@ export default function RouteArtwork({
             {country?.code3 ?? "---"}
           </p>
           <p className="m-0 text-[11px] text-white/80">
-            {country
-              ? `${country.name} (${country.city})`
-              : "여행지를 선택하세요"}
+            {country ? country.name : "여행지를 선택하세요"}
           </p>
           {country && end && (
             <p className="m-0 mt-1 text-[10px] text-[#9bc6e8]">

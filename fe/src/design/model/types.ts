@@ -2,12 +2,8 @@ import type { DecisionStatus } from "../../features/assessment/types";
 
 export type DemoSession = "guest" | "member" | null;
 export type SearchMode = "simple" | "detailed" | null;
-export type DemoCountry = {
-  code: string;
-  code3: string;
-  name: string;
-  city: string;
-};
+export type DemoCountry = { code: string; code3: string; name: string };
+/** 결과·기록 카드에 그리는 품목. 기록 목록만 있을 때는 reason·nextAction이 비어 있다. */
 export type DemoMedication = {
   id: string;
   name: string;
@@ -18,7 +14,11 @@ export type DemoMedication = {
   reason: string;
   nextAction: string;
 };
-export type TripMedication = { medicationId: string; quantity: string };
+export type TripMedication = {
+  medicationId: string;
+  quantity: string;
+  unit?: string;
+};
 export type DemoTrip = {
   mode: SearchMode;
   origin: string;
@@ -28,4 +28,10 @@ export type DemoTrip = {
   startDate: string;
   items: TripMedication[];
 };
-export type DemoPass = { id: string; trip: DemoTrip; createdAt: string };
+/** 판정 한 건. 기록이 있으면 id는 그 조회 기록의 ID이고, 없으면 화면에서 만든 임시 ID다. */
+export type DemoPass = {
+  id: string;
+  trip: DemoTrip;
+  createdAt: string;
+  medications: DemoMedication[];
+};

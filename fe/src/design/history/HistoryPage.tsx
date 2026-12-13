@@ -4,7 +4,14 @@ import type { DemoPass } from "../model/types";
 import HistoryCard from "./HistoryCard";
 
 export default function HistoryPage() {
-  const { session, histories, openPass, removeHistory, resetTrip } = useDemo();
+  const {
+    session,
+    histories,
+    historyLoading,
+    openPass,
+    removeHistory,
+    resetTrip,
+  } = useDemo();
   const navigate = useNavigate();
   if (session !== "member")
     return <Navigate to={session === "guest" ? "/lookup" : "/"} replace />;
@@ -14,9 +21,9 @@ export default function HistoryPage() {
     navigate("/lookup");
   }
 
-  function showResult(pass: DemoPass) {
-    openPass(pass);
-    navigate("/results", { state: { fromHistory: true } });
+  async function showResult(pass: DemoPass) {
+    if (await openPass(pass))
+      navigate("/results", { state: { fromHistory: true } });
   }
 
   return (
@@ -44,7 +51,11 @@ export default function HistoryPage() {
           </button>
         </div>
       </header>
-      {histories.length ? (
+      {historyLoading && !histories.length ? (
+        <p role="status" className="text-sm text-pass-muted">
+          조회 기록을 불러오는 중이에요.
+        </p>
+      ) : histories.length ? (
         <section
           aria-label="조회 기록 목록"
           className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] items-start gap-x-7 gap-y-7"
@@ -53,7 +64,7 @@ export default function HistoryPage() {
             <HistoryCard
               key={pass.id}
               pass={pass}
-              onOpen={() => showResult(pass)}
+              onOpen={() => void showResult(pass)}
               onDelete={() => removeHistory(pass.id)}
             />
           ))}

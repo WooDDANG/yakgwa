@@ -1,7 +1,7 @@
 import { textActionClassName } from "../components/controlStyles";
 import { useState } from "react";
 import RouteArtwork from "../components/RouteArtwork";
-import { countryOf, endDateOf, medicationOf } from "../model/fixtures";
+import { countryOf, endDateOf } from "../model/catalog";
 import type { DemoPass } from "../model/types";
 import { travelSummaryOf } from "../model/tripSummary";
 import { statusPresentation } from "../results/statusPresentation";
@@ -70,17 +70,15 @@ export default function HistoryCard({ pass, onOpen, onDelete }: Props) {
           <span className="mb-3 flex items-center justify-between gap-2 text-[11px]/4">
             <b>조회한 의약품 목록</b>
             <span className="text-pass-blue">
-              총 {trip.items.length}종 · {travelSummaryOf(trip)}
+              총 {pass.medications.length}종 · {travelSummaryOf(trip)}
             </span>
           </span>
           <span className="flex flex-col gap-2">
-            {trip.items.map((item) => {
-              const medication = medicationOf(item.medicationId);
-              if (!medication) return null;
+            {pass.medications.map((medication) => {
               const presentation = statusPresentation[medication.status];
               return (
                 <span
-                  key={item.medicationId}
+                  key={medication.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-solid border-pass-line px-2.5 py-2 text-[10px]/[1.5]"
                 >
                   <span className="flex items-center gap-1.5 font-semibold">

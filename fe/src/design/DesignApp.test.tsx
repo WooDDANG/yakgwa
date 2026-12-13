@@ -3,8 +3,12 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import DesignApp from "./DesignApp";
+import { requestsTo } from "../test/apiMock";
+import { installFakeApi } from "./test/fakeApi";
 
+let api: ReturnType<typeof installFakeApi>;
 beforeEach(() => {
+  api = installFakeApi();
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   vi.spyOn(console, "log").mockImplementation(() => {});
 });
@@ -20,8 +24,15 @@ function LocationProbe() {
     </span>
   );
 }
-function openApp(path = "/") {
-  return render(
+// 비동기 응답(국가·검색·판정)이 화면에 반영되도록 기다린다. 가짜 타이머에서는 시간을 흘린다.
+async function settle() {
+  await act(async () => {
+    if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(300);
+    else await new Promise((resolve) => setTimeout(resolve, 300));
+  });
+}
+async function openApp(path = "/") {
+  const view = render(
     <StrictMode>
       <MemoryRouter initialEntries={[path]}>
         <DesignApp />
@@ -29,6 +40,13 @@ function openApp(path = "/") {
       </MemoryRouter>
     </StrictMode>
   );
+  await settle();
+  return view;
+}
+// 비회원 시작·로그인·보호된 경로에서는 조회 기록과 판정 API를 부르지 않는다.
+function expectNoSavedLookups() {
+  expect(requestsTo("GET /api/assessments/history")).toHaveLength(0);
+  expect(requestsTo("POST /api/assessments")).toHaveLength(0);
 }
 function click(name: string | RegExp) {
   fireEvent.click(screen.getByRole("button", { name }));
@@ -45,9 +63,8 @@ function login() {
   click(/로그인하고 기록 저장하기/);
   click("로그인");
 }
-function prepareTicket(mode = "상세 검색") {
+async function prepareTicket(mode = "상세 검색") {
   click(mode);
-  selectCountry("출발 국가", "미국 (USA)");
   selectCountry("도착 국가", "일본 (JPN)");
   if (mode === "상세 검색") {
     click(/STEP 2.*여행 신분 및 체류 기간/);
@@ -56,17 +73,18 @@ function prepareTicket(mode = "상세 검색") {
   }
   click(/STEP [23].*소지 예정 약 목록/);
 }
-function addMedication(letter: string) {
+async function addMedication(letter: string) {
   const search = screen.getByRole("combobox", {
     name: "약 이름 또는 성분 검색",
   });
   fireEvent.focus(search);
   fireEvent.change(search, { target: { value: "예시 의약품 " + letter } });
+  await settle();
   click(new RegExp("예시 의약품 " + letter + ".*담기"));
 }
 
-test("시작·로그인 메뉴를 숨기고 비회원에게 조회·안내만 표시한다", () => {
-  openApp();
+test("시작·로그인 메뉴를 숨기고 비회원에게 조회·안내만 표시한다", async () => {
+  await openApp();
   expect(screen.queryByRole("navigation")).toBeNull();
   click(/로그인하고 기록 저장하기/);
   expect(screen.queryByRole("navigation")).toBeNull();
@@ -82,11 +100,11 @@ test("시작·로그인 메뉴를 숨기고 비회원에게 조회·안내만 �
       .getAllByRole("link")
       .map((link) => link.textContent)
   ).toEqual(["조회", "안내"]);
-  expect(fetch).not.toHaveBeenCalled();
+  expectNoSavedLookups();
 });
 
-test("로그인은 회원 메뉴를 표시하며 로그아웃하면 시작 화면으로 돌아간다", () => {
-  openApp();
+test("로그인은 회원 메뉴를 표시하며 로그아웃하면 시작 화면으로 돌아간다", async () => {
+  await openApp();
   login();
   const nav = screen.getByRole("navigation");
   expect(
@@ -101,16 +119,16 @@ test("로그인은 회원 메뉴를 표시하며 로그아웃하면 시작 화�
   expect(JSON.stringify(vi.mocked(console.log).mock.calls)).not.toContain(
     "yakgwa-demo"
   );
-  expect(fetch).not.toHaveBeenCalled();
+  expect(requestsTo("POST /api/assessments")).toHaveLength(0);
 });
 
 test.each(["간략 검색", "상세 검색"])(
   "%s는 해당 입력 흐름을 거치며 약을 담거나 빼면 즉시 조회 가능 상태가 바뀐다",
-  (mode) => {
-    openApp();
+  async (mode) => {
+    await openApp();
     click("비회원으로 바로 시작하기");
     expect(screen.getByText("STEP 1 / 5")).toBeTruthy();
-    prepareTicket(mode);
+    await prepareTicket(mode);
     expect(
       screen.getByText(mode === "간략 검색" ? "STEP 2 / 2" : "STEP 3 / 5")
     ).toBeTruthy();
@@ -120,7 +138,7 @@ test.each(["간략 검색", "상세 검색"])(
         .getByRole("button", { name: /^(티켓 뜯고 )?조회하기$/ })
         .hasAttribute("disabled")
     ).toBe(true);
-    addMedication("A");
+    await addMedication("A");
     expect(
       screen
         .getByRole("button", { name: /^(티켓 뜯고 )?조회하기$/ })
@@ -134,15 +152,15 @@ test.each(["간략 검색", "상세 검색"])(
         .getByRole("button", { name: /^(티켓 뜯고 )?조회하기$/ })
         .hasAttribute("disabled")
     ).toBe(true);
-    expect(fetch).not.toHaveBeenCalled();
+    expectNoSavedLookups();
   }
 );
 test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와 기록 한 건만 만든다", async () => {
   vi.useFakeTimers();
-  openApp();
+  await openApp();
   login();
-  prepareTicket();
-  for (const letter of ["A", "B", "C", "D"]) addMedication(letter);
+  await prepareTicket();
+  for (const letter of ["A", "B", "C", "D"]) await addMedication(letter);
   const ticketHeading = screen.getByRole("heading", {
     name: "의약품 반입 조회",
   });
@@ -204,7 +222,7 @@ test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와
   ]) {
     expect(screen.getAllByText(label).length).toBeGreaterThan(0);
   }
-  expect(screen.getByText(/미국 → 일본/)).toBeTruthy();
+  expect(screen.getByText(/대한민국 → 일본/)).toBeTruthy();
   expect(screen.getByText(/실제 의약품 반입 판정이 아닙니다/)).toBeTruthy();
   expect(
     screen.getByText(/공식 출처·확인 일자·정책 버전은 아직 연결되지/)
@@ -223,17 +241,19 @@ test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와
   ).toBeTruthy();
   click("닫기");
   expect(document.activeElement).toBe(card);
+  // 판정은 StrictMode에서도 한 번만 보냈고, 저장된 기록이 한 건 늘었다.
+  expect(requestsTo("POST /api/assessments")).toHaveLength(1);
   fireEvent.click(screen.getByRole("link", { name: "기록" }));
+  await settle();
   expect(screen.getByText("전체 7건")).toBeTruthy();
-  expect(fetch).not.toHaveBeenCalled();
 });
 
-test("조회 진행 중 다른 화면으로 이동하면 결과 전환과 기록 추가를 취소한다", async () => {
+test("조회 진행 중 다른 화면으로 이동하면 결과로 넘어가지 않고 이미 저장된 기록만 늘어난다", async () => {
   vi.useFakeTimers();
-  openApp();
+  await openApp();
   login();
-  prepareTicket();
-  addMedication("A");
+  await prepareTicket();
+  await addMedication("A");
   click("티켓 뜯고 조회하기");
   fireEvent.click(screen.getByRole("link", { name: "기록" }));
   await act(async () => {
@@ -241,8 +261,8 @@ test("조회 진행 중 다른 화면으로 이동하면 결과 전환과 기록
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
   expect(screen.getByRole("heading", { name: "이전 조회 기록" })).toBeTruthy();
-  expect(screen.getByText("전체 6건")).toBeTruthy();
-  expect(fetch).not.toHaveBeenCalled();
+  expect(requestsTo("POST /api/assessments")).toHaveLength(1);
+  expect(screen.getByText("전체 7건")).toBeTruthy();
 });
 
 test("모션 감소 설정에서도 5초 동안 조회한 뒤 결과와 기록 한 건만 만든다", async () => {
@@ -260,10 +280,10 @@ test("모션 감소 설정에서도 5초 동안 조회한 뒤 결과와 기록 �
       dispatchEvent: vi.fn(),
     }))
   );
-  openApp();
+  await openApp();
   login();
-  prepareTicket();
-  addMedication("A");
+  await prepareTicket();
+  await addMedication("A");
   click("티켓 뜯고 조회하기");
   await act(async () => {
     await vi.advanceTimersByTimeAsync(4999);
@@ -284,20 +304,26 @@ test("모션 감소 설정에서도 5초 동안 조회한 뒤 결과와 기록 �
     await vi.advanceTimersByTimeAsync(6000);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
+  expect(requestsTo("POST /api/assessments")).toHaveLength(1);
   expect(screen.getByText("전체 7건")).toBeTruthy();
-  expect(fetch).not.toHaveBeenCalled();
 });
 
-test("기록 전체 초기화는 확인 후 반영되고 빈 목록을 안내한다", () => {
-  openApp();
+test("기록 전체 초기화는 확인 후 반영되고 빈 목록을 안내한다", async () => {
+  await openApp();
   login();
+  await settle();
   fireEvent.click(screen.getByRole("link", { name: "내 정보" }));
   click("기록 초기화");
   click("취소");
   expect(screen.getByText("6건")).toBeTruthy();
   click("기록 초기화");
   click("모두 초기화");
+  await settle();
+  expect(requestsTo("DELETE /api/assessments/history/:historyId")).toHaveLength(
+    6
+  );
   fireEvent.click(screen.getByRole("link", { name: "기록" }));
+  await settle();
   expect(
     screen.getByRole("heading", { name: "아직 보관된 티켓이 없어요" })
   ).toBeTruthy();
@@ -305,8 +331,8 @@ test("기록 전체 초기화는 확인 후 반영되고 빈 목록을 안내한
 
 test.each(["/history", "/profile", "/results"])(
   "직접 진입 %s는 필요한 상태 없이는 보호한다",
-  (path) => {
-    openApp(path);
+  async (path) => {
+    await openApp(path);
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(
       screen.queryByRole("heading", { name: "이전 조회 기록" })
@@ -314,23 +340,23 @@ test.each(["/history", "/profile", "/results"])(
     expect(
       screen.queryByRole("heading", { name: "약 봉투별 반입 조회 결과" })
     ).toBeNull();
-    expect(fetch).not.toHaveBeenCalled();
+    expectNoSavedLookups();
   }
 );
 
-test("제거된 로딩 경로는 시작 화면으로 돌아간다", () => {
-  openApp("/loading");
+test("제거된 로딩 경로는 시작 화면으로 돌아간다", async () => {
+  await openApp("/loading");
   expect(screen.getByTestId("current-pathname").textContent).toBe("/");
   expect(screen.getByRole("heading", { name: "약과", level: 1 })).toBeTruthy();
   expect(screen.queryByRole("progressbar")).toBeNull();
-  expect(fetch).not.toHaveBeenCalled();
+  expectNoSavedLookups();
 });
 
-test("앞 단계를 수정해 국가 선택을 지우면 조회를 막고 담은 약은 유지한다", () => {
-  openApp();
+test("앞 단계를 수정해 국가 선택을 지우면 조회를 막고 담은 약은 유지한다", async () => {
+  await openApp();
   click("비회원으로 바로 시작하기");
-  prepareTicket();
-  addMedication("A");
+  await prepareTicket();
+  await addMedication("A");
   click(/STEP 1.*출발지 및 도착지/);
   selectCountry("도착 국가", "도착 국가 선택");
   const submit = screen.getByRole("button", { name: "티켓 뜯고 조회하기" });
@@ -346,16 +372,16 @@ test("앞 단계를 수정해 국가 선택을 지우면 조회를 막고 담은
   expect(submit.hasAttribute("disabled")).toBe(false);
   selectCountry("출발 국가", "출발 국가 선택");
   expect(submit.hasAttribute("disabled")).toBe(true);
-  selectCountry("출발 국가", "미국 (USA)");
+  selectCountry("출발 국가", "대한민국 (KOR)");
   expect(submit.hasAttribute("disabled")).toBe(false);
 });
 
-test("동작 알림은 하단에 표시하고 새 알림이 이전 만료 시점에 사라지지 않는다", () => {
+test("동작 알림은 하단에 표시하고 새 알림이 이전 만료 시점에 사라지지 않는다", async () => {
   vi.useFakeTimers();
-  openApp("/lookup");
+  await openApp("/lookup");
   click(/STEP 3.*소지 예정 약 목록/);
-  click("사진 추가");
-  expect(screen.getByRole("status").textContent).toContain("사진 추가");
+  await addMedication("A");
+  expect(screen.getByRole("status").textContent).toContain("예시 의약품 A");
   expect(
     screen
       .getByRole("region", { name: "의약품 반입 조회" })
@@ -364,24 +390,23 @@ test("동작 알림은 하단에 표시하고 새 알림이 이전 만료 시점
   act(() => {
     vi.advanceTimersByTime(2000);
   });
-  addMedication("A");
-  expect(screen.getByRole("status").textContent).toContain("예시 의약품 A");
+  await addMedication("B");
+  expect(screen.getByRole("status").textContent).toContain("예시 의약품 B");
   act(() => {
     vi.advanceTimersByTime(1900);
   });
-  expect(screen.getByRole("status").textContent).toContain("예시 의약품 A");
+  expect(screen.getByRole("status").textContent).toContain("예시 의약품 B");
   act(() => {
     vi.advanceTimersByTime(2000);
   });
   expect(screen.queryByRole("status")).toBeNull();
 });
 
-test("여행 신분과 체류 기간은 빈 상태에서 직접 입력하며 기간 변경을 조회 가능 상태에 반영한다", () => {
-  openApp("/lookup");
-  selectCountry("출발 국가", "미국 (USA)");
+test("여행 신분과 체류 기간은 빈 상태에서 직접 입력하며 기간 변경을 조회 가능 상태에 반영한다", async () => {
+  await openApp("/lookup");
   selectCountry("도착 국가", "일본 (JPN)");
   click(/STEP 3.*소지 예정 약 목록/);
-  addMedication("A");
+  await addMedication("A");
   const submit = screen.getByRole("button", { name: "티켓 뜯고 조회하기" });
   expect(submit.hasAttribute("disabled")).toBe(true);
 
@@ -423,10 +448,10 @@ test("여행 신분과 체류 기간은 빈 상태에서 직접 입력하며 기
   expect(submit.hasAttribute("disabled")).toBe(false);
 });
 
-test("약과 여행 정보를 먼저 입력해도 출발·도착 국가가 모두 있어야 조회할 수 있다", () => {
-  openApp("/lookup");
+test("약과 여행 정보를 먼저 입력해도 출발·도착 국가가 모두 있어야 조회할 수 있다", async () => {
+  await openApp("/lookup");
   click(/STEP 3.*소지 예정 약 목록/);
-  addMedication("A");
+  await addMedication("A");
   click(/STEP 2.*여행 신분 및 체류 기간/);
   click("출장");
   const submit = screen.getByRole("button", { name: "티켓 뜯고 조회하기" });
@@ -434,18 +459,18 @@ test("약과 여행 정보를 먼저 입력해도 출발·도착 국가가 모�
   click("3일");
   expect(submit.hasAttribute("disabled")).toBe(true);
   click(/STEP 1.*출발지 및 도착지/);
-  selectCountry("출발 국가", "미국 (USA)");
-  expect(submit.hasAttribute("disabled")).toBe(true);
+  selectCountry("출발 국가", "출발 국가 선택");
   selectCountry("도착 국가", "일본 (JPN)");
+  expect(submit.hasAttribute("disabled")).toBe(true);
+  selectCountry("출발 국가", "대한민국 (KOR)");
   expect(submit.hasAttribute("disabled")).toBe(false);
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(fetch).not.toHaveBeenCalled();
+  expectNoSavedLookups();
 });
 
-test("검색 방식은 STEP 1과 함께 접히고 여정 수정 시 기존 선택으로 다시 열린다", () => {
-  openApp("/lookup");
+test("검색 방식은 STEP 1과 함께 접히고 여정 수정 시 기존 선택으로 다시 열린다", async () => {
+  await openApp("/lookup");
   click("상세 검색");
-  selectCountry("출발 국가", "미국 (USA)");
   selectCountry("도착 국가", "일본 (JPN)");
   click(/STEP 2.*여행 신분 및 체류 기간/);
 
@@ -462,7 +487,7 @@ test("검색 방식은 STEP 1과 함께 접히고 여정 수정 시 기존 선�
   ).toBe("true");
   expect(
     screen.getByRole("combobox", { name: "출발 국가" }).textContent
-  ).toContain("미국");
+  ).toContain("대한민국");
   expect(
     screen.getByRole("combobox", { name: "도착 국가" }).textContent
   ).toContain("일본");
@@ -470,7 +495,7 @@ test("검색 방식은 STEP 1과 함께 접히고 여정 수정 시 기존 선�
   click(/STEP 2.*소지 예정 약 목록/);
   expect(screen.queryByRole("spinbutton", { name: "체류 기간" })).toBeNull();
   expect(screen.getByText("STEP 2 / 2")).toBeTruthy();
-  addMedication("A");
+  await addMedication("A");
   click(/STEP 2.*소지 예정 약 목록/);
   expect(screen.queryByRole("button", { name: "간략 검색" })).toBeNull();
   expect(screen.queryByRole("heading", { name: "검색 방식" })).toBeNull();
@@ -482,74 +507,61 @@ test("검색 방식은 STEP 1과 함께 접히고 여정 수정 시 기존 선�
 });
 
 test.each(["간략 검색", "상세 검색"])(
-  "%s는 출발 국가를 도착 목록에서 제외하고 변경·해제하면 선택지를 복원한다",
-  (mode) => {
-    openApp("/lookup");
+  "%s는 출발 국가가 BE가 정한 한 곳뿐이고 도착 목록에는 지원 국가만 나온다",
+  async (mode) => {
+    await openApp("/lookup");
     click(mode);
-    const destination = screen.getByRole("combobox", { name: "도착 국가" });
-    const destinationOptions = () =>
-      within(screen.getByRole("listbox", { name: "도착 국가" }))
+    const optionsOf = (label: string) =>
+      within(screen.getByRole("listbox", { name: label }))
         .getAllByRole("option")
         .map((option) => option.getAttribute("aria-label"));
-    fireEvent.click(destination);
-    const allOptions = destinationOptions();
-    expect(allOptions).toContain("미국 (USA)");
-    expect(allOptions).toContain("대한민국 (KOR)");
-    fireEvent.keyDown(destination, { key: "Escape" });
-
-    selectCountry("출발 국가", "미국 (USA)");
-    fireEvent.click(destination);
-    expect(destinationOptions()).toEqual(
-      allOptions.filter((option) => option !== "미국 (USA)")
-    );
-    fireEvent.keyDown(destination, { key: "Escape" });
-
-    selectCountry("출발 국가", "대한민국 (KOR)");
-    fireEvent.click(destination);
-    expect(destinationOptions()).toEqual(
-      allOptions.filter((option) => option !== "대한민국 (KOR)")
-    );
-    fireEvent.keyDown(destination, { key: "Escape" });
-
-    selectCountry("출발 국가", "출발 국가 선택");
-    fireEvent.click(destination);
-    expect(destinationOptions()).toEqual(allOptions);
+    fireEvent.click(screen.getByRole("combobox", { name: "출발 국가" }));
+    expect(optionsOf("출발 국가")).toEqual([
+      "출발 국가 선택",
+      "대한민국 (KOR)",
+    ]);
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "출발 국가" }), {
+      key: "Escape",
+    });
+    fireEvent.click(screen.getByRole("combobox", { name: "도착 국가" }));
+    expect(optionsOf("도착 국가")).toEqual([
+      "도착 국가 선택",
+      "일본 (JPN)",
+      "미국 (USA)",
+      "태국 (THA)",
+      "베트남 (VNM)",
+      "영국 (GBR)",
+    ]);
   }
 );
 
 test.each(["간략 검색", "상세 검색"])(
-  "%s는 출발 변경 시 다른 도착값을 유지하고 같은 국가일 때만 비워 조회를 막는다",
-  (mode) => {
-    openApp("/lookup");
-    prepareTicket(mode);
-    addMedication("A");
+  "%s는 출발을 해제하면 도착값을 유지한 채 조회를 막고 다시 고르면 조회할 수 있다",
+  async (mode) => {
+    await openApp("/lookup");
+    await prepareTicket(mode);
+    await addMedication("A");
     const submit = screen.getByRole("button", { name: "티켓 뜯고 조회하기" });
     expect(submit.hasAttribute("disabled")).toBe(false);
     click(/STEP 1.*출발지 및 도착지/);
 
-    selectCountry("출발 국가", "대한민국 (KOR)");
+    selectCountry("출발 국가", "출발 국가 선택");
     const destination = screen.getByRole("combobox", { name: "도착 국가" });
+    expect(destination.textContent).toContain("일본");
+    expect(submit.hasAttribute("disabled")).toBe(true);
+
+    selectCountry("출발 국가", "대한민국 (KOR)");
     expect(destination.textContent).toContain("일본");
     expect(submit.hasAttribute("disabled")).toBe(false);
 
-    selectCountry("출발 국가", "일본 (JPN)");
-    expect(destination.textContent).toBe("도착 국가 선택");
-    expect(submit.hasAttribute("disabled")).toBe(true);
-    fireEvent.click(destination);
-    expect(
-      within(screen.getByRole("listbox", { name: "도착 국가" }))
-        .getByRole("option", { selected: true })
-        .getAttribute("aria-label")
-    ).toBe("도착 국가 선택");
-    fireEvent.keyDown(destination, { key: "Escape" });
-
     selectCountry("도착 국가", "미국 (USA)");
+    expect(destination.textContent).toContain("미국");
     expect(submit.hasAttribute("disabled")).toBe(false);
   }
 );
 
-test("국가 목록은 키보드로 선택하고 Escape와 외부 클릭으로 닫는다", () => {
-  openApp("/lookup");
+test("국가 목록은 키보드로 선택하고 Escape와 외부 클릭으로 닫는다", async () => {
+  await openApp("/lookup");
   click("상세 검색");
   const origin = screen.getByRole("combobox", { name: "출발 국가" });
   origin.focus();
@@ -557,14 +569,14 @@ test("국가 목록은 키보드로 선택하고 Escape와 외부 클릭으로 �
   expect(screen.getByRole("listbox", { name: "출발 국가" })).toBeTruthy();
   fireEvent.keyDown(origin, { key: "End" });
   fireEvent.keyDown(origin, { key: "Enter" });
-  expect(origin.textContent).toContain("영국");
+  expect(origin.textContent).toContain("대한민국");
   expect(screen.queryByRole("listbox", { name: "출발 국가" })).toBeNull();
   expect(document.activeElement).toBe(origin);
 
   fireEvent.click(origin);
   fireEvent.keyDown(origin, { key: "Home" });
   fireEvent.keyDown(origin, { key: "Escape" });
-  expect(origin.textContent).toContain("영국");
+  expect(origin.textContent).toContain("대한민국");
   expect(screen.queryByRole("listbox", { name: "출발 국가" })).toBeNull();
 
   fireEvent.click(origin);
@@ -572,13 +584,13 @@ test("국가 목록은 키보드로 선택하고 Escape와 외부 클릭으로 �
     screen.getByRole("heading", { name: "의약품 반입 조회" })
   );
   expect(screen.queryByRole("listbox", { name: "출발 국가" })).toBeNull();
-  expect(fetch).not.toHaveBeenCalled();
+  expectNoSavedLookups();
 });
 
-test("약을 담아도 제거한 조회 안내 문구를 표시하지 않는다", () => {
-  openApp("/lookup");
-  prepareTicket();
-  addMedication("A");
+test("약을 담아도 제거한 조회 안내 문구를 표시하지 않는다", async () => {
+  await openApp("/lookup");
+  await prepareTicket();
+  await addMedication("A");
   expect(
     screen.queryByText(
       "여정과 약 목록을 확인한 뒤 아래 버튼으로 조회해 주세요."
@@ -591,8 +603,8 @@ test("약을 담아도 제거한 조회 안내 문구를 표시하지 않는다"
   ).toBe(false);
 });
 
-test("상세 검색과 STEP 1이 기본 선택되며 빈 단계도 자유롭게 열되 항상 한 단계는 열려 있다", () => {
-  openApp("/lookup");
+test("상세 검색과 STEP 1이 기본 선택되며 빈 단계도 자유롭게 열되 항상 한 단계는 열려 있다", async () => {
+  await openApp("/lookup");
   expect(screen.getByText("STEP 1 / 5")).toBeTruthy();
   expect(
     screen
@@ -652,9 +664,9 @@ test("상세 검색과 STEP 1이 기본 선택되며 빈 단계도 자유롭게 
 
 test("모드를 바꿔도 국가와 약을 보존하며 간략 검색은 숨겨진 체류 입력에 영향받지 않는다", async () => {
   vi.useFakeTimers();
-  openApp("/lookup");
-  prepareTicket("상세 검색");
-  addMedication("A");
+  await openApp("/lookup");
+  await prepareTicket("상세 검색");
+  await addMedication("A");
   click(/STEP 2.*여행 신분 및 체류 기간/);
   fireEvent.change(screen.getByRole("spinbutton", { name: "체류 기간" }), {
     target: { value: "0" },
@@ -669,7 +681,7 @@ test("모드를 바꿔도 국가와 약을 보존하며 간략 검색은 숨겨�
   click("간략 검색");
   expect(
     screen.getByRole("combobox", { name: "출발 국가" }).textContent
-  ).toContain("미국");
+  ).toContain("대한민국");
   expect(
     screen.getByRole("combobox", { name: "도착 국가" }).textContent
   ).toContain("일본");
@@ -712,7 +724,7 @@ test("모드를 바꿔도 국가와 약을 보존하며 간략 검색은 숨겨�
     await vi.advanceTimersByTimeAsync(5000);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/results");
-  const routeSummary = screen.getByText(/미국 → 일본/);
+  const routeSummary = screen.getByText(/대한민국 → 일본/);
   expect(routeSummary.textContent).toContain("간략 검색");
   expect(routeSummary.textContent).not.toContain("출장");
   expect(routeSummary.textContent).not.toContain("0일");
@@ -720,11 +732,14 @@ test("모드를 바꿔도 국가와 약을 보존하며 간략 검색은 숨겨�
   const dialog = screen.getByRole("dialog", { name: "반입 판정 상세" });
   expect(within(dialog).getByText(/일본 · 간략 검색/)).toBeTruthy();
   expect(within(dialog).queryByText(/출장|0일 체류/)).toBeNull();
-  expect(fetch).not.toHaveBeenCalled();
+  expect(requestsTo("POST /api/assessments")[0].body).toEqual({
+    destination: "JP",
+    medications: [{ medicationId: expect.any(String) }],
+  });
 });
 
-test("국가 목록은 페이지가 스크롤되어도 선택할 수 있다", () => {
-  openApp("/lookup");
+test("국가 목록은 페이지가 스크롤되어도 선택할 수 있다", async () => {
+  await openApp("/lookup");
   click("간략 검색");
   fireEvent.click(screen.getByRole("combobox", { name: "출발 국가" }));
   fireEvent.scroll(window);
@@ -740,4 +755,44 @@ test("국가 목록은 페이지가 스크롤되어도 선택할 수 있다", ()
     screen.getByRole("combobox", { name: "출발 국가" }).textContent
   ).toContain("대한민국");
   expect(screen.queryByRole("listbox", { name: "출발 국가" })).toBeNull();
+});
+
+test("판정이 실패하면 결과로 가지 않고 입력 화면에서 오류를 안내한다", async () => {
+  vi.useFakeTimers();
+  api.assessFails = true;
+  await openApp("/lookup");
+  await prepareTicket();
+  await addMedication("A");
+  click("티켓 뜯고 조회하기");
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(500);
+  });
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
+  expect(screen.getByRole("alert").textContent).toContain("판정하지 못했어요");
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(
+    screen
+      .getByRole("button", { name: "티켓 뜯고 조회하기" })
+      .hasAttribute("disabled")
+  ).toBe(false);
+  expect(requestsTo("POST /api/assessments")).toHaveLength(1);
+});
+
+test("조회 기록 카드를 열면 상세를 불러와 그때의 판정 결과를 보여 준다", async () => {
+  await openApp();
+  login();
+  await settle();
+  fireEvent.click(screen.getByRole("link", { name: "기록" }));
+  await settle();
+  fireEvent.click(
+    screen.getAllByRole("button", { name: /조회 기록 결과 다시 보기/ })[0]
+  );
+  await settle();
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/results");
+  expect(
+    screen.getByRole("button", {
+      name: "예시 의약품 A 500mg 반입 판정 상세 열기",
+    })
+  ).toBeTruthy();
+  expect(requestsTo("GET /api/assessments/history/:historyId")).toHaveLength(1);
 });
