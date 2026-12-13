@@ -26,6 +26,8 @@
 
 `pnpm app`은 위 대상 외의 명령을 받지 않고, 추가 인자는 `db:load:policies`·`ai`·`run:start`에만 넘긴다. 임의 명령을 받으면 환경 변수 값을 출력하는 데 쓰일 수 있어서다. 메인 checkout에서 `pnpm --filter @yakgwa/be dev` 같은 기존 명령도 그대로 쓸 수 있다.
 
+AI 서버가 동시에 받는 실행 수는 `AI_MAX_CONCURRENT_RUNS`(1..16, 기본 1)로 정한다. 기본 1이면 두 번째 실행은 `409`로 거절되고, 평가를 여러 개 한꺼번에 돌릴 때만 2 이상으로 올린다. BE가 시작하는 실행은 ADR-0005에 따라 여전히 한 건씩이라, 동시 실행은 AI API를 직접 부르는 평가에서 쓴다.
+
 BE 로그의 `../.env not found. Continuing without it.`는 worktree에서 `be`의 `--env-file-if-exists=../.env`가 파일을 못 찾았다는 뜻이며, 값은 이미 `pnpm dev:be`가 넘겼으므로 무시한다.
 
 ## BE가 뜬 뒤 확인할 주소

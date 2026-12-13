@@ -70,7 +70,7 @@ API 실행에서 **승인 가능**(`approvable`)은 **실제 BE 대상(`target: 
 
 - **BE 내부 알림과 산출물 저장(#187, #387, #388):** `BE_INTERNAL_URL`이 설정되어 있으면 `api/notify.py`의 `RunNotifier`가 실행 접수·단계 전환·종료 시 BE의 `POST /internal/maintenance-runs/notifications`로 `{run_id, status}` 신호를 별도 스레드에서 전송하고 실패 시 백오프로 재시도한다. BE는 신호를 받으면 `GET /runs/{run_id}`와 산출물 경로(`/report`, `/source-checks`, `/proposal`, `/diff`, 미보유 원문 스냅샷 `/snapshots/{sha256}`)를 조회·검증해 DB에 저장한다. 알림이 끊겨도 BE가 실행 ID 조회로 따라잡는다.
 - **보관본 재생 모드(#370, #376):** 서버 환경 변수 `YAKGWA_COLLECT_MODE=replay`, `YAKGWA_REPLAY_DIR`, `YAKGWA_SNAPSHOT_DIR`로 운영 흐름 그대로 로컬 보관본을 재생하거나, `YAKGWA_ALLOW_REPLAY=1` 서버에서 시연 요청의 `input.replay_case`(`checker/replay_cases.toml` 5종 사례)를 지정해 단일 실행으로 시연할 수 있다.
-- 한 번에 한 실행만 받는다(아니면 `409`). 실행마다 제한 시간은 15분이다. 하네스가 끝나거나 다시 시작하면 남은 실행 프로세스와 검증 컨테이너를 멈춘다. 요청과 응답의 형식은 [`contracts/README.md`](../../contracts/README.md)에 있다.
+- 기본은 한 번에 한 실행만 받고(아니면 `409`), 환경 변수 `AI_MAX_CONCURRENT_RUNS`(1..16)로 늘릴 수 있다(BE는 ADR-0005에 따라 여전히 한 건씩 시작한다). 실행마다 제한 시간은 15분이다. 하네스가 끝나거나 다시 시작하면 남은 실행 프로세스와 검증 컨테이너를 멈춘다. 요청과 응답의 형식은 [`contracts/README.md`](../../contracts/README.md)에 있다.
 
 ## 4. 그 밖의 구성 및 과거 데모 코드 생성 실험
 

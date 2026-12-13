@@ -119,7 +119,11 @@ def create_app(
         try:
             return manager.start(body)
         except Busy as exc:
-            detail = {"detail": str(exc), "running_run_id": exc.running}
+            detail = {
+                "detail": str(exc),
+                "running_run_id": exc.running[0],
+                "running_run_ids": exc.running,
+            }
             return JSONResponse(detail, status_code=409)
         except Duplicate as exc:
             raise HTTPException(409, f"같은 실행 ID가 이미 있다: {exc}") from exc
