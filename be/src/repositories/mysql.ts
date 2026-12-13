@@ -1,3 +1,4 @@
+import { createAccountRepository } from "./account.js";
 import { createAssessmentHistoryRepository } from "./assessment-history.js";
 import {
   createCurrentPolicyRepository,
@@ -41,6 +42,7 @@ export function createMysqlRepository(
   return {
     currentPolicy,
     history: createAssessmentHistoryRepository(prisma),
+    accounts: createAccountRepository(prisma),
     debug: createDebugRepository(prisma),
     judgementSessions: createJudgementSessionRepository(prisma),
     operations: createPolicyOperationsRepository(prisma),

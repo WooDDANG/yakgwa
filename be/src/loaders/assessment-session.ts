@@ -29,7 +29,7 @@ export function createAssessmentSession(config: ServerConfig) {
       sameSite: "lax",
       secure: config.NODE_ENV === "production",
       maxAge: sessionAge,
-      path: "/api/assessments",
+      path: "/api",
     },
   });
   return { middleware, close: () => store.close() };

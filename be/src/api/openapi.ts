@@ -30,6 +30,18 @@ import {
   photoSearchRequest,
   photoSearchResult,
 } from "../dto/medication-photo.dto.js";
+import {
+  accountResponse,
+  loginRequest,
+  profileRequest,
+  signupRequest,
+} from "../dto/auth.dto.js";
+import {
+  loginFailures,
+  meFailures,
+  profileFailures,
+  signupFailures,
+} from "./routes/auth.route.js";
 import { searchQuery, searchResult } from "../dto/medication-search.dto.js";
 import { healthResult } from "../dto/health.dto.js";
 import { failureResponses, failures, type FailureName } from "./failures.js";
@@ -316,6 +328,60 @@ registerPath({
     204: { description: "조회 기록을 삭제했습니다." },
   },
   failures: historyRecordFailures,
+});
+
+const authBody = (schema: z.ZodType) => ({
+  body: { content: { "application/json": { schema } } },
+});
+
+registerPath({
+  method: "post",
+  path: "/api/auth/signup",
+  summary: "이메일·비밀번호로 가입",
+  description:
+    "가입하면 바로 로그인되고, 지금 세션(비회원)의 조회 기록이 계정으로 옮겨집니다.",
+  request: authBody(signupRequest),
+  responses: { 200: json("가입한 계정", accountResponse) },
+  failures: signupFailures,
+});
+
+registerPath({
+  method: "post",
+  path: "/api/auth/login",
+  summary: "로그인",
+  description:
+    "로그인하면 지금 세션(비회원)의 조회 기록이 계정으로 옮겨집니다.",
+  request: authBody(loginRequest),
+  responses: { 200: json("로그인한 계정", accountResponse) },
+  failures: loginFailures,
+});
+
+registerPath({
+  method: "post",
+  path: "/api/auth/logout",
+  summary: "로그아웃",
+  security: [{ [sessionCookie.name]: [] }],
+  responses: { 204: { description: "로그아웃했습니다." } },
+  failures: [],
+});
+
+registerPath({
+  method: "get",
+  path: "/api/auth/me",
+  summary: "로그인한 계정",
+  security: [{ [sessionCookie.name]: [] }],
+  responses: { 200: json("로그인한 계정", accountResponse) },
+  failures: meFailures,
+});
+
+registerPath({
+  method: "patch",
+  path: "/api/auth/me",
+  summary: "프로필(이름) 수정",
+  security: [{ [sessionCookie.name]: [] }],
+  request: authBody(profileRequest),
+  responses: { 200: json("수정한 계정", accountResponse) },
+  failures: profileFailures,
 });
 
 export const openApiDocument = new OpenApiGeneratorV31([
