@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from functools import partial
 
@@ -234,6 +235,21 @@ def _select_prompt_rules(
     return rules, incomplete_policy
 
 
+def _stop_at_limit(ask, stop: list[BudgetExhausted]):
+    """한도(하루·비용)에 닿은 뒤에는 모델을 부르지 않고 그 오류를 그대로 던진다."""
+
+    def call(*args, **kwargs):
+        if stop:
+            raise stop[0]
+        try:
+            return ask(*args, **kwargs)
+        except BudgetExhausted as exc:
+            stop.append(exc)
+            raise
+
+    return call
+
+
 def triage(
     outcomes,
     comparison,
@@ -248,48 +264,72 @@ def triage(
 ) -> TriageResult:
     """바뀐 곳이 있는 출처마다 모델을 한 번 부른다(구간이 많으면 MAX_CHANGES_PER_CALL씩 나눠서).
 
+    서로 다른 묶음은 함께 부른다(동시 수는 client.concurrency, 곧 AI_CALL_CONCURRENCY). 결과는
+    입력 순서대로 합치고, 한도에 닿으면 아직 보내지 않은 묶음은 부르지 않는다.
+
     답이 잘린 묶음은 반으로 나눠 다시 부르고, 더 나눌 수 없으면 로직 유형 질문을 빼고 한 번 더
     부른다(ask_in_halves). client가 None이면 모두 건너뛴다.
     부르지 못한 묶음의 구간은 사람에게 보낸다.
     """
     result = TriageResult()
     ruleset = ruleset or RuleSet()
-    budget_note: str | None = None
-    for outcome in outcomes:
-        source = sources.get(outcome.source_id)
-        items = build_items(outcome, comparison) if source else []
-        if not items:
-            continue
-        url = outcome.fetched_url or source.url
-        if client is None or budget_note:
-            result.skipped[source.id] = budget_note or disabled_reason
-            continue
-        rules, incomplete_policy = _select_prompt_rules(ruleset, source, items)
-        result.handled_sources.add(source.id)
-        result.replaced_reviews += [item.review for item in items if item.review is not None]
-        extra = {"capabilities": capabilities, "logic_types": logic_types}
-        ask = partial(_ask_model, client, source, url, rules, **extra)
-        # 잘린 답을 더 나눌 수 없으면 로직 유형 질문을 빼고 한 번 더 묻는다. 그 질문을 빼면 답이
-        # 짧아지고(가상 변경 21건 짝 비교에서 전체 1.8배 차이) 유형은 대응표가 정한다
-        short = partial(
-            _ask_model,
-            client,
-            source,
-            url,
-            rules,
-            capabilities=capabilities,
-            max_tokens=SHORT_ANSWER_TOKENS,
-        )
-        too_long = partial(prompt_too_long, source, url, rules, **extra)
-        for start in range(0, len(items), MAX_CHANGES_PER_CALL):
-            chunk = items[start : start + MAX_CHANGES_PER_CALL]
-            if budget_note is not None:
-                pieces = [Piece(chunk, "", error=BudgetExhausted(budget_note))]
-            else:
-                pieces = ask_in_halves(
-                    chunk, ask, too_long, ask_short=short if logic_types else None
+    stop: list[BudgetExhausted] = []  # 한도에 닿으면 아직 보내지 않은 묶음은 부르지 않는다
+    jobs = []  # (출처, 주소, 후보 규칙 점검 결과, 구간들, 구간마다의 모델 호출)
+    with ThreadPoolExecutor(max_workers=getattr(client, "concurrency", 1)) as pool:
+        for outcome in outcomes:
+            source = sources.get(outcome.source_id)
+            items = build_items(outcome, comparison) if source else []
+            if not items:
+                continue
+            url = outcome.fetched_url or source.url
+            if client is None:
+                jobs.append((source, url, items, disabled_reason, None, []))
+                continue
+            rules, incomplete_policy = _select_prompt_rules(ruleset, source, items)
+            extra = {"capabilities": capabilities, "logic_types": logic_types}
+            ask = _stop_at_limit(partial(_ask_model, client, source, url, rules, **extra), stop)
+            # 잘린 답을 더 나눌 수 없으면 로직 유형 질문을 빼고 한 번 더 묻는다. 그 질문을 빼면 답이
+            # 짧아지고(가상 변경 21건 짝 비교에서 전체 1.8배 차이) 유형은 대응표가 정한다
+            short = _stop_at_limit(
+                partial(
+                    _ask_model,
+                    client,
+                    source,
+                    url,
+                    rules,
+                    capabilities=capabilities,
+                    max_tokens=SHORT_ANSWER_TOKENS,
+                ),
+                stop,
+            )
+            too_long = partial(prompt_too_long, source, url, rules, **extra)
+            # 구간 묶음끼리는 서로 입력이 독립이라 함께 부른다. 한 묶음 안의 다시 묻기는 순서대로다
+            futures = [
+                pool.submit(
+                    ask_in_halves,
+                    items[start : start + MAX_CHANGES_PER_CALL],
+                    ask,
+                    too_long,
+                    ask_short=short if logic_types else None,
                 )
-            for piece in pieces:
+                for start in range(0, len(items), MAX_CHANGES_PER_CALL)
+            ]
+            jobs.append((source, url, items, incomplete_policy, rules, futures))
+
+        # 결과는 입력 순서대로 합친다
+        budget_note: str | None = None
+        for source, url, items, note, rules, futures in jobs:
+            if rules is None:
+                result.skipped[source.id] = budget_note or note
+                continue
+            all_pieces = [piece for future in futures for piece in future.result()]
+            if budget_note and not any(piece.answer is not None for piece in all_pieces):
+                result.skipped[source.id] = budget_note
+                continue
+            incomplete_policy = note
+            result.handled_sources.add(source.id)
+            result.replaced_reviews += [item.review for item in items if item.review is not None]
+            for piece in all_pieces:
                 if piece.answer is not None:
                     triaged = _SourceTriage(
                         source,

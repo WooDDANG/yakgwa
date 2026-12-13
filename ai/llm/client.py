@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import time
 from collections.abc import Callable
 from contextlib import nullcontext
@@ -268,6 +269,16 @@ class LlmClient:
         self.usage = LlmUsage(max_cost_usd=max_cost_usd)
         self.blocked: dict[str, str] = {}  # 키·계정 오류가 난 API → 까닭(이번 실행에서는 안 부름)
         self._last_request: float | None = None
+        # 호출이 병렬일 때 집계(요청 수·토큰·비용)와 비용 한도 검사를 맞추는 잠금.
+        # 하루 요청 수 파일은 Budget이, 키 풀·슬롯은 SQLite 트랜잭션이 따로 지킨다
+        self._lock = threading.Lock()
+        self._pace_lock = threading.Lock()  # 키 풀이 없을 때 요청 간격(min_interval)을 지킨다
+        self._reserved_cost = 0.0  # 보냈지만 아직 답을 받지 못한 요청들의 최악 비용
+
+    @property
+    def concurrency(self) -> int:
+        """한 실행에서 함께 보낼 호출 수(AI_CALL_CONCURRENCY). 슬롯 스케줄러가 없으면 1."""
+        return self.scheduler.limit if self.scheduler is not None else 1
 
     def close(self) -> None:
         """연결된 NVIDIA 키 풀·스케줄러의 SQLite 리소스를 정리한다."""
@@ -351,22 +362,24 @@ class LlmClient:
                 f"실행당 비용 한도(${self.max_cost_usd:g})에 닿아 남은 모델 호출을 하지 않는다"
             )
 
-    def _check_cost_before_sending(self, model: ModelChoice, body: dict) -> None:
+    def _check_cost_before_sending(self, model: ModelChoice, body: dict) -> float:
         """보내기 전에 이 요청이 최악의 경우에도 한도를 넘지 않는지 본다(넘으면 보내지 않는다).
 
-        입력은 글자 수만큼의 토큰으로, 출력은 `max_tokens`만큼으로 어림한다.
+        입력은 글자 수만큼의 토큰으로, 출력은 `max_tokens`만큼으로 어림한다. 아직 답을 받지 못한
+        요청들의 최악 비용도 더해 본다. 이 요청의 최악 비용을 돌려준다(self._lock을 쥐고 부른다).
         """
         self._raise_if_cost_limit_reached()
         if self.max_cost_usd is None or model.price is None:
-            return
+            return 0.0
         input_chars = len(json.dumps(body["messages"], ensure_ascii=False))
         worst = model.price.cost(input_chars, body["max_tokens"])
-        if self.usage.cost_usd + worst > self.max_cost_usd:
+        if self.usage.cost_usd + self._reserved_cost + worst > self.max_cost_usd:
             self.usage.cost_limit_reached = True
             raise CostLimitReached(
                 f"실행당 비용 한도(${self.max_cost_usd:g})를 넘을 수 있어 {model.id} 호출을 하지 "
                 f"않는다(지금까지 약 ${self.usage.cost_usd:.4f}, 이 요청은 최대 약 ${worst:.4f})"
             )
+        return worst
 
     def _call_with_retries(self, model: ModelChoice, body: dict) -> LlmAnswer:
         """일시적 오류(네트워크, 5xx, 키 풀 밖의 429)는 여기에서만 다시 시도한다."""
@@ -429,30 +442,68 @@ class LlmClient:
         reservation: NvidiaReservation | None,
         permit: AiCallPermit | None,
     ) -> LlmAnswer:
+        response, reserved = self._post(model, body, reservation, permit)
+        try:
+            return self._read_answer(model, body, reservation, response)
+        finally:
+            with self._lock:
+                self._reserved_cost -= reserved
+
+    def _post(
+        self,
+        model: ModelChoice,
+        body: dict,
+        reservation: NvidiaReservation | None,
+        permit: AiCallPermit | None,
+    ) -> tuple[httpx.Response, float]:
+        """요청을 보내 답을 받는다. 답과, 답을 읽을 때까지 잡아 둔 최악 비용을 돌려준다."""
         if reservation is None:
-            if self._last_request is not None:
-                wait = self.min_interval - (self.clock() - self._last_request)
-                if wait > 0:
-                    self.sleep(wait)
-            self._last_request = self.clock()
+            with self._pace_lock:  # 간격을 두고 한 번에 하나씩 보낸다
+                if self._last_request is not None:
+                    wait = self.min_interval - (self.clock() - self._last_request)
+                    if wait > 0:
+                        self.sleep(wait)
+                self._last_request = self.clock()
         api_key = reservation.api_key if reservation else None
         headers = self._headers(model.api, api_key)
 
         leases = tuple(lease for lease in (reservation, permit) if lease is not None)
+        reserved = 0.0
         try:
             _raise_if_lost(leases)  # 보내기 전: 키를 기다리는 동안 슬롯을 잃었을 수 있다
-            self._check_cost_before_sending(model, body)
-            # 보낼 때만 하루 한도와 요청 수를 센다(보내지 않은 시도는 세지 않는다)
-            self.budgets[model.api.name].spend()
-            self.usage.requests += 1
+            with self._lock:
+                worst = self._check_cost_before_sending(model, body)
+                # 보낼 때만 하루 한도와 요청 수를 센다(보내지 않은 시도는 세지 않는다)
+                self.budgets[model.api.name].spend()
+                self.usage.requests += 1
+                self._reserved_cost += worst
+                reserved = worst
             # 무료 추론 모델은 답이 늦다(구간 13곳에 107초)
             response = self.http.post(model.api.url, json=body, headers=headers, timeout=300)
             response = self._wait_for_result(model.api, response, headers, leases)
             _raise_if_lost(leases)  # 받은 뒤: 기다리는 동안 잃었으면 이 답을 쓰지 않는다
         except LeaseLostError as exc:  # 다른 프로세스가 같은 키·슬롯을 썼을 수 있다
+            self._release_cost(reserved)
             raise _Retryable(f"{exc}: 받은 답을 버리고 다시 보낸다") from exc
         except httpx.HTTPError as exc:
+            self._release_cost(reserved)
             raise _Retryable(self._redact(f"{type(exc).__name__}: {exc}")) from exc
+        except BaseException:
+            self._release_cost(reserved)
+            raise
+        return response, reserved
+
+    def _release_cost(self, reserved: float) -> None:
+        with self._lock:
+            self._reserved_cost -= reserved
+
+    def _read_answer(
+        self,
+        model: ModelChoice,
+        body: dict,
+        reservation: NvidiaReservation | None,
+        response: httpx.Response,
+    ) -> LlmAnswer:
         try:
             data = response.json()
         except ValueError:
@@ -477,15 +528,16 @@ class LlmClient:
             raise LlmError(message)
         tokens = _tokens(data)
         # 쓰지 못한 답(잘린 답, JSON이 아닌 답)의 토큰도 이미 쓴 것이라 센다
-        self.usage.prompt_tokens += tokens["prompt_tokens"]
-        self.usage.completion_tokens += tokens["completion_tokens"]
-        self.usage.reasoning_tokens += tokens["reasoning_tokens"]
-        if model.price is not None:
-            self.usage.cost_usd += model.price.cost(
-                tokens["prompt_tokens"], tokens["completion_tokens"]
-            )
-            if self.max_cost_usd is not None and self.usage.cost_usd >= self.max_cost_usd:
-                self.usage.cost_limit_reached = True
+        with self._lock:
+            self.usage.prompt_tokens += tokens["prompt_tokens"]
+            self.usage.completion_tokens += tokens["completion_tokens"]
+            self.usage.reasoning_tokens += tokens["reasoning_tokens"]
+            if model.price is not None:
+                self.usage.cost_usd += model.price.cost(
+                    tokens["prompt_tokens"], tokens["completion_tokens"]
+                )
+                if self.max_cost_usd is not None and self.usage.cost_usd >= self.max_cost_usd:
+                    self.usage.cost_limit_reached = True
         try:
             choice = data["choices"][0]
             if choice.get("finish_reason") == "length":
@@ -493,8 +545,9 @@ class LlmClient:
             parsed = _json_from_content(choice["message"]["content"] or "")
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise LlmError(f"JSON 답을 읽지 못함: {exc}") from exc
-        self.usage.models[model.id] += 1
-        self.usage.providers[model.api.name] += 1
+        with self._lock:
+            self.usage.models[model.id] += 1
+            self.usage.providers[model.api.name] += 1
         served_by = f"{data.get('model', model.id)} @ {data.get('provider') or model.provider}"
         return LlmAnswer(
             data=parsed,
