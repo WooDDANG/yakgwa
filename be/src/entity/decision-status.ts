@@ -21,8 +21,12 @@ export const controlledReviewLabel = "확인 필요(규제 성분)";
 /** 통제 성분 품목이 한도 안이라 제한을 못 찾았을 때 쓰는 표시 문구. "완전 안전"으로 읽히지 않게 한다. */
 export const controlledClearedLabel = "한도 이내(서류 확인 필요)";
 
+/** 일부 기준이 사전 승인을 확정했지만 다른 기준이 보류라 대표 상태가 UNKNOWN일 때 쓰는 표시 문구. */
+export const approvalPendingLabel = "승인 필요 확인됨(일부 판단 보류)";
+
 export type DecisionLabel =
   | (typeof decisionLabels)[DecisionStatus]
+  | typeof approvalPendingLabel
   | typeof controlledReviewLabel
   | typeof controlledClearedLabel;
 

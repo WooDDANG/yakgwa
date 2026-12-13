@@ -15,6 +15,7 @@ import {
   type RequiredProcedure,
 } from "../entity/assessment-result.js";
 import {
+  approvalPendingLabel,
   controlledClearedLabel,
   controlledReviewLabel,
   decisionLabels,
@@ -239,8 +240,12 @@ export function assessSelection(
         code !== "UNCLASSIFIABLE"
     );
     const cleared = controlled && status === "NO_RESTRICTION_FOUND";
-    const displayLabel: DecisionLabel =
-      controlled && status === "UNKNOWN" && awaitingAnswer
+    const approvalFound =
+      status === "UNKNOWN" &&
+      rules.some((rule) => rule.status === "APPROVAL_REQUIRED");
+    const displayLabel: DecisionLabel = approvalFound
+      ? approvalPendingLabel
+      : controlled && status === "UNKNOWN" && awaitingAnswer
         ? controlledReviewLabel
         : cleared
           ? controlledClearedLabel
