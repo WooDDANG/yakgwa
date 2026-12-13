@@ -12,7 +12,14 @@ export const decisionLabels = {
 export type DecisionStatus = keyof typeof decisionLabels;
 
 /** 판정 상태 표시 문구 */
-export type DecisionLabel = (typeof decisionLabels)[DecisionStatus];
+/**
+ * 통제 성분 품목이 복용량 같은 답을 기다려 UNKNOWN일 때만 쓰는 표시 문구.
+ * 상태(status)는 UNKNOWN 그대로이고 문구만 "문제 없음"으로 읽히지 않게 바꾼다.
+ */
+export const controlledReviewLabel = "확인 필요(규제 성분)";
+
+export type DecisionLabel =
+  (typeof decisionLabels)[DecisionStatus] | typeof controlledReviewLabel;
 
 /** 판정 상태 4단계. HTTP 스키마·정책 파일 검증·저장소 검증이 함께 쓴다. */
 export const decisionStatuses = [

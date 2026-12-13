@@ -5,6 +5,7 @@ import DesignModal from "../components/DesignModal";
 import { useDemo } from "../model/useDemo";
 import { countryOf } from "../model/catalog";
 import { travelSummaryOf } from "../model/tripSummary";
+import type { FollowUpQuestion } from "../../features/assessment/types";
 import type { DemoMedication, DemoTrip, TripMedication } from "../model/types";
 import { statusPresentation } from "./statusPresentation";
 import DemoResultNotice from "./DemoResultNotice";
@@ -34,14 +35,21 @@ export default function AssessmentDetailsDialog({
   medication,
   item,
   trip,
+  question,
   onClose,
 }: {
   medication: DemoMedication;
   item: TripMedication;
   trip: DemoTrip;
+  /** 이 약에 답을 기다리는 수량 질문. 없으면 null. */
+  question: FollowUpQuestion | null;
   onClose: () => void;
 }) {
-  const { notify } = useDemo();
+  const { notify, answerFollowUps } = useDemo();
+  const [dose, setDose] = useState("");
+  const [sending, setSending] = useState(false);
+  const amount = Number(dose);
+  const validDose = dose.trim() !== "" && Number.isFinite(amount) && amount > 0;
   const [sourceNotice, setSourceNotice] = useState<string | null>(null);
   const destination = countryOf(trip.destination);
   const presentation = statusPresentation[medication.status];
@@ -115,6 +123,45 @@ export default function AssessmentDetailsDialog({
               </Field>
             </div>
           </dl>
+          {question && (
+            <form
+              className="mt-4 grid gap-2 rounded-xl border border-solid border-pass-blue/40 bg-white p-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!validDose || sending) return;
+                setSending(true);
+                void answerFollowUps([
+                  { questionId: question.questionId, value: { amount } },
+                ]).then((ok) => {
+                  setSending(false);
+                  if (ok) onClose();
+                });
+              }}
+            >
+              <label className="text-sm/6 font-semibold text-pass-navy">
+                {question.prompt}
+                <span className="mt-2 flex items-center gap-2">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={dose}
+                    onChange={(event) => setDose(event.target.value)}
+                    aria-label="1일 복용량"
+                    aria-invalid={dose !== "" && !validDose}
+                    className="h-10 w-24 rounded-lg border border-solid border-pass-line px-3 text-right text-sm aria-invalid:border-pass-coral"
+                  />
+                  {question.constraints.unit ?? question.unit}
+                </span>
+              </label>
+              <button
+                type="submit"
+                disabled={!validDose || sending}
+                className="min-h-10 rounded-full border-0 bg-pass-blue px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {sending ? "다시 판정하는 중…" : "답하고 다시 판정하기"}
+              </button>
+            </form>
+          )}
           <div className="mt-4">
             <DemoResultNotice />
           </div>

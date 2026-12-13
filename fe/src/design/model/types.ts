@@ -1,4 +1,7 @@
-import type { DecisionStatus } from "../../features/assessment/types";
+import type {
+  DecisionStatus,
+  FollowUpQuestion,
+} from "../../features/assessment/types";
 
 export type DemoSession = "guest" | "member" | null;
 export type SearchMode = "simple" | "detailed" | null;
@@ -34,4 +37,7 @@ export type DemoPass = {
   trip: DemoTrip;
   createdAt: string;
   medications: DemoMedication[];
+  /** 방금 받은 판정에만 있다. 답하면 같은 세션으로 다시 판정한다. */
+  questions?: FollowUpQuestion[];
+  sessionId?: string;
 };

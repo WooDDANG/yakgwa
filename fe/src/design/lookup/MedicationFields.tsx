@@ -10,6 +10,7 @@ import type { Medication } from "../../features/medication-search/types";
 import { medicationOf, rememberMedication } from "../model/catalog";
 import type { DemoTrip, TripMedication } from "../model/types";
 import { fieldClassName } from "./JourneyFields";
+import { validQuantity } from "./validation";
 import {
   photoSearchErrorMessage,
   searchByPhoto,
@@ -278,6 +279,27 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
                   {describeMedication(medication)}
                 </p>
               </div>
+              <label className="flex shrink-0 items-center gap-1 text-xs text-pass-muted">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="수량"
+                  aria-label={medication.productName + " 수량"}
+                  value={item.quantity}
+                  onChange={(event) =>
+                    onChange(
+                      trip.items.map((other) =>
+                        other.medicationId === item.medicationId
+                          ? { ...other, quantity: event.target.value }
+                          : other
+                      )
+                    )
+                  }
+                  aria-invalid={!validQuantity(item.quantity)}
+                  className="h-8 w-16 rounded-lg border border-solid border-pass-line bg-white px-2 text-right text-sm text-pass-navy aria-invalid:border-pass-coral"
+                />
+                {item.unit}
+              </label>
               <button
                 type="button"
                 aria-label={medication.productName + " 삭제"}
