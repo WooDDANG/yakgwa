@@ -161,7 +161,7 @@ export type HarnessSourceChecksResult =
 
 export type HarnessStartResult =
   | { ok: true; run: HarnessRun }
-  /** `busy` 다른 실행이 진행 중이거나 같은 실행 ID가 있음(409), `rejected` 요청이 계약에 맞지 않음(422) */
+  /** `busy` AI의 동시 실행 상한에 닿았거나 같은 실행 ID가 있음(409), `rejected` 요청이 계약에 맞지 않음(422) */
   | {
       ok: false;
       failure: "busy" | "rejected" | "unavailable";

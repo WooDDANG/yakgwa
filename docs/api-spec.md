@@ -49,11 +49,11 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 
 - `400 Bad Request`: `INVALID_SEARCH_QUERY`, `INVALID_MEDICATION_ID`, `INVALID_ASSESSMENT_REQUEST`(`issues` 선택), `UNSUPPORTED_MEDICATION`, `INVALID_HISTORY_QUERY`, `INVALID_MAINTENANCE_NOTIFICATION`(`issues` 선택)
 - `404 Not Found`: `MEDICATION_NOT_FOUND`, `HISTORY_NOT_FOUND`, `MAINTENANCE_RUN_NOT_FOUND`, `MAINTENANCE_SNAPSHOT_NOT_FOUND`
-- `409 Conflict`: `JUDGEMENT_SESSION_EXPIRED`, `MAINTENANCE_IN_PROGRESS`, `MAINTENANCE_CONFLICT`(`reason`)
+- `409 Conflict`: `JUDGEMENT_SESSION_EXPIRED`, `MAINTENANCE_CONFLICT`(`reason`)
 - `422 Unprocessable Entity`: `MAINTENANCE_REJECTED`(`reason`)
 - `503 Service Unavailable`: `POLICY_RELEASE_UNAVAILABLE`, `JUDGEMENT_SESSION_UNAVAILABLE`, `ASSESSMENT_HISTORY_UNAVAILABLE`, `MAINTENANCE_HARNESS_UNAVAILABLE`
 
-> `MAINTENANCE_IN_PROGRESS`, `MAINTENANCE_CONFLICT`, `MAINTENANCE_REJECTED`는 실패 결과 표와 유지보수 실행 Service(`services/maintenance-run.ts`)에 정의되어 있으며, 향후 관리자 실행 시작 HTTP 경로에서 사용한다.
+> `MAINTENANCE_CONFLICT`(AI의 동시 실행 상한), `MAINTENANCE_REJECTED`는 실패 결과 표와 유지보수 실행 Service(`services/maintenance-run.ts`)에 정의되어 있으며, 향후 관리자 실행 시작 HTTP 경로에서 사용한다.
 
 모든 경로에 공통인 오류(원본은 OpenAPI `CommonError`이고, 아래 표는 그 요약이다):
 

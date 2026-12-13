@@ -76,20 +76,6 @@ function toMaintenanceState(
 }
 
 export function createPolicyOperationsRepository(db: PrismaClient) {
-  /**
-   * 기준 릴리스 행을 잠가 유지보수 실행 시작·상태 갱신·산출물 저장을 직렬화한다.
-   * 진행 중인 실행(`QUEUED`·`RUNNING`)이 있으면 새 실행을 막아 서비스 전체에서 한 건만 허용한다.
-   */
-  function withBaselineLock<T>(
-    baselineReleaseId: string,
-    work: (tx: Prisma.TransactionClient) => Promise<T>
-  ) {
-    return db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM policy_release WHERE id = ${baselineReleaseId} FOR UPDATE`;
-      return work(tx);
-    });
-  }
-
   function withRunLock<T>(
     runId: string,
     work: (tx: Prisma.TransactionClient) => Promise<T>
@@ -101,26 +87,20 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
   }
 
   return {
+    /** 진행 중인 다른 실행이 있어도 막지 않는다. 동시에 받는 수는 AI의 `AI_MAX_CONCURRENT_RUNS`가 정한다. */
     startMaintenance: (
       baselineReleaseId: string,
       { id, inputKind, target }: MaintenanceStart = {}
     ) =>
-      withBaselineLock(baselineReleaseId, async (tx) => {
-        const running = await tx.maintenanceRun.findFirst({
-          where: { status: { in: ["QUEUED", "RUNNING"] } },
-          select: { id: true },
-        });
-        if (running) return null;
-        return tx.maintenanceRun.create({
-          data: {
-            id,
-            baselineReleaseId,
-            inputKind,
-            target,
-            eventsJson: [],
-            snapshotsJson: [],
-          },
-        });
+      db.maintenanceRun.create({
+        data: {
+          id,
+          baselineReleaseId,
+          inputKind,
+          target,
+          eventsJson: [],
+          snapshotsJson: [],
+        },
       }),
 
     finishMaintenance: (id: string, completion: MaintenanceCompletion) =>
@@ -288,6 +268,14 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
             )
               return "snapshot_unverified";
           }
+        }
+
+        // 같은 출처를 동시에 점검하는 다른 실행과 같은 판을 두 번 만들지 않도록, 출처 문서 행을 ID 순서로 잠근다.
+        const sourceIds = [
+          ...new Set(output.snapshots.map(({ sourceId }) => sourceId)),
+        ].sort();
+        if (sourceIds.length > 0) {
+          await tx.$queryRaw`SELECT id FROM source_document WHERE id IN (${Prisma.join(sourceIds)}) ORDER BY id FOR UPDATE`;
         }
 
         const snapshotsJson: {

@@ -21,7 +21,7 @@ import {
 } from "./maintenance-snapshot-store.js";
 import { fail, failWith, ok, type Result } from "./result.js";
 
-/** 유지보수 실행과 반영 작업을 통틀어 한 건만 진행되게 하는 저장소(`PolicyOperationLock`) */
+/** 유지보수 실행의 저장소. 실행은 여러 건이 동시에 진행될 수 있다. */
 export interface MaintenanceRunRepository {
   startMaintenance(
     baselineReleaseId: string,
@@ -30,7 +30,7 @@ export interface MaintenanceRunRepository {
       inputKind: MaintenanceInputKind;
       target: MaintenanceTarget;
     }
-  ): Promise<{ id: string } | null>;
+  ): Promise<{ id: string }>;
   finishMaintenance(
     id: string,
     completion: { status: "ERROR"; errorCode: string; errorMessage: string }
@@ -71,7 +71,6 @@ export interface MaintenanceRunRepository {
 
 export type StartFailure =
   | "policy_release_unavailable"
-  | "maintenance_in_progress"
   | "maintenance_rejected"
   | "maintenance_conflict"
   | "maintenance_harness_unavailable";
@@ -81,8 +80,8 @@ export type SyncFailure =
 
 export interface MaintenanceRuns {
   /**
-   * 활성 정책 버전을 기준으로 유지보수 실행을 시작한다. 한 건만 진행되도록 잠금을 먼저 잡고 AI에
-   * 요청하며, AI가 받지 않으면 실행 오류로 남기고 잠금을 풀어 이유를 돌려준다.
+   * 활성 정책 버전을 기준으로 유지보수 실행을 시작한다. 실행 기록을 먼저 남기고 AI에 요청하며,
+   * AI가 받지 않으면(상한에 닿아 409 포함) 실행 오류로 남기고 이유를 돌려준다.
    */
   start(options?: {
     input?: MaintenanceInput;
@@ -142,7 +141,8 @@ export function createMaintenanceRuns({
       errorCode: code,
       errorMessage: message,
     });
-    if (!closed) logger.warn({ runId: id }, "유지보수 실행 잠금을 풀지 못했다");
+    if (!closed)
+      logger.warn({ runId: id }, "유지보수 실행을 오류로 닫지 못했다");
   }
 
   return {
@@ -151,12 +151,11 @@ export function createMaintenanceRuns({
       if (!baseline) return fail("policy_release_unavailable");
 
       const id = newId();
-      const started = await repository.startMaintenance(baseline.id, {
+      await repository.startMaintenance(baseline.id, {
         id,
         inputKind: input.kind,
         target: "backend",
       });
-      if (!started) return fail("maintenance_in_progress");
 
       let response = await harness.start({
         runId: id,
@@ -165,7 +164,7 @@ export function createMaintenanceRuns({
         baseCommit: baseline.policyCommitSha,
       });
       if (!response.ok && response.failure === "unavailable") {
-        // 응답을 못 받았어도 AI가 실행을 받았을 수 있다. 확인되기 전에는 잠금을 풀지 않는다.
+        // 응답을 못 받았어도 AI가 실행을 받았을 수 있다. 확인되기 전에는 실행을 닫지 않는다.
         const existing = await harness.read(id);
         if (existing.ok) response = existing;
         else if (existing.failure === "unavailable") {
@@ -209,7 +208,7 @@ export function createMaintenanceRuns({
         // 시작 요청이 AI에 닿기 전일 수 있으니 시작 직후에는 닫지 않는다.
         if (now().getTime() - stored.startedAt.getTime() < startGraceMs)
           return ok(stored);
-        // AI에 없는 실행은 더 진행되지 않으니 실행 오류로 닫아 잠금을 푼다.
+        // AI에 없는 실행은 더 진행되지 않으니 실행 오류로 닫는다.
         await abandon(
           runId,
           "HARNESS_RUN_MISSING",

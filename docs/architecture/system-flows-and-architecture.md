@@ -401,7 +401,7 @@ flowchart LR
 
 ### 5.1 BE–AI 유지보수 실행 및 알림·산출물 저장 시퀀스
 
-BE가 트랜잭션 행 잠금(`SELECT ... FOR UPDATE`)과 진행 상태 확인으로 동시 실행을 막은 뒤 실행을 시작하면, AI는 별도 worker 프로세스에서 하네스를 돌리고 상태 전환마다 BE 내부 알림 경로로 신호만 보냅니다. BE는 신호를 받거나 누락 시 직접 조회해 산출물(`/report`, `/source-checks`, `/proposal`, `/diff`, 미보유 스냅샷)을 해시 검증한 뒤 MySQL에 저장합니다.
+BE가 실행 기록을 만든 뒤 AI에 시작을 요청하면(동시 실행 수는 AI의 `AI_MAX_CONCURRENT_RUNS`가 정한다), AI는 별도 worker 프로세스에서 하네스를 돌리고 상태 전환마다 BE 내부 알림 경로로 신호만 보냅니다. BE는 신호를 받거나 누락 시 직접 조회해 산출물(`/report`, `/source-checks`, `/proposal`, `/diff`, 미보유 스냅샷)을 해시 검증한 뒤 MySQL에 저장합니다.
 
 ```mermaid
 sequenceDiagram
@@ -417,7 +417,7 @@ sequenceDiagram
     AIAPI->>AIAPI: PatchRequest JSON Schema + plan_request 검증
     alt 409 Busy/Duplicate 또는 422 계약·입력 위반
         AIAPI-->>BESvc: 409 / 422 오류
-        BESvc->>DB: MaintenanceRun(ERROR) 기록 및 잠금 해제
+        BESvc->>DB: MaintenanceRun(ERROR) 기록
     else 202 Accepted
         AIAPI->>Worker: 서브프로세스 실행 (python -m api.worker)
         AIAPI-->>BESvc: 202 Accepted (QUEUED)

@@ -40,7 +40,7 @@ async function release(
 }
 
 test.skipIf(!databaseUrl)(
-  "AI 상태를 되풀이해 저장해도 이벤트는 순번마다 한 건이고, 끝나면 결과를 남기고 다음 실행을 허용한다",
+  "AI 상태를 되풀이해 저장해도 이벤트는 순번마다 한 건이고, 끝나면 결과를 남긴다",
   async () => {
     await withTestPrisma(async (db) => {
       const operations = createPolicyOperationsRepository(db);
@@ -60,8 +60,10 @@ test.skipIf(!databaseUrl)(
         target: "backend",
       });
       expect(started).toMatchObject({ id });
-      // 진행 중에는 다른 실행을 시작하지 못한다.
-      expect(await operations.startMaintenance(baseline.id)).toBeNull();
+      // 진행 중이어도 다른 실행을 시작할 수 있다.
+      expect(await operations.startMaintenance(baseline.id)).toMatchObject({
+        status: "RUNNING",
+      });
 
       const first = await operations.recordMaintenance(id, harnessRun(id));
       const again = await operations.recordMaintenance(id, harnessRun(id));
@@ -373,6 +375,56 @@ test.skipIf(!databaseUrl)(
           where: { maintenanceRunId: broken.id },
         })
       ).toBe(0);
+    });
+  }
+);
+
+test.skipIf(!databaseUrl)(
+  "같은 출처를 동시에 점검한 두 실행이 같은 판을 두 번 만들지 않는다",
+  async () => {
+    await withTestPrisma(async (db) => {
+      const operations = createPolicyOperationsRepository(db);
+      const baseline = await release(db);
+      const sourceId = `src-${crypto.randomUUID()}`;
+      await db.sourceDocument.create({
+        data: { id: sourceId, authority: "기관", url: "https://example.test/" },
+      });
+      const previous = "1".repeat(64);
+      const current = "2".repeat(64);
+      const store = async () => {
+        const run = await operations.startMaintenance(baseline.id);
+        return operations.storeProposal(
+          {
+            runId: run.id,
+            baseCommit: null,
+            proposalJson: {},
+            patchText: "",
+            patchSha256: "a".repeat(64),
+            reportText: "",
+            reportSha256: "b".repeat(64),
+            approvable: false,
+            sourceChecksJson: null,
+            snapshots: [
+              {
+                sourceId,
+                fetchedAt: new Date("2026-12-08T00:50:00Z"),
+                previousHash: previous,
+                newHash: current,
+              },
+            ],
+            validationAttempts: [],
+          },
+          [previous, current].map((sha256) => ({ sourceId, sha256 }))
+        );
+      };
+      expect(await Promise.all([store(), store(), store()])).toEqual([
+        "stored",
+        "stored",
+        "stored",
+      ]);
+      expect(
+        await db.sourceSnapshot.count({ where: { sourceDocumentId: sourceId } })
+      ).toBe(2);
     });
   }
 );
