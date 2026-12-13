@@ -214,6 +214,14 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
       fetched: SnapshotRef[]
     ): Promise<StoreProposalOutcome> =>
       withRunLock(output.runId, async (tx) => {
+        // 같은 출처를 동시에 점검하는 다른 실행과 같은 판을 두 번 만들지 않도록, 출처 문서 행을 ID 순서로 잠근다.
+        // 일반 조회보다 먼저 잠가야 한다: 조회가 먼저 나가면 DB가 그 시점의 화면을 고정해, 다른 실행이 방금 저장한 판이 보이지 않는다.
+        const sourceIds = [
+          ...new Set(output.snapshots.map(({ sourceId }) => sourceId)),
+        ].sort();
+        if (sourceIds.length > 0) {
+          await tx.$queryRaw`SELECT id FROM source_document WHERE id IN (${Prisma.join(sourceIds)}) ORDER BY id FOR UPDATE`;
+        }
         const run = await tx.maintenanceRun.findUnique({
           where: { id: output.runId },
           include: { baselineRelease: true },
@@ -268,14 +276,6 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
             )
               return "snapshot_unverified";
           }
-        }
-
-        // 같은 출처를 동시에 점검하는 다른 실행과 같은 판을 두 번 만들지 않도록, 출처 문서 행을 ID 순서로 잠근다.
-        const sourceIds = [
-          ...new Set(output.snapshots.map(({ sourceId }) => sourceId)),
-        ].sort();
-        if (sourceIds.length > 0) {
-          await tx.$queryRaw`SELECT id FROM source_document WHERE id IN (${Prisma.join(sourceIds)}) ORDER BY id FOR UPDATE`;
         }
 
         const snapshotsJson: {
