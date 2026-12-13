@@ -1,0 +1,24 @@
+/* 원본과 라이선스: https://github.com/google/fonts/tree/main/ofl/gowunbatang */
+@font-face {
+  font-family: "Gowun Batang";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/gowun-batang/GowunBatang-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Gowun Batang";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/gowun-batang/GowunBatang-Bold.woff2") format("woff2");
+}
+
+/* 원본과 라이선스: https://github.com/google/fonts/tree/main/ofl/montserrat */
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/montserrat/Montserrat-Variable.ttf") format("truetype");
+}

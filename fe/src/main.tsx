@@ -4,12 +4,12 @@ import { BrowserRouter } from "react-router";
 import "@fontsource-variable/noto-sans-kr";
 import "@fontsource-variable/source-code-pro";
 import "./styles/tailwind.css";
-import App from "./App.tsx";
+import DesignApp from "./design/DesignApp";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <DesignApp />
     </BrowserRouter>
   </StrictMode>
 );

@@ -41,3 +41,43 @@
   --font-ticket:
     "Source Code Pro Variable", "Source Code Pro", var(--font-body);
 }
+
+/* 보딩패스 디자인 전용 값. 기존 API 화면의 테마와 별개로 관리한다. */
+@theme static {
+  --color-pass-bg: #eef4fa;
+  --color-pass-navy: #13233a;
+  --color-pass-night: #1d3658;
+  --color-pass-loading-button: #34445a;
+  --color-pass-loading-button-text: #d8e0eb;
+  --color-pass-coral: #ee6b4d;
+  --color-pass-blue: #5b9bd5;
+  --color-pass-muted: #50617a;
+  --color-pass-line: #d8e0e9;
+  --color-pass-pale: #f4f8fc;
+  --color-pass-midnight: #1c3558;
+  --color-pass-secondary: #4a5a70;
+  --color-pass-slate: #92969d;
+  --color-pass-light-sky: #8fc0ea;
+  --color-pass-deep-coral: #d14e32;
+  --color-pass-fold: #dcdee1;
+  --font-pass-label: "Montserrat", var(--font-body);
+  --font-display: "Gowun Batang", "Noto Sans KR Variable", serif;
+  --shadow-pass: 0 14px 24px -6px rgb(19 35 58 / 15%);
+  --drop-shadow-pass-ticket: 0 10px 12px rgb(19 35 58 / 15%);
+  --shadow-pass-modal: 0 24px 80px rgb(19 35 58 / 28%);
+  --color-pass-focus: #8fc0ea;
+  --color-pass-coral-hover: #f4785c;
+  --color-pass-input-filled: #f7fafd;
+  --color-pass-input-hover: #e9f2fa;
+  --color-pass-input-border-hover: #a2bbd4;
+  --color-pass-notice-error: #ff9485;
+  --shadow-pass-control-hover: 0 6px 16px
+    color-mix(in srgb, var(--color-pass-navy) 12%, transparent);
+  --shadow-pass-primary-hover:
+    0 8px 22px color-mix(in srgb, var(--color-pass-coral) 24%, transparent),
+    0 3px 8px rgb(8 19 35 / 15%);
+
+  --shadow-pass-popover:
+    0 10px 28px rgb(19 35 58 / 12%), 0 2px 8px rgb(19 35 58 / 6%);
+  --shadow-pass-step: 0 0 0 1px #a2c9f0, 0 2px 2px #14253e0d;
+}

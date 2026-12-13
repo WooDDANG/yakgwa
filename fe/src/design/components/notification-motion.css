@@ -1,0 +1,23 @@
+.pass-notification {
+  animation: pass-notification 3.8s both;
+}
+@keyframes pass-notification {
+  0% {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  7%,
+  90% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pass-notification {
+    animation: none;
+  }
+}
