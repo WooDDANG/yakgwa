@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -42,6 +43,7 @@ class Budget:
         self.today = today or today_utc()
         self.label = label
         self.data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        self._lock = threading.Lock()  # 호출이 겹쳐도 센 수와 파일이 어긋나지 않게
 
     @property
     def used(self) -> int:
@@ -51,11 +53,14 @@ class Budget:
         return max(0, self.daily_limit - self.used)
 
     def spend(self) -> None:
-        if self.remaining() <= 0:
-            raise BudgetExhausted(f"오늘 {self.label} 요청 한도({self.daily_limit}회)를 다 썼다")
-        self.data.setdefault(self.today, {})["requests"] = self.used + 1
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(self.data, indent=1, sort_keys=True), encoding="utf-8")
+        with self._lock:
+            if self.remaining() <= 0:
+                raise BudgetExhausted(
+                    f"오늘 {self.label} 요청 한도({self.daily_limit}회)를 다 썼다"
+                )
+            self.data.setdefault(self.today, {})["requests"] = self.used + 1
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text(json.dumps(self.data, indent=1, sort_keys=True), encoding="utf-8")
 
 
 def make_budget(folder: Path, api: Api, daily_limit: int | None = None) -> Budget:
