@@ -15,6 +15,10 @@ import type {
 } from "../entity/maintenance-run.js";
 import { isFinished } from "../entity/maintenance-run.js";
 import { createMaintenanceOutputCollector } from "./maintenance-run-outputs.js";
+import {
+  createSnapshotArchiver,
+  type MaintenanceSnapshotStore,
+} from "./maintenance-snapshot-store.js";
 import { fail, failWith, ok, type Result } from "./result.js";
 
 /** 유지보수 실행과 반영 작업을 통틀어 한 건만 진행되게 하는 저장소(`PolicyOperationLock`) */
@@ -105,6 +109,7 @@ export function createMaintenanceRuns({
   harness,
   latestRelease,
   logger = silentLogger,
+  snapshotStore,
   newId = randomUUID,
   now = () => new Date(),
 }: {
@@ -113,6 +118,8 @@ export function createMaintenanceRuns({
   /** 가장 최근 정책 버전. 실행의 기준 릴리스·커밋이 되며, 조회 API가 쓰는 정책 버전과 같다. */
   latestRelease: () => Promise<ActivePolicyRelease | null>;
   logger?: Logger;
+  /** 있으면 실행 결과를 저장한 뒤 그 실행의 원문 스냅샷도 보관한다. */
+  snapshotStore?: MaintenanceSnapshotStore;
   newId?: () => string;
   now?: () => Date;
 }): MaintenanceRuns {
@@ -120,6 +127,13 @@ export function createMaintenanceRuns({
     repository,
     harness,
     logger,
+    archiveSnapshots:
+      snapshotStore &&
+      createSnapshotArchiver({
+        store: snapshotStore,
+        readSnapshot: harness.snapshot,
+        logger,
+      }),
   });
 
   async function abandon(id: string, code: string, message: string) {

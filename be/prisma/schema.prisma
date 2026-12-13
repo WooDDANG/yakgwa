@@ -1176,3 +1176,14 @@ model CurrentMedication {
 
   @@map("current_medication")
 }
+
+/// 유지보수 실행이 쓴 원문 스냅샷. 해시(SHA-256)가 기본 키라 같은 내용은 한 번만 저장한다.
+model MaintenanceSnapshot {
+  sha256    String   @id @db.Char(64)
+  content   Bytes    @db.LongBlob
+  format    String   @db.VarChar(8)
+  sizeBytes Int      @map("size_bytes")
+  storedAt  DateTime @default(now()) @map("stored_at") @db.DateTime(3)
+
+  @@map("maintenance_snapshot")
+}

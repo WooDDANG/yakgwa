@@ -11,6 +11,7 @@ import {
   describeSourceChecks,
   summarizeSourceChecks,
 } from "./source-check-summary.js";
+import type { MaintenanceSnapshotStore } from "./maintenance-snapshot-store.js";
 import { fail, ok, type Result } from "./result.js";
 
 /** 시연 화면에 보여 줄 실행을 읽는 저장 동작. 읽기만 하며 잠금이나 AI와 무관하다. */
@@ -83,7 +84,9 @@ export function createMaintenanceRunViews(
   readSnapshot: SnapshotReader = async () => ({
     ok: false,
     failure: "unavailable",
-  })
+  }),
+  /** BE에 보관한 원문. 있으면 AI보다 먼저 읽는다(보관하지 않은 예전 실행은 AI로 묻는다). */
+  snapshotStore?: Pick<MaintenanceSnapshotStore, "find">
 ): MaintenanceRunViews {
   async function get(id: string) {
     const run = await repository.find(id);
@@ -110,6 +113,8 @@ export function createMaintenanceRunViews(
           summary.evidence.some((item) => item.snapshotSha256 === sha256)
         );
       if (!allowed) return fail("maintenance_snapshot_not_found");
+      const stored = await snapshotStore?.find(sha256);
+      if (stored) return ok(stored);
       const read = await readSnapshot(sha256);
       if (read.ok) return ok(read.bytes);
       return fail(

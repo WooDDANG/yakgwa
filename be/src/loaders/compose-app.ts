@@ -45,6 +45,7 @@ export function composeApp(
     harness,
     latestRelease: () => mysql.findLatestRelease(),
     logger,
+    snapshotStore: mysql.snapshots,
   });
   const session = createAssessmentSession(config);
   const history = createAssessmentHistory(mysql.history, mysql.debug, logger);
@@ -65,7 +66,8 @@ export function composeApp(
     maintenanceRuns,
     maintenanceRunViews: createMaintenanceRunViews(
       mysql.maintenanceRunViews,
-      harness.snapshot
+      harness.snapshot,
+      mysql.snapshots
     ),
     assess: createAssessment({
       catalog,
