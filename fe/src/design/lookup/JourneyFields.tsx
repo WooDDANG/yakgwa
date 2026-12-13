@@ -1,5 +1,6 @@
 import { useId } from "react";
-import { demoCountries, endDateOf } from "../model/fixtures";
+import { endDateOf } from "../model/catalog";
+import { useDemo } from "../model/useDemo";
 import type { DemoTrip } from "../model/types";
 import { validTravel } from "./validation";
 import CountrySelect from "./CountrySelect";
@@ -10,6 +11,10 @@ export const fieldClassName =
 type Props = { trip: DemoTrip; onChange: (change: Partial<DemoTrip>) => void };
 
 export function DestinationFields({ trip, onChange }: Props) {
+  const { countries } = useDemo();
+  const origins = countries.status === "success" ? [countries.origin] : [];
+  const destinations =
+    countries.status === "success" ? countries.destinations : [];
   return (
     <div className="grid grid-cols-2 gap-3 compact:grid-cols-1">
       {(
@@ -31,11 +36,7 @@ export function DestinationFields({ trip, onChange }: Props) {
           label={label}
           placeholder={placeholder}
           value={trip[field]}
-          options={
-            field === "destination"
-              ? demoCountries.filter(({ code }) => code !== trip.origin)
-              : demoCountries
-          }
+          options={field === "destination" ? destinations : origins}
           onChange={(value) =>
             onChange(
               field === "origin"

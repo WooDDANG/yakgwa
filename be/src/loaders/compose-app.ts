@@ -1,6 +1,8 @@
 import { createAssessmentSession } from "./assessment-session.js";
 import { scheduleJudgementSessionCleanup } from "./judgement-session-cleanup.js";
 import { createApp } from "../app.js";
+import { createPhotoReader } from "../clients/medication-photo-reader.js";
+import { createSearchByPhoto } from "../services/medication-photo.js";
 import {
   createHarnessCheck,
   createHarnessRuns,
@@ -63,6 +65,10 @@ export function composeApp(
     internalToken: config.AI_INTERNAL_TOKEN,
     checkConnections: () => checkConnections(mysql.check, checkHarness),
     catalog,
+    searchByPhoto: createSearchByPhoto(
+      createPhotoReader(config.AI_SERVICE_URL, config.AI_INTERNAL_TOKEN),
+      catalog
+    ),
     maintenanceRuns,
     maintenanceRunViews: createMaintenanceRunViews(
       mysql.maintenanceRunViews,

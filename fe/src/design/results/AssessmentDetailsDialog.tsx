@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import DesignModal from "../components/DesignModal";
 import { useDemo } from "../model/useDemo";
-import { countryOf } from "../model/fixtures";
+import { countryOf } from "../model/catalog";
 import { travelSummaryOf } from "../model/tripSummary";
 import type { DemoMedication, DemoTrip, TripMedication } from "../model/types";
 import { statusPresentation } from "./statusPresentation";

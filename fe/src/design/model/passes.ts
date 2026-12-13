@@ -1,0 +1,98 @@
+import type {
+  AssessmentResponse,
+  DisplayedAssessment,
+} from "../../features/assessment/types";
+import type { HistoryDetail } from "../../features/history/historyDetail";
+import type { HistorySummary } from "../../features/history/useHistoryList";
+import { medicationLabelOf } from "./catalog";
+import type { DemoMedication, DemoPass, DemoTrip } from "./types";
+
+type Assessed = Pick<DisplayedAssessment, "medications">;
+
+function medicationsOf(assessment: Assessed, trip: DemoTrip): DemoMedication[] {
+  return assessment.medications.map((medication) => {
+    const label = medicationLabelOf(medication.medicationId);
+    const item = trip.items.find(
+      ({ medicationId }) => medicationId === medication.medicationId
+    );
+    return {
+      id: medication.medicationId,
+      name: medication.productName,
+      ingredient: label?.ingredient ?? "",
+      unit: item?.unit ?? label?.unit ?? "",
+      status: medication.status,
+      displayLabel: medication.displayLabel,
+      reason: medication.reason,
+      nextAction: medication.nextAction,
+    };
+  });
+}
+
+/** 방금 받은 판정 응답으로 결과 화면의 판정 한 건을 만든다. */
+export function passFromAssessment(
+  response: AssessmentResponse,
+  trip: DemoTrip
+): DemoPass {
+  return {
+    id: response.historyId ?? crypto.randomUUID(),
+    trip: structuredClone(trip),
+    createdAt: response.assessedAt ?? new Date().toISOString(),
+    medications: medicationsOf(response, trip),
+  };
+}
+
+/** 조회 기록 상세(당시 판정 스냅샷과 입력)로 결과 화면의 판정 한 건을 만든다. */
+export function passFromHistoryDetail(
+  historyId: string,
+  detail: HistoryDetail
+): DemoPass {
+  const trip: DemoTrip = {
+    mode: "simple",
+    origin: detail.origin ?? "",
+    destination: detail.destination ?? "",
+    purpose: "",
+    stayDays: 0,
+    startDate: "",
+    items: detail.input.medications.map(({ medicationId, quantity, unit }) => ({
+      medicationId,
+      quantity: quantity === undefined ? "" : String(quantity),
+      ...(unit && { unit }),
+    })),
+  };
+  return {
+    id: historyId,
+    trip,
+    createdAt: detail.assessedAt ?? new Date().toISOString(),
+    medications: medicationsOf(detail, trip),
+  };
+}
+
+/** 조회 기록 목록의 카드 한 장. 사유·다음 행동은 상세를 열 때 채운다. */
+export function passFromHistorySummary(summary: HistorySummary): DemoPass {
+  return {
+    id: summary.historyId,
+    createdAt: summary.assessedAt,
+    trip: {
+      mode: "simple",
+      origin: summary.origin,
+      destination: summary.destination,
+      purpose: "",
+      stayDays: 0,
+      startDate: "",
+      items: summary.items.map(({ medicationId }) => ({
+        medicationId,
+        quantity: "",
+      })),
+    },
+    medications: summary.items.map((item) => ({
+      id: item.medicationId,
+      name: item.productName,
+      ingredient: "",
+      unit: "",
+      status: item.status,
+      displayLabel: item.displayLabel,
+      reason: "",
+      nextAction: "",
+    })),
+  };
+}

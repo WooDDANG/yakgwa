@@ -94,6 +94,7 @@ def test_every_route_needs_the_token_and_the_framework_docs_are_off(tmp_path):
         "/runs/{run_id}/report",
         "/runs/{run_id}/source-checks",
         "/snapshots/{sha256}",
+        "/vision/medication",
     }
     for route in routes:
         for method in route.methods - {"HEAD"}:

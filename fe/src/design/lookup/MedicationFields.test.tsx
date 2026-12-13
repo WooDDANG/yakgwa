@@ -1,8 +1,13 @@
 import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
-import { emptyTrip } from "../model/fixtures";
+import { beforeEach, expect, test, vi } from "vitest";
+import { installFakeApi } from "../test/fakeApi";
+import { emptyTrip } from "../model/catalog";
 import MedicationFields from "./MedicationFields";
+
+beforeEach(() => {
+  installFakeApi();
+});
 
 function TicketMedicationFields() {
   const [trip, setTrip] = useState(emptyTrip);
@@ -43,12 +48,14 @@ function mockGeometry(
   return geometry;
 }
 
-function openMedicationResults() {
+async function openMedicationResults() {
   render(<TicketMedicationFields />);
   const input = screen.getByRole("combobox", {
     name: "약 이름 또는 성분 검색",
   });
   fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "예시 의약품" } });
+  await screen.findAllByRole("option");
   return {
     input,
     list: screen.getByRole("listbox", { name: "의약품 검색 결과" }),
@@ -65,9 +72,9 @@ function expectHeightWithin(
   expect(maxHeight).toBeLessThanOrEqual(availableHeight);
 }
 
-test("약 검색 목록은 티켓 아래 공간에 맞춰 줄어들어도 마지막 약을 키보드로 담을 수 있다", () => {
+test("약 검색 목록은 티켓 아래 공간에 맞춰 줄어들어도 마지막 약을 키보드로 담을 수 있다", async () => {
   mockGeometry(300, 180, 566);
-  const { input, list } = openMedicationResults();
+  const { input, list } = await openMedicationResults();
 
   expectHeightWithin(list, 218, 112);
   for (let index = 0; index < 3; index += 1) {
@@ -88,9 +95,9 @@ test("약 검색 목록은 티켓 아래 공간에 맞춰 줄어들어도 마지
   ).toBeTruthy();
 });
 
-test("티켓 스크롤과 화면 높이 변경 뒤 약 검색 목록의 방향과 높이를 다시 맞춘다", () => {
+test("티켓 스크롤과 화면 높이 변경 뒤 약 검색 목록의 방향과 높이를 다시 맞춘다", async () => {
   const geometry = mockGeometry(490, 350, 566);
-  const { input, list } = openMedicationResults();
+  const { input, list } = await openMedicationResults();
 
   expectHeightWithin(list, 132, 28);
 
@@ -104,9 +111,65 @@ test("티켓 스크롤과 화면 높이 변경 뒤 약 검색 목록의 방향�
   expect(input.getAttribute("aria-expanded")).toBe("true");
 });
 
-test("화면 위로 벗어난 티켓 부분을 제외하고 약 검색 목록이 열릴 공간을 고른다", () => {
+test("화면 위로 벗어난 티켓 부분을 제외하고 약 검색 목록이 열릴 공간을 고른다", async () => {
   mockGeometry(70, -300, 310);
-  const { list } = openMedicationResults();
+  const { list } = await openMedicationResults();
 
   expectHeightWithin(list, 192, 62);
+});
+
+function stubPhotoShrink() {
+  vi.stubGlobal(
+    "createImageBitmap",
+    vi.fn(async () => ({ width: 2000, height: 1000, close: vi.fn() }))
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    drawImage: vi.fn(),
+  } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+    "data:image/jpeg;base64,QUJD"
+  );
+}
+function pickPhoto() {
+  fireEvent.change(screen.getByLabelText("약 사진 선택"), {
+    target: {
+      files: [new File(["x"], "box.jpg", { type: "image/jpeg" })],
+    },
+  });
+}
+
+test("사진을 줄여 보내고 찾은 약을 골라 담는다", async () => {
+  stubPhotoShrink();
+  render(<TicketMedicationFields />);
+  pickPhoto();
+  const candidate = await screen.findByRole("button", {
+    name: /예시 의약품 B.*담기/,
+  });
+  const call = vi
+    .mocked(fetch)
+    .mock.calls.find(([url]) => String(url).endsWith("/photo-search"));
+  expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+    image: "QUJD",
+    mime: "image/jpeg",
+  });
+  fireEvent.click(candidate);
+  expect(
+    within(screen.getByRole("list", { name: "담은 약 목록" })).getByText(
+      /예시 의약품 B/
+    )
+  ).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "사진으로 찾은 약" })).toBeNull();
+});
+
+test("사진을 읽지 못하면 오류를 알리고 입력은 그대로 둔다", async () => {
+  stubPhotoShrink();
+  const notify = vi.fn();
+  installFakeApi().photoFails = true;
+  render(
+    <MedicationFields trip={emptyTrip()} onChange={() => {}} notify={notify} />
+  );
+  pickPhoto();
+  await vi.waitFor(() => expect(notify).toHaveBeenCalled());
+  expect(notify.mock.calls[0][0]).toContain("사진을 읽지 못했어요");
+  expect(screen.getByRole("button", { name: "사진 추가" })).toBeTruthy();
 });

@@ -26,6 +26,10 @@ import {
   historyDetail,
   assessmentResponse,
 } from "../dto/assessment-history.dto.js";
+import {
+  photoSearchRequest,
+  photoSearchResult,
+} from "../dto/medication-photo.dto.js";
 import { searchQuery, searchResult } from "../dto/medication-search.dto.js";
 import { healthResult } from "../dto/health.dto.js";
 import { failureResponses, failures, type FailureName } from "./failures.js";
@@ -37,6 +41,7 @@ import {
 import { countriesFailures } from "./routes/countries.route.js";
 import {
   medicationDetailFailures,
+  medicationPhotoFailures,
   medicationSearchFailures,
 } from "./routes/medications.route.js";
 
@@ -158,6 +163,21 @@ registerPath({
     200: json("검색 결과", searchResult),
   },
   failures: medicationSearchFailures,
+});
+
+registerPath({
+  method: "post",
+  path: "/api/medications/photo-search",
+  summary: "약 사진으로 품목 찾기",
+  description:
+    "사진을 멀티모달 AI가 읽어 제품명·성분을 얻고, 우리 DB 품목 중 이름이 가까운 순으로 최대 5개를 돌려줍니다. 약이 아니거나 못 읽으면 candidates가 빕니다. 사진은 AI 모델 제공자(NVIDIA)에 한 번 보내지고 저장하지 않습니다.",
+  request: {
+    body: { content: { "application/json": { schema: photoSearchRequest } } },
+  },
+  responses: {
+    200: json("읽은 내용과 가까운 품목", photoSearchResult),
+  },
+  failures: medicationPhotoFailures,
 });
 
 registerPath({

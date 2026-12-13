@@ -1,15 +1,48 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { emptyTrip, initialHistories } from "./fixtures";
+import {
+  ApiError,
+  classifyApiFailure,
+  deleteResource,
+  getJson,
+  postJson,
+} from "../../api/client";
+import { apiFailureMessage } from "../../api/failureMessages";
+import { assessmentErrorMessage } from "../../features/assessment/useAssessment";
+import type { AssessmentResponse } from "../../features/assessment/types";
+import { useCountries } from "../../features/countries/useCountries";
+import type { HistoryDetail } from "../../features/history/historyDetail";
+import {
+  historyItemPath,
+  type HistorySummary,
+} from "../../features/history/useHistoryList";
+import type { Medication } from "../../features/medication-search/types";
+import {
+  emptyTrip,
+  medicationOf,
+  rememberCountries,
+  rememberMedication,
+} from "./catalog";
+import {
+  passFromAssessment,
+  passFromHistoryDetail,
+  passFromHistorySummary,
+} from "./passes";
 import type { DemoPass, DemoSession, DemoTrip } from "./types";
 import { DemoContext } from "./DemoContext";
 import NotificationBar from "../components/NotificationBar";
+
+// shortcut: 조회 기록은 최근 50건만 불러온다, 더 많이 쌓이면 nextCursor로 이어 받기.
+const HISTORY_LIMIT = 50;
+
 export function DemoProvider({ children }: { children: ReactNode }) {
+  const countries = useCountries();
   const [session, setSession] = useState<DemoSession>(null);
   const [profileName, setProfileName] = useState("김여행");
-  const [trip, setTrip] = useState<DemoTrip>(emptyTrip);
+  const [trip, setTrip] = useState<DemoTrip>(() => emptyTrip());
   const [result, setResult] = useState<DemoPass | null>(null);
-  const [histories, setHistories] = useState<DemoPass[]>(initialHistories);
+  const [histories, setHistories] = useState<DemoPass[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [caution, setCaution] = useState(true);
   const [notice, setNotice] = useState<{
     message: string;
@@ -17,6 +50,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     tone: "info" | "error";
   } | null>(null);
   const noticeId = useRef(0);
+  const historyGeneration = useRef(0);
   const notify = useCallback(
     (message: string, tone: "info" | "error" = "info") => {
       noticeId.current += 1;
@@ -30,24 +64,118 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const completeLookup = useCallback(() => {
-    const pass = {
-      id: crypto.randomUUID(),
-      trip: structuredClone(trip),
-      createdAt: new Date().toISOString(),
-    };
-    setResult(pass);
-    if (session === "member") setHistories((previous) => [pass, ...previous]);
-  }, [session, trip]);
+  const originCode =
+    countries.status === "success" ? countries.origin.code : "";
+  if (countries.status === "success") {
+    rememberCountries([countries.origin, ...countries.destinations]);
+  }
+  // 출발 국가는 BE가 정한 한 곳뿐이라, 처음 불러왔을 때 한 번만 입력에 채운다(사용자가 비울 수 있다).
+  const [filledOrigin, setFilledOrigin] = useState("");
+  if (originCode && filledOrigin !== originCode) {
+    setFilledOrigin(originCode);
+    setTrip((previous) =>
+      previous.origin ? previous : { ...previous, origin: originCode }
+    );
+  }
+
+  const loadHistories = useCallback(async () => {
+    const current = ++historyGeneration.current;
+    setHistoryLoading(true);
+    try {
+      const page = await getJson<{ histories: HistorySummary[] }>(
+        `/assessments/history?limit=${HISTORY_LIMIT}`
+      );
+      if (current !== historyGeneration.current) return;
+      setHistories(page.histories.map(passFromHistorySummary));
+    } catch (error) {
+      if (current !== historyGeneration.current) return;
+      notify(apiFailureMessage(classifyApiFailure(error)), "error");
+    } finally {
+      if (current === historyGeneration.current) setHistoryLoading(false);
+    }
+  }, [notify]);
+
+  const submitLookup = useCallback(async () => {
+    try {
+      const response = await postJson<AssessmentResponse>("/assessments", {
+        destination: trip.destination,
+        medications: trip.items.map(({ medicationId, quantity, unit }) => ({
+          medicationId,
+          ...(quantity && unit ? { quantity: Number(quantity), unit } : {}),
+        })),
+      });
+      setResult(passFromAssessment(response, trip));
+      if (session === "member") void loadHistories();
+      return true;
+    } catch (error) {
+      notify(assessmentErrorMessage(error), "error");
+      return false;
+    }
+  }, [trip, session, loadHistories, notify]);
+
+  const openPass = useCallback(
+    async (pass: DemoPass) => {
+      try {
+        const detail = await getJson<HistoryDetail>(historyItemPath(pass.id));
+        // 이름·성분·단위를 그리려면 약 정보가 필요하다. 못 찾은 품목은 이름만 보인다.
+        const found = await Promise.allSettled(
+          detail.input.medications.map(({ medicationId }) =>
+            medicationOf(medicationId)
+              ? Promise.resolve(medicationOf(medicationId) as Medication)
+              : getJson<Medication>(
+                  `/medications/${encodeURIComponent(medicationId)}`
+                )
+          )
+        );
+        for (const medication of found) {
+          if (medication.status === "fulfilled")
+            rememberMedication(medication.value);
+        }
+        setResult(passFromHistoryDetail(pass.id, detail));
+        return true;
+      } catch (error) {
+        const failure = classifyApiFailure(error);
+        notify(
+          error instanceof ApiError && failure === "not-found"
+            ? "이미 삭제된 기록이에요."
+            : apiFailureMessage(failure),
+          "error"
+        );
+        return false;
+      }
+    },
+    [notify]
+  );
 
   function resetTrip() {
-    setTrip(emptyTrip());
+    setTrip(emptyTrip(originCode));
     setResult(null);
   }
   function logout() {
     setSession(null);
     resetTrip();
     notify("로그아웃했어요.");
+  }
+  async function removeHistory(id: string) {
+    try {
+      await deleteResource(historyItemPath(id));
+      setHistories((previous) => previous.filter((pass) => pass.id !== id));
+      notify("기록을 삭제했어요.");
+    } catch (error) {
+      notify(apiFailureMessage(classifyApiFailure(error)), "error");
+    }
+  }
+  async function clearHistory() {
+    const outcomes = await Promise.allSettled(
+      histories.map(({ id }) => deleteResource(historyItemPath(id)))
+    );
+    await loadHistories();
+    notify(
+      outcomes.some(({ status }) => status === "rejected")
+        ? "일부 기록을 지우지 못했어요. 잠시 후 다시 시도해 주세요."
+        : "조회 기록을 모두 비웠어요.",
+      outcomes.some(({ status }) => status === "rejected") ? "error" : "info"
+    );
   }
 
   return (
@@ -63,25 +191,20 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         login: (name) => {
           setSession("member");
           if (name?.trim()) setProfileName(name.trim());
+          void loadHistories();
         },
         logout,
+        countries,
         trip,
         setTrip,
         resetTrip,
         result,
-        completeLookup,
-        openPass: (pass) => {
-          setResult(structuredClone(pass));
-        },
+        submitLookup,
+        openPass,
         histories,
-        removeHistory: (id) => {
-          setHistories((previous) => previous.filter((pass) => pass.id !== id));
-          notify("기록을 삭제했어요.");
-        },
-        clearHistory: () => {
-          setHistories([]);
-          notify("조회 기록을 모두 비웠어요.");
-        },
+        historyLoading,
+        removeHistory: (id) => void removeHistory(id),
+        clearHistory: () => void clearHistory(),
         caution,
         setCaution,
         notify,

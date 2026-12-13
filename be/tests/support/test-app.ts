@@ -1,3 +1,8 @@
+import {
+  PhotoReadError,
+  type PhotoReader,
+} from "../../src/clients/medication-photo-reader.js";
+import { createSearchByPhoto } from "../../src/services/medication-photo.js";
 import type { RequestHandler } from "express";
 import session from "express-session";
 import { createApp } from "../../src/app.js";
@@ -102,6 +107,8 @@ export interface TestAppOptions {
   maintenanceRunViews?: MaintenanceRunViews;
   /** 판정 세션 저장소. 생략하면 앱마다 새 in-memory 저장소를 쓴다. */
   sessions?: JudgementSessionRepository;
+  /** 약 사진을 읽는 AI. 주지 않으면 AI 서버를 쓸 수 없는 상태다. */
+  photoReader?: PhotoReader;
   /** 판정 세션의 만료를 판단할 현재 시각 */
   now?: () => Date;
 }
@@ -122,6 +129,9 @@ export function createTestApp({
     sync: async () => fail("maintenance_run_not_found"),
     start: async () => fail("maintenance_harness_unavailable"),
   },
+  photoReader = async () => {
+    throw new PhotoReadError(503);
+  },
   now,
 }: TestAppOptions = {}) {
   const useCase =
@@ -131,6 +141,7 @@ export function createTestApp({
     internalToken: testInternalToken,
     checkConnections,
     catalog,
+    searchByPhoto: createSearchByPhoto(photoReader, catalog),
     maintenanceRuns,
     maintenanceRunViews,
     assess: createAssessment({

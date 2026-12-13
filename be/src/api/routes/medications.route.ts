@@ -1,4 +1,7 @@
-import { Router } from "express";
+import express, { Router } from "express";
+import { photoSearchRequest } from "../../dto/medication-photo.dto.js";
+import type { PhotoSearchResult } from "../../entity/medication-photo.js";
+import type { SearchByPhoto } from "../../services/medication-photo.js";
 import {
   medicationDetailParams,
   type MedicationDetailResponse,
@@ -27,10 +30,37 @@ export const medicationDetailFailures = [
 ] as const satisfies readonly FailureName[];
 const sendDetail = resultSender(medicationDetailFailures);
 
+/** 약 사진 검색 경로가 낼 수 있는 실패. OpenAPI 오류 응답도 이 목록에서 만든다. */
+export const medicationPhotoFailures = [
+  "invalid_photo_request",
+  "photo_unreadable",
+  "photo_reader_unavailable",
+  "policy_release_unavailable",
+] as const satisfies readonly FailureName[];
+const sendPhoto = resultSender(medicationPhotoFailures);
+
 export function createMedicationsRouter(
-  catalog: Pick<PolicyCatalog, "searchMedications" | "loadMedicationDetail">
+  catalog: Pick<PolicyCatalog, "searchMedications" | "loadMedicationDetail">,
+  searchByPhoto: SearchByPhoto
 ) {
   const router = Router();
+  // 사진은 base64라 다른 경로보다 본문이 크다. FE가 줄여 보내므로 8 MB면 충분하다.
+  router.post(
+    "/api/medications/photo-search",
+    express.json({ limit: "8mb" }),
+    async (request, response) => {
+      const body = parseOr(
+        photoSearchRequest,
+        request.body,
+        "invalid_photo_request"
+      );
+      if (!body.ok) {
+        sendPhoto(response, body);
+        return;
+      }
+      sendPhoto<PhotoSearchResult>(response, await searchByPhoto(body.value));
+    }
+  );
   router.get("/api/medications", async (request, response) => {
     const query = parseOr(searchQuery, request.query, "invalid_search_query");
     if (!query.ok) {

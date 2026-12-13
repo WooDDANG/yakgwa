@@ -37,6 +37,12 @@ export const failures = {
     code: "INVALID_SEARCH_QUERY",
     description: "검색어 형식이 잘못되었습니다.",
   },
+  invalid_photo_request: {
+    status: 400,
+    code: "INVALID_PHOTO_REQUEST",
+    description: "사진 형식이나 크기가 잘못되었습니다.",
+    issues: true,
+  },
   invalid_medication_id: {
     status: 400,
     code: "INVALID_MEDICATION_ID",
@@ -93,6 +99,16 @@ export const failures = {
     status: 404,
     code: "MAINTENANCE_SNAPSHOT_NOT_FOUND",
     description: "그 유지보수 실행의 근거 원문 스냅샷을 찾을 수 없습니다.",
+  },
+  photo_unreadable: {
+    status: 422,
+    code: "PHOTO_UNREADABLE",
+    description: "AI가 사진을 읽지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  },
+  photo_reader_unavailable: {
+    status: 503,
+    code: "PHOTO_READER_UNAVAILABLE",
+    description: "사진을 읽는 AI 서버를 사용할 수 없습니다.",
   },
   maintenance_harness_unavailable: {
     status: 503,

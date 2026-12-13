@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import DemoIcon from "../components/DemoIcon";
 import { useDemo } from "../model/useDemo";
-import { countryOf, medicationOf } from "../model/fixtures";
+import { countryOf } from "../model/catalog";
 import { travelSummaryOf } from "../model/tripSummary";
 import AssessmentDetailsDialog from "./AssessmentDetailsDialog";
 import MedicationPouch from "./MedicationPouch";
@@ -19,9 +19,11 @@ export default function ResultsPage() {
   const { trip } = result;
   const destination = countryOf(trip.destination);
   const origin = countryOf(trip.origin);
-  const entries = trip.items.flatMap((item) => {
-    const medication = medicationOf(item.medicationId);
-    return medication ? [{ medication, item }] : [];
+  const entries = result.medications.flatMap((medication) => {
+    const item = trip.items.find(
+      ({ medicationId }) => medicationId === medication.id
+    );
+    return item ? [{ medication, item }] : [];
   });
   const selected = entries.find(
     ({ medication }) => medication.id === selectedId
@@ -43,8 +45,7 @@ export default function ResultsPage() {
             {destination?.code3 ?? trip.destination}
           </strong>
           <span className="text-xs/5 text-white/80">
-            {origin?.name} → {destination?.name} ({destination?.city}) ·{" "}
-            {travelSummaryOf(trip)}
+            {origin?.name} → {destination?.name} · {travelSummaryOf(trip)}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
