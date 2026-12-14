@@ -1,0 +1,21 @@
+# 빌드 컨텍스트에서 뺀다: 의존성·산출물·비밀·로컬 도구 파일
+**/node_modules
+**/dist
+**/__pycache__
+**/.venv
+.git
+.claude
+.env
+.env.*
+!.env.example
+fe/src
+fe/public
+fe/dist
+docs
+reports
+datasets
+data-pipeline
+lessons
+reference
+assets
+be/src/generated
