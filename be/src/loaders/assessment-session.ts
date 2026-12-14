@@ -1,9 +1,11 @@
-import { randomBytes } from "node:crypto";
 import createMySQLStore from "express-mysql-session";
 import session from "express-session";
 import type { ServerConfig } from "../config/env.js";
 
 const MySQLStore = createMySQLStore(session);
+// 운영은 env.ts가 키를 필수로 막는다. 개발에서 키가 없으면 재시작(tsx watch 포함)마다 로그인이 풀리지 않게 고정 값을 쓴다.
+const developmentSecret =
+  "yakgwa-development-session-secret-not-for-production";
 const sessionAge = 30 * 24 * 60 * 60 * 1000;
 
 export function createAssessmentSession(config: ServerConfig) {
@@ -21,7 +23,7 @@ export function createAssessmentSession(config: ServerConfig) {
   const middleware = session({
     store,
     name: "yakgwa.sid",
-    secret: config.ASSESSMENT_SESSION_SECRET ?? randomBytes(32).toString("hex"),
+    secret: config.ASSESSMENT_SESSION_SECRET ?? developmentSecret,
     resave: false,
     saveUninitialized: false,
     cookie: {
