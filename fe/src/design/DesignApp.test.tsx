@@ -370,12 +370,15 @@ test.each(["/history", "/profile", "/results"])(
   async (path) => {
     await openApp(path);
     expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(
-      screen.queryByRole("heading", { name: "이전 검색 기록" })
-    ).toBeNull();
+    expect(screen.queryByRole("region", { name: "조회 기록 목록" })).toBeNull();
     expect(
       screen.queryByRole("heading", { name: "약 봉투별 반입 조회 결과" })
     ).toBeNull();
+    if (path === "/history") {
+      expect(
+        screen.getByRole("heading", { name: "로그인이 필요한 서비스입니다." })
+      ).toBeTruthy();
+    }
     expectNoSavedLookups();
   }
 );

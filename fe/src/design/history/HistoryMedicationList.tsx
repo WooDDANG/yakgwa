@@ -1,3 +1,4 @@
+import { textActionClassName } from "../components/controlStyles";
 import type { DemoMedication } from "../model/types";
 import {
   historyStatusOf,
@@ -13,8 +14,10 @@ const statusPriority: Record<HistoryStatus, number> = {
 
 export default function HistoryMedicationList({
   medications,
+  onSelect,
 }: {
   medications: DemoMedication[];
+  onSelect?: (medication: DemoMedication) => void;
 }) {
   const visibleMedications =
     medications.length > 3
@@ -39,12 +42,18 @@ export default function HistoryMedicationList({
             key={medication.id}
             className="flex h-[37px] items-center justify-between gap-2 border-0 border-b border-solid border-pass-line py-2 text-xs/5 last:border-b-0"
           >
-            <span
-              className="min-w-0 truncate font-medium"
+            <button
+              type="button"
+              onClick={() => onSelect?.(medication)}
               title={medication.name}
+              data-action="기록 약품 상세 보기"
+              className={
+                textActionClassName +
+                " min-w-0 truncate border-0 bg-transparent p-0 text-left text-xs/5 font-medium text-pass-navy hover:underline"
+              }
             >
               {medication.name}
-            </span>
+            </button>
             <span
               className={`shrink-0 rounded-full px-2 py-0.5 text-[10px]/4 font-semibold ${presentation.badge}`}
             >

@@ -34,7 +34,7 @@ export type DemoContextValue = {
   openPass: (pass: DemoPass) => Promise<boolean>;
   histories: DemoPass[];
   historyLoading: boolean;
-  removeHistory: (id: string) => void;
+  removeHistory: (id: string) => Promise<boolean>;
   clearHistory: () => Promise<boolean>;
   caution: boolean;
   setCaution: (value: boolean) => void;

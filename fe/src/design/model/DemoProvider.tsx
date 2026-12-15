@@ -321,12 +321,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     const requestSession = authGeneration.current;
     try {
       await deleteResource(historyItemPath(id));
-      if (requestSession !== authGeneration.current) return;
+      if (requestSession !== authGeneration.current) return false;
       setHistories((previous) => previous.filter((pass) => pass.id !== id));
       notify("기록을 삭제했어요.");
+      return true;
     } catch (error) {
-      if (requestSession !== authGeneration.current) return;
+      if (requestSession !== authGeneration.current) return false;
       notify(apiFailureMessage(classifyApiFailure(error)), "error");
+      return false;
     }
   }
   async function clearHistory() {
@@ -375,7 +377,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         openPass,
         histories,
         historyLoading,
-        removeHistory: (id) => void removeHistory(id),
+        removeHistory,
         clearHistory,
         caution,
         setCaution,
