@@ -77,7 +77,7 @@ test("약 검색 목록은 티켓 아래 공간에 맞춰 줄어들어도 마지
   const { input, list } = await openMedicationResults();
 
   expectHeightWithin(list, 218, 112);
-  for (let index = 0; index < 3; index += 1) {
+  for (let index = 0; index < 4; index += 1) {
     fireEvent.keyDown(input, { key: "ArrowDown" });
   }
   const lastOption = within(list).getByRole("option", {
@@ -86,13 +86,40 @@ test("약 검색 목록은 티켓 아래 공간에 맞춰 줄어들어도 마지
   expect(input.getAttribute("aria-activedescendant")).toBe(lastOption.id);
   fireEvent.keyDown(input, { key: "Enter" });
 
-  expect(screen.queryByRole("listbox")).toBeNull();
+  expect(screen.getByRole("listbox")).toBeTruthy();
+  expect((input as HTMLInputElement).value).toBe("예시 의약품");
+  expect(
+    within(screen.getByRole("listbox")).queryByRole("option", {
+      name: /예시 의약품 D 10mg/,
+    })
+  ).toBeNull();
   expect(
     within(screen.getByRole("list", { name: "담은 약 목록" })).getByRole(
       "heading",
       { name: "예시 의약품 D 10mg" }
     )
   ).toBeTruthy();
+});
+
+test("검색창을 누르면 입력 없이도 약 전체 목록을 가나다순 최대 20개로 표시한다", async () => {
+  render(<TicketMedicationFields />);
+  const input = screen.getByRole("combobox", {
+    name: "약 이름 또는 성분 검색",
+  });
+  fireEvent.focus(input);
+  const options = await screen.findAllByRole("option");
+  expect(options).toHaveLength(4);
+  expect(options[0].getAttribute("aria-selected")).toBe("false");
+  expect(options[0].className).not.toContain("bg-pass-bg");
+  expect(options.map((option) => option.textContent)).toEqual(
+    expect.arrayContaining([
+      expect.stringContaining("예시 의약품 A 500mg"),
+      expect.stringContaining("예시 의약품 B 200mg"),
+      expect.stringContaining("예시 의약품 C 20mg"),
+      expect.stringContaining("예시 의약품 D 10mg"),
+    ])
+  );
+  expect(screen.queryByText("약 이름이나 성분을 입력해 주세요.")).toBeNull();
 });
 
 test("티켓 스크롤과 화면 높이 변경 뒤 약 검색 목록의 방향과 높이를 다시 맞춘다", async () => {
@@ -172,4 +199,17 @@ test("사진을 읽지 못하면 오류를 알리고 입력은 그대로 둔다"
   await vi.waitFor(() => expect(notify).toHaveBeenCalled());
   expect(notify.mock.calls[0][0]).toContain("사진을 읽지 못했어요");
   expect(screen.getByRole("button", { name: "사진 추가" })).toBeTruthy();
+});
+
+test("담은 약 목록의 약품명을 누르면 약품 상세 정보 모달을 연다", async () => {
+  await openMedicationResults();
+  fireEvent.click(
+    screen.getByRole("button", { name: /예시 의약품 A 500mg.*담기/ })
+  );
+  const pickedList = screen.getByRole("list", { name: "담은 약 목록" });
+  fireEvent.click(
+    within(pickedList).getByRole("button", { name: "예시 의약품 A 500mg" })
+  );
+  const dialog = await screen.findByRole("dialog", { name: "약품 상세 정보" });
+  expect(within(dialog).getByText("예시 의약품 A 500mg")).toBeTruthy();
 });

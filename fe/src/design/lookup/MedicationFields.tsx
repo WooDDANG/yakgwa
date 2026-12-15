@@ -8,9 +8,9 @@ import {
 } from "../../features/medication-search/format";
 import type { Medication } from "../../features/medication-search/types";
 import { medicationOf, rememberMedication } from "../model/catalog";
-import type { DemoTrip, TripMedication } from "../model/types";
+import type { DemoMedication, DemoTrip, TripMedication } from "../model/types";
+import MedicationDetailsDialog from "../results/MedicationDetailsDialog";
 import { fieldClassName } from "./JourneyFields";
-import { validQuantity } from "./validation";
 import {
   photoSearchErrorMessage,
   searchByPhoto,
@@ -24,10 +24,14 @@ type Props = {
   notify: (message: string) => void;
 };
 
+const MAX_VISIBLE_RESULTS = 20;
+
 export default function MedicationFields({ trip, onChange, notify }: Props) {
   const [query, setQuery] = useState("");
   const [showOptions, setShowOptions] = useState(false);
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(-1);
+  const [detailMedication, setDetailMedication] =
+    useState<DemoMedication | null>(null);
   const listId = useId();
   const photoInput = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<
@@ -36,12 +40,15 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
     | { status: "done"; result: PhotoSearchResult }
   >({ status: "idle" });
   const selected = new Set(trip.items.map((item) => item.medicationId));
-  const found = useMedicationResults(query);
+  const found = useMedicationResults(query, { loadAllWhenEmpty: showOptions });
   const results =
     found.status === "success"
-      ? found.medications.filter(
-          ({ medicationId }) => !selected.has(medicationId)
-        )
+      ? found.medications
+          .filter(({ medicationId }) => !selected.has(medicationId))
+          .toSorted((left, right) =>
+            left.productName.localeCompare(right.productName, "ko")
+          )
+          .slice(0, MAX_VISIBLE_RESULTS)
       : [];
 
   const layout = useMedicationOptionsLayout(
@@ -62,9 +69,9 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
         unit: medicationUnits(medication)[0] ?? "",
       },
     ]);
-    setQuery("");
-    setShowOptions(false);
-    setActive(0);
+    setActive((current) =>
+      current < 0 ? -1 : Math.min(current, results.length - 2)
+    );
     notify(medication.productName + "을 담았어요.");
   }
 
@@ -101,7 +108,9 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
             aria-expanded={showOptions}
             aria-controls={listId}
             aria-activedescendant={
-              showOptions && results[active] ? listId + "-" + active : undefined
+              showOptions && active >= 0 && results[active]
+                ? listId + "-" + active
+                : undefined
             }
             className={fieldClassName}
             autoComplete="off"
@@ -111,33 +120,43 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
                 !event.currentTarget.parentElement?.contains(
                   event.relatedTarget
                 )
-              )
+              ) {
                 setShowOptions(false);
+                setActive(-1);
+              }
             }}
             onChange={(event) => {
               setQuery(event.target.value);
-              setActive(0);
+              setActive(-1);
               setShowOptions(true);
             }}
             onKeyDown={(event) => {
               if (event.key === "Escape") {
                 setShowOptions(false);
+                setActive(-1);
                 return;
               }
               if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
                 setShowOptions(true);
-                setActive((index) =>
-                  Math.max(
-                    0,
-                    Math.min(
-                      results.length - 1,
-                      index + (event.key === "ArrowDown" ? 1 : -1)
-                    )
-                  )
-                );
+                if (!results.length) return;
+                setActive((index) => {
+                  if (event.key === "ArrowDown") {
+                    return index < 0
+                      ? 0
+                      : Math.min(results.length - 1, index + 1);
+                  }
+                  return index < 0
+                    ? results.length - 1
+                    : Math.max(0, index - 1);
+                });
               }
-              if (event.key === "Enter" && showOptions && results[active]) {
+              if (
+                event.key === "Enter" &&
+                showOptions &&
+                active >= 0 &&
+                results[active]
+              ) {
                 event.preventDefault();
                 add(results[active]);
               }
@@ -269,37 +288,39 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
           return (
             <li
               key={item.medicationId}
-              className="flex items-center justify-between gap-3 rounded-xl border border-solid border-pass-line bg-pass-bg px-4 py-3 mobile:px-3"
+              className="flex items-center justify-between gap-3 rounded-xl border border-solid border-pass-line px-4 py-3 mobile:px-3"
             >
               <div className="min-w-0">
                 <h3 className="m-0 text-sm font-bold text-pass-navy">
-                  {medication.productName}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDetailMedication({
+                        id: medication.medicationId,
+                        name: medication.productName,
+                        ingredient: describeMedication(medication),
+                        unit: item.unit ?? "",
+                        status: "NO_RESTRICTION_FOUND",
+                        displayLabel: "",
+                        reason: "",
+                        nextAction: "",
+                        evidence: [],
+                        imageUrl: medication.imageUrl,
+                      })
+                    }
+                    data-action="담은 약 상세 보기"
+                    className={
+                      textActionClassName +
+                      " m-0 block max-w-full truncate border-0 bg-transparent p-0 text-left text-sm font-bold text-pass-navy hover:underline"
+                    }
+                  >
+                    {medication.productName}
+                  </button>
                 </h3>
                 <p className="m-0 mt-1 text-xs text-pass-muted">
                   {describeMedication(medication)}
                 </p>
               </div>
-              <label className="flex shrink-0 items-center gap-1 text-xs text-pass-muted">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="수량"
-                  aria-label={medication.productName + " 수량"}
-                  value={item.quantity}
-                  onChange={(event) =>
-                    onChange(
-                      trip.items.map((other) =>
-                        other.medicationId === item.medicationId
-                          ? { ...other, quantity: event.target.value }
-                          : other
-                      )
-                    )
-                  }
-                  aria-invalid={!validQuantity(item.quantity)}
-                  className="h-8 w-16 rounded-lg border border-solid border-pass-line bg-white px-2 text-right text-sm text-pass-navy aria-invalid:border-pass-coral"
-                />
-                {item.unit}
-              </label>
               <button
                 type="button"
                 aria-label={medication.productName + " 삭제"}
@@ -333,6 +354,12 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
             검색해서 가져갈 약을 담아 주세요.
           </p>
         </div>
+      )}
+      {detailMedication && (
+        <MedicationDetailsDialog
+          medication={detailMedication}
+          onClose={() => setDetailMedication(null)}
+        />
       )}
     </div>
   );

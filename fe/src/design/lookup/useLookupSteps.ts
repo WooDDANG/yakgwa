@@ -1,23 +1,17 @@
 import { useState } from "react";
-import type { DemoTrip, SearchMode } from "../model/types";
+import type { DemoTrip } from "../model/types";
 import { readyTrip } from "./validation";
-import { stepMessage, stepsFor } from "./lookupSteps";
+import { isDeferredStep, stepMessage, stepsFor } from "./lookupSteps";
 import type { LookupStepId } from "./lookupSteps";
 
 export function useLookupSteps(
   trip: DemoTrip,
-  change: (patch: Partial<DemoTrip>) => void,
   notify: (message: string, tone: "error") => void
 ) {
-  const steps = stepsFor(trip.mode);
-  const [active, setActive] = useState<LookupStepId>(() =>
+  const steps = stepsFor();
+  const [active, setActive] = useState<LookupStepId | null>(() =>
     readyTrip(trip) ? "items" : "route"
   );
-
-  function chooseMode(mode: SearchMode) {
-    change({ mode });
-    setActive("route");
-  }
 
   function validateThrough(id: LookupStepId) {
     const last = steps.findIndex((step) => step.id === id);
@@ -33,15 +27,16 @@ export function useLookupSteps(
   }
 
   function open(id: LookupStepId) {
-    setActive(id);
+    setActive((current) => (current === id ? null : id));
   }
 
   return {
     steps,
     active,
-    chooseMode,
     open,
     validateThrough,
-    progress: steps.findIndex((step) => step.id === active) + 1,
+    progress: steps.filter(
+      ({ id }) => !isDeferredStep(id) && !stepMessage(id, trip)
+    ).length,
   };
 }

@@ -65,7 +65,7 @@ export default function AssessmentDetailsDialog({
     ["출발지", countryOf(trip.origin)?.name ?? "미입력"],
     ["도착지", countryOf(trip.destination)?.name ?? "미입력"],
     ["소지량", item.quantity ? item.quantity + medication.unit : "미입력"],
-    ["검색", trip.mode === "simple" ? "간략 검색" : "상세 검색"],
+    ["검색", "상세 검색"],
   ];
 
   return (

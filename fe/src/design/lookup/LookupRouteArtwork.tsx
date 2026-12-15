@@ -1,6 +1,5 @@
-import { countryOf, endDateOf } from "../model/catalog";
+import { countryOf } from "../model/catalog";
 import type { DemoTrip } from "../model/types";
-import { validTravel } from "./validation";
 
 export default function LookupRouteArtwork({
   trip,
@@ -11,10 +10,6 @@ export default function LookupRouteArtwork({
 }) {
   const origin = countryOf(trip.origin);
   const destination = countryOf(trip.destination);
-  const showDates = Boolean(
-    origin && destination && trip.mode === "detailed" && validTravel(trip)
-  );
-  const endDate = showDates ? endDateOf(trip) : "";
 
   return (
     <div
@@ -28,12 +23,6 @@ export default function LookupRouteArtwork({
           {origin?.code3 ?? "---"}
         </p>
         <p className="m-0 mt-1 text-xs">{origin?.name ?? "---"}</p>
-        <p
-          hidden={loading}
-          className="m-0 mt-1 font-pass-label text-[10px] text-pass-light-sky"
-        >
-          {showDates ? trip.startDate.replaceAll("-", ".") : "---"}
-        </p>
       </div>
       <img
         src="/images/design/route-airplane.svg"
@@ -51,12 +40,6 @@ export default function LookupRouteArtwork({
           {destination?.code3 ?? "---"}
         </p>
         <p className="m-0 mt-1 text-xs">{destination?.name ?? "---"}</p>
-        <p
-          hidden={loading}
-          className="m-0 mt-1 font-pass-label text-[10px] text-pass-light-sky"
-        >
-          {endDate ? endDate.replaceAll("-", ".") : "---"}
-        </p>
       </div>
     </div>
   );
