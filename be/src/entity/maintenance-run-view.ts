@@ -13,6 +13,10 @@ import type {
  * 관리자 화면에 속한 값은 싣지 않는다.
  */
 export interface MaintenanceRunSummary {
+  /** 변경 보고서의 제목. 보고서가 없거나 예전 Markdown이면 null */
+  title: string | null;
+  /** 보고서의 변경 목록으로 정한 배지. REVIEW 검토 필요, FIX 수정 필요, 알 수 없으면 null */
+  reviewState: "FIX" | "REVIEW" | null;
   id: string;
   status: MaintenanceStatus;
   result: MaintenanceResult | null;
@@ -81,6 +85,7 @@ export interface ProposalHumanCheck {
 
 /** 수정안을 승인할 수 없는 까닭의 분류. 문장은 BE가 코드에서 정한다. */
 export const notApprovableCodes = [
+  "NOT_VALIDATED",
   "VALIDATION_FAILED",
   "GROUND_TRUTH_FAILED",
   "HYPOTHETICAL_RULE",

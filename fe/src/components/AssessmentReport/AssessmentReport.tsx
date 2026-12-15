@@ -124,18 +124,9 @@ function AssessmentReport({
           aria-label="여행 전체 추가 질문"
           className="grid rounded-[17px] border border-solid border-border bg-white px-4 pb-4 mobile:px-3 mobile:pb-3"
         >
-          {tripQuestions.map((question) => (
-            <FollowUpQuestion
-              key={question.questionId}
-              question={question}
-              label="여행 전체 추가 질문"
-              rules={[]}
-              answer={answerOf(followUp, question)}
-              submitting={followUp.submitting}
-              isNew={followUp.newQuestionIds?.includes(question.questionId)}
-              onAnswer={(answer) => followUp.onAnswer(question, answer)}
-            />
-          ))}
+          {tripQuestions.map((question) =>
+            renderQuestion(question, "여행 전체 추가 질문", [], followUp)
+          )}
         </section>
       )}
 
@@ -175,20 +166,14 @@ function AssessmentReport({
                     ({ medicationId }) =>
                       medicationId === medication.medicationId
                   )
-                  .map((question) => (
-                    <FollowUpQuestion
-                      key={question.questionId}
-                      question={question}
-                      label={`${medication.productName} 추가 질문`}
-                      rules={medication.rules}
-                      answer={answerOf(followUp, question)}
-                      submitting={followUp.submitting}
-                      isNew={followUp.newQuestionIds?.includes(
-                        question.questionId
-                      )}
-                      onAnswer={(answer) => followUp.onAnswer(question, answer)}
-                    />
-                  ))}
+                  .map((question) =>
+                    renderQuestion(
+                      question,
+                      `${medication.productName} 추가 질문`,
+                      medication.rules,
+                      followUp
+                    )
+                  )}
             </div>
           </li>
         ))}
@@ -224,6 +209,26 @@ function AssessmentReport({
 
       {actions}
     </section>
+  );
+}
+
+function renderQuestion(
+  question: Question,
+  label: string,
+  rules: DisplayedAssessment["medications"][number]["rules"],
+  followUp: FollowUpAnswering
+) {
+  return (
+    <FollowUpQuestion
+      key={question.questionId}
+      question={question}
+      label={label}
+      rules={rules}
+      answer={answerOf(followUp, question)}
+      submitting={followUp.submitting}
+      isNew={followUp.newQuestionIds?.includes(question.questionId)}
+      onAnswer={(answer) => followUp.onAnswer(question, answer)}
+    />
   );
 }
 

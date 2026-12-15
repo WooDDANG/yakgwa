@@ -1,6 +1,6 @@
 """유지보수 실행 API(#26 2단계): 인증, 실행 시작·상태·결과, 한 번에 한 실행, 제한 시간, 실행 오류.
 
-실행 프로세스 대신 같은 프로세스에서 실행하는 가짜를 쓰고, LLM과 샌드박스도 가짜다.
+실행 프로세스 대신 같은 프로세스에서 실행하는 가짜를 쓰고, LLM도 가짜다.
 """
 
 import hashlib
@@ -8,7 +8,7 @@ import json
 import signal
 import subprocess
 import sys
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,7 +17,7 @@ from test_contracts import errors
 import api.__main__ as serve_cli
 from api import worker
 from api.app import TOKEN_HEADER, create_app
-from api.runs import RunManager, parse_time, stop_worker_group, write_result
+from api.runs import RunManager, stop_worker_group, write_result
 from checker.store import SnapshotStore, SourceState
 from core.target import REPO
 from patcher.backend import BackendHarness, RunError
@@ -57,17 +57,8 @@ class StuckProcess:
         self.stopped_with = grace_s
 
 
-class FakeRunner:
-    def problem(self):
-        return None
-
-    def validate(self, *_args, **_kwargs):
-        return {"passed": True, "log": "", "results": {}}
-
-
 def api(tmp_path, launch, **kwargs):
-    """가짜 프로세스로 띄운 실행 API. 남은 프로세스·컨테이너 정리는 따로 주지 않으면 늘 확인된다."""
-    kwargs.setdefault("cleanup", lambda run_id: True)
+    """가짜 프로세스로 띄운 실행 API. 남은 프로세스 정리는 따로 주지 않으면 늘 확인된다."""
     kwargs.setdefault("stop_worker", lambda folder: True)
     manager = RunManager(root=tmp_path / "runs", launch=launch, **kwargs)
     return TestClient(create_app(manager, TOKEN, watch=False))
@@ -103,6 +94,7 @@ def test_every_route_needs_the_token_and_the_framework_docs_are_off(tmp_path):
         "/runs/{run_id}/report",
         "/runs/{run_id}/source-checks",
         "/snapshots/{sha256}",
+        "/vision/medication",
     }
     for route in routes:
         for method in route.methods - {"HEAD"}:
@@ -164,13 +156,17 @@ def test_only_one_run_at_a_time(tmp_path):
     first = client.post("/runs", json={"run_id": "run-1", **REQUEST}, headers=HEADERS)
     assert first.status_code == 202 and first.json()["status"] == "QUEUED"
     second = client.post("/runs", json=REQUEST, headers=HEADERS)
-    assert second.status_code == 409 and second.json()["running_run_id"] == "run-1"
+    assert (
+        second.status_code == 409
+        and second.json()["running_run_id"] == "run-1"
+        and second.json()["running_run_ids"] == ["run-1"]
+    )
     for item in ("proposal", "diff", "report"):  # 아직 끝나지 않았다
         assert client.get(f"/runs/run-1/{item}", headers=HEADERS).status_code == 409
 
 
 def test_runs_without_a_proposal_serve_only_the_change_report(tmp_path):
-    """수정안은 검증 통과·검증 실패에만 있다. 변경 보고서는 끝난 실행마다 따로 받는다(용어집)."""
+    """수정안은 미검증·검증 실패에만 있다. 변경 보고서는 끝난 실행마다 따로 받는다(용어집)."""
     client = api(tmp_path, backend_inline(tmp_path))
     alert = {"type": "FETCH_FAILED", "source_id": "ncd-application-en", "detail": "HTTP 503"}
     for alerts, result in (([], "NO_CHANGE"), ([alert], "ESCALATED")):
@@ -181,8 +177,9 @@ def test_runs_without_a_proposal_serve_only_the_change_report(tmp_path):
             missing = client.get(f"/runs/{run['run_id']}/{item}", headers=HEADERS)
             assert missing.status_code == 404 and "수정안이 없는" in missing.json()["detail"]
         report = client.get(f"/runs/{run['run_id']}/report", headers=HEADERS)
-        assert report.status_code == 200 and report.text.startswith("# 변경 보고서")
-        assert "수정안이 없다" in report.text
+        assert report.status_code == 200
+        assert errors("maintenance-report", report.json()) == []
+        assert "수정안이 없다" in report.json()["next_step"]
 
 
 def test_a_run_id_is_used_once(tmp_path):
@@ -230,9 +227,7 @@ def check_result_run(**fields) -> dict:
 
 def backend_inline(tmp_path):
     def make(run_id, on_stage):
-        return BackendHarness(
-            FakeRunner(), SnapshotStore(tmp_path / "snapshots"), REPO, on_stage=on_stage
-        )
+        return BackendHarness(SnapshotStore(tmp_path / "snapshots"), REPO, on_stage=on_stage)
 
     return lambda folder: DoneProcess(folder, make)
 
@@ -301,7 +296,6 @@ def snapshot_api(tmp_path):
     manager = RunManager(
         root=tmp_path / "runs",
         launch=lambda folder: StuckProcess(),
-        cleanup=lambda run_id: True,
         stop_worker=lambda folder: True,
     )
     return TestClient(create_app(manager, TOKEN, watch=False, snapshots=store)), store
@@ -373,14 +367,13 @@ def test_unknown_runs_are_404(tmp_path):
     assert client.get("/runs/..", headers=HEADERS).status_code == 404
 
 
-def test_runs_past_the_time_limit_are_stopped_with_their_containers(tmp_path):
+def test_runs_past_the_time_limit_are_stopped(tmp_path):
     now = [0.0]
-    stuck, stopped = StuckProcess(), []
+    stuck = StuckProcess()
     client = api(
         tmp_path,
         lambda folder: stuck,
         timeout=60,
-        cleanup=lambda run_id: stopped.append(run_id) or True,
         clock=lambda: now[0],
     )
     client.post("/runs", json={"run_id": "slow", **REQUEST}, headers=HEADERS)
@@ -388,7 +381,7 @@ def test_runs_past_the_time_limit_are_stopped_with_their_containers(tmp_path):
     run = client.get("/runs/slow", headers=HEADERS).json()
     assert run["status"] == "ERROR" and "제한 시간(1분)" in run["error"]
     assert errors("maintenance-run", run) == []
-    assert stuck.stopped_with == 10 and stopped == ["slow"]  # lease를 풀 기회(10초)를 준다
+    assert stuck.stopped_with == 10  # lease를 풀 기회(10초)를 준다
     assert (
         client.post("/runs", json=REQUEST, headers=HEADERS).status_code == 202
     )  # 다음 실행은 된다
@@ -403,7 +396,7 @@ class FinishesWhenStopped(StuckProcess):
 
     def stop(self, grace_s):
         super().stop(grace_s)
-        worker.finish(self.folder, "DONE", result="VALIDATED", approvable=True)
+        worker.finish(self.folder, "DONE", result="UNVALIDATED", approvable=True)
 
 
 def test_a_timed_out_run_keeps_its_time_limit_error_while_the_worker_cleans_up(tmp_path):
@@ -417,13 +410,13 @@ def test_a_timed_out_run_keeps_its_time_limit_error_while_the_worker_cleans_up(t
     assert (run["result"], run["approvable"]) == (None, None)
 
 
-def test_a_missing_sandbox_is_a_run_error_with_no_result(tmp_path):
+def test_a_setup_failure_is_a_run_error_with_no_result(tmp_path):
     def make(run_id, on_stage):
-        raise RunError("docker가 없다")
+        raise RunError("설정이 틀렸다")
 
     client = api(tmp_path, lambda folder: DoneProcess(folder, make))
     run = client.post("/runs", json=check_result_run(), headers=HEADERS).json()
-    assert run["status"] == "ERROR" and "docker가 없다" in run["error"]
+    assert run["status"] == "ERROR" and "설정이 틀렸다" in run["error"]
     assert (run["result"], run["approvable"]) == (None, None)  # 실행 오류는 검증 실패가 아니다
     for item in ("proposal", "diff", "report"):  # 실행 오류에는 결과 파일이 없다
         assert client.get(f"/runs/{run['run_id']}/{item}", headers=HEADERS).status_code == 404
@@ -460,24 +453,22 @@ def sleeper(folder_arg):
     )
 
 
-def test_a_restart_stops_the_old_worker_and_containers_before_closing_the_run(tmp_path):
-    """다시 시작한 하네스는 남은 실행 프로세스(그룹)와 검증 컨테이너를 멈춘 뒤 ERROR로 닫는다."""
+def test_a_restart_stops_the_old_worker_before_closing_the_run(tmp_path):
+    """다시 시작한 하네스는 남은 실행 프로세스(그룹)를 멈춘 뒤 ERROR로 닫는다."""
     folder = leftover_run(tmp_path)
     leftover = sleeper(str(folder))
     stranger = sleeper(f"{folder}0")  # 다른 실행 폴더를 맡은 프로세스는 건드리지 않는다
     try:
-        stopped = []
         client = api(
             tmp_path,
             lambda f: StuckProcess(),
-            cleanup=lambda run_id: stopped.append(run_id) or True,
             stop_worker=stop_worker_group,
         )
         assert leftover.wait(timeout=10) == -signal.SIGKILL
         assert stranger.poll() is None
         run = client.get("/runs/old", headers=HEADERS).json()
         assert run["status"] == "ERROR" and "다시 시작" in run["error"]
-        assert stopped == ["old"] and not (folder / "worker.json").exists()
+        assert not (folder / "worker.json").exists()
         assert client.post("/runs", json=REQUEST, headers=HEADERS).status_code == 202
     finally:
         for process in (leftover, stranger):
@@ -486,30 +477,29 @@ def test_a_restart_stops_the_old_worker_and_containers_before_closing_the_run(tm
 
 
 def test_new_runs_wait_until_the_old_runs_leftovers_are_confirmed_gone(tmp_path):
-    """남은 컨테이너를 확인하지 못하면(docker가 응답하지 않음) 확인될 때까지 새 실행은 409다."""
+    """남은 실행 프로세스를 확인하지 못하면 확인될 때까지 새 실행은 409다."""
     leftover_run(tmp_path)
-    docker_answers = [False]
-    client = api(tmp_path, lambda f: StuckProcess(), cleanup=lambda run_id: docker_answers[0])
+    answers = [False]
+    client = api(tmp_path, lambda f: StuckProcess(), stop_worker=lambda folder: answers[0])
     assert client.get("/runs/old", headers=HEADERS).json()["status"] == "ERROR"
     blocked = client.post("/runs", json=REQUEST, headers=HEADERS)
     assert blocked.status_code == 409 and blocked.json()["running_run_id"] == "old"
     assert "확인하지 못해" in blocked.json()["detail"]
-    docker_answers[0] = True
+    answers[0] = True
     assert client.post("/runs", json=REQUEST, headers=HEADERS).status_code == 202
 
 
-def test_shutting_down_stops_the_running_run_and_its_containers(tmp_path):
-    stuck, stopped = StuckProcess(), []
+def test_shutting_down_stops_the_running_run(tmp_path):
+    stuck = StuckProcess()
     manager = RunManager(
         root=tmp_path / "runs",
         launch=lambda folder: stuck,
-        cleanup=lambda run_id: stopped.append(run_id) or True,
         stop_worker=lambda folder: True,
     )
     with TestClient(create_app(manager, TOKEN, watch=False)) as client:
         started = client.post("/runs", json={"run_id": "live", **REQUEST}, headers=HEADERS)
         assert started.status_code == 202
-    assert stuck.killed and stopped == ["live"]
+    assert stuck.killed
     run = manager.status("live")
     assert run["status"] == "ERROR" and "종료" in run["error"]
 
@@ -519,9 +509,11 @@ class LateProcess:
 
     def __init__(self, folder):
         deadline = json.loads((folder / "run.json").read_text(encoding="utf-8"))["deadline_at"]
-        write_result(folder, "DONE", result="VALIDATED", approvable=True)
+        write_result(folder, "DONE", result="UNVALIDATED", approvable=True)
         record = json.loads((folder / "result.json").read_text(encoding="utf-8"))
-        record["finished_at"] = f"{parse_time(deadline) + timedelta(seconds=1):%Y-%m-%dT%H:%M:%SZ}"
+        record["finished_at"] = (
+            f"{datetime.fromisoformat(deadline) + timedelta(seconds=1):%Y-%m-%dT%H:%M:%SZ}"
+        )
         (folder / "result.json").write_text(json.dumps(record), encoding="utf-8")
 
     def poll(self):

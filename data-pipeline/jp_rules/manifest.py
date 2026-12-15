@@ -10,8 +10,6 @@ import json
 import os
 from pathlib import Path
 
-CHUNK = 1 << 20
-
 
 def load(path):
     path = Path(path)
@@ -36,11 +34,8 @@ def upsert(path, entry):
 
 
 def file_sha256(path):
-    h = hashlib.sha256()
     with open(path, "rb") as f:
-        while buf := f.read(CHUNK):
-            h.update(buf)
-    return h.hexdigest()
+        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def pages_sha256(directory):

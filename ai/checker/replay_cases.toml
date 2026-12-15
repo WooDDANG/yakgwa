@@ -42,3 +42,45 @@ source = "ncd-application-ja"
 before = "tests/fixtures/pages/ncd_jp_shinsei5_2019-12-23.html"
 after = "tests/fixtures/pages/ncd_jp_shinsei5_2020-03-30.html"
 note = "마약단속부 일문 신청 안내의 실제 보관본 두 판(2019-12-23 → 2020-03-30)"
+
+[[case]]
+id = "mhlw-rx-2-months"
+source = "mhlw-personal-import"
+before = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+after = "tests/fixtures/pages/mhlw_en_hypothetical_rx-2-months.html"
+note = "처방약 며칠분 기준을 1개월에서 2개월로 완화(가상 판, 실제 개정이 아니다)"
+
+[[case]]
+id = "mhlw-two-limits"
+source = "mhlw-personal-import"
+before = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+after = "tests/fixtures/pages/mhlw_en_hypothetical_two-limits.html"
+note = "처방약 완화와 Other Drugs 강화를 동시에 바꿈(가상 판, 실제 개정이 아니다)"
+
+[[case]]
+id = "mhlw-new-prohibition"
+source = "mhlw-personal-import"
+before = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+after = "tests/fixtures/pages/mhlw_en_hypothetical_new-prohibition.html"
+note = "새 금지 문장 추가(가상 판, 실제 개정이 아니다)"
+
+[[case]]
+id = "mhlw-limit-removed"
+source = "mhlw-personal-import"
+before = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+after = "tests/fixtures/pages/mhlw_en_hypothetical_limit-removed.html"
+note = "Other Drugs 한도 줄 삭제(가상 판, 실제 개정이 아니다)"
+
+[[case]]
+id = "mhlw-unit-tablets"
+source = "mhlw-personal-import"
+before = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+after = "tests/fixtures/pages/mhlw_en_hypothetical_unit-tablets.html"
+note = "며칠분 한도를 정 수 한도로 바꿈(가상 판, 실제 개정이 아니다)"
+
+[[case]]
+id = "mhlw-wording-only"
+source = "mhlw-personal-import"
+before = "tests/fixtures/pages/mhlw_en_2026-12-07.html"
+after = "tests/fixtures/pages/mhlw_en_hypothetical_wording-only.html"
+note = "표현만 바꾸고 뜻은 같음(가상 판, 실제 개정이 아니다)"

@@ -26,6 +26,22 @@ import {
   historyDetail,
   assessmentResponse,
 } from "../dto/assessment-history.dto.js";
+import {
+  photoSearchRequest,
+  photoSearchResult,
+} from "../dto/medication-photo.dto.js";
+import {
+  accountResponse,
+  loginRequest,
+  profileRequest,
+  signupRequest,
+} from "../dto/auth.dto.js";
+import {
+  loginFailures,
+  meFailures,
+  profileFailures,
+  signupFailures,
+} from "./routes/auth.route.js";
 import { searchQuery, searchResult } from "../dto/medication-search.dto.js";
 import { healthResult } from "../dto/health.dto.js";
 import { failureResponses, failures, type FailureName } from "./failures.js";
@@ -37,6 +53,7 @@ import {
 import { countriesFailures } from "./routes/countries.route.js";
 import {
   medicationDetailFailures,
+  medicationPhotoFailures,
   medicationSearchFailures,
 } from "./routes/medications.route.js";
 
@@ -161,6 +178,21 @@ registerPath({
 });
 
 registerPath({
+  method: "post",
+  path: "/api/medications/photo-search",
+  summary: "약 사진으로 품목 찾기",
+  description:
+    "사진을 멀티모달 AI가 읽어 제품명·성분을 얻고, 우리 DB 품목 중 이름이 가까운 순으로 최대 5개를 돌려줍니다. 약이 아니거나 못 읽으면 candidates가 빕니다. 사진은 AI 모델 제공자(NVIDIA)에 한 번 보내지고 저장하지 않습니다.",
+  request: {
+    body: { content: { "application/json": { schema: photoSearchRequest } } },
+  },
+  responses: {
+    200: json("읽은 내용과 가까운 품목", photoSearchResult),
+  },
+  failures: medicationPhotoFailures,
+});
+
+registerPath({
   method: "get",
   path: "/api/medications/{medicationId}",
   summary: "의약품 상세와 국가별 반입 요약",
@@ -181,7 +213,7 @@ registerPath({
     "검색 응답의 medicationId와 반입 수량·단위를 넣어 판정합니다.",
     "판정에 여행자 정보가 더 필요하면 응답 questions에 추가 질문이 답변 대기(AWAITING_ANSWER)로 나옵니다. 질문 ID는 `<fieldId>:<medicationId>`이고, 예전 질문 ID(`TRAVELER_DAILY_DOSE:<medicationId>`)의 답도 받습니다.",
     "같은 약 목록에 answers와 응답의 sessionId를 붙여 다시 보내면 판정이 갱신됩니다. 데모의 가상 전문 정제로 이 흐름을 재현할 수 있습니다.",
-    "응답의 sessionId는 판정 세션입니다. 세션은 첫 판정의 정책 버전을 고정하고 24시간 뒤 만료합니다. sessionId를 주면 세션이 발급한 추가 질문의 답만 쓰고, 정책 버전이 바뀌었으면 409 `POLICY_VERSION_CHANGED`와 활성 정책 버전(activePolicyVersion)을, 세션이 만료됐거나 없으면 409 `JUDGEMENT_SESSION_EXPIRED`를 돌려줍니다. 이때 sessionId 없이 같은 입력으로 다시 판정하면 새 세션이 시작됩니다. sessionId를 생략한 요청은 예전처럼 답을 받고 새 세션을 시작합니다.",
+    "응답의 sessionId는 판정 세션입니다. 세션은 24시간 뒤 만료하며 정책 버전을 고정하지 않아, 언제나 현재 정책으로 판정합니다. sessionId를 주면 세션이 발급한 추가 질문의 답만 쓰고, 직전 판정 뒤 정책이 바뀌었으면 disclaimer 앞에 안내 문구를 붙입니다. 세션이 만료됐거나 없으면 409 `JUDGEMENT_SESSION_EXPIRED`를 돌려줍니다. 이때 sessionId 없이 같은 입력으로 다시 판정하면 새 세션이 시작됩니다. sessionId를 생략한 요청은 예전처럼 답을 받고 새 세션을 시작합니다.",
   ].join("\n\n"),
   request: {
     body: {
@@ -296,6 +328,60 @@ registerPath({
     204: { description: "조회 기록을 삭제했습니다." },
   },
   failures: historyRecordFailures,
+});
+
+const authBody = (schema: z.ZodType) => ({
+  body: { content: { "application/json": { schema } } },
+});
+
+registerPath({
+  method: "post",
+  path: "/api/auth/signup",
+  summary: "이메일·비밀번호로 가입",
+  description:
+    "가입하면 바로 로그인되고, 지금 세션(비회원)의 조회 기록이 계정으로 옮겨집니다.",
+  request: authBody(signupRequest),
+  responses: { 200: json("가입한 계정", accountResponse) },
+  failures: signupFailures,
+});
+
+registerPath({
+  method: "post",
+  path: "/api/auth/login",
+  summary: "로그인",
+  description:
+    "로그인하면 지금 세션(비회원)의 조회 기록이 계정으로 옮겨집니다.",
+  request: authBody(loginRequest),
+  responses: { 200: json("로그인한 계정", accountResponse) },
+  failures: loginFailures,
+});
+
+registerPath({
+  method: "post",
+  path: "/api/auth/logout",
+  summary: "로그아웃",
+  security: [{ [sessionCookie.name]: [] }],
+  responses: { 204: { description: "로그아웃했습니다." } },
+  failures: [],
+});
+
+registerPath({
+  method: "get",
+  path: "/api/auth/me",
+  summary: "로그인한 계정",
+  security: [{ [sessionCookie.name]: [] }],
+  responses: { 200: json("로그인한 계정", accountResponse) },
+  failures: meFailures,
+});
+
+registerPath({
+  method: "patch",
+  path: "/api/auth/me",
+  summary: "프로필(이름) 수정",
+  security: [{ [sessionCookie.name]: [] }],
+  request: authBody(profileRequest),
+  responses: { 200: json("수정한 계정", accountResponse) },
+  failures: profileFailures,
 });
 
 export const openApiDocument = new OpenApiGeneratorV31([

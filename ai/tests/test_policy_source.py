@@ -12,9 +12,9 @@ from test_compare import LIMITS_ID, LIST_ID, outcome
 from test_contracts import errors
 
 import checker.__main__ as cli
-from checker.compare import cites, compare
+from checker.compare import cites, cites_line, compare
 from checker.config import Source
-from checker.policy_source import load_policy_source
+from checker.policy_source import cited_text
 from checker.rules import load_rules
 from checker.tables import parse_psychotropic_limits
 
@@ -78,6 +78,36 @@ def test_destination_class_target_applies_to_every_ingredient(policies):
         30,
         "days",
     )
+
+
+def test_a_rule_cites_a_changed_line_only_through_its_evidence_text():
+    evidence = [
+        {"sourceId": "guide", "quote": "Other Drugs : Up to 2 month supply", "locator": " "},
+        {"sourceId": "guide", "locator": "1. Drugs · Poison, Prescription drug: Up to 1 month"},
+        {"sourceId": 7, "quote": "숫자 출처 ID는 건너뛴다"},
+        None,
+    ]
+    cited = cited_text(evidence)
+    assert cited == {
+        "guide": [
+            "Other Drugs : Up to 2 month supply",
+            "1. Drugs · Poison, Prescription drug: Up to 1 month",
+        ]
+    }
+    rule = {"source_ids": ["guide"], "cited_text": cited}
+    guide = Source(id="guide", country="JP", url="https://example.invalid/guide", kind="html")
+    # 줄이 위치 글 안에 있거나 인용이 줄 안에 있으면 가리킨다(글머리표·공백은 보지 않는다)
+    assert cites_line(rule, guide, ["◆ Poison, Prescription drug : Up to 1 month"])
+    assert cites_line(rule, guide, ["◆ Other Drugs : Up to 2 month supply (see note)"])
+    # 값이 같아도 다른 줄이면 가리키지 않는다
+    assert not cites_line(rule, guide, ["◆ Injectable drug : Up to 1 month"])
+    # 다른 출처의 근거 글이나 너무 짧은 줄로는 가리지 않는다
+    other = Source(id="other", country="JP", url="https://example.invalid/o", kind="html")
+    assert not cites_line(rule, other, ["◆ Poison, Prescription drug : Up to 1 month"])
+    assert not cites_line(rule, guide, ["◆ Up to"])
+    # 근거 글이 없는 데모 형식 규칙은 출처만 본다
+    demo = {"source_id": "guide"}
+    assert cites_line(demo, guide, ["아무 줄"]) and cites(demo, guide)
 
 
 def test_cites_follows_evidence_source_ids(policies):
@@ -266,63 +296,13 @@ def test_cli_fails_loudly_on_an_empty_policy_source(policies, tmp_path, monkeypa
     assert "규정 파일" in capsys.readouterr().err
 
 
-def test_reads_the_japanese_reference_data_from_the_policy_json_alone(policies):
-    """정책 원본 폴더만으로 일본 참조 데이터를 읽는다(#458, DB 없이)."""
-    from checker.policy_source import read_jp_reference
-
-    tables = read_jp_reference(policies)
-    assert len(tables["substances"]) == 1207
-    assert len(tables["substance_names"]) == 2750
-    assert len(tables["legal_basis"]) == 332
-    assert len(tables["psychotropic_carry_limits_law"]) == 82
-    law = {limit["substance_id"] for limit in tables["psychotropic_carry_limits_law"]}
-    assert law <= {s["substance_id"] for s in tables["substances"]}
-    # 참조 데이터가 있어도 규정 읽기는 그대로다
-    count = len(list((policies / "regulations" / "JP").glob("*.json")))
-    assert load_policy_source(policies).regulation_count == count
-
-
-def test_reference_data_with_an_unknown_shape_fails_with_a_reason(policies):
-    from checker.policy_source import read_jp_reference
-
-    write(policies / "jp-reference" / "lists.json", {"items": []})
-    with pytest.raises(ValueError, match="rows 목록이 없다"):
-        read_jp_reference(policies)
-
-
-def test_folder_without_reference_data_reads_as_empty(tmp_path):
-    from checker.policy_source import read_jp_reference
-
-    assert read_jp_reference(tmp_path) == {}
-
-
-def test_reads_the_design_records_from_the_policy_json_alone(policies):
-    """판정 설계·검수 기록(#460)도 정책 원본만으로 읽는다."""
-    from checker.policy_source import (
-        draft_rule_places,
-        read_jp_reference,
-    )
-
-    tables = read_jp_reference(policies)
-    assert len(tables["canonical_logic_types"]) == 14
-    assert {d["decision_id"] for d in tables["decisions"]} == {f"D{i}" for i in range(1, 30)}
-    assert len(tables["draft_rules"]) == 71
-    # 초안 71개는 확정 규칙 36·흡수 26·삭제 9로 각각 정확히 한 곳에 있다
-    places = draft_rule_places(tables)
-    assert all(len(where) == 1 for where in places.values())
-    counts = {
-        kind: sum(w == [kind] for w in places.values()) for kind in ("curated", "merged", "dropped")
-    }
-    assert counts == {"curated": 36, "merged": 26, "dropped": 9}
-    # ChEMBL 후보는 모두 미검증이고 릴리스가 적혀 있다
-    candidates = tables["substance_chembl_candidates"]
-    assert candidates and all(c["verified"] == 0 and c["chembl_release"] for c in candidates)
-
-
 def test_interpretation_bound_rules_for_the_human_confirmation_branch(policies):
-    from checker.policy_source import interpretation_bound_rules, read_jp_reference
+    from checker.policy_source import interpretation_bound_rules
 
-    tables = read_jp_reference(policies)
+    tables = {
+        file.stem: json.loads(file.read_text(encoding="utf-8"))["rows"]
+        for file in sorted((policies / "jp-reference").glob("*.json"))
+    }
     bound = interpretation_bound_rules(tables)
     assert len(bound) == 20
     assert list(bound) == sorted(bound)
@@ -337,12 +317,3 @@ def test_interpretation_lookup_needs_the_design_tables(tmp_path):
 
     with pytest.raises(ValueError, match="decisions.json"):
         interpretation_bound_rules({})
-
-
-@pytest.mark.parametrize("data", [[], "rows", 42, None])
-def test_non_object_reference_data_fails_with_a_reason(policies, data):
-    from checker.policy_source import read_jp_reference
-
-    write(policies / "jp-reference" / "lists.json", data)
-    with pytest.raises(ValueError, match=r"lists\.json: .*객체가 아니다"):
-        read_jp_reference(policies)

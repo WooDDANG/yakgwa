@@ -1,4 +1,4 @@
-import { countryOf, endDateOf } from "../model/fixtures";
+import { countryOf, endDateOf } from "../model/catalog";
 import type { DemoTrip } from "../model/types";
 import { validTravel } from "./validation";
 

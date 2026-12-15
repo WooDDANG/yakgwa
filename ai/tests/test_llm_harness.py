@@ -70,7 +70,7 @@ def test_no_code_outside_the_shared_package_calls_an_llm_api_directly():
 
 def test_the_shared_package_itself_holds_the_llm_api_addresses():
     """위 검사 패턴이 실제 주소를 잡는지(패턴이 낡아 아무것도 못 잡는 일이 없게) 확인한다."""
-    text = (SHARED_PACKAGE / "client.py").read_text(encoding="utf-8")
+    text = "\n".join(p.read_text(encoding="utf-8") for p in sorted(SHARED_PACKAGE.glob("*.py")))
     assert DIRECT_LLM_CALL.search(text)
 
 

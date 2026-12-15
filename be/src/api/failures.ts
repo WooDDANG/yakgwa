@@ -32,10 +32,37 @@ export const failures = {
     code: "UNSUPPORTED_MEDICATION",
     description: "판정을 지원하지 않는 품목입니다.",
   },
+  invalid_auth_request: {
+    status: 400,
+    code: "INVALID_AUTH_REQUEST",
+    description: "가입·로그인 요청 형식이 잘못되었습니다.",
+    issues: true,
+  },
+  email_taken: {
+    status: 409,
+    code: "EMAIL_TAKEN",
+    description: "이미 가입한 이메일입니다.",
+  },
+  invalid_credentials: {
+    status: 401,
+    code: "INVALID_CREDENTIALS",
+    description: "이메일 또는 비밀번호가 맞지 않습니다.",
+  },
+  not_signed_in: {
+    status: 401,
+    code: "NOT_SIGNED_IN",
+    description: "로그인이 필요합니다.",
+  },
   invalid_search_query: {
     status: 400,
     code: "INVALID_SEARCH_QUERY",
     description: "검색어 형식이 잘못되었습니다.",
+  },
+  invalid_photo_request: {
+    status: 400,
+    code: "INVALID_PHOTO_REQUEST",
+    description: "사진 형식이나 크기가 잘못되었습니다.",
+    issues: true,
   },
   invalid_medication_id: {
     status: 400,
@@ -57,17 +84,6 @@ export const failures = {
     code: "JUDGEMENT_SESSION_EXPIRED",
     description:
       "판정 세션이 만료됐거나 없습니다. sessionId 없이 다시 판정하면 새 판정 세션이 시작됩니다.",
-  },
-  policy_version_changed: {
-    status: 409,
-    code: "POLICY_VERSION_CHANGED",
-    description:
-      "판정 세션이 고정한 정책 버전이 더는 활성이 아닙니다. sessionId 없이 다시 판정하면 활성 정책 버전으로 새 판정 세션이 시작됩니다.",
-    detail: {
-      activePolicyVersion: z.string().meta({
-        description: "지금 활성인 정책 버전",
-      }),
-    },
   },
   history_not_found: {
     status: 404,
@@ -104,6 +120,16 @@ export const failures = {
     status: 404,
     code: "MAINTENANCE_SNAPSHOT_NOT_FOUND",
     description: "그 유지보수 실행의 근거 원문 스냅샷을 찾을 수 없습니다.",
+  },
+  photo_unreadable: {
+    status: 422,
+    code: "PHOTO_UNREADABLE",
+    description: "AI가 사진을 읽지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  },
+  photo_reader_unavailable: {
+    status: 503,
+    code: "PHOTO_READER_UNAVAILABLE",
+    description: "사진을 읽는 AI 서버를 사용할 수 없습니다.",
   },
   maintenance_harness_unavailable: {
     status: 503,

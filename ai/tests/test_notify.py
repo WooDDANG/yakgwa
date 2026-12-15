@@ -187,7 +187,6 @@ def manager_for(tmp_path, be, process, **kwargs):
     return RunManager(
         tmp_path / "runs",
         launch=lambda folder: process,
-        cleanup=lambda run_id: True,
         stop_worker=lambda folder: True,
         notifier=notifier(be),
         **kwargs,
@@ -217,7 +216,7 @@ def test_시작_단계_종료마다_한_번씩_알린다(tmp_path, be):
     EventLog(folder / "events.jsonl").emit("VALIDATING", "검증")
     manager.reap()
     assert wait_for(lambda: len(be.received) == 3)
-    write_result(folder, "DONE", result="VALIDATED", approvable=False)
+    write_result(folder, "DONE", result="UNVALIDATED", approvable=False)
     process.code = 0
     manager.reap()
     manager.reap()
@@ -242,16 +241,15 @@ def test_알림이_실패해도_실행_결과는_그대로다(tmp_path):
     manager = RunManager(
         tmp_path / "runs",
         launch=lambda folder: process,
-        cleanup=lambda run_id: True,
         stop_worker=lambda folder: True,
         notifier=RunNotifier("http://127.0.0.1:1", "secret", delays=(0.01,), log=lambda m: None),
     )
     manager.start({**S1, "run_id": "run-a"})
-    write_result(manager.folder("run-a"), "DONE", result="VALIDATED", approvable=False)
+    write_result(manager.folder("run-a"), "DONE", result="UNVALIDATED", approvable=False)
     process.code = 0
     view = manager.status("run-a")
     manager.close()
-    assert (view["status"], view["result"]) == ("DONE", "VALIDATED")
+    assert (view["status"], view["result"]) == ("DONE", "UNVALIDATED")
 
 
 def test_알림기가_없으면_지금처럼_돈다(tmp_path):
@@ -259,7 +257,6 @@ def test_알림기가_없으면_지금처럼_돈다(tmp_path):
     manager = RunManager(
         tmp_path / "runs",
         launch=lambda folder: process,
-        cleanup=lambda run_id: True,
         stop_worker=lambda folder: True,
     )
     manager.start({**S1, "run_id": "run-a"})

@@ -48,7 +48,7 @@ export default function MedicationPouch({
         <span
           className={`mt-3 inline-block rounded-full px-3 py-1 text-[11px]/[1.5] font-bold text-white ${presentation.badge}`}
         >
-          {presentation.label}
+          {medication.displayLabel}
         </span>
       </span>
       <span className="pointer-events-none absolute inset-x-0 top-[49%] flex justify-center">

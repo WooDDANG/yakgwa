@@ -20,7 +20,7 @@
 - 목적지 국가(`destination`): ISO 3166-1 alpha-2 대문자 2글자 코드(예: `JP`, `US`)를 사용한다.
 - 인증 및 세션:
   - **익명 브라우저 세션 쿠키 (`yakgwa.sid`)**: `express-session` + MySQL 세션 저장소(`assessment_session` 테이블)로 사용자별 **조회 기록**을 구분한다. 쿠키 속성은 `httpOnly: true`, `sameSite: "lax"`, `secure: NODE_ENV === "production"`, `path: "/api/assessments"`, 유효 기간 30일이다. 추후 로그인 도입 시 `sessionId`와 `userId(nullable)`로 기존 익명 기록을 계정으로 이관할 수 있다.
-  - **판정 세션 (`sessionId`, UUID)**: 브라우저 세션과 별개이며, 첫 판정(`POST /api/assessments`)에서 생성해 해당 판정의 **정책 버전**을 고정하고 24시간 뒤 만료한다(ADR-0010). 추가 질문 답변 재제출 시 요청 본문의 `sessionId`로 넘긴다.
+  - **판정 세션 (`sessionId`, UUID)**: 브라우저 세션과 별개이며, 첫 판정(`POST /api/assessments`)에서 생성하고 24시간 뒤 만료한다(ADR-0018). 정책 버전을 고정하지 않고 언제나 현재 정책으로 판정하며, 직전 판정 뒤 정책이 바뀌었으면 `disclaimer` 앞에 안내 문구를 붙인다. 추가 질문 답변 재제출 시 요청 본문의 `sessionId`로 넘긴다.
   - **내부 API 인증 (`x-internal-token`)**: `/internal/*` 경로는 요청 헤더 `x-internal-token`을 상수 시간 비교(`timingSafeEqual`)로 검증한다. 누락되거나 틀리면 `401 UNAUTHORIZED`를 반환한다.
 
 ### 판정 상태 코드 (`DecisionStatus`) 및 UI 표시 라벨 (`displayLabel`)
@@ -42,7 +42,6 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 
 - **`issues` 포함 오류**: 요청 검증 오류가 발생한 일부 경로는 필드별 상세 `issues: { path: (string | number)[], message: string }[]`를 함께 담을 수 있다(`INVALID_ASSESSMENT_REQUEST`, `INVALID_MAINTENANCE_NOTIFICATION`).
 - **추가 상세 필드 포함 오류**: 일부 실패는 `be/src/api/failures.ts`의 실패 결과 표가 정한 추가 필드를 함께 싣는다.
-  - `409 POLICY_VERSION_CHANGED`: `{ "code": "POLICY_VERSION_CHANGED", "activePolicyVersion": "<UUID>" }`
   - `409 MAINTENANCE_CONFLICT`: `{ "code": "MAINTENANCE_CONFLICT", "reason": "..." }`
   - `422 MAINTENANCE_REJECTED`: `{ "code": "MAINTENANCE_REJECTED", "reason": "..." }`
 
@@ -50,11 +49,11 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 
 - `400 Bad Request`: `INVALID_SEARCH_QUERY`, `INVALID_MEDICATION_ID`, `INVALID_ASSESSMENT_REQUEST`(`issues` 선택), `UNSUPPORTED_MEDICATION`, `INVALID_HISTORY_QUERY`, `INVALID_MAINTENANCE_NOTIFICATION`(`issues` 선택)
 - `404 Not Found`: `MEDICATION_NOT_FOUND`, `HISTORY_NOT_FOUND`, `MAINTENANCE_RUN_NOT_FOUND`, `MAINTENANCE_SNAPSHOT_NOT_FOUND`
-- `409 Conflict`: `JUDGEMENT_SESSION_EXPIRED`, `POLICY_VERSION_CHANGED`(`activePolicyVersion`), `MAINTENANCE_IN_PROGRESS`, `MAINTENANCE_CONFLICT`(`reason`)
+- `409 Conflict`: `JUDGEMENT_SESSION_EXPIRED`, `MAINTENANCE_CONFLICT`(`reason`)
 - `422 Unprocessable Entity`: `MAINTENANCE_REJECTED`(`reason`)
 - `503 Service Unavailable`: `POLICY_RELEASE_UNAVAILABLE`, `JUDGEMENT_SESSION_UNAVAILABLE`, `ASSESSMENT_HISTORY_UNAVAILABLE`, `MAINTENANCE_HARNESS_UNAVAILABLE`
 
-> `MAINTENANCE_IN_PROGRESS`, `MAINTENANCE_CONFLICT`, `MAINTENANCE_REJECTED`는 실패 결과 표와 유지보수 실행 Service(`services/maintenance-run.ts`)에 정의되어 있으며, 향후 관리자 실행 시작 HTTP 경로에서 사용한다.
+> `MAINTENANCE_CONFLICT`(AI의 동시 실행 상한), `MAINTENANCE_REJECTED`는 실패 결과 표와 유지보수 실행 Service(`services/maintenance-run.ts`)에 정의되어 있으며, 향후 관리자 실행 시작 HTTP 경로에서 사용한다.
 
 모든 경로에 공통인 오류(원본은 OpenAPI `CommonError`이고, 아래 표는 그 요약이다):
 
@@ -76,7 +75,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 | 헬스체크   | `GET`    | `/health`                                          | 서버 기동 확인                                          | 없음               | 구현 완료            |
 | 문서       | `GET`    | `/openapi.json`                                    | OpenAPI 3.1.0 명세 JSON 반환                            | 없음               | 구현 완료            |
 | 문서       | `GET`    | `/api-docs`                                        | Swagger UI 문서 화면                                    | 없음               | 구현 완료            |
-| 국가       | `GET`    | `/api/countries`                                   | 최근 정책 버전의 지원 목적지 국가 목록 조회             | 없음               | 구현 완료            |
+| 국가       | `GET`    | `/api/countries`                                   | 현재 정책의 지원 목적지 국가 목록 조회                  | 없음               | 구현 완료            |
 | 의약품     | `GET`    | `/api/medications`                                 | 의약품 이름 검색 (드롭다운)                             | 없음               | 구현 완료            |
 | 의약품     | `GET`    | `/api/medications/{medicationId}`                  | 약 상세 모달 (기본정보·국가별 요약·최근 업데이트)       | 없음               | 구현 완료            |
 | 판정       | `POST`   | `/api/assessments`                                 | 다중 품목 반입 판정, 판정 세션 관리 및 조회 기록 저장   | 쿠키 `yakgwa.sid`  | 구현 완료            |
@@ -87,7 +86,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 | 유지보수   | `GET`    | `/api/maintenance-runs/{runId}`                    | 유지보수 실행 상세·이벤트·수정안·스냅샷 조회(시연용)    | 없음               | 구현 완료            |
 | 유지보수   | `GET`    | `/api/maintenance-runs/{runId}/snapshots/{sha256}` | 실행 근거 원문 스냅샷 읽기 전용 중계(시연용)            | 없음               | 구현 완료            |
 | 내부 점검  | `GET`    | `/internal/health`                                 | MySQL·AI 하네스 연결 상태 점검                          | `x-internal-token` | 구현 완료            |
-| 내부 점검  | `GET`    | `/internal/health/policy-release`                  | 최근 정책 버전을 판정에 쓸 수 있는지 점검               | `x-internal-token` | 구현 완료            |
+| 내부 점검  | `GET`    | `/internal/health/policy-release`                  | 현재 정책을 판정에 쓸 수 있는지 점검                    | `x-internal-token` | 구현 완료            |
 | 내부 알림  | `POST`   | `/internal/maintenance-runs/notifications`         | AI 유지보수 실행 상태 변경 알림 수신 및 동기화          | `x-internal-token` | 구현 완료            |
 | (2차 확장) | `POST`   | `/api/medications/recognize`                       | 사진 촬영·파일 업로드 기반 의약품 인식                  | 미정               | 2차 범위 (추후 설계) |
 
@@ -107,7 +106,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 ### 3-2. 지원 목적지 국가 목록 조회
 
 - **Method & Path**: `GET /api/countries`
-- **용도**: 메인 화면 도착 국가 선택 드롭다운 구성 (가장 최근에 적재한 정책 버전에서 `reviewedOn` 기준 시행 중인 `IMPORT` 규정의 국가 목록 반환)
+- **용도**: 메인 화면 도착 국가 선택 드롭다운 구성 (현재 정책의 `IMPORT` 규정 국가 목록 반환. 시행일로 거르지 않는다)
 - **Response (`200 OK`)**:
 
 ```json
@@ -134,7 +133,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 ### 3-3. 의약품 이름 검색
 
 - **Method & Path**: `GET /api/medications`
-- **용도**: 메인 화면 약 이름 검색 드롭다운 및 추가 목록 카드 구성 (가장 최근에 적재한 정책 버전에 포함된 품목 중 상품명 부분 일치, 최대 50건)
+- **용도**: 메인 화면 약 이름 검색 드롭다운 및 추가 목록 카드 구성 (현재 정책의 품목 중 상품명 부분 일치, 최대 50건)
 - **Query Parameters**:
   - `q` (string, 필수): 앞뒤 공백 제거 후 1~100자
 - **Response (`200 OK`)**:
@@ -258,10 +257,10 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 ```
 
 - **비고**:
-  - `policyVersion`은 활성 `PolicyRelease`의 UUID이며, `reviewedOn`(ISO 날짜 `YYYY-MM-DD`)과 `disclaimer`를 포함한다.
+  - `policyVersion`은 현재 정책의 상태 해시(64자)이며(`policyCommitSha`도 같은 값), `reviewedOn`(ISO 날짜 `YYYY-MM-DD`)과 `disclaimer`를 포함한다.
   - `countrySummaries`는 `noRestrictionOrConditional`(`NO_RESTRICTION_FOUND`, `APPROVAL_REQUIRED`), `restricted`(`PROHIBITED`, `summary` 대신 `reason`), `undetermined`(`UNKNOWN`) 세 배열로 구분되며, 각 항목은 `conditions`(수량 상한 조건 배열: `maximum`, `unit`, `onExceed`, `ingredients`)와 `evidence` 배열을 포함한다.
   - `recentUpdates[].sourceAuthority`는 `string | null`이다.
-  - `countrySummaries`와 `recentUpdates`는 현재 활성 `PolicyRelease`의 `RegulationVersion`(`evidence_json` 포함)과 `SourceDocument`에서 수량 무관(성분·품목·목적지 분류 기준)으로 동적 집계한다.
+  - `countrySummaries`와 `recentUpdates`는 현재 정책의 규정(`current_regulation`, `evidence_json` 포함)과 `SourceDocument`에서 수량 무관(성분·품목·목적지 분류 기준)으로 동적 집계한다.
 - **에러**: `400` (`INVALID_MEDICATION_ID`), `404` (`MEDICATION_NOT_FOUND`), `503` (`POLICY_RELEASE_UNAVAILABLE`)
 
 ---
@@ -269,7 +268,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 ### 3-5. 의약품 반입 판정 조회 (다중 품목)
 
 - **Method & Path**: `POST /api/assessments`
-- **용도**: 메인 화면 `조회`, 추가 질문 답변 재제출, 기록 화면 `재조회` (활성 `PolicyRelease` 기준 판정 + 판정 세션 생성/갱신 + 조회 기록 스냅샷 자동 저장)
+- **용도**: 메인 화면 `조회`, 추가 질문 답변 재제출, 기록 화면 `재조회` (현재 정책 기준 판정 + 판정 세션 생성/갱신 + 조회 기록 스냅샷 자동 저장)
 - **Request Body** (최대 16 KB, `z.strictObject` — 정의되지 않은 필드 및 `origin` 불허):
 
 ```json
@@ -456,12 +455,13 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
   - `rules[].type` (`ruleType` 8종): `prohibited`, `approval_required`, `no_restriction_found`, `requires_review`, `quantity_limit`, `concentration_limit`, `days_supply_limit`, `count_limit` (`contracts/capabilities/rule-types.json` 참조).
   - `rules[].targetType`: `ALL` | `INGREDIENTS` | `MEDICATION_CLASS` | `DESTINATION_CLASS`. `DESTINATION_CLASS`일 때 `targetDestinationClass`는 `PRESCRIPTION_CATEGORY` | `OTHER` | `UNREVIEWED` 중 하나다.
   - `rules[].nextAction`: 해당 기준이 판정 상태별로 정한 다음 행동(`string | null`). `medications[].nextAction`은 품목의 대표 다음 행동(`string`).
+  - `rules[].evidence[]` 및 `referenceSources[]`(의약품 상세 `countrySummaries.*[].evidence[]` 포함): `url`, `locator`, `authority?`, `checkedOn?` 외에 원문 인용이 등록된 근거에는 `quote`(원문 인용문), `quoteLocation`(`locator`·`file`·`lineStart`·`lineEnd`), `grade`(법령 등급: `law` > `cabinet_order` > `ministerial_ordinance` > `notice`/`official_list` > `guidance`/`official_guidance` > `official_faq` > `official_guidance_en` > `reference`), `translation`(한국어 번역), `quoteVerification`(`verified`, `foundLine?`, `note?`)을 함께 반환한다(#450).
   - `medications[].requiredProcedures`는 확인된 필요 절차 목록이다. 각 절차는 `type`, `guidance`, 근거 규칙과 출처를 담는 `basis[]`를 가진다. 같은 유형은 품목별로 한 번 반환한다. 대표 판정이 `UNKNOWN`이어도 확인된 절차는 남으며, `PROHIBITED`인 품목의 목록은 비어 있다.
   - `questions[]`: `kind`는 `quantity` | `boolean` | `enum` | `date`, `state`는 `AWAITING_ANSWER` | `ANSWERED` | `DONT_KNOW`, `medicationId`는 여행 전체 질문이면 `null`, `unit`은 `quantity` 질문일 때 `constraints.unit`과 같은 값(선택)을 함께 제공한다.
   - `coverage`: 규제 영역(`CUSTOMS`, `PHARMACEUTICAL`, `CONTROLLED_SUBSTANCE`)별 `status`(`REVIEWED`, `PARTIAL`, `UNSUPPORTED`, `STALE`)와 판정 한계(`limitation`, `REVIEWED`면 `null`). 모든 영역이 `REVIEWED`일 때만 `complete: true`.
 - **에러**:
   - `400`: `INVALID_ASSESSMENT_REQUEST`(`issues` 포함 가능), `UNSUPPORTED_MEDICATION`
-  - `409`: `JUDGEMENT_SESSION_EXPIRED`(세션 만료·없음), `POLICY_VERSION_CHANGED`(세션 고정 버전과 활성 버전 불일치, `activePolicyVersion` 포함)
+  - `409`: `JUDGEMENT_SESSION_EXPIRED`(세션 만료·없음)
   - `413` (`PAYLOAD_TOO_LARGE`), `415` (`UNSUPPORTED_MEDIA_TYPE`), `4xx` (`INVALID_REQUEST`)
   - `503`: `POLICY_RELEASE_UNAVAILABLE`, `JUDGEMENT_SESSION_UNAVAILABLE`, `ASSESSMENT_HISTORY_UNAVAILABLE`
 
@@ -567,7 +567,8 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
       "startedAt": "2026-12-08T01:00:00.000Z",
       "finishedAt": "2026-12-08T01:02:30.000Z",
       "eventCount": 5,
-      "latestStage": "VALIDATING"
+      "latestStage": "VALIDATING",
+      "applyModes": ["DATA"]
     }
   ]
 }
@@ -579,19 +580,22 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
   - `inputKind`: `scenario` | `official_sources` | `check_result` | `deltas` | `deltas_v2` | `revalidation` | `null`
   - `target`: `backend` | `demo` | `null`
   - `latestStage`: `CHECKING_SOURCES` | `ROUTING` | `RESEARCHING` | `BASELINE` | `DATA_PATCH` | `CODE_PATCH` | `VALIDATING` | `EVALUATING` | `null`
+  - `applyModes`: 점검 내역의 변경 구간이 사용한 반영 방식 배열(`DATA` 데이터 수정, `CODE_REQUIRED` 코드 수정 필요, `CODE_PATCH` 코드 수정안). 없으면 빈 배열
 
 ---
 
 ### 3-10. 유지보수 실행 상세 조회 (시연용, 인증 없음)
 
 - **Method & Path**: `GET /api/maintenance-runs/{runId}`
-- **용도**: 실행 상태·결과, 단계별 이벤트(`events`), 수정안 버전별 정책 diff·변경 보고서·근거·판정 변화(`impact`)·사람 확인 항목(`humanChecks`)·독립 정답 평가(`groundTruth`)·검증 시도(`validationAttempts`), 비교 원문 스냅샷(`snapshots`), 재검증 대상(`revalidates`)을 조회한다.
+- **용도**: 실행 상태·결과, 단계별 이벤트(`events`), 공식 출처별 점검 내역(`sourceChecksOverview`, `sourceChecks`), 수정안 버전별 정책 diff·변경 보고서·근거·판정 변화(`impact`)·사람 확인 항목(`humanChecks`)·독립 정답 평가(`groundTruth`)·검증 시도(`validationAttempts`), 비교 원문 스냅샷(`snapshots`), 재검증 대상(`revalidates`)을 조회한다.
 - **Path Parameters**:
   - `runId`: `^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$` (형식 불일치 시 `404 MAINTENANCE_RUN_NOT_FOUND`)
 - **Response (`200 OK`)**: `maintenanceRunSummary` 필드에 다음 필드를 추가한다.
   - `reportText` (`string | null`): 수정안이 없는 결과(`NO_CHANGE`, `ESCALATED`)의 변경 보고서. 수정안이 있으면 `null`이고 보고서는 `proposals[].reportText`에 있다.
   - `proposals` (배열): `version`, `baselineCommitSha`, `approvable`, `notApprovable` (`VALIDATION_FAILED` | `GROUND_TRUTH_FAILED` | `HYPOTHETICAL_RULE` | `DEMO_TARGET` | `DEMO_REQUEST` | `UNRESOLVED_QUESTIONS` | `NOT_MARKED_APPROVABLE`), `patchText`, `reportText`, `changes`, `evidence`, `impact`, `humanChecks`, `groundTruth`, `validationAttempts`, `revalidatedByRunIds`
   - `snapshots` (배열): `{ sourceId, sourceUrl, role: "PREVIOUS" | "CURRENT", sha256, capturedAt }`
+  - `sourceChecksOverview` (`string | null`): 어디를 점검했고 무엇이 바뀌었는지 BE가 고정 문구로 요약한 문장. 점검한 출처가 없으면 `null`
+  - `sourceChecks` (배열): 출처마다 `{ sourceId, authority, sourceUrl, status, statusLabel, previousVersion, currentVersion, versionLabel, summary, findings[] }`. 각 `finding`은 `kind`, `kindLabel`, `meaningChanged`, `locator`, `previousText`, `currentText`, `currentTextKo`, `reason`, `applyMode`, `applyModeLabel`, `changeId`를 담는다
   - `revalidates` (`{ runId, version } | null`)
   - `events` (배열): `{ seq, at, stage, message }`
 - **에러**: `404` (`MAINTENANCE_RUN_NOT_FOUND`)
@@ -633,7 +637,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 
 - **Method & Path**: `GET /internal/health/policy-release`
 - **인증**: 헤더 `x-internal-token` 필수
-- **용도**: 가장 최근에 적재한 `PolicyRelease`를 판정에 쓸 수 있는지 확인한다. 서비스 환경의 활성 정책 버전·실행본 커밋과는 대조하지 않는다.
+- **용도**: 현재 정책을 판정에 쓸 수 있는지 확인한다. `releaseId`와 `policyCommitSha`는 모두 상태 해시이며, 아래 예시의 형식과 달리 64자다.
 - **Response (`200 OK` — 준비 완료)**:
 
 ```json

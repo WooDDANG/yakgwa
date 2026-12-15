@@ -1,0 +1,96 @@
+{
+ "requests": 1,
+ "case": "DE",
+ "chunk": 2,
+ "piece": "",
+ "model": "meta/muse-ember-1.1:free",
+ "served_by": "meta/muse-ember-1.1:free @ Meta",
+ "prompt_tokens": 1935,
+ "completion_tokens": 9091,
+ "reasoning_tokens": 8261,
+ "from_cache": false,
+ "seconds": 39.9,
+ "recorded_at": "2026-12-11T06:43:25Z",
+ "data": {
+  "items": [
+   {
+    "applies_to": "",
+    "change": 9,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "NOT_A_RULE",
+    "new_value": "",
+    "old_value": "",
+    "quote": "Sometimes emails may not come through successfully due to our high security setting or transmission issues, and such failures are not our responsibility.",
+    "summary_ko": "이메일 전송 실패와 첨부파일 크기 안내가 추가되었으나 반입 규칙 변경은 아니다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 10,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "The signature of the doctor who prescribed your medicines",
+    "summary_ko": "의사 서명 항목의 표현이 drugs에서 medicines로 변경되었으나 의미는 동일하다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "",
+    "change": 11,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "Methamphetamine and Amphetamine(INN:Dexamphetamine, Levamfetamine)",
+    "summary_ko": "메탐페타민과 암페타민 금지 항목에 INN 명칭이 추가되었으나 금지 의미는 동일하다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "cannabis products",
+    "change": 12,
+    "condition_type": "prohibited",
+    "effective_from": "",
+    "ingredient": "cannabis",
+    "kind": "RULE_REMOVED",
+    "new_value": "",
+    "old_value": "",
+    "quote": "Cannabis",
+    "summary_ko": "금지 물질 목록에서 대마초가 삭제되어 금지 규정이 제거되었다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "cannabis products",
+    "change": 13,
+    "condition_type": "prohibited",
+    "effective_from": "",
+    "ingredient": "cannabis",
+    "kind": "RULE_REMOVED",
+    "new_value": "",
+    "old_value": "",
+    "quote": "Using medicines manufactured from Cannabis or importing Cannabis for purposes other than research is prohibited under the Cannabis Control Act.",
+    "summary_ko": "대마초 유래 의약품 반입 금지 안내가 삭제되었다.",
+    "unit": ""
+   },
+   {
+    "applies_to": "narcotics",
+    "change": 13,
+    "condition_type": "approval_required",
+    "effective_from": "",
+    "ingredient": "dronabinol",
+    "kind": "RULE_REMOVED",
+    "new_value": "",
+    "old_value": "",
+    "quote": "You can import/export it into Japan, by getting an advanced permission.",
+    "summary_ko": "마리놀 반입 시 사전 허가가 필요하다는 안내가 삭제되었다.",
+    "unit": ""
+   }
+  ]
+ }
+}

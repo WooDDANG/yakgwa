@@ -385,8 +385,9 @@ test("목적지를 바꾸면 이전 목적지에서 보낸 답을 버리고 다�
   );
   await dontKnowThenGoBack();
 
-  fireEvent.click(screen.getByRole("combobox", { name: "도착 국가" }));
-  fireEvent.click(screen.getByRole("option", { name: /태국/ }));
+  fireEvent.change(screen.getByRole("combobox", { name: "도착 국가" }), {
+    target: { value: "TH" },
+  });
   fireEvent.click(screen.getByRole("button", { name: "조회" }));
 
   await waitFor(() =>

@@ -18,6 +18,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
@@ -32,6 +33,7 @@ from api.runs import (
     RunNotFinished,
     UnknownRun,
 )
+from api.vision import Identify, VisionError, identify_medication
 from api.worker import replay_snapshot_dir, run_config
 from checker.store import SnapshotStore, is_sha256
 from core.contracts import contract_validator, format_errors
@@ -47,6 +49,7 @@ def create_app(
     cors_origins: list[str] | None = None,
     watch: bool = True,
     snapshots: SnapshotStore | None = None,
+    identify: Identify = identify_medication,
 ) -> FastAPI:
     if not token:
         raise ValueError("내부 토큰(AI_INTERNAL_TOKEN)이 없다")
@@ -101,6 +104,21 @@ def create_app(
         """
         return {"status": "ok"}
 
+    @app.post("/vision/medication")
+    async def read_medication_photo(request: Request):
+        """약 사진(base64)에서 이름·성분을 읽는다. 우리 DB의 품목과 맞추는 일은 BE가 한다."""
+        try:
+            body = await request.json()
+            image, mime = body["image"], body["mime"]
+            if not isinstance(image, str) or not isinstance(mime, str):
+                raise TypeError
+        except (ValueError, KeyError, TypeError) as exc:
+            raise HTTPException(422, "본문은 image·mime 문자열이 있는 JSON이어야 한다") from exc
+        try:
+            return await run_in_threadpool(identify, image, mime)
+        except VisionError as exc:
+            raise HTTPException(exc.status, str(exc)) from exc
+
     @app.post("/runs", status_code=202)
     async def start_run(request: Request):
         try:
@@ -119,7 +137,11 @@ def create_app(
         try:
             return manager.start(body)
         except Busy as exc:
-            detail = {"detail": str(exc), "running_run_id": exc.running}
+            detail = {
+                "detail": str(exc),
+                "running_run_id": exc.running[0],
+                "running_run_ids": exc.running,
+            }
             return JSONResponse(detail, status_code=409)
         except Duplicate as exc:
             raise HTTPException(409, f"같은 실행 ID가 이미 있다: {exc}") from exc
@@ -153,10 +175,10 @@ def create_app(
         return PlainTextResponse(text, media_type="text/x-diff; charset=utf-8")
 
     @app.get("/runs/{run_id}/report")
-    def report(run_id: str) -> PlainTextResponse:
-        """변경 보고서(Markdown). 수정안이 없는 실행 결과에도 있다."""
-        text = output(run_id, "report.md").read_text(encoding="utf-8")
-        return PlainTextResponse(text, media_type="text/markdown; charset=utf-8")
+    def report(run_id: str) -> JSONResponse:
+        """변경 보고서(maintenance-report 계약). 수정안이 없는 실행 결과에도 있다."""
+        path = output(run_id, "report.json")
+        return JSONResponse(json.loads(path.read_text(encoding="utf-8")))
 
     @app.get("/runs/{run_id}/source-checks")
     def source_checks(run_id: str) -> JSONResponse:

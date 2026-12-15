@@ -1,13 +1,16 @@
 """수집 단계: 가짜 HTTP 응답으로 304·404·주소 이동·본문 변경 처리를 확인한다(네트워크 없음)."""
 
 import json
+from types import SimpleNamespace
 
 import httpx
+import pytest
 from test_contracts import errors
 
 from checker.config import Source
 from checker.pipeline import check_source
 from checker.report import build_report
+from checker.source_checks import translate
 from checker.store import SnapshotStore
 
 SRC = Source(
@@ -86,3 +89,32 @@ def test_report_shape(tmp_path):
     assert errors("check-result", report) == []  # 유지보수 실행의 입력 계약에 맞는다
     assert report["summary"]["baseline"] == 1
     assert set(report) >= {"changes", "needs_review", "source_alerts", "noise_ignored", "llm_calls"}
+
+
+@pytest.mark.parametrize(
+    ("title", "kept"),
+    [
+        ("휴대 한도가 2개월에서 1개월로 줄었다", True),
+        ("1개월 한도 신설", False),
+        ("기존에 없던 30일 한도", False),
+        ("허가 규정 삭제", False),
+    ],
+)
+def test_the_model_title_must_follow_the_confirmed_change_kind(title, kept):
+    prompts = []
+
+    class Model:
+        def complete_json(self, messages, name, schema):
+            prompts.append(messages[1]["content"])
+            summaries = [{"source_id": "demo", "ko": title}]
+            return SimpleNamespace(
+                data={"translations": [], "summaries": summaries, "title": title}
+            )
+
+    finding = {"previous_text": "2 months", "current_text": "1 month"}
+    sources = [{"source_id": "demo", "findings": [finding]}]
+    change = {"op": "UPDATE", "source_id": "demo", "rule_id": "r:*", "field": "value"}
+    report = {"changes": [{**change, "old": 60, "new": 30}]}
+    assert translate(sources, Model(), report) == (title if kept else None)
+    assert sources[0]["summary_ko"] == (title if kept else None)
+    assert "Confirmed CHANGED (existing rule) r:* value: before 60 -> after 30" in prompts[0]

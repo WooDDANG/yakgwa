@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # api, checker 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # 시험 도우미
 
 import uvicorn  # noqa: E402
-from test_delta_apply import POLICIES, Recorder, git  # noqa: E402
+from test_delta_apply import POLICIES, git  # noqa: E402
 from test_english_import_guide import OTHER_DRUGS  # noqa: E402
 from test_replay_run import FakeModel  # noqa: E402
 from test_triage import item  # noqa: E402
@@ -89,17 +89,15 @@ def main(workdir: Path) -> None:
     )
     model = FakeModel(workdir, [answer])
     worker.build_llm_client = lambda settings, state, http: (model.client, "")
-    sandbox = Recorder()
 
     def make_backend(run_id, on_stage):
         store = SnapshotStore(worker.run_config().snapshot_dir)
-        return BackendHarness(sandbox, store, root, on_stage=on_stage, log=lambda _: None)
+        return BackendHarness(store, root, on_stage=on_stage, log=lambda _: None)
 
     token = os.environ["AI_INTERNAL_TOKEN"]
     manager = RunManager(
         root=workdir / "runs",
         launch=lambda folder: ThreadRun(folder, make_backend),
-        cleanup=lambda run_id: True,
         stop_worker=lambda folder: True,
         notifier=RunNotifier.from_env(os.environ.get("BE_INTERNAL_URL"), token),
     )

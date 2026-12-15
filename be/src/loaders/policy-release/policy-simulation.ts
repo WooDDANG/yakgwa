@@ -8,7 +8,10 @@ import {
   representativeStatus,
   type DecisionStatus,
 } from "../../entity/decision-status.js";
-import { inRegulationOrder } from "../../entity/regulation.js";
+import {
+  inRegulationOrder,
+  isRegulationEffective,
+} from "../../entity/regulation.js";
 import {
   toAssessmentMedication,
   toAssessmentRule,
@@ -27,9 +30,8 @@ import { assessmentScope } from "../../policies/scope.js";
 import { parsePolicyFiles } from "./policy-files.js";
 
 /**
- * 격리 판정 실행(#323). 정책 원본 파일 묶음을 MySQL에 적재하지 않고 BE 판단 엔진에 넣어 대표 입력을
- * 판정한다. 연구 에이전트의 `simulate_assessment`와 수정안 검증의 대표 입력 판정 비교가 기준 정책과
- * 후보 정책을 각각 이 경로로 판정해 비교한다.
+ * 정책 원본 파일 판정(#323). 정책 원본 파일 묶음을 MySQL에 적재하지 않고 BE 판단 엔진에 넣어 대표 입력을
+ * 판정한다. 일본 정답 시험 등 DB 없이 정책 원본을 판정하는 BE 시험이 쓴다.
  *
  * 정책 원본은 적재와 같은 `parsePolicyFiles`로 검증하고, 판정은 판정 API와 같은 `assessSelection`이다.
  * 적재본 조회(`repositories/mysql.ts`의 `loadAssessments`)가 만드는 판정 입력을 정책 원본에서 바로
@@ -88,8 +90,6 @@ function toRuleView(
     id: regulation.id,
     ruleType: regulation.ruleType,
     parameters: regulation.parameters,
-    effectiveFrom: regulation.effectiveFrom,
-    effectiveTo: regulation.effectiveTo ?? null,
     targetType: regulation.targetType,
     targetMedicationClass: regulation.targetMedicationClass,
     targetDestinationClass: regulation.targetDestinationClass,
@@ -150,9 +150,12 @@ export function policyAssessmentBatch(
       ingredientClassificationList: policy.classifications[destination] ?? null,
       // 적재본 조회와 같은 순서(규정 ID 순)로 읽는다. 규정 버전이 없으니 규정 ID로 대신한다.
       rules: inRegulationOrder(
+        // 현재 정책으로 옮길 때처럼 검토일에 효력이 있는 규정만 판정한다.
         policy.regulations.filter(
-          ({ countryCode, direction }) =>
-            countryCode === destination && direction === "IMPORT"
+          (rule) =>
+            rule.countryCode === destination &&
+            rule.direction === "IMPORT" &&
+            isRegulationEffective(rule, policy.reviewedOn)
         ),
         ({ id }) => ({ regulationId: id, versionId: id })
       ).map((regulation) =>

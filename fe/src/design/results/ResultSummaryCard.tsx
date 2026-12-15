@@ -40,9 +40,9 @@ export default function ResultSummaryCard({
   const details = resultDetailsOf(medication);
   const clear = medication.status === "NO_RESTRICTION_FOUND";
   const facts = [
-    ["용량", details.dailyDose],
+    ["판정", medication.displayLabel],
     ["소지 개수", item.quantity ? item.quantity + medication.unit : "미입력"],
-    ["관련 서류", details.documents],
+    ["필요 절차", details.documents],
   ];
   const actionClassName =
     "min-h-8 flex-1 border-0 bg-transparent px-2 py-1.5 text-[10px]/4 font-medium tracking-wider text-pass-navy focus-visible:outline-2 focus-visible:outline-pass-blue mobile:min-h-11 mobile:text-xs";
@@ -55,7 +55,7 @@ export default function ResultSummaryCard({
         className={`relative isolate m-0 overflow-hidden px-4 py-2 text-center font-display text-base/5 font-bold tracking-wide ${presentation.heading}`}
       >
         <DesignPattern tone={presentation.patternTone} />
-        {presentation.title}
+        {medication.displayLabel}
       </h2>
       <dl
         className={`m-0 grid grid-cols-3 text-[11px]/5 mobile:grid-cols-1 ${clear ? "text-pass-slate" : presentation.text}`}
@@ -91,6 +91,11 @@ export default function ResultSummaryCard({
             className="bg-[#eef5fc] text-pass-midnight"
           >
             {details.reviewReasons.map((reason) => reason.title).join(", ")}
+          </SummaryLine>
+        )}
+        {details.otherReasons.length > 0 && (
+          <SummaryLine label="판정 사유" className="text-pass-slate">
+            {medication.reason}
           </SummaryLine>
         )}
         <SummaryLine label="행동 추천" className="text-pass-slate">

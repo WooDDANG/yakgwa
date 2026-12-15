@@ -1,0 +1,34 @@
+# 두 부분 채점 (2-first-fixes-2026-12-10)
+
+| 물음 | 맞음 |
+| :-- | --: |
+| 바뀐 줄 찾음 | 69/69 |
+| 변경을 맞게 읽음 | 66/69 |
+| 로직 유형 | 24/69 |
+| 규정(없으면 없음) | 60/69 |
+
+| 사례 | 바뀐 줄 찾음 | 변경을 맞게 읽음 | 로직 유형 | 규정(없으면 없음) | 고른 유형 | 가리킨 곳 |
+| :-- | --: | --: | --: | --: | :-- | :-- |
+| syn-mhlw-other-2m-1m | 3/3 | 3/3 | 0/3 | 3/3 | 없음 | 맞음 (jp-days-supply-other) |
+| syn-mhlw-other-2m-3m | 3/3 | 3/3 | 0/3 | 3/3 | 없음 | 맞음 (jp-days-supply-other) |
+| syn-mhlw-rx-1m-2m | 3/3 | 3/3 | 0/3 | 3/3 | 없음 | 맞음 (jp-days-supply-prescription, jp-days-supply-unreviewed) |
+| syn-mhlwja-other-2m-1m | 3/3 | 3/3 | 0/3 | 0/3 | 없음 | 사람에게 |
+| syn-mhlwja-rx-1m-2m | 3/3 | 3/3 | 0/3 | 0/3 | 없음 | 사람에게 |
+| syn-ncd-psy-1m-2w | 3/3 | 3/3 | 0/3 | 0/3 | 없음 | 사람에게 |
+| syn-mhlw-external-24-12 | 3/3 | 3/3 | 0/3 | 3/3 | 없음 | 사람에게 |
+| syn-mhlw-injectable-1m-2w | 3/3 | 3/3 | 0/3 | 3/3 | 없음 | 사람에게 |
+| syn-mhlw-cosmetics-24-12 | 3/3 | 3/3 | 3/3 | 3/3 | 없음 | 사람에게 |
+| syn-ncd-new-prohibited-cathinone | 3/3 | 3/3 | 0/3 | 3/3 | 없음 | 맞음 (jp-prohibited) |
+| syn-ncd-tramadol-to-narcotics | 3/3 | 3/3 | 0/3 | 3/3 | 없음 | 맞음 (jp-narcotics) |
+| syn-ncd-remove-methaqualone | 3/3 | 3/3 | 0/3 | 3/3 | 없음 | 사람에게 |
+| syn-mhlw-cond-prescription-copy | 3/3 | 3/3 | 0/3 | 3/3 | 없음 | 사람에게 |
+| syn-mhlw-cond-cbd-ban | 3/3 | 3/3 | 0/3 | 3/3 | 없음 | 사람에게 |
+| syn-ncd-cond-apply-30-days | 3/3 | 1/3 | 0/3 | 3/3 | 없음 | 사람에게 |
+| syn-ncd-cond-certificate-1-month | 3/3 | 3/3 | 0/3 | 3/3 | 없음 | 사람에게 |
+| syn-mhlw-other-same-meaning | 3/3 | 2/3 | 3/3 | 3/3 | 없음 | 사람에게 |
+| syn-mhlw-noise-filesize | 3/3 | 3/3 | 3/3 | 3/3 | 없음 | 고칠 것 없음 |
+| syn-mhlw-noise-contact-email | 3/3 | 3/3 | 3/3 | 3/3 | 없음 | 고칠 것 없음 |
+| syn-mhlw-noise-reworded-intro | 3/3 | 3/3 | 3/3 | 3/3 | 없음 | 고칠 것 없음 |
+| syn-ncd-noise-typo | 3/3 | 3/3 | 3/3 | 3/3 | 없음 | 사람에게 |
+| syn-ncd-noise-email-size | 3/3 | 3/3 | 3/3 | 3/3 | 없음 | 사람에게; 고칠 것 없음 |
+| syn-ncd-noise-holiday | 3/3 | 3/3 | 3/3 | 3/3 | 없음 | 고칠 것 없음 |

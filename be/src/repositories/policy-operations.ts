@@ -76,20 +76,6 @@ function toMaintenanceState(
 }
 
 export function createPolicyOperationsRepository(db: PrismaClient) {
-  /**
-   * 기준 릴리스 행을 잠가 유지보수 실행 시작·상태 갱신·산출물 저장을 직렬화한다.
-   * 진행 중인 실행(`QUEUED`·`RUNNING`)이 있으면 새 실행을 막아 서비스 전체에서 한 건만 허용한다.
-   */
-  function withBaselineLock<T>(
-    baselineReleaseId: string,
-    work: (tx: Prisma.TransactionClient) => Promise<T>
-  ) {
-    return db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM policy_release WHERE id = ${baselineReleaseId} FOR UPDATE`;
-      return work(tx);
-    });
-  }
-
   function withRunLock<T>(
     runId: string,
     work: (tx: Prisma.TransactionClient) => Promise<T>
@@ -101,26 +87,20 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
   }
 
   return {
+    /** 진행 중인 다른 실행이 있어도 막지 않는다. 동시에 받는 수는 AI의 `AI_MAX_CONCURRENT_RUNS`가 정한다. */
     startMaintenance: (
       baselineReleaseId: string,
       { id, inputKind, target }: MaintenanceStart = {}
     ) =>
-      withBaselineLock(baselineReleaseId, async (tx) => {
-        const running = await tx.maintenanceRun.findFirst({
-          where: { status: { in: ["QUEUED", "RUNNING"] } },
-          select: { id: true },
-        });
-        if (running) return null;
-        return tx.maintenanceRun.create({
-          data: {
-            id,
-            baselineReleaseId,
-            inputKind,
-            target,
-            eventsJson: [],
-            snapshotsJson: [],
-          },
-        });
+      db.maintenanceRun.create({
+        data: {
+          id,
+          baselineReleaseId,
+          inputKind,
+          target,
+          eventsJson: [],
+          snapshotsJson: [],
+        },
       }),
 
     finishMaintenance: (id: string, completion: MaintenanceCompletion) =>
@@ -234,6 +214,14 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
       fetched: SnapshotRef[]
     ): Promise<StoreProposalOutcome> =>
       withRunLock(output.runId, async (tx) => {
+        // 같은 출처를 동시에 점검하는 다른 실행과 같은 판을 두 번 만들지 않도록, 출처 문서 행을 ID 순서로 잠근다.
+        // 일반 조회보다 먼저 잠가야 한다: 조회가 먼저 나가면 DB가 그 시점의 화면을 고정해, 다른 실행이 방금 저장한 판이 보이지 않는다.
+        const sourceIds = [
+          ...new Set(output.snapshots.map(({ sourceId }) => sourceId)),
+        ].sort();
+        if (sourceIds.length > 0) {
+          await tx.$queryRaw`SELECT id FROM source_document WHERE id IN (${Prisma.join(sourceIds)}) ORDER BY id FOR UPDATE`;
+        }
         const run = await tx.maintenanceRun.findUnique({
           where: { id: output.runId },
           include: { baselineRelease: true },
@@ -253,25 +241,27 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
         const received = new Set(
           fetched.map(({ sourceId, sha256 }) => `${sourceId}:${sha256}`)
         );
-        async function snapshotId(
+        async function storedSnapshot(
           sourceDocumentId: string,
           sourceSha256: string,
           capturedAt: Date
         ) {
-          const found = await tx.sourceSnapshot.findFirst({
-            where: { sourceDocumentId, sourceSha256 },
-            select: { id: true },
-          });
-          if (found) return found.id;
-          const created = await tx.sourceSnapshot.create({
-            data: {
-              sourceDocumentId,
-              sourceSha256,
-              sourceLocation: `sha256:${sourceSha256}`,
-              capturedAt,
-            },
-          });
-          return created.id;
+          const select = { id: true, capturedAt: true } as const;
+          return (
+            (await tx.sourceSnapshot.findFirst({
+              where: { sourceDocumentId, sourceSha256 },
+              select,
+            })) ??
+            (await tx.sourceSnapshot.create({
+              data: {
+                sourceDocumentId,
+                sourceSha256,
+                sourceLocation: `sha256:${sourceSha256}`,
+                capturedAt,
+              },
+              select,
+            }))
+          );
         }
 
         // 원문을 확인하지 못한 스냅샷이 하나라도 있으면 아무것도 만들지 않는다.
@@ -294,23 +284,27 @@ export function createPolicyOperationsRepository(db: PrismaClient) {
           role: "PREVIOUS" | "CURRENT";
         }[] = [];
         for (const snapshot of output.snapshots) {
+          const current = await storedSnapshot(
+            snapshot.sourceId,
+            snapshot.newHash,
+            snapshot.fetchedAt
+          );
           snapshotsJson.push({
             sourceDocumentId: snapshot.sourceId,
-            sourceSnapshotId: await snapshotId(
-              snapshot.sourceId,
-              snapshot.newHash,
-              snapshot.fetchedAt
-            ),
+            sourceSnapshotId: current.id,
             role: "CURRENT",
           });
           if (snapshot.previousHash) {
+            // AI는 이전 판을 확보한 시각을 주지 않는다. 화면의 버전 번호는 확보한 순서라서(v1 → v2),
+            // 처음 보는 이전 판은 새 판 바로 앞에 둔다.
+            const previous = await storedSnapshot(
+              snapshot.sourceId,
+              snapshot.previousHash,
+              new Date(current.capturedAt.getTime() - 1)
+            );
             snapshotsJson.push({
               sourceDocumentId: snapshot.sourceId,
-              sourceSnapshotId: await snapshotId(
-                snapshot.sourceId,
-                snapshot.previousHash,
-                snapshot.fetchedAt
-              ),
+              sourceSnapshotId: previous.id,
               role: "PREVIOUS",
             });
           }

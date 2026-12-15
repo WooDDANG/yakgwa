@@ -1,6 +1,7 @@
-import type {
-  AssessmentInput,
-  AssessmentSelection,
+import {
+  policyChangedNotice,
+  type AssessmentInput,
+  type AssessmentSelection,
 } from "../entity/assessment.js";
 import { assessSelection } from "../policies/assessment.js";
 import { assessmentScope } from "../policies/scope.js";
@@ -19,7 +20,7 @@ import {
   type JudgementSessionRepository,
 } from "./judgement-session.js";
 import type { PolicyCatalog } from "./policy-catalog.js";
-import { fail, failWith, ok, type Result } from "./result.js";
+import { fail, ok, type Result } from "./result.js";
 
 type LoadAssessments = PolicyCatalog["loadAssessments"];
 
@@ -29,19 +30,13 @@ export type AssessmentFailure =
   | "unsupported_medication"
   | "assessment_history_unavailable"
   | "judgement_session_expired"
-  | "policy_version_changed"
   | "judgement_session_unavailable";
 
 async function assess(
   load: LoadAssessments,
   { destination, medications, answers }: AssessmentInput
 ) {
-  const medicationIds = [
-    ...new Set(
-      medications.map(({ medicationId }) => medicationId.toLowerCase())
-    ),
-  ];
-  const loaded = await load(medicationIds, destination);
+  const loaded = await load(destination);
   if (!loaded.ok) return fail(loaded.failure);
   const batch = loaded.value;
 
@@ -70,10 +65,9 @@ export type AssessmentOutcome = AssessmentSnapshot & { sessionId: string };
  * 반입 판정. 판정 결과를 조회 기록으로 저장하고 저장한 판정 스냅샷을 돌려준다.
  * prepareSession은 조회 기록을 저장할 브라우저 세션을 확정하고 세션 ID를 돌려준다.
  *
- * 판정 세션(ADR-0010): sessionId가 없으면 답을 그대로 쓰고 새 판정 세션을 만든다.
+ * 판정 세션(ADR-0018): 언제나 현재 정책으로 판정한다. sessionId가 없으면 답을 그대로 쓰고 새 판정 세션을 만든다.
  * sessionId가 있으면 세션이 발급한 추가 질문의 답만 쓰고, 세션이 만료됐거나 없으면
- * judgement_session_expired, 세션이 고정한 정책 버전이 활성 정책 버전과 다르면
- * policy_version_changed(활성 정책 버전을 함께 준다)로 실패한다.
+ * judgement_session_expired로 실패한다. 직전 판정 뒤 정책이 바뀌었으면 disclaimer 앞에 안내를 붙인다.
  */
 export type Assess = (
   request: AssessmentRequestInput,
@@ -130,9 +124,15 @@ export function createAssessment({
       session = opened.value;
     }
     // 세션을 이어 가면 세션이 발급한 질문의 답만 판정과 조회 기록에 쓴다.
-    const input: AssessmentInput = session
-      ? withAnswers(requested, issuedAnswers(session, requested))
-      : requested;
+    const answers = session
+      ? issuedAnswers(session, requested)
+      : requested.answers;
+    const input: AssessmentInput = {
+      destination: requested.destination,
+      medications: requested.medications,
+      ...(answers !== undefined && { answers }),
+      ...(requested.trip !== undefined && { trip: requested.trip }),
+    };
 
     const startedAt = new Date();
     const start = performance.now();
@@ -156,14 +156,9 @@ export function createAssessment({
     );
     if (!result.ok) return result;
 
-    const activePolicyVersion = result.value.policyVersion;
-    if (session && session.policyVersion !== activePolicyVersion) {
-      logger.info(
-        { sessionPolicyVersion: session.policyVersion, activePolicyVersion },
-        "판정 세션의 정책 버전이 활성 정책 버전과 다릅니다"
-      );
-      return failWith("policy_version_changed", { activePolicyVersion });
-    }
+    const { policyVersion, disclaimer } = result.value;
+    const policyChanged =
+      session !== undefined && session.policyVersion !== policyVersion;
 
     const issuedQuestionIds = result.value.questions.map(
       ({ questionId }) => questionId
@@ -172,6 +167,7 @@ export function createAssessment({
     try {
       if (session) {
         await sessions.update(session.id, {
+          policyVersion,
           issuedQuestionIds,
           lastInput: input,
         });
@@ -180,7 +176,7 @@ export function createAssessment({
         judgementSessionId = randomUUID();
         await sessions.create({
           id: judgementSessionId,
-          policyVersion: activePolicyVersion,
+          policyVersion,
           issuedQuestionIds,
           lastInput: input,
           expiresAt: new Date(now().getTime() + judgementSessionLifetimeMs),
@@ -206,21 +202,17 @@ export function createAssessment({
         result.value,
         trace
       );
-      return ok({ ...snapshot, sessionId: judgementSessionId });
+      return ok({
+        ...snapshot,
+        // 안내는 이번 응답에만 붙이고 조회 기록에는 남기지 않는다.
+        ...(policyChanged && {
+          disclaimer: `${policyChangedNotice} ${disclaimer}`,
+        }),
+        sessionId: judgementSessionId,
+      });
     } catch (error) {
       logger.error({ err: error }, "조회 기록을 저장하지 못했습니다");
       return fail("assessment_history_unavailable");
     }
   };
-}
-
-/** 답을 바꾼 판정 입력. 답이 없던 요청은 answers 없이 둔다. */
-function withAnswers(
-  input: AssessmentInput,
-  answers: AssessmentInput["answers"]
-): AssessmentInput {
-  const { destination, medications } = input;
-  return answers === undefined
-    ? { destination, medications }
-    : { destination, medications, answers };
 }

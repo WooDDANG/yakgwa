@@ -1,3 +1,4 @@
+import { historyOwner } from "../history-owner.js";
 import express, {
   Router,
   type ErrorRequestHandler,
@@ -26,7 +27,6 @@ export const assessmentFailures = [
   "payload_too_large",
   "unsupported_media_type",
   "judgement_session_expired",
-  "policy_version_changed",
   "policy_release_unavailable",
   "judgement_session_unavailable",
   "assessment_history_unavailable",
@@ -76,7 +76,7 @@ async function prepareSession(request: Request) {
       )
     );
   }
-  return request.sessionID;
+  return historyOwner(request);
 }
 
 export function createAssessmentsRouter(assess: Assess) {

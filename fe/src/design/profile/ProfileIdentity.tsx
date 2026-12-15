@@ -1,8 +1,10 @@
 export default function ProfileIdentity({
   name,
+  email,
   onEdit,
 }: {
   name: string;
+  email: string;
   onEdit: () => void;
 }) {
   return (
@@ -18,14 +20,11 @@ export default function ProfileIdentity({
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <h2 className="m-0 wrap-anywhere text-xl font-bold">{name}</h2>
           <span className="font-pass-label text-xs font-semibold text-pass-muted">
-            KIM YEOHAENG
+            MY PASSPORT
           </span>
         </div>
         <p className="mt-1.5 mb-1 text-xs text-pass-muted mobile:break-all">
-          traveler@yakgwa.kr
-        </p>
-        <p className="m-0 text-[10px]/[1.7] text-pass-muted">
-          함께 여행을 시작한 날짜 : 2026.12.14
+          {email}
         </p>
       </div>
       <button

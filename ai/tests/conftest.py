@@ -1,67 +1,13 @@
 import json
-import os
 from pathlib import Path
 
 import pytest
-from docker_gate import DOCKER_MARKERS, REQUIRE_REPO_RUNNER_ENV, docker_tests_selected
 
 from checker.config import load_sources
 from checker.rules import load_rules
 from checker.tables import controlled_substances_from_cells, parse_table
-from core.runner import RepoRunner
 from llm.client import LlmClient
 from llm.nvidia_scheduler import SCHEDULER_DB_ENV
-
-# 이 환경 변수가 "1"이면 실제 저장소 검증 이미지가 필요한 시험(repo_runner 표시)을 건너뛰지 않는다.
-# 이미지가 없거나 오래됐거나 시험이 스스로 건너뛰면 실패한다(CI의 runner 이미지 job, #348).
-# 도커 컨테이너를 띄우는 시험(repo_runner·docker 표시)은 요청할 때만 돈다: `-m repo_runner`,
-# `-m docker`, 또는 repo_runner는 이 변수.
-
-
-def _require_repo_runner() -> bool:
-    return os.environ.get(REQUIRE_REPO_RUNNER_ENV) == "1"
-
-
-def pytest_collection_modifyitems(config, items):
-    """도커 시험(repo_runner·docker 표시)은 요청할 때만 돌고, 이미지가 없거나 오래됐으면 건너뛴다.
-
-    요청하지 않으면(기본) 도커에 묻지도 않고 건너뛴다. 요청했는데 이미지가 없거나 repo_runner는
-    지금 lockfile·runner 정의와 다르면, 다시 빌드할 명령이 든 까닭으로 건너뛰고 `-rs`로
-    보인다(#348).
-    필수 모드에서는 아래 pytest_runtest_makereport가 repo_runner의 건너뜀을 실패로 바꾼다.
-    """
-    markexpr = config.getoption("markexpr")
-    for marker in DOCKER_MARKERS:
-        marked = [item for item in items if item.get_closest_marker(marker)]
-        if not marked:
-            continue
-        if not docker_tests_selected(marker, markexpr, os.environ):
-            skip = pytest.mark.skip(
-                reason=(
-                    "도커 컨테이너를 띄우는 시험이라 요청할 때만 돈다: "
-                    f"`uv run pytest -m {marker}`"
-                    + (f" 또는 {REQUIRE_REPO_RUNNER_ENV}=1" if marker == "repo_runner" else "")
-                )
-            )
-        else:
-            problem = RepoRunner().problem()
-            if problem is None:
-                continue
-            what = "실제 저장소 검증 이미지" if marker == "repo_runner" else "검증 이미지"
-            skip = pytest.mark.skip(reason=f"{what}를 쓸 수 없다: {problem}")
-        for item in marked:
-            item.add_marker(skip)
-
-
-@pytest.hookimpl(hookwrapper=True)
-def pytest_runtest_makereport(item, call):
-    """필수 모드에서 repo_runner 시험을 건너뛰면(이미지 문제든 시험 안의 skip이든) 실패다."""
-    outcome = yield
-    report = outcome.get_result()
-    if report.skipped and _require_repo_runner() and item.get_closest_marker("repo_runner"):
-        report.outcome = "failed"
-        report.longrepr = f"{REQUIRE_REPO_RUNNER_ENV}=1인데 건너뛰었다: {report.longrepr}"
-
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PAGES = FIXTURES / "pages"

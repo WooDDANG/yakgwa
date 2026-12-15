@@ -32,3 +32,8 @@ export async function withPrisma<T>(
     await prisma.$disconnect();
   }
 }
+
+/** 내부 값을 JSON 열에 쓸 값으로 바꾼다. undefined 필드는 저장하지 않는다. */
+export function jsonValue(value: object): Prisma.InputJsonValue {
+  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
+}

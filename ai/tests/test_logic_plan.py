@@ -1,23 +1,23 @@
 """일본 원문 변경의 표준 로직 유형 단위 처리(#462).
 
 정책 원본은 저장소의 data/policies/(확정 규칙 38개, 설계 기록 포함)를 읽은 기준 커밋 사본이다.
-원문 스냅샷과 바뀐 값은 시험용이고, 모델과 샌드박스는 대역이다(실제 모델·외부 사이트·도커 없음).
+원문 스냅샷과 바뀐 값은 시험용이고, 모델은 대역이다(실제 모델·외부 사이트·도커 없음).
 """
 
-import copy
 import json
 
 import pytest
-from test_backend_run import CHECK_RESULT, Sandbox
+from test_backend_run import CHECK_RESULT
+from test_contracts import errors
 from test_delta_apply import repo as repo  # noqa: F401 - pytest fixture
 from test_delta_apply import repo_with_capabilities as repo_with_capabilities  # noqa: F401
 from test_delta_apply import store as store  # noqa: F401 - pytest fixture
 from test_delta_v2 import BASE, CONTROLLED_ROWS, CONTROLLED_URL, new_row, save
 
+from core.policy_diff import policy_diff
 from patcher.backend import BackendHarness
 from patcher.logic_plan import CODE, DATA, HUMAN, LogicPlanner, branch_of_plan
-from patcher.pr_body import render_pr_body
-from patcher.proposal import write_outputs
+from patcher.proposal import build_report, write_outputs
 
 ZOLPIDEM = "data/policies/regulations/JP/jp-psychotropic-zolpidem.json"
 CODEINE = "data/policies/regulations/JP/jp-codeine.json"
@@ -193,34 +193,26 @@ def test_a_regulation_without_a_curated_rule_is_not_planned():
 
 
 # 실행: 갈래마다 수정안이 되거나 사람 확인으로 끝난다 ---------------------------------------------
-def propose(root, store, changes=(), needs_review=(), sandbox=None):
-    sandbox = sandbox or Sandbox()
-    harness = BackendHarness(sandbox, store, root, log=lambda _: None)
+def propose(root, store, changes=(), needs_review=()):
+    harness = BackendHarness(store, root, log=lambda _: None)
     report = {**CHECK_RESULT, "changes": list(changes), "needs_review": list(needs_review)}
     state, patch = harness.propose("시험", run_id="r1", purpose="operation", check_result=report)
-    return state, patch, sandbox
+    return state, patch
 
 
-def test_a_limit_change_becomes_a_pr_with_rules_quotes_and_places(
+def test_a_limit_change_becomes_an_unverified_proposal_with_a_plan(
     tmp_path, repo_with_capabilities, store
 ):
     root, _ = repo_with_capabilities
-    state, patch, sandbox = propose(root, store, [limit_change()])
-    assert (state.status, state.approvable, len(sandbox.calls)) == ("VALIDATED", True, 1)
+    state, patch = propose(root, store, [limit_change()])
+    assert (state.status, state.approvable) == ("UNVALIDATED", False)
     (plan,) = [p for p in state.logic_plans if p["branch"] == DATA]
     assert plan["delta_ids"] == ["UPDATE-jp-psychotropic-zolpidem"]
-    body = render_pr_body(state)
-    assert "jp-psychotropic-zolpidem" in body and "`/parameters/maximum`: 300 → 150" in body
-    assert "V3_per_substance_total_cap" in body and "D1, D4" in body
-    assert "normalized/laws/" in body  # 근거의 원문 파일과 줄
-    assert "第五十条の八" in body  # 근거 인용
-    assert "ncd-psychotropics-list" in body and "row:zolpidem" in body  # 바뀐 원문 위치
-    assert "독립 정답 검사: 이 실행은 하지 않았다" in body
     folder = write_outputs(state, tmp_path / "out", patch=patch)
-    assert (folder / "pr-body.md").read_text(encoding="utf-8") == body
     plans = json.loads((folder / "logic-plans.json").read_text(encoding="utf-8"))
     assert plans["plans"][0]["branch"] == DATA
-    assert "## 표준 로직 유형별 처리" in (folder / "report.md").read_text(encoding="utf-8")
+    (change,) = json.loads((folder / "report.json").read_text(encoding="utf-8"))["changes"]
+    assert change["route"] == "데이터 수정"
     assert "logic_plans" not in json.loads((folder / "proposal.json").read_text(encoding="utf-8"))
 
 
@@ -228,11 +220,9 @@ def test_a_list_addition_becomes_a_group_member_fix(tmp_path, repo_with_capabili
     root, _ = repo_with_capabilities
     save(store, "ncd-controlled-list", CONTROLLED_URL, ["표 밖의 글"], CONTROLLED_ROWS)
     row = {k: v for k, v in list_addition().items() if k != "note"}
-    state, _, _ = propose(root, store, [row])
-    assert (state.status, state.approvable) == ("VALIDATED", True)
+    state, _ = propose(root, store, [row])
+    assert (state.status, state.approvable) == ("UNVALIDATED", False)
     assert list(state.files) == ["data/policies/ingredient-groups/jp-narcotics.json"]
-    body = render_pr_body(state)
-    assert "성분 testamine 추가" in body and "C1_list_membership" in body
 
 
 def test_a_bound_change_stays_out_of_the_proposal_and_never_reaches_research(
@@ -241,14 +231,13 @@ def test_a_bound_change_stays_out_of_the_proposal_and_never_reaches_research(
     root, _ = repo_with_capabilities
     verdict = limit_change(field="verdict_if_triggered", old="APPROVAL_REQUIRED", new="PROHIBITED")
     review = {"type": "UNCLEAR", "reason": "NOTE_CHANGED", "rule_id": "jp-codeine:codeine"}
-    state, patch, sandbox = propose(root, store, [verdict], [review])
-    assert (state.status, patch, sandbox.calls) == ("ESCALATED", "", [])
+    state, patch = propose(root, store, [verdict], [review])
+    assert (state.status, patch) == ("ESCALATED", "")
     assert state.approvable is False
     items = {i["id"]: i for i in state.delta_results}
     assert {i["route"] for i in items.values()} == {"ESCALATE"}
     assert "해석에 기댄 결정(D1, D4)" in items["check_result/changes/0"]["reasons"][0]
     assert "해석에 기댄 결정(D2)" in items["check_result/needs_review/0"]["reasons"][0]
-    assert render_pr_body(state) is None  # 수정안이 없으니 PR 본문도 없다
 
 
 def test_a_change_that_needs_new_engine_code_is_a_code_fix(repo_with_capabilities, store):
@@ -266,23 +255,75 @@ def test_a_change_that_needs_new_engine_code_is_a_code_fix(repo_with_capabilitie
     git(root, "commit", "-aqm", "plan")
     save(store, "ncd-controlled-list", CONTROLLED_URL, ["표 밖의 글"], CONTROLLED_ROWS)
     row = {k: v for k, v in list_addition().items() if k != "note"}
-    state, patch, sandbox = propose(root, store, [row])
+    state, patch = propose(root, store, [row])
     (item,) = state.delta_results
     assert (item["status"], item["route"]) == ("ESCALATED", "CODE")
-    assert "CODE 경로" in item["reasons"][0] and "새 처리기" in item["reasons"][1]
-    assert (state.status, patch, sandbox.calls, state.files) == ("ESCALATED", "", [], {})
+    assert "판정 코드를 고쳐야" in item["reasons"][0] and "새 처리기" in item["reasons"][1]
+    assert (state.status, patch, state.files) == ("ESCALATED", "", {})
 
 
-def test_the_pr_body_waits_for_the_sandbox_and_the_answer_key(repo_with_capabilities, store):
+# 분류 모델이 고른 로직 유형 --------------------------------------------------------------------
+def chosen(canonical_id, reason="목록에 물질을 더하는 변경이다") -> dict:
+    return {"ai_logic_type": {"id": canonical_id, "reason": reason}}
+
+
+def test_the_ai_choice_can_only_make_the_branch_stricter():
+    stricter = only(
+        planner().plan({"changes": [{**limit_change(), **chosen("C3_residue_limit_by_form")}]})
+    )
+    assert (stricter.branch, stricter.logic_types) == (HUMAN, ["V3_per_substance_total_cap"])
+    assert "AI가 고른 로직 유형" in stricter.reasons[0]
+    verdict = limit_change(field="verdict_if_triggered", old="APPROVAL_REQUIRED", new="PROHIBITED")
+    looser = {**verdict, **chosen("V1_absolute_prohibition")}
+    assert only(planner().plan({"changes": [looser]})).branch == HUMAN
+    # 목록 밖 ID와 "없음"은 갈래를 바꾸지 않는다
+    for value in ("Z9_unknown", None):
+        change = {**limit_change(), **chosen(value)}
+        assert only(planner().plan({"changes": [change]})).branch == DATA
+
+
+def test_the_report_carries_the_ai_choice_and_the_mismatch(tmp_path, repo_with_capabilities, store):
     root, _ = repo_with_capabilities
-    state, _, _ = propose(root, store, [limit_change()])
-    assert render_pr_body(state) is not None
-    failed = copy.deepcopy(state)
-    failed.ground_truth = {"total": 2, "failed": 1, "error": None, "cases": [], "source": "x"}
-    assert render_pr_body(failed) is None  # 정답을 틀린 수정안은 PR이 되지 않는다
-    passed = copy.deepcopy(state)
-    passed.ground_truth = {"total": 2, "failed": 0, "error": None, "cases": [], "source": "x"}
-    assert "기대 판정 2개 모두 통과" in render_pr_body(passed)
-    failed_sandbox = copy.deepcopy(state)
-    failed_sandbox.approvable = False
-    assert render_pr_body(failed_sandbox) is None
+    state, patch = propose(root, store, [{**limit_change(), **chosen("V2_prior_permit")}])
+    folder = write_outputs(state, tmp_path / "out", patch=patch)
+    report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+    assert errors("maintenance-report", report) == []
+    logic = report["changes"][0]["logic_type"]
+    assert (logic["id"], logic["chosen_by"], logic["mismatch"]) == ("V2_prior_permit", "AI", True)
+    assert logic["reason"] == "목록에 물질을 더하는 변경이다" and logic["name_ko"]
+    assert [m["id"] for m in logic["mapped"]] == ["V3_per_substance_total_cap"]
+    assert any("대응표와 다름" in line for line in report["human_checks"])
+    (diff,) = report["policy_diff"]
+    assert (diff["id"], diff["kind"]) == ("jp-psychotropic-zolpidem", "MODIFIED")
+    assert any(f["after"] == 150 for f in diff["fields"])
+
+
+def test_a_new_rule_outside_the_mapping_still_shows_the_ai_choice(repo_with_capabilities, store):
+    root, _ = repo_with_capabilities
+    review = {"type": "UNCLEAR", "source_id": "elsewhere", **chosen("V1_absolute_prohibition")}
+    state, _ = propose(root, store, needs_review=[review])
+    logic = build_report(state)["changes"][0]["logic_type"]
+    assert (logic["id"], logic["mapped"], logic["mismatch"]) == (
+        "V1_absolute_prohibition",
+        [],
+        False,
+    )
+
+
+def test_policy_diff_ignores_layout_and_shows_added_members_and_files():
+    base = {"a/g.json": b'{"ingredients": ["x"]}', "a/gone.json": b'{"n": 1}'}
+    assert policy_diff(base, {"a/g.json": b'{\n "ingredients": [\n  "x"\n ]\n}'}) == []
+    made = policy_diff(
+        base,
+        {
+            "a/g.json": b'{"ingredients": ["x", "y"]}',
+            "a/gone.json": None,
+            "a/new.json": b'{"n": 2}',
+        },
+    )
+    assert [(d["id"], d["kind"]) for d in made] == [
+        ("g", "MODIFIED"),
+        ("gone", "REMOVED"),
+        ("new", "ADDED"),
+    ]
+    assert made[0]["fields"] == [{"path": "/ingredients/-", "before": None, "after": "y"}]

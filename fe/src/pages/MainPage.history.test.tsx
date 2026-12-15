@@ -60,8 +60,9 @@ test("메인 화면은 서버의 최근 조회 기록 2개를 보여 주고, 누
     within(list).getByRole("heading", { name: ezn6.productName })
   ).toBeTruthy();
   expect(
-    screen.getByRole("combobox", { name: "도착 국가" }).textContent
-  ).toContain("일본");
+    (screen.getByRole("combobox", { name: "도착 국가" }) as HTMLSelectElement)
+      .value
+  ).toBe("JP");
   expect(
     requestsTo("GET /api/assessments/history/:historyId")[0].params.historyId
   ).toBe(firstHistoryId);
@@ -347,16 +348,18 @@ test("최근 검색 기록을 불러오는 사이 도착 국가를 바꾸면 늦
 
   fireEvent.click(restore);
   await details.requested(tylenol.medicationId);
-  fireEvent.click(screen.getByRole("combobox", { name: "도착 국가" }));
-  fireEvent.click(screen.getByRole("option", { name: /태국/ }));
+  fireEvent.change(screen.getByRole("combobox", { name: "도착 국가" }), {
+    target: { value: "TH" },
+  });
 
   await details.respond(tylenol.medicationId, jsonResponse(tylenol));
 
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(addedMedicationNames()).toEqual([]);
   expect(
-    screen.getByRole("combobox", { name: "도착 국가" }).textContent
-  ).toContain("태국");
+    (screen.getByRole("combobox", { name: "도착 국가" }) as HTMLSelectElement)
+      .value
+  ).toBe("TH");
 });
 
 test("앞쪽 약을 찾을 수 없어도 남은 약에 당시 수량을 맞게 채운다", async () => {

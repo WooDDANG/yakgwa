@@ -1,6 +1,9 @@
+import { createAccounts } from "../services/account.js";
 import { createAssessmentSession } from "./assessment-session.js";
 import { scheduleJudgementSessionCleanup } from "./judgement-session-cleanup.js";
 import { createApp } from "../app.js";
+import { createPhotoReader } from "../clients/medication-photo-reader.js";
+import { createSearchByPhoto } from "../services/medication-photo.js";
 import {
   createHarnessCheck,
   createHarnessRuns,
@@ -32,7 +35,6 @@ export function composeApp(
   }: ComposeOptions = {}
 ) {
   const catalog = createPolicyCatalog(mysql, logger);
-  void catalog.checkPolicyRelease();
   const checkHarness = createHarnessCheck(
     config.AI_SERVICE_URL,
     config.AI_INTERNAL_TOKEN
@@ -46,6 +48,7 @@ export function composeApp(
     harness,
     latestRelease: () => mysql.findLatestRelease(),
     logger,
+    snapshotStore: mysql.snapshots,
   });
   const session = createAssessmentSession(config);
   const history = createAssessmentHistory(mysql.history, mysql.debug, logger);
@@ -54,6 +57,7 @@ export function composeApp(
     logger
   );
   const app = createApp({
+    accounts: createAccounts(mysql.accounts),
     assessmentHistory: {
       useCase: history,
       session: session.middleware,
@@ -63,10 +67,15 @@ export function composeApp(
     internalToken: config.AI_INTERNAL_TOKEN,
     checkConnections: () => checkConnections(mysql.check, checkHarness),
     catalog,
+    searchByPhoto: createSearchByPhoto(
+      createPhotoReader(config.AI_SERVICE_URL, config.AI_INTERNAL_TOKEN),
+      catalog
+    ),
     maintenanceRuns,
     maintenanceRunViews: createMaintenanceRunViews(
       mysql.maintenanceRunViews,
-      harness.snapshot
+      harness.snapshot,
+      mysql.snapshots
     ),
     assess: createAssessment({
       catalog,

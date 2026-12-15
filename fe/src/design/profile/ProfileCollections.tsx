@@ -56,6 +56,10 @@ function FavoriteCountries() {
 export default function ProfileCollections() {
   return (
     <div className="mt-7 grid grid-cols-2 gap-5 mobile:grid-cols-1 mobile:gap-4">
+      <p className="col-span-full m-0 text-xs text-pass-muted">
+        자주 가는 국가와 복용약 보관함은 화면 확인용 예시입니다. 실제 계정에
+        저장된 정보가 아닙니다.
+      </p>
       <FavoriteCountries />
       <MedicationCabinet />
     </div>

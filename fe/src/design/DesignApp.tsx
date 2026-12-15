@@ -12,7 +12,6 @@ import ResultsPage from "./results/ResultsPage";
 import HistoryPage from "./history/HistoryPage";
 import MaintenanceRunsPage from "../pages/MaintenanceRunsPage";
 import MaintenanceRunPage from "../pages/MaintenanceRunPage";
-import AboutPage from "../pages/AboutPage";
 import AdminLayout from "./admin/AdminLayout";
 import OverviewPage from "./admin/OverviewPage";
 import UsagePage from "./admin/UsagePage";
@@ -25,7 +24,8 @@ import "./motion/controls.css";
 import { useControlMotion } from "./motion/useControlMotion";
 
 function MemberOnly({ children }: { children: ReactNode }) {
-  const { session } = useDemo();
+  const { session, sessionChecked } = useDemo();
+  if (!sessionChecked) return null;
   return session === "member" ? children : <Navigate to="/" replace />;
 }
 function ExistingPage({ children }: { children: ReactNode }) {
@@ -93,14 +93,6 @@ function DesignRoutes() {
 
           <Route path="/guide" element={<GuidePage />} />
           <Route path="/info" element={<Navigate to="/guide" replace />} />
-          <Route
-            path="/about"
-            element={
-              <ExistingPage>
-                <AboutPage />
-              </ExistingPage>
-            }
-          />
           <Route
             path="/maintenance"
             element={

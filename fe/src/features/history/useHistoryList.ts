@@ -79,32 +79,33 @@ export function useHistoryList(limit: number) {
       return;
     const current = generation.current;
     setList({ ...list, loadingMore: true, loadMoreFailure: null });
+    const updateSuccess = (
+      patch: (
+        previous: Extract<HistoryList, { status: "success" }>
+      ) => Partial<Extract<HistoryList, { status: "success" }>>
+    ) =>
+      setList((previous) =>
+        previous.status === "success"
+          ? { ...previous, ...patch(previous) }
+          : previous
+      );
+
     try {
       const page = await getJson<HistoryPage>(
         historyPath(limit, list.nextCursor)
       );
       if (current !== generation.current) return;
-      setList((previous) =>
-        previous.status === "success"
-          ? {
-              ...previous,
-              histories: [...previous.histories, ...page.histories],
-              nextCursor: page.nextCursor,
-              loadingMore: false,
-            }
-          : previous
-      );
+      updateSuccess((previous) => ({
+        histories: [...previous.histories, ...page.histories],
+        nextCursor: page.nextCursor,
+        loadingMore: false,
+      }));
     } catch (error) {
       if (current !== generation.current) return;
-      setList((previous) =>
-        previous.status === "success"
-          ? {
-              ...previous,
-              loadingMore: false,
-              loadMoreFailure: classifyApiFailure(error),
-            }
-          : previous
-      );
+      updateSuccess(() => ({
+        loadingMore: false,
+        loadMoreFailure: classifyApiFailure(error),
+      }));
     }
   }
 

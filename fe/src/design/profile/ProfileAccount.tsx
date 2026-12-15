@@ -7,6 +7,7 @@ const supportItems = [
 export default function ProfileAccount({
   historyCount,
   member,
+  busy = false,
   onClear,
   onLogout,
   onWithdraw,
@@ -14,6 +15,7 @@ export default function ProfileAccount({
 }: {
   historyCount: number;
   member: boolean;
+  busy?: boolean;
   onClear: () => void;
   onLogout: () => void;
   onWithdraw: () => void;
@@ -40,7 +42,7 @@ export default function ProfileAccount({
     },
     {
       title: "회원 탈퇴",
-      description: "프로필 · 보관함 · 조회 기록 영구 삭제",
+      description: "회원 탈퇴 기능 준비 중",
       label: "탈퇴",
       onClick: onWithdraw,
       disabled: !member,
@@ -101,7 +103,7 @@ export default function ProfileAccount({
                 </div>
                 <button
                   type="button"
-                  disabled={action.disabled}
+                  disabled={action.disabled || busy}
                   onClick={action.onClick}
                   data-action={action.title}
                   className={`min-h-[30px] min-w-[70px] shrink-0 rounded-full px-3 text-[11px] font-bold disabled:cursor-not-allowed mobile:min-h-11 ${member ? `border-0 text-white disabled:opacity-45 ${action.tone}` : "border border-solid border-pass-line bg-white text-pass-slate"}`}
@@ -114,7 +116,7 @@ export default function ProfileAccount({
         </section>
       </div>
       <footer className="mt-6 flex items-center justify-between gap-4 border-0 border-t border-solid border-pass-line pt-11 text-[10px] text-pass-muted mobile:pt-6">
-        <span>정책 버전 JP v2026.12</span>
+        <span>YAKGWA PROFILE</span>
         <span className="font-pass-label">© YAKGWA</span>
       </footer>
     </>

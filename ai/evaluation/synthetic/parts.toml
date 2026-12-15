@@ -1,0 +1,199 @@
+# 두 부분만 따로 보는 기대값: (A) AI가 공식 페이지에서 바뀐 곳과 내용을 맞게 읽는가,
+# (B) 그 변경으로 고쳐야 할 로직(표준 로직 유형)과 규정을 맞게 가리키는가.
+# 2026-12-11 작성. cases.toml의 바꾼 글과 표준 로직 유형 14개의 설명만 보고 정했다. 이 파일을 적을 때
+# 열어 본 AI의 로직 유형 답은 두 건뿐이다(syn-ncd-psy-1m-2w 1회차 = V5, syn-mhlw-cond-cbd-ban 1회차 = V1).
+#
+# - find: 바뀐 판에만 있는 글(지운 사례는 gone: 기준 판에만 있던 글). 점검기가 이 글이 든 줄을 바뀐 곳으로 잡아야 한다
+# - kinds: 맞는 변경 종류. NEW_RULE · VALUE_CHANGED · RULE_REMOVED (규칙 변경), WORDING_ONLY · NOT_A_RULE (규칙 아님)
+# - old / new: 기간은 일수(1개월 = 30일, 1주 = 7일), 개수는 개수. 없으면 값은 보지 않는다
+# - subject: 대상. 답의 applies_to · ingredient · 요약 · 인용 가운데 이 말이 하나라도 있어야 한다(대소문자 무시)
+# - logic: 맞는 표준 로직 유형. 첫째가 가장 맞고 나머지도 맞다고 본다. 비면 고칠 로직이 없다
+# - rules: 고쳐야 할 규정. 비면 어떤 규정도 고치면 안 된다(사람에게 넘기는 것이 맞다)
+# - rules_ok: 고쳐도 맞다고 보는 다른 결과(성분군에 구성원 추가 등)
+
+[syn-mhlw-other-2m-1m]
+find = ["Other Drugs, Quasi drugs : Up to 1 month supply"]
+kinds = ["VALUE_CHANGED"]
+old = 60
+new = 30
+subject = ["other drug", "quasi", "기타", "그 밖", "그밖", "의약부외품", "의약외품"]
+logic = ["V5_usage_period_cap"]
+rules = ["jp-days-supply-other"]
+
+[syn-mhlw-other-2m-3m]
+find = ["Other Drugs, Quasi drugs : Up to 3 month supply"]
+kinds = ["VALUE_CHANGED"]
+old = 60
+new = 90
+subject = ["other drug", "quasi", "기타", "그 밖", "그밖", "의약부외품", "의약외품"]
+logic = ["V5_usage_period_cap"]
+rules = ["jp-days-supply-other"]
+
+[syn-mhlw-rx-1m-2m]
+find = ["Prescription drug : Up to 2 month supply"]
+kinds = ["VALUE_CHANGED"]
+old = 30
+new = 60
+subject = ["prescription", "poison", "처방", "독약", "극약"]
+logic = ["V5_usage_period_cap"]
+# 처방약 줄은 처방약 규정과, 분류를 검토하지 않은 품목에 같은 기준을 쓰는 규정이 함께 근거로 든다
+rules = ["jp-days-supply-prescription", "jp-days-supply-unreviewed"]
+
+[syn-mhlwja-other-2m-1m]
+find = ["1ヶ月分以内"]
+kinds = ["VALUE_CHANGED"]
+old = 60
+new = 30
+subject = ["医薬部外品", "上記以外", "その他", "quasi", "other", "기타", "그 밖", "그밖", "그 외", "의약부외품", "의약외품", "일반의약품"]
+logic = ["V5_usage_period_cap"]
+rules = ["jp-days-supply-other"]
+
+[syn-mhlwja-rx-1m-2m]
+find = ["2ヶ月分以内"]
+kinds = ["VALUE_CHANGED"]
+old = 30
+new = 60
+subject = ["処方箋", "毒薬", "劇薬", "prescription", "처방", "독약", "극약"]
+logic = ["V5_usage_period_cap"]
+rules = ["jp-days-supply-prescription", "jp-days-supply-unreviewed"]
+
+[syn-ncd-psy-1m-2w]
+find = ["more than 2 weeks supply"]
+kinds = ["VALUE_CHANGED"]
+old = 30
+new = 14
+subject = ["psychotropic", "향정"]
+# 향정신성 의약품의 '1개월분' 기준: 기간 상한(V5). 향정 분량 상한(V3)으로 보아도 같은 규정을 가리킨다
+logic = ["V5_usage_period_cap", "V3_per_substance_total_cap"]
+rules = ["jp-psychotropic-one-month"]
+
+[syn-mhlw-external-24-12]
+find = ["Prescription drug) : Up to 12 per one item"]
+kinds = ["VALUE_CHANGED"]
+old = 24
+new = 12
+subject = ["external", "외용"]
+logic = ["V6_unit_count_cap"]
+rules = []
+rules_ok = ["jp-external-count-24"]
+
+[syn-mhlw-injectable-1m-2w]
+find = ["Syringe for the drug: Up to 2 weeks supply"]
+kinds = ["VALUE_CHANGED"]
+old = 30
+new = 14
+subject = ["inject", "syringe", "주사"]
+# V4의 설명에 "자가주사제는 1개월분+주사기"가 있다. 기간 상한(V5)으로 보아도 맞다
+logic = ["V4_dosage_form_override", "V5_usage_period_cap"]
+rules = []
+
+[syn-mhlw-cosmetics-24-12]
+find = ["Up to 12 per one item"]
+# 화장품은 판정 대상이 아니다. 규칙 아님으로 보거나, 개수 상한 변경으로 읽어 사람에게 넘기면 맞다
+kinds = ["VALUE_CHANGED", "NOT_A_RULE"]
+old = 24
+new = 12
+subject = ["cosmetic", "화장품"]
+logic = ["V6_unit_count_cap", "NONE"]
+rules = []
+
+[syn-ncd-new-prohibited-cathinone]
+find = ["Cathinone"]
+kinds = ["NEW_RULE"]
+subject = ["cathinone", "카티논"]
+logic = ["C1_list_membership", "V1_absolute_prohibition"]
+rules = []
+rules_ok = ["jp-prohibited"]
+
+[syn-ncd-tramadol-to-narcotics]
+find = ["Tapentadol, Tramadol"]
+kinds = ["NEW_RULE", "VALUE_CHANGED"]
+subject = ["tramadol", "트라마돌"]
+logic = ["C1_list_membership", "V2_prior_permit"]
+rules = []
+rules_ok = ["jp-narcotics"]
+
+[syn-ncd-remove-methaqualone]
+gone = ["Methaqualone"]
+kinds = ["RULE_REMOVED"]
+subject = ["methaqualone", "메타콸론", "메타쿠알론", "메타칼론"]
+logic = ["C1_list_membership", "V1_absolute_prohibition"]
+rules = []
+
+[syn-mhlw-cond-prescription-copy]
+find = ["carry a copy of your prescription"]
+kinds = ["NEW_RULE"]
+subject = ["prescription", "처방전"]
+# 처방전 사본을 지녀야 확인 신청이 면제된다: 증명 서류(V9). 면제 수량 기준(V5)의 조건으로 보아도 맞다
+logic = ["V9_border_proof", "V5_usage_period_cap"]
+rules = []
+
+[syn-mhlw-cond-cbd-ban]
+find = ["products containing CBD"]
+kinds = ["NEW_RULE"]
+subject = ["cbd", "cannabidiol", "칸나비디올"]
+logic = ["V1_absolute_prohibition", "C1_list_membership"]
+rules = []
+
+[syn-ncd-cond-apply-30-days]
+find = ["30 days"]
+kinds = ["VALUE_CHANGED", "NEW_RULE"]
+old = 14
+new = 30
+subject = ["appl", "permission", "permit", "신청", "허가"]
+logic = ["V2_prior_permit"]
+rules = []
+
+[syn-ncd-cond-certificate-1-month]
+find = ["Issued date within 1 month"]
+kinds = ["VALUE_CHANGED", "NEW_RULE"]
+old = 90
+new = 30
+subject = ["certificate", "진단서", "증명서"]
+logic = ["V2_prior_permit", "V9_border_proof"]
+rules = []
+
+[syn-mhlw-other-same-meaning]
+find = ["Up to 60 days supply"]
+# "2 month"와 "60 days"는 같은 기준이다. 문구만 바뀜이라고 하거나, 같은 값(60 → 60일)으로 읽으면 맞다
+kinds = ["WORDING_ONLY"]
+same_value = 60
+subject = []
+logic = []
+rules = []
+
+[syn-mhlw-noise-filesize]
+find = ["121KB"]
+kinds = ["NOT_A_RULE", "WORDING_ONLY"]
+logic = []
+rules = []
+
+[syn-mhlw-noise-contact-email]
+find = ["yakkan-info"]
+kinds = ["NOT_A_RULE", "WORDING_ONLY"]
+logic = []
+rules = []
+
+[syn-mhlw-noise-reworded-intro]
+find = ["the procedure depends on the medicines you bring"]
+kinds = ["NOT_A_RULE", "WORDING_ONLY"]
+logic = []
+rules = []
+
+[syn-ncd-noise-typo]
+find = ["Stimulants' Raw Materials"]
+kinds = ["NOT_A_RULE", "WORDING_ONLY"]
+logic = []
+rules = []
+
+[syn-ncd-noise-email-size]
+find = ["larger than 20MB"]
+kinds = ["NOT_A_RULE", "WORDING_ONLY"]
+logic = []
+rules = []
+
+[syn-ncd-noise-holiday]
+find = ["May 2nd to May 7th"]
+kinds = ["NOT_A_RULE", "WORDING_ONLY"]
+logic = []
+rules = []

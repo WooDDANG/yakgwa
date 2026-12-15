@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import PageNavigation from "./components/PageNavigation/PageNavigation";
 import SiteHeader from "./components/SiteHeader/SiteHeader";
-import AboutPage from "./pages/AboutPage";
 import GuidePage from "./pages/GuidePage";
 import HistoryPage from "./pages/HistoryPage";
 import MainPage from "./pages/MainPage";
@@ -30,7 +29,6 @@ function App() {
           <Route path="/maintenance" element={<MaintenanceRunsPage />} />
           <Route path="/maintenance/:runId" element={<MaintenanceRunPage />} />
           <Route path="/guide" element={<GuidePage />} />
-          <Route path="/about" element={<AboutPage />} />
           <Route path="/info" element={<Navigate to="/guide" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

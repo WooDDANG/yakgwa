@@ -1,5 +1,5 @@
 import type { DemoTrip } from "../model/types";
-import { countryOf } from "../model/fixtures";
+import { countryOf } from "../model/catalog";
 import { validItems, validTravel } from "./validation";
 
 const routeStep = { id: "route", title: "출발지 및 도착지" } as const;

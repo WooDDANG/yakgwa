@@ -25,7 +25,8 @@ export const harnessToken = "harness-token";
 export interface FakeRun {
   run_id: string;
   status: "QUEUED" | "RUNNING" | "DONE" | "ERROR";
-  result: "VALIDATED" | "NO_CHANGE" | "ESCALATED" | "FAILED" | null;
+  result:
+    "UNVALIDATED" | "VALIDATED" | "NO_CHANGE" | "ESCALATED" | "FAILED" | null;
   approvable: boolean | null;
   error: string | null;
   finished_at: string | null;
@@ -186,7 +187,7 @@ export async function fakeHarness() {
 }
 
 /**
- * `PolicyOperationLock`의 규칙(한 건만 진행, 끝나면 풀림, 끝난 실행은 그대로, 이벤트는 순번으로 한 번)을
+ * 저장소의 규칙(실행은 동시에 여러 건, 끝난 실행은 그대로, 이벤트는 순번으로 한 번)을
  * 메모리에서 따라 한 저장소. 실제 저장소는 MySQL 시험(`maintenance-run-mysql.test.ts`)이 확인한다.
  */
 export function inMemoryMaintenanceRepository(
@@ -200,11 +201,8 @@ export function inMemoryMaintenanceRepository(
   /** BE에 있는 원문 스냅샷(`출처 ID:해시`) */
   const snapshots = new Set<string>();
   const events = new Map<string, Set<number>>();
-  let lock: string | null = null;
   const repository: MaintenanceRunRepository = {
     async startMaintenance(_baseline, options) {
-      if (lock) return null;
-      lock = options.id;
       states.set(options.id, {
         id: options.id,
         status: "RUNNING",
@@ -222,13 +220,13 @@ export function inMemoryMaintenanceRepository(
       return { id: options.id };
     },
     async finishMaintenance(id, completion) {
-      if (lock !== id) return false;
-      Object.assign(states.get(id)!, {
+      const state = states.get(id);
+      if (!state || isFinished(state.status)) return false;
+      Object.assign(state, {
         status: completion.status,
         errorMessage: completion.errorMessage ?? null,
         finishedAt: new Date(),
       });
-      lock = null;
       return true;
     },
     async findMaintenance(id) {
@@ -249,7 +247,6 @@ export function inMemoryMaintenanceRepository(
             ? (run.finishedAt ?? new Date())
             : null,
         });
-        if (isFinished(run.status) && lock === id) lock = null;
         run.events.forEach((_event, seq) => events.get(id)!.add(seq));
         state.eventCount = events.get(id)!.size;
       }
@@ -305,7 +302,11 @@ export function inMemoryMaintenanceRepository(
     reports,
     reportSourceChecks,
     snapshots,
-    lockHolder: () => lock,
+    /** 아직 끝나지 않은 실행의 ID */
+    openRuns: () =>
+      [...states.values()]
+        .filter(({ status }) => !isFinished(status))
+        .map(({ id }) => id),
   };
 }
 

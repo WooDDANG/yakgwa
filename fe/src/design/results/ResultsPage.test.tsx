@@ -1,45 +1,55 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useEffect } from "react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { expect, test } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import { DemoProvider } from "../model/DemoProvider";
 import { useDemo } from "../model/useDemo";
-import type { DemoPass } from "../model/types";
+import type { DemoTrip } from "../model/types";
+import { fakeMedications, installFakeApi } from "../test/fakeApi";
+import { assessmentResult } from "../../test/assessmentFixtures";
+import { jsonResponse, onApi, requestsTo } from "../../test/apiMock";
 import ResultsPage from "./ResultsPage";
 import EvidenceDisclosure from "./EvidenceDisclosure";
 
-const pass: DemoPass = {
-  id: "result-preview",
-  createdAt: "2026-12-12T00:00:00Z",
-  trip: {
-    mode: "detailed",
-    origin: "KR",
-    destination: "JP",
-    purpose: "관광",
-    stayDays: 5,
-    startDate: "2026-12-25",
-    items: [
-      { medicationId: "sample-a", quantity: "10" },
-      { medicationId: "sample-b", quantity: "24" },
-      { medicationId: "sample-c", quantity: "31" },
-      { medicationId: "sample-d", quantity: "7" },
-    ],
-  },
+const trip: DemoTrip = {
+  mode: "detailed",
+  origin: "KR",
+  destination: "JP",
+  purpose: "관광",
+  stayDays: 5,
+  startDate: "2026-12-25",
+  items: fakeMedications.map((medication, index) => ({
+    medicationId: medication.medicationId,
+    quantity: String([10, 24, 31, 7][index]),
+    unit: "tablet",
+  })),
 };
 
 function ResultExample() {
-  const { openPass, result } = useDemo();
-  return (
-    <>
-      {result ? (
-        <ResultsPage />
-      ) : (
-        <button onClick={() => openPass(pass)}>예시 결과 열기</button>
-      )}
-    </>
+  const { setTrip, submitLookup, result, sessionChecked } = useDemo();
+  useEffect(() => {
+    setTrip(trip);
+  }, [setTrip]);
+  return result ? (
+    <ResultsPage />
+  ) : (
+    <button disabled={!sessionChecked} onClick={() => void submitLookup()}>
+      API 결과 열기
+    </button>
   );
 }
 
-function openResults() {
+beforeEach(() => {
+  installFakeApi();
+});
+
+async function openResults() {
   render(
     <MemoryRouter>
       <DemoProvider>
@@ -47,15 +57,91 @@ function openResults() {
       </DemoProvider>
     </MemoryRouter>
   );
-  fireEvent.click(screen.getByRole("button", { name: "예시 결과 열기" }));
+  await waitFor(() =>
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "API 결과 열기",
+        }) as HTMLButtonElement
+      ).disabled
+    ).toBe(false)
+  );
+  fireEvent.click(screen.getByRole("button", { name: "API 결과 열기" }));
+  await screen.findByRole("heading", { name: "약 봉투별 반입 조회 결과" });
+}
+function summary(index: number) {
+  return within(
+    screen.getByRole("region", {
+      name: fakeMedications[index].productName + " 판정 요약",
+    })
+  );
+}
+function openAssessment(index: number) {
+  fireEvent.click(
+    summary(index).getByRole("button", {
+      name: fakeMedications[index].productName + " 판정 결과 상세보기",
+    })
+  );
+  return within(screen.getByRole("dialog", { name: "판정 상세 결과" }));
 }
 
-function summary(name: string) {
-  return within(screen.getByRole("region", { name: name + " 판정 요약" }));
+const evidence = {
+  authority: "공식 보건당국",
+  locator: "제1조",
+  quote: "원문의 실제 인용문",
+  url: "https://example.gov/medicine",
+  checkedOn: "2026-12-14",
+};
+function responseWithRules() {
+  return assessmentResult({
+    sessionId: "assessment-session",
+    medications: fakeMedications.map((medication, index) => ({
+      medicationId: medication.medicationId,
+      productName: medication.productName,
+      medicationDataVersion: "2026.12.04",
+      imageUrl: null,
+      status: medication.outcome[0],
+      displayLabel: medication.outcome[1],
+      reason: medication.productName + " API 사유",
+      nextAction: medication.productName + " API 다음 행동",
+      requiredProcedures: [],
+      rules:
+        index === 2
+          ? [
+              {
+                id: "prohibited-rule",
+                type: "unconditional",
+                parameters: {},
+                targetType: "ALL",
+                targetMedicationClass: null,
+                targetIngredientIds: [],
+                status: "PROHIBITED",
+                displayLabel: "금지 성분 확인",
+                reason: "API가 준 금지 사유",
+                nextAction: null,
+                evidence: [evidence],
+              },
+              {
+                id: "review-rule",
+                type: "quantity",
+                parameters: {},
+                targetType: "ALL",
+                targetMedicationClass: null,
+                targetIngredientIds: [],
+                status: "UNKNOWN",
+                displayLabel: "추가 수량 확인",
+                reason: "API가 준 확인 사유",
+                nextAction: null,
+                evidence: [{ ...evidence, locator: "제2조" }],
+              },
+            ]
+          : [],
+    })),
+  });
 }
 
-test("기존 네 판정 상태를 세 가지 시안 그룹으로 합산하고 금지 약부터 나열한다", () => {
-  openResults();
+test("API 결과 네 상태를 세 표시 그룹으로 집계하고 금지 약부터 표시한다", async () => {
+  await openResults();
   const counts = within(
     screen.getByRole("list", { name: "판정 상태별 약품 수" })
   ).getAllByRole("listitem");
@@ -65,105 +151,184 @@ test("기존 네 판정 상태를 세 가지 시안 그룹으로 합산하고 �
     "반입 가능1종",
   ]);
   expect(screen.getAllByRole("article")[0].getAttribute("aria-label")).toBe(
-    "예시 의약품 C 20mg 조회 결과"
+    fakeMedications[2].productName + " 조회 결과"
   );
   expect(screen.getAllByRole("article")).toHaveLength(4);
+  expect(requestsTo("POST /api/assessments")).toHaveLength(1);
+  expect(screen.getByText(/정책 버전 2026.12.04/)).toBeTruthy();
+  expect(screen.getByText(/본 결과는 참고용/)).toBeTruthy();
+  expect(screen.getByText(/본인이 쓸 약/)).toBeTruthy();
+  expect(screen.queryByText(/디자인 확인용/)).toBeNull();
 });
 
-test("두 상세 링크는 선택한 같은 약과 입력 수량으로 서로 다른 모달을 열고 닫힌 뒤 초점을 돌려준다", () => {
-  openResults();
-  const name = "예시 의약품 C 20mg";
-  const openMedication = summary(name).getByRole("button", {
-    name: name + " 약품 정보 상세보기",
-  });
-  openMedication.focus();
-  fireEvent.click(openMedication);
-  const medicationDialog = screen.getByRole("dialog", {
-    name: "약품 상세 정보",
-  });
-  expect(within(medicationDialog).getByText(name)).toBeTruthy();
-  expect(within(medicationDialog).getByText("약과 예시 제약사")).toBeTruthy();
-  fireEvent.click(
-    within(medicationDialog).getByRole("button", { name: "닫기" })
+test("약품 상세는 선택한 품목의 API 정보와 모든 주성분을 표시하고 닫힌 뒤 초점을 돌려준다", async () => {
+  onApi("GET /api/medications/:medicationId", ({ params }) =>
+    jsonResponse({
+      ...fakeMedications.find(
+        (entry) => entry.medicationId === params.medicationId
+      ),
+      manufacturer: "서버에서 받은 제조사",
+      medicationClass: "PRESCRIPTION",
+      strengths: Array.from({ length: 7 }, (_, index) => ({
+        whoInn: "성분" + index,
+        amount: String(index + 1),
+        amountUnit: "mg",
+        basisQuantity: "1",
+        basisUnit: "tablet",
+      })),
+    })
   );
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(document.activeElement).toBe(openMedication);
-
-  fireEvent.click(
-    summary(name).getByRole("button", { name: name + " 판정 결과 상세보기" })
-  );
-  const assessmentDialog = screen.getByRole("dialog", {
-    name: "판정 상세 결과",
+  await openResults();
+  const button = summary(2).getByRole("button", {
+    name: fakeMedications[2].productName + " 약품 정보 상세보기",
   });
-  expect(within(assessmentDialog).getByText(name)).toBeTruthy();
-  expect(within(assessmentDialog).getByText("31정")).toBeTruthy();
-  expect(within(assessmentDialog).getByText("대한민국")).toBeTruthy();
-  expect(within(assessmentDialog).getByText("일본")).toBeTruthy();
-  fireEvent(assessmentDialog, new Event("cancel", { cancelable: true }));
+  button.focus();
+  fireEvent.click(button);
+  const dialog = within(screen.getByRole("dialog", { name: "약품 상세 정보" }));
+  expect(await dialog.findByText("서버에서 받은 제조사")).toBeTruthy();
+  expect(dialog.getByText("전문의약품")).toBeTruthy();
+  expect(
+    within(dialog.getByRole("list", { name: "주성분명 및 함량" })).getAllByRole(
+      "listitem"
+    )
+  ).toHaveLength(7);
+  expect(
+    requestsTo("GET /api/medications/:medicationId").at(-1)?.params.medicationId
+  ).toBe(fakeMedications[2].medicationId);
+  fireEvent.click(dialog.getByRole("button", { name: "닫기" }));
   expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(button);
+  const assessment = openAssessment(2);
+  expect(assessment.getByText("31tablet")).toBeTruthy();
+  expect(assessment.getByText("대한민국")).toBeTruthy();
+  expect(assessment.getByText("일본")).toBeTruthy();
 });
 
-test("근거는 처음에 모두 펼치고 각 항목을 독립적으로 접거나 열며 없는 원문은 준비 중으로 안내한다", () => {
-  openResults();
-  const name = "예시 의약품 C 20mg";
-  fireEvent.click(
-    summary(name).getByRole("button", { name: name + " 판정 결과 상세보기" })
+test("약품 상세 요청 실패는 재시도할 수 있고 없는 제조사나 분류를 만들지 않는다", async () => {
+  let failed = true;
+  onApi("GET /api/medications/:medicationId", () =>
+    failed
+      ? jsonResponse({ code: "INTERNAL" }, 500)
+      : jsonResponse(fakeMedications[0])
   );
-  const dialog = within(screen.getByRole("dialog", { name: "판정 상세 결과" }));
-  for (const title of ["금지 성분 포함", "성분 총량 확인", "복용 기간 확인"]) {
-    expect(dialog.getByRole("region", { name: title + " 근거" })).toBeTruthy();
+  await openResults();
+  fireEvent.click(
+    summary(0).getByRole("button", {
+      name: fakeMedications[0].productName + " 약품 정보 상세보기",
+    })
+  );
+  const dialog = within(screen.getByRole("dialog", { name: "약품 상세 정보" }));
+  await dialog.findByRole("alert");
+  failed = false;
+  fireEvent.click(dialog.getByRole("button", { name: "다시 시도" }));
+  await waitFor(() => expect(dialog.queryByRole("alert")).toBeNull());
+  expect(await dialog.findByText("ingredient-a 10mg/tablet")).toBeTruthy();
+  expect(dialog.queryByText("약과 예시 제약사")).toBeNull();
+  expect(dialog.getAllByText("정보 미제공").length).toBeGreaterThanOrEqual(2);
+});
+
+test("실제 규칙별 근거를 기본 펼침으로 표시하고 독립적으로 접으며 공식 인용과 확인일을 보존한다", async () => {
+  onApi("POST /api/assessments", () => jsonResponse(responseWithRules()));
+  await openResults();
+  const dialog = openAssessment(2);
+  expect(dialog.getByText("API가 준 금지 사유")).toBeTruthy();
+  expect(dialog.getByText("API가 준 확인 사유")).toBeTruthy();
+  for (const title of ["금지 성분 확인", "추가 수량 확인"]) {
     expect(
       dialog
         .getByRole("button", { name: title + " 근거 접기" })
         .getAttribute("aria-expanded")
     ).toBe("true");
+    expect(dialog.getByRole("region", { name: title + " 근거" })).toBeTruthy();
   }
+  const region = within(
+    dialog.getByRole("region", { name: "금지 성분 확인 근거" })
+  );
+  expect(region.getByText("원문의 실제 인용문")).toBeTruthy();
+  expect(region.getByText(/확인일 2026-12-14/)).toBeTruthy();
+  const link = region.getByRole("link", {
+    name: "공식 보건당국 · 제1조 원문 링크 (새 탭)",
+  });
+  expect(link.getAttribute("href")).toBe(evidence.url);
+  expect(link.getAttribute("target")).toBe("_blank");
+  expect(link.getAttribute("rel")).toContain("noopener");
   fireEvent.click(
-    dialog.getByRole("button", { name: "금지 성분 포함 근거 접기" })
+    dialog.getByRole("button", { name: "금지 성분 확인 근거 접기" })
   );
   expect(
-    dialog.queryByRole("region", { name: "금지 성분 포함 근거" })
+    dialog.queryByRole("region", { name: "금지 성분 확인 근거" })
   ).toBeNull();
   expect(
-    dialog.getByRole("region", { name: "성분 총량 확인 근거" })
+    dialog.getByRole("region", { name: "추가 수량 확인 근거" })
   ).toBeTruthy();
-  expect(
-    dialog.getByRole("region", { name: "복용 기간 확인 근거" })
-  ).toBeTruthy();
-
-  fireEvent.click(
-    dialog.getByRole("button", { name: "금지 성분 포함 근거 펼치기" })
-  );
-  const evidence = within(
-    dialog.getByRole("region", { name: "금지 성분 포함 근거" })
-  );
-  expect(evidence.queryByRole("link")).toBeNull();
-  fireEvent.click(evidence.getByRole("button", { name: "원문 링크 →" }));
-  expect(evidence.getByRole("status").textContent).toContain("준비 중");
 });
-test("실제 주소가 있는 근거는 새 탭 링크를 제공한다", () => {
-  render(
+
+test("추가 질문 답변은 같은 API 판정 세션으로 보내고 성공한 새 결과를 표시한다", async () => {
+  const question = {
+    questionId: "medication.dailyDose:" + fakeMedications[2].medicationId,
+    fieldId: "medication.dailyDose",
+    kind: "quantity",
+    medicationId: fakeMedications[2].medicationId,
+    ruleIds: ["review-rule"],
+    state: "AWAITING_ANSWER",
+    prompt: "하루에 몇 정을 복용하나요?",
+    unit: "tablet",
+    constraints: { unit: "tablet", exclusiveMinimum: 0 },
+  };
+  let answered = false;
+  onApi("POST /api/assessments", ({ body }) => {
+    const request = body as { sessionId?: string };
+    answered = Boolean(request.sessionId);
+    return jsonResponse({
+      ...responseWithRules(),
+      questions: answered ? [] : [question],
+    });
+  });
+  await openResults();
+  const dialog = openAssessment(2);
+  const submit = dialog.getByRole("button", { name: "답하고 다시 판정하기" });
+  expect((submit as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(dialog.getByRole("textbox", { name: "1일 복용량" }), {
+    target: { value: "2.5" },
+  });
+  fireEvent.click(submit);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(answered).toBe(true);
+  expect(requestsTo("POST /api/assessments").at(-1)?.body).toMatchObject({
+    sessionId: "assessment-session",
+    answers: expect.arrayContaining([
+      { questionId: question.questionId, value: { amount: 2.5 } },
+    ]),
+  });
+  expect(
+    openAssessment(2).queryByRole("textbox", { name: "1일 복용량" })
+  ).toBeNull();
+});
+
+test("공식 근거가 없거나 안전한 원문 주소가 없으면 링크를 만들지 않는다", () => {
+  const view = render(
     <EvidenceDisclosure
       tone="review"
       reason={{
-        id: "source",
-        title: "출처 확인",
-        description: "검증용 설명",
-        evidence: [
-          {
-            title: "검증용 출처",
-            quote: "검증용 인용",
-            url: "https://example.test/source",
-          },
-        ],
+        id: "none",
+        title: "정보 확인",
+        description: "확인 필요",
+        evidence: [],
       }}
     />
   );
-
-  const link = screen.getByRole("link", {
-    name: "검증용 출처 원문 링크 (새 탭)",
-  });
-  expect(link.getAttribute("href")).toBe("https://example.test/source");
-  expect(link.getAttribute("target")).toBe("_blank");
-  expect(link.getAttribute("rel")).toContain("noopener");
+  expect(screen.getByText("연결된 공식 근거가 없어요.")).toBeTruthy();
+  view.rerender(
+    <EvidenceDisclosure
+      tone="review"
+      reason={{
+        id: "unsafe",
+        title: "정보 확인",
+        description: "확인 필요",
+        evidence: [{ title: "출처", url: "javascript:alert(1)" }],
+      }}
+    />
+  );
+  expect(screen.queryByRole("link")).toBeNull();
+  expect(screen.getByText("원문 주소 미제공")).toBeTruthy();
 });

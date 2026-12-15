@@ -14,18 +14,18 @@ import hashlib
 import json
 from collections.abc import Mapping
 
+from llm.env import env_int
+
 DEFAULT_SAMPLE_SIZE = 3
 SAMPLE_SIZE_ENV = "AI_DISMISSED_SAMPLE_SIZE"
 
 
 def sample_size_from(environ: Mapping[str, str]) -> int:
     """환경 변수 `AI_DISMISSED_SAMPLE_SIZE`(0 이상 정수)에서 표본 개수를 읽는다. 없으면 기본값."""
-    raw = (environ.get(SAMPLE_SIZE_ENV) or "").strip()
-    if not raw:
-        return DEFAULT_SAMPLE_SIZE
-    if not raw.isdigit():
-        raise ValueError(f"{SAMPLE_SIZE_ENV}는 0 이상의 정수여야 한다: {raw!r}")
-    return int(raw)
+    value = env_int(environ, SAMPLE_SIZE_ENV, DEFAULT_SAMPLE_SIZE)
+    if value < 0:
+        raise ValueError(f"{SAMPLE_SIZE_ENV}는 0 이상의 정수여야 한다: {value!r}")
+    return value
 
 
 def _rank(seed: str, item: dict) -> str:

@@ -57,19 +57,9 @@ jobs:
                 note: "무승인 반영 차단과 버전·롤백 경로를 확인해 주세요.",
               },
               {
-                prefix: "ai/runner/",
-                label: "격리 검증 샌드박스 이미지 (`ai/runner/`)",
-                note: "검증 스크립트가 복사된 작업 공간만 다루고 독립 정답 평가 테스트를 읽지 않는지 확인해 주세요.",
-              },
-              {
-                prefix: "ai/core/runner.py",
-                label: "격리 검증 샌드박스 실행 조건 (`ai/core/runner.py`)",
-                note: "네트워크 차단, 읽기 전용 루트, 권한 제거, 자원·시간 한도, 비밀값 미전달이 유지되는지 확인해 주세요.",
-              },
-              {
                 prefix: "ai/core/target.py",
-                label: "샌드박스 복사 허용 경로 (`ai/core/target.py`)",
-                note: "샌드박스로 복사하는 경로(`SNAPSHOT`)가 AI 수정 허용 경로를 넘지 않고 독립 정답 평가 테스트를 포함하지 않는지 확인해 주세요.",
+                label: "AI가 읽는 저장소 경로 (`ai/core/target.py`)",
+                note: "AI가 읽는 경로(`REPO_SNAPSHOT`)가 독립 정답 평가 테스트를 포함하지 않는지 확인해 주세요.",
               },
               {
                 prefix: "infra/",

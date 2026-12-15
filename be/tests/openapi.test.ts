@@ -23,11 +23,16 @@ test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 �
     "/api/assessments",
     "/api/assessments/history",
     "/api/assessments/history/{historyId}",
+    "/api/auth/login",
+    "/api/auth/logout",
+    "/api/auth/me",
+    "/api/auth/signup",
     "/api/countries",
     "/api/maintenance-runs",
     "/api/maintenance-runs/{runId}",
     "/api/maintenance-runs/{runId}/snapshots/{sha256}",
     "/api/medications",
+    "/api/medications/photo-search",
     "/api/medications/{medicationId}",
     "/health",
   ]);
@@ -193,13 +198,7 @@ test("판정 경로의 OpenAPI 오류 응답이 실제로 내는 상태와 오�
     "UNSUPPORTED_MEDICATION",
     "INVALID_REQUEST",
   ]);
-  expect(codes("409")).toEqual([
-    "JUDGEMENT_SESSION_EXPIRED",
-    "POLICY_VERSION_CHANGED",
-  ]);
-  expect(
-    JSON.stringify(responses["409"].content["application/json"].schema)
-  ).toContain('"activePolicyVersion"');
+  expect(codes("409")).toEqual(["JUDGEMENT_SESSION_EXPIRED"]);
   expect(codes("413")).toEqual(["PAYLOAD_TOO_LARGE"]);
   expect(codes("415")).toEqual(["UNSUPPORTED_MEDIA_TYPE"]);
   expect(codes("503")).toEqual([

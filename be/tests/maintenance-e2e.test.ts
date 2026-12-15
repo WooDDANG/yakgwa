@@ -12,7 +12,7 @@ import {
 describe.skipIf(!uvAvailable)(
   "BE 구간: AI 보관본 재생을 BE가 시작·저장한다",
   () => {
-    test("메모리 저장소: 알림을 받아 저장하고 승인 가능한 수정안을 남긴다", async () => {
+    test("메모리 저장소: 알림을 받아 저장하고 미검증 수정안을 남긴다", async () => {
       expectCases(await runCases(memoryBackend, { notificationCut: false }));
     }, 120_000);
 

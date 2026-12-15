@@ -6,6 +6,10 @@ import {
   type MaintenanceTarget,
 } from "../entity/maintenance-run.js";
 import {
+  parseMaintenanceReport,
+  reviewStateOf,
+} from "../entity/maintenance-report.js";
+import {
   applyModes,
   type ApplyMode,
   type MaintenanceRunSummary,
@@ -66,11 +70,19 @@ function toSummary(
     | "finishedAt"
     | "sourceChecksJson"
     | "eventsJson"
-  >
+    | "reportText"
+  > & { proposals: { version: number; reportText: string }[] }
 ): MaintenanceRunSummary {
   const events = parseEvents(run.eventsJson);
+  // 수정안이 있으면 가장 새 버전의 보고서가 본문이다
+  const report = parseMaintenanceReport(
+    run.proposals.toSorted((a, b) => b.version - a.version)[0]?.reportText ??
+      run.reportText
+  );
   return {
     id: run.id,
+    title: report?.title ?? null,
+    reviewState: reviewStateOf(report),
     status: run.status,
     result: run.result,
     inputKind: run.inputKind as MaintenanceInputKind | null,
@@ -161,6 +173,7 @@ export function createMaintenanceRunViewRepository(
       const runs = await db.maintenanceRun.findMany({
         orderBy: [{ startedAt: "desc" }, { id: "desc" }],
         take: limit,
+        include: { proposals: { select: { version: true, reportText: true } } },
       });
       return runs.map(toSummary);
     },

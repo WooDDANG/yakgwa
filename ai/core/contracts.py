@@ -40,11 +40,6 @@ def _refs(node) -> Iterator[str]:
             yield from _refs(item)
 
 
-def _no_retrieval(uri: str):
-    # 등록하지 않은 URI는 네트워크·파일에서 가져오지 않는다.
-    raise NoSuchResource(ref=uri)
-
-
 def load_schemas(root: Path = CONTRACTS) -> dict[str, dict]:
     """root 아래(하위 폴더 포함)의 `*.schema.json`을 `$id` → 스키마로 읽는다."""
     schemas: dict[str, dict] = {}
@@ -64,16 +59,18 @@ def load_schemas(root: Path = CONTRACTS) -> dict[str, dict]:
     return schemas
 
 
-def build_registry(schemas: dict[str, dict]) -> Registry:
-    return Registry(retrieve=_no_retrieval).with_resources(
-        (schema_id, Resource.from_contents(schema)) for schema_id, schema in schemas.items()
-    )
-
-
 @cache
 def _default() -> tuple[dict[str, dict], Registry]:
     schemas = load_schemas()
-    return schemas, build_registry(schemas)
+
+    def _no_retrieval(uri: str):
+        # 등록하지 않은 URI는 네트워크·파일에서 가져오지 않는다.
+        raise NoSuchResource(ref=uri)
+
+    registry = Registry(retrieve=_no_retrieval).with_resources(
+        (schema_id, Resource.from_contents(schema)) for schema_id, schema in schemas.items()
+    )
+    return schemas, registry
 
 
 def contract_validator(name: str) -> Draft202012Validator:

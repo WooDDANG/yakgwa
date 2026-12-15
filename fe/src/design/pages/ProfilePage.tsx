@@ -16,11 +16,10 @@ import {
 function ProfilePage() {
   const {
     session,
+    sessionChecked,
     profileName,
-    setProfileName,
+    profileEmail,
     histories,
-    clearHistory,
-    setCaution,
     logout,
     notify,
   } = useDemo();
@@ -28,20 +27,23 @@ function ProfilePage() {
     "name" | "clear" | "withdraw" | "login" | null
   >(null);
   const navigate = useNavigate();
+  const [leaving, setLeaving] = useState(false);
 
   const member = session === "member";
 
-  function leave() {
-    logout();
-    navigate("/");
+  async function leave() {
+    if (leaving) return;
+    setLeaving(true);
+    if (await logout()) navigate("/");
+    else setLeaving(false);
   }
 
-  function withdraw() {
-    clearHistory();
-    setProfileName("김여행");
-    setCaution(true);
-    leave();
-    notify("예시 계정의 프로필과 조회 기록을 초기화했어요.");
+  if (!sessionChecked) {
+    return (
+      <p role="status" className="mx-auto my-16 text-center text-pass-muted">
+        로그인 정보를 확인하고 있어요.
+      </p>
+    );
   }
 
   return (
@@ -52,6 +54,7 @@ function ProfilePage() {
           <>
             <ProfileIdentity
               name={profileName}
+              email={profileEmail}
               onEdit={() => setDialog("name")}
             />
             <ProfileCollections />
@@ -77,8 +80,9 @@ function ProfilePage() {
         <ProfileAccount
           historyCount={member ? histories.length : 0}
           member={member}
+          busy={leaving}
           onClear={() => setDialog("clear")}
-          onLogout={leave}
+          onLogout={() => void leave()}
           onWithdraw={() => setDialog("withdraw")}
           onSupport={(label) => notify(`${label} 화면을 준비 중이에요.`)}
         />
@@ -95,7 +99,7 @@ function ProfilePage() {
         <ClearHistoryDialog onClose={() => setDialog(null)} />
       )}
       {dialog === "withdraw" && (
-        <WithdrawDialog onClose={() => setDialog(null)} onConfirm={withdraw} />
+        <WithdrawDialog onClose={() => setDialog(null)} />
       )}
     </div>
   );

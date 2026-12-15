@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Navigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { countryOf } from "../model/catalog";
+import { travelSummaryOf } from "../model/tripSummary";
 import { useDemo } from "../model/useDemo";
-import { medicationOf } from "../model/fixtures";
+import DemoResultNotice from "./DemoResultNotice";
 import AssessmentDetailsDialog from "./AssessmentDetailsDialog";
 import MedicationDetailsDialog from "./MedicationDetailsDialog";
 import MedicationPouch from "./MedicationPouch";
@@ -16,14 +18,18 @@ type SelectedDetails = {
 };
 
 export default function ResultsPage() {
-  const { result, caution } = useDemo();
+  const { result, caution, session, setTrip } = useDemo();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [selected, setSelected] = useState<SelectedDetails | null>(null);
   if (!result) return <Navigate to="/lookup" replace />;
   const { trip } = result;
-  const entries = trip.items
-    .flatMap((item) => {
-      const medication = medicationOf(item.medicationId);
-      return medication ? [{ medication, item }] : [];
+  const entries = result.medications
+    .flatMap((medication) => {
+      const item = trip.items.find(
+        ({ medicationId }) => medicationId === medication.id
+      );
+      return item ? [{ medication, item }] : [];
     })
     .sort(
       (a, b) =>
@@ -56,6 +62,26 @@ export default function ResultsPage() {
         />
       </header>
 
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <p className="m-0 text-xs/5 text-pass-muted">
+          {countryOf(trip.origin)?.name ?? trip.origin} →{" "}
+          {countryOf(trip.destination)?.name ?? trip.destination} ·{" "}
+          {travelSummaryOf(trip)}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setTrip(structuredClone(trip));
+            navigate("/lookup");
+          }}
+          className="min-h-9 rounded-full border-0 bg-white px-4 py-2 text-xs font-bold text-pass-navy hover:bg-pass-bg"
+        >
+          입력 수정
+        </button>
+      </div>
+      <div className="mt-8">
+        <DemoResultNotice metadata={result.metadata} />
+      </div>
       <div className="mt-16 grid gap-y-8 tablet:mt-10 tablet:gap-y-12">
         {entries.map(({ medication, item }, index) => (
           <article
@@ -91,8 +117,16 @@ export default function ResultsPage() {
         ))}
       </div>
       <p className="mt-8 mb-0 text-right text-[10px]/5 text-pass-muted">
-        디자인 확인용 예시 데이터입니다.
+        {session === "member" ? "기록에 저장됨 ✓" : "비회원 · 기록 저장 안 함"}
       </p>
+      {location.state?.fromHistory && (
+        <Link
+          to="/history"
+          className="mt-5 inline-block text-sm font-semibold text-pass-navy"
+        >
+          ← 조회 기록으로 돌아가기
+        </Link>
+      )}
 
       {selectedEntry && selected?.kind === "medication" && (
         <MedicationDetailsDialog
@@ -105,6 +139,15 @@ export default function ResultsPage() {
           medication={selectedEntry.medication}
           item={selectedEntry.item}
           trip={trip}
+          metadata={result.metadata}
+          question={
+            result.questions?.find(
+              (question) =>
+                question.medicationId === selectedEntry.medication.id &&
+                question.kind === "quantity" &&
+                question.state === "AWAITING_ANSWER"
+            ) ?? null
+          }
           onClose={() => setSelected(null)}
         />
       )}

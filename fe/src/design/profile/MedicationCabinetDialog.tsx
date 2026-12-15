@@ -10,7 +10,11 @@ export default function MedicationCabinetDialog({
   onClose: () => void;
 }) {
   return (
-    <DesignModal title="내 복용약 보관함" onClose={onClose}>
+    <DesignModal
+      title="내 복용약 보관함"
+      onClose={onClose}
+      description="실제 계정에 저장된 복용약이 아닌 디자인 예시입니다."
+    >
       <p className="mt-0 mb-5 text-xs text-pass-muted">
         총 {medications.length}종의 복용약
       </p>

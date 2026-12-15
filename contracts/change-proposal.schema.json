@@ -67,8 +67,8 @@
       }
     },
     "status": {
-      "enum": ["VALIDATED", "FAILED"],
-      "description": "수정안이 있는 실행 결과. VALIDATED 검증 통과(검증과, 있으면 독립 정답 평가까지 통과), FAILED 검증 실패(전체 검증·독립 정답 평가 실패, 코드 수정 시도 소진). 변경 없음(NO_CHANGE)과 사람 확인 필요(ESCALATED)로 끝난 실행에는 수정안이 없고 변경 보고서만 있다. 실행 오류는 실행 결과가 아니다(MaintenanceRun.status ERROR)"
+      "enum": ["UNVALIDATED", "VALIDATED", "FAILED"],
+      "description": "수정안이 있는 실행 결과. UNVALIDATED 미검증(수정안을 작성했고 검증은 실행하지 않았다), VALIDATED 검증 통과(검증을 실행하던 때의 실행에만 남아 있다), FAILED 검증 실패(capability 목록 불일치). 변경 없음(NO_CHANGE)과 사람 확인 필요(ESCALATED)로 끝난 실행에는 수정안이 없고 변경 보고서만 있다. 실행 오류는 실행 결과가 아니다(MaintenanceRun.status ERROR)"
     },
     "actions": {
       "type": "array",
@@ -187,7 +187,7 @@
     },
     "approvable": {
       "type": "boolean",
-      "description": "승인할 수 있는가. status가 VALIDATED이고, 만든 규칙(가상)으로 된 시험 시나리오가 아니고, 실제 BE 대상의 운영 요청일 때만 true다(데모 대상·시연 요청은 false, #290). BE와 화면은 이 값으로만 승인 버튼을 연다"
+      "description": "승인할 수 있는가. 검증을 실행하지 않으므로 새 실행은 항상 false다. 과거 실행에는 true가 남아 있을 수 있다"
     },
     "target_kind": {
       "enum": ["backend", "demo"],
@@ -660,8 +660,14 @@
           "description": "대상 규정 ID(알 때)"
         },
         "status": {
-          "enum": ["VALIDATED", "FAILED", "ESCALATED", "NO_CHANGE"],
-          "description": "VALIDATED 검증 통과, FAILED 검증 실패(capability 목록·정책 적재 검증·BE 정책 시험), ESCALATED 사람 확인 필요(적용하지 않음), NO_CHANGE 규정 의미 변화 없음"
+          "enum": [
+            "UNVALIDATED",
+            "VALIDATED",
+            "FAILED",
+            "ESCALATED",
+            "NO_CHANGE"
+          ],
+          "description": "UNVALIDATED 미검증, VALIDATED 검증 통과(과거 실행), FAILED 검증 실패(capability 목록 불일치), ESCALATED 사람 확인 필요(적용하지 않음), NO_CHANGE 규정 의미 변화 없음"
         },
         "route": {
           "enum": ["DATA", "CODE", "ESCALATE", "NONE"],

@@ -98,7 +98,7 @@ test("처리되지 않은 오류는 스택과 메시지 없이 500 INTERNAL_ERRO
         {},
         {
           repository: {
-            loadDestinationRegulations: async () => {
+            loadDestinations: async () => {
               throw new Error("내부 비밀 메시지");
             },
           },

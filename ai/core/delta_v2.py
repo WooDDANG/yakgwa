@@ -136,6 +136,8 @@ class Conversion:
     deltas: list[dict] = field(default_factory=list)  # 시행일을 정한 delta(승인 판정의 delta)
     admissions: dict[str, Admission] = field(default_factory=dict)  # delta id → 승인 판정
     escalations: list[Escalation] = field(default_factory=list)
+    # delta ID → 그 delta를 만든 changes 순번
+    sources: dict[str, list[int]] = field(default_factory=dict)
 
 
 class _Unconvertible(Exception):
@@ -339,9 +341,11 @@ class _Converter:
                 f"점검 결과의 이전 값({old})이 규정 파일의 {pointer} 값({before})과 다르다"
             )
         target = regulation["target"]
-        # 성분이 아닌 대상(ALL·MEDICATION_CLASS·DESTINATION_CLASS)의 규칙 행은 성분 `*` 하나라
-        # 그 행의 변경이 곧 규정 전체의 변경이다(checker.policy_source)
-        whole = target.get("type") != "INGREDIENTS" and ingredient == "*"
+        # 성분 `*`는 규정 전체의 변경이다. 성분이 아닌 대상(ALL·MEDICATION_CLASS·
+        # DESTINATION_CLASS)의 규칙 행은 성분 `*` 하나이고(checker.policy_source), 성분 대상
+        # 규정은 점검기가 성분 없는 값 변경을 그 규정이 근거로 든 줄에서 찾았을 때만 `*`로
+        # 맞춘다(checker.triage_router)
+        whole = ingredient == "*"
         shared = target.get("type") != "INGREDIENTS" or "ingredientGroup" in target
         shared = not whole and (shared or len(target.get("ingredients", [])) > 1)
         if shared:
@@ -516,6 +520,7 @@ class _Converter:
                     result.deltas.append(delta)
                 else:
                     raise _Unconvertible(f"알 수 없는 op {op!r}")
+                result.sources.setdefault(delta["id"], []).append(index)
                 if evidence not in delta["evidence"]:
                     delta["evidence"].append(evidence)
             except _Unconvertible as exc:

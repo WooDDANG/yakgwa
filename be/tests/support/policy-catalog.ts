@@ -29,9 +29,9 @@ export interface FixtureMedication {
   approvedDosage?: string | null;
 }
 
-/** in-memory 정책 카탈로그의 데이터: 활성 정책 버전 하나와 그 버전에 묶인 품목·규정 */
+/** in-memory 정책 카탈로그의 데이터: 현재 정책의 품목·규정 */
 export interface PolicyFixture {
-  /** 활성 정책 버전. null이면 활성 정책 버전이 없다. */
+  /** 현재 정책의 상태 해시 자리. null이면 적재한 현재 정책이 없다. */
   release?: { id: string; policyCommitSha: string } | null;
   reviewedOn?: string;
   medications?: FixtureMedication[];
@@ -68,7 +68,6 @@ function searchResultOf(medication: FixtureMedication): MedicationSearchResult {
 
 /**
  * 정책 카탈로그 저장소의 in-memory 구현. MySQL 저장소와 같은 계약으로 fixture를 돌려준다.
- * 다른 정책 버전 ID로 조회하면 그 정책 버전이 없는 것으로 다룬다.
  */
 export function inMemoryPolicyRepository({
   release = { id: "release-1", policyCommitSha: testPolicyCommitSha },
@@ -77,15 +76,11 @@ export function inMemoryPolicyRepository({
   regulations = [],
   coverage = {},
 }: PolicyFixture = {}): PolicyCatalogRepository {
-  /** 조회한 정책 버전 ID가 fixture의 정책 버전이면 그 정책 정보를, 아니면 null을 돌려준다. */
-  const policyOf = (releaseId: string) =>
-    release?.id === releaseId
-      ? {
-          policyVersion: releaseId,
-          policyCommitSha: release.policyCommitSha,
-          reviewedOn,
-        }
-      : null;
+  const policy = release && {
+    policyVersion: release.id,
+    policyCommitSha: release.policyCommitSha,
+    reviewedOn,
+  };
   const dataOf = (medication: FixtureMedication, destination?: string) => ({
     ...medication.data,
     medicationDataVersion:
@@ -96,56 +91,41 @@ export function inMemoryPolicyRepository({
       destination
     ),
   });
-  const find = (medicationId: string) =>
-    medications.find(
-      (medication) =>
-        medication.medicationId.toLowerCase() === medicationId.toLowerCase()
-    );
 
   return {
-    async findLatestRelease() {
-      return release;
+    async findCurrentStateHash() {
+      return release?.id ?? null;
     },
-    async loadDestinationRegulations(releaseId) {
-      if (!policyOf(releaseId)) return null;
-      return {
-        reviewedOn,
-        regulations: regulations.map(({ countryCode, rule }) => ({
-          countryCode,
-          effectiveFrom: rule.effectiveFrom ?? reviewedOn,
-          effectiveTo: rule.effectiveTo ?? null,
-        })),
-      };
-    },
-    async loadAssessments(releaseId, medicationIds, destination) {
-      const policy = policyOf(releaseId);
+    async loadDestinations() {
       if (!policy) return null;
-      const found = medicationIds.flatMap(
-        (medicationId): [string, AssessmentMedicationData][] => {
-          const medication = find(medicationId);
-          return medication
-            ? [[medicationId.toLowerCase(), dataOf(medication, destination)]]
-            : [];
-        }
-      );
+      return [
+        ...new Set(regulations.map(({ countryCode }) => countryCode)),
+      ].sort();
+    },
+    async loadAssessments(destination) {
+      if (!policy) return null;
       return {
         policy: {
           ...policy,
           coverage: coverage[destination] ?? {},
-          // MySQL 저장소처럼 정책 버전에 있는 품목이 없으면 규정도 읽지 않는다.
-          rules: found.length
-            ? regulations
-                .filter(({ countryCode }) => countryCode === destination)
-                .map(({ rule }) => rule)
-            : [],
+          rules: regulations
+            .filter(({ countryCode }) => countryCode === destination)
+            .map(({ rule }) => rule),
         },
-        medications: new Map(found),
+        medications: new Map(
+          medications.map((medication) => [
+            medication.medicationId.toLowerCase(),
+            dataOf(medication, destination),
+          ])
+        ),
       };
     },
-    async loadMedicationDetail(releaseId, medicationId) {
-      const policy = policyOf(releaseId);
-      const medication = find(medicationId);
-      if (!policy || !medication) return "medication_not_found";
+    async loadMedicationDetail(medicationId) {
+      if (!policy) return null;
+      const medication = medications.find(
+        (item) => item.medicationId.toLowerCase() === medicationId.toLowerCase()
+      );
+      if (!medication) return "medication_not_found";
       return {
         medication: {
           ...searchResultOf(medication),
@@ -157,8 +137,8 @@ export function inMemoryPolicyRepository({
         rules: regulations,
       };
     },
-    async searchMedications(releaseId, query) {
-      if (!policyOf(releaseId)) return [];
+    async searchMedications(query) {
+      if (!policy) return null;
       return medications
         .filter(({ data }) => data.productName.includes(query))
         .sort(
@@ -177,7 +157,7 @@ export interface InMemoryCatalogOptions {
   logger?: Logger;
 }
 
-/** fixture 데이터로 동작하는 정책 카탈로그. 정책 버전 고정과 조회 로직은 운영 구현과 같다. */
+/** fixture 데이터로 동작하는 정책 카탈로그. 조회 로직은 운영 구현과 같다. */
 export function inMemoryPolicyCatalog(
   fixture: PolicyFixture = {},
   { repository, logger }: InMemoryCatalogOptions = {}

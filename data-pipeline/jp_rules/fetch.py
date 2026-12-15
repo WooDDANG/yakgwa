@@ -85,16 +85,13 @@ class Fetcher:
         outdir.mkdir(parents=True, exist_ok=True)
         out = outdir / name
         tmp = out.with_suffix(out.suffix + ".part")
-        h = hashlib.sha256()
-        size = 0
         if src.get("curl"):  # 큰 파일: 이어받기 되는 curl(IPv4)
             self.run_curl(tmp, url)
-            with open(tmp, "rb") as f:
-                while buf := f.read(CHUNK):
-                    h.update(buf)
-                    size += len(buf)
+            sha256, size = manifest_io.file_sha256(tmp), tmp.stat().st_size
             tmp.replace(out)
-            return self._entry(src, url, url, out, size, h, {})
+            return self._entry(src, url, url, out, size, sha256, {})
+        h = hashlib.sha256()
+        size = 0
         with (
             self._get(url, referer=warm[-1] if warm else None) as r,
             open(tmp, "wb") as f,
@@ -107,9 +104,9 @@ class Fetcher:
                 h.update(buf)
                 size += len(buf)
         tmp.replace(out)
-        return self._entry(src, url, final_url, out, size, h, headers)
+        return self._entry(src, url, final_url, out, size, h.hexdigest(), headers)
 
-    def _entry(self, src, url, final_url, out, size, h, headers):
+    def _entry(self, src, url, final_url, out, size, sha256, headers):
         return {
             "id": src["id"],
             "publisher": src.get("publisher"),
@@ -119,7 +116,7 @@ class Fetcher:
             "final_url": final_url,
             "path": str(out.relative_to(self.root)),
             "bytes": size,
-            "sha256": h.hexdigest(),
+            "sha256": sha256,
             "fetched_at": self.now().isoformat(timespec="seconds"),
             "http_headers": headers,
             **({"meta": src["meta"]} if "meta" in src else {}),

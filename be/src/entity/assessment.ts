@@ -14,6 +14,10 @@ import type { NextActions } from "./regulation.js";
 export const assessmentDisclaimer =
   "이 결과는 여행 준비를 위한 참고 정보이며 공식 반입 허가를 대신하지 않습니다.";
 
+// FE가 이미 보여 주는 disclaimer 앞에 붙여 응답 계약을 바꾸지 않고 알린다.
+export const policyChangedNotice =
+  "판단 기준이 갱신되어 최신 기준으로 다시 판정했습니다.";
+
 export interface AssessmentMedication {
   medicationId: string;
   quantity?: number;
@@ -81,10 +85,19 @@ export type FollowUpAnswer =
   | { questionId: string; value: FollowUpAnswerValue }
   | { questionId: string; dontKnow: true };
 
+/** 여행 정보. 지금은 판정에 쓰지 않고 조회 기록에 함께 저장해 다시 열 때 보여 준다. */
+export interface AssessmentTrip {
+  purpose: string;
+  /** YYYY-MM-DD */
+  startDate: string;
+  stayDays: number;
+}
+
 export interface AssessmentInput {
   destination: string;
   medications: AssessmentMedication[];
   answers?: FollowUpAnswer[];
+  trip?: AssessmentTrip;
 }
 
 /** 성분 함량: 기준 수량(basis)당 성분량. 함량을 확인하지 못했으면 amount가 null이다. */

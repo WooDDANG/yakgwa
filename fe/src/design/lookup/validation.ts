@@ -1,4 +1,4 @@
-import { countryOf, medicationOf } from "../model/fixtures";
+import { countryOf, medicationOf } from "../model/catalog";
 import type { DemoTrip } from "../model/types";
 
 export function validTravel(trip: DemoTrip) {

@@ -1,10 +1,10 @@
 """변경 탐지·추출 정확도 평가.
 
     uv run python -m evaluation.run --model nemotron   # 모든 묶음을 새로 부른다
-    uv run python -m evaluation.run --model ernie
+    uv run python -m evaluation.run --model muse-ember
     uv run python -m evaluation.run --model nemotron-nvidia   # 같은 Nemotron을 NVIDIA에서 직접
     uv run python -m evaluation.run --model nemotron --offline   # 저장된 답만으로 다시 채점
-    uv run python -m evaluation.run --model nemotron --fallback ernie --offline   # 점검기 구성
+    uv run python -m evaluation.run --model nemotron --fallback muse-ember --offline   # 점검기 구성
 
 - 정답표: evaluation/cases.toml (바뀐 구간마다 RULE·NOISE·EITHER)
 - 보관본: evaluation/pages/*.html.gz, tests/fixtures/pages/*.html
@@ -50,6 +50,7 @@ from checker.triage import (
 )
 from llm.client import (
     ERNIE,
+    MUSE_EMBER,
     NEMOTRON,
     NEMOTRON_NVIDIA,
     BudgetExhausted,
@@ -66,7 +67,12 @@ HERE = AI / "evaluation"
 ANSWERS = HERE / "answers"
 PAGE_DIRS = (HERE / "pages", AI / "tests" / "fixtures" / "pages")
 LLM_STATE = AI.parent / "data" / "snapshots" / "_llm"
-MODELS = {"nemotron": NEMOTRON, "ernie": ERNIE, "nemotron-nvidia": NEMOTRON_NVIDIA}
+MODELS = {
+    "nemotron": NEMOTRON,
+    "muse-ember": MUSE_EMBER,
+    "ernie": ERNIE,  # 저장된 답을 다시 채점할 때만(무료 제공이 끝났다)
+    "nemotron-nvidia": NEMOTRON_NVIDIA,
+}
 
 
 def read_page(name: str) -> bytes:

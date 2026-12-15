@@ -1,3 +1,13 @@
+import {
+  PhotoReadError,
+  type PhotoReader,
+} from "../../src/clients/medication-photo-reader.js";
+import { createSearchByPhoto } from "../../src/services/medication-photo.js";
+import {
+  createAccounts,
+  type AccountRepository,
+  type StoredAccount,
+} from "../../src/services/account.js";
 import type { RequestHandler } from "express";
 import session from "express-session";
 import { createApp } from "../../src/app.js";
@@ -22,6 +32,40 @@ import { inMemoryPolicyCatalog, type PolicyFixture } from "./policy-catalog.js";
 
 export const testInternalToken = "test-token";
 
+/** 계정 저장소의 in-memory 구현. 비회원 기록 이관은 호출만 기록한다. */
+export function inMemoryAccounts(): AccountRepository & {
+  adopted: [string, string][];
+} {
+  const accounts = new Map<string, StoredAccount>();
+  const adopted: [string, string][] = [];
+  return {
+    adopted,
+    async create(input) {
+      if ([...accounts.values()].some(({ email }) => email === input.email))
+        return null;
+      const id = crypto.randomUUID();
+      accounts.set(id, { id, ...input });
+      return { id, email: input.email, name: input.name };
+    },
+    async findByEmail(email) {
+      return [...accounts.values()].find((a) => a.email === email) ?? null;
+    },
+    async find(id) {
+      const found = accounts.get(id);
+      return found ? { id, email: found.email, name: found.name } : null;
+    },
+    async rename(id, name) {
+      const found = accounts.get(id);
+      if (!found) return null;
+      found.name = name;
+      return { id, email: found.email, name };
+    },
+    async adoptHistory(sessionId, accountId) {
+      adopted.push([sessionId, accountId]);
+    },
+  };
+}
+
 /**
  * 판정 결과 저장만 받는 조회 기록 저장소. 조회 기록의 목록·상세·삭제는 MySQL 통합 테스트가
  * 검증하므로, HTTP 테스트에서 그 경로가 필요하면 history.useCase를 직접 넘긴다.
@@ -42,7 +86,7 @@ export function saveOnlyHistoryRepository(): AssessmentHistoryRepository {
 
 /**
  * 판정 세션 저장소의 in-memory 구현. 여러 테스트 앱에 같은 저장소를 넘기면
- * 정책 버전이 바뀐 서버로 세션을 이어 가는 상황을 재현할 수 있다.
+ * 정책이 바뀐 서버로 세션을 이어 가는 상황을 재현할 수 있다.
  */
 export function inMemoryJudgementSessions(): JudgementSessionRepository & {
   sessions: Map<string, JudgementSession>;
@@ -83,7 +127,7 @@ export function memorySession(): RequestHandler {
     secret: "test-session-secret",
     resave: false,
     saveUninitialized: false,
-    cookie: { path: "/api/assessments" },
+    cookie: { path: "/api" },
   });
 }
 
@@ -102,6 +146,10 @@ export interface TestAppOptions {
   maintenanceRunViews?: MaintenanceRunViews;
   /** 판정 세션 저장소. 생략하면 앱마다 새 in-memory 저장소를 쓴다. */
   sessions?: JudgementSessionRepository;
+  /** 약 사진을 읽는 AI. 주지 않으면 AI 서버를 쓸 수 없는 상태다. */
+  photoReader?: PhotoReader;
+  /** 계정 저장소. 생략하면 앱마다 새 in-memory 저장소를 쓴다. */
+  accountRepository?: AccountRepository;
   /** 판정 세션의 만료를 판단할 현재 시각 */
   now?: () => Date;
 }
@@ -120,8 +168,12 @@ export function createTestApp({
   }),
   maintenanceRuns = {
     sync: async () => fail("maintenance_run_not_found"),
-    start: async () => fail("maintenance_in_progress"),
+    start: async () => fail("maintenance_harness_unavailable"),
   },
+  photoReader = async () => {
+    throw new PhotoReadError(503);
+  },
+  accountRepository = inMemoryAccounts(),
   now,
 }: TestAppOptions = {}) {
   const useCase =
@@ -129,8 +181,10 @@ export function createTestApp({
     createAssessmentHistory(saveOnlyHistoryRepository(), undefined, logger);
   return createApp({
     internalToken: testInternalToken,
+    accounts: createAccounts(accountRepository),
     checkConnections,
     catalog,
+    searchByPhoto: createSearchByPhoto(photoReader, catalog),
     maintenanceRuns,
     maintenanceRunViews,
     assess: createAssessment({

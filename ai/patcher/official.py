@@ -34,6 +34,7 @@ from checker.source_checks import build_source_checks
 from checker.source_directory import SourceDirectory
 from checker.store import SnapshotStore
 from checker.triage import triage
+from checker.triage_models import load_logic_types
 from llm.client import LlmClient
 from patcher.backend import RunError
 
@@ -56,6 +57,7 @@ class Collected(NamedTuple):
     snapshots: list[dict]  # 비교한 원문 스냅샷(ChangeProposal.snapshots)
     failed: list[str]  # 수집하지 못한 출처 ID
     source_checks: list[dict]  # 출처마다의 점검 내역(source-check-summary 계약의 sources)
+    title: str | None = None  # 모델이 쓴 실행 제목
 
 
 def select_sources(directory: SourceDirectory, source_ids: list[str] | None) -> list[Source]:
@@ -146,6 +148,7 @@ def collect(
         checked_at,
         llm_reason,
         capabilities=capabilities,
+        logic_types=load_logic_types(policy_root),
     )
     report = build_report(
         checked_at,
@@ -162,11 +165,11 @@ def collect(
         f"출처 알림 {len(report['source_alerts'])}건",
     )
     snapshots = _snapshots(outcomes, previous, store, checked_at)
-    source_checks = build_source_checks(outcomes, report, snapshots, llm_client)
+    source_checks, title = build_source_checks(outcomes, report, snapshots, llm_client)
     if llm_client is not None:  # 점검 결과를 만든 뒤 번역·요약에도 같은 클라이언트를 불렀다
         report["llm_usage"] = llm_client.usage.as_dict(llm_client.budgets)
         report["llm_calls"] = report["llm_usage"]["requests"]
-    return Collected(report, snapshots, failed, source_checks)
+    return Collected(report, snapshots, failed, source_checks, title)
 
 
 def _snapshots(outcomes: list[Outcome], previous: dict, store: SnapshotStore, checked_at: str):

@@ -1,5 +1,4 @@
 import { assessmentDisclaimer } from "../entity/assessment.js";
-import { isRegulationEffective } from "../entity/regulation.js";
 import type {
   AssessmentData,
   AssessmentRule,
@@ -16,7 +15,11 @@ import {
   type RequiredProcedure,
 } from "../entity/assessment-result.js";
 import {
+  approvalPendingLabel,
+  controlledClearedLabel,
+  controlledReviewLabel,
   decisionLabels,
+  type DecisionLabel,
   representativeStatus,
   type DecisionStatus,
 } from "../entity/decision-status.js";
@@ -34,6 +37,8 @@ import {
 import { ruleHandlerFor } from "./rule-handlers.js";
 
 const reasons = statusReasons;
+const controlledClearedAction =
+  "한도 이내라도 통제 성분입니다. 처방전과 영문 진단서(약 이름·용량 포함)를 지참하고 출국 전에 공식 안내를 확인하세요.";
 const actions: Record<DecisionStatus, string> = {
   PROHIBITED: "해당 의약품의 반입을 피하고 공식 안내를 확인하세요.",
   UNKNOWN: "출국 전에 관할 기관의 공식 안내를 확인하세요.",
@@ -42,7 +47,6 @@ const actions: Record<DecisionStatus, string> = {
 };
 
 function applies(rule: AssessmentRule, data: AssessmentData) {
-  if (!isRegulationEffective(rule, data.reviewedOn)) return false;
   switch (rule.targetType) {
     case "ALL":
       return true;
@@ -181,6 +185,7 @@ export function assessSelection(
   const medications = selection.map(({ input, data }) => {
     const procedures = new Map<RequiredProcedure["type"], RequiredProcedure>();
     const urgencies: Partial<Record<string, RequiredProcedure["type"]>> = {};
+    let awaitingAnswer = false;
     const rules = assessMedicationRules(data, ingredientTotals, {
       medicationId: input.medicationId,
       quantity: quantities.get(input.medicationId)!,
@@ -210,6 +215,7 @@ export function assessSelection(
             entry
           );
         if (question) {
+          if (question.state === "AWAITING_ANSWER") awaitingAnswer = true;
           const existing = questions.get(question.questionId);
           if (!existing)
             questions.set(question.questionId, {
@@ -225,7 +231,26 @@ export function assessSelection(
     );
     const status = medicationStatus(data, rules);
     counts[status]++;
-    const unclassified = classifyIngredients(data)
+    const classifications = classifyIngredients(data);
+    // 규제 목록에 있는 성분은 "문제 없음"으로 읽히지 않게 문구만 바꾼다(상태는 그대로).
+    const controlled = classifications.some(
+      ({ code }) =>
+        code !== "NOT_IN_LIST" &&
+        code !== "NOT_LISTED" &&
+        code !== "UNCLASSIFIABLE"
+    );
+    const cleared = controlled && status === "NO_RESTRICTION_FOUND";
+    const approvalFound =
+      status === "UNKNOWN" &&
+      rules.some((rule) => rule.status === "APPROVAL_REQUIRED");
+    const displayLabel: DecisionLabel = approvalFound
+      ? approvalPendingLabel
+      : controlled && status === "UNKNOWN" && awaitingAnswer
+        ? controlledReviewLabel
+        : cleared
+          ? controlledClearedLabel
+          : decisionLabels[status];
+    const unclassified = classifications
       .filter(({ code }) => code === "UNCLASSIFIABLE")
       .map(({ whoInn, ingredientId }) => whoInn || ingredientId);
     return {
@@ -234,7 +259,7 @@ export function assessSelection(
       productName: data.productName,
       imageUrl: data.imageUrl ?? null,
       status,
-      displayLabel: decisionLabels[status],
+      displayLabel,
       reason:
         // 분류 때문에 보류된 경우에만 이유에 적는다(기준이 이미 UNKNOWN이면 그쪽이 원인이다).
         status === "UNKNOWN" &&
@@ -243,13 +268,16 @@ export function assessSelection(
           ? `${reasons[status]} 분류할 수 없는 성분: ${unclassified.join(", ")}`
           : reasons[status],
       rules,
-      nextAction: representativeNextAction(
-        status,
-        rules.map((rule) => ({
-          ...rule,
-          requiredProcedure: urgencies[rule.id],
-        }))
-      ),
+      nextAction: [
+        representativeNextAction(
+          status,
+          rules.map((rule) => ({
+            ...rule,
+            requiredProcedure: urgencies[rule.id],
+          }))
+        ),
+        ...(cleared ? [controlledClearedAction] : []),
+      ].join(" "),
       requiredProcedures:
         status === "PROHIBITED" ? [] : [...procedures.values()],
     };

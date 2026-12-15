@@ -4,11 +4,7 @@ import {
 } from "../entity/assessment-history.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import type { AssessmentHistoryRepository } from "../services/assessment-history.js";
-
-/** 내부 값을 JSON 열에 쓸 값으로 바꾼다. undefined 필드는 저장하지 않는다. */
-function jsonValue(value: object): Prisma.InputJsonValue {
-  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
-}
+import { jsonValue } from "./prisma.js";
 
 // 저장 당시 응답을 유지하기 위해 현재 판정 DTO로 다시 변환하지 않고, 형식만 확인한다.
 // 형식이 깨진 기록은 null로 돌려주고, 어떻게 다룰지는 Service가 정한다.

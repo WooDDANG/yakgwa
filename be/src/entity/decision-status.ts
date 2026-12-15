@@ -12,7 +12,23 @@ export const decisionLabels = {
 export type DecisionStatus = keyof typeof decisionLabels;
 
 /** 판정 상태 표시 문구 */
-export type DecisionLabel = (typeof decisionLabels)[DecisionStatus];
+/**
+ * 통제 성분 품목이 복용량 같은 답을 기다려 UNKNOWN일 때만 쓰는 표시 문구.
+ * 상태(status)는 UNKNOWN 그대로이고 문구만 "문제 없음"으로 읽히지 않게 바꾼다.
+ */
+export const controlledReviewLabel = "확인 필요(규제 성분)";
+
+/** 통제 성분 품목이 한도 안이라 제한을 못 찾았을 때 쓰는 표시 문구. "완전 안전"으로 읽히지 않게 한다. */
+export const controlledClearedLabel = "한도 이내(서류 확인 필요)";
+
+/** 일부 기준이 사전 승인을 확정했지만 다른 기준이 보류라 대표 상태가 UNKNOWN일 때 쓰는 표시 문구. */
+export const approvalPendingLabel = "승인 필요 확인됨(일부 판단 보류)";
+
+export type DecisionLabel =
+  | (typeof decisionLabels)[DecisionStatus]
+  | typeof approvalPendingLabel
+  | typeof controlledReviewLabel
+  | typeof controlledClearedLabel;
 
 /** 판정 상태 4단계. HTTP 스키마·정책 파일 검증·저장소 검증이 함께 쓴다. */
 export const decisionStatuses = [

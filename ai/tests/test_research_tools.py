@@ -220,7 +220,6 @@ def test_every_tool_publishes_valid_input_and_output_schemas():
         "search_policy_rules",
         "resolve_substance",
         "check_rule_support",
-        "simulate_assessment",
         "fetch_official_document",
     }
     for tool in TOOLS.values():
@@ -519,73 +518,6 @@ def test_rule_support_follows_the_engine_capabilities(ctx):
     assert "quantity_limit" in unknown["knownRuleTypes"]
 
 
-# ---- 합성 입력 판정 비교 --------------------------------------------------
-
-FIXTURE = {"id": "otc-60", "destination": "JP", "medications": [{"medicationId": "197900575"}]}
-
-
-class FakeSimulator:
-    def __init__(self):
-        self.calls = []
-
-    def simulate(self, files, fixtures):
-        self.calls.append(files)
-        days = json.loads(files["data/policies/regulations/JP/jp-days.json"])["parameters"]
-        verdict = "APPROVAL_REQUIRED" if days["maxDays"] < 60 else "NO_RESTRICTION_FOUND"
-        return [{"fixtureId": f["id"], "verdict": verdict} for f in fixtures]
-
-
-def test_simulation_compares_base_and_candidate_in_memory(repo, store):
-    simulator = FakeSimulator()
-    ctx = ResearchContext(repo["base"], repo_root=repo["root"], store=store, simulator=simulator)
-    before = _files(repo["root"])
-    out = _ok(
-        call_tool(
-            ctx,
-            "simulate_assessment",
-            {
-                "fixtures": [FIXTURE],
-                "candidateFiles": [
-                    {
-                        "path": "data/policies/regulations/JP/jp-days.json",
-                        "content": _regulation(30),
-                    }
-                ],
-            },
-        )
-    )
-    assert out["status"] == "COMPARED"
-    assert out["results"] == [
-        {
-            "fixtureId": "otc-60",
-            "base": {"fixtureId": "otc-60", "verdict": "NO_RESTRICTION_FOUND"},
-            "candidate": {"fixtureId": "otc-60", "verdict": "APPROVAL_REQUIRED"},
-            "changed": True,
-        }
-    ]
-    assert _files(repo["root"]) == before  # 후보 규정은 저장소에 쓰지 않는다
-
-
-def test_simulation_accepts_only_catalog_items_and_regulation_paths(ctx):
-    foreign = {**FIXTURE, "medications": [{"medicationId": "999"}]}
-    assert _error(call_tool(ctx, "simulate_assessment", {"fixtures": [foreign]})) == (
-        "UNKNOWN_MEDICATION"
-    )
-    escape = {"path": "be/src/app.ts", "content": {}}
-    assert _error(
-        call_tool(ctx, "simulate_assessment", {"fixtures": [FIXTURE], "candidateFiles": [escape]})
-    ) == ("INVALID_INPUT")
-    personal = {**FIXTURE, "name": "홍길동"}
-    assert _error(call_tool(ctx, "simulate_assessment", {"fixtures": [personal]})) == (
-        "INVALID_INPUT"
-    )
-
-
-def test_simulation_without_a_runner_is_unavailable(ctx):
-    out = _ok(call_tool(ctx, "simulate_assessment", {"fixtures": [FIXTURE]}))
-    assert out["status"] == "UNAVAILABLE" and out["results"] == []
-
-
 # ---- 웹 조회 --------------------------------------------------------------
 
 ALLOWED = "https://www.ncd.mhlw.go.jp/en/application2.html"
@@ -726,7 +658,6 @@ def test_tools_never_write_to_the_repository_or_snapshot_store(repo, store):
         repo["base"],
         repo_root=repo["root"],
         store=store,
-        simulator=FakeSimulator(),
         web=WebPolicy.of(official_hosts(), resolver=_public_resolver),
         http_client=httpx.Client(transport=httpx.MockTransport(_page)),
     )
@@ -743,7 +674,6 @@ def test_tools_never_write_to_the_repository_or_snapshot_store(repo, store):
         ("search_policy_rules", {}),
         ("resolve_substance", {"name": "speed"}),
         ("check_rule_support", {"ruleType": "prohibited"}),
-        ("simulate_assessment", {"fixtures": [FIXTURE]}),
         ("fetch_official_document", {"url": ALLOWED}),
     ]
     assert {name for name, _ in calls} == set(TOOLS)

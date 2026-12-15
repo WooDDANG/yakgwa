@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseMaintenanceReport } from "../entity/maintenance-report.js";
 import {
   validationKinds,
   maintenanceInputKinds,
@@ -18,17 +19,91 @@ import type {
   SourceVersionView,
 } from "../entity/maintenance-run-view.js";
 
-const results = ["VALIDATED", "NO_CHANGE", "ESCALATED", "FAILED"] as const;
+const results = [
+  "UNVALIDATED",
+  "VALIDATED",
+  "NO_CHANGE",
+  "ESCALATED",
+  "FAILED",
+] as const;
+
+const logicTypeName = z.object({
+  id: z.string().nullable(),
+  nameKo: z.string().nullable(),
+});
+
+const logicType = logicTypeName.extend({
+  reason: z.string().nullable().meta({
+    description: "AI가 쓴 고른 까닭. 검사에서 버렸거나 대응표로 정했으면 null",
+  }),
+  chosenBy: z.enum(["AI", "MAPPING"]),
+  mapped: z.array(logicTypeName),
+  mismatch: z.boolean().meta({ description: "AI 선택이 대응표와 다른가" }),
+});
+
+const report = z
+  .object({
+    title: z.string(),
+    summary: z.string(),
+    changes: z.array(
+      z.object({
+        id: z.string(),
+        previous: z.string().nullable(),
+        current: z.string().nullable(),
+        status: z.string(),
+        route: z.string(),
+        reason: z.string().nullable(),
+        logicType: logicType.nullable().meta({
+          description:
+            "표준 로직 유형. 예전 보고서나 정하지 못한 항목은 null, id가 null이면 AI가 '없음'을 골랐다",
+        }),
+      })
+    ),
+    policyDiff: z
+      .array(
+        z.object({
+          file: z.string(),
+          id: z.string(),
+          kind: z.enum(["ADDED", "REMOVED", "MODIFIED"]),
+          fields: z.array(
+            z.object({
+              path: z.string(),
+              before: z.unknown(),
+              after: z.unknown(),
+            })
+          ),
+        })
+      )
+      .nullable()
+      .meta({
+        description:
+          "정책 원본 JSON의 필드 단위 전·후. 예전 실행은 null(patchText를 본다)",
+      }),
+    humanChecks: z.array(z.string()),
+    nextStep: z.string(),
+  })
+  .nullable()
+  .meta({
+    description:
+      "변경 보고서(AI의 report.json). 보고서가 없거나 예전 Markdown이면 null",
+  });
 
 const runFields = {
   runId: z.string().meta({ description: "BE가 정한 유지보수 실행 ID" }),
+  reviewState: z.enum(["FIX", "REVIEW"]).nullable().meta({
+    description:
+      "변경 목록으로 정한 배지. REVIEW 검토 필요(하나라도 있으면 우선), FIX 수정 필요, 알 수 없으면 null",
+  }),
+  title: z.string().nullable().meta({
+    description: "변경 보고서의 제목. 없으면 null",
+  }),
   status: z.enum(maintenanceStatuses).meta({
     description:
       "실행 상태. QUEUED 대기, RUNNING 실행 중, DONE 끝남(실행 결과가 있다), ERROR 실행 오류",
   }),
   result: z.enum(results).nullable().meta({
     description:
-      "DONE인 실행의 실행 결과. VALIDATED 검증 통과, NO_CHANGE 변경 없음, ESCALATED 사람 확인 필요, FAILED 검증 실패. 아니면 null",
+      "DONE인 실행의 실행 결과. UNVALIDATED 수정안 있음(검증을 실행하지 않음), VALIDATED 검증 통과(과거 실행), NO_CHANGE 변경 없음, ESCALATED 수정안 없이 사람에게 넘김, FAILED 검증 실패. 아니면 null",
   }),
   inputKind: z.enum(maintenanceInputKinds).nullable(),
   target: z
@@ -71,15 +146,16 @@ const proposalVersion = z.object({
   }),
   notApprovable: z.array(z.enum(notApprovableCodes)).meta({
     description:
-      "승인할 수 없는 까닭의 분류. VALIDATION_FAILED 검증 실패, GROUND_TRUTH_FAILED 독립 정답 실패, HYPOTHETICAL_RULE 만든 규칙(가상), DEMO_TARGET 데모 대상, DEMO_REQUEST 시연 요청, UNRESOLVED_QUESTIONS 사람이 답할 질문이 남음, NOT_MARKED_APPROVABLE 그 밖에 AI가 승인 가능으로 표시하지 않음. 승인 가능이면 빈 배열",
+      "승인할 수 없는 까닭의 분류. NOT_VALIDATED 검증을 실행하지 않음, VALIDATION_FAILED 검증 실패, GROUND_TRUTH_FAILED 독립 정답 실패, HYPOTHETICAL_RULE 만든 규칙(가상), DEMO_TARGET 데모 대상, DEMO_REQUEST 시연 요청, UNRESOLVED_QUESTIONS 사람이 답할 질문이 남음, NOT_MARKED_APPROVABLE 그 밖에 AI가 승인 가능으로 표시하지 않음. 승인 가능이면 빈 배열",
   }),
   patchText: z.string().meta({
     description:
       "정책 diff(AI의 patch.diff 본문, git apply 형식). 비어 있을 수 있다",
   }),
-  reportText: z
-    .string()
-    .meta({ description: "변경 보고서(AI의 report.md 본문, Markdown)" }),
+  report,
+  reportText: z.string().nullable().meta({
+    description: "예전 Markdown 변경 보고서 본문. report가 있으면 null",
+  }),
   changes: z.array(
     z.object({
       id: z.string(),
@@ -228,9 +304,10 @@ const sourceCheck = z.object({
 
 export const maintenanceRunDetailResult = z.object({
   ...runFields,
+  report,
   reportText: z.string().nullable().meta({
     description:
-      "수정안이 없는 실행 결과(변경 없음·사람 확인 필요)의 변경 보고서. 수정안이 있으면 null이고 보고서는 proposals에 있다",
+      "수정안이 없는 실행 결과(변경 없음·사람 확인 필요)의 예전 Markdown 변경 보고서. report가 있거나 수정안이 있으면 null(수정안의 보고서는 proposals에 있다)",
   }),
   proposals: z.array(proposalVersion).meta({
     description: "수정안 버전(오래된 것부터). 수정안이 없는 실행은 빈 배열",
@@ -290,6 +367,8 @@ export function toRunSummaryResponse(
 ): MaintenanceRunListResponse["runs"][number] {
   return {
     runId: run.id,
+    title: run.title,
+    reviewState: run.reviewState,
     status: run.status,
     result: run.result,
     inputKind: run.inputKind,
@@ -301,6 +380,12 @@ export function toRunSummaryResponse(
     latestStage: run.latestStage,
     applyModes: run.applyModes,
   };
+}
+
+/** JSON 보고서는 객체로, 예전 Markdown 보고서는 글자 그대로 내린다. */
+function toReportResponse(stored: string | null) {
+  const parsed = parseMaintenanceReport(stored);
+  return { report: parsed, reportText: parsed ? null : stored };
 }
 
 function toVersionResponse(version: SourceVersionView | null) {
@@ -323,10 +408,11 @@ export function toRunDetailResponse(
       stage,
       message,
     })),
-    reportText: run.reportText,
+    ...toReportResponse(run.reportText),
     proposals: run.proposals.map(
-      ({ summary, validationAttempts, ...proposal }) => ({
+      ({ summary, validationAttempts, reportText, ...proposal }) => ({
         ...proposal,
+        ...toReportResponse(reportText),
         notApprovable: summary.notApprovable,
         changes: summary.changes,
         evidence: summary.evidence,

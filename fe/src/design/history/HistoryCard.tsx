@@ -1,6 +1,6 @@
 import TicketEdge from "./TicketEdge";
 import { textButtonClassName } from "../components/controlStyles";
-import { countryOf, medicationOf } from "../model/fixtures";
+import { countryOf } from "../model/catalog";
 import type { DemoPass } from "../model/types";
 import HistoryCounts from "./HistoryCounts";
 import { historyStatusOf, historyStatuses } from "./historyStatus";
@@ -18,10 +18,7 @@ export default function HistoryCard({ pass, index, onOpen }: Props) {
   })
     .format(new Date(pass.createdAt))
     .replaceAll("-", ".");
-  const medications = pass.trip.items.flatMap((item) => {
-    const medication = medicationOf(item.medicationId);
-    return medication ? [medication] : [];
-  });
+  const medications = pass.medications;
   const blue = index % 2 === 1;
 
   return (

@@ -34,7 +34,9 @@ const harnessRun = z.object({
   status: z.enum(["QUEUED", "RUNNING", "DONE", "ERROR"]),
   input_kind: z.enum(maintenanceInputKinds),
   target: z.enum(maintenanceTargets).nullish(),
-  result: z.enum(["VALIDATED", "NO_CHANGE", "ESCALATED", "FAILED"]).nullable(),
+  result: z
+    .enum(["UNVALIDATED", "VALIDATED", "NO_CHANGE", "ESCALATED", "FAILED"])
+    .nullable(),
   approvable: z.boolean().nullable(),
   error: z.string().nullable(),
   finished_at: z.iso.datetime({ offset: true }).nullable(),
@@ -71,7 +73,7 @@ const timestamp = z.iso.datetime({ offset: true });
 // AI `proposal.json`(contracts/change-proposal.schema.json) 중 BE가 읽는 필드. 나머지는 원문 그대로 저장한다.
 const harnessProposal = z.object({
   run_id: z.string(),
-  status: z.enum(["VALIDATED", "FAILED"]),
+  status: z.enum(["UNVALIDATED", "VALIDATED", "FAILED"]),
   base_commit: z
     .string()
     .regex(/^[0-9a-f]{40}$/)
@@ -100,7 +102,7 @@ const harnessProposal = z.object({
 /** AI가 알려 준 수정안(`proposal.json`) 중 BE가 맞춰 보는 부분과 원문 */
 export interface HarnessProposal {
   runId: string;
-  status: "VALIDATED" | "FAILED";
+  status: "UNVALIDATED" | "VALIDATED" | "FAILED";
   baseCommit: string | null;
   proposalHash: string | null;
   approvable: boolean;
@@ -159,7 +161,7 @@ export type HarnessSourceChecksResult =
 
 export type HarnessStartResult =
   | { ok: true; run: HarnessRun }
-  /** `busy` 다른 실행이 진행 중이거나 같은 실행 ID가 있음(409), `rejected` 요청이 계약에 맞지 않음(422) */
+  /** `busy` AI의 동시 실행 상한에 닿았거나 같은 실행 ID가 있음(409), `rejected` 요청이 계약에 맞지 않음(422) */
   | {
       ok: false;
       failure: "busy" | "rejected" | "unavailable";
@@ -232,6 +234,24 @@ export function createHarnessRuns(serviceUrl: string, token: string) {
     };
   }
 
+  async function fetchJson(
+    path: string
+  ): Promise<
+    | { ok: true; json: unknown }
+    | { ok: false; failure: HarnessFetchFailure | "invalid" }
+  > {
+    const fetched = await fetchBytes(path);
+    if (!fetched.ok) return fetched;
+    try {
+      return {
+        ok: true,
+        json: JSON.parse(Buffer.from(fetched.bytes).toString("utf8")),
+      };
+    } catch {
+      return { ok: false, failure: "invalid" };
+    }
+  }
+
   return {
     async start(request: HarnessStartRequest): Promise<HarnessStartResult> {
       try {
@@ -290,20 +310,14 @@ export function createHarnessRuns(serviceUrl: string, token: string) {
 
     /** 끝난 실행의 수정안(`GET /runs/{id}/proposal`). 검증 통과·검증 실패 실행에만 있다. */
     async proposal(runId: string): Promise<HarnessProposalResult> {
-      const fetched = await fetchBytes(
+      const fetched = await fetchJson(
         `/runs/${encodeURIComponent(runId)}/proposal`
       );
       if (!fetched.ok) return fetched;
-      try {
-        const raw: unknown = JSON.parse(
-          Buffer.from(fetched.bytes).toString("utf8")
-        );
-        const parsed = harnessProposal.safeParse(raw);
-        if (!parsed.success) return { ok: false, failure: "invalid" };
-        return { ok: true, proposal: toHarnessProposal(parsed.data, raw) };
-      } catch {
-        return { ok: false, failure: "invalid" };
-      }
+      const parsed = harnessProposal.safeParse(fetched.json);
+      return parsed.success
+        ? { ok: true, proposal: toHarnessProposal(parsed.data, fetched.json) }
+        : { ok: false, failure: "invalid" };
     },
 
     /** 수정안의 diff(`GET /runs/{id}/diff`) */
@@ -316,20 +330,13 @@ export function createHarnessRuns(serviceUrl: string, token: string) {
 
     /** 출처 점검 내역(`GET /runs/{id}/source-checks`). 수정안이 없는 실행 결과에도 있을 수 있다. */
     async sourceChecks(runId: string): Promise<HarnessSourceChecksResult> {
-      const fetched = await fetchBytes(
+      const fetched = await fetchJson(
         `/runs/${encodeURIComponent(runId)}/source-checks`
       );
       if (!fetched.ok) return fetched;
-      try {
-        const json: unknown = JSON.parse(
-          Buffer.from(fetched.bytes).toString("utf8")
-        );
-        return json !== null && typeof json === "object"
-          ? { ok: true, json }
-          : { ok: false, failure: "invalid" };
-      } catch {
-        return { ok: false, failure: "invalid" };
-      }
+      return fetched.json !== null && typeof fetched.json === "object"
+        ? { ok: true, json: fetched.json }
+        : { ok: false, failure: "invalid" };
     },
 
     /** 원문 스냅샷을 해시로 읽는다(`GET /snapshots/{sha256}`, #186) */

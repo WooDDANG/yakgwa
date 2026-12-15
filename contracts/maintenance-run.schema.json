@@ -25,7 +25,7 @@
     },
     "status": {
       "enum": ["QUEUED", "RUNNING", "DONE", "ERROR"],
-      "description": "실행 상태. QUEUED 대기, RUNNING 실행 중, DONE 끝남(실행 결과가 있다), ERROR 실행 오류(샌드박스 없음, 기준 검증 실패, 제한 시간 초과, 예기치 않은 오류)"
+      "description": "실행 상태. QUEUED 대기, RUNNING 실행 중, DONE 끝남(실행 결과가 있다), ERROR 실행 오류(제한 시간 초과, 예기치 않은 오류)"
     },
     "stage": {
       "description": "진행 중인 단계(RUNNING일 때만, 아니면 null)",
@@ -74,12 +74,19 @@
       ]
     },
     "result": {
-      "enum": ["VALIDATED", "NO_CHANGE", "ESCALATED", "FAILED", null],
+      "enum": [
+        "UNVALIDATED",
+        "VALIDATED",
+        "NO_CHANGE",
+        "ESCALATED",
+        "FAILED",
+        null
+      ],
       "description": "DONE인 실행의 실행 결과: 검증 통과, 변경 없음, 사람 확인 필요, 검증 실패. 수정안(ChangeProposal)은 검증 통과와 검증 실패에만 있다. 아니면 null"
     },
     "approvable": {
       "type": ["boolean", "null"],
-      "description": "DONE인 실행의 수정안을 승인할 수 있는가(ChangeProposal.approvable). 수정안이 없는 실행 결과는 false다. BE는 이 값으로만 승인 버튼을 연다. 아니면 null"
+      "description": "DONE인 실행의 수정안을 승인할 수 있는가(ChangeProposal.approvable). 검증을 실행하지 않으므로 새 실행은 false다. 아니면 null"
     },
     "error": {
       "type": ["string", "null"],
@@ -116,7 +123,13 @@
           "id": { "type": "string", "minLength": 1 },
           "target_rule_id": { "type": ["string", "null"] },
           "status": {
-            "enum": ["VALIDATED", "FAILED", "ESCALATED", "NO_CHANGE"]
+            "enum": [
+              "UNVALIDATED",
+              "VALIDATED",
+              "FAILED",
+              "ESCALATED",
+              "NO_CHANGE"
+            ]
           },
           "route": { "enum": ["DATA", "CODE", "ESCALATE", "NONE"] },
           "reasons": { "type": "array", "items": { "type": "string" } },

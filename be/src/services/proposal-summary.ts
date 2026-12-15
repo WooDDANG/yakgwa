@@ -278,6 +278,7 @@ export function summarizeProposal(
   const notApprovable: NotApprovableCode[] = [];
   if (!approvable) {
     if (fields.status === "FAILED") notApprovable.push("VALIDATION_FAILED");
+    if (fields.status === "UNVALIDATED") notApprovable.push("NOT_VALIDATED");
     if (
       groundTruthView &&
       (groundTruthView.failed > 0 ||

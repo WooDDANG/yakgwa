@@ -301,11 +301,3 @@ export type PolicySourceSet = {
   sources: PolicySource[];
   regulations: PolicyRegulation[];
 };
-
-/**
- * 정책 버전을 어디에 쓰는가. 초기 자료는 서비스 환경에서 바로 활성화하고, 수정안으로 만든 정책 버전은
- * 원본 수정안 버전만 기록하고 활성화하지 않는다(반영 작업이 세대를 확인해 활성 전환한다, ADR-0005).
- */
-export type PolicyReleaseTarget =
-  | { environment: string; changeProposalVersionId?: undefined }
-  | { changeProposalVersionId: string; environment?: undefined };

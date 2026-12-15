@@ -10,7 +10,8 @@
 | :--------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
 | 코드만 (기준선)                                | 바뀐 구간을 모두 사람에게 보낸다. 규정 변경을 놓치지 않지만 사람이 모든 구간을 읽어야 한다(사람이 볼 비율 1.0).                                |
 | 코드 + Nemotron 3.5 (무료)                     | `nvidia/nemotron-3.5-super-vl:free`, 제공자 Nvidia 고정                                                                                        |
-| 코드 + ERNIE 5.5 Flash (무료)                  | `baidu/ernie-5.5-flash-preview:free`, 제공자 Baidu 고정                                                                                        |
+| 코드 + ERNIE 5.5 Flash (무료)                  | `baidu/ernie-5.5-flash-preview:free`, 제공자 Baidu 고정. 2026-12-11에 무료 제공이 끝난 것을 확인했고(HTTP 404), 저장된 답으로만 채점한다.      |
+| 코드 + Muse Ember 1.1 (무료)                   | `meta/muse-ember-1.1:free`, 제공자 Meta 고정. 2026-12-11부터 점검기의 예비 모델이다.                                                           |
 | 코드 + Nemotron 3.5, NVIDIA 직접 (무료 체험판) | `nvidia/nemotron-3.5-super-vl-120b-a12b`, NVIDIA API 카탈로그(build.nvidia.com). 같은 모델을 OpenRouter를 거치지 않고 부른다(2026-12-03 추가). |
 
 두 모델 모두 같은 프롬프트, 같은 JSON 형식, 같은 코드 검사(인용·숫자·날짜), 같은 숫자 보호 규칙(단위가 붙은 숫자가 바뀐 구간은 사람에게)을 쓴다. 평가 중에는 예비 모델로 넘어가지 않는다. 답이 잘리면 그 묶음을 반으로 나눠 같은 모델에 다시 묻는다(2026-12-02 실행 뒤에 더함, 아래 '평가 뒤 고친 것').
@@ -57,10 +58,10 @@
 ```bash
 cd ai
 uv run python -m evaluation.run --model nemotron
-uv run python -m evaluation.run --model ernie
+uv run python -m evaluation.run --model muse-ember
 uv run python -m evaluation.run --model nemotron-nvidia
 uv run python -m evaluation.run --model nemotron --offline
-uv run python -m evaluation.run --model nemotron --fallback ernie --offline
+uv run python -m evaluation.run --model nemotron-nvidia --fallback muse-ember --offline   # 점검기 구성
 ```
 
 - 모델을 부르는 실행은 저장된 답이 있어도 모든 묶음을 새로 부른다(응답 캐시도 쓰지 않는다). 점검기와 같은 API별 하루 요청 한도(OpenRouter 40회, NVIDIA 300회)를 쓴다.
@@ -114,6 +115,24 @@ uv run python -m evaluation.run --model nemotron --fallback ernie --offline
 - B 1(수입확인증 시행)과 DE 4는 모델이 '문구만'이라면서 시행일·조건을 적어 `LLM_INCONSISTENT`로 사람에게 갔다. 이 규칙은 첫 실행 뒤 같은 구간(ERNIE의 B 1)을 보고 더한 것이라 이 결과도 낙관적이다.
 - 같은 모델을 두 경로로 부른 차이: 둘 다 채점한 41곳 중 결정이 다른 곳은 1곳(DE 4, 점수에서 빼는 EITHER)이고, 모델이 매긴 종류가 다른 곳은 4곳이다. temperature 0이어도 답이 조금씩 달라진다.
 
+### 예비 모델 Muse Ember (2026-12-11, 1회 실행)
+
+예비 모델 ERNIE의 무료 제공이 끝나 다른 무료 모델을 골랐다. OpenRouter의 무료 모델 가운데 `response_format`·`structured_outputs`를 받고 NVIDIA와 다른 회사가 제공하는 것이 Meta의 Muse Ember 1.1이었다. 같은 보관본을 이 날의 프롬프트로 새로 불렀다. ERNIE와 Nemotron은 저장된 답을 지금 코드로 다시 채점한 값이다.
+
+| 지표                    | ERNIE       | Muse Ember  | Nemotron (NVIDIA) | Nemotron, 답이 없으면 ERNIE | Nemotron, 답이 없으면 Muse Ember |
+| :---------------------- | :---------- | :---------- | :---------------- | :-------------------------- | :------------------------------- |
+| 채점한 구간             | 48          | 49          | 49                | 49                          | 49                               |
+| 규정 변경이 사람에게 감 | 8/8         | 8/8         | 8/8               | 8/8                         | 8/8                              |
+| 잡음을 넘김             | 27/30       | 30/31       | 31/31             | 30/31                       | 31/31                            |
+| 사람이 볼 구간 비율     | 0.312       | 0.265       | 0.245             | 0.265                       | 0.245                            |
+| 종류 맞음               | 7/8         | 6/8         | 7/8               | 7/8                         | 7/8                              |
+| 조건 유형 맞음          | 6/8         | 6/8         | 6/8               | 6/8                         | 6/8                              |
+| 요청, 걸린 시간         | 11회, 461초 | 12회, 324초 | 14회, 1,356초     | —                           | —                                |
+
+- Muse Ember 혼자서는 규정 변경 두 곳(A 2, B 1)을 '문구만'이라 했다. 규제 표현과 시행일을 보는 코드 규칙이 둘 다 사람에게 보냈다. 잡음 하나(DE 3, 안내 문구)는 새 서류 조건으로 보아 사람에게 갔다.
+- Muse Ember의 답은 한 번도 잘리지 않았다. 마지막 열이 지금 점검기 구성이다. Nemotron의 답이 잘린 B의 8곳짜리 묶음에 Muse Ember의 답을 썼다.
+- 무료 모델은 예고 없이 끝날 수 있다. 예비 모델이 404로 답하면 `llm_usage.failures`에 남으므로, 그때 같은 방법으로 다시 고른다.
+
 ### 오류 분석
 
 - **Nemotron:** 사례 B(일본어 8구간)에서 추론이 24,000토큰을 넘어 답이 잘렸다. 사례 A(일본어 5구간)도 출력 17,113토큰에 168초가 걸렸다. 일본어 페이지에서 추론이 길다.
@@ -153,5 +172,5 @@ uv run python -m evaluation.run --model nemotron --fallback ernie --offline
 
 ### 다음
 
-- ERNIE N2는 OpenRouter 한도가 돌아온 뒤 다시 돌린다(1회, `--model ernie`). OpenRouter를 거친 Nemotron의 B(약 3회)는 NVIDIA 결과가 있어 건너뛴다. 그다음 `--model nemotron-nvidia --fallback ernie --offline`을 다시 돌려 표를 고친다.
-- 같은 자료로 반복 실행(k=3)해 답의 흔들림을 잰다. Nemotron은 NVIDIA로 약 45회(무료, 하루 안에), ERNIE는 약 35~40회라 OpenRouter 무료 한도(하루 40회)로는 빠듯하다.
+- OpenRouter를 거친 Nemotron의 B(약 3회)는 NVIDIA 결과가 있어 건너뛴다.
+- 같은 자료로 반복 실행(k=3)해 답의 흔들림을 잰다. Nemotron은 NVIDIA로 약 45회(무료, 하루 안에), Muse Ember는 약 36회라 OpenRouter 무료 한도(하루 40회)로는 빠듯하다.

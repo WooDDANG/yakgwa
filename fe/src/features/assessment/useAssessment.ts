@@ -55,7 +55,7 @@ const assessmentFailureOverrides = {
   unexpected: "판정하지 못했어요. 잠시 후 다시 시도해 주세요.",
 };
 
-function assessmentErrorMessage(error: unknown) {
+export function assessmentErrorMessage(error: unknown) {
   if (error instanceof ApiError && error.code === "UNSUPPORTED_MEDICATION") {
     return "판정을 지원하지 않는 의약품이 포함되어 있어요. 목록에서 빼고 다시 조회해 주세요.";
   }

@@ -1,4 +1,4 @@
-import { countryOf } from "../model/fixtures";
+import { countryOf } from "../model/catalog";
 import type { DemoTrip } from "../model/types";
 
 export default function HistoryRoute({ trip }: { trip: DemoTrip }) {

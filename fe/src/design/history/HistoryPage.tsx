@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useDemo } from "../model/useDemo";
 import type { DemoPass } from "../model/types";
@@ -5,8 +6,15 @@ import HistoryCard from "./HistoryCard";
 import historyClock from "./history-clock.svg";
 
 export default function HistoryPage() {
-  const { session, histories, openPass, resetTrip } = useDemo();
+  const { session, histories, historyLoading, openPass, resetTrip } = useDemo();
   const navigate = useNavigate();
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
   if (session !== "member")
     return <Navigate to={session === "guest" ? "/lookup" : "/"} replace />;
 
@@ -15,9 +23,9 @@ export default function HistoryPage() {
     navigate("/lookup");
   }
 
-  function showResult(pass: DemoPass) {
-    openPass(pass);
-    navigate("/results", { state: { fromHistory: true } });
+  async function showResult(pass: DemoPass) {
+    if ((await openPass(pass)) && active.current)
+      navigate("/results", { state: { fromHistory: true } });
   }
 
   return (
@@ -28,7 +36,11 @@ export default function HistoryPage() {
           이전 검색 기록
         </h1>
       </header>
-      {histories.length ? (
+      {historyLoading && !histories.length ? (
+        <p role="status" className="text-sm text-pass-muted">
+          조회 기록을 불러오는 중이에요.
+        </p>
+      ) : histories.length ? (
         <section
           aria-label="조회 기록 목록"
           className="grid grid-cols-3 items-stretch gap-x-5 gap-y-[30px] max-[960px]:grid-cols-2 mobile:mx-auto mobile:max-w-[360px] mobile:grid-cols-1"
@@ -38,7 +50,7 @@ export default function HistoryPage() {
               key={pass.id}
               pass={pass}
               index={index}
-              onOpen={() => showResult(pass)}
+              onOpen={() => void showResult(pass)}
             />
           ))}
         </section>

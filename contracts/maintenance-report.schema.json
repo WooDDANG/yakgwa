@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yakgwa:contract:maintenance-report",
+  "title": "MaintenanceReport",
+  "description": "유지보수 실행의 변경 보고서(report.json). 끝난 실행마다 있다. BE는 이 형식을 검사해 화면에 객체로 내려준다. title은 모델이 쓰고(없으면 코드가 만든다) 나머지는 코드가 만든다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "title",
+    "summary",
+    "changes",
+    "human_checks",
+    "next_step"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "바뀐 내용 한 줄"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "previous", "current", "status", "route", "reason"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "대상 규정 ID. 없으면 항목 ID"
+          },
+          "previous": {
+            "type": ["string", "null"],
+            "description": "이전 값이나 원문"
+          },
+          "current": {
+            "type": ["string", "null"],
+            "description": "현재 값이나 원문"
+          },
+          "status": {
+            "type": "string",
+            "description": "판단(한국어)"
+          },
+          "route": {
+            "type": "string",
+            "description": "갈래(한국어)"
+          },
+          "reason": {
+            "type": ["string", "null"],
+            "description": "까닭"
+          },
+          "logic_type": {
+            "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/LogicType" }],
+            "description": "표준 로직 유형. AI도 대응표도 정하지 못하면 null. 예전 보고서에는 없다"
+          }
+        }
+      }
+    },
+    "human_checks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "사람이 볼 것"
+    },
+    "next_step": {
+      "type": "string",
+      "minLength": 1
+    },
+    "policy_diff": {
+      "type": "array",
+      "description": "정책 원본 JSON의 필드 단위 전·후. 수정안이 있는 실행에만 있고 예전 보고서에는 없다",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "id", "kind", "fields"],
+        "properties": {
+          "file": { "type": "string", "minLength": 1 },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "규정·성분군 ID"
+          },
+          "kind": { "enum": ["ADDED", "REMOVED", "MODIFIED"] },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "before", "after"],
+              "properties": {
+                "path": { "type": "string", "description": "JSON Pointer" },
+                "before": {},
+                "after": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "LogicTypeName": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name_ko"],
+      "properties": {
+        "id": { "type": ["string", "null"] },
+        "name_ko": { "type": ["string", "null"] }
+      }
+    },
+    "LogicType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name_ko",
+        "reason",
+        "chosen_by",
+        "mapped",
+        "mismatch"
+      ],
+      "properties": {
+        "id": {
+          "type": ["string", "null"],
+          "description": "null이면 AI가 '없음'을 골랐다"
+        },
+        "name_ko": { "type": ["string", "null"] },
+        "reason": {
+          "type": ["string", "null"],
+          "description": "AI가 쓴 고른 까닭. 검사에서 버렸거나 대응표로 정했으면 null"
+        },
+        "chosen_by": { "enum": ["AI", "MAPPING"] },
+        "mapped": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LogicTypeName" }
+        },
+        "mismatch": {
+          "type": "boolean",
+          "description": "AI 선택이 대응표와 다른가"
+        }
+      }
+    }
+  }
+}

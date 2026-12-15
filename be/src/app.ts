@@ -8,6 +8,8 @@ import type { AssessmentHistory } from "./services/assessment-history.js";
 import helmet from "helmet";
 import swaggerUi from "swagger-ui-express";
 import { openApiDocument } from "./api/openapi.js";
+import { createAuthRouter } from "./api/routes/auth.route.js";
+import type { Accounts } from "./services/account.js";
 import { createAssessmentsRouter } from "./api/routes/assessments.route.js";
 import type { Assess } from "./services/assessment.js";
 import { createMaintenanceNotificationRouter } from "./api/routes/maintenance-notification.route.js";
@@ -15,6 +17,7 @@ import type { MaintenanceRuns } from "./services/maintenance-run.js";
 import { createMaintenanceRunViewRouter } from "./api/routes/maintenance-run-view.route.js";
 import type { MaintenanceRunViews } from "./services/maintenance-run-view.js";
 import { createHealthRouter } from "./api/routes/health.route.js";
+import type { SearchByPhoto } from "./services/medication-photo.js";
 import type { PolicyCatalog } from "./services/policy-catalog.js";
 import { createMedicationsRouter } from "./api/routes/medications.route.js";
 import type { ConnectionHealth } from "./services/connection-health.js";
@@ -35,8 +38,12 @@ interface AppDependencies {
     useCase: AssessmentHistory;
     session: RequestHandler;
   };
+  /** 가입·로그인·프로필 Service. 세션 미들웨어를 조회 기록과 함께 쓴다. */
+  accounts: Accounts;
   /** 활성 정책 버전에 묶인 조회 */
   catalog: PolicyCatalog;
+  /** 약 사진으로 품목을 찾는 Service */
+  searchByPhoto: SearchByPhoto;
   /** 반입 판정 Service. 조립은 앱 조립 코드가 한다. */
   assess: Assess;
   /** 유지보수 실행 Service. AI의 상태 알림 경로가 쓴다. */
@@ -51,7 +58,9 @@ export function createApp({
   internalToken,
   checkConnections,
   assessmentHistory,
+  accounts,
   catalog,
+  searchByPhoto,
   assess,
   maintenanceRuns,
   maintenanceRunViews,
@@ -85,7 +94,8 @@ export function createApp({
   app.use(createMaintenanceNotificationRouter(internalToken, maintenanceRuns));
   app.use(createMaintenanceRunViewRouter(maintenanceRunViews));
   app.use(createCountriesRouter(catalog));
-  app.use(createMedicationsRouter(catalog));
+  app.use(createMedicationsRouter(catalog, searchByPhoto));
+  app.use("/api/auth", assessmentHistory.session, createAuthRouter(accounts));
   app.use(
     "/api/assessments",
     assessmentHistory.session,

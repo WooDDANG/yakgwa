@@ -1,0 +1,31 @@
+{
+ "requests": 1,
+ "case": "N3",
+ "chunk": 1,
+ "piece": "",
+ "model": "meta/muse-ember-1.1:free",
+ "served_by": "meta/muse-ember-1.1:free @ Meta",
+ "prompt_tokens": 1448,
+ "completion_tokens": 4121,
+ "reasoning_tokens": 3913,
+ "from_cache": false,
+ "seconds": 20.6,
+ "recorded_at": "2026-12-11T06:44:25Z",
+ "data": {
+  "items": [
+   {
+    "applies_to": "",
+    "change": 1,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "If there are not 14days until your arrival date, please contact us.",
+    "summary_ko": "긴급 시 연락하라는 문구가 도착까지 14일 미만일 때 연락하라는 표현으로 바뀌었다.",
+    "unit": ""
+   }
+  ]
+ }
+}

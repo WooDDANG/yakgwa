@@ -224,16 +224,6 @@ function evaluateCalculated(
 
 const volumeUnits = new Set(["mL", "ml", "L", "l", "µL", "μL", "uL"]);
 
-function evaluateConcentration(
-  params: ConcentrationParameters,
-  rule: AssessmentRule,
-  data: AssessmentData
-): RuleDecision {
-  return params.calculation
-    ? evaluateCalculated(params, rule, data)
-    : evaluatePercentage(params, rule, data);
-}
-
 /**
  * 함유 비율 handler. 기존 판정과 같도록 적용 대상은 어느 유형이든 받는다.
  * 필요 입력은 성분별 함유 비율(`percentage`)이거나, `calculation`이 있으면 성분 함량·염 형태·단위 총중량이다.
@@ -250,5 +240,8 @@ export const concentrationHandler = defineRuleHandler({
     "ingredient.saltForm",
     "medication.unitTotal",
   ],
-  evaluate: (limit, { rule, data }) => evaluateConcentration(limit, rule, data),
+  evaluate: (limit, { rule, data }) =>
+    limit.calculation
+      ? evaluateCalculated(limit, rule, data)
+      : evaluatePercentage(limit, rule, data),
 });

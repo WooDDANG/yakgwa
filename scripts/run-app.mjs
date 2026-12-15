@@ -25,7 +25,7 @@ const TARGETS = {
     dir: "be",
     command: ["pnpm", "run", "db:load:policies"],
     label: "정책 데이터 적재",
-    // --environment·--proposal·--commit 같은 적재 옵션만 넘긴다. 명령 자체는 바뀌지 않는다.
+    // --commit 같은 적재 옵션만 넘긴다. 명령 자체는 바뀌지 않는다.
     passArgs: true,
   },
   ai: {
@@ -112,9 +112,24 @@ function usage() {
   return 1;
 }
 
-function run(command, cwd) {
+/**
+ * YAKGWA_DB_NAME이 있으면 DATABASE_URL의 데이터베이스 이름만 그 값으로 바꾼 환경을 돌려준다.
+ * 서비스 DB를 복사한 개발용 DB로 앱을 띄울 때 쓴다. 주소의 계정·비밀번호는 읽지도 출력하지도 않는다.
+ */
+export function withDatabaseName(env) {
+  const name = env.YAKGWA_DB_NAME;
+  if (!name) return env;
+  if (!/^[a-z0-9_]{1,64}$/.test(name)) {
+    throw new Error("YAKGWA_DB_NAME은 소문자·숫자·밑줄만 쓸 수 있습니다.");
+  }
+  const url = new URL(env.DATABASE_URL ?? "");
+  url.pathname = `/${name}`;
+  return { ...env, DATABASE_URL: url.toString() };
+}
+
+function run(command, cwd, env = process.env) {
   const [file, ...args] = command;
-  const result = spawnSync(file, args, { cwd, stdio: "inherit" });
+  const result = spawnSync(file, args, { cwd, stdio: "inherit", env });
   if (result.error) {
     console.error(`${file} 명령을 실행할 수 없습니다.`);
     return 1;
@@ -131,7 +146,11 @@ function main(argv) {
   const root = git(process.cwd(), ["rev-parse", "--show-toplevel"]).trim();
   if (loaded) {
     // node --env-file로 다시 실행된 프로세스다. 받은 환경을 그대로 자식에게 물려준다.
-    return run([...target.command, ...rest], path.join(root, target.dir));
+    return run(
+      [...target.command, ...rest],
+      path.join(root, target.dir),
+      withDatabaseName(process.env)
+    );
   }
 
   const envFile = resolveEnvFile(process.cwd());

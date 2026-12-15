@@ -5,10 +5,6 @@ import {
   parsePolicyFiles,
   readPolicyFilesFromDirectory,
 } from "../src/loaders/policy-release/policy-files.js";
-import {
-  mCodesOfSubstance,
-  resolveIngredientLink,
-} from "../src/policies/ingredient-link.js";
 
 const policyRoot = fileURLToPath(
   new URL("../../data/policies", import.meta.url)
@@ -31,83 +27,6 @@ describe("성분 연결표 (#456)", () => {
       expect(link.method).toMatch(/^(base|stereoisomer_[a-z]+):[a-z_]+/);
       expect(table.substances[String(link.substanceId)]).toBeDefined();
     }
-  });
-
-  test("같은 성분의 여러 원료코드가 한 물질로 모인다", async () => {
-    const table = await jpTable();
-    // 에페드린류 목록 한 행(물질 996)에 에페드린과 슈도에페드린의 원료코드가 모인다
-    expect(mCodesOfSubstance(table, 996)).toEqual([
-      "M050833",
-      "M110297",
-      "M203364",
-      "M222865",
-      "M223155",
-    ]);
-    // 메틸에페드린은 별도 목록 행(물질 1076)으로 원료코드 10개가 모인다
-    expect(mCodesOfSubstance(table, 1076)).toHaveLength(10);
-    // 같은 성분의 서로 다른 표기(염산염·황산염·옛 표기)가 같은 물질이다
-    for (const code of ["M050833", "M110297", "M203364", "M222865"]) {
-      expect(resolveIngredientLink(table, code).substanceIds).toEqual([996]);
-    }
-  });
-
-  test("일본 법령 목록(일본어 이름만 있음)의 물질을 직접 가리키는 연결이 있다", async () => {
-    const table = await jpTable();
-    const fentanyl = table.ingredients.M230151;
-    const kana = fentanyl.links.find(
-      ({ method }) => method === "base:kana_romaji_confirmed"
-    )!;
-    expect(kana.interpretation).toBe(false);
-    const substance = table.substances[String(kana.substanceId)];
-    expect(substance.listId).toBe("narcotics_order_art1");
-    expect(substance.namesJa).toContain("フェンタニル");
-    expect(substance.namesEn).toEqual([]);
-    // 같은 성분이 NCD 영문 목록 행에도 영문 이름으로 이어진다
-    expect(
-      fentanyl.links.some(
-        ({ substanceId }) =>
-          table.substances[String(substanceId)].listId === "ncd_controlled_en"
-      )
-    ).toBe(true);
-    expect(resolveIngredientLink(table, "M230151")).toMatchObject({
-      status: "LINKED",
-      hold: false,
-    });
-    // 같은 성분의 여러 원료코드(펜타닐, 구연산펜타닐, 펜타닐시트르산염)가 한 물질로 모인다
-    expect(mCodesOfSubstance(table, kana.substanceId)).toEqual(
-      expect.arrayContaining(["M210478", "M223286", "M230151"])
-    );
-  });
-
-  test("광학 이성질체로 이은 연결은 해석이라 판단 보류다", async () => {
-    const table = await jpTable();
-    for (const code of ["M265122", "M268000", "M266042", "M283949"]) {
-      expect(resolveIngredientLink(table, code)).toMatchObject({
-        status: "INTERPRETED",
-        hold: true,
-      });
-      expect(table.ingredients[code].links.every((l) => l.interpretation)).toBe(
-        true
-      );
-    }
-    // 에스케타민은 일본 마약 목록 행(112)과 NCD 영문 목록 행(1041) 두 곳에 이어진다
-    expect(resolveIngredientLink(table, "M265122").substanceIds).toEqual([
-      112, 1041,
-    ]);
-  });
-
-  test("연결되지 않은 성분과 영문명이 확정되지 않은 성분은 제한 없음이 아니라 판단 보류다", async () => {
-    const table = await jpTable();
-    // M207450 메틸에페드린 옛 표기, M256034 수도에페드린 과립은 영문명이 확정되지 않았다
-    for (const code of ["M207450", "M256034", "M040353", "M999999"]) {
-      expect(resolveIngredientLink(table, code)).toEqual({
-        status: "UNLINKED",
-        hold: true,
-        substanceIds: [],
-      });
-    }
-    expect(resolveIngredientLink(undefined, "M230151").hold).toBe(true);
-    expect(resolveIngredientLink(table, "toString").hold).toBe(true);
   });
 
   test("연결표 파일 검증: 없는 물질, 중복 연결, 방법과 어긋난 해석 표시를 거부한다", async () => {

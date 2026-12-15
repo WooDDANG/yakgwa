@@ -1,0 +1,1578 @@
+<!doctype html>
+<html
+  lang="ko"
+  data-themes="yakgwa-teal,corporate-clean,arctic-cool,tokyo-night,blueprint"
+  data-theme-base="assets/themes/"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Yakgwa (약과) — 결정론적 판단 엔진 × Agentic AI 규제 유지보수</title>
+    <link rel="stylesheet" href="assets/fonts.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link
+      rel="stylesheet"
+      id="theme-link"
+      href="assets/themes/yakgwa-teal.css"
+    />
+    <link rel="stylesheet" href="assets/animations/animations.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body
+    class="tpl-yakgwa"
+    data-logo="logo.svg"
+    data-logo-position="top-right"
+    data-logo-size="38px"
+    data-logo-opacity="0.92"
+    data-logo-alt="Yakgwa 로고"
+  >
+    <div class="deck">
+      <!-- ==================== SLIDE 01 · COVER ==================== -->
+      <section class="slide is-center" data-title="Cover" data-no-logo>
+        <div class="cover-brand anim-fade-up" data-anim="fade-up">
+          <img src="logo.svg" alt="Yakgwa 로고" />
+          <span class="tag tag-soft">PROJECT PRESENTATION · 2026</span>
+        </div>
+        <div class="cover-quote">"해외 갈 때 약 챙기는 일? 약과지!"</div>
+        <h1 class="h1 anim-fade-up" data-anim="fade-up">
+          해외 의약품 반출입 사전 확인 &amp;<br />
+          <span class="gradient-text">Agentic AI 규제 유지보수 시스템</span>
+        </h1>
+        <p class="subhead" style="max-width: 1120px; margin-bottom: 12px">
+          사용자 판정은 <strong>결정론적 규칙 엔진(LLM 0회)</strong>으로
+          할루시네이션을 원천 차단하고,<br />
+          수시로 바뀌는 공식 법령의 유지보수는
+          <strong>Agentic AI 하네스 + 이중 검증 관문</strong>으로 자동화합니다.
+        </p>
+        <div class="cover-meta">
+          <div class="team-chip">기획<strong>이가휘</strong></div>
+          <div class="team-chip">AI<strong>마시후라</strong></div>
+          <div class="team-chip">BE<strong>강현우</strong></div>
+          <div class="team-chip">FE<strong>김미현</strong></div>
+          <div class="team-chip">디자인·기획 보조<strong>임세영</strong></div>
+        </div>
+        <div class="deck-footer">
+          <span>YAKGWA · DETERMINISTIC ENGINE × AGENTIC MAINTENANCE</span>
+          <span class="slide-number" data-current="1" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>
+            안녕하세요, <strong>약과(Yakgwa)</strong> 팀 발표를 시작하겠습니다.
+            저희 슬로건은 <em>"해외 갈 때 약 챙기는 일? 약과지!"</em>입니다.
+          </p>
+          <p>
+            약과는 해외 출국 여행자가 내가 챙긴 약을 목적지 국가에 들고 갈 수
+            있는지 사전에 확인하는 서비스이자, 수시로 바뀌는 공식 법령을
+            <strong>Agentic AI로 안전하게 유지보수하는 시스템</strong>입니다.
+          </p>
+          <p>
+            핵심은 <strong>사용자 판정에는 LLM을 한 번도 쓰지 않고</strong>,
+            규정 유지보수에만 AI와 이중 검증 관문을 적용했다는 점입니다. 그럼
+            오늘 발표 목차부터 말씀드리겠습니다.
+          </p>
+        </aside>
+      </section>
+
+      <!-- ==================== SLIDE 02 · AGENDA ==================== -->
+      <section class="slide" data-title="발표 목차">
+        <p class="kicker">00 · AGENDA</p>
+        <h2 class="h2">오늘 발표에서 다룰 5가지</h2>
+        <p class="subhead">
+          문제 정의에서 시작해 아키텍처 차별성, 정량 검증 결과, 라이브 시연까지
+          이어집니다.
+        </p>
+        <div class="agenda-list anim-stagger-list" data-anim="stagger-list">
+          <div class="agenda-row">
+            <span class="agenda-num">01</span>
+            <span class="agenda-title">프로젝트 목표</span>
+            <span class="agenda-desc"
+              >저빈도·고위험 해외 의약품 반입 문제와 기존 해법의 딜레마</span
+            >
+            <span class="tag tag-soft">Problem</span>
+          </div>
+          <div class="agenda-row">
+            <span class="agenda-num">02</span>
+            <span class="agenda-title">프로젝트 차별성</span>
+            <span class="agenda-desc"
+              >문서 자동 검측 · BE 규칙 기반 3갈래 분류 · 이중 격리 검증으로
+              할루시네이션 차단</span
+            >
+            <span class="tag tag-accent">Core Value</span>
+          </div>
+          <div class="agenda-row">
+            <span class="agenda-num">03</span>
+            <span class="agenda-title">서비스 구조 설명</span>
+            <span class="agenda-desc"
+              >런타임 결정론 엔진(FE·BE)과 오프라인 Agentic AI 유지보수 하네스
+              2단 분리</span
+            >
+            <span class="tag tag-soft">Architecture</span>
+          </div>
+          <div class="agenda-row">
+            <span class="agenda-num">04</span>
+            <span class="agenda-title">실제 테스트 결과</span>
+            <span class="agenda-desc"
+              >기존 LLM·수동 방식 대비 3축 검증 (고위험 경계 판정 · 변경 탐지 ·
+              할루시네이션 차단)</span
+            >
+            <span class="tag tag-good">Evidence</span>
+          </div>
+          <div class="agenda-row">
+            <span class="agenda-num">05</span>
+            <span class="agenda-title">라이브 시연 &amp; 로드맵</span>
+            <span class="agenda-desc"
+              >여행자 판정 흐름(Act 1)과 AI 출처 점검·수정안 검증 흐름(Act 2)
+              실제 시연</span
+            >
+            <span class="tag tag-soft">Live Demo</span>
+          </div>
+        </div>
+        <div class="deck-footer">
+          <span>YAKGWA · PRESENTATION AGENDA</span>
+          <span class="slide-number" data-current="2" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>오늘 발표는 다섯 단계로 진행합니다.</p>
+          <p>
+            먼저 <strong>해외 의약품 반입이 왜 해결하기 어려운 문제인지</strong>
+            정의하고, 기존 서비스와 일반 AI가 가진 한계를 짚겠습니다.
+          </p>
+          <p>
+            이어서 저희만의 <strong>세 가지 기술적 차별성</strong>과
+            <strong>2단 분리 서비스 아키텍처</strong>를 설명드린 뒤, 실제
+            보관본·식약처 3만 5천 품목·반복 실험으로 검증한
+            <strong>정량 테스트 결과</strong>와 <strong>라이브 시연</strong>을
+            보여드리겠습니다.
+          </p>
+          <p>첫 번째, 프로젝트 목표부터 보시죠.</p>
+        </aside>
+      </section>
+
+      <!-- ==================== SLIDE 03 · 01 GOAL ==================== -->
+      <section class="slide" data-title="01 · 프로젝트 목표">
+        <p class="kicker">01 · PROJECT GOAL</p>
+        <h2 class="h2">
+          해외 의약품 반입:
+          <span class="bad">저빈도·고위험</span>의 정보 사각지대
+        </h2>
+        <p class="subhead">
+          자주 겪지 않아 정보를 찾기 어렵지만, 단 한 번의 착오가 압수·벌금·입국
+          거부·형사 입건으로 직결됩니다.
+        </p>
+        <div class="grid g3 anim-stagger-list" data-anim="stagger-list">
+          <div class="pillar-card top-bad">
+            <span class="tag tag-bad">High Risk</span>
+            <h3>한국 합법 약 = 해외 마약류</h3>
+            <ul class="clean-list">
+              <li>
+                <strong>국내 정상 처방약·감기약</strong>이 입국국 법령상
+                마약·각성제 원료로 분류되는 사례 다수
+              </li>
+              <li>
+                일본 <strong>슈도에페드린 10% 초과</strong> 제제 사전 허가 필수,
+                <strong>옥시코돈</strong> 무단 반입 체포 사례
+              </li>
+              <li>
+                <strong>싱가포르·UAE 등</strong> 사전 허가 미비 시 구금·강제
+                추방 리스크
+              </li>
+            </ul>
+          </div>
+          <div class="pillar-card top-warn">
+            <span class="tag tag-warn">Info Gap</span>
+            <h3>상품명과 화학 성분명의 괴리</h3>
+            <ul class="clean-list">
+              <li>
+                여행자는 <strong>'슈다페드·액티피드·프로비질'</strong> 같은
+                상표명만 인지
+              </li>
+              <li>
+                세관 기준은 <strong>WHO INN 성분명</strong>, 유리 염기 비율,
+                동일 성분 총량, 투약 일수(30/60일)
+              </li>
+              <li>
+                블로그 '카더라'는 근거 부재, 정부 포털은
+                <strong>추상적 법조문 나열</strong>에 그침
+              </li>
+            </ul>
+          </div>
+          <div class="pillar-card top-accent">
+            <span class="tag tag-soft">Volatile Law</span>
+            <h3>수시로 개정되는 국가별 규정</h3>
+            <ul class="clean-list">
+              <li>
+                후생노동성(MHLW)·마약단속부(NCD)의
+                <strong>웹 안내·통제물질 PDF</strong>가 예고 없이 갱신
+              </li>
+              <li>
+                예: 일본 <strong>약감증명 ➔ 수입확인증</strong> 개편, 신규
+                향정·지정약물 목록 수시 등재
+              </li>
+              <li>
+                <strong>최신성을 유지하지 못한 규정 DB</strong>는 곧 위험한
+                오안내로 이어짐
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="callout-strip">
+          <strong>프로젝트 목표:</strong> 여행자가 내 약품명과 수량만으로
+          <strong>공식 법령 근거 기반의 안전한 판정·필요 절차</strong>를 즉시
+          확인하고, 운영자는 <strong>개정된 규정을 할루시네이션 없이</strong>
+          지속 유지할 수 있는 시스템을 구축합니다.
+        </div>
+        <div class="deck-footer">
+          <span>01 · PROJECT GOAL · LOW-FREQUENCY, HIGH-RISK DOMAIN</span>
+          <span class="slide-number" data-current="3" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>
+            해외 의약품 반입은 전형적인
+            <strong>저빈도·고위험 행동</strong>입니다. 1년에 한두 번 겪다 보니
+            미리 찾아보기 어렵지만, 한 번 잘못 판단하면 공항에서 약을
+            압수당하거나 심하면 형사 입건까지 이어집니다.
+          </p>
+          <p>
+            문제는 세 가지입니다. 첫째, 한국에서 합법적으로 처방받거나 약국에서
+            산 감기약도 일본에서는 <strong>각성제 원료나 마약류</strong>에 걸릴
+            수 있습니다. 둘째, 여행자는 상품명만 아는데 세관은
+            <strong>WHO INN 성분명과 유리 염기 농도, 성분 총량</strong>을
+            봅니다. 셋째, 각국 보건당국 페이지와 PDF 목록이 수시로 바뀝니다.
+          </p>
+          <p>
+            그렇다면 기존 서비스나 ChatGPT로 이 문제를 풀 수 있을까요? 다음
+            장에서 기존 해법의 딜레마를 보겠습니다.
+          </p>
+        </aside>
+      </section>
+
+      <!-- ==================== SLIDE 04 · BRIDGE (DILEMMA -> SOLUTION) ==================== -->
+      <section class="slide" data-title="기존 해법의 딜레마와 약과의 해법">
+        <p class="kicker">01 → 02 · WHY YAKGWA?</p>
+        <h2 class="h2">
+          기존 해법의 양자택일 딜레마를
+          <span class="accent">구조 분리</span>로 해결합니다
+        </h2>
+        <p class="subhead">
+          "유저에게 LLM이 직접 답하게 할 것인가, 사람이 법령을 평생 수작업으로
+          고칠 것인가?"
+        </p>
+        <div class="vs-grid">
+          <div class="pillar-card top-bad">
+            <span class="tag tag-bad">As-Is · 기존 접근의 한계</span>
+            <h3>① 범용 LLM · AI 챗봇에 직접 질의</h3>
+            <ul class="clean-list">
+              <li>
+                질문할 때마다 답이 흔들리고
+                <strong>유리 염기 계산·경계값</strong>에서 치명적 과소판정 발생
+              </li>
+              <li>
+                없는 조문을 지어내는 <strong>할루시네이션</strong>과 최신 개정
+                누락 위험
+              </li>
+            </ul>
+            <div class="divider" style="margin: 6px 0"></div>
+            <h3>② 정적 DB 체커 · 정부 공식 포털</h3>
+            <ul class="clean-list">
+              <li>
+                Voyax Health · BorderTrip Tools 등 기존 체커는
+                <strong>수동 큐레이션 의존</strong>
+              </li>
+              <li>
+                외국어 공지·PDF 표 개정을 사람이 매번 추적해야 해
+                <strong>유지보수 비용 급증</strong>
+              </li>
+            </ul>
+          </div>
+          <div class="vs-arrow">➔</div>
+          <div class="pillar-card top-good">
+            <span class="tag tag-good">To-Be · Yakgwa 이중 분리 아키텍처</span>
+            <h3>① 사용자 판정 경로 = 100% 결정론적 규칙 엔진</h3>
+            <ul class="clean-list">
+              <li>
+                <strong>런타임 LLM 호출 0회:</strong> 승인된 Git 정책 정본과
+                순수 함수 엔진(<code>be/src/policies/</code>)만 실행
+              </li>
+              <li>
+                동일 입력 ➔ <strong>100% 동일 판정</strong> · 원문 조문
+                인용(<code>quote</code>) · 4종 필요 절차 · 보수적
+                <code>UNKNOWN</code>
+              </li>
+            </ul>
+            <div class="divider" style="margin: 6px 0"></div>
+            <h3>② 규정 유지보수 경로 = Agentic AI 하네스 + HITL</h3>
+            <ul class="clean-list">
+              <li>
+                공식 출처 변경 자동 감측 ➔
+                <strong>BE 규칙 기반 <code>DATA/CODE/HUMAN</code> 분류</strong>
+                ➔ Docker 샌드박스 · 독립 정답 검증
+              </li>
+              <li>
+                AI는 운영 DB 쓰기·배포 권한 없음 ➔
+                <strong>사람 최종 승인(HITL)</strong> 후 Git 커밋 ➔ MySQL 동기화
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="deck-footer">
+          <span
+            >ADR-0001 · SEPARATION OF DETERMINISTIC ENGINE &amp; AGENTIC
+            MAINTENANCE</span
+          >
+          <span class="slide-number" data-current="4" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>
+            여기서 중요한 질문이 나옵니다.
+            <em
+              >"그냥 ChatGPT한테 물어보거나 기존 정적 사이트를 쓰면 안
+              되나?"</em
+            >
+          </p>
+          <p>
+            왼쪽을 보시면 기존 접근은 딱 두 가지 딜레마에 갇혀 있습니다.
+            <strong>범용 LLM에 직접 물어보면</strong> 편하지만, 할루시네이션 한
+            번이 공항 적발로 이어지는 고위험 도메인에서는 쓸 수 없습니다. 반대로
+            <strong>정적 DB 체커</strong>는 정확하지만, 법령과 통제물질 PDF가
+            바뀔 때마다 사람이 외국어 원문을 일일이 대조해야 해서 유지보수가
+            무너집니다.
+          </p>
+          <p>
+            그래서 약과는
+            <strong>사용자 판정과 규정 유지보수를 물리적으로 완전히 분리</strong
+            >했습니다. 판정은 LLM 0회 결정론 엔진이 맡고, AI는 오직 뒤에서
+            규정을 최신으로 유지하는 하네스로만 일합니다. 이제 차별성 세 가지를
+            하나씩 보여드리겠습니다.
+          </p>
+        </aside>
+      </section>
+
+      <!-- ==================== SLIDE 05 · 02 DIFFERENTIATOR 1 ==================== -->
+      <section class="slide" data-title="02 · 차별성 ① 문서 자동 검측">
+        <p class="kicker">02 · DIFFERENTIATOR 01 · AI CHECKER PIPELINE</p>
+        <h2 class="h2">
+          AI 파이프라인으로 <span class="accent">공식 문서 업데이트</span>를
+          자동 검측합니다
+        </h2>
+        <p class="subhead">
+          단순 크롤링이 아니라 "규정과 무관한 잡음은 코드로 거르고, 바뀐 구간만
+          LLM 분류 후 코드로 재검증"합니다.
+        </p>
+        <div class="pipeline anim-stagger-list" data-anim="stagger-list">
+          <div class="pipe-step">
+            <div class="pipe-num">01</div>
+            <h4>공식 출처 수집</h4>
+            <p>
+              BE 출처 카탈로그(<code>ADR-0011</code>) 기반 일본 웹 4 + PDF 2
+              수집. ETag/Last-Modified 조건부 요청 + 원문 스냅샷 SHA-256 보관.
+            </p>
+          </div>
+          <div class="pipe-step">
+            <div class="pipe-num">02</div>
+            <h4>정규화 &amp; 정밀 Diff</h4>
+            <p>
+              HTML 본문 줄 비교 + PDF 표 행 비교. 휴일
+              공지·<code>NEW!</code>·파일 크기 등 잡음 제거.
+              <strong>해시 동일 시 LLM 0회 종료.</strong>
+            </p>
+          </div>
+          <div class="pipe-step is-hero">
+            <div class="pipe-num">03</div>
+            <h4>변경 구간 LLM 분류</h4>
+            <p>
+              바뀐 구간만 8곳 단위 청킹 전송. BE의
+              <code>rule-types.json</code>을 프롬프트에 주입해 조건
+              유형·값·시행일·원문 인용 추출.
+            </p>
+          </div>
+          <div class="pipe-step is-hero">
+            <div class="pipe-num">04</div>
+            <h4>결정론적 사후 검증</h4>
+            <p>
+              원문 인용 불일치, 숫자 변경(<code>NUMBERS_CHANGED</code>), 규제
+              용어 변경(<code>RULE_TERMS_CHANGED</code>),
+              자기모순(<code>LLM_INCONSISTENT</code>) 시
+              <strong>강제 사람 확인</strong>.
+            </p>
+          </div>
+          <div class="pipe-step">
+            <div class="pipe-num">05</div>
+            <h4>출처 점검 내역 UI</h4>
+            <p>
+              출처별 버전(<code>v3 → v4</code>), 단어 diff, 한국어 번역, 분류
+              이유와 걸러낸 잡음의 <strong>확인용 표본(3건)</strong>을 운영
+              화면에 제공.
+            </p>
+          </div>
+        </div>
+        <div class="callout-strip good-callout">
+          <strong>핵심 설계 철학:</strong> LLM에게 문서 전체를 맡기지 않고
+          <strong
+            >"코드가 Diff를 떼고, LLM은 의미만 분류하며, 코드가 LLM의 답을 다시
+            검증"</strong
+          >하는 샌드위치 구조로 비용과 누락을 동시에 잡았습니다.
+        </div>
+        <div class="deck-footer">
+          <span
+            >AI/CHECKER · SNAPSHOT DIFF + STRUCTURED LLM TRIAGE + DETERMINISTIC
+            VERIFIER</span
+          >
+          <span class="slide-number" data-current="5" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>
+            첫 번째 차별성은
+            <strong>공식 문서 업데이트 자동 검측 파이프라인</strong>입니다.
+          </p>
+          <p>
+            일본 후생노동성 웹페이지 4개와 마약단속부 통제물질 PDF 2개를
+            스냅샷으로 관리하면서, 먼저 코드가 HTML 줄 단위와 PDF 표 행 단위로
+            변경점을 뽑습니다. 레이아웃이나 휴일 공지처럼 내용 변화가 없으면
+            <strong>LLM을 아예 부르지 않고 비용 0원으로 종료</strong>합니다.
+          </p>
+          <p>
+            바뀐 구간만 LLM에 보내 분류하되,
+            <strong>4단계 결정론적 사후 검증</strong>이 핵심입니다. 모델이
+            "문구만 바뀌었다"고 넘기려 해도, 숫자가 바뀌었거나 금지·허가 용어가
+            바뀌었거나 인용문이 원문과 한 글자라도 다르면 코드가 믿지 않고
+            <strong>강제로 사람 확인</strong>으로 돌립니다.
+          </p>
+          <p>
+            그럼 찾아낸 변경을 어떻게 안전하게 수정안으로 바꿀까요? 두 번째
+            차별성입니다.
+          </p>
+        </aside>
+      </section>
+
+      <!-- ==================== SLIDE 06 · 02 DIFFERENTIATOR 2 ==================== -->
+      <section class="slide" data-title="02 · 차별성 ② 규칙 기반 3갈래 분류">
+        <p class="kicker">
+          02 · DIFFERENTIATOR 02 · CATEGORICAL ROUTING ENGINE
+        </p>
+        <h2 class="h2">
+          BE 규칙 구성 기반 <span class="accent">3갈래 분류</span>로
+          할루시네이션을 차단합니다
+        </h2>
+        <p class="subhead">
+          BE Zod에서 자동 생성한 capability(<code>rule-types.json</code>)와 일본
+          판정 설계 기록(<code>jp-reference/</code>, ADR-0017)을 AI 수정 추천
+          엔진의 단일 기준으로 연동합니다.
+        </p>
+        <div
+          class="callout-strip"
+          style="margin-top: 0; margin-bottom: 22px; padding: 14px 22px"
+        >
+          <strong
+            >규칙·설계 기준 입력
+            (<code>ai/patcher/logic_plan.py</code>):</strong
+          >
+          BE 8종 규칙
+          handler(<code>contracts/capabilities/rule-types.json</code>) + 확정
+          규칙 38건 · 표준 로직 유형 14개 · 설계 결정 D1~D29 +
+          <strong>인용 검증 통과 근거만 허용</strong>
+        </div>
+        <div class="grid g3 anim-stagger-list" data-anim="stagger-list">
+          <div class="pillar-card top-good">
+            <div class="row" style="justify-content: space-between">
+              <span class="tag tag-good">ROUTE 1 · DATA</span>
+              <span class="mono-pill">existing / extend</span>
+            </div>
+            <h3>데이터 수정안 자동 생성</h3>
+            <ul class="clean-list">
+              <li>
+                엔진이 이미 지원하는 규칙 유형의
+                <strong>수치 상한 변경</strong>·신규 성분군 추가
+              </li>
+              <li>
+                <strong>Canonical Regulation Delta v2</strong> 변환 ➔ 기준 커밋
+                사본에 JSON 패치 적용
+              </li>
+              <li>
+                시행일은 근거 문서 최신 업데이트 일자로 자동 산정(ADR-0012) +
+                <strong>PR 본문 자동 생성</strong>
+              </li>
+            </ul>
+          </div>
+          <div class="pillar-card top-warn">
+            <div class="row" style="justify-content: space-between">
+              <span class="tag tag-warn">ROUTE 2 · CODE</span>
+              <span class="mono-pill">new_handler / NOT_IN_ENGINE</span>
+            </div>
+            <h3>억지 데이터 패치 원천 차단</h3>
+            <ul class="clean-list">
+              <li>
+                진단서 발행 유효기간 등
+                <strong>엔진 capability에 없는 새 조건</strong
+                >(<code>NOT_IN_ENGINE</code>)
+              </li>
+              <li>
+                새 규칙 처리기(<code>new_handler</code>)나 분류
+                단계(<code>classify_stage</code>) 추가가 필요한 변경
+              </li>
+              <li>
+                AI가 기존 JSON에 억지로 끼워 맞추는 할루시네이션 대신
+                <strong><code>CODE</code> 갈래로 명시적 에스컬레이션</strong>
+              </li>
+            </ul>
+          </div>
+          <div class="pillar-card top-bad">
+            <div class="row" style="justify-content: space-between">
+              <span class="tag tag-bad">ROUTE 3 · HUMAN</span>
+              <span class="mono-pill">is_interpretation = 1</span>
+            </div>
+            <h3>해석·충돌 영역 즉시 격리</h3>
+            <ul class="clean-list">
+              <li>
+                원문 명시가 없어 정책적으로 정한
+                <strong>해석 결정(D1·D2·D3·D4·D6·D7·D8·D15)</strong>에 묶인 규칙
+              </li>
+              <li>
+                인용 검증 실패(<code>quoteVerification = false</code>), 공식
+                자료 간 충돌, 범위 밖(<code>out_of_scope</code>)
+              </li>
+              <li>
+                <strong>연구 에이전트에도 맡기지 않고</strong> 즉시 사람
+                확인(<code>ESCALATED</code>)으로 차단
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="deck-footer">
+          <span
+            >AI/PATCHER/LOGIC_PLAN.PY · CONTRACT-FIRST CAPABILITY &amp;
+            DESIGN-RECORD DRIVEN ROUTING</span
+          >
+          <span class="slide-number" data-current="6" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>
+            두 번째 차별성이 바로 저희 시스템의 심장인
+            <strong>백엔드 규칙 구성 기반 3갈래 카테고리 분류 엔진</strong
+            >입니다.
+          </p>
+          <p>
+            보통 AI에게 "규정 바뀌었으니 데이터 고쳐줘"라고 하면, 엔진이
+            지원하지도 않는 조건을 기존 JSON에 억지로 끼워 넣거나, 법령 해석이
+            필요한 부분을 자기 마음대로 고치는 <strong>할루시네이션</strong>이
+            발생합니다.
+          </p>
+          <p>
+            저희는 BE의 8종 규칙 handler에서 자동 생성한
+            <strong>capability 목록</strong>과 일본 판정 설계 기록을 기준표로
+            삼아, 변경을 <strong>DATA · CODE · HUMAN</strong> 세 갈래로 먼저
+            분류합니다.
+          </p>
+          <p>
+            단순 수치 변경만 <strong>DATA</strong>로 수정안을 만들고, 엔진에
+            없는 조건은 <strong>CODE</strong>로 분리하며, 법령 해석 결정에 묶인
+            규칙은 연구 에이전트에게조차 넘기지 않고 <strong>HUMAN</strong>으로
+            즉시 차단합니다. 이어서 생성된 DATA 수정안을 검증하는 이중 관문을
+            보겠습니다.
+          </p>
+        </aside>
+      </section>
+
+      <!-- ==================== SLIDE 07 · 02 DIFFERENTIATOR 3 ==================== -->
+      <section class="slide" data-title="02 · 차별성 ③ 이중 격리 검증 & HITL">
+        <p class="kicker">02 · DIFFERENTIATOR 03 · DOUBLE VERIFICATION GATE</p>
+        <h2 class="h2">
+          <span class="accent">격리 Docker 샌드박스</span> +
+          <span class="bad">AI 비공개 독립 정답</span> 이중 관문
+        </h2>
+        <p class="subhead">
+          "모델이 작성한 테스트는 모델 자신의 오해만 검증합니다." 그래서 AI가
+          절대 볼 수 없는 독립 관문을 마지막에 세웠습니다.
+        </p>
+        <div class="grid g2 mt-s">
+          <div class="pillar-card top-accent">
+            <span class="tag tag-accent"
+              >1차 관문 · RepoRunner (Docker Sandbox)</span
+            >
+            <h3>네트워크·비밀값 완전 차단 일회용 검증</h3>
+            <ul class="clean-list">
+              <li>
+                <strong>물리 격리:</strong> <code>--network=none</code>, 읽기
+                전용 루트, 환경변수·<code>.env</code> 미전달, 메모리 2GB · 300초
+                상한
+              </li>
+              <li>
+                <strong>6단계 자동 검증:</strong> lockfile 대조 ➔ Prettier 서식
+                ➔ Prisma generate ➔ <code>tsc</code> ➔
+                <code>parsePolicyFiles</code> ➔ BE 정책 테스트
+              </li>
+              <li>
+                <strong
+                  >Shadow Impact Diff (<code>RepoSimulator</code>):</strong
+                >
+                MySQL 없이 수정 전·후 대표 품목의 판정 변화를 표로 자동 비교
+              </li>
+              <li>
+                <strong>무비용 재검증 (<code>revalidation</code>):</strong> 승인
+                전 기준 커밋 변경 시 LLM 호출 없이 diff만 재적용·재검증
+              </li>
+            </ul>
+          </div>
+          <div class="pillar-card top-bad">
+            <span class="tag tag-bad"
+              >2차 관문 · Independent Answer Key + HITL</span
+            >
+            <h3>AI 접근 차단 독립 정답 &amp; 무승인 배포 금지</h3>
+            <ul class="clean-list">
+              <li>
+                <strong
+                  >물리적 접근 차단 (<code>be/tests/evaluation/</code>):</strong
+                >
+                AI 에이전트의 읽기·수정을 원천 차단해 정답 유출(Reward Hacking)
+                방지
+              </li>
+              <li>
+                <strong>과소판정 즉시 차단:</strong> 실제 BE 독립 정답 사례 중
+                하나라도 불일치하면 <code>FAILED</code>,
+                <code>approvable = false</code> 고정
+              </li>
+              <li>
+                <strong>운영 경계 강제 (ADR-0005):</strong> AI는 운영 MySQL
+                쓰기·Git 푸시·배포 권한이 없으며, 웹
+                승인(<code>approvable=true</code>) 후에만 반영
+              </li>
+              <li>
+                <strong>비용 상한:</strong> 실행당
+                <code>MAX_COST_USD</code>(기본 $1.00) 및 일일 호출 한도로 폭주
+                차단
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="callout-strip">
+          <strong>승인 가능(<code>approvable: true</code>) 조건:</strong> 오직
+          <span class="mono-pill">target: backend</span> ×
+          <span class="mono-pill">purpose: operation</span> ×
+          <span class="mono-pill">RepoRunner 통과</span> ×
+          <span class="mono-pill">독립 정답 관문 통과</span> 4조건을 모두 충족할
+          때만 승인 버튼이 열립니다.
+        </div>
+        <div class="deck-footer">
+          <span>ADR-0003 · ADR-0005 · ADR-0007 · ZERO UNAPPROVED MUTATION</span>
+          <span class="slide-number" data-current="7" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>
+            세 번째 차별성은
+            <strong>이중 검증 관문과 HITL 안전 경계</strong>입니다.
+          </p>
+          <p>
+            DATA 수정안이 나오면 먼저
+            <strong>1차 관문인 일회용 Docker 샌드박스</strong>에서 네트워크와
+            비밀값을 완전히 차단한 채 포맷, 타입 검사, 정책 적재 검증, BE 정책
+            테스트, 그리고 수정 전후 판정 변화표인 Shadow Impact Diff까지
+            실행합니다.
+          </p>
+          <p>
+            하지만 그것만으로는 부족합니다. 그래서
+            <strong
+              >2차 관문으로 AI가 읽지도 고치지도 못하는 독립 정답 평가</strong
+            >를 마지막에 붙였습니다. 위험한 약을 '제한 미발견'으로 내려치는
+            과소판정이 단 한 건이라도 나오면 즉시
+            <strong>FAILED</strong> 처리되어 승인 버튼 자체가 열리지 않습니다.
+          </p>
+          <p>
+            이제 이 모든 구성 요소가 실제 시스템 안에서 어떻게 연결되는지 서비스
+            구조를 설명드리겠습니다.
+          </p>
+        </aside>
+      </section>
+
+      <!-- ==================== SLIDE 08 · 03 ARCHITECTURE OVERVIEW ==================== -->
+      <section class="slide" data-title="03 · 서비스 전체 구조">
+        <p class="kicker">03 · SYSTEM ARCHITECTURE</p>
+        <h2 class="h2">
+          End-to-End <span class="accent">2단 분리 아키텍처</span>
+        </h2>
+        <p class="subhead">
+          BE Zod를 단일 계약 원본(Contract-First)으로 두고, FE·BE·AI가 공유 계약
+          8종과 Git 정책 정본으로 안전하게 연결됩니다.
+        </p>
+
+        <!-- Lane 1: Runtime -->
+        <div class="arch-lane">
+          <div class="arch-lane-head">
+            <div class="arch-lane-title">
+              <span class="tag tag-good">RUNTIME · LLM 0회</span>
+              여행자 반입 판정 경로 (결정론적 · 수십 ms)
+            </div>
+            <span class="mono-pill"
+              >React + Vite · Express 5 + Zod 4 · Prisma 7</span
+            >
+          </div>
+          <div class="arch-flow">
+            <div class="arch-box">
+              <strong>Frontend (<code>fe/</code>)</strong>
+              <span
+                >의약품 검색 · 다품목 수량 입력 · 동적 추가 질문 · 조회 기록 ·
+                점검 시연 UI(<code>/maintenance</code>)</span
+              >
+            </div>
+            <div class="arch-conn">➔</div>
+            <div class="arch-box">
+              <strong>Backend API (<code>be/src/api·services</code>)</strong>
+              <span
+                >Zod 검증 · 판정 세션 24h(409 보호) · 브라우저 세션 기록 ·
+                레이어 경계 ESLint 강제</span
+              >
+            </div>
+            <div class="arch-conn">➔</div>
+            <div class="arch-box highlight">
+              <strong>결정론적 판단 엔진 (<code>be/src/policies</code>)</strong>
+              <span
+                >3단계 <code>classify → verdict → combine</code> · 8종 규칙
+                handler · Input Registry · 4종 필요 절차</span
+              >
+            </div>
+            <div class="arch-conn">➔</div>
+            <div class="arch-box">
+              <strong>MySQL 8.4 (57개 테이블)</strong>
+              <span
+                >핵심 운영 18 + 일본 참조 16(물질 1,207) + 설계·검수 23 · 식약처
+                42,677품목 카탈로그</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- Lane 2: Maintenance -->
+        <div class="arch-lane">
+          <div class="arch-lane-head">
+            <div class="arch-lane-title">
+              <span class="tag tag-accent">OFFLINE · AGENTIC + HITL</span>
+              AI 규제 유지보수 경로 (운영 DB 쓰기 차단)
+            </div>
+            <span class="mono-pill"
+              >Python 3.13 + FastAPI · Docker RepoRunner · Git SSOT</span
+            >
+          </div>
+          <div class="arch-flow">
+            <div class="arch-box">
+              <strong>공식 출처 &amp; Checker (<code>ai/checker</code>)</strong>
+              <span
+                >일본 웹 4 + PDF 2 수집 · 스냅샷 SHA-256 · 변경 구간 분류 · 출처
+                점검 내역(<code>source-checks</code>)</span
+              >
+            </div>
+            <div class="arch-conn">➔</div>
+            <div class="arch-box highlight">
+              <strong
+                >Patcher &amp; Researcher (<code>ai/patcher</code>)</strong
+              >
+              <span
+                ><code>logic_plan.py</code> 3갈래 분류 · Delta v2 · 읽기 전용
+                연구 도구 9종 · PR 본문 생성</span
+              >
+            </div>
+            <div class="arch-conn">➔</div>
+            <div class="arch-box">
+              <strong>이중 검증 (<code>yakgwa-repo-runner</code>)</strong>
+              <span
+                >일회용 Docker 샌드박스 · <code>parsePolicyFiles</code> ·
+                <code>RepoSimulator</code> · 실제 BE 독립 정답 관문</span
+              >
+            </div>
+            <div class="arch-conn">➔</div>
+            <div class="arch-box">
+              <strong>내부 알림 &amp; HITL 반영</strong>
+              <span
+                ><code>x-internal-token</code> 알림 ➔ BE 해시 검증 저장 ➔ 웹
+                검토·승인 ➔ Git 머지 &amp; <code>db:load:policies</code></span
+              >
+            </div>
+          </div>
+        </div>
+
+        <div class="deck-footer">
+          <span
+            >SINGLE CONTRACT SOURCE (BE ZOD ➔ 8 SCHEMAS/TYPES) · GIT POLICY
+            SSOT</span
+          >
+          <span class="slide-number" data-current="8" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>
+            전체 시스템 구조를 한 장으로 보면 이렇게
+            <strong>위·아래 두 개 레인</strong>으로 깔끔하게 나뉩니다.
+          </p>
+          <p>
+            위쪽은 <strong>여행자 판정 경로</strong>입니다. React 프런트엔드,
+            Express 백엔드, 그리고 순수 함수로 분리된 결정론적 판단 엔진이
+            MySQL의 승인된 정책 버전을 읽어
+            <strong>LLM 호출 없이 수십 밀리초</strong> 만에 결과를 냅니다. 현재
+            MySQL은 핵심 운영 18개, 일본 참조 데이터 16개, 설계·검수 기록
+            23개까지 총 <strong>57개 테이블</strong>로 정규화되어 있습니다.
+          </p>
+          <p>
+            아래쪽은 <strong>오프라인 AI 유지보수 경로</strong>입니다. FastAPI
+            하네스가 공식 출처를 점검하고, Docker 샌드박스와 독립 정답 관문을
+            거쳐 내부 토큰으로 백엔드에 알림을 보내면, 백엔드가 SHA-256 해시를
+            직접 검증해 저장하고 관리자 화면에 띄웁니다.
+          </p>
+          <p>
+            다음 장에서 여행자가 실제로 마주하는 판단 엔진 내부 동작을 좀 더
+            자세히 보여드리겠습니다.
+          </p>
+        </aside>
+      </section>
+
+      <!-- ==================== SLIDE 09 · 03 ENGINE DETAIL ==================== -->
+      <section class="slide" data-title="03 · 결정론적 판단 엔진 상세">
+        <p class="kicker">03 · DETERMINISTIC POLICY ENGINE</p>
+        <h2 class="h2">
+          판단 엔진: <span class="accent">3단계 평가</span> ×
+          <span class="accent">4단계 상태</span> ×
+          <span class="accent">4종 필요 절차</span>
+        </h2>
+        <p class="subhead">
+          단순 "가능/불가"가 아니라 법령 근거, 필요 서류 절차, 미확인 시 추가
+          질문과 판정 한계까지 투명하게 제공합니다.
+        </p>
+        <div class="grid g2 mt-s">
+          <div class="pillar-card top-accent">
+            <h3>3단계 순수 함수 파이프라인 (<code>be/src/policies</code>)</h3>
+            <ul class="clean-list">
+              <li>
+                <strong>1. Classify (성분 분류):</strong> WHO INN ➔ 일본 규제
+                분류 코드(<code>N·P·S·SRM·C·O·DS·NOT_LISTED</code>). 분류
+                불가·광학 이성질체 연결은 자동 보류
+              </li>
+              <li>
+                <strong>2. Verdict (8종 handler 평가):</strong>
+                <code>prohibited</code>, <code>approval_required</code>,
+                <code>no_restriction_found</code>, <code>requires_review</code>,
+                <code>quantity_limit</code>(총량),
+                <code>concentration_limit</code>(유리 염기/표시 염 비율),
+                <code>days_supply_limit</code>(30/60일 · 경계 보류),
+                <code>count_limit</code>(외용제 24개)
+              </li>
+              <li>
+                <strong>3. Combine (보수적 결합):</strong>
+                <span class="mono-pill"
+                  >PROHIBITED &gt; UNKNOWN &gt; APPROVAL &gt; CLEAR</span
+                >
+                순으로 대표 상태 확정 + <strong>긴급도 순 대표 행동</strong>
+              </li>
+              <li>
+                <strong>동적 추가 질문 &amp; 판정 세션:</strong> 규칙이 요구하는
+                입력만 질문(<code>quantity·boolean·enum·date·모름</code>), 정책
+                버전 변경 시 <strong>409 자동 재판정</strong>(ADR-0010)
+              </li>
+            </ul>
+          </div>
+          <div class="pillar-card top-good">
+            <h3>4단계 판정 상태 &amp; 독립적 필요 절차 (ADR-0013)</h3>
+            <div>
+              <div class="status-row">
+                <span class="tag tag-bad">🔴 반입 금지</span>
+                <span class="status-desc"
+                  >법령상 반입 불가(지정약물·한도표 외 향정 등). 신청 절차
+                  비움</span
+                >
+              </div>
+              <div class="status-row">
+                <span class="tag tag-warn">🟡 사전 승인·서류</span>
+                <span class="status-desc"
+                  ><strong>4종 필요 절차</strong> 독립 반환: 마약 허가 &gt;
+                  각성제 원료 허가 &gt; 수입확인증 &gt; 의사 증빙</span
+                >
+              </div>
+              <div class="status-row">
+                <span class="tag tag-good">🟢 제한 미발견</span>
+                <span class="status-desc"
+                  >확인 범위 내 제한 미발견 (무조건 통과 보장 아님 · coverage
+                  한계 명시)</span
+                >
+              </div>
+              <div class="status-row">
+                <span class="tag tag-soft">⚪ 판단 보류</span>
+                <span class="status-desc"
+                  >근거 부족·경계 충돌(예: 모다피닐 30일)·해석 연결 시 보수적
+                  보류</span
+                >
+              </div>
+            </div>
+            <p style="font-size: 16px; margin-top: 6px">
+              <strong>원문 인용 검증(#450):</strong> 모든 근거에 법령 등급(<code
+                >law &gt; cabinet_order &gt; ministerial_ordinance</code
+              >)·원문 인용(<code>quote</code>)·한국어 번역을 첨부하며 스냅샷
+              대조 실패 시 적재를 거부합니다.
+            </p>
+          </div>
+        </div>
+        <div class="deck-footer">
+          <span
+            >44 JP REGULATIONS · 38 CURATED RULES · 1,207 SUBSTANCES · 30
+            OFFICIAL SOURCES</span
+          >
+          <span class="slide-number" data-current="9" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>
+            결정론적 판단 엔진은
+            <strong>분류(classify) ➔ 평가(verdict) ➔ 결합(combine)</strong> 세
+            단계로 동작합니다.
+          </p>
+          <p>
+            예를 들어 감기약이나 향정신약을 입력하면, 8종 규칙 handler가 성분
+            총량 합산, 유리 염기 비율 계산, 외용제 24개 기준, 30일·60일 기준을
+            각각 독립적으로 계산합니다. 본인 1일 복용량 같은 정보가 필요할 때만
+            규칙이 <strong>동적 추가 질문</strong>을 만들고, 답하는 동안 정책
+            버전이 바뀌면 <strong>409 응답으로 자동 재판정</strong>해 일관성을
+            지킵니다.
+          </p>
+          <p>
+            오른쪽을 보시면 판정 상태와 별개로 <strong>4종 필요 절차</strong>를
+            독립적으로 반환하고, 모든 근거에 실제 법령 원문 인용과 등급을
+            붙입니다. 이제 가장 중요한 <strong>실제 테스트 결과</strong>를 세
+            가지 축으로 보여드리겠습니다.
+          </p>
+        </aside>
+      </section>
+
+      <!-- ==================== SLIDE 10 · 04 TEST RESULT AXIS 1 ==================== -->
+      <section class="slide" data-title="04 · 테스트 ① 판정 정확도 (Axis 1)">
+        <p class="kicker">
+          04 · EVALUATION AXIS 1 · ASSESSMENT ACCURACY &amp; SAFETY
+        </p>
+        <h2 class="h2">
+          기존 LLM·체커 대비 <span class="accent">고위험 경계 판정</span> 검증
+        </h2>
+        <p class="subhead">
+          일반 LLM이 과소판정하거나 절차를 누락하는 5대 함정 케이스와 식약처
+          정상 품목 35,173개 대규모 대조 결과입니다.
+        </p>
+        <div class="data-table-wrap">
+          <table class="dt">
+            <thead>
+              <tr>
+                <th style="width: 18%">테스트 케이스</th>
+                <th style="width: 24%">입력 조건</th>
+                <th style="width: 28%">일반 LLM · 단순 검색의 취약점</th>
+                <th style="width: 30%">약과 결정론적 엔진 검증 결과</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>TC-1. 유리 염기 농도</strong></td>
+                <td>슈다페드정 (슈도에페드린염산염 60mg, 총중량 235mg)</td>
+                <td>
+                  염산염 60mg만 보고 "일반 감기약이라 가능" 오판 또는 총중량
+                  임의 추정
+                </td>
+                <td>
+                  <strong class="warn">20.92% &gt; 10%</strong> 정확 계산 ➔
+                  <strong>각성제 원료 허가</strong> + 각성제단속법 별표 제1호
+                  원문 인용
+                </td>
+              </tr>
+              <tr>
+                <td><strong>TC-2. 법령 경계 충돌</strong></td>
+                <td>
+                  프로비질정 200mg 하루 1정 · <strong>30정 vs 31정</strong>
+                </td>
+                <td>
+                  MHLW('초과') vs NCD('이상') 충돌 미인지 ➔ 30정 단정 통과, 31정
+                  절차 1종 누락
+                </td>
+                <td>
+                  <strong>30정 ➔ <code>UNKNOWN</code>(보수적 보류)</strong> ·
+                  <strong>31정 ➔ 의사 증빙 + 수입확인증</strong> 2종 동시 반환
+                </td>
+              </tr>
+              <tr>
+                <td><strong>TC-3. 다품목 성분 합산</strong></td>
+                <td>
+                  동일 WHO INN 성분 2개 품목 동시 휴대 (프로비질 + 모다닐)
+                </td>
+                <td>
+                  상품명 단건 검색으로 품목별 기준 이하라며 합산 초과 누락
+                </td>
+                <td>
+                  WHO INN 기준 <strong>총량 자동 합산</strong> + 품목별 기여량
+                  표시로 초과 즉시 탐지
+                </td>
+              </tr>
+              <tr>
+                <td><strong>TC-4. 광학 이성질체</strong></td>
+                <td>누비질정 150mg (아르모다피닐) · 에스케타민</td>
+                <td>
+                  일본 목록 문자열 미일치 ➔ "목록에 없음 = 반입 가능" 과소판정
+                </td>
+                <td>
+                  <code>stereoisomer_*</code> 연결표(<code>ADR-0015</code>) ➔
+                  <strong><code>UNKNOWN</code>(해석 보류)</strong>으로 오판 차단
+                </td>
+              </tr>
+              <tr>
+                <td><strong>TC-5. 35,173품목 전수</strong></td>
+                <td>식약처 정상 품목 35,173개 × 7·45·90일분 교체 전후 비교</td>
+                <td>
+                  수작업 규칙은 지정약물·한도표 외 향정·외용제 예외 누락 빈번
+                </td>
+                <td>
+                  반입 금지 <strong class="bad">+22품목</strong> 신규 식별 ·
+                  마약 <strong>179</strong> · 각성제 원료 <strong>32</strong> ·
+                  외용제 24개 <strong>1,504</strong> 정밀 분리
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="kpi-grid mt-m">
+          <div class="kpi-card">
+            <p class="kpi-label">치명적 과소판정</p>
+            <p class="kpi-val good">0%</p>
+            <p class="kpi-sub">미확인·경계 충돌은 <code>UNKNOWN</code> 강제</p>
+          </div>
+          <div class="kpi-card">
+            <p class="kpi-label">반복 일관성</p>
+            <p class="kpi-val">100%</p>
+            <p class="kpi-sub">동일 입력 시 100% 동일 판정·근거</p>
+          </div>
+          <div class="kpi-card">
+            <p class="kpi-label">식약처 전수 대조</p>
+            <p class="kpi-val">35,173</p>
+            <p class="kpi-sub">정상 품목(전체 42,677) 3시나리오 검증</p>
+          </div>
+          <div class="kpi-card">
+            <p class="kpi-label">런타임 LLM 비용</p>
+            <p class="kpi-val good">0원</p>
+            <p class="kpi-sub">요청당 LLM 0회 · 수십 ms 즉시 응답</p>
+          </div>
+        </div>
+        <div class="deck-footer">
+          <span
+            >DOCS/JAPAN-CURATED-RULES-BEFORE-AFTER.MD · DETERMINISTIC ENGINE
+            BENCHMARK</span
+          >
+          <span class="slide-number" data-current="10" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>
+            실제 테스트 결과 첫 번째 축은
+            <strong>기존 서비스·일반 LLM 대비 여행자 판정 정확도</strong>입니다.
+          </p>
+          <p>
+            대표적인 고위험 함정 5개를 보겠습니다. 예를 들어
+            <strong>TC-1 슈다페드정</strong>은 일본 법령이 염산염이 아닌
+            <em>유리 염기 환산 비율 10%</em>를 따집니다. 약과는 60mg × 0.8192 ÷
+            235mg = 20.92%를 정확히 계산해 각성제 원료 허가와 법령 별표 원문을
+            같이 보여줍니다.
+          </p>
+          <p>
+            <strong>TC-2 프로비질정</strong>은 후생노동성과 마약단속부 안내가
+            30일 경계에서 충돌하는데, 약과는 30정은 보수적으로 보류하고 31정은
+            의사 증빙과 수입확인증 두 절차를 동시에 안내합니다. 또한 식약처 정상
+            품목 <strong>35,173개 전수 대조</strong>에서 금지 품목 22개를 새로
+            잡아냈고, 런타임 LLM 호출은 0회, 반복 일관성은 100%입니다.
+          </p>
+          <p>
+            다음은 두 번째 축, 공식 문서 변경 자동 검측 정확도 실측 결과입니다.
+          </p>
+        </aside>
+      </section>
+
+      <!-- ==================== SLIDE 11 · 04 TEST RESULT AXIS 2 ==================== -->
+      <section class="slide" data-title="04 · 테스트 ② 변경 자동 검측 (Axis 2)">
+        <p class="kicker">04 · EVALUATION AXIS 2 · DOCUMENT CHANGE DETECTION</p>
+        <h2 class="h2">
+          실제 공식 보관본 11쌍 검증:
+          <span class="good">누락 0건</span> ·
+          <span class="accent">검토 부담 75.5% 절감</span>
+        </h2>
+        <p class="subhead">
+          일본 MHLW · NCD 실제 Wayback Machine 보관본 11쌍(바뀐 구간 49곳: 규정
+          변경 8 · 잡음 31 · 모호 10) 실측 결과입니다.
+        </p>
+
+        <div class="kpi-grid mb-m">
+          <div class="kpi-card">
+            <p class="kpi-label">규정 변경 재현율</p>
+            <p class="kpi-val good">8 / 8</p>
+            <p class="kpi-sub">실제 규정 변경 100% 탐지</p>
+          </div>
+          <div class="kpi-card">
+            <p class="kpi-label">위험한 누락</p>
+            <p class="kpi-val good">0건</p>
+            <p class="kpi-sub">규정 변경을 잡음으로 버린 사례 0</p>
+          </div>
+          <div class="kpi-card">
+            <p class="kpi-label">잡음 자동 제거율</p>
+            <p class="kpi-val">31 / 31</p>
+            <p class="kpi-sub">페이지 개편·휴일 공지 100% 필터링</p>
+          </div>
+          <div class="kpi-card">
+            <p class="kpi-label">사람 검토 대상</p>
+            <p class="kpi-val accent-2">24.5%</p>
+            <p class="kpi-sub">수동/단순 Diff(100%) 대비 75.5%p 감소</p>
+          </div>
+        </div>
+
+        <div class="grid g2">
+          <div class="pillar-card top-accent">
+            <h3>방식별 비교 (49개 변경 구간 실측)</h3>
+            <div class="bar-list mt-s">
+              <div class="bar-item">
+                <div class="bar-meta">
+                  <span>Baseline A · 수동 / 코드 Diff만 (사람 검토 비율)</span>
+                  <span class="bad">100.0% (49 / 49곳)</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill fill-bad" style="width: 100%"></div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-meta">
+                  <span>약과 점검기 · ERNIE 5.5 Flash (사람 검토 비율)</span>
+                  <span>31.2% (잡음 27/30 제거)</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill fill-warn" style="width: 31.2%"></div>
+                </div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-meta">
+                  <span
+                    >약과 점검기 · Nemotron 3.5 NVIDIA (사람 검토 비율)</span
+                  >
+                  <span class="good">24.5% (규정 8/8 · 잡음 31/31)</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill fill-good" style="width: 24.5%"></div>
+                </div>
+              </div>
+            </div>
+            <p style="font-size: 15px; margin-top: 8px">
+              * #213 규제 용어 보호 규칙(<code>RULE_TERMS_CHANGED</code>) 및
+              #268 BE <code>ruleType</code> 기준 반영 재채점 기준
+              (<code>ai/evaluation/results/*.md</code>).
+            </p>
+          </div>
+
+          <div class="pillar-card top-good">
+            <span class="tag tag-good"
+              >실증 · 사후 검증이 LLM 오류를 잡은 사례</span
+            >
+            <h3>모델의 거짓 분류를 코드가 자동 적발</h3>
+            <ul class="clean-list">
+              <li>
+                <strong>사례 ① 원문 인용 오기 적발 (B-3):</strong> ERNIE 모델이
+                원문 <strong><code>個人</code> ➔ <code>個ル</code></strong
+                >로 1글자 잘못 인용 ➔ 결정론적 원문 대조가 즉시 거부해 사람
+                확인으로 이관
+              </li>
+              <li>
+                <strong>사례 ② 모델 자기모순 차단 (B-1):</strong> 수입확인증
+                시행일(2020-09-01) 구간을 모델이 "문구만 바뀜"이라 분류하면서
+                시행일을 함께 기재 ➔ <code>LLM_INCONSISTENT</code> 규칙이 자동
+                적발
+              </li>
+              <li>
+                <strong>사례 ③ 레이아웃 개편 완전 필터링 (N1·N4·N5):</strong>
+                HTML 개편 17구간·<code>new!</code>·휴일 공지를 모두 걸러내
+                운영자 피로도 획기적 절감
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="deck-footer">
+          <span
+            >AI/EVALUATION/README.MD · 11 REAL WAYBACK ARCHIVE PAIRS · 49
+            CHANGED HUNKS</span
+          >
+          <span class="slide-number" data-current="11" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>
+            두 번째 축은 <strong>공식 문서 변경 자동 검측 정확도</strong>입니다.
+            가짜 데이터가 아니라 실제 일본 후생노동성과 마약단속부의 Wayback
+            Machine <strong>과거 보관본 11쌍, 총 49개 변경 구간</strong>으로
+            측정했습니다.
+          </p>
+          <p>
+            단순 Diff나 수동 방식은 49곳을 사람이 100% 다 읽어야 하지만, 저희
+            점검기는
+            <strong
+              >실제 규정 변경 8건은 단 하나도 놓치지 않고 100%
+              잡아내면서</strong
+            >, 페이지 개편이나 휴일 공지 같은 잡음 31건을 전부 걸러내
+            <strong>사람이 볼 구간을 24.5%로 75% 이상 줄였습니다</strong>.
+          </p>
+          <p>
+            특히 오른쪽 사례가 핵심입니다. 평가 도중 모델이 원문을 한 글자 잘못
+            인용하거나, '문구만 바뀜'이라면서 시행일을 적는 자기모순을 보였는데,
+            저희 <strong>결정론적 사후 검증 코드가 이를 자동으로 잡아내</strong>
+            사람에게 넘겼습니다.
+          </p>
+          <p>
+            이제 세 번째 축, 수정안 생성 안전성과 할루시네이션 차단 실증 결과를
+            보겠습니다.
+          </p>
+        </aside>
+      </section>
+
+      <!-- ==================== SLIDE 12 · 04 TEST RESULT AXIS 3 ==================== -->
+      <section
+        class="slide"
+        data-title="04 · 테스트 ③ 할루시네이션 차단 (Axis 3)"
+      >
+        <p class="kicker">
+          04 · EVALUATION AXIS 3 · PATCH SAFETY &amp; HALLUCINATION BLOCKING
+        </p>
+        <h2 class="h2">
+          수정안 안전성 실증:
+          <span class="bad">"자기 테스트를 통과해도 잡았다"</span>
+        </h2>
+        <p class="subhead">
+          단일 LLM 패치(Baseline B)가 놓치는 의미 오류를 3갈래 분류와 AI 비공개
+          독립 정답 관문이 어떻게 차단했는지 보여줍니다.
+        </p>
+        <div class="grid g2">
+          <div class="pillar-card top-accent">
+            <h3>5회 반복 안정성 &amp; 실제 BE 4갈래 검증</h3>
+            <div class="grid g2 mt-s" style="gap: 14px">
+              <div class="kpi-card" style="padding: 16px 18px">
+                <p class="kpi-label">반복 시나리오 성공</p>
+                <p class="kpi-val good" style="font-size: 38px">34 / 35</p>
+                <p class="kpi-sub">97.1% (7종 × 5회, 캐시 0)</p>
+              </div>
+              <div class="kpi-card" style="padding: 16px 18px">
+                <p class="kpi-label">과잉 보류 · 오수정</p>
+                <p class="kpi-val" style="font-size: 38px">0건</p>
+                <p class="kpi-sub">적절한 보류 14/15 · 자동 테스트 1,045+</p>
+              </div>
+            </div>
+            <div class="data-table-wrap mt-s">
+              <table class="dt" style="font-size: 14.5px">
+                <thead>
+                  <tr>
+                    <th>BE 갈래 (<code>logic_plan</code>)</th>
+                    <th>테스트 케이스</th>
+                    <th>실제 동작</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="tag tag-soft">NO_CHANGE</span></td>
+                    <td><code>mhlw-layout-only</code></td>
+                    <td><strong>LLM 0회</strong> · 비용 0원 종료</td>
+                  </tr>
+                  <tr>
+                    <td><span class="tag tag-good">DATA</span></td>
+                    <td><code>mhlw-other-1-month</code></td>
+                    <td>Delta v2 ➔ Docker 검증 ➔ PR 본문</td>
+                  </tr>
+                  <tr>
+                    <td><span class="tag tag-warn">CODE</span></td>
+                    <td>진단서 3개월 (<code>NOT_IN_ENGINE</code>)</td>
+                    <td>억지 패치 차단 ➔ <code>CODE</code> 분리</td>
+                  </tr>
+                  <tr>
+                    <td><span class="tag tag-bad">HUMAN</span></td>
+                    <td>해석 결정(<code>D1·D3·D15</code>) · 충돌</td>
+                    <td>연구 미위임 ➔ 즉시 사람 확인</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pillar-card top-bad">
+            <span class="tag tag-bad"
+              >할루시네이션 차단 실증 2건 (독립 정답 관문)</span
+            >
+            <h3>모델이 만든 테스트는 통과 ➔ 독립 정답이 차단</h3>
+            <div
+              class="callout-strip bad-callout"
+              style="margin-top: 8px; padding: 16px 20px; font-size: 16.5px"
+            >
+              <strong>실증 ① 조건 반전 오류 차단 (시나리오 S3)</strong><br />
+              모델이 '진단서 3개월 이내' 조건을 거꾸로 구현하고,
+              <strong>자기가 작성한 단위 테스트 34/34개를 모두 통과</strong
+              >.<br />
+              ➔ AI 비공개 독립 정답 관문이
+              <strong>2/6 (과소판정 2건)</strong>으로 즉시 적발해
+              <code>FAILED</code> 차단!
+            </div>
+            <div
+              class="callout-strip bad-callout"
+              style="margin-top: 12px; padding: 16px 20px; font-size: 16.5px"
+            >
+              <strong>실증 ② 입력 필드 임의 치환 차단 (시나리오 S3b)</strong
+              ><br />
+              입력에 '체류 일수'가 없는데 모델이
+              '며칠분(<code>supplyDays</code>)'으로 임의 치환해
+              <strong>테스트 33/33개를 통과</strong>.<br />
+              ➔ 독립 정답 관문이 <strong>1/3으로 즉시 적발</strong>해
+              <code>approvable = false</code> 차단!
+            </div>
+            <p style="font-size: 15.5px; margin-top: 8px">
+              <strong>결론:</strong> 단일 LLM 패치(Baseline B)였다면 두 건 모두
+              '테스트 통과'로 운영에 배포될 치명적 할루시네이션이었으나, 약과의
+              이중 관문이 <strong>100% 사전 차단</strong>했습니다.
+            </p>
+          </div>
+        </div>
+        <div class="deck-footer">
+          <span
+            >AI/PATCHER/README.MD · 5x REPEAT BENCHMARK + REAL BE LOGIC_PLAN
+            &amp; ANSWER KEY GATE</span
+          >
+          <span class="slide-number" data-current="12" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>
+            세 번째 축은 오늘 발표에서 가장 강조하고 싶은
+            <strong>할루시네이션 차단 실증 결과</strong>입니다.
+          </p>
+          <p>
+            왼쪽을 보시면 7개 시나리오를 캐시 없이 5회 반복한 35회 실행에서
+            <strong>34회 성공(97.1%)</strong>, 과잉 보류와 불필요한 코드 수정은
+            0건이었습니다. 그리고 실제 BE에서는 <code>logic_plan.py</code>가
+            레이아웃 변경은 LLM 0회로, 수치 변경은 DATA로, 엔진 미지원 조건은
+            CODE로, 해석 결정은 HUMAN으로 정확히 갈라냅니다.
+          </p>
+          <p>
+            오른쪽이 결정적 증거입니다. 실제 실험 중 모델이 조건을 거꾸로
+            구현하거나 없는 필드를 다른 필드로 몰래 치환해서
+            <strong>자기 자신이 작성한 테스트 34개, 33개를 전부 통과</strong
+            >시킨 적이 있습니다. 단일 LLM 방식이었다면 그대로 운영에 배포됐을
+            할루시네이션입니다. 하지만 AI가 볼 수 없는
+            <strong>독립 정답 관문</strong>이 두 건 모두 즉시 잡아내 승인을
+            차단했습니다.
+          </p>
+          <p>
+            이제 실제 동작하는 서비스 화면으로 라이브 시연을 보여드리겠습니다.
+          </p>
+        </aside>
+      </section>
+
+      <!-- ==================== SLIDE 13 · 05 LIVE DEMO ==================== -->
+      <section class="slide" data-title="05 · 라이브 시연">
+        <p class="kicker">05 · LIVE DEMONSTRATION</p>
+        <h2 class="h2">
+          라이브 시연: <span class="accent">여행자 판정</span>에서
+          <span class="accent-2">AI 유지보수</span>까지
+        </h2>
+        <p class="subhead">
+          실제 배포 환경과 동일한 화면에서 2막 구성으로 핵심 시나리오를
+          확인합니다.
+        </p>
+        <div class="grid g2 mt-s">
+          <div class="pillar-card top-good">
+            <div class="row" style="justify-content: space-between">
+              <span class="tag tag-good">ACT 1 · 여행자 화면</span>
+              <span class="mono-pill">/ · /history</span>
+            </div>
+            <h3>고위험 약품 판정 &amp; 동적 추가 질문</h3>
+            <ul class="clean-list">
+              <li>
+                <strong>Scene 1 · 슈다페드정 조회:</strong> 상품명 검색 ➔ WHO
+                INN 성분 확인 ➔ <strong>유리 염기 20.92% 초과</strong> ➔ 각성제
+                원료 허가 절차 &amp; 일본 법령 원문 인용 확인
+              </li>
+              <li>
+                <strong>Scene 2 · 프로비질정 200mg (30정 ➔ 31정):</strong>
+                본인 1일 복용량 <strong>추가 질문</strong> 응답 ➔ 30정
+                <code>UNKNOWN</code>(경계 보류) vs 31정
+                <strong>의사 증빙 + 수입확인증</strong> 2종 동시 안내
+              </li>
+              <li>
+                <strong
+                  >Scene 3 · 조회 기록 스냅샷(<code>/history</code>):</strong
+                >
+                당시 정책 버전 스냅샷 열람 &amp; 최신 정책 기준 1클릭 재조회
+              </li>
+            </ul>
+          </div>
+          <div class="pillar-card top-accent">
+            <div class="row" style="justify-content: space-between">
+              <span class="tag tag-accent">ACT 2 · 유지보수 점검 화면</span>
+              <span class="mono-pill">/maintenance · /maintenance/:runId</span>
+            </div>
+            <h3>출처 점검 · 3갈래 분류 · 수정안 검증 확인</h3>
+            <ul class="clean-list">
+              <li>
+                <strong>Scene 4 · 실행 목록(<code>/maintenance</code>):</strong>
+                실행 결과 배지와 반영 방식 배지(<code>데이터 수정</code> ·
+                <code>코드 수정 필요</code>) 한눈에 확인
+              </li>
+              <li>
+                <strong
+                  >Scene 5 · 출처 점검 내역 (<code>SourceChecks</code>):</strong
+                >
+                출처 버전(<code>v1 → v2</code>), 단어 단위
+                diff(<code>WordDiff</code>), 한국어 번역, AI 분류 이유와 원문
+                스냅샷 뷰어 확인
+              </li>
+              <li>
+                <strong
+                  >Scene 6 · 수정안 상세 (<code>RunProposal</code>):</strong
+                >
+                정책 JSON diff, 대표 품목 변경 전·후 판정
+                변화(<code>impact</code>), 검증 시도, 독립 정답 결과 및 승인
+                가능 여부 확인
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="callout-strip">
+          <strong>시연 체크포인트:</strong> 여행자 화면에서는
+          <strong>근거·절차·보수적 보류의 투명성</strong>을, 점검 화면에서는
+          <strong>공식 원문 ➔ 단어 Diff ➔ 분류 이유 ➔ 격리 검증</strong>까지
+          이어지는 감사 추적성을 확인해 주세요.
+        </div>
+        <div class="deck-footer">
+          <span
+            >LIVE DEMO · TRAVELER ASSESSMENT &amp; AI MAINTENANCE CONSOLE</span
+          >
+          <span class="slide-number" data-current="13" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>
+            지금부터 <strong>라이브 시연</strong>을 두 막으로 진행하겠습니다.
+          </p>
+          <p>
+            <strong>1막은 여행자 화면</strong>입니다. 먼저 슈다페드정으로 유리
+            염기 20.92% 자동 계산과 일본 각성제단속법 원문 인용을 보여드리고,
+            이어서 프로비질정 200mg에서 추가 질문에 답하며 30정 보류와 31정 복수
+            절차 안내, 그리고 조회 기록 스냅샷까지 확인하겠습니다.
+          </p>
+          <p>
+            <strong>2막은 하단 '점검' 메뉴의 AI 유지보수 화면</strong>입니다.
+            공식 출처 원문이 바뀌었을 때 단어 단위 diff와 한국어 번역, AI 분류
+            이유, 그리고 <code>데이터 수정</code>과
+            <code>코드 수정 필요</code>가 어떻게 갈려 표시되는지, 정책 diff와
+            격리 검증 결과까지 직접 보여드리겠습니다. 화면 전환하겠습니다!
+          </p>
+        </aside>
+      </section>
+
+      <!-- ==================== SLIDE 14 · CLOSING & ROADMAP ==================== -->
+      <section class="slide is-center" data-title="결론 & 로드맵" data-no-logo>
+        <p class="kicker">SUMMARY &amp; ROADMAP</p>
+        <h2 class="h2">
+          고위험 도메인에서
+          <span class="gradient-text">신뢰할 수 있는 AI</span>의 공학적 해답
+        </h2>
+        <div class="grid g3 mt-m anim-stagger-list" data-anim="stagger-list">
+          <div class="pillar-card top-good">
+            <span class="tag tag-good">NOW · 현재 완성</span>
+            <h3>일본 확정 규칙 × 실제 BE 하네스</h3>
+            <ul class="clean-list">
+              <li>
+                일본 확정 규칙 <strong>44개 규정 · 1,207종 물질</strong> &amp;
+                식약처 42,677품목 카탈로그 대조
+              </li>
+              <li>
+                표준 로직 3갈래 분류 · Docker 검증 · 실제 BE 독립 정답 관문 ·
+                출처 점검 UI
+              </li>
+              <li>
+                자동 회귀 테스트 <strong>FE 143 + AI 902 + BE 정책/통합</strong>
+                &amp; 공유 계약 8종 CI 검증
+              </li>
+            </ul>
+          </div>
+          <div class="pillar-card top-accent">
+            <span class="tag tag-accent">NEXT · 운영 고도화</span>
+            <h3>HITL 승인 게이트 &amp; 자동 배포</h3>
+            <ul class="clean-list">
+              <li>
+                관리자 인증 기반 웹 <strong>승인·반려·자동 PR/머지/롤백</strong>
+                (<code>be/src/review/</code>, ADR-0005)
+              </li>
+              <li>
+                보관본 재생·변경 점검 <strong>반복 평가(k=3)</strong> 및 운영용
+                유료 LLM 경로 확정
+              </li>
+              <li>
+                여행 예정일 기준 시행일 적용 및 반려 사례의 평가셋 환류
+                파이프라인
+              </li>
+            </ul>
+          </div>
+          <div class="pillar-card top-warn">
+            <span class="tag tag-warn">FUTURE · 서비스 확장</span>
+            <h3>다국가 확장 &amp; 멀티모달 입력</h3>
+            <ul class="clean-list">
+              <li>
+                <strong>미국(CBP/FDA) · 싱가포르(HSA) · EU</strong> 공식 출처 및
+                국가별 JSON 정책 확장
+              </li>
+              <li>
+                <strong>출국 ↔ 귀국 양방향</strong>(일본 이브·파브론 국내 반입
+                금지 스크리닝) 지원
+              </li>
+              <li>
+                약봉투·처방전 <strong>사진 촬영 OCR 인식</strong>으로 입력 마찰
+                최소화
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div
+          class="row mt-l"
+          style="justify-content: space-between; align-items: flex-end"
+        >
+          <div>
+            <div
+              style="
+                font-size: 44px;
+                font-weight: 900;
+                letter-spacing: -0.03em;
+                color: var(--text-1);
+              "
+            >
+              감사합니다 · <span class="accent">Q&amp;A</span>
+            </div>
+            <p style="font-size: 18px; color: var(--text-2); margin: 6px 0 0">
+              Team Yakgwa — 이가휘 · 마시후라 · 강현우 · 김미현 · 임세영
+            </p>
+          </div>
+          <img
+            src="logo.svg"
+            alt="Yakgwa 로고"
+            style="height: 54px; width: auto"
+          />
+        </div>
+        <div class="deck-footer">
+          <span>GITHUB.COM/WOODDANG/YAKGWA · THANK YOU</span>
+          <span class="slide-number" data-current="14" data-total="14"></span>
+        </div>
+        <aside class="notes">
+          <p>
+            마무리하겠습니다. 약과는
+            <strong
+              >"판정은 결정론으로 안전하게, 유지보수는 Agentic AI로 빠르게,
+              검증은 이중 관문으로 확실하게"</strong
+            >
+            라는 원칙으로 고위험 도메인의 AI 신뢰성 문제를 풀었습니다.
+          </p>
+          <p>
+            현재 일본 확정 규칙 44개와 실제 BE 대상 유지보수 하네스, 천 건이
+            넘는 자동 테스트까지 완성했고, 앞으로는 관리자 웹 승인·자동 배포
+            게이트 완성에 이어 미국·싱가포르·EU 다국가 확장과 사진 OCR 인식으로
+            발전시킬 계획입니다.
+          </p>
+          <p>
+            이상으로 약과 팀 발표를 마치겠습니다. 경청해 주셔서 감사합니다.
+            궁금하신 점 질문해 주세요!
+          </p>
+        </aside>
+      </section>
+    </div>
+
+    <div class="key-hint">
+      ← → 이동 · S 발표자 모드(대본+타이머) · T 테마 전환 · F 전체화면 · O 전체
+      목록 · N 노트
+    </div>
+
+    <script src="assets/runtime.js"></script>
+  </body>
+</html>

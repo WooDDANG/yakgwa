@@ -96,8 +96,6 @@ export function medicationQuantities(selection: AssessmentSelection[]) {
   );
 }
 
-export type DaysSupplyDecision = RuleDecision;
-
 /** 판정할 수 있는 며칠분 기준이면 파라미터를, 아니면(근거 없음·형식 오류) null을 돌려준다. */
 export function daysSupplyLimit(rule: RuleParameterSource) {
   return readHandlerParameters(daysSupplyHandler, rule);
@@ -105,8 +103,8 @@ export function daysSupplyLimit(rule: RuleParameterSource) {
 
 const undetermined = (
   reason: string,
-  question?: DaysSupplyDecision["question"]
-): DaysSupplyDecision => ({ status: "UNKNOWN", reason, question });
+  question?: RuleDecision["question"]
+): RuleDecision => ({ status: "UNKNOWN", reason, question });
 
 const unavailableQuantityReasons = {
   MISSING_QUANTITY: daysSupplyReasons.noQuantity,
@@ -118,14 +116,14 @@ function evaluateDaysSupply(
   limit: z.output<typeof daysSupplyParameters>,
   data: AssessmentData,
   { medicationId, quantity, answers }: RuleInput
-): DaysSupplyDecision {
+): RuleDecision {
   // 수량은 기본 입력이라 추가 질문으로 묻지 않는다.
   if (quantity.status !== "KNOWN") {
     return undetermined(unavailableQuantityReasons[quantity.status]);
   }
 
   let dose: { amount: Decimal; unit: string };
-  let question: DaysSupplyDecision["question"];
+  let question: RuleDecision["question"];
   if (limit.doseSource === "APPROVED_MAX") {
     // 규정이 허가 용법·용량을 쓰라고 하므로 여행자 답으로 대신하지 않는다.
     const approved = data.maxDaily && new Decimal(data.maxDaily.quantity);

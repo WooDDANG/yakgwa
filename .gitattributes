@@ -9,3 +9,7 @@ fe/src/contracts/*.generated.ts merge=yakgwa-contracts linguist-generated
 
 # 일본 판정 데이터 파이프라인(#455): 받은 원본 표본과 기대 결과는 바이트 그대로 둔다(CR/LF 변환 금지)
 data-pipeline/tests/fixtures/** -text
+
+# 가상 변경 평가: 공식 페이지 보관본을 바꾼 판은 바이트 그대로 두고, 판과 저장된 답은 GitHub diff에서 접는다
+ai/evaluation/synthetic/pages/** -text linguist-generated
+ai/evaluation/synthetic/results/** linguist-generated

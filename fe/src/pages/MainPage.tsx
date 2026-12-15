@@ -187,7 +187,6 @@ function MainPage() {
             )}
             onQueryChange={search.setQuery}
             onAdd={search.addMedication}
-            onCamera={() => window.alert("준비중")}
           />
           <MedicationList
             medications={search.selectedMedications}

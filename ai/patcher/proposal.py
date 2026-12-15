@@ -1,9 +1,9 @@
 """유지보수 실행의 결과 파일(reports/patches/<run_id>/): 변경 보고서와, 있으면 수정안.
 
-- report.md: 변경 보고서(사람이 읽는 요약). 끝난 실행마다 쓴다.
-- logs/: 검증 시도(validation_attempts)마다의 결과 파일
-- 수정안은 검증 통과와 검증 실패에만 있다(용어집). 그때만 쓴다.
-  - proposal.json: 실행 상태 전체(변경, 경로, 모델 시도, 검증, 판정 변화, 비용). 형식은 저장소
+- report.json: 변경 보고서(contracts/maintenance-report.schema.json). 끝난 실행마다 쓴다.
+- logs/: 점검 결과와 연구 기록
+- 수정안은 UNVALIDATED(표시 "수정 필요")와 FAILED(검증 실패)에만 있다(용어집). 그때만 쓴다.
+  - proposal.json: 실행 상태 전체(변경, 경로, 모델 시도, 비용). 형식은 저장소
     루트 contracts/change-proposal.schema.json이 정한다.
   - patch.diff: 바꾼 파일의 차이(그 SHA-256이 proposal_hash), files/: 바꾼 파일의 새 내용
 
@@ -15,24 +15,33 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from collections import Counter
 from pathlib import Path
 
 from core.target import AI
-from patcher.pr_body import render_pr_body
 from patcher.state import AgentState
 
 REPORTS = AI.parent / "reports" / "patches"
+FIX, REVIEW = "수정 필요", "검토 필요"
+# 변경 항목의 표시 문구. 저장 값(status)은 그대로다. 코드 수정 갈래의 ESCALATED는 "수정 필요"다
 STATUS_KO = {
-    "VALIDATED": "검증 통과",
+    "UNVALIDATED": FIX,
+    "VALIDATED": "검증 통과",  # 검증하던 때에 남은 실행
     "NO_CHANGE": "변경 없음",
-    "ESCALATED": "사람 확인 필요",
+    "ESCALATED": REVIEW,
     "FAILED": "검증 실패",
 }
-HAS_PROPOSAL = ("VALIDATED", "FAILED")  # 수정안이 있는 실행 결과(용어집)
+# 수정안이 있는 실행 결과(용어집). VALIDATED는 검증하던 때에 남은 실행을 읽을 때만 나온다
+HAS_PROPOSAL = ("UNVALIDATED", "VALIDATED", "FAILED")
 NO_PROPOSAL_KO = {
     "NO_CHANGE": "바꿀 규정 변경이 없어 수정안이 없다.",
-    "ESCALATED": "사람 확인 필요로 넘긴 변경만 있어 수정안이 없다. 위의 까닭을 사람이 확인한다.",
+    "ESCALATED": "검토할 변경만 있어 수정안이 없다. 까닭을 사람이 확인한다.",
 }
+
+
+def _cell(text) -> str:
+    return str(text).replace("|", "/").replace("\n", " ")
 
 
 def _sha(text: str) -> str:
@@ -63,15 +72,13 @@ def write_outputs(state: AgentState, out: Path = REPORTS, *, patch: str = "") ->
         (folder / "proposal.json").write_text(
             json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
         )
-    (folder / "report.md").write_text(render_report(state, patch), encoding="utf-8")
+    report = json.dumps(build_report(state), ensure_ascii=False, indent=1) + "\n"
+    (folder / "report.json").write_text(report, encoding="utf-8")
     if state.logic_plans:
         plans = {"run_id": state.run_id, "plans": state.logic_plans}
         (folder / "logic-plans.json").write_text(
             json.dumps(plans, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
         )
-    body = render_pr_body(state)  # 샌드박스·정답 관문을 통과한 수정안만 PR 본문이 있다
-    if body is not None:
-        (folder / "pr-body.md").write_text(body, encoding="utf-8")
     if state.source_checks is not None:
         checks = {"run_id": state.run_id, "sources": state.source_checks}
         (folder / "source-checks.json").write_text(
@@ -80,295 +87,108 @@ def write_outputs(state: AgentState, out: Path = REPORTS, *, patch: str = "") ->
     return folder
 
 
-def _cell(text) -> str:
-    return str(text).replace("|", "/").replace("\n", " ")
+ROUTE_KO = {"DATA": "데이터 수정", "CODE": "코드 수정 필요", "ESCALATE": "사람 확인"}
+_HASH = re.compile(r"[0-9a-f]{64}")
+MAX_LINE = 300  # 값·까닭 한 칸의 최대 길이(긴 오류 로그를 싣지 않는다)
 
 
-TARGET_KO = {"backend": "실제 BE(저장소의 정책 원본)", "demo": "데모 판단 엔진(시연용)"}
-PURPOSE_KO = {"operation": "운영 요청", "demo": "시연 요청"}
+def _short(text) -> str | None:
+    """첫 줄만 짧게 남긴다. 비면 None."""
+    lines = str(text if text is not None else "").strip().splitlines()
+    if not lines:
+        return None
+    return lines[0] if len(lines[0]) <= MAX_LINE else f"{lines[0][:MAX_LINE]}…"
 
 
-def _base_label(state: AgentState) -> str:
-    if state.base_commit:
-        return f"커밋 {state.base_commit[:12]}"
-    return "커밋되지 않은 대상"
+def _value(value) -> str | None:
+    return _short(value) if isinstance(value, (str, int, float)) else None
 
 
-def render_report(state: AgentState, patch: str) -> str:
-    deltas = {d["id"]: d for d in state.deltas}
-    lines = [
-        f"# 변경 보고서 {state.run_id}",
-        "",
-        state.created_at[:10],
-        "",
-        f"- 목표: {state.goal}",
-        f"- 상태: **{STATUS_KO.get(state.status, state.status)}**",
-        f"- 검증 기준: {_base_label(state)}, 대상 지문 {state.base_fingerprint[:12]}",
-    ]
-    if state.purpose or state.target_kind == "backend":
-        purpose = PURPOSE_KO.get(state.purpose or "", "CLI 실행")
-        lines.append(f"- 대상: {TARGET_KO[state.target_kind]}, {purpose}")
-    if state.proposal_hash:
-        lines.append(f"- 수정안 해시(patch.diff의 SHA-256): {state.proposal_hash[:12]}")
-    usage = state.llm_usage or {}
-    lines.append(
-        f"- 비용: 모델 요청 {usage.get('requests', 0)}회"
-        f"(토큰 {usage.get('prompt_tokens', 0)}+{usage.get('completion_tokens', 0)}), "
-        f"샌드박스 검증 {state.runner_runs}회, {state.seconds}초"
-    )
-    lines += [
-        "",
-        "## 변경과 처리 경로",
-        "",
-        "| 변경 | 내용 | 경로 | 까닭 |",
-        "| :-- | :-- | :-- | :-- |",
-    ]
-    for delta_id, route in state.routes.items():
-        d = deltas.get(delta_id)
-        if d is None:  # Delta v2 항목은 아래 'Delta v2 처리 결과'에 자세히 적는다
-            lines.append(
-                f"| {delta_id} | {_cell(_rule_of(state, delta_id))} | {route['kind']} "
-                f"| {_cell(route['reason'])[:300]} |"
-            )
+def _before_after(state: AgentState, item_id: str) -> tuple[str | None, str | None]:
+    """항목의 이전·현재: Delta v2의 값(값이 아니면 근거 발췌), 점검 결과 항목의 바뀐 줄."""
+    for delta in state.regulation_deltas:
+        if delta.get("id") != item_id:
             continue
-        what = d.get("summary_ko") or d.get("quote") or ""
-        subject = d.get("ingredient_inn") or d.get("rule_id") or d.get("applies_to") or ""
-        lines.append(
-            f"| {delta_id} {d['op']} | {_cell(subject)}: {_cell(what)[:120]} "
-            f"| {route['kind']} | {_cell(route['reason'])} |"
+        changes = delta.get("proposedChanges") or []
+        before = ", ".join(filter(None, (_value(c.get("before")) for c in changes)))
+        after = ", ".join(filter(None, (_value(c.get("after")) for c in changes)))
+        if not after and delta.get("op") != "REMOVE":
+            after = " ".join(e.get("excerpt", "") for e in delta.get("evidence") or [])
+        return _short(before), _short(after)
+    parts = item_id.split("/")
+    if parts[0] != "check_result" or "logs/check-result.json" not in state.logs:
+        return None, None
+    report = json.loads(state.logs["logs/check-result.json"])
+    item = report[parts[1]][int(parts[2])]
+    hunks = item.get("hunks") or [item.get("change") or {}]
+    removed = " ".join(line for h in hunks for line in h.get("removed") or [])
+    added = " ".join(line for h in hunks for line in h.get("added") or [])
+    return (
+        _short(removed) or _value(item.get("old")),
+        _short(added) or _value(item.get("new")) or _value(item.get("source_quote")),
+    )
+
+
+def _label(item: dict) -> str:
+    if item["status"] == "ESCALATED" and item["route"] == "CODE":
+        return FIX
+    return STATUS_KO.get(item["status"], item["status"])
+
+
+def _title(state: AgentState, labels: list[str]) -> str:
+    """모델 제목이 없거나 변경 없음·검증 실패일 때는 코드가 만든다."""
+    if state.status == "NO_CHANGE":
+        return "규정 변경 없음"
+    count = len(labels)
+    if state.status == "FAILED":
+        return f"규정 변경 {count}건: 수정안 검증 실패"
+    if state.title:
+        return state.title
+    review = REVIEW in labels or not labels and state.status == "ESCALATED"
+    return f"규정 변경 {count}건: {REVIEW if review else FIX}"
+
+
+def build_report(state: AgentState) -> dict:
+    """변경 보고서(contracts/maintenance-report.schema.json)."""
+    # 의미 변화가 없다고 본 구간(NONE)은 출처 점검 내역에 있으므로 변경 목록에 넣지 않는다
+    items = [i for i in state.delta_results if i["route"] != "NONE"]
+    changes = []
+    for item in items:
+        previous, current = _before_after(state, item["id"])
+        changes.append(
+            {
+                "id": item["target_rule_id"] or item["id"],
+                "previous": previous,
+                "current": current,
+                "status": _label(item),
+                "route": ROUTE_KO.get(item["route"], item["route"]),
+                "reason": _short("; ".join(item["reasons"])),
+                "logic_type": state.logic_types.get(item["id"]),
+            }
         )
-    if state.snapshots:
-        lines += [
-            "",
-            "## 공식 출처 점검",
-            "",
-            "점검 결과 전체는 `logs/check-result.json`에 있다. 수집하지 못한 출처는 아래 처리 "
-            "결과에 사람 확인 필요로 남는다.",
-            "",
-            "| 출처 | 이전 원문 | 새 원문 |",
-            "| :-- | :-- | :-- |",
-        ]
-        for snap in state.snapshots:
-            before = (snap["previous_hash"] or "없음(처음 점검)")[:12]
-            lines.append(f"| {snap['source_id']} | {before} | {snap['new_hash'][:12]} |")
-    if state.delta_results:
-        lines += [
-            "",
-            "## Delta v2 처리 결과",
-            "",
-            "시행일은 근거 출처 문서의 업데이트 일자(원문 일자 → 문서 메타데이터 → 수집 시점) 중 "
-            "가장 늦은 것이다(#325).",
-            "",
-            "| 항목 | 대상 규정 | 결과 | 시행일(근거) | 바뀐 파일 | 까닭 |",
-            "| :-- | :-- | :-- | :-- | :-- | :-- |",
-        ]
-        for item in state.delta_results:
-            reasons = "; ".join(item["reasons"]) or "-"
-            files = ", ".join(f"`{f}`" for f in item["changed_files"]) or "-"
-            lines.append(
-                f"| {item['id']} | {_cell(item['target_rule_id'] or '-')} "
-                f"| {STATUS_KO.get(item['status'], item['status'])} "
-                f"| {_cell(_effective_label(item.get('effective_date')))[:300]} | {files} "
-                f"| {_cell(reasons)[:400]} |"
-            )
-    if state.logic_plans:
-        lines += _plan_section(state)
-    if state.actions:
-        lines += ["", "## 한 일", "", *[f"- {action}" for action in state.actions]]
-    if state.files or state.deleted_files:
-        diff_lines = patch.splitlines()
-        added = sum(1 for x in diff_lines if x.startswith("+") and not x.startswith("+++"))
-        removed = sum(1 for x in diff_lines if x.startswith("-") and not x.startswith("---"))
-        lines += ["", "## 바꾼 파일", "", *[f"- `{path}`" for path in state.files]]
-        lines += [f"- `{path}`(지움)" for path in state.deleted_files]
-        lines.append(f"- 차이는 `patch.diff`(더한 줄 {added}, 뺀 줄 {removed})")
-    if state.attempts:
-        lines += ["", "## 모델의 코드 작성 시도", ""]
-        for attempt in state.attempts:
-            result = attempt.get("validation") or {}
-            outcome = (
-                "검증 통과"
-                if result.get("ok")
-                else f"정적 검사 실패 {len(attempt['static_errors'])}건"
-                if attempt.get("static_errors")
-                else f"검증 실패(시험 실패 {result.get('tests_failed', '?')}개)"
-                if result
-                else attempt.get("decision") or attempt.get("error", "")
-            )
-            lines.append(
-                f"- {attempt['delta']} 시도 {attempt['attempt']}: "
-                f"{attempt.get('condition_type') or ''} → {outcome}"
-            )
-    if state.validation:
-        v = state.validation
-        lines += [
-            "",
-            "## 전체 검증(일회용 컨테이너, 네트워크 없음)",
-            "",
-            f"- 타입 검사: {'통과' if v['typecheck_ok'] else '실패'}",
-            f"- 시험: {v['tests_total']}개 중 실패 {v['tests_failed']}개",
-        ]
-    if state.impact:
-        changed = [row for row in state.impact if row["changed"]]
-        lines += [
-            "",
-            "## 대표 입력의 판정 변화(Shadow Impact Diff)",
-            "",
-            f"대표 입력 {len(state.impact)}개 중 {len(changed)}개의 판정이 바뀐다.",
-        ]
-        if changed:
-            lines += ["", "| 입력 | 전 | 후 | |", "| :-- | :-- | :-- | :-- |"]
-            for row in changed:
-                mark = "완화(확인 필요)" if row["looser"] else ""
-                lines.append(f"| {row['label_ko']} | {row['before']} | {row['after']} | {mark} |")
-    truth = state.ground_truth
-    if truth:
-        lines += [
-            "",
-            "## 독립 정답 검사",
-            "",
-            f"모델에게 보여 주지 않은 기대 판정 {truth['total']}개로 반영 뒤 엔진을 검사했다"
-            f"(`{truth['source']}`).",
-        ]
-        if truth.get("error"):
-            lines += [
-                "",
-                f"검사하지 못함: {_cell(truth['error'])[:300]}",
-                "",
-                "**독립 정답 검사를 하지 못해 이 수정안은 승인할 수 없다.**",
-            ]
-        else:
-            lines += _backend_truth_lines(truth)
-            if truth.get("failed"):
-                lines += [
-                    "",
-                    "**틀린 판정이 있어 이 수정안은 승인할 수 없다.**",
-                    "",
-                    "법령이 실제로 바뀌어 정답이 낡았다면 사람이 독립 정답을 먼저 고친 뒤 다시"
-                    " 실행한다(에이전트는 독립 정답을 고치지 않는다).",
-                ]
-    if state.validation_attempts:
-        lines += [
-            "",
-            "## 검증 시도",
-            "",
-            "| 종류 | 결과 | 시작 | 끝 | 로그 |",
-            "| :-- | :-- | :-- | :-- | :-- |",
-        ]
-        for attempt in state.validation_attempts:
-            lines.append(
-                f"| {attempt['kind']} | {'통과' if attempt['ok'] else '실패'} "
-                f"| {attempt['started_at']} "
-                f"| {attempt['finished_at']} | `{attempt['log_path']}` |"
-            )
-    risks = [f"{rid}: {r['risk']}" for rid, r in state.routes.items() if r.get("risk")]
-    if risks or state.escalations or state.notes:
-        lines += ["", "## 사람이 볼 것", ""]
-        lines += [f"- {risk}" for risk in risks]
-        lines += [
-            f"- {e['delta']} 사람 확인 필요: {e['reason']}"
-            + (" (다시 실행하면 풀릴 수 있다)" if e.get("retryable") else "")
-            for e in state.escalations
-        ]
-        lines += [f"- {note}" for note in state.notes]
-    if state.approvable:
-        next_step = (
-            "승인할 수 있는 수정안이다. 승인·반려와 반영은 #8의 BE가 맡는다"
-            "(하네스는 대상 코드를 바꾸지 않는다)."
-        )
-    elif state.status in HAS_PROPOSAL:
-        next_step = (
-            "승인할 수 없는 수정안이다(위의 까닭을 본다). 하네스는 대상 코드를 바꾸지 않았다."
-        )
+    counts = Counter(change["status"] for change in changes)
+    summary = (
+        f"변경 {len(changes)}건: " + ", ".join(f"{k} {v}건" for k, v in counts.items())
+        if changes
+        else "바꿀 규정 변경이 없다."
+    )
+    questions = [q for d in state.regulation_deltas for q in d.get("unresolvedQuestions") or []]
+    risks = [r["risk"] for r in state.routes.values() if r.get("risk")]
+    notes = [note for note in state.notes if not _HASH.search(note)]
+    human = [line for line in map(_short, [*risks, *questions, *notes]) if line]
+    if counts[REVIEW]:
+        human.insert(0, f"{REVIEW} {counts[REVIEW]}건: 변경 목록의 까닭을 확인한다.")
+    if state.status in HAS_PROPOSAL:
+        next_step = "AI가 만든 수정안은 반영되지 않았다. 사람이 확인해야 한다."
     else:
-        next_step = f"{NO_PROPOSAL_KO[state.status]} 하네스는 대상 코드를 바꾸지 않았다."
-    lines += ["", "## 다음 단계", "", next_step]
-    return "\n".join(lines) + "\n"
-
-
-PLAN_BRANCH_KO = {"DATA": "데이터 수정안", "CODE": "코드 수정", "HUMAN": "사람 확인"}
-
-
-def _plan_section(state: AgentState) -> list[str]:
-    """원문 변경의 표준 로직 유형 단위 처리(#462)."""
-    lines = [
-        "",
-        "## 표준 로직 유형별 처리",
-        "",
-        "상세(근거 인용과 원문 위치)는 `logic-plans.json`에 있다.",
-        "",
-        "| 항목 | 갈래 | 규정 | 표준 로직 유형 | 묶인 해석 결정 | 까닭 |",
-        "| :-- | :-- | :-- | :-- | :-- | :-- |",
-    ]
-    for plan in state.logic_plans:
-        lines.append(
-            f"| {plan['item']} | {PLAN_BRANCH_KO[plan['branch']]} "
-            f"| {_cell(', '.join(plan['regulation_ids']))} "
-            f"| {_cell(', '.join(plan['logic_types']) or '-')} "
-            f"| {_cell(', '.join(plan['decisions']) or '-')} "
-            f"| {_cell('; '.join(plan['reasons']) or '-')[:300]} |"
-        )
-    return lines
-
-
-EFFECTIVE_STATUS_KO = {
-    "CONFIRMED": "사람이 확인함",
-    "SOURCE_TEXT_DATE": "원문 일자",
-    "SOURCE_METADATA_DATE": "문서 메타데이터",
-    "SNAPSHOT_COLLECTED_DATE": "수집 시점",
-    "UNVERIFIED": "확인되지 않음",
-    "UNKNOWN": "불명",
-}
-
-
-def _truth_mark(row: dict) -> str:
-    """실제 BE 대상 독립 정답 평가의 사례 한 줄 표시."""
-    if row["ok"]:
-        return "맞음: 이 수정안이 바로잡았다" if row.get("before") != row["got"] else "맞음"
-    if row.get("pre_existing"):
-        mark = "기존 불일치: 과소판정" if row["under"] else "기존 불일치"
-    else:
-        mark = "틀림: 과소판정" if row["under"] else "틀림"
-    return f"{mark} ({_cell(row['error'])[:80]})" if row.get("error") else mark
-
-
-def _backend_truth_lines(truth: dict) -> list[str]:
-    """실제 BE 대상 독립 정답 평가(#296): 기준 정책과 수정안 정책의 판정을 기대와 함께 보인다.
-
-    판정이 기대와 다르거나 수정안이 바꾼 사례만 표에 싣고, 나머지는 건수만 적는다.
-    """
-    rows = truth["cases"]
-    shown = [row for row in rows if not row["ok"] or row.get("before") != row["got"]]
-    lines = [
-        "",
-        f"같은 입력을 기준 정책과 수정안 정책으로 판정했다. 맞음 {sum(r['ok'] for r in rows)}건,"
-        f" 틀림 {truth['failed']}건, 기존 불일치 {truth.get('pre_existing', 0)}건이다."
-        " 기존 불일치는 기준 정책부터 기대와 달랐고 이 수정안이 바꾸지 않은 판정이라 승인을"
-        " 막지 않지만, 정답이 낡았거나 정책 원본이 틀렸다는 뜻이므로 사람이 확인한다.",
-    ]
-    if shown:
-        lines += ["", "| 입력 | 기대 | 기준 | 수정안 | |", "| :-- | :-- | :-- | :-- | :-- |"]
-        for row in shown:
-            before = row.get("before") or "판정 못 함"
-            got = row["got"] or "판정 못 함"
-            lines.append(
-                f"| {_cell(row['label_ko'])} | {row['expect']} | {before} | {got}"
-                f" | {_truth_mark(row)} |"
-            )
-    if len(rows) > len(shown):
-        lines += ["", f"나머지 {len(rows) - len(shown)}건은 기준과 수정안 모두 기대와 같다."]
-    return lines
-
-
-def _effective_label(effective: dict | None) -> str:
-    """변경 보고서의 시행일 칸: 일자, 근거, 사유."""
-    if not effective:
-        return "-"
-    status = EFFECTIVE_STATUS_KO.get(effective["status"], effective["status"])
-    label = f"{effective['date'] or '불명'} ({status})"
-    return f"{label}: {effective['reason']}" if effective.get("reason") else label
-
-
-def _rule_of(state: AgentState, item_id: str) -> str:
-    item = next((i for i in state.delta_results if i["id"] == item_id), None)
-    return (item or {}).get("target_rule_id") or ""
+        next_step = NO_PROPOSAL_KO[state.status]
+    diff = state.policy_diff if state.status in HAS_PROPOSAL else None
+    return {
+        **({"policy_diff": diff} if diff is not None else {}),
+        "run_id": state.run_id,
+        "title": _title(state, [c["status"] for c in changes]),
+        "summary": summary,
+        "changes": changes,
+        "human_checks": human,
+        "next_step": next_step,
+    }

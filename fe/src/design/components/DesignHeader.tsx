@@ -9,7 +9,7 @@ const navigationItemClassName =
 const inactiveNavigationClassName = "text-pass-muted hover:bg-pass-bg";
 
 export default function DesignHeader() {
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const { session } = useDemo();
   const [showLogin, setShowLogin] = useState(false);
   const landing = pathname === "/";
@@ -65,7 +65,7 @@ export default function DesignHeader() {
       {showLogin && (
         <LoginDialog
           onClose={() => setShowLogin(false)}
-          returnTo={landing ? "/lookup" : pathname}
+          returnTo={landing ? "/lookup" : pathname + search + hash}
           preserveTrip={!landing}
         />
       )}

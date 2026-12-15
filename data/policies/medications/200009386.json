@@ -1,0 +1,21 @@
+{
+  "catalogSha256": "a66592c2aa29b11c056bbdc338c8c4de2ec5d6a4aaee74fc62689a215fd05ef0",
+  "productName": "옥시콘틴서방정10밀리그램(옥시코돈염산염)",
+  "manufacturer": "한국먼디파마 유한회사",
+  "dosageForm": "정제",
+  "medicationClass": "PRESCRIPTION",
+  "ingredients": [
+    {
+      "whoInn": "oxycodone",
+      "amount": "10",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "hydrochloride"
+    }
+  ],
+  "maxDaily": null,
+  "destinationClasses": {
+    "JP": "PRESCRIPTION_CATEGORY"
+  }
+}

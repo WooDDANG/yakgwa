@@ -15,6 +15,8 @@ reports/patches
 ai/patcher/results
 ai/evaluation/answers
 ai/evaluation/results
+ai/evaluation/synthetic/pages
+ai/evaluation/synthetic/results
 # 하네스가 만든 계약 예시(검증 로그 해시가 맞도록 생성한 그대로 둔다)
 contracts/examples
 # BE Zod에서 생성한 계약 JSON Schema(생성기 출력 그대로 두어야 생성물 검사가 맞는다)

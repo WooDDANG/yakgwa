@@ -15,26 +15,32 @@ from test_contracts import errors
 from checker import triage as triage_module
 from checker.capabilities import Capabilities
 from checker.compare import compare
+from checker.config import load_sources
 from checker.pipeline import Outcome, analyze
 from checker.report import build_report
 from checker.rowdiff import diff_rows
-from checker.rules import RuleSet
+from checker.rules import RuleSet, load_rules
 from checker.triage import (
     Item,
+    _select_prompt_rules,
     apply_answer,
     ask_in_halves,
     build_items,
     build_messages,
     normalise_finding,
+    prompt_too_long,
     triage,
     unit_numbers,
     verify,
 )
+from checker.triage_models import load_logic_types
+from checker.triage_verify import contradicts_itself, same_numbers
 from llm.client import (
     BACKUP,
     DEFAULT_MODELS,
     PRIMARY,
     Budget,
+    BudgetExhausted,
     CostLimitReached,
     LlmAnswer,
     LlmClient,
@@ -49,8 +55,19 @@ NOW = "2026-12-02T00:00:00Z"
 
 
 def item(
-    change, kind, quote, condition="NONE", ingredient="", applies_to="", old="", new="", unit=""
+    change,
+    kind,
+    quote,
+    condition="NONE",
+    ingredient="",
+    applies_to="",
+    old="",
+    new="",
+    unit="",
+    units=None,
 ):
+    """모델 답 하나. unit만 주면 단위가 하나뿐이던 예전 답, units면 (이전 값, 새 값)의 단위다."""
+    own = {"unit": unit} if units is None else {"old_unit": units[0], "new_unit": units[1]}
     return {
         "change": change,
         "kind": kind,
@@ -59,7 +76,7 @@ def item(
         "applies_to": applies_to,
         "old_value": old,
         "new_value": new,
-        "unit": unit,
+        **own,
         "effective_from": "",
         "quote": quote,
         "summary_ko": "요약",
@@ -184,6 +201,7 @@ def test_2024_update_is_sorted_into_rules_and_noise(tmp_path, sources, page):
     three_months = [e for e in result.needs_review if e["llm"]["new_value"] == "3"][0]
     assert three_months["checks"] == {
         "quote_found": True,
+        "quote_in_change": True,
         "number_in_quote": True,
         "condition_type_given": True,
     }
@@ -223,6 +241,116 @@ def test_short_quote_counts_only_as_a_whole_line():
     line = Item(1, "text", [], ["Yes. You can bring it with a permit."])
     finding = normalise_finding(item(1, "NEW_RULE", "Yes.", "PERMIT_REQUIRED"))
     assert verify(finding, line)["quote_found"] is False
+
+
+def test_a_sentence_split_over_two_lines_can_be_quoted_whole():
+    """가상 변경 평가에서 CBD 금지 문장의 인용이 다음 줄("Japan.")까지 이어져 검사에 떨어졌다."""
+    line = Item(
+        number=1,
+        origin="text",
+        removed=["you cannot bring prohibited drugs and controlled drugs into"],
+        added=["you cannot bring prohibited drugs and products containing CBD into"],
+        context_before=["in the purpose of self-medication during your stay."],
+        context_after=["Japan."],
+    )
+    quote = "you cannot bring prohibited drugs and products containing CBD into Japan."
+    checks = verify(normalise_finding(item(1, "NEW_RULE", quote, "prohibited")), line)
+    assert (checks["quote_found"], checks["quote_in_change"]) == (True, True)
+    beside = "in the purpose of self-medication during your stay."
+    checks = verify(normalise_finding(item(1, "NEW_RULE", beside, "prohibited")), line)
+    assert (checks["quote_found"], checks["quote_in_change"]) == (True, False)
+
+
+def test_an_answer_about_unchanged_text_is_set_aside_or_sent_to_people(tmp_path, sources):
+    """바뀐 줄 옆의 그대로인 문장을 새 규칙으로 본 답은 넘기되, 그 답뿐이면 사람에게 간다."""
+    added = "◆ Other Drugs, Quasi drugs : Up to 3 month supply"
+    beside = "In addition, no product containing the designated ingredients shall be imported."
+    hunk = {
+        "op": "replace",
+        "removed": [added.replace("3 month", "2 month")],
+        "added": [added],
+        "context_before": [],
+        "context_after": [beside],
+    }
+    outcome = Outcome(JP, sources[JP].url, "changed", lines=[], hunks=[hunk])
+    real = item(1, "NEW_RULE", added, "days_supply_limit", new="3", unit="months")
+    wrong = item(1, "NEW_RULE", beside, "approval_required", applies_to="designated ingredients")
+    client, _ = fake_model(tmp_path, {JP: [real, wrong]})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert [r["llm"]["quote"] for r in result.needs_review] == [added]
+    assert [(d["llm"]["quote"], d["note"]) for d in result.dismissed] == [
+        (beside, "바뀌지 않은 옆 글을 인용한 답이라 넘긴다")
+    ]
+    client, _ = fake_model(tmp_path / "alone", {JP: [wrong]})
+    result = triage([outcome], None, None, sources, client, NOW)
+    assert reasons(result) == ["LLM_CHECK_FAILED"] and result.dismissed == []
+    assert "quote_in_change" in result.needs_review[0]["note"]
+
+
+def test_each_value_keeps_its_own_unit():
+    def units(**fields) -> tuple[str, str, str]:
+        finding = normalise_finding({**item(1, "VALUE_CHANGED", "인용문"), **fields})
+        return finding["old_unit"], finding["new_unit"], finding["unit"]
+
+    own = {"old_unit": "months", "new_unit": "weeks"}
+    assert units(old_value="1", new_value="2", **own) == ("months", "weeks", "weeks")
+    assert units(old_value="1", new_value="", **own) == ("months", "weeks", "months")  # 삭제
+    assert units(new_value="2", old_unit="", new_unit="days") == ("days", "days", "days")
+    assert units(old_value="1", new_value="2", unit="months") == ("months", "months", "months")
+
+
+def test_numbers_compare_periods_in_days():
+    assert same_numbers(unit_numbers(["Up to 2 month supply"]), unit_numbers(["60 days supply"]))
+    assert same_numbers(unit_numbers(["2週間分"]), unit_numbers(["14日分"]))
+    assert not same_numbers(unit_numbers(["Up to 2 month"]), unit_numbers(["Up to 61 days"]))
+    assert not same_numbers(unit_numbers(["30 mg"]), unit_numbers(["30 days"]))
+
+
+def test_file_size_values_do_not_contradict_a_not_a_rule_answer():
+    """메일 첨부 한도 10MB→20MB를 '규칙 아님'이라 하면서 값을 적은 답은 어긋난 답이 아니다."""
+    sizes = normalise_finding(item(1, "NOT_A_RULE", "q", old="10", new="20", unit="MB"))
+    assert contradicts_itself(sizes) is False
+    days = normalise_finding(item(1, "NOT_A_RULE", "q", old="30", new="60", unit="days"))
+    assert contradicts_itself(days) is True
+    bare = normalise_finding(item(1, "NOT_A_RULE", "q", old="10", new="20"))
+    assert contradicts_itself(bare) is True  # 단위가 없으면 전처럼 사람에게 보낸다
+    dated = normalise_finding(item(1, "NOT_A_RULE", "q", old="10", new="20", unit="MB"))
+    dated["effective_from"] = "2027-01-01"
+    assert contradicts_itself(dated) is True
+
+
+def test_the_same_period_in_two_units_does_not_contradict_a_wording_only_answer():
+    def contradicts(old: str, new: str, units: tuple[str, str]) -> bool:
+        answer = item(1, "WORDING_ONLY", "인용문", old=old, new=new, units=units)
+        return contradicts_itself(normalise_finding(answer))
+
+    assert not contradicts("2", "60", ("months", "days"))
+    assert contradicts("2", "61", ("months", "days"))
+    assert contradicts("2", "3", ("months", "months"))
+
+
+def test_a_period_converted_to_days_matches_the_quoted_period():
+    """모델이 인용문의 "2 weeks"를 규칙 단위(days)로 옮겨 14로 답해도 숫자 검사를 통과한다.
+
+    가상 변경 평가(향정신성 의약품 1개월→2주)에서 모델은 맞게 30→14 days로 답했지만 인용문에
+    14가 없어 세 번 모두 사람에게 갔다.
+    """
+    quote = "*1. If you import the psychotropics more than 2 weeks supply, please contact us."
+    line = Item(1, "text", [quote.replace("2 weeks", "1 month")], [quote])
+
+    def number_in_quote(new: str, unit: str, text: str = quote, at: Item = line) -> bool:
+        finding = normalise_finding(
+            item(1, "VALUE_CHANGED", text, "days_supply_limit", old="30", new=new, unit=unit)
+        )
+        return verify(finding, at)["number_in_quote"]
+
+    assert number_in_quote("14", "days") is True
+    assert number_in_quote("2", "weeks") is True  # 인용문의 숫자 그대로
+    assert number_in_quote("15", "days") is False  # 인용문의 기간(14일)과 다른 값
+    assert number_in_quote("14", "mg") is False  # 기간 단위가 아니면 옮기지 않는다
+    japanese = "向精神薬は1か月分を超える場合、事前に確認が必要です。"
+    at = Item(1, "text", [], [japanese])
+    assert number_in_quote("30", "days", japanese, at) is True
 
 
 def test_failed_call_sends_only_its_part_back_to_people(tmp_path, sources, page):
@@ -583,6 +711,28 @@ def test_long_prompt_is_split_before_it_is_sent(tmp_path, sources, page, monkeyp
     assert not [e for e in result.needs_review if e["type"] == "TEXT_CHANGED"]
 
 
+def test_one_changed_line_fits_in_one_call_for_every_source():
+    """정책 원본의 규칙·capability 목록·표준 로직 유형을 다 넣어도 한 줄 변경은 한 번에 보낸다.
+
+    표준 로직 유형(#532)이 프롬프트에 더해지면서 마약단속부 신청 안내(ncd-application)의 한 줄
+    변경 프롬프트가 옛 한도(24,000자)를 넘어, 그 페이지의 변경은 모델 없이 모두 사람에게 갔다.
+    """
+    policies = Path(__file__).resolve().parents[2] / "data" / "policies"
+    ruleset = load_rules(policies)
+    capabilities = Capabilities.load()
+    logic_types = load_logic_types(policies)
+    line = "◆ Listed medicines : Up to 1 month supply"
+    item = Item(1, "text", [line], [line.replace("1 month", "2 month")], ["앞 줄"], ["뒤 줄"])
+    too_long = []
+    for source in load_sources():
+        rules, _ = _select_prompt_rules(ruleset, source, [item])
+        if prompt_too_long(
+            source, source.url, rules, [item], capabilities=capabilities, logic_types=logic_types
+        ):
+            too_long.append(source.id)
+    assert too_long == []
+
+
 def test_cut_off_batch_is_split_in_half_and_asked_again(tmp_path, sources, page):
     outcome = page_change(sources, page, EN, "ncd_en_2024-07-12", "ncd_en_2024-12-14")
     client, asked = verbose_model(tmp_path, {EN: EN_2024})
@@ -657,6 +807,78 @@ def test_ask_in_halves_splits_only_batches_that_are_too_big():
 
     (piece,) = ask_in_halves(parts, broken)
     assert piece.label == "" and len(piece.items) == 8 and piece.answer is None
+
+
+def test_a_cut_off_batch_that_cannot_be_split_is_asked_once_more_in_short():
+    parts = [Item(n, "text", [], [f"line {n}"]) for n in range(1, 4)]
+    shorter = []
+
+    def cut(batch, label):
+        raise LlmCutOff("답이 잘렸다")
+
+    def short(batch, label):
+        shorter.append((label, len(batch)))
+        if label == "b":
+            raise LlmCutOff("짧은 질문의 답도 잘렸다")
+        return LlmAnswer({"items": []}, "model", "model")
+
+    # 나눌 수 있는 동안은 나누고, 더 나눌 수 없는 묶음만 한 번 더 묻는다
+    pieces = ask_in_halves(parts, cut, max_splits=1, ask_short=short)
+    assert shorter == [("a", 2), ("b", 1)]
+    assert [p.answer is not None for p in pieces] == [True, False]
+    assert "짧은 질문" in str(pieces[1].error)
+
+    def broken(batch, label):
+        raise LlmError("HTTP 500")
+
+    shorter.clear()
+    (piece,) = ask_in_halves(parts[:1], broken, ask_short=short)  # 잘린 것이 아닌 실패
+    assert shorter == [] and piece.answer is None
+
+    def spent(batch, label):
+        raise BudgetExhausted("하루 한도를 다 썼다")
+
+    pieces = ask_in_halves(parts, cut, max_splits=1, ask_short=spent)
+    assert [type(p.error) for p in pieces] == [BudgetExhausted, BudgetExhausted]
+
+
+def test_a_single_change_cut_off_is_asked_again_without_the_logic_types(tmp_path, sources):
+    """가상 변경 평가에서 가장 단순한 값 변경의 답이 3번 중 2번 잘려 답 없이 사람에게 갔다.
+
+    로직 유형 질문이 답을 길게 만들어서, 한 곳짜리 묶음의 답이 잘리면 그 질문만 빼고 다시 묻는다.
+    """
+    line = "Other Drugs, Quasi drugs : Up to 1 month supply"
+    hunk = {"op": "replace", "removed": [line.replace("1", "2")], "added": [line]}
+    hunk |= {"context_before": [], "context_after": []}
+    outcome = Outcome(JP, sources[JP].url, "changed", lines=[], hunks=[hunk])
+    answer = item(1, "VALUE_CHANGED", line, "days_supply_limit", old="2", new="1", unit="months")
+    asked = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        long = "Standard logic types" in body["messages"][0]["content"]
+        asked.append((long, body["max_tokens"]))
+        choice = {
+            "message": {"content": "" if long else json.dumps({"items": [answer]})},
+            "finish_reason": "length" if long else "stop",
+        }
+        usage = {"prompt_tokens": 1000, "completion_tokens": 40_000 if long else 300}
+        reply = {"model": body["model"], "provider": "Nvidia", "choices": [choice]}
+        return httpx.Response(200, json={**reply, "usage": usage})
+
+    client = LlmClient(
+        "test-key",
+        httpx.Client(transport=httpx.MockTransport(handler)),
+        Budget(tmp_path / "usage.json", 10, today="2026-12-02"),
+        models=(PRIMARY,),
+        sleep=lambda seconds: None,
+        clock=lambda: 0.0,
+    )
+    result = triage([outcome], None, None, sources, client, NOW, logic_types=LOGIC_TYPES)
+    assert asked == [(True, 40_000), (False, 24_000)]
+    (entry,) = result.needs_review
+    assert (entry["llm"]["old_value"], entry["llm"]["new_value"]) == ("2", "1")
+    assert "ai_logic_type" not in entry  # 유형은 대응표가 정한다
 
 
 def test_prompt_holds_only_the_page_changes_and_rules(sources, page):
@@ -875,3 +1097,41 @@ def test_build_messages_uses_only_valid_policy_evidence_ids(sources):
     rule["policy_record"]["evidence"] = [{"locator": "§1"}]
     messages = build_messages(sources[EN], sources[EN].url, [], [rule])
     assert "evidence=['fallback']" in messages[-1]["content"]
+
+
+# 표준 로직 유형 선택 ----------------------------------------------------------------------
+LOGIC_TYPES = load_logic_types(Path(__file__).resolve().parents[2] / "data" / "policies")
+
+
+@pytest.mark.parametrize(
+    ("chosen", "reason", "expected"),
+    [
+        (
+            "V3_per_substance_total_cap",
+            "총량 한도다",
+            ("V3_per_substance_total_cap", "총량 한도다"),
+        ),
+        ("V3_per_substance_total_cap", "7일 한도다", ("V3_per_substance_total_cap", None)),
+        ("NONE", "맞는 유형이 없다", (None, "맞는 유형이 없다")),
+        ("Z9_unknown", "목록 밖", None),
+    ],
+)
+def test_the_model_picks_a_logic_type_in_the_same_call(tmp_path, sources, chosen, reason, expected):
+    assert len(LOGIC_TYPES) == 14
+    line = "The certificate must be issued within 3 months."
+    hunk = {"op": "replace", "removed": [], "added": [line], "context_before": []}
+    outcome = Outcome(
+        EN, sources[EN].url, "changed", lines=[], hunks=[{**hunk, "context_after": []}]
+    )
+    answer = {
+        **item(1, "NEW_RULE", line, "NOT_IN_ENGINE"),
+        "logic_type": chosen,
+        "logic_type_reason": reason,
+    }
+    client, pages = fake_model(tmp_path, {EN: [answer]})
+    result = triage([outcome], None, None, sources, client, NOW, logic_types=LOGIC_TYPES)
+    assert pages == [EN]
+    (entry,) = result.needs_review
+    choice = entry.get("ai_logic_type")
+    assert (choice and (choice["id"], choice["reason"])) == expected
+    assert errors("check-result", build_report(NOW, [outcome], llm=result)) == []

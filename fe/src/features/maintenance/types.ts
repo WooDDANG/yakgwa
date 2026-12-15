@@ -1,6 +1,7 @@
 // BE 유지보수 실행 조회 응답(`GET /api/maintenance-runs`, `GET /api/maintenance-runs/:runId`)의 형태를 따른다.
 export type RunStatus = "QUEUED" | "RUNNING" | "DONE" | "ERROR";
-export type RunResult = "VALIDATED" | "NO_CHANGE" | "ESCALATED" | "FAILED";
+export type RunResult =
+  "UNVALIDATED" | "VALIDATED" | "NO_CHANGE" | "ESCALATED" | "FAILED";
 export type RunStage =
   | "CHECKING_SOURCES"
   | "ROUTING"
@@ -21,6 +22,8 @@ export type RunTarget = "backend" | "demo";
 
 export type MaintenanceRunSummary = {
   runId: string;
+  /** AI 변경 보고서의 제목. 없으면 null */
+  title: string | null;
   status: RunStatus;
   result: RunResult | null;
   inputKind: RunInputKind | null;
@@ -31,6 +34,7 @@ export type MaintenanceRunSummary = {
   latestStage: RunStage | null;
   /** 변경 구간이 쓴 반영 방식. 점검 내역이 없으면 빈 배열 */
   applyModes: ApplyMode[];
+  reviewState?: "FIX" | "REVIEW" | null;
 };
 
 export type MaintenanceRunEvent = {
@@ -47,6 +51,7 @@ export type ValidationKind =
 export type DecisionCode = string;
 
 export type NotApprovableCode =
+  | "NOT_VALIDATED"
   | "VALIDATION_FAILED"
   | "GROUND_TRUTH_FAILED"
   | "HYPOTHETICAL_RULE"
@@ -107,13 +112,48 @@ export type ValidationAttempt = {
   attempt: number | null;
 };
 
+export type LogicTypeName = { id: string | null; nameKo: string | null };
+
+export type LogicType = LogicTypeName & {
+  reason: string | null;
+  chosenBy: "AI" | "MAPPING";
+  mapped: LogicTypeName[];
+  mismatch: boolean;
+};
+
+export type PolicyDiffFile = {
+  file: string;
+  id: string;
+  kind: "ADDED" | "REMOVED" | "MODIFIED";
+  fields: { path: string; before: unknown; after: unknown }[];
+};
+
+export type MaintenanceReport = {
+  title: string;
+  summary: string;
+  changes: {
+    id: string;
+    previous: string | null;
+    current: string | null;
+    status: string;
+    route: string;
+    reason: string | null;
+    logicType?: LogicType | null;
+  }[];
+  policyDiff?: PolicyDiffFile[] | null;
+  humanChecks: string[];
+  nextStep: string;
+};
+
 export type ProposalVersion = {
   version: number;
   baselineCommitSha: string;
   approvable: boolean;
   notApprovable: NotApprovableCode[];
   patchText: string;
-  reportText: string;
+  report: MaintenanceReport | null;
+  /** 예전 Markdown 보고서. report가 있으면 null */
+  reportText: string | null;
   changes: ProposalChange[];
   evidence: ProposalEvidence[];
   impact: ProposalImpact[];
@@ -161,7 +201,8 @@ export type SourceCheck = {
 
 export type MaintenanceRunDetail = MaintenanceRunSummary & {
   events: MaintenanceRunEvent[];
-  /** 수정안이 없는 실행 결과의 변경 보고서. 수정안이 있으면 null이다. */
+  report: MaintenanceReport | null;
+  /** 수정안이 없는 실행 결과의 예전 Markdown 보고서. 수정안이 있으면 null이다. */
   reportText: string | null;
   proposals: ProposalVersion[];
   /** 공식 출처마다의 점검 내역(변경이 없던 출처 포함) */

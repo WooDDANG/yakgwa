@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { textButtonClassName } from "../components/controlStyles";
+import EvidenceSources from "./EvidenceSources";
 import type { ResultReason } from "./resultDetails";
 
 export default function EvidenceDisclosure({
@@ -10,7 +10,6 @@ export default function EvidenceDisclosure({
   tone: "prohibited" | "review";
 }) {
   const [open, setOpen] = useState(true);
-  const [notice, setNotice] = useState(false);
   const contentId = useId();
   const coral = tone === "prohibited";
 
@@ -52,52 +51,7 @@ export default function EvidenceDisclosure({
         aria-label={`${reason.title} 근거`}
         className={`border border-solid bg-white px-4 py-1 text-[9px]/[15px] mobile:px-3 mobile:py-2 mobile:text-xs/5 ${coral ? "border-pass-coral text-pass-deep-coral" : "border-pass-blue text-[#2e5388]"}`}
       >
-        {reason.evidence.length ? (
-          reason.evidence.map((evidence, index) => (
-            <div
-              key={index}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 not-first:mt-3 mobile:grid-cols-1 mobile:gap-y-1"
-            >
-              <p className="col-span-2 m-0 font-semibold mobile:col-span-1">
-                {evidence.title}
-              </p>
-              <blockquote className="m-0 min-w-0 break-keep [overflow-wrap:anywhere]">
-                {evidence.quote}
-              </blockquote>
-              <div className="text-right">
-                {evidence.url && /^https?:\/\//.test(evidence.url) ? (
-                  <a
-                    href={evidence.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="inline-flex items-center whitespace-nowrap text-inherit no-underline hover:underline mobile:min-h-11"
-                    aria-label={`${evidence.title} 원문 링크 (새 탭)`}
-                  >
-                    원문 링크 →
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setNotice(true)}
-                    className={
-                      textButtonClassName +
-                      " border-0 bg-transparent p-0 text-inherit whitespace-nowrap hover:underline mobile:min-h-11"
-                    }
-                  >
-                    원문 링크 →
-                  </button>
-                )}
-              </div>
-            </div>
-          ))
-        ) : (
-          <p className="m-0">근거 자료를 준비하고 있어요.</p>
-        )}
-        {notice && (
-          <p role="status" className="m-0 mt-1">
-            예시 근거이며 실제 원문 링크는 준비 중이에요.
-          </p>
-        )}
+        <EvidenceSources evidence={reason.evidence} />
       </div>
     </div>
   );

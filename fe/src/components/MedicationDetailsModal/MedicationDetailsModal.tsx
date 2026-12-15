@@ -185,32 +185,6 @@ function DetailSection({
   );
 }
 
-function CountrySummaryList({
-  items,
-}: {
-  items: (CountrySummary & { description: string })[];
-}) {
-  return (
-    <ul className="m-0 grid list-none gap-2 p-0">
-      {items.map((item) => (
-        <li
-          key={item.countryCode}
-          className="rounded-xl border border-solid border-soft px-3 py-2.5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <strong className="text-sm/normal">{item.countryName}</strong>
-            <StatusBadge status={item.status} label={item.displayLabel} />
-          </div>
-          <p className="m-0 mt-1 text-sm/[1.6] text-secondary">
-            {item.description}
-          </p>
-          <EvidenceLinks evidence={item.evidence} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function DetailSummaries({ detail }: { detail: MedicationDetail }) {
   const { noRestrictionOrConditional, restricted, undetermined } =
     detail.countrySummaries;
@@ -220,27 +194,25 @@ function DetailSummaries({ detail }: { detail: MedicationDetail }) {
       ({ countryCode, countryName }) => [countryCode, countryName]
     )
   );
+  const toSummaryItems = (
+    items: (CountrySummary & { summary?: string; reason?: string })[]
+  ) =>
+    items.map((item) => ({
+      ...item,
+      description: item.summary ?? item.reason ?? "",
+    }));
   const groups = [
     {
       title: "확인 범위 내 제한 미발견·조건부",
-      items: noRestrictionOrConditional.map(({ summary, ...item }) => ({
-        ...item,
-        description: summary,
-      })),
+      items: toSummaryItems(noRestrictionOrConditional),
     },
     {
       title: "제한",
-      items: restricted.map(({ reason, ...item }) => ({
-        ...item,
-        description: reason,
-      })),
+      items: toSummaryItems(restricted),
     },
     {
       title: "판단 보류",
-      items: undetermined.map(({ summary, ...item }) => ({
-        ...item,
-        description: summary,
-      })),
+      items: toSummaryItems(undetermined),
     },
   ].filter(({ items }) => items.length > 0);
 
@@ -254,7 +226,23 @@ function DetailSummaries({ detail }: { detail: MedicationDetail }) {
       )}
       {groups.map(({ title, items }) => (
         <DetailSection key={title} title={title}>
-          <CountrySummaryList items={items} />
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {items.map((item) => (
+              <li
+                key={item.countryCode}
+                className="rounded-xl border border-solid border-soft px-3 py-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <strong className="text-sm/normal">{item.countryName}</strong>
+                  <StatusBadge status={item.status} label={item.displayLabel} />
+                </div>
+                <p className="m-0 mt-1 text-sm/[1.6] text-secondary">
+                  {item.description}
+                </p>
+                <EvidenceLinks evidence={item.evidence} />
+              </li>
+            ))}
+          </ul>
         </DetailSection>
       ))}
       {detail.recentUpdates.length > 0 && (

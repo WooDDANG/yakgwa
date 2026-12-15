@@ -1,0 +1,31 @@
+{
+ "requests": 1,
+ "case": "N4",
+ "chunk": 3,
+ "piece": "",
+ "model": "meta/muse-ember-1.1:free",
+ "served_by": "meta/muse-ember-1.1:free @ Meta",
+ "prompt_tokens": 1536,
+ "completion_tokens": 3309,
+ "reasoning_tokens": 3088,
+ "from_cache": false,
+ "seconds": 14.5,
+ "recorded_at": "2026-12-11T06:45:26Z",
+ "data": {
+  "items": [
+   {
+    "applies_to": "VYVANSE",
+    "change": 17,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "lisdexamfetamine",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "You can import/export it into/from Japan, by getting an advanced permission.",
+    "summary_ko": "VYVANSE의 성분인 리스덱삼페타민 반입에 사전 허가가 필요하다는 내용은 그대로이며 표현만 변경되었습니다.",
+    "unit": ""
+   }
+  ]
+ }
+}

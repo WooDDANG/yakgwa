@@ -1,0 +1,31 @@
+{
+ "requests": 1,
+ "case": "N2",
+ "chunk": 1,
+ "piece": "",
+ "model": "meta/muse-ember-1.1:free",
+ "served_by": "meta/muse-ember-1.1:free @ Meta",
+ "prompt_tokens": 1408,
+ "completion_tokens": 2997,
+ "reasoning_tokens": 2809,
+ "from_cache": false,
+ "seconds": 12.1,
+ "recorded_at": "2026-12-11T06:44:04Z",
+ "data": {
+  "items": [
+   {
+    "applies_to": "",
+    "change": 1,
+    "condition_type": "NONE",
+    "effective_from": "",
+    "ingredient": "",
+    "kind": "WORDING_ONLY",
+    "new_value": "",
+    "old_value": "",
+    "quote": "on carrying medicine containing controlled substances for travelers entering or leaving Japan.",
+    "summary_ko": "목차 제목의 표현만 바뀌어 여행자의 반입 규칙에는 영향이 없다.",
+    "unit": ""
+   }
+  ]
+ }
+}

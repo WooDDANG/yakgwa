@@ -1,13 +1,12 @@
-"""승인 판정을 받은 Delta v2를 검증해 DATA 수정안을 만든다(#288·#326·#340, 설계서 §8.4·§8.5).
+"""승인 판정을 받은 Delta v2로 DATA 수정안을 만든다(#288·#326·#340, 설계서 §8.4·§8.5).
 
 실제 저장소 작업 트리에는 쓰지 않는다. 승인 판정(`core.admission.admit`)이 기준 커밋
-(`basePolicyCommit`)의 저장소 사본(`runner.repo_snapshot`)에 delta를 적용해 둔 파일을 받아, 사본을
-격리 검증 샌드박스(`RepoRunner`)에서 정책 적재 검증(`parsePolicyFiles`: 규정 스키마, 규칙 유형별
-`parameters` 모양, 출처·성분군 참조)과 BE 정책 시험으로 검증한 뒤, 바뀐 파일과 diff를 HITL 승인
-게이트에 올릴 수정안으로 돌려준다(ADR-0001: AI는 수정안만 제안한다).
+(`basePolicyCommit`)의 저장소 사본(`target.repo_snapshot`)에 delta를 적용해 둔 파일을 받아,
+바뀐 파일과 diff를 수정안으로 돌려준다(ADR-0001: AI는 수정안만 제안한다).
+수정안은 실행해 검증하지 않는다.
 
 승인 가능이 아닌 판정은 적용하지 않고 사람 확인 필요(ESCALATED)로 넘긴다. 다만 capability 목록에
-맞지 않는 판정(`UNSUPPORTED`)은 샌드박스를 돌리지 않고 검증 실패(FAILED)다.
+맞지 않는 판정(`UNSUPPORTED`)은 검증 실패(FAILED)다.
 
 이 module에는 기준 커밋 사본에 delta를 적용하는 규칙(`changed_files`)이 있다. 적용하지 않는 경우:
 - 기준 커밋의 값과 `before`가 다른 delta(낡은 delta). ADD는 기준 커밋에 그 파일이 없어야 하고,
@@ -18,8 +17,7 @@
 - 대체(REPLACED) 근거의 대체 규정(성분군 delta면 대체 성분군)이 기준 커밋에 없는 REMOVE
 
 성분군 파일은 계약이 구성원 목록(`/ingredients`)만 바꾸게 하므로 DATA 허용 경로를 따로 두지 않는다.
-성분군의 구성원이 바뀌면 그 성분군을 쓰는 모든 규정이 적재 때 새 버전이 되므로, 정책 적재 검증과
-BE 정책 시험이 그 규정들을 함께 검증한다. 같은 구성원이 두 번 들어간 성분군은 적용하지 않는다.
+같은 구성원이 두 번 들어간 성분군은 적용하지 않는다.
 
 REMOVE는 delta 계약이 폐지·대체 근거를 요구하므로, 웹페이지에서 글이 사라진 것만으로는 여기까지 오지
 않는다(`deltas_from_check_result`가 사람 확인 필요로 넘긴다).
@@ -31,11 +29,11 @@ import copy
 import difflib
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
 from core.delta_v2 import INGREDIENT_GROUPS_REF, REGULATIONS_REF, is_group_delta, target_path
-from core.runner import RepoRunner, ValidationResult
 
 if TYPE_CHECKING:
     from core.admission import Admission
@@ -52,22 +50,15 @@ DATA_POINTERS = (
     "/nextActions",
 )
 _INDEX = re.compile(r"^(0|[1-9][0-9]*)$")
-
-
-class Validator(Protocol):
-    def validate(
-        self, files: dict[str, bytes], format_paths: list[str] | tuple[str, ...] = ()
-    ) -> tuple[ValidationResult, dict[str, bytes]]: ...
+LINE_WIDTH = 80  # 저장소 서식의 줄 너비(.prettierrc의 printWidth)
 
 
 @dataclass
 class DataProposal:
     """delta 하나의 적용 결과.
 
-    status는 실행 결과의 말을 따른다. VALIDATED(검증 통과), FAILED(검증 실패: 수정안은 있지만
-    capability 목록이나 정책 적재 검증, BE 정책 시험을 통과하지 못했거나 검증하지 못함
-    (validation.error). capability 목록에서 걸리면 validation은 None), ESCALATED(사람 확인 필요:
-    적용하지 않아 수정안이 없다).
+    status는 실행 결과의 말을 따른다. UNVALIDATED(수정안은 있고 검증은 실행하지 않았다),
+    FAILED(capability 목록에 맞지 않는다), ESCALATED(사람 확인 필요: 적용하지 않아 수정안이 없다).
     """
 
     delta_id: str
@@ -75,7 +66,6 @@ class DataProposal:
     reasons: list[str] = field(default_factory=list)
     files: dict[str, bytes | None] = field(default_factory=dict)  # 바뀐 파일(None은 지운 파일)
     diff: str = ""
-    validation: ValidationResult | None = None
 
 
 class Escalate(Exception):
@@ -142,9 +132,49 @@ def _overlaps(a: str, b: str) -> bool:
     return a == b or a.startswith(b + "/") or b.startswith(a + "/")
 
 
+def _width(text: str) -> int:
+    """Prettier가 세는 글자 폭(한글·한자·가나는 두 칸)."""
+    wide = sum(unicodedata.east_asian_width(char) in ("W", "F") for char in text)
+    return len(text) + wide - sum(unicodedata.combining(char) > 0 for char in text)
+
+
+def _one_line(value) -> str | None:
+    """한 줄로 쓴 JSON. 빈 객체가 아닌 객체가 들어 있으면 늘 줄을 나누므로 None이다."""
+    if isinstance(value, dict):
+        return None if value else "{}"
+    if isinstance(value, list):
+        items = [_one_line(item) for item in value]
+        return None if None in items else f"[{', '.join(items)}]"
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _lines(value, indent: int, used: int) -> str:
+    """JSON을 저장소 서식으로 쓴다. 배열만 줄 너비를 보고 나눈다.
+
+    used는 그 줄에서 값의 앞뒤(들여쓰기, 이름, 쉼표)가 쓰는 폭이다. Prettier가 달리 쓰는 긴 숫자
+    배열과 배열의 배열은 정책 원본에 없어 다루지 않는다.
+    """
+    line = _one_line(value)
+    splits = isinstance(value, list) and value
+    if line is not None and not (splits and used + _width(line) > LINE_WIDTH):
+        return line
+    inner = " " * (indent + 2)
+    if isinstance(value, dict):
+        names = [f"{json.dumps(name, ensure_ascii=False)}: " for name in value]
+        brackets, items = "{}", list(value.values())
+    else:
+        names, brackets, items = [""] * len(value), "[]", value
+    last = len(items) - 1
+    body = ",\n".join(
+        f"{inner}{name}{_lines(item, indent + 2, indent + 2 + _width(name) + (i < last))}"
+        for i, (name, item) in enumerate(zip(names, items, strict=True))
+    )
+    return f"{brackets[0]}\n{body}\n{' ' * indent}{brackets[1]}"
+
+
 def dump(document) -> bytes:
-    """규정 파일 내용. 저장소 서식(Prettier)은 검증 샌드박스가 맞춘다."""
-    return (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    """규정 파일 내용. 저장소의 서식 검사(Prettier)를 통과하고, 손대지 않은 줄은 그대로 남는다."""
+    return (_lines(document, 0, 0) + "\n").encode("utf-8")
 
 
 # 적용 --------------------------------------------------------------------------
@@ -257,31 +287,11 @@ def unified_diff(base: dict[str, bytes], files: dict[str, bytes | None]) -> str:
     return "".join(parts)
 
 
-def validate_overlay(
-    base: dict[str, bytes], files: dict[str, bytes | None], validator: Validator
-) -> tuple[ValidationResult, dict[str, bytes | None]]:
-    """기준 사본에 수정안 파일을 덮어쓰고 검증한 뒤 서식을 맞춘 파일 묶음을 돌려준다."""
-    work = {**base, **{p: c for p, c in files.items() if c is not None}}
-    for path, content in files.items():
-        if content is None:
-            work.pop(path, None)
-    format_paths = sorted(p for p, c in files.items() if c is not None)
-    result, formatted = validator.validate(work, format_paths)
-    updated = {**files, **{p: formatted[p] for p in format_paths if p in formatted}}
-    return result, updated
-
-
-def apply_delta(admission: Admission, *, validator: Validator | None = None) -> DataProposal:
-    """승인 판정 하나로 DATA 수정안을 만든다.
-
-    validator는 기준 커밋의 저장소 사본에 수정안을 덮어쓴 것을 검증한다(기본은 RepoRunner).
-    """
+def apply_delta(admission: Admission) -> DataProposal:
+    """승인 판정 하나로 DATA 수정안을 만든다."""
     delta_id, base, files = admission.delta_id, admission.base, admission.files
-    if admission.unsupported:
-        return DataProposal(delta_id, "FAILED", admission.reasons, files, unified_diff(base, files))
-    if not admission.approvable:
+    if not admission.approvable and not admission.unsupported:
         return DataProposal(delta_id, "ESCALATED", admission.reasons)
-    result, files = validate_overlay(base, files, validator or RepoRunner())
-    status = "VALIDATED" if result.ok else "FAILED"
-    reasons = [] if result.ok else [line for line in result.feedback().splitlines() if line]
-    return DataProposal(delta_id, status, reasons, files, unified_diff(base, files), result)
+    status = "FAILED" if admission.unsupported else "UNVALIDATED"
+    reasons = admission.reasons if admission.unsupported else []
+    return DataProposal(delta_id, status, reasons, files, unified_diff(base, files))
