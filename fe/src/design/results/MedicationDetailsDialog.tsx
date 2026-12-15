@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import DesignModal from "../components/DesignModal";
 import type { DemoMedication } from "../model/types";
 import MedicationIllustration from "./MedicationIllustration";
@@ -42,6 +42,10 @@ export default function MedicationDetailsDialog({
   );
   const detail = state.status === "success" ? state.data : null;
   const shown = detail ?? medicationOf(medication.id);
+  const imageUrl =
+    detail?.imageUrl ?? shown?.imageUrl ?? medication.imageUrl ?? null;
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showPhoto = Boolean(imageUrl && failedUrl !== imageUrl);
   const ingredients =
     shown?.strengths.map(formatStrength) ??
     (medication.ingredient ? [medication.ingredient] : []);
@@ -63,10 +67,11 @@ export default function MedicationDetailsDialog({
       <>
         <div className="grid min-h-[260px] grid-cols-[200px_minmax(0,1fr)] overflow-hidden rounded-2xl border border-solid border-pass-line bg-white mobile:grid-cols-1">
           <div className="grid min-h-[260px] place-items-center border-0 border-r border-solid border-pass-line mobile:min-h-[130px] mobile:border-r-0 mobile:border-b">
-            {shown?.imageUrl ? (
+            {showPhoto && imageUrl ? (
               <img
-                src={shown.imageUrl}
+                src={imageUrl}
                 alt={medication.name + " 제품 사진"}
+                onError={() => setFailedUrl(imageUrl)}
                 className="max-h-[180px] w-[160px] max-w-full object-contain"
               />
             ) : (

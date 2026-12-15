@@ -1,27 +1,21 @@
-import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { useDemo } from "../model/useDemo";
-import LoginDialog from "../pages/LoginDialog";
-import { textButtonClassName } from "./controlStyles";
 
 const navigationItemClassName =
   "rounded-full px-4 py-1.5 text-xs font-semibold no-underline transition-colors mobile:px-3 compact:px-2.5";
 const inactiveNavigationClassName = "text-pass-muted hover:bg-pass-bg";
 
+const links = [
+  { to: "/lookup", label: "조회" },
+  { to: "/history", label: "기록" },
+  { to: "/profile", label: "내 정보" },
+];
+
 export default function DesignHeader() {
-  const { pathname, search, hash } = useLocation();
-  const { session } = useDemo();
-  const [showLogin, setShowLogin] = useState(false);
+  const { pathname } = useLocation();
   const landing = pathname === "/";
-  const links = [
-    { to: "/lookup", label: "조회" },
-    ...(session === "member" ? [{ to: "/history", label: "기록" }] : []),
-    { to: "/guide", label: "안내" },
-    ...(session === "member" ? [{ to: "/profile", label: "내 정보" }] : []),
-  ];
   return (
     <header
-      className={`${landing ? "absolute inset-x-0 top-0 z-20" : "relative"} mx-auto flex w-[calc(100%-2rem)] ${pathname === "/lookup" ? "max-w-[976px]" : "max-w-[1088px]"} flex-wrap items-center justify-between gap-3 pt-6 pb-5 mobile:gap-2 mobile:pt-4`}
+      className={`${landing ? "absolute inset-x-0 top-0 z-20" : "relative"} mx-auto flex w-[calc(100%-2rem)] max-w-[1088px] flex-wrap items-center justify-between gap-3 pt-6 pb-5 mobile:gap-2 mobile:pt-4`}
     >
       <Link
         to="/"
@@ -56,33 +50,9 @@ export default function DesignHeader() {
                 {label}
               </NavLink>
             ))}
-            {session !== "member" && (
-              <LoginButton onClick={() => setShowLogin(true)} />
-            )}
           </nav>
         ) : null}
       </div>
-      {showLogin && (
-        <LoginDialog
-          onClose={() => setShowLogin(false)}
-          returnTo={landing ? "/lookup" : pathname + search + hash}
-          preserveTrip={!landing}
-        />
-      )}
     </header>
-  );
-}
-
-function LoginButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label="로그인 창 열기"
-      data-motion="none"
-      onClick={onClick}
-      className={`${textButtonClassName} ${navigationItemClassName} ${inactiveNavigationClassName} border-0 bg-transparent`}
-    >
-      로그인
-    </button>
   );
 }

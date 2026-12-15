@@ -106,7 +106,8 @@ test("시작·로그인 메뉴를 숨기고 비회원에게 조회·안내만 �
     within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent)
-  ).toEqual(["조회", "안내"]);
+  ).toEqual(["조회", "기록", "내 정보"]);
+  expect(within(nav).queryByRole("button")).toBeNull();
   expectNoSavedLookups();
 });
 
@@ -118,7 +119,7 @@ test("로그인은 회원 메뉴를 표시하며 로그아웃하면 시작 화�
     within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent)
-  ).toEqual(["조회", "기록", "안내", "내 정보"]);
+  ).toEqual(["조회", "기록", "내 정보"]);
   fireEvent.click(within(nav).getByRole("link", { name: "내 정보" }));
   click("로그아웃");
   await settle();
@@ -894,19 +895,22 @@ test("새로고침해도 서버 세션으로 로그인이 이어져 보호된 �
   expect(screen.getByRole("navigation")).toBeTruthy();
 });
 
-test("비회원 상단 로그인은 조회 입력과 현재 경로를 보존하고 회원 메뉴를 표시한다", async () => {
+test("비회원 내 정보 화면 로그인은 조회 입력을 보존하고 회원 프로필을 표시한다", async () => {
   await openApp("/lookup");
   await prepareTicket("간략 검색");
   await addMedication("A");
   const navigation = screen.getByRole("navigation", { name: "페이지 이동" });
-  expect(within(navigation).queryByRole("link", { name: "기록" })).toBeNull();
   expect(
-    within(navigation).queryByRole("link", { name: "내 정보" })
-  ).toBeNull();
-  const loginButton = within(navigation).getByRole("button", {
-    name: "로그인 창 열기",
+    within(navigation)
+      .getAllByRole("link")
+      .map((link) => link.textContent)
+  ).toEqual(["조회", "기록", "내 정보"]);
+  expect(within(navigation).queryByRole("button")).toBeNull();
+
+  fireEvent.click(within(navigation).getByRole("link", { name: "내 정보" }));
+  const loginButton = screen.getByRole("button", {
+    name: "로그인하고 기록 저장하기",
   });
-  expect(navigation.lastElementChild).toBe(loginButton);
   loginButton.focus();
   fireEvent.click(loginButton);
   click("닫기");
@@ -926,7 +930,9 @@ test("비회원 상단 로그인은 조회 입력과 현재 경로를 보존하�
   );
   await settle();
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/profile");
+
+  fireEvent.click(within(navigation).getByRole("link", { name: "조회" }));
   expect(
     screen.getByRole("heading", { name: "예시 의약품 A 500mg" })
   ).toBeTruthy();
@@ -937,10 +943,6 @@ test("비회원 상단 로그인은 조회 입력과 현재 경로를 보존하�
   expect(
     screen.getByRole("combobox", { name: "도착 국가" }).textContent
   ).toContain("일본");
-  expect(within(navigation).getByRole("link", { name: "기록" })).toBeTruthy();
-  expect(
-    within(navigation).getByRole("link", { name: "내 정보" })
-  ).toBeTruthy();
   expect(requestsTo("POST /api/auth/login")).toHaveLength(1);
   expect(requestsTo("POST /api/assessments")).toHaveLength(0);
 });

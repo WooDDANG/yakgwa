@@ -47,7 +47,7 @@ function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-[832px] pb-16 text-pass-navy mobile:mt-2 mobile:pb-8">
+    <div className="mx-auto mt-16 w-[calc(100%-2rem)] max-w-[832px] pb-16 text-pass-navy mobile:mt-10 mobile:pb-8">
       <h1 className="sr-only">내 정보</h1>
       <ProfilePassport side="top">
         {member ? (

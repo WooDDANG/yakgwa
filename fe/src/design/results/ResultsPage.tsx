@@ -76,7 +76,7 @@ export default function ResultsPage() {
           }}
           className="min-h-9 rounded-full border-0 bg-white px-4 py-2 text-xs font-bold text-pass-navy hover:bg-pass-bg"
         >
-          입력 수정
+          다시 조회하기
         </button>
       </div>
       <div className="mt-8">
