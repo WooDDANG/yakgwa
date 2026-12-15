@@ -1,40 +1,56 @@
 import type { DecisionStatus } from "../../features/assessment/types";
 
-export const statusOrder: DecisionStatus[] = [
-  "NO_RESTRICTION_FOUND",
-  "APPROVAL_REQUIRED",
+export type ResultStatus = Exclude<DecisionStatus, "UNKNOWN">;
+
+export const statusOrder: ResultStatus[] = [
   "PROHIBITED",
-  "UNKNOWN",
+  "APPROVAL_REQUIRED",
+  "NO_RESTRICTION_FOUND",
 ];
 
-// 색뿐 아니라 아이콘과 판정 라벨로 네 상태를 구분한다.
+// 시안의 세 가지 표시 그룹만 묶고 원래 판정 코드는 보존한다.
+export function resultStatusOf(status: DecisionStatus): ResultStatus {
+  return status === "UNKNOWN" ? "APPROVAL_REQUIRED" : status;
+}
+
+const reviewPresentation = {
+  label: "확인 필요",
+  title: "사전 허가 필요 성분 포함 됨",
+  badge: "bg-pass-blue text-white",
+  border: "border-pass-blue/60",
+  text: "text-pass-blue",
+  tint: "bg-[#eef5fc]",
+  heading: "bg-pass-blue text-white",
+  patternTone: "blue",
+  icon: "warning",
+} as const;
+
 export const statusPresentation = {
   NO_RESTRICTION_FOUND: {
-    badge: "bg-pass-navy text-white",
+    label: "반입 가능",
+    title: "문제 요소 미발견",
+    badge: "bg-pass-slate text-white",
     border: "border-white",
     text: "text-pass-navy",
-    tint: "bg-pass-blue/10",
+    tint: "bg-[#f5f5f6]",
+    heading: "bg-pass-slate text-white",
+    patternTone: "slate",
     icon: "check",
   },
-  APPROVAL_REQUIRED: {
-    badge: "bg-pass-blue text-white",
-    border: "border-pass-blue/60",
-    text: "text-pass-blue",
-    tint: "bg-pass-blue/10",
-    icon: "warning",
-  },
+  APPROVAL_REQUIRED: reviewPresentation,
   PROHIBITED: {
+    label: "반입 금지",
+    title: "반입 금지 성분 포함 됨",
     badge: "bg-pass-coral text-white",
     border: "border-pass-coral/70",
-    text: "text-pass-coral",
-    tint: "bg-pass-coral/10",
+    text: "text-pass-deep-coral",
+    tint: "bg-[#fff1ed]",
+    heading: "bg-pass-coral text-white",
+    patternTone: "coral",
     icon: "close",
   },
   UNKNOWN: {
-    badge: "bg-pass-muted text-white",
-    border: "border-pass-muted/45",
-    text: "text-pass-muted",
-    tint: "bg-pass-muted/10",
-    icon: "warning",
+    ...reviewPresentation,
+    title: "추가 확인이 필요한 약품",
   },
 } as const;

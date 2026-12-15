@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router";
 import DesignModal from "../components/DesignModal";
+import DesignPattern from "../components/DesignPattern";
 import { useDemo } from "../model/useDemo";
 import { formInput } from "./pageStyles";
 
@@ -93,9 +94,10 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
             </div>
             <button
               type="submit"
-              className="mt-1 flex min-h-14 w-full items-center justify-center rounded-full border-0 bg-pass-navy bg-[url('/images/design/pattern-navy.png')] bg-repeat px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-pass-midnight"
+              className="relative isolate mt-1 flex min-h-14 w-full items-center justify-center overflow-hidden rounded-full border-0 bg-pass-navy px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-pass-midnight"
               data-action="로그인"
             >
+              <DesignPattern tone="navy" />
               로그인
             </button>
           </form>

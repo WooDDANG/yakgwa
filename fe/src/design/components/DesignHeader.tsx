@@ -21,7 +21,7 @@ export default function DesignHeader() {
         aria-label="약과 시작 화면"
         className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-solid border-pass-line bg-white px-4 py-2 text-pass-navy no-underline shadow-sm mobile:px-3"
       >
-        {landing || pathname === "/lookup" ? (
+        {landing || pathname === "/lookup" || pathname === "/results" ? (
           <span
             aria-hidden="true"
             className="size-[13px] shrink-0 bg-pass-coral [mask-image:url('/images/design/sky/airplane.svg')] [mask-size:contain] [mask-repeat:no-repeat] [mask-position:center]"

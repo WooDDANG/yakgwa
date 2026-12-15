@@ -196,31 +196,20 @@ test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와
   expect(
     screen.getByRole("heading", { name: "약 봉투별 반입 조회 결과" })
   ).toBeTruthy();
-  for (const label of [
-    "확인 범위 내 제한 미발견",
-    "사전 승인·서류 필요",
-    "반입 금지",
-    "판단 보류",
-  ]) {
+  for (const label of ["반입 가능", "확인 필요", "반입 금지"]) {
     expect(screen.getAllByText(label).length).toBeGreaterThan(0);
   }
-  expect(screen.getByText(/미국 → 일본/)).toBeTruthy();
-  expect(screen.getByText(/실제 의약품 반입 판정이 아닙니다/)).toBeTruthy();
-  expect(
-    screen.getByText(/공식 출처·확인 일자·정책 버전은 아직 연결되지/)
-  ).toBeTruthy();
+  expect(screen.getByText("디자인 확인용 예시 데이터입니다.")).toBeTruthy();
   const card = screen.getByRole("button", {
-    name: "예시 의약품 B 200mg 반입 판정 상세 열기",
+    name: "예시 의약품 B 200mg 약 봉투 판정 결과 열기",
   });
   card.focus();
   fireEvent.click(card);
-  const details = screen.getByRole("dialog", { name: "반입 판정 상세" });
-  expect(
-    within(details).getByText(/실제 의약품 반입 판정이 아닙니다/)
-  ).toBeTruthy();
-  expect(
-    within(details).getByText(/공식 통관 허가를 제공하지 않습니다/)
-  ).toBeTruthy();
+  const details = screen.getByRole("dialog", { name: "판정 상세 결과" });
+  expect(within(details).getByText("예시 의약품 B 200mg")).toBeTruthy();
+  expect(within(details).getByText("미국")).toBeTruthy();
+  expect(within(details).getByText("일본")).toBeTruthy();
+  expect(within(details).getByText(/정책 버전 예시/)).toBeTruthy();
   click("닫기");
   expect(document.activeElement).toBe(card);
   fireEvent.click(screen.getByRole("link", { name: "기록" }));
@@ -712,13 +701,10 @@ test("모드를 바꿔도 국가와 약을 보존하며 간략 검색은 숨겨�
     await vi.advanceTimersByTimeAsync(5000);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/results");
-  const routeSummary = screen.getByText(/미국 → 일본/);
-  expect(routeSummary.textContent).toContain("간략 검색");
-  expect(routeSummary.textContent).not.toContain("출장");
-  expect(routeSummary.textContent).not.toContain("0일");
-  click("예시 의약품 A 500mg 반입 판정 상세 열기");
-  const dialog = screen.getByRole("dialog", { name: "반입 판정 상세" });
-  expect(within(dialog).getByText(/일본 · 간략 검색/)).toBeTruthy();
+
+  click("예시 의약품 A 500mg 약 봉투 판정 결과 열기");
+  const dialog = screen.getByRole("dialog", { name: "판정 상세 결과" });
+  expect(within(dialog).getByText("일본")).toBeTruthy();
   expect(within(dialog).queryByText(/출장|0일 체류/)).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
 });

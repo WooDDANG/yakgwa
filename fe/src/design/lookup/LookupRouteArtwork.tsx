@@ -35,17 +35,14 @@ export default function LookupRouteArtwork({
           {showDates ? trip.startDate.replaceAll("-", ".") : "---"}
         </p>
       </div>
-      <div
+      <img
+        src="/images/design/route-airplane.svg"
+        alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-12 mx-auto h-20 w-[200px] mobile:top-10 mobile:w-[120px]"
-      >
-        <span className="absolute inset-x-0 top-10 h-5 rounded-[50%] border-0 border-t-2 border-dotted border-pass-line" />
-        <img
-          src="/images/design/route-airplane.svg"
-          alt=""
-          className="absolute inset-x-0 -top-1 mx-auto size-16 mobile:size-12"
-        />
-      </div>
+        width={199}
+        height={58}
+        className="pointer-events-none absolute inset-x-0 top-12 mx-auto block h-auto w-[199px] mobile:top-10 mobile:w-[120px]"
+      />
       <div className="text-right">
         <p className="m-0 font-pass-label text-[11px] font-bold tracking-[1.5px] text-pass-light-sky">
           TO
