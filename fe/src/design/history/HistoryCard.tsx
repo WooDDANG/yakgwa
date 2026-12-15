@@ -3,7 +3,7 @@ import { textButtonClassName } from "../components/controlStyles";
 import { countryOf } from "../model/catalog";
 import type { DemoPass } from "../model/types";
 import HistoryCounts from "./HistoryCounts";
-import { historyStatusOf, historyStatuses } from "./historyStatus";
+import HistoryMedicationList from "./HistoryMedicationList";
 import HistoryRoute from "./HistoryRoute";
 
 type Props = { pass: DemoPass; index: number; onOpen: () => void };
@@ -47,26 +47,7 @@ export default function HistoryCard({ pass, index, onOpen }: Props) {
           <h3 className="m-0 text-xs/5 font-bold">검색한 의약품 목록</h3>
           <span className="text-pass-blue">총 {medications.length}종</span>
         </div>
-        <ul className="m-0 list-none p-0">
-          {medications.map((medication) => {
-            const presentation = historyStatuses[historyStatusOf(medication)];
-            return (
-              <li
-                key={medication.id}
-                className="flex min-h-[37px] items-center justify-between gap-2 border-0 border-b border-solid border-pass-line py-2 text-xs/5 last:border-b-0"
-              >
-                <span className="min-w-0 font-medium break-keep">
-                  {medication.name}
-                </span>
-                <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px]/4 font-semibold ${presentation.badge}`}
-                >
-                  {presentation.label}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+        <HistoryMedicationList medications={medications} />
         <button
           type="button"
           onClick={onOpen}
