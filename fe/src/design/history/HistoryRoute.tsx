@@ -1,0 +1,43 @@
+import { countryOf } from "../model/fixtures";
+import type { DemoTrip } from "../model/types";
+
+export default function HistoryRoute({ trip }: { trip: DemoTrip }) {
+  const origin = countryOf(trip.origin);
+  const destination = countryOf(trip.destination);
+  return (
+    <div
+      aria-label={`${origin?.name ?? trip.origin}에서 ${destination?.name ?? trip.destination}`}
+      className="grid grid-cols-[1fr_78px_1fr] items-center text-[#2d5185]"
+    >
+      <div className="min-w-0">
+        <p className="m-0 font-pass-label text-[10px]/4 font-semibold tracking-[1px] text-pass-light-sky">
+          FROM
+        </p>
+        <p className="m-0 mt-0.5 font-pass-label text-[32px]/[1.3] font-bold tracking-[0.5px]">
+          {origin?.code3 ?? trip.origin}
+        </p>
+        <p className="m-0 mt-0.5 text-[11px]/4">
+          {origin?.name ?? trip.origin}
+        </p>
+      </div>
+      <img
+        src={`${import.meta.env.BASE_URL}images/design/route-airplane.svg`}
+        width="78"
+        height="23"
+        alt=""
+        className="mt-1 w-full"
+      />
+      <div className="min-w-0 text-right">
+        <p className="m-0 font-pass-label text-[10px]/4 font-semibold tracking-[1px] text-pass-light-sky">
+          TO
+        </p>
+        <p className="m-0 mt-0.5 font-pass-label text-[32px]/[1.3] font-bold tracking-[0.5px]">
+          {destination?.code3 ?? trip.destination}
+        </p>
+        <p className="m-0 mt-0.5 text-[11px]/4">
+          {destination?.name ?? trip.destination}
+        </p>
+      </div>
+    </div>
+  );
+}

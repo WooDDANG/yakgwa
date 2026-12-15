@@ -45,7 +45,7 @@ export default function ResultSummaryCard({
     ["관련 서류", details.documents],
   ];
   const actionClassName =
-    "min-h-8 flex-1 border-0 bg-transparent px-2 py-1.5 text-[10px]/4 font-medium tracking-wider text-pass-navy hover:bg-pass-bg focus-visible:outline-2 focus-visible:outline-pass-blue mobile:min-h-11 mobile:text-xs";
+    "min-h-8 flex-1 border-0 bg-transparent px-2 py-1.5 text-[10px]/4 font-medium tracking-wider text-pass-navy focus-visible:outline-2 focus-visible:outline-pass-blue mobile:min-h-11 mobile:text-xs";
   return (
     <section
       aria-label={medication.name + " 판정 요약"}
@@ -101,6 +101,7 @@ export default function ResultSummaryCard({
         <button
           type="button"
           onClick={onMedicationOpen}
+          data-hover="none"
           className={actionClassName}
           aria-label={medication.name + " 약품 정보 상세보기"}
         >
@@ -110,6 +111,7 @@ export default function ResultSummaryCard({
         <button
           type="button"
           onClick={onAssessmentOpen}
+          data-hover="none"
           className={actionClassName}
           aria-label={medication.name + " 판정 결과 상세보기"}
         >

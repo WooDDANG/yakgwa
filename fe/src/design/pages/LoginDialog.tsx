@@ -7,7 +7,15 @@ import DesignPattern from "../components/DesignPattern";
 import { useDemo } from "../model/useDemo";
 import { formInput } from "./pageStyles";
 
-function LoginDialog({ onClose }: { onClose: () => void }) {
+function LoginDialog({
+  onClose,
+  returnTo = "/lookup",
+  preserveTrip = false,
+}: {
+  onClose: () => void;
+  returnTo?: string;
+  preserveTrip?: boolean;
+}) {
   const [email, setEmail] = useState("traveler@yakgwa.kr");
   const [password, setPassword] = useState("yakgwa-demo");
   const [feedback, setFeedback] = useState("");
@@ -36,8 +44,8 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
         onClose();
         if (submitted.current) {
           login();
-          resetTrip();
-          navigate("/lookup");
+          if (!preserveTrip) resetTrip();
+          navigate(returnTo);
         }
       }}
     >

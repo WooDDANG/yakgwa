@@ -16,12 +16,12 @@ export function EditNameDialog({ onClose }: { onClose: () => void }) {
       return;
     }
     setProfileName(name.trim());
-    notify("이름을 수정했어요.");
+    notify("프로필을 수정했어요.");
     close();
   }
 
   return (
-    <DesignModal title="이름 수정" onClose={onClose}>
+    <DesignModal title="프로필 편집" onClose={onClose}>
       {(close) => (
         <form onSubmit={(event) => submit(event, close)} className="grid gap-5">
           <label className="grid gap-2 text-sm font-semibold text-pass-navy">
@@ -93,6 +93,40 @@ export function ClearHistoryDialog({ onClose }: { onClose: () => void }) {
               data-action="전체 기록 삭제 확인"
             >
               모두 초기화
+            </button>
+          </div>
+        </>
+      )}
+    </DesignModal>
+  );
+}
+
+export function WithdrawDialog({
+  onClose,
+  onConfirm,
+}: {
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <DesignModal title="회원 탈퇴를 진행할까요?" onClose={onClose}>
+      {(close) => (
+        <>
+          <p className="mt-0 mb-6 text-sm/[1.8] text-pass-muted">
+            예시 계정의 이름과 검색 기록을 초기화하고 로그아웃합니다. 실제
+            계정이나 서버의 정보는 변경하지 않습니다.
+          </p>
+          <div className="flex justify-end gap-2">
+            <button type="button" className={lightButton} onClick={close}>
+              취소
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-full border-0 bg-pass-coral px-5 py-3 text-sm font-bold text-white hover:bg-pass-coral-hover"
+              onClick={onConfirm}
+              data-action="예시 계정 탈퇴 확인"
+            >
+              탈퇴하기
             </button>
           </div>
         </>

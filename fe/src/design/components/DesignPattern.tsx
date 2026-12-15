@@ -1,5 +1,6 @@
 const patternTones = {
   paper: "bg-pass-slate opacity-20",
+  sky: "bg-white opacity-25",
   coral: "bg-pass-deep-coral opacity-40",
   blue: "bg-pass-midnight opacity-30",
   slate: "bg-pass-navy opacity-20",

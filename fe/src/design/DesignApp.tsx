@@ -13,6 +13,13 @@ import HistoryPage from "./history/HistoryPage";
 import MaintenanceRunsPage from "../pages/MaintenanceRunsPage";
 import MaintenanceRunPage from "../pages/MaintenanceRunPage";
 import AboutPage from "../pages/AboutPage";
+import AdminLayout from "./admin/AdminLayout";
+import OverviewPage from "./admin/OverviewPage";
+import UsagePage from "./admin/UsagePage";
+import PoliciesPage from "./admin/PoliciesPage";
+import PolicyDetailPage from "./admin/PolicyDetailPage";
+import MetricsPage from "./admin/MetricsPage";
+
 import "./fonts.css";
 import "./motion/controls.css";
 import { useControlMotion } from "./motion/useControlMotion";
@@ -53,7 +60,7 @@ function DesignRoutes() {
       ref={motionRoot}
       data-design-motion
       onClickCapture={logClick}
-      className="min-h-dvh bg-pass-bg font-body text-pass-navy selection:bg-pass-blue/25"
+      className={`min-h-dvh font-body text-pass-navy selection:bg-pass-blue/25 ${pathname === "/admin" || pathname.startsWith("/admin/") ? "bg-pass-navy" : "bg-pass-bg"}`}
     >
       <a
         href="#design-content"
@@ -75,14 +82,15 @@ function DesignRoutes() {
               </MemberOnly>
             }
           />
-          <Route
-            path="/profile"
-            element={
-              <MemberOnly>
-                <ProfilePage />
-              </MemberOnly>
-            }
-          />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<OverviewPage />} />
+            <Route path="usage" element={<UsagePage />} />
+            <Route path="policies" element={<PoliciesPage />} />
+            <Route path="policies/:id" element={<PolicyDetailPage />} />
+            <Route path="metrics" element={<MetricsPage />} />
+          </Route>
+
           <Route path="/guide" element={<GuidePage />} />
           <Route path="/info" element={<Navigate to="/guide" replace />} />
           <Route

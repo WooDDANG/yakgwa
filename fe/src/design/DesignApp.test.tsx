@@ -68,6 +68,7 @@ function addMedication(letter: string) {
 test("시작·로그인 메뉴를 숨기고 비회원에게 조회·안내만 표시한다", () => {
   openApp();
   expect(screen.queryByRole("navigation")).toBeNull();
+  expect(screen.queryByRole("button", { name: "로그인 창 열기" })).toBeNull();
   click(/로그인하고 기록 저장하기/);
   expect(screen.queryByRole("navigation")).toBeNull();
   click("비밀번호 찾기");
@@ -213,7 +214,11 @@ test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와
   click("닫기");
   expect(document.activeElement).toBe(card);
   fireEvent.click(screen.getByRole("link", { name: "기록" }));
-  expect(screen.getByText("전체 7건")).toBeTruthy();
+  expect(
+    within(screen.getByRole("region", { name: "조회 기록 목록" })).getAllByRole(
+      "article"
+    )
+  ).toHaveLength(7);
   expect(fetch).not.toHaveBeenCalled();
 });
 
@@ -229,8 +234,12 @@ test("조회 진행 중 다른 화면으로 이동하면 결과 전환과 기록
     await vi.advanceTimersByTimeAsync(6000);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
-  expect(screen.getByRole("heading", { name: "이전 조회 기록" })).toBeTruthy();
-  expect(screen.getByText("전체 6건")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "이전 검색 기록" })).toBeTruthy();
+  expect(
+    within(screen.getByRole("region", { name: "조회 기록 목록" })).getAllByRole(
+      "article"
+    )
+  ).toHaveLength(6);
   expect(fetch).not.toHaveBeenCalled();
 });
 
@@ -273,7 +282,11 @@ test("모션 감소 설정에서도 5초 동안 조회한 뒤 결과와 기록 �
     await vi.advanceTimersByTimeAsync(6000);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
-  expect(screen.getByText("전체 7건")).toBeTruthy();
+  expect(
+    within(screen.getByRole("region", { name: "조회 기록 목록" })).getAllByRole(
+      "article"
+    )
+  ).toHaveLength(7);
   expect(fetch).not.toHaveBeenCalled();
 });
 
@@ -281,10 +294,10 @@ test("기록 전체 초기화는 확인 후 반영되고 빈 목록을 안내한
   openApp();
   login();
   fireEvent.click(screen.getByRole("link", { name: "내 정보" }));
-  click("기록 초기화");
+  click("초기화");
   click("취소");
-  expect(screen.getByText("6건")).toBeTruthy();
-  click("기록 초기화");
+  expect(screen.getByText(/저장된 의약품 조회 내역 6건 삭제/)).toBeTruthy();
+  click("초기화");
   click("모두 초기화");
   fireEvent.click(screen.getByRole("link", { name: "기록" }));
   expect(
@@ -298,7 +311,7 @@ test.each(["/history", "/profile", "/results"])(
     openApp(path);
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(
-      screen.queryByRole("heading", { name: "이전 조회 기록" })
+      screen.queryByRole("heading", { name: "이전 검색 기록" })
     ).toBeNull();
     expect(
       screen.queryByRole("heading", { name: "약 봉투별 반입 조회 결과" })
@@ -726,4 +739,53 @@ test("국가 목록은 페이지가 스크롤되어도 선택할 수 있다", ()
     screen.getByRole("combobox", { name: "출발 국가" }).textContent
   ).toContain("대한민국");
   expect(screen.queryByRole("listbox", { name: "출발 국가" })).toBeNull();
+});
+
+test("비회원 헤더의 로그인 모달은 현재 조회 입력을 보존하고 회원 메뉴로 전환한다", () => {
+  openApp("/lookup");
+  click("간략 검색");
+  selectCountry("출발 국가", "대한민국 (KOR)");
+  selectCountry("도착 국가", "일본 (JPN)");
+  click(/STEP 2.*소지 예정 약 목록/);
+  addMedication("A");
+  const navigation = screen.getByRole("navigation", { name: "페이지 이동" });
+  expect(within(navigation).queryByRole("link", { name: "기록" })).toBeNull();
+  expect(
+    within(navigation).queryByRole("link", { name: "내 정보" })
+  ).toBeNull();
+  const loginButton = within(navigation).getByRole("button", {
+    name: "로그인 창 열기",
+  });
+  expect(navigation.lastElementChild).toBe(loginButton);
+  loginButton.focus();
+  fireEvent.click(loginButton);
+  click("닫기");
+  expect(document.activeElement).toBe(loginButton);
+  fireEvent.click(loginButton);
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: "약과 로그인" })).getByRole(
+      "button",
+      { name: "로그인" }
+    )
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
+  expect(
+    screen.getByRole("heading", { name: "예시 의약품 A 500mg" })
+  ).toBeTruthy();
+  click(/STEP 1.*출발지 및 도착지/);
+  expect(
+    screen.getByRole("combobox", { name: "출발 국가" }).textContent
+  ).toContain("대한민국");
+  expect(
+    screen.getByRole("combobox", { name: "도착 국가" }).textContent
+  ).toContain("일본");
+  expect(within(navigation).getByRole("link", { name: "기록" })).toBeTruthy();
+  expect(
+    within(navigation).getByRole("link", { name: "내 정보" })
+  ).toBeTruthy();
+  expect(
+    within(navigation).queryByRole("button", { name: "로그인 창 열기" })
+  ).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
 });

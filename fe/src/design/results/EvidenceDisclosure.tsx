@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { textButtonClassName } from "../components/controlStyles";
 import type { ResultReason } from "./resultDetails";
 
 export default function EvidenceDisclosure({
@@ -24,11 +25,12 @@ export default function EvidenceDisclosure({
           </span>
           <button
             type="button"
+            data-hover="none"
             aria-expanded={open}
             aria-controls={contentId}
             aria-label={`${reason.title} 근거 ${open ? "접기" : "펼치기"}`}
             onClick={() => setOpen((value) => !value)}
-            className={`flex min-h-4 w-full items-center justify-center gap-1 rounded-t-lg border-0 px-2 py-0 text-[10px]/4 font-semibold text-white mobile:min-h-11 mobile:rounded-none mobile:text-xs ${coral ? "bg-pass-coral hover:bg-pass-deep-coral" : "bg-pass-blue hover:bg-pass-midnight"}`}
+            className={`flex min-h-4 w-full items-center justify-center gap-1 rounded-t-lg border-0 px-2 py-0 text-[10px]/4 font-semibold text-white mobile:min-h-11 mobile:rounded-none mobile:text-xs ${coral ? "bg-pass-coral" : "bg-pass-blue"}`}
           >
             근거
             <img
@@ -77,7 +79,10 @@ export default function EvidenceDisclosure({
                   <button
                     type="button"
                     onClick={() => setNotice(true)}
-                    className="border-0 bg-transparent p-0 text-inherit whitespace-nowrap hover:underline mobile:min-h-11"
+                    className={
+                      textButtonClassName +
+                      " border-0 bg-transparent p-0 text-inherit whitespace-nowrap hover:underline mobile:min-h-11"
+                    }
                   >
                     원문 링크 →
                   </button>

@@ -50,7 +50,10 @@
   pointer-events: none;
 }
 @media (hover: hover) and (pointer: fine) {
-  [data-design-motion] button:not(:disabled):not([data-motion="none"]):hover {
+  [data-design-motion]
+    button:not(:disabled):not([data-motion="none"]):not(
+      [data-hover="none"]
+    ):hover {
     translate: 0 -2px;
     box-shadow: var(--shadow-pass-control-hover);
   }
