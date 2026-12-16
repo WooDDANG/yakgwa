@@ -1,0 +1,96 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "ADD",
+   "part": 1,
+   "rule": {
+    "rule_id": "JP-IMPORT-triazolam-prohibited",
+    "country": "JP",
+    "direction": "IMPORT",
+    "ingredient_inn": "triazolam",
+    "condition_type": "prohibited",
+    "value": null,
+    "unit": null,
+    "product_form": null,
+    "verdict_if_triggered": "PROHIBITED",
+    "effective_from": null,
+    "effective_until": null,
+    "source_id": "mhlw-personal-import",
+    "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+    "source_quote": "Triazolam may not be brought into Japan at all.",
+    "checked_at": "2026-12-16"
+   },
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Triazolam may not be brought into Japan at all.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "트리조람을 함유한 의약품은 양과 관계없이 일본 반입이 전면 금지된다.",
+   "ai_logic_type": {
+    "id": "V1_absolute_prohibition",
+    "name_ko": "절대 반입 금지",
+    "reason": "트리조람은 허가 경로 없이 양과 관계없이 반입이 금지되는 절대 금지 성분이다."
+   },
+   "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4134,
+  "completion": 1488
+ },
+ "seconds": 11.74,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "ADD",
+     "part": 1,
+     "rule": {
+      "rule_id": "JP-IMPORT-triazolam-prohibited",
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredient_inn": "triazolam",
+      "condition_type": "prohibited",
+      "value": null,
+      "unit": null,
+      "product_form": null,
+      "verdict_if_triggered": "PROHIBITED",
+      "effective_from": null,
+      "effective_until": null,
+      "source_id": "mhlw-personal-import",
+      "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+      "source_quote": "Triazolam may not be brought into Japan at all.",
+      "checked_at": "2026-12-16"
+     },
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Triazolam may not be brought into Japan at all.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "트리조람을 함유한 의약품은 양과 관계없이 일본 반입이 전면 금지된다.",
+     "ai_logic_type": {
+      "id": "V1_absolute_prohibition",
+      "name_ko": "절대 반입 금지",
+      "reason": "트리조람은 허가 경로 없이 양과 관계없이 반입이 금지되는 절대 금지 성분이다."
+     },
+     "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

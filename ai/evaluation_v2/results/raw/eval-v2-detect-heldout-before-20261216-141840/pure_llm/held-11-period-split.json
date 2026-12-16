@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "etizolam",
+   "rule_type": "quantity_limit",
+   "old_value": 90,
+   "new_value": 45,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1496,
+  "completion": 3865
+ },
+ "seconds": 37.27,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Etizolam quantity limit changed from a flat 90 mg to a tiered limit: 45 mg for the first 14 days, then 90 mg total from day 15 onward.",
+     "changes": [
+      {
+       "ingredient": "etizolam",
+       "rule_type": "quantity_limit",
+       "old_value": 90,
+       "new_value": 45,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

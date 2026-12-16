@@ -1,0 +1,35 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-the narcotics control division accepts applications on weekdays, excluding national holidays and the year-end holidays. applicants should submit all documents in a single package to avoid delays in processing. application forms may be downloaded in pdf format from the ministry's website. etizolam is handled under the psychotropic carry-in table. the quantity that may be carried in without a separate permit is 90 mg in total. processing normally takes about two weeks from the date the complete package is received. travelers are advised to keep medicines in their original containers with the pharmacy label attached. questions about customs declaration should be directed to the customs office at the port of entry."
+  ],
+  "added": [
+   "+the narcotics control division accepts applications on weekdays, excluding national holidays and the year-end holidays. applicants should submit all documents in a single package to avoid delays in processing. application forms may be downloaded in pdf format from the ministry's website. etizolam is handled under the psychotropic carry-in table. the quantity that may be carried in without a separate permit is 45 mg in total. processing normally takes about two weeks from the date the complete package is received. travelers are advised to keep medicines in their original containers with the pharmacy label attached. questions about customs declaration should be directed to the customs office at the port of entry."
+  ],
+  "numbers": [
+   [
+    "90 mg"
+   ],
+   [
+    "45 mg"
+   ]
+  ],
+  "keywords": [
+   [
+    "permit"
+   ],
+   [
+    "permit"
+   ]
+  ]
+ }
+}

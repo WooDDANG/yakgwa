@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 120,
+  "completion": 397
+ },
+ "seconds": 3.55,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 변경 사항이 있습니다. 새로운 문서에는 조피클론(zopiclone)이 추가되었으며, 300 mg 제한이 '각각(each)' 적용됩니다. 따라서 졸피뎀과 조피클론을 각각 최대 300 mg씩 반입할 수 있게 되었습니다."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4283,
+  "completion": 2010
+ },
+ "seconds": 14.91,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Phentermine: 1125 mg in total may be carried in. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+      ],
+      "added": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Phentermine: 1,125 mg in total may be carried in. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "phentermine",
+      "applies_to": "phentermine",
+      "old_value": "1125",
+      "old_unit": "mg",
+      "new_value": "1125",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Phentermine: 1,125 mg in total may be carried in.",
+      "summary_ko": "숫자 표기에 천단위 콤마만 추가되었을 뿐, 반입 가능 양(1,125 mg)과 규칙 자체는 변하지 않았다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "천단위 콤마 표기만 바뀌었고 반입 가능 양이나 제한 내용은 그대로여서 자동 판정 규칙에 영향을 주지 않는다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "number_in_quote": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "천단위 콤마 표기만 바뀌었고 반입 가능 양이나 제한 내용은 그대로여서 자동 판정 규칙에 영향을 주지 않는다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

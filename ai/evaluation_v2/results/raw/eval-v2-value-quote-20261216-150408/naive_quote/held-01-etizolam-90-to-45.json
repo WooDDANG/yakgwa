@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 361,
+  "completion": 672
+ },
+ "seconds": 6.6,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "에티졸람(Etizolam)의 별도 허가 없이 반입 가능한 수량이 90 mg에서 45 mg으로 변경되었습니다.",
+     "quote": "The quantity that may be carried in without a separate permit is 45 mg in total."
+    }
+   }
+  ]
+ }
+}

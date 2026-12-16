@@ -1,0 +1,122 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4136,
+  "completion": 12057
+ },
+ "seconds": 94.91,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "EXISTING_POLICY_COMPARISON",
+     "note": "신규 규정인지 확인하려면 기존 규정의 적용 범위와 근거를 대조해야 한다: zolpidem",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem: up to 300 mg may be carried in. Amounts exceeding 300 mg require approval."
+      ],
+      "added": [
+       "Zolpidem: up to 300 mg may be carried in. Amounts exceeding 300 mg may not be brought into Japan at all."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "prohibited",
+      "ingredient": "zolpidem",
+      "applies_to": "zolpidem-containing medicines",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Amounts exceeding 300 mg may not be brought into Japan at all.",
+      "summary_ko": "졸피뎀 300 mg를 초과해 반입하는 것이 이전에는 허가 필요였으나 이제는 전면 금지된다.",
+      "unit": "",
+      "logic_type": {
+       "id": "V3_per_substance_total_cap",
+       "name_ko": "성분별 합산 상한",
+       "reason": "같은 성분(졸피뎀)의 반입량을 합산해 300 mg 상한과 비교하고, 초과하면 반입을 금지한다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분(졸피뎀)의 반입량을 합산해 300 mg 상한과 비교하고, 초과하면 반입을 금지한다."
+     },
+     "policy_candidates": [
+      {
+       "regulation_id": "zolpidem",
+       "condition_type": "quantity_limit",
+       "applies_to": null,
+       "ingredient_inn": "zolpidem",
+       "value": 300,
+       "unit": "mg",
+       "effective_from": "2026-12-09",
+       "effective_until": null,
+       "source_ids": [
+        "jp-narcotics-act",
+        "mhlw-personal-import"
+       ],
+       "policy_record": {
+        "regulationId": "zolpidem",
+        "path": "data/policies/regulations/JP/zolpidem.json",
+        "jurisdiction": "JP",
+        "direction": "IMPORT",
+        "ruleType": "quantity_limit",
+        "target": {
+         "type": "INGREDIENTS",
+         "ingredients": [
+          "zolpidem"
+         ]
+        },
+        "ingredients": [
+         "zolpidem"
+        ],
+        "parameters": {
+         "maximum": 300,
+         "unit": "mg",
+         "onExceed": "APPROVAL_REQUIRED",
+         "requiredProcedure": "DOCTOR_CERTIFICATE"
+        },
+        "effectiveFrom": "2026-12-09",
+        "effectiveTo": null,
+        "evidence": [
+         {
+          "sourceId": "jp-narcotics-act",
+          "locator": "pilot"
+         },
+         {
+          "sourceId": "mhlw-personal-import",
+          "locator": "pilot"
+         }
+        ]
+       },
+       "period_relation": "UNKNOWN"
+      }
+     ]
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

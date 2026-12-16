@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "pseudoephedrine",
+   "rule_type": "concentration_limit",
+   "old_value": 10,
+   "new_value": 50,
+   "unit": "%",
+   "quote": "Pseudoephedrine is now listed with norephedrine and phenylpropanolamine at 50% or less."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1566,
+  "completion": 1440
+ },
+ "seconds": 11.17,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Pseudoephedrine moved from the 10% concentration limit (with ephedrine) to the 50% concentration limit (with norephedrine and phenylpropanolamine).",
+     "changes": [
+      {
+       "ingredient": "pseudoephedrine",
+       "rule_type": "concentration_limit",
+       "old_value": 10,
+       "new_value": 50,
+       "unit": "%",
+       "quote": "Pseudoephedrine is now listed with norephedrine and phenylpropanolamine at 50% or less."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

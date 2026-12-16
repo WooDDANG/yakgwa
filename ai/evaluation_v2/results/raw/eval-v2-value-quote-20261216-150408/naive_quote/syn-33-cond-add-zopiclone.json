@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 162,
+  "completion": 791
+ },
+ "seconds": 8.99,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "이전 문서에서는 zopiclone이 명시되지 않았으나, 새 문서에서는 zolpidem과 함께 반입 가능 의약품으로 명시되었습니다. eszopiclone은 이전과 동일하게 'not listed'로 변경 사항이 없습니다.",
+     "quote": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 133,
+  "completion": 547
+ },
+ "seconds": 5.4,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "알프라졸람(Alprazolam)의 반입 수량 제한이 폐지되었습니다. 이전 문서에서는 총 72 mg까지 반입 가능했으나, 새 문서에서는 수량 제한이 없고 표에서도 삭제되었습니다.",
+     "quote": "Alprazolam is no longer subject to a carry-in quantity limit and has been removed from the table."
+    }
+   }
+  ]
+ }
+}

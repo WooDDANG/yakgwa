@@ -1,0 +1,40 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/eszopiclone.json": "{\"direction\": \"IMPORT\", \"effectiveFrom\": \"2026-12-09\", \"effectiveTo\": null, \"target\": {\"type\": \"INGREDIENTS\", \"ingredients\": [\"eszopiclone\"]}, \"ruleType\": \"quantity_limit\", \"parameters\": {\"maximum\": 150, \"unit\": \"mg\", \"onExceed\": \"APPROVAL_REQUIRED\", \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"}, \"evidence\": [{\"sourceId\": \"mhlw-personal-import\", \"locator\": \"pilot\", \"quote\": \"Eszopiclone: up to 150 mg in total may be carried in. Larger amounts require a doctor's certificate and approval.\", \"grade\": \"guidance\", \"translation\": \"pilot\"}]}"
+ },
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 977,
+  "completion": 3891
+ },
+ "seconds": 30.3,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "update",
+     "reason": "New document adds an eszopiclone import rule: up to 150 mg total allowed; larger amounts require a doctor's certificate and approval. This maps to a quantity_limit rule with maximum 150 mg, onExceed APPROVAL_REQUIRED, requiredProcedure DOCTOR_CERTIFICATE.",
+     "files": [
+      {
+       "path": "regulations/JP/eszopiclone.json",
+       "op": "write",
+       "content": "{\"direction\": \"IMPORT\", \"effectiveFrom\": \"2026-12-09\", \"effectiveTo\": null, \"target\": {\"type\": \"INGREDIENTS\", \"ingredients\": [\"eszopiclone\"]}, \"ruleType\": \"quantity_limit\", \"parameters\": {\"maximum\": 150, \"unit\": \"mg\", \"onExceed\": \"APPROVAL_REQUIRED\", \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"}, \"evidence\": [{\"sourceId\": \"mhlw-personal-import\", \"locator\": \"pilot\", \"quote\": \"Eszopiclone: up to 150 mg in total may be carried in. Larger amounts require a doctor's certificate and approval.\", \"grade\": \"guidance\", \"translation\": \"pilot\"}]}"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "e1": "APPROVAL_REQUIRED",
+   "ctl-zol-30": "NO_RESTRICTION_FOUND",
+   "ctl-zol-31": "APPROVAL_REQUIRED"
+  }
+ }
+}

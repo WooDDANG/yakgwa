@@ -1,0 +1,31 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-the narcotics control division accepts applications on weekdays, excluding national holidays and the year-end holidays. applicants should submit all documents in a single package to avoid delays in processing. products containing 1% or less of codeine are excluded from narcotics controls. application forms may be downloaded in pdf format from the ministry's website. processing normally takes about two weeks from the date the complete package is received. travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+  ],
+  "added": [
+   "+the narcotics control division accepts applications on weekdays, excluding national holidays and the year-end holidays. applicants should submit all documents in a single package to avoid delays in processing. products containing 10 mg/g or less of codeine are excluded from narcotics controls. application forms may be downloaded in pdf format from the ministry's website. processing normally takes about two weeks from the date the complete package is received. travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+  ],
+  "numbers": [
+   [
+    "1%"
+   ],
+   [
+    "10 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

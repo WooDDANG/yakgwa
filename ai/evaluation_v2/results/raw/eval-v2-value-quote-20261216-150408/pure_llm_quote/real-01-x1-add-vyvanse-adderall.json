@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 679,
+  "completion": 1648
+ },
+ "seconds": 15.42,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "HUMAN",
+     "summary": "The new document announces a prohibition for Vyvanse and Adderall but uses brand names rather than INN ingredient names and gives only a vague effective timing (“today”), so a person must judge which ingredients and dates the policy should capture.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

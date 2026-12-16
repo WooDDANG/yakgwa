@@ -1,0 +1,53 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "zolpidem",
+   "rule_type": "quantity_limit",
+   "old_value": 300,
+   "new_value": 450,
+   "unit": "mg"
+  },
+  {
+   "ingredient": "alprazolam",
+   "rule_type": "quantity_limit",
+   "old_value": 72,
+   "new_value": null,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1195,
+  "completion": 1648
+ },
+ "seconds": 15.39,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Zolpidem quantity limit raised from 300 mg to 450 mg; alprazolam row deleted, removing its 72 mg quantity limit.",
+     "changes": [
+      {
+       "ingredient": "zolpidem",
+       "rule_type": "quantity_limit",
+       "old_value": 300,
+       "new_value": 450,
+       "unit": "mg"
+      },
+      {
+       "ingredient": "alprazolam",
+       "rule_type": "quantity_limit",
+       "old_value": 72,
+       "new_value": null,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

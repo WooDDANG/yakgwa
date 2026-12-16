@@ -1,0 +1,27 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-other medicines (non-prescription): two months' supply limit. this rule does not apply to dosage forms topical, eye, patch, nasal, ear, or to the listed narcotic ingredients."
+  ],
+  "added": [
+   "+other medicines (non-prescription): two months' supply limit. this rule does not apply to dosage forms topical, eye, patch, nasal, ear, or to the listed narcotic ingredients, nor to codeine preparations."
+  ],
+  "numbers": [
+   [],
+   []
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

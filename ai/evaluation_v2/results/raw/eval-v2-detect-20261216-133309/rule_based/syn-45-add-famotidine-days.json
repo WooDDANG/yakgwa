@@ -1,0 +1,32 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-other medicines: up to two months' supply."
+  ],
+  "added": [
+   "+other medicines: up to two months' supply. prescription medicines: carried supply may not exceed 30 days' worth of the approved maximum daily dose; excess requires import confirmation."
+  ],
+  "numbers": [
+   [],
+   [
+    "30 days"
+   ]
+  ],
+  "keywords": [
+   [],
+   [
+    "approv",
+    "require"
+   ]
+  ]
+ }
+}

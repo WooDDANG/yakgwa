@@ -1,0 +1,33 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-narcotics:morphine, fentanyl, oxycodone, codeine, tapentadol...",
+   "-general medicines (unregulated):tramadol..."
+  ],
+  "added": [
+   "+・narcotics:morphine, fentanyl, oxycodone, codeine, tapentadol, ghb(xyrem,xywav,lumryz...) ...",
+   "+※toramadol is not a narcotic.",
+   "+・psycotropics (no permission required): methylphenidate(dexmethylphenidate), zolpidem, alprazolam, clonazepam, diazepam, buprenorphine ..."
+  ],
+  "numbers": [
+   [],
+   []
+  ],
+  "keywords": [
+   [],
+   [
+    "permission",
+    "require"
+   ]
+  ]
+ }
+}

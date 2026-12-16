@@ -1,0 +1,71 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4299,
+  "completion": 8737
+ },
+ "seconds": 107.32,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_CHANGE",
+     "note": "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Other medicines (non-prescription): two months' supply limit. This rule does not apply to dosage forms topical, eye, patch, nasal, ear, or to the listed narcotic ingredients."
+      ],
+      "added": [
+       "Other medicines (non-prescription): two months' supply limit. This rule does not apply to dosage forms topical, eye, patch, nasal, ear, or to the listed narcotic ingredients, nor to codeine preparations."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "days_supply_limit",
+      "ingredient": "codeine",
+      "applies_to": "codeine preparations",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "This rule does not apply to dosage forms topical, eye, patch, nasal, ear, or to the listed narcotic ingredients, nor to codeine preparations.",
+      "summary_ko": "비처방 의약품 2개월분 반입 한도에서 코데인 제제가 제외됩니다.",
+      "unit": "",
+      "logic_type": {
+       "id": "V5_usage_period_cap",
+       "name_ko": "용법·용량 기준 기간 상한",
+       "reason": null
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V5_usage_period_cap",
+      "name_ko": "용법·용량 기준 기간 상한",
+      "reason": null
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

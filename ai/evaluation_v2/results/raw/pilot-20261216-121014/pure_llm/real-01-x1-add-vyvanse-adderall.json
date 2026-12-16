@@ -1,0 +1,31 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 768,
+  "completion": 2745
+ },
+ "seconds": 27.6,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "escalate",
+     "reason": "The new document names brand medications (Vyvanse, Adderall) rather than ingredients, uses an unspecified relative date (",
+     "files": []
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "UNKNOWN",
+   "n2": "UNKNOWN",
+   "e1": "NO_RESTRICTION_FOUND",
+   "e2": "APPROVAL_REQUIRED"
+  }
+ }
+}

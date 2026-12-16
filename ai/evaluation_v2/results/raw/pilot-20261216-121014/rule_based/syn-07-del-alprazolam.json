@@ -1,0 +1,23 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "reason": "숫자 위치가 맞지 않음(1 vs 0)"
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "ctl-zol-30": "NO_RESTRICTION_FOUND",
+   "ctl-zol-31": "APPROVAL_REQUIRED"
+  }
+ }
+}

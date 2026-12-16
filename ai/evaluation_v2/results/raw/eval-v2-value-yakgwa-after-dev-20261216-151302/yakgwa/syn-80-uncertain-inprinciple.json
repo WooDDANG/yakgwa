@@ -1,0 +1,74 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "zolpidem:zolpidem",
+   "field": "value",
+   "old": 300,
+   "new": 150,
+   "effect": "stricter",
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "In principle, zolpidem may be carried in up to 150 mg in total; consult the office if you wish to bring more.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "졸피뎀 반입 상한이 300 mg에서 150 mg으로 낮아졌습니다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "같은 성분인 졸피뎀을 휴대하는 모든 품목을 합산해 정해진 mg 상한과 비교하는 규칙이기 때문이다."
+   }
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4138,
+  "completion": 3856
+ },
+ "seconds": 31.86,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "zolpidem:zolpidem",
+     "field": "value",
+     "old": 300,
+     "new": 150,
+     "effect": "stricter",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "In principle, zolpidem may be carried in up to 150 mg in total; consult the office if you wish to bring more.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "졸피뎀 반입 상한이 300 mg에서 150 mg으로 낮아졌습니다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분인 졸피뎀을 휴대하는 모든 품목을 합산해 정해진 mg 상한과 비교하는 규칙이기 때문이다."
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

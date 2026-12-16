@@ -1,0 +1,72 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4130,
+  "completion": 2571
+ },
+ "seconds": 32.88,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_CHECK_FAILED",
+     "note": "코드 검사 실패: ['number_in_quote']",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "For other medicines (non-prescription), the carried supply may not exceed two months' worth of the approved maximum daily dose."
+      ],
+      "added": [
+       "For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "VALUE_CHANGED",
+      "condition_type": "days_supply_limit",
+      "ingredient": "",
+      "applies_to": "non-prescription medicines",
+      "old_value": "2",
+      "old_unit": "months",
+      "new_value": "1",
+      "new_unit": "months",
+      "effective_from": "",
+      "quote": "For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose.",
+      "summary_ko": "비처방약 반입 가능 공급 기간 상한이 2개월에서 1개월로 줄었다.",
+      "unit": "months",
+      "logic_type": {
+       "id": "V5_usage_period_cap",
+       "name_ko": "용법·용량 기준 기간 상한",
+       "reason": null
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": false,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V5_usage_period_cap",
+      "name_ko": "용법·용량 기준 기간 상한",
+      "reason": null
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

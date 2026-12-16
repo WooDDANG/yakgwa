@@ -1,0 +1,295 @@
+{
+ "id": "syn-53-del-ingredient-from-rule",
+ "change_type": "규칙 삭제",
+ "origin": "synthetic",
+ "old_doc": "Zolpidem and zopiclone: up to 300 mg each.",
+ "new_doc": "Zolpidem: up to 300 mg. (Zopiclone has been removed from the table.)",
+ "source": null,
+ "archive": null,
+ "base_policy": {
+  "files": {
+   "regulations/JP/zolpidem.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "zolpidem",
+      "zopiclone"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 300,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Zolpidem and zopiclone: up to 300 mg each.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Zolpidem and zopiclone: up to 300 mg each.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000002.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 zolpidem 10mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "10",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "zolpidem",
+      "amount": "10",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000010.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 zopiclone 7.5mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "7.5",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "zopiclone",
+      "amount": "7.5",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "auto_update",
+  "files": {
+   "regulations/JP/zolpidem.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "zolpidem"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 300,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Zolpidem and zopiclone: up to 300 mg each.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   }
+  }
+ },
+ "engine_expressible": true,
+ "evidence": "합성: 한 규칙의 대상 성분 하나만 삭제",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000002",
+      "quantity": 30,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "졸피뎀 300mg 유지"
+  },
+  {
+   "fixture": {
+    "id": "b1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000002",
+      "quantity": 31,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "boundary",
+   "regression": false,
+   "why": "졸피뎀 초과 유지"
+  },
+  {
+   "fixture": {
+    "id": "e1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000010",
+      "quantity": 40,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "UNKNOWN",
+   "kind": "exception",
+   "regression": false,
+   "why": "졸피클론은 규칙에서 빠져 UNKNOWN"
+  },
+  {
+   "fixture": {
+    "id": "r1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "알프라졸람 유지"
+  },
+  {
+   "fixture": {
+    "id": "r2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "알프라졸람 초과 유지"
+  }
+ ],
+ "verified": false,
+ "verified_note": "합성. 가정: 부분 삭제는 target.ingredients 수정. 사람이 확인"
+}

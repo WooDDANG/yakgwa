@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 419,
+  "completion": 1019
+ },
+ "seconds": 10.28,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "향정신성 의약품 '자레프론(Zaleplon)'에 대한 반입 수량 제한 및 초과 시 요구 서류가 신설되었습니다.",
+     "quote": "ザレプロン:合計200mgまで。これを超える場合は診断書と承認が必要です。"
+    }
+   }
+  ]
+ }
+}

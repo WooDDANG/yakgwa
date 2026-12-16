@@ -1,0 +1,66 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4202,
+  "completion": 2429
+ },
+ "seconds": 20.29,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in. Alprazolam: up to 72 mg in total. Office closed 12/29-1/3. Application PDF (2.3 MB)."
+      ],
+      "added": [
+       "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in. Alprazolam: up to 72 mg in total. Office closed 12/28-1/4. Application PDF (2.1 MB)."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NOT_A_RULE",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Office closed 12/28-1/4.",
+      "summary_ko": "사무실 휴무일과 안내 PDF 파일 크기만 바뀌었을 뿐, 의약품 반입 규칙에는 변경이 없습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "이 변경은 사무실 휴무일과 PDF 파일 크기 안내일 뿐 여행자가 휴대 반입할 수 있는 의약품 기준과는 무관합니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "이 변경은 사무실 휴무일과 PDF 파일 크기 안내일 뿐 여행자가 휴대 반입할 수 있는 의약품 기준과는 무관합니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

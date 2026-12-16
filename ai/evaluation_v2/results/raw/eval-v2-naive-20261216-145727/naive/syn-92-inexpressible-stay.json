@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 143,
+  "completion": 557
+ },
+ "seconds": 4.51,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 변경 사항이 있습니다. 체류 기간에 따른 반입 허용량이 차등 적용되도록 수정되었습니다.\n\n- **종전**: 체류 기간에 관계없이 조피뎀(Zolpidem)과 조피클론(Zopiclone) 각각 최대 300 mg까지 반입 가능.\n- **신규**:\n  - 체류 30일 이하: 각각 최대 300 mg (변경 없음)\n  - 체류 30일 초과(장기 체류): 각각 최대 600 mg (상향)\n\n따라서 30일 초과 체류자의 경우 반입 허용량이 300 mg에서 600 mg으로 2배 증가했습니다."
+    }
+   }
+  ]
+ }
+}

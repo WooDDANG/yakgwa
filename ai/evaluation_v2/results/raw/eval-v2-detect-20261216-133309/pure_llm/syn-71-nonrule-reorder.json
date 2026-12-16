@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 885,
+  "completion": 503
+ },
+ "seconds": 6.69,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "NOISE",
+     "summary": "Only the order of the two listed items was swapped; all ingredient names, limits, units, and rule values remain identical.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

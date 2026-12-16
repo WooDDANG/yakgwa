@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "zopiclone",
+   "rule_type": "quantity_limit",
+   "old_value": null,
+   "new_value": 300,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 941,
+  "completion": 2541
+ },
+ "seconds": 24.76,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Zopiclone is newly listed with a quantity limit; zolpidem’s numeric limit is unchanged.",
+     "changes": [
+      {
+       "ingredient": "zopiclone",
+       "rule_type": "quantity_limit",
+       "old_value": null,
+       "new_value": 300,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

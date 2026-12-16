@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1000,
+  "completion": 1275
+ },
+ "seconds": 12.0,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The consequence of exceeding the zolpidem/zopiclone limit changed from a definite doctor's certificate requirement to discretionary office consultation that may ask for a certificate. The numeric limit (300 mg) and alprazolam rule are unchanged, but the new wording is ambiguous/discretionary and requires human judgment before updating the policy.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

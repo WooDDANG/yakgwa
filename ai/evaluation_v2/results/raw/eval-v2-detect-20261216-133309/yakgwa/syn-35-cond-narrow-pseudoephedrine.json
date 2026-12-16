@@ -1,0 +1,74 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "ephedrine-pseudoephedrine:pseudoephedrine",
+   "field": "value",
+   "old": 10,
+   "new": 50,
+   "effect": "looser",
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Pseudoephedrine is now listed with norephedrine and phenylpropanolamine at 50% or less.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "페도에페드린의 각성제 원료 예외 농도 기준이 10%에서 50%로 상향 조정됐다.",
+   "ai_logic_type": {
+    "id": "C2_concentration_exclusion",
+    "name_ko": "함유 비율 예외",
+    "reason": "페도에페드린이 각성제 원료 예외로 인정되는 함유 비율 기준이 10%에서 50%로 바뀌어 norephedrine·페닐초산 그룹과 함께 분류된다."
+   }
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4532,
+  "completion": 9403
+ },
+ "seconds": 91.81,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "ephedrine-pseudoephedrine:pseudoephedrine",
+     "field": "value",
+     "old": 10,
+     "new": 50,
+     "effect": "looser",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Pseudoephedrine is now listed with norephedrine and phenylpropanolamine at 50% or less.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "페도에페드린의 각성제 원료 예외 농도 기준이 10%에서 50%로 상향 조정됐다.",
+     "ai_logic_type": {
+      "id": "C2_concentration_exclusion",
+      "name_ko": "함유 비율 예외",
+      "reason": "페도에페드린이 각성제 원료 예외로 인정되는 함유 비율 기준이 10%에서 50%로 바뀌어 norephedrine·페닐초산 그룹과 함께 분류된다."
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

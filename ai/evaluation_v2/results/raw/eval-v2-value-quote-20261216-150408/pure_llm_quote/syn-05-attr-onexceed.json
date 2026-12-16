@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "zolpidem",
+   "rule_type": "quantity_limit",
+   "old_value": 300,
+   "new_value": 300,
+   "unit": "mg",
+   "quote": "Zolpidem: up to 300 mg may be carried in. Amounts exceeding 300 mg may not be brought into Japan at all."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 948,
+  "completion": 6793
+ },
+ "seconds": 57.28,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Zolpidem import rule changed: amounts above 300 mg now require prohibition instead of approval.",
+     "changes": [
+      {
+       "ingredient": "zolpidem",
+       "rule_type": "quantity_limit",
+       "old_value": 300,
+       "new_value": 300,
+       "unit": "mg",
+       "quote": "Zolpidem: up to 300 mg may be carried in. Amounts exceeding 300 mg may not be brought into Japan at all."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

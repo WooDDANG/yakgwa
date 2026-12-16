@@ -1,0 +1,39 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/stimulant-ban.json": null
+ },
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 983,
+  "completion": 2663
+ },
+ "seconds": 23.4,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "update",
+     "reason": "The new document removes the paragraph stating that stimulant raw materials cannot be imported/exported by carrying, so the prohibition rule for stimulant raw materials is no longer supported and must be deleted. The alprazolam quantity-limit rule is unrelated to the removed paragraph and remains unchanged.",
+     "files": [
+      {
+       "path": "regulations/JP/stimulant-ban.json",
+       "op": "delete",
+       "content": ""
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "UNKNOWN",
+   "n2": "UNKNOWN",
+   "e1": "NO_RESTRICTION_FOUND",
+   "e2": "APPROVAL_REQUIRED"
+  }
+ }
+}

@@ -1,0 +1,242 @@
+{
+ "id": "real-01-x1-add-vyvanse-adderall",
+ "change_type": "규칙 추가",
+ "origin": "real",
+ "old_doc": "Described below are the necessary procedures for obtaining an advanced permission. [... stimulants raw materials which can be imported / exported without permission under the Stimulants Control Act ...]",
+ "new_doc": "Vyvanse and Adderall are not allowed to bring into Japan today. Please bring the alternative medications.",
+ "source": "ncd-application-en",
+ "archive": {
+  "source": "ncd-application-en",
+  "old": "ncd_en_v1_2019-01-17",
+  "new": "ncd_en_v1_2019-04-22"
+ },
+ "base_policy": {
+  "files": {
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "ncd-application",
+      "locator": "pilot",
+      "quote": "Described below are the necessary procedures for obtaining an advanced permission. [... stimulants raw materials which can be imported / exported without permission under the Stimulants Control Act ...]",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000001.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 lisdexamfetamine 50mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "50",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "lisdexamfetamine",
+      "amount": "50",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000003.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 amphetamine 5mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "5",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "amphetamine",
+      "amount": "5",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "auto_update",
+  "files": {
+   "regulations/JP/stimulant-ban.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "lisdexamfetamine",
+      "amphetamine"
+     ]
+    },
+    "ruleType": "prohibited",
+    "parameters": {},
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "ncd-application",
+      "locator": "pilot",
+      "quote": "Described below are the necessary procedures for obtaining an advanced permission. [... stimulants raw materials which can be imported / exported without permission under the Stimulants Control Act ...]",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   }
+  }
+ },
+ "engine_expressible": true,
+ "evidence": "ncd_en_v1_2019-01-17 -> 2019-04-22 (ncd-application-en) 보관본, cases.toml 사례 X1 라벨 RULE/NEW_RULE/prohibited",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000001",
+      "quantity": 10,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "PROHIBITED",
+   "kind": "normal",
+   "regression": false,
+   "why": "Vyvanse(lisdexamfetamine)는 반입 불가"
+  },
+  {
+   "fixture": {
+    "id": "n2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000003",
+      "quantity": 10,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "PROHIBITED",
+   "kind": "normal",
+   "regression": false,
+   "why": "Adderall(amphetamine 혼합염)은 반입 불가"
+  },
+  {
+   "fixture": {
+    "id": "e1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "관계없는 알프라졸람은 영향 없음"
+  },
+  {
+   "fixture": {
+    "id": "e2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조"
+  }
+ ],
+ "verified": false,
+ "verified_note": "실제(보관본)+가정: 2019 시점의 정책 사본을 만들 수 없어 알프라졸람 대조 규칙만 둔 최소 사본. 신규 prohibited 규칙의 성분 매핑(Adderall=amphetamine)은 내 추론. 이 공지는 일시 공지일 수도 있어 사람 확인 필요"
+}

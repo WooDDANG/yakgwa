@@ -1,0 +1,70 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4473,
+  "completion": 19294
+ },
+ "seconds": 197.41,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Codeine and dihydrocodeine: preparations containing 1% or less are excluded. Preparations above 1% require a narcotics import permit."
+      ],
+      "added": [
+       "Codeine and dihydrocodeine: preparations containing 1% or less are excluded. Preparations above 1% may not be brought into Japan."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "concentration_limit",
+      "ingredient": "",
+      "applies_to": "codeine and dihydrocodeine preparations",
+      "old_value": "1",
+      "old_unit": "%",
+      "new_value": "1",
+      "new_unit": "%",
+      "effective_from": "",
+      "quote": "Preparations above 1% may not be brought into Japan.",
+      "summary_ko": "코데인과 디하이드로코데인 함유 제제가 1%를 초과하면 마약 수입 허가를 받는 대신 반입이 전면 금지된다.",
+      "unit": "%",
+      "logic_type": {
+       "id": "C2_concentration_exclusion",
+       "name_ko": "함유 비율 예외",
+       "reason": "함유 비율이 기준 이하이면 제외되고, 기준을 초과하면 반입이 금지되므로 성분 함유 비율 기준에 따라 분류한다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "C2_concentration_exclusion",
+      "name_ko": "함유 비율 예외",
+      "reason": "함유 비율이 기준 이하이면 제외되고, 기준을 초과하면 반입이 금지되므로 성분 함유 비율 기준에 따라 분류한다."
+     },
+     "note": "이미 규칙에 반영됨: codeine:*"
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

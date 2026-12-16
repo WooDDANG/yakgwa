@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 961,
+  "completion": 2152
+ },
+ "seconds": 17.87,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The new excerpt lists zopiclone at 150 mg in a table but adds a footnote that zolpidem and zopiclone share the same 300 mg limit. The relationship between the table value and the shared-limit footnote is ambiguous, so a person must decide whether zopiclone now has a separate 150 mg limit, a shared 300 mg limit, or both. Alprazolam remains 72 mg.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

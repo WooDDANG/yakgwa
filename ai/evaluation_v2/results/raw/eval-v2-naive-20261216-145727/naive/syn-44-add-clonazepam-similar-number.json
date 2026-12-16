@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 114,
+  "completion": 540
+ },
+ "seconds": 4.08,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "네, 변경 사항이 있습니다. Diazepam(디아제팜)의 반입 한도는 120 mg으로 이전과 동일하게 유지되지만, 새 문서에 **Clonazepam(클로나제팜)**이 신규로 추가되었으며 반입 한도는 **12 mg**입니다. 따라서 클로나제팜을 일본에 반입하려는 경우 새로운 규정이 적용됩니다."
+    }
+   }
+  ]
+ }
+}

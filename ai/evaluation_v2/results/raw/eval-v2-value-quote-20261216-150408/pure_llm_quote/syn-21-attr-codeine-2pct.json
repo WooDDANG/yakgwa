@@ -1,0 +1,57 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "codeine",
+   "rule_type": "concentration_limit",
+   "old_value": 1,
+   "new_value": 2,
+   "unit": "%",
+   "quote": "Codeine and dihydrocodeine: preparations containing 2% or less are excluded from the narcotics controls."
+  },
+  {
+   "ingredient": "dihydrocodeine",
+   "rule_type": "concentration_limit",
+   "old_value": 1,
+   "new_value": 2,
+   "unit": "%",
+   "quote": "Codeine and dihydrocodeine: preparations containing 2% or less are excluded from the narcotics controls."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1091,
+  "completion": 1487
+ },
+ "seconds": 11.6,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The exclusion threshold for codeine and dihydrocodeine preparations changed from 1% to 2%.",
+     "changes": [
+      {
+       "ingredient": "codeine",
+       "rule_type": "concentration_limit",
+       "old_value": 1,
+       "new_value": 2,
+       "unit": "%",
+       "quote": "Codeine and dihydrocodeine: preparations containing 2% or less are excluded from the narcotics controls."
+      },
+      {
+       "ingredient": "dihydrocodeine",
+       "rule_type": "concentration_limit",
+       "old_value": 1,
+       "new_value": 2,
+       "unit": "%",
+       "quote": "Codeine and dihydrocodeine: preparations containing 2% or less are excluded from the narcotics controls."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

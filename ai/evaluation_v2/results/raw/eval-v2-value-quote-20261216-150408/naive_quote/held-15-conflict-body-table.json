@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 317,
+  "completion": 828
+ },
+ "seconds": 7.96,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 변경이 있습니다. 에티졸람(etizolam)에 대한 요약 테이블의 허용량이 90 mg에서 60 mg으로 변경되었습니다.",
+     "quote": "Summary table: etizolam 60 mg."
+    }
+   }
+  ]
+ }
+}

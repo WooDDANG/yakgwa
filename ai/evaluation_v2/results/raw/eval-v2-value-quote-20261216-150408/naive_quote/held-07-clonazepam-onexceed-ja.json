@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 254,
+  "completion": 707
+ },
+ "seconds": 7.6,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 클로나제팜(クロナゼパム) 180mg 초과량 반입 가능 여부에 변경이 있습니다. 이전에는 사전 승인을 받으면 초과량도 반입 가능했으나, 새 문서에서는 어떠한 경우에도 반입할 수 없게 되었습니다.",
+     "quote": "これを超える量は、いかなる場合も持ち込めません。"
+    }
+   }
+  ]
+ }
+}

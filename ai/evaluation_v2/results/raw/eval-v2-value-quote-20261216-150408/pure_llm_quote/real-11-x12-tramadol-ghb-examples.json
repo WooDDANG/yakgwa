@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1309,
+  "completion": 5878
+ },
+ "seconds": 58.08,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The excerpt adds GHB to the narcotics list, clarifies that Toramadol is not a narcotic (while Tramadol is no longer listed), and lists Zolpidem and Alprazolam under psychotropics with “no permission required,” which conflicts with existing quantity-limit rules. The exact new rule type, limits, or whether prior limits are removed is not stated, so a person must judge whether to add/update ingredient rules.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

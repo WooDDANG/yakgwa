@@ -1,0 +1,14 @@
+syn-20-attr-ephedrine-5pct.json
+syn-21-attr-codeine-2pct.json
+syn-22-attr-same-value-mgg.json
+syn-23-attr-days-other-90.json
+syn-24-attr-diazepam-grams.json
+syn-25-attr-bromazepam-300.json
+syn-26-attr-norephedrine-30pct.json
+syn-27-attr-codeine-onexceed.json
+syn-30-cond-add-clobazam.json
+syn-31-cond-days-exclude-codeine.json
+syn-32-cond-diazepam-procedure.json
+syn-33-cond-add-zopiclone.json
+syn-34-cond-narrow-dihydrocodeine.json
+syn-35-cond-narrow-pseudoephedrine.json

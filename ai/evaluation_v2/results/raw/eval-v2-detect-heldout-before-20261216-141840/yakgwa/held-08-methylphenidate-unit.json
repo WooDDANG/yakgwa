@@ -1,0 +1,126 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "methylphenidate:methylphenidate",
+   "field": "value",
+   "old": 2160,
+   "new": 1.5,
+   "effect": null,
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "The carry-in limit is 1.5 g in total.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "메틸페니데이트 반입 한도가 2160 mg에서 1.5 g으로 변경되었습니다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "같은 성분을 휴대하는 모든 품목에서 합산한 총량이 정한 상한을 넘으면 허가나 증명 서류가 필요한 성분별 합산 상한 규칙이기 때문이다."
+   }
+  },
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "methylphenidate:methylphenidate",
+   "field": "unit",
+   "old": "mg",
+   "new": "g",
+   "effect": null,
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "The carry-in limit is 1.5 g in total.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "메틸페니데이트 반입 한도가 2160 mg에서 1.5 g으로 변경되었습니다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "같은 성분을 휴대하는 모든 품목에서 합산한 총량이 정한 상한을 넘으면 허가나 증명 서류가 필요한 성분별 합산 상한 규칙이기 때문이다."
+   }
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4313,
+  "completion": 3990
+ },
+ "seconds": 32.59,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "methylphenidate:methylphenidate",
+     "field": "value",
+     "old": 2160,
+     "new": 1.5,
+     "effect": null,
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "The carry-in limit is 1.5 g in total.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "메틸페니데이트 반입 한도가 2160 mg에서 1.5 g으로 변경되었습니다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분을 휴대하는 모든 품목에서 합산한 총량이 정한 상한을 넘으면 허가나 증명 서류가 필요한 성분별 합산 상한 규칙이기 때문이다."
+     }
+    },
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "methylphenidate:methylphenidate",
+     "field": "unit",
+     "old": "mg",
+     "new": "g",
+     "effect": null,
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "The carry-in limit is 1.5 g in total.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "메틸페니데이트 반입 한도가 2160 mg에서 1.5 g으로 변경되었습니다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분을 휴대하는 모든 품목에서 합산한 총량이 정한 상한을 넘으면 허가나 증명 서류가 필요한 성분별 합산 상한 규칙이기 때문이다."
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

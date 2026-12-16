@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 143,
+  "completion": 329
+ },
+ "seconds": 5.25,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "비처방 의약품(일반의약품) 반입 허용량이 '승인된 최대 1일 복용량 기준 2개월분'에서 '1개월분'으로 단축되었습니다.",
+     "quote": "For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose."
+    }
+   }
+  ]
+ }
+}

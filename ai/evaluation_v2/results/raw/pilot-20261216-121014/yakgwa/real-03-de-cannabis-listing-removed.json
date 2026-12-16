@@ -1,0 +1,1003 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 3,
+ "tokens": {
+  "prompt": 11342,
+  "completion": 60789
+ },
+ "seconds": 364.0,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_CHANGE",
+     "note": "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 2,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [],
+      "added": [
+       "【Reference】",
+       "Narcotics:Morphine, Fentanyl, Oxycodone, Codeine, Tapentadol...",
+       "Srimulants Raw Materisls:Lisdexamfetamine(Vyvanse, Elvanse...), Pseudoephedrine...",
+       "Psycotropics:Methylphenidate, Zolpidem...",
+       "General medicines (unregulated):Tramadol..."
+      ],
+      "context_before": [
+       "If your medicine is in “Narcotics” and/or “Stimulants’ Raw Materials”, you need to get a permission before you enter/leave Japan."
+      ],
+      "context_after": [
+       "Required Documents for Application"
+      ]
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "approval_required",
+      "ingredient": "",
+      "applies_to": "narcotics and stimulants' raw materials",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Narcotics:Morphine, Fentanyl, Oxycodone, Codeine, Tapentadol...",
+      "summary_ko": "마약 및 각성제 원료(모르핀, 의사에페드린 등) 성분을 휴대 반입하려면 사전 허가가 필요하다는 참조 목록이 추가되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": "C1_list_membership",
+       "name_ko": "목록 포함 여부",
+       "reason": "마약과 각성제 원료 규제 목록에 포함된 성분은 휴대 수입 허가 대상으로 분류하기 때문입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "C1_list_membership",
+      "name_ko": "목록 포함 여부",
+      "reason": "마약과 각성제 원료 규제 목록에 포함된 성분은 휴대 수입 허가 대상으로 분류하기 때문입니다."
+     }
+    },
+    {
+     "type": "NEW_CONDITION_TYPE",
+     "reason": "LLM_NEW_CONDITION",
+     "note": "엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형 조건). 사람이 규정과 엔진 지원 여부를 확인한다",
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 5,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "The date of issue of medical certificate",
+       "・Please note that neither Nurse Practitioner’s signature nor Physician Assistant’s signature is valid here.",
+       "・When the doctors signed with their electronic signature on a medical certificate, please make sure to indicate to that effect in the medical certificate or your e-mail.",
+       "4. Photos of the package of your medicine or relevant documents of the medicine"
+      ],
+      "added": [
+       "The date of issue of medical certificate (Issued date within 3 months)",
+       "【NOTE】",
+       "When the doctors signed with their electronic signature on a medical certificate, please make sure to indicate to that effect in the medical certificate or your e-mail.",
+       "4.Photos of the package of your medicine or relevant documents of the medicine"
+      ],
+      "context_before": [
+       "The signature of the doctor who prescribed your drugs"
+      ],
+      "context_after": [
+       "We need accurate information on your medicine, especially on name and strength of it."
+      ],
+      "list_title": "3.Medical certificate — You need to get a medical certificate from the doctor who prescribed your medicine. The medical certificate must include:"
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "NOT_IN_ENGINE",
+      "ingredient": "",
+      "applies_to": "medical certificate",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "The date of issue of medical certificate (Issued date within 3 months)",
+      "summary_ko": "진단서 발급일이 입국 전 3개월 이내여야 한다는 서류 조건이 새로 추가되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "진단서 발급 시한이라는 서류 조건은 엔진의 수량·농도·일수 규칙에 해당하지 않아 별도 검토가 필요합니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "진단서 발급 시한이라는 서류 조건은 엔진의 수량·농도·일수 규칙에 해당하지 않아 별도 검토가 필요합니다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_CHANGE",
+     "note": "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 11,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Methamphetamine and Amphetamine"
+      ],
+      "added": [
+       "Methamphetamine and Amphetamine(INN:Dexamphetamine, Levamfetamine)"
+      ],
+      "context_before": [
+       "Opium powder"
+      ],
+      "context_after": [
+       "Methaqualone"
+      ],
+      "list_title": "Prohibited Substances — No individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in your country;"
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "prohibited",
+      "ingredient": "",
+      "applies_to": "amphetamine",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Methamphetamine and Amphetamine(INN:Dexamphetamine, Levamfetamine)",
+      "summary_ko": "금지 성분 목록에 암페타민의 INN(덱스암페타민, 레밤페타민)이 추가되어 해당 성분 반입이 금지됨.",
+      "unit": "",
+      "logic_type": {
+       "id": "C1_list_membership",
+       "name_ko": "목록 포함 여부",
+       "reason": "금지 성분 목록에 암페타민의 INN(덱스암페타민, 레밤페타민)이 추가됨."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "C1_list_membership",
+      "name_ko": "목록 포함 여부",
+      "reason": "금지 성분 목록에 암페타민의 INN(덱스암페타민, 레밤페타민)이 추가됨."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 12,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Cannabis"
+      ],
+      "added": [],
+      "context_before": [
+       "Methaqualone"
+      ],
+      "context_after": [
+       "Related Links"
+      ],
+      "list_title": "Prohibited Substances — No individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in your country;"
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "prohibited",
+      "ingredient": "cannabis",
+      "applies_to": "cannabis",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Cannabis",
+      "summary_ko": "금지 성분 목록에서 '대마' 항목이 삭제됨.",
+      "unit": "",
+      "logic_type": {
+       "id": "C1_list_membership",
+       "name_ko": "목록 포함 여부",
+       "reason": "금지 성분 목록에서 대마 항목이 삭제됨."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "C1_list_membership",
+      "name_ko": "목록 포함 여부",
+      "reason": "금지 성분 목록에서 대마 항목이 삭제됨."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 13,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Can I bring medicine manufactured from Cannabis?",
+       "No.",
+       "Using medicines manufactured from Cannabis or importing Cannabis for purposes other than research is prohibited under the Cannabis Control Act.",
+       "The term “Cannabis” as used in this Act means the cannabis plant (Cannabis Sativa L.) and its products; provided, however, that the grown stalk of the cannabis plant and its products (excluding resin.) and the seed of cannabis plant and its products are excluded.",
+       "For example, you can’t import/export SATIVEX (*approved in the UK, for multiple sclerosis, etc.) and EPIDIOLEX (*approved in the US, for Lennox-Gastaut, etc.) into Japan, because they are manufactured from Cannabis.",
+       "Can I bring MARINOL (*approved in the US, for chemotherapy-induced nausea and vomiting treatment etc.) into Japan?",
+       "Yes.",
+       "MARINOL contains a synthetic THC (delta-9-tetrahydrocannabinol, also known as dronabinol) which is not derived from Cannabis, and is controlled as “Narcotics” under the Narcotics and Psychotropics Control Act.",
+       "You can import/export it into Japan, by getting an advanced permission.",
+       "Please click here."
+      ],
+      "added": [],
+      "context_before": [
+       "Please click here."
+      ],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "prohibited",
+      "ingredient": "cannabis",
+      "applies_to": "cannabis products",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Using medicines manufactured from Cannabis or importing Cannabis for purposes other than research is prohibited under the Cannabis Control Act.",
+      "summary_ko": "대마 제조 의약품 반입 금지 규정이 삭제됨.",
+      "unit": "",
+      "logic_type": {
+       "id": "V1_absolute_prohibition",
+       "name_ko": "절대 반입 금지",
+       "reason": "대마 제조 의약품 반입 금지 규칙이 삭제됨."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V1_absolute_prohibition",
+      "name_ko": "절대 반입 금지",
+      "reason": "대마 제조 의약품 반입 금지 규칙이 삭제됨."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 13,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Can I bring medicine manufactured from Cannabis?",
+       "No.",
+       "Using medicines manufactured from Cannabis or importing Cannabis for purposes other than research is prohibited under the Cannabis Control Act.",
+       "The term “Cannabis” as used in this Act means the cannabis plant (Cannabis Sativa L.) and its products; provided, however, that the grown stalk of the cannabis plant and its products (excluding resin.) and the seed of cannabis plant and its products are excluded.",
+       "For example, you can’t import/export SATIVEX (*approved in the UK, for multiple sclerosis, etc.) and EPIDIOLEX (*approved in the US, for Lennox-Gastaut, etc.) into Japan, because they are manufactured from Cannabis.",
+       "Can I bring MARINOL (*approved in the US, for chemotherapy-induced nausea and vomiting treatment etc.) into Japan?",
+       "Yes.",
+       "MARINOL contains a synthetic THC (delta-9-tetrahydrocannabinol, also known as dronabinol) which is not derived from Cannabis, and is controlled as “Narcotics” under the Narcotics and Psychotropics Control Act.",
+       "You can import/export it into Japan, by getting an advanced permission.",
+       "Please click here."
+      ],
+      "added": [],
+      "context_before": [
+       "Please click here."
+      ],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "approval_required",
+      "ingredient": "dronabinol",
+      "applies_to": "synthetic THC (Marinol)",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "You can import/export it into Japan, by getting an advanced permission.",
+      "summary_ko": "마리놀(합성 THC) 반입 사전 허가 규정이 삭제됨.",
+      "unit": "",
+      "logic_type": {
+       "id": "V2_prior_permit",
+       "name_ko": "사전 휴대수입 허가",
+       "reason": "마리놀(합성 THC) 반입 사전 허가 규칙이 삭제됨."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V2_prior_permit",
+      "name_ko": "사전 휴대수입 허가",
+      "reason": "마리놀(합성 THC) 반입 사전 허가 규칙이 삭제됨."
+     }
+    }
+   ],
+   "llm_dismissed": [
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [],
+      "added": [
+       "From January 6th, we will start processing applications for January 16th Japan arrivals or after."
+      ],
+      "context_before": [
+       "Guidance: Import / Export medicine containing controlled substances by carrying"
+      ],
+      "context_after": [
+       "Contents"
+      ]
+     },
+     "llm": {
+      "kind": "NOT_A_RULE",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "From January 6th, we will start processing applications for January 16th Japan arrivals or after.",
+      "summary_ko": "신청 접수 처리 시작일(1월 6일)과 적용 입국일(1월 16일 이후)이 공지되었으며, 의약품 반입 제한 기준은 아닙니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "신청 접수 처리 시작일과 입국 적용일에 관한 안내로, 반입 가능 의약품 기준과는 무관합니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "신청 접수 처리 시작일과 입국 적용일에 관한 안내로, 반입 가능 의약품 기준과는 무관합니다."
+     }
+    },
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 3,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "・When you submitted an application form with your electronic signature, please make sure to indicate to that effect",
+       "in your e-mail.",
+       "・If you intend to go back to your country with leftover medicines after staying in Japan, please make sure to submit",
+       "an export application form.",
+       "・When guardians or parents, are going to fill out application on behalf of underage persons, please fill in the name",
+       "field of the application form with the name of the person who actually takes the medicine.",
+       "In such case, please make sure to describe it as “〇〇’s parent/guardian wrote this on him/her behalf” in the margin",
+       "of the form followed by their signature.",
+       "3. Medical certificate"
+      ],
+      "added": [
+       "【NOTE】",
+       "When you submitted an application form with your electronic signature, please make sure to indicate to that effect in your email.",
+       "In the \"Time of entry/departure into/from Japan\" section of the application form, please write the date you will enter/leave Japan.",
+       "If you intend to go back to your country with leftover medicines after staying in Japan, please make sure to submit an export application form. If you do not require an export permission, please state so in your email.",
+       "In the \"Reason for departure from Japan\" section of the application form, please write \"To return home\" or \"To go to another country\". If you write \"For Vacation\", which is a common answer, it will take time to process because we will not know whether you are continuing your vacation in another country or if it is a typo.",
+       "When guardians or parents, are going to fill out application on behalf of underage persons, please fill in the name field of the application form with the name of the person who actually takes the medicine.",
+       "In such case, please make sure to describe it as “〇〇’s parent/guardian wrote this on him/her behalf” in the margin of the form followed by their signature.",
+       "3.Medical certificate"
+      ],
+      "context_before": [
+       "Application form for Stimulants’ Raw Materials ※Sample"
+      ],
+      "context_after": [
+       "You need to get a medical certificate from the doctor who prescribed your medicine. The medical certificate must include:"
+      ],
+      "list_title": "2. Application form (EXPORT)(*for leaving Japan) — 【NOTE】"
+     },
+     "llm": {
+      "kind": "NOT_A_RULE",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "When you submitted an application form with your electronic signature, please make sure to indicate to that effect in your email.",
+      "summary_ko": "수출 신청서 작성법·전자서명 표시·보호자 대리 작성 요령 등 신청 절차 안내가 정비되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "신청서 작성 요령과 전자서명 안내 등 절차 관련 내용으로, 반입 제한 기준이 아닙니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "신청서 작성 요령과 전자서명 안내 등 절차 관련 내용으로, 반입 제한 기준이 아닙니다."
+     }
+    },
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 4,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Necessity of medicine for your treatment"
+      ],
+      "added": [
+       "Necessity of medicine for your treatment-the specific reason why you take your medicine, it will not be accertable just \"personal use\", \"medical conditions\", \"travel\""
+      ],
+      "context_before": [
+       "Your current address"
+      ],
+      "context_after": [
+       "A list of your medicine, including doses and the strength"
+      ],
+      "list_title": "3.Medical certificate — You need to get a medical certificate from the doctor who prescribed your medicine. The medical certificate must include:"
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Necessity of medicine for your treatment-the specific reason why you take your medicine, it will not be accertable just \"personal use\", \"medical conditions\", \"travel\"",
+      "summary_ko": "진단서에 '치료에 필요한 약물'의 구체적 사유를 기재해야 하며 '개인 용도' 등만으로는 인정되지 않는다는 설명이 보강되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "진단서 기재 항목의 필요성을 더 구체적으로 설명한 것일 뿐, 반입 가능 여부나 기준 자체는 바뀌지 않았습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "진단서 기재 항목의 필요성을 더 구체적으로 설명한 것일 뿐, 반입 가능 여부나 기준 자체는 바뀌지 않았습니다."
+     }
+    },
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 6,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [],
+      "added": [
+       "【NOTE】",
+       "Our email system cannot view \"HEIC files\". Please send your photos as \"JPEG files\", \"PDF files\" or \"Word files\"."
+      ],
+      "context_before": [
+       "We need accurate information on your medicine, especially on name and strength of it."
+      ],
+      "context_after": [
+       "Application Procedure"
+      ]
+     },
+     "llm": {
+      "kind": "NOT_A_RULE",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Our email system cannot view \"HEIC files\".",
+      "summary_ko": "이메일 첨부 사진은 HEIC 파일을 볼 수 없으니 JPEG·PDF·Word로 제출하라는 안내가 추가되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "이메일로 보낼 파일 형식에 관한 안내로, 의약품 반입 기준과는 무관합니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "이메일로 보낼 파일 형식에 관한 안내로, 의약품 반입 기준과는 무관합니다."
+     }
+    },
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 7,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [],
+      "added": [
+       "【NOTE】"
+      ],
+      "context_before": [
+       "Location and E-mail address list"
+      ],
+      "context_after": [
+       "You should apply at least 14 days prior to your travel. In case of urgency, please contact us."
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "【NOTE】",
+      "summary_ko": "연락처 목록 앞에 '참고' 표제가 추가되었을 뿐 안내 내용 자체는 동일합니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "'참고' 표제가 추가된 것뿐으로, 여행자가 지켜야 할 기준이나 제한은 변경되지 않았습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "'참고' 표제가 추가된 것뿐으로, 여행자가 지켜야 할 기준이나 제한은 변경되지 않았습니다."
+     }
+    },
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 8,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [],
+      "added": [
+       "Please note that contacting us does not necessarily mean that your application will be handled."
+      ],
+      "context_before": [
+       "You should apply at least 14 days prior to your travel. In case of urgency, please contact us."
+      ],
+      "context_after": [
+       "Note"
+      ]
+     },
+     "llm": {
+      "kind": "NOT_A_RULE",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Please note that contacting us does not necessarily mean that your application will be handled.",
+      "summary_ko": "문의해도 신청 처리가 보장되지 않는다는 면책 안내가 추가되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "문의 시 처리 보장 여부에 관한 안내로, 반입 가능 의약품 기준과는 무관합니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "문의 시 처리 보장 여부에 관한 안내로, 반입 가능 의약품 기준과는 무관합니다."
+     }
+    },
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 9,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [],
+      "added": [
+       "Sometimes emails may not come through successfully due to our high security setting or transmission issues, and such failures are not our responsibility.",
+       "If the attachment is too large, the email may not be delivered.If you are sending a file larger than 10MB, please send it in multiple emails.",
+       "And please send a quick follow-up note without any attachments, requesting confirmation from us of the receipt is highly recommended."
+      ],
+      "context_before": [
+       "Please show the “IMPORT CERTIFICATE/EXPORT CERTIFICATE” to an officer at the Customs."
+      ],
+      "context_after": [
+       "Psychotropics"
+      ],
+      "list_title": "Note"
+     },
+     "llm": {
+      "kind": "NOT_A_RULE",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Sometimes emails may not come through successfully due to our high security setting or transmission issues, and such failures are not our responsibility.",
+      "summary_ko": "이메일 수신 실패와 대용량 첨부파일 전송 안내만 추가되어 반입 제한 규칙과는 무관함.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "이메일 전송 및 첨부파일 크기 안내로, 여행자 의약품 반입 제한 규칙이 아님."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "이메일 전송 및 첨부파일 크기 안내로, 여행자 의약품 반입 제한 규칙이 아님."
+     }
+    },
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 10,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "The signature of the doctor who prescribed your drugs"
+      ],
+      "added": [
+       "The signature of the doctor who prescribed your medicines"
+      ],
+      "context_before": [
+       "A list of your medicine, including doses and the strength"
+      ],
+      "context_after": [
+       "The date of issue"
+      ],
+      "list_title": "Psychotropics — *2. Certificate should be written by the doctor who prescribed your medicine, and must include;"
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "The signature of the doctor who prescribed your medicines",
+      "summary_ko": "처방 의사 서명 표현을 'drugs'에서 'medicines'로 바꿔 의미는 동일함.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "'drugs'를 'medicines'로 바꾼 표현 변경만으로 규칙 내용은 같음."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "'drugs'를 'medicines'로 바꾼 표현 변경만으로 규칙 내용은 같음."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "state_status": "ESCALATED",
+  "regulation_deltas": [],
+  "delta_results": [
+   {
+    "id": "check_result/needs_review/0",
+    "target_rule_id": null,
+    "status": "ESCALATED",
+    "route": "ESCALATE",
+    "reasons": [
+     "모델 분류를 사람이 확인해야 하는 변경 후보: 마약 및 각성제 원료(모르핀, 의사에페드린 등) 성분을 휴대 반입하려면 사전 허가가 필요하다는 참조 목록이 추가되었습니다.",
+     "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/needs_review/1",
+    "target_rule_id": null,
+    "status": "ESCALATED",
+    "route": "CODE",
+    "reasons": [
+     "판정 코드를 고쳐야 하는 변경이라 자동으로 만들지 않는다. 사람이 확인한다",
+     "모델 분류를 사람이 확인해야 하는 변경 후보: 진단서 발급일이 입국 전 3개월 이내여야 한다는 서류 조건이 새로 추가되었습니다.",
+     "엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형 조건). 사람이 규정과 엔진 지원 여부를 확인한다"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/needs_review/2",
+    "target_rule_id": null,
+    "status": "ESCALATED",
+    "route": "ESCALATE",
+    "reasons": [
+     "모델 분류를 사람이 확인해야 하는 변경 후보: 금지 성분 목록에 암페타민의 INN(덱스암페타민, 레밤페타민)이 추가되어 해당 성분 반입이 금지됨.",
+     "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/needs_review/3",
+    "target_rule_id": null,
+    "status": "ESCALATED",
+    "route": "ESCALATE",
+    "reasons": [
+     "모델 분류를 사람이 확인해야 하는 변경 후보: 금지 성분 목록에서 '대마' 항목이 삭제됨.",
+     "규칙 삭제는 사람이 확인한다"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/needs_review/4",
+    "target_rule_id": null,
+    "status": "ESCALATED",
+    "route": "ESCALATE",
+    "reasons": [
+     "모델 분류를 사람이 확인해야 하는 변경 후보: 대마 제조 의약품 반입 금지 규정이 삭제됨.",
+     "규칙 삭제는 사람이 확인한다"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/needs_review/5",
+    "target_rule_id": null,
+    "status": "ESCALATED",
+    "route": "ESCALATE",
+    "reasons": [
+     "모델 분류를 사람이 확인해야 하는 변경 후보: 마리놀(합성 THC) 반입 사전 허가 규정이 삭제됨.",
+     "규칙 삭제는 사람이 확인한다"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/llm_dismissed/0",
+    "target_rule_id": null,
+    "status": "NO_CHANGE",
+    "route": "NONE",
+    "reasons": [
+     "모델이 규정 의미 변화가 없다고 본 변경"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/llm_dismissed/1",
+    "target_rule_id": null,
+    "status": "NO_CHANGE",
+    "route": "NONE",
+    "reasons": [
+     "모델이 규정 의미 변화가 없다고 본 변경"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/llm_dismissed/2",
+    "target_rule_id": null,
+    "status": "NO_CHANGE",
+    "route": "NONE",
+    "reasons": [
+     "모델이 규정 의미 변화가 없다고 본 변경"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/llm_dismissed/3",
+    "target_rule_id": null,
+    "status": "NO_CHANGE",
+    "route": "NONE",
+    "reasons": [
+     "모델이 규정 의미 변화가 없다고 본 변경"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/llm_dismissed/4",
+    "target_rule_id": null,
+    "status": "NO_CHANGE",
+    "route": "NONE",
+    "reasons": [
+     "모델이 규정 의미 변화가 없다고 본 변경"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/llm_dismissed/5",
+    "target_rule_id": null,
+    "status": "NO_CHANGE",
+    "route": "NONE",
+    "reasons": [
+     "모델이 규정 의미 변화가 없다고 본 변경"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/llm_dismissed/6",
+    "target_rule_id": null,
+    "status": "NO_CHANGE",
+    "route": "NONE",
+    "reasons": [
+     "모델이 규정 의미 변화가 없다고 본 변경"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/llm_dismissed/7",
+    "target_rule_id": null,
+    "status": "NO_CHANGE",
+    "route": "NONE",
+    "reasons": [
+     "모델이 규정 의미 변화가 없다고 본 변경"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   }
+  ],
+  "escalations": [
+   {
+    "delta": "check_result/needs_review/0",
+    "reason": "모델 분류를 사람이 확인해야 하는 변경 후보: 마약 및 각성제 원료(모르핀, 의사에페드린 등) 성분을 휴대 반입하려면 사전 허가가 필요하다는 참조 목록이 추가되었습니다.; 규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+    "retryable": false
+   },
+   {
+    "delta": "check_result/needs_review/1",
+    "reason": "판정 코드를 고쳐야 하는 변경이라 자동으로 만들지 않는다. 사람이 확인한다; 모델 분류를 사람이 확인해야 하는 변경 후보: 진단서 발급일이 입국 전 3개월 이내여야 한다는 서류 조건이 새로 추가되었습니다.; 엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형 조건). 사람이 규정과 엔진 지원 여부를 확인한다",
+    "retryable": false
+   },
+   {
+    "delta": "check_result/needs_review/2",
+    "reason": "모델 분류를 사람이 확인해야 하는 변경 후보: 금지 성분 목록에 암페타민의 INN(덱스암페타민, 레밤페타민)이 추가되어 해당 성분 반입이 금지됨.; 규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+    "retryable": false
+   },
+   {
+    "delta": "check_result/needs_review/3",
+    "reason": "모델 분류를 사람이 확인해야 하는 변경 후보: 금지 성분 목록에서 '대마' 항목이 삭제됨.; 규칙 삭제는 사람이 확인한다",
+    "retryable": false
+   },
+   {
+    "delta": "check_result/needs_review/4",
+    "reason": "모델 분류를 사람이 확인해야 하는 변경 후보: 대마 제조 의약품 반입 금지 규정이 삭제됨.; 규칙 삭제는 사람이 확인한다",
+    "retryable": false
+   },
+   {
+    "delta": "check_result/needs_review/5",
+    "reason": "모델 분류를 사람이 확인해야 하는 변경 후보: 마리놀(합성 THC) 반입 사전 허가 규정이 삭제됨.; 규칙 삭제는 사람이 확인한다",
+    "retryable": false
+   }
+  ],
+  "notes": [],
+  "patch": ""
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "n2": "APPROVAL_REQUIRED",
+   "n3": "UNKNOWN"
+  }
+ }
+}

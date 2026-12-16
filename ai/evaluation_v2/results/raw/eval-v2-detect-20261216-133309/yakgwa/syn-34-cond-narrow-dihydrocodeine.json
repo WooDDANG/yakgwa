@@ -1,0 +1,118 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4372,
+  "completion": 11519
+ },
+ "seconds": 84.58,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls. Narcotics otherwise require a narcotics import permit."
+      ],
+      "added": [
+       "Codeine: preparations containing 1% or less are excluded from the narcotics controls. Dihydrocodeine is removed from this table. Narcotics otherwise require a narcotics import permit."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "concentration_limit",
+      "ingredient": "dihydrocodeine",
+      "applies_to": "narcotics",
+      "old_value": "1",
+      "old_unit": "%",
+      "new_value": "",
+      "new_unit": "%",
+      "effective_from": "",
+      "quote": "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls.",
+      "summary_ko": "디하이드로코데인이 이 표에서 제거되어 1% 농도 기준에 따른 마약 제외 규칙이 더 이상 적용되지 않습니다.",
+      "unit": "%",
+      "logic_type": {
+       "id": "C2_concentration_exclusion",
+       "name_ko": "함유 비율 예외",
+       "reason": "디하이드로코데인에 적용되던 1% 이하 함유 시 마약에서 제외하는 규칙이 표에서 삭제되었습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "C2_concentration_exclusion",
+      "name_ko": "함유 비율 예외",
+      "reason": "디하이드로코데인에 적용되던 1% 이하 함유 시 마약에서 제외하는 규칙이 표에서 삭제되었습니다."
+     }
+    }
+   ],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls. Narcotics otherwise require a narcotics import permit."
+      ],
+      "added": [
+       "Codeine: preparations containing 1% or less are excluded from the narcotics controls. Dihydrocodeine is removed from this table. Narcotics otherwise require a narcotics import permit."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "codeine",
+      "applies_to": "narcotics",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Codeine: preparations containing 1% or less are excluded from the narcotics controls.",
+      "summary_ko": "코데인에 대한 1% 이하 함유 제외 규칙은 그대로 유지되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "코데인 자체에 대한 반입 규칙 내용은 변경되지 않았고, 디하이드로코데인을 함께 표기하지 않도록 문구만 수정되었습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "코데인 자체에 대한 반입 규칙 내용은 변경되지 않았고, 디하이드로코데인을 함께 표기하지 않도록 문구만 수정되었습니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

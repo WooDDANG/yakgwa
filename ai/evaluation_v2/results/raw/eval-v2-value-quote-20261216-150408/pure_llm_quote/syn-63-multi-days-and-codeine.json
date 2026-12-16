@@ -1,0 +1,60 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "codeine",
+   "rule_type": "concentration_limit",
+   "old_value": 1,
+   "new_value": 0.5,
+   "unit": "%",
+   "quote": "Codeine: 0.5% or less excluded."
+  },
+  {
+   "ingredient": "other",
+   "rule_type": "days_supply_limit",
+   "old_value": 60,
+   "new_value": 30,
+   "unit": "days",
+   "quote": "Other medicines: up to one month's supply."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 954,
+  "completion": 1631
+ },
+ "seconds": 81.51,
+ "raw": {
+  "attempts": [
+   {
+    "error": "LlmCutOff: nvidia/nemotron-3.5-super-vl-120b-a12b: 답이 max_tokens(8000)에서 잘렸다(추론이 길었음)"
+   },
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The document lowered the days-supply limit for other medicines from two months to one month, and lowered the codeine concentration exclusion threshold from 1% to 0.5%.",
+     "changes": [
+      {
+       "ingredient": "codeine",
+       "rule_type": "concentration_limit",
+       "old_value": 1,
+       "new_value": 0.5,
+       "unit": "%",
+       "quote": "Codeine: 0.5% or less excluded."
+      },
+      {
+       "ingredient": "other",
+       "rule_type": "days_supply_limit",
+       "old_value": 60,
+       "new_value": 30,
+       "unit": "days",
+       "quote": "Other medicines: up to one month's supply."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

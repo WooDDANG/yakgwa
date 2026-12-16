@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 146,
+  "completion": 764
+ },
+ "seconds": 6.05,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "Zolpidem 300 mg 행이 반입 한도 테이블에서 삭제되었습니다.",
+     "quote": "Table of carry-in limits: Alprazolam 72 mg. (Layout of the table was revised; no explanation of the removed row.)"
+    }
+   }
+  ]
+ }
+}

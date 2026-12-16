@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "alprazolam",
+   "rule_type": "no_restriction_found",
+   "old_value": 72,
+   "new_value": null,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 876,
+  "completion": 1221
+ },
+ "seconds": 15.1,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Alprazolam quantity limit removed.",
+     "changes": [
+      {
+       "ingredient": "alprazolam",
+       "rule_type": "no_restriction_found",
+       "old_value": 72,
+       "new_value": null,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

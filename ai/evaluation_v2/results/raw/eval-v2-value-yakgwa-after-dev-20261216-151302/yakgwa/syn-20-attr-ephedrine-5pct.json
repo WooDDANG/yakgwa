@@ -1,0 +1,126 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "ephedrine-pseudoephedrine:*",
+   "field": "value",
+   "old": 10,
+   "new": 5,
+   "effect": "stricter",
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "에페드린과 슈도에페드린을 함유한 제제의 반입 허용 기준이 자유기준 10% 이하에서 5% 이하로 낮아졌다.",
+   "ai_logic_type": {
+    "id": "C2_concentration_exclusion",
+    "name_ko": "함유 비율 예외",
+    "reason": "에페드린과 슈도에페드린의 함유 비율 기준이 10%에서 5%로 변경되어 기준 이하 여부에 따라 분류가 달라진다."
+   }
+  },
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "methylephedrine:*",
+   "field": "value",
+   "old": 10,
+   "new": 5,
+   "effect": "stricter",
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "에페드린과 슈도에페드린을 함유한 제제의 반입 허용 기준이 자유기준 10% 이하에서 5% 이하로 낮아졌다.",
+   "ai_logic_type": {
+    "id": "C2_concentration_exclusion",
+    "name_ko": "함유 비율 예외",
+    "reason": "에페드린과 슈도에페드린의 함유 비율 기준이 10%에서 5%로 변경되어 기준 이하 여부에 따라 분류가 달라진다."
+   }
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4564,
+  "completion": 3223
+ },
+ "seconds": 29.05,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "ephedrine-pseudoephedrine:*",
+     "field": "value",
+     "old": 10,
+     "new": 5,
+     "effect": "stricter",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "에페드린과 슈도에페드린을 함유한 제제의 반입 허용 기준이 자유기준 10% 이하에서 5% 이하로 낮아졌다.",
+     "ai_logic_type": {
+      "id": "C2_concentration_exclusion",
+      "name_ko": "함유 비율 예외",
+      "reason": "에페드린과 슈도에페드린의 함유 비율 기준이 10%에서 5%로 변경되어 기준 이하 여부에 따라 분류가 달라진다."
+     }
+    },
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "methylephedrine:*",
+     "field": "value",
+     "old": 10,
+     "new": 5,
+     "effect": "stricter",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "에페드린과 슈도에페드린을 함유한 제제의 반입 허용 기준이 자유기준 10% 이하에서 5% 이하로 낮아졌다.",
+     "ai_logic_type": {
+      "id": "C2_concentration_exclusion",
+      "name_ko": "함유 비율 예외",
+      "reason": "에페드린과 슈도에페드린의 함유 비율 기준이 10%에서 5%로 변경되어 기준 이하 여부에 따라 분류가 달라진다."
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

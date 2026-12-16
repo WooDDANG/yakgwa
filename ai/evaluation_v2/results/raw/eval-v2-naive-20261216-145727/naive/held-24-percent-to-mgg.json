@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 278,
+  "completion": 722
+ },
+ "seconds": 7.7,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "summary": "코데인 제외 기준의 단위 표현만 변경되었고, 실질적인 규제 기준은 동일합니다."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,418 @@
+{
+ "id": "syn-21-attr-codeine-2pct",
+ "change_type": "속성 변경",
+ "origin": "synthetic",
+ "old_doc": "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls.",
+ "new_doc": "Codeine and dihydrocodeine: preparations containing 2% or less are excluded from the narcotics controls.",
+ "source": null,
+ "archive": null,
+ "base_policy": {
+  "files": {
+   "regulations/JP/codeine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "codeine",
+      "dihydrocodeine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 1,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "NARCOTICS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "LABELED_SALT",
+      "denominator": "UNIT_TOTAL_WEIGHT"
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/ephedrine-pseudoephedrine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "ephedrine",
+      "pseudoephedrine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 10,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "FREE_BASE",
+      "denominator": "UNIT_TOTAL_WEIGHT",
+      "freeBaseFactors": {
+       "ephedrine": {
+        "hydrochloride": 0.8192,
+        "sulfate": 0.7712
+       },
+       "pseudoephedrine": {
+        "hydrochloride": 0.8192,
+        "sulfate": 0.7712
+       }
+      }
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000006.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 8mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "8",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/100000005.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 20mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "20",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/200000007.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 21mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "21",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/200000010.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 dihydrocodeine 15mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "dihydrocodeine",
+      "amount": "15",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/200000008.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 30mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "30",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/200000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 ephedrine 150mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "ephedrine",
+      "amount": "150",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "hydrochloride"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "auto_update",
+  "files": {
+   "regulations/JP/codeine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "codeine",
+      "dihydrocodeine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 2,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "NARCOTICS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "LABELED_SALT",
+      "denominator": "UNIT_TOTAL_WEIGHT"
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   }
+  }
+ },
+ "engine_expressible": true,
+ "evidence": "합성: 1% -> 2%",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000006",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "0.8%는 이전·이후 모두 제외 범위"
+  },
+  {
+   "fixture": {
+    "id": "b1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000005",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "boundary",
+   "regression": false,
+   "why": "정확히 2.0%는 '이하'라 제외 범위"
+  },
+  {
+   "fixture": {
+    "id": "b2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000007",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "boundary",
+   "regression": false,
+   "why": "2.1%는 한도 초과"
+  },
+  {
+   "fixture": {
+    "id": "e1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000010",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "exception",
+   "regression": false,
+   "why": "같은 규칙의 디히드로코데인 1.5%는 예전에는 초과였으나 이제 허용"
+  },
+  {
+   "fixture": {
+    "id": "r1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000008",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "3%는 변경 전후 모두 초과(같은 파일, 비슷한 수치)"
+  },
+  {
+   "fixture": {
+    "id": "r2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000004",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "혼동 대상: 에페드린 12.3%는 10% 기준 별도 규칙, 변경 없음"
+  }
+ ],
+ "verified": false,
+ "verified_note": "합성. 기준 정책은 data/policies 실제 규정 JSON 복사본(evidence만 점검 출처로 교체). %는 표시 염량/단위 총량 기준. '이하'는 허용으로 추론(기존 syn-04와 같은 해석)"
+}

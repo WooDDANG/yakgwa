@@ -1,0 +1,57 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "lisdexamfetamine",
+   "rule_type": "prohibited",
+   "old_value": "prohibited",
+   "new_value": null,
+   "unit": null,
+   "quote": "[Application forms for Narcotics and Stimulants raw materials are provided; the 'not possible by carrying' paragraph for stimulants raw materials is removed.]"
+  },
+  {
+   "ingredient": "amphetamine",
+   "rule_type": "prohibited",
+   "old_value": "prohibited",
+   "new_value": null,
+   "unit": null,
+   "quote": "[Application forms for Narcotics and Stimulants raw materials are provided; the 'not possible by carrying' paragraph for stimulants raw materials is removed.]"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 894,
+  "completion": 2877
+ },
+ "seconds": 26.48,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The prohibition paragraph for stimulant raw materials carried into Japan is removed, so the prohibited rule for the listed stimulant ingredients is withdrawn.",
+     "changes": [
+      {
+       "ingredient": "lisdexamfetamine",
+       "rule_type": "prohibited",
+       "old_value": "prohibited",
+       "new_value": null,
+       "unit": null,
+       "quote": "[Application forms for Narcotics and Stimulants raw materials are provided; the 'not possible by carrying' paragraph for stimulants raw materials is removed.]"
+      },
+      {
+       "ingredient": "amphetamine",
+       "rule_type": "prohibited",
+       "old_value": "prohibited",
+       "new_value": null,
+       "unit": null,
+       "quote": "[Application forms for Narcotics and Stimulants raw materials are provided; the 'not possible by carrying' paragraph for stimulants raw materials is removed.]"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

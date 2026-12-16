@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "codeine",
+   "rule_type": "concentration_limit",
+   "old_value": 1,
+   "new_value": 0.5,
+   "unit": "%",
+   "quote": "Products containing 0.5% or less of codeine are excluded from the narcotics controls."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 938,
+  "completion": 616
+ },
+ "seconds": 12.5,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The codeine concentration exclusion threshold changed from 1% to 0.5%.",
+     "changes": [
+      {
+       "ingredient": "codeine",
+       "rule_type": "concentration_limit",
+       "old_value": 1,
+       "new_value": 0.5,
+       "unit": "%",
+       "quote": "Products containing 0.5% or less of codeine are excluded from the narcotics controls."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

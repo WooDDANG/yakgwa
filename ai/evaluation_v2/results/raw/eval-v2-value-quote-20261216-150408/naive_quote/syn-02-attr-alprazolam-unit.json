@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 130,
+  "completion": 506
+ },
+ "seconds": 4.22,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "알프라졸람(Alprazolam)의 반입 허용량이 72 mg에서 0.1 g(100 mg)으로 상향되었습니다.",
+     "quote": "Alprazolam: up to 0.1 g in total may be carried in."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-zolpidem and zopiclone: up to 300 mg in total (each) may be carried in. alprazolam: up to 72 mg in total. office closed 12/29-1/3. application pdf (2.3 mb)."
+  ],
+  "added": [
+   "+zolpidem and zopiclone: up to 300 mg in total (each) may be carried in. alprazolam: up to 72 mg in total. office closed 12/28-1/4. application pdf (2.1 mb)."
+  ],
+  "numbers": [
+   [
+    "1",
+    "12",
+    "2.3 ",
+    "29",
+    "3",
+    "300 mg",
+    "72 mg"
+   ],
+   [
+    "1",
+    "12",
+    "2.1 ",
+    "28",
+    "300 mg",
+    "4",
+    "72 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

@@ -1,0 +1,167 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4172,
+  "completion": 7203
+ },
+ "seconds": 67.42,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "1. Scope"
+      ],
+      "added": [
+       "1. Purpose"
+      ],
+      "context_before": [],
+      "context_after": [
+       "This notice applies to psychotropic substances."
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "1. Purpose",
+      "summary_ko": "섹션 제목이 'Scope'에서 'Purpose'로 바뀌었을 뿐, 반입 가능 약물이나 기준에는 변화가 없습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "단순히 섹션 제목을 고친 레이아웃 변경일 뿐, 어떤 성분이나 반입 기준을 새로 정하지 않았습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "단순히 섹션 제목을 고친 레이아웃 변경일 뿐, 어떤 성분이나 반입 기준을 새로 정하지 않았습니다."
+     }
+    },
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 2,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "2. Limit"
+      ],
+      "added": [
+       "2. Scope",
+       "3. Limit"
+      ],
+      "context_before": [
+       "This notice applies to psychotropic substances."
+      ],
+      "context_after": [
+       "Etizolam: 90 mg in total."
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "2. Scope",
+      "summary_ko": "조항 번호만 재배열되고 'Scope' 항목이 추가되었을 때 에티졸람 총량 제한 내용은 그대로 유지됩니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "조항 번호와 제목만 바뀌었을 뿐 에티졸람 총량 제한 내용은 변경되지 않았습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "조항 번호와 제목만 바뀌었을 뿐 에티졸람 총량 제한 내용은 변경되지 않았습니다."
+     }
+    },
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 3,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "3. Contact"
+      ],
+      "added": [
+       "4. Contact"
+      ],
+      "context_before": [
+       "Etizolam: 90 mg in total."
+      ],
+      "context_after": [
+       "See the contact page."
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "4. Contact",
+      "summary_ko": "연락처 섹션 번호만 바뀌었을 뿐 여행자가 약을 반입할 수 있는 기준과는 무관합니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "연락처 섹션 번호만 바뀌었을 뿐 여행자가 약을 반입할 수 있는 기준과는 무관합니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "연락처 섹션 번호만 바뀌었을 뿐 여행자가 약을 반입할 수 있는 기준과는 무관합니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 3
+ }
+}

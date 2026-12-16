@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "triazolam",
+   "rule_type": "no_restriction_found",
+   "old_value": null,
+   "new_value": null,
+   "unit": null,
+   "quote": "Triazolam: the prohibition has been repealed."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 862,
+  "completion": 2826
+ },
+ "seconds": 26.49,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Triazolam prohibition repealed; alprazolam limit unchanged.",
+     "changes": [
+      {
+       "ingredient": "triazolam",
+       "rule_type": "no_restriction_found",
+       "old_value": null,
+       "new_value": null,
+       "unit": null,
+       "quote": "Triazolam: the prohibition has been repealed."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

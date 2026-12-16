@@ -1,0 +1,126 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "psychotropic-bromazepam:bromazepam",
+   "field": "value",
+   "old": 450,
+   "new": 0.3,
+   "effect": null,
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Benzodiazepine carry limits: bromazepam 0.3 g; etizolam 90 mg; lorazepam 90 mg.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "브로마제팜 반입 한도가 450 mg에서 0.3 g로 낮아졌고, 에티졸람과 로라제팜 한도는 변함이 없습니다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "한 성분을 여러 품목에 합산해 정한 분량을 넘으면 의사의 증명 서류가 필요하게 하는 성분별 상한 규칙이다."
+   }
+  },
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "psychotropic-bromazepam:bromazepam",
+   "field": "unit",
+   "old": "mg",
+   "new": "g",
+   "effect": null,
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Benzodiazepine carry limits: bromazepam 0.3 g; etizolam 90 mg; lorazepam 90 mg.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "브로마제팜 반입 한도가 450 mg에서 0.3 g로 낮아졌고, 에티졸람과 로라제팜 한도는 변함이 없습니다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "한 성분을 여러 품목에 합산해 정한 분량을 넘으면 의사의 증명 서류가 필요하게 하는 성분별 상한 규칙이다."
+   }
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4284,
+  "completion": 5808
+ },
+ "seconds": 58.34,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "psychotropic-bromazepam:bromazepam",
+     "field": "value",
+     "old": 450,
+     "new": 0.3,
+     "effect": null,
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Benzodiazepine carry limits: bromazepam 0.3 g; etizolam 90 mg; lorazepam 90 mg.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "브로마제팜 반입 한도가 450 mg에서 0.3 g로 낮아졌고, 에티졸람과 로라제팜 한도는 변함이 없습니다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "한 성분을 여러 품목에 합산해 정한 분량을 넘으면 의사의 증명 서류가 필요하게 하는 성분별 상한 규칙이다."
+     }
+    },
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "psychotropic-bromazepam:bromazepam",
+     "field": "unit",
+     "old": "mg",
+     "new": "g",
+     "effect": null,
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Benzodiazepine carry limits: bromazepam 0.3 g; etizolam 90 mg; lorazepam 90 mg.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "브로마제팜 반입 한도가 450 mg에서 0.3 g로 낮아졌고, 에티졸람과 로라제팜 한도는 변함이 없습니다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "한 성분을 여러 품목에 합산해 정한 분량을 넘으면 의사의 증명 서류가 필요하게 하는 성분별 상한 규칙이다."
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

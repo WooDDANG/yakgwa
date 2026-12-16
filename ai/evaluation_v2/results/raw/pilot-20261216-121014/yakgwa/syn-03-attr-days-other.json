@@ -1,0 +1,110 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 2,
+ "tokens": {
+  "prompt": 4383,
+  "completion": 8249
+ },
+ "seconds": 64.7,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_CHECK_FAILED",
+     "note": "코드 검사 실패: ['number_in_quote']",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "For other medicines (non-prescription), the carried supply may not exceed two months' worth of the approved maximum daily dose."
+      ],
+      "added": [
+       "For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "VALUE_CHANGED",
+      "condition_type": "days_supply_limit",
+      "ingredient": "",
+      "applies_to": "non-prescription medicines",
+      "old_value": "2",
+      "old_unit": "months",
+      "new_value": "1",
+      "new_unit": "months",
+      "effective_from": "",
+      "quote": "For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose.",
+      "summary_ko": "비처방약(기타 의약품)의 반입 가능 공급량이 승인된 최대 하루 복용량 기준으로 기존 두 달에서 한 달로 단축되었다.",
+      "unit": "months",
+      "logic_type": {
+       "id": "V5_usage_period_cap",
+       "name_ko": "용법·용량 기준 기간 상한",
+       "reason": "반입 일수를 승인된 최대 하루 복용량 기준으로 계산해 기간 상한(기존 두 달에서 한 달로 줄임)과 비교하는 용법·용량 기준 기간 상한 규칙이다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": false,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V5_usage_period_cap",
+      "name_ko": "용법·용량 기준 기간 상한",
+      "reason": "반입 일수를 승인된 최대 하루 복용량 기준으로 계산해 기간 상한(기존 두 달에서 한 달로 줄임)과 비교하는 용법·용량 기준 기간 상한 규칙이다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "state_status": "ESCALATED",
+  "regulation_deltas": [],
+  "delta_results": [
+   {
+    "id": "check_result/needs_review/0",
+    "target_rule_id": null,
+    "status": "ESCALATED",
+    "route": "CODE",
+    "reasons": [
+     "판정 코드를 고쳐야 하는 변경이라 자동으로 만들지 않는다. 사람이 확인한다",
+     "AI가 고른 로직 유형(용법·용량 기준 기간 상한)은 새 처리기·분류 단계라 코드 수정이다",
+     "모델 분류를 사람이 확인해야 하는 변경 후보: 비처방약(기타 의약품)의 반입 가능 공급량이 승인된 최대 하루 복용량 기준으로 기존 두 달에서 한 달로 단축되었다.",
+     "코드 검사 실패: ['number_in_quote']"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   }
+  ],
+  "escalations": [
+   {
+    "delta": "check_result/needs_review/0",
+    "reason": "판정 코드를 고쳐야 하는 변경이라 자동으로 만들지 않는다. 사람이 확인한다; AI가 고른 로직 유형(용법·용량 기준 기간 상한)은 새 처리기·분류 단계라 코드 수정이다; 모델 분류를 사람이 확인해야 하는 변경 후보: 비처방약(기타 의약품)의 반입 가능 공급량이 승인된 최대 하루 복용량 기준으로 기존 두 달에서 한 달로 단축되었다.; 코드 검사 실패: ['number_in_quote']",
+    "retryable": false
+   }
+  ],
+  "notes": [],
+  "patch": ""
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "NO_RESTRICTION_FOUND",
+   "e1": "NO_RESTRICTION_FOUND",
+   "ctl-zol-30": "NO_RESTRICTION_FOUND",
+   "ctl-zol-31": "APPROVAL_REQUIRED"
+  }
+ }
+}

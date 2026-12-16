@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 990,
+  "completion": 1487
+ },
+ "seconds": 22.51,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "NOISE",
+     "summary": "The excerpts restate the same limits in different wording: zolpidem/zopiclone remain 300 mg each, alprazolam remains 72 mg total with above-limit carriage requiring procedure. No rule value, unit, prohibition/permission, or validity period changed.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

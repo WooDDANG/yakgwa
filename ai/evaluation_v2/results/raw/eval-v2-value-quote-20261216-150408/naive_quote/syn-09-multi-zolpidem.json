@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 146,
+  "completion": 600
+ },
+ "seconds": 8.85,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "네, 의약품 반입 규정에 영향을 주는 변경이 있습니다. 적용 대상이 조피뎀(Zolpidem)에서 조피클론(zopiclone)까지 확대되었고, 반입 한도는 총 300 mg에서 총 200 mg으로 축소되었으며, 초과 시 처리 기준이 '승인 필요'에서 '금지'로 변경되었습니다.",
+     "quote": "Zolpidem and zopiclone: up to 200 mg in total may be carried in. Excess is prohibited."
+    }
+   }
+  ]
+ }
+}

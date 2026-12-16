@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1212,
+  "completion": 521
+ },
+ "seconds": 3.92,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "NOISE",
+     "summary": "Only formatting changed: \"1125 mg\" became \"1,125 mg\". The numeric limit is identical, so no policy value changed.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

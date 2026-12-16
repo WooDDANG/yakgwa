@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "zaleplon",
+   "rule_type": "approval_required",
+   "old_value": null,
+   "new_value": null,
+   "unit": null,
+   "quote": "ザレプロンは合計200mgまで、事前に確認を受けた場合に携帯できます。"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1445,
+  "completion": 2500
+ },
+ "seconds": 23.2,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Zaleplon carriage rule changed from 'no procedure needed up to 200 mg' to 'prior confirmation required up to 200 mg'.",
+     "changes": [
+      {
+       "ingredient": "zaleplon",
+       "rule_type": "approval_required",
+       "old_value": null,
+       "new_value": null,
+       "unit": null,
+       "quote": "ザレプロンは合計200mgまで、事前に確認を受けた場合に携帯できます。"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

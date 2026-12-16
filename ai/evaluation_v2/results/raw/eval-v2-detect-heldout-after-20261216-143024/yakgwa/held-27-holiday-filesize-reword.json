@@ -1,0 +1,67 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4446,
+  "completion": 5014
+ },
+ "seconds": 45.27,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。クロナゼパム:合計180mgまで携帯できます。申請書(PDF、1.2MB)は年末年始(12月29日~1月3日)は受け付けません。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。"
+      ],
+      "added": [
+       "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。クロナゼパムは、合計180mgまで携帯することができます。申請書(PDF、1.4MB)は年末年始(12月28日~1月4日)は受け付けません。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。"
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "clonazepam",
+      "applies_to": "clonazepam-containing medicines",
+      "old_value": "180",
+      "old_unit": "mg",
+      "new_value": "180",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "クロナゼパムは、合計180mgまで携帯することができます。",
+      "summary_ko": "클로나제팜 총 180mg 반입 한도는 변하지 않았고, 문장 표현과 신청서 파일 크기, 연말연시 접수 중단 기간만 바뀌었습니다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "클로나제팜 반입 한도 자체는 종전과 같고 문장 표현만 바뀌었으며, 연말연시 기간은 신청 접수 처리 날짜에 관한 사항이지 반입 제한 규칙이 아닙니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "number_in_quote": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "클로나제팜 반입 한도 자체는 종전과 같고 문장 표현만 바뀌었으며, 연말연시 기간은 신청 접수 처리 날짜에 관한 사항이지 반입 제한 규칙이 아닙니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

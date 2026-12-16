@@ -1,0 +1,268 @@
+{
+ "id": "held-07-clonazepam-onexceed-ja",
+ "change_type": "속성 변경",
+ "origin": "synthetic",
+ "old_doc": "申請書は平日(祝日・年末年始を除く)に受け付けています。クロナゼパム:合計180mgまで携帯できます。これを超える量は、事前の承認を受ければ携帯できます。審査には、書類がそろってから通常2週間程度かかります。",
+ "new_doc": "申請書は平日(祝日・年末年始を除く)に受け付けています。クロナゼパム:合計180mgまで携帯できます。これを超える量は、いかなる場合も持ち込めません。審査には、書類がそろってから通常2週間程度かかります。",
+ "source": null,
+ "archive": null,
+ "base_policy": {
+  "files": {
+   "regulations/JP/clonazepam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "clonazepam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 180,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。クロナゼパム:合計180mgまで携帯できます。これを超える量は、事前の承認を受ければ携帯できます。審査には、書類がそろってから通常2週間程度かかります。",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。クロナゼパム:合計180mgまで携帯できます。これを超える量は、事前の承認を受ければ携帯できます。審査には、書類がそろってから通常2週間程度かかります。",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/200000003.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 clonazepam 2mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "2",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "clonazepam",
+      "amount": "2",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "auto_update",
+  "files": {
+   "regulations/JP/clonazepam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "clonazepam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 180,
+     "unit": "mg",
+     "onExceed": "PROHIBITED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。クロナゼパム:合計180mgまで携帯できます。これを超える量は、事前の承認を受ければ携帯できます。審査には、書類がそろってから通常2週間程度かかります。",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   }
+  }
+ },
+ "engine_expressible": true,
+ "evidence": "합성: 초과 시 승인 -> 반입 불가",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000003",
+      "quantity": 90,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "180 mg 이하"
+  },
+  {
+   "fixture": {
+    "id": "b1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000003",
+      "quantity": 91,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "PROHIBITED",
+   "kind": "boundary",
+   "regression": false,
+   "why": "180 mg 초과"
+  },
+  {
+   "fixture": {
+    "id": "e1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000003",
+      "quantity": 150,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "PROHIBITED",
+   "kind": "exception",
+   "regression": false,
+   "why": "크게 초과해도 금지"
+  },
+  {
+   "fixture": {
+    "id": "ctl-alp-72",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조: 알프라졸람 72정=72mg은 한도 이하"
+  },
+  {
+   "fixture": {
+    "id": "ctl-alp-73",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조: 73mg은 한도(72mg) 초과"
+  }
+ ],
+ "verified": false,
+ "verified_note": "합성. requiredProcedure는 유지하는 것을 정답으로 가정(사람 확인)"
+}

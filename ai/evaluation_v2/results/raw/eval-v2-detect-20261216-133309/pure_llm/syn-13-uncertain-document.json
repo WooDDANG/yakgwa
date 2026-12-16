@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 913,
+  "completion": 963
+ },
+ "seconds": 7.85,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The zolpidem quantity limit (300 mg) is unchanged, but the doctor's certificate now must be written in English and issued within 3 months. These are document/language/validity requirements the current policy schema cannot express, so a person must judge how to encode them.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

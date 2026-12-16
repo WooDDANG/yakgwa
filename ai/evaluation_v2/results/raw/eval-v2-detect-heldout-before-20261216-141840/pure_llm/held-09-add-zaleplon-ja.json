@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "zaleplon",
+   "rule_type": "quantity_limit",
+   "old_value": null,
+   "new_value": 200,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1035,
+  "completion": 1207
+ },
+ "seconds": 9.22,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "New quantity limit added for zaleplon: up to 200 mg total; exceeding requires a diagnosis certificate and approval.",
+     "changes": [
+      {
+       "ingredient": "zaleplon",
+       "rule_type": "quantity_limit",
+       "old_value": null,
+       "new_value": 200,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

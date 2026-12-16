@@ -1,0 +1,74 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "days-supply-other:*",
+   "field": "value",
+   "old": 60,
+   "new": 90,
+   "effect": "looser",
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Other medicines (non-prescription): the carried supply may not exceed three months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "비처방 의약품 반입 가능 기간이 승인 최대 1일 복용량 기준 2개월에서 3개월로 늘어났다. 외용제, 안약, 패치, 비강, 귀약 형태는 제외된다.",
+   "ai_logic_type": {
+    "id": "V5_usage_period_cap",
+    "name_ko": "용법·용량 기준 기간 상한",
+    "reason": null
+   }
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4274,
+  "completion": 1430
+ },
+ "seconds": 13.28,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "days-supply-other:*",
+     "field": "value",
+     "old": 60,
+     "new": 90,
+     "effect": "looser",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Other medicines (non-prescription): the carried supply may not exceed three months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "비처방 의약품 반입 가능 기간이 승인 최대 1일 복용량 기준 2개월에서 3개월로 늘어났다. 외용제, 안약, 패치, 비강, 귀약 형태는 제외된다.",
+     "ai_logic_type": {
+      "id": "V5_usage_period_cap",
+      "name_ko": "용법·용량 기준 기간 상한",
+      "reason": null
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

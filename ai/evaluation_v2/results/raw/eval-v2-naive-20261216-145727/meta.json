@@ -1,0 +1,19 @@
+{
+ "skipped": {
+  "static": {},
+  "rule_based": {},
+  "pure_llm": {},
+  "yakgwa": {},
+  "naive": {}
+ },
+ "requests_used": 103,
+ "tokens": {
+  "prompt": 19649,
+  "completion": 79548
+ },
+ "elapsed_s": 146,
+ "workers": 6,
+ "daily_limit": 1000000000,
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "repeats": 1
+}

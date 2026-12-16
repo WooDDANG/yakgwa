@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 149,
+  "completion": 1093
+ },
+ "seconds": 15.53,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "이전 문서에서는 흥분제 원료는 의료용이라도 휴대 반출입이 불가능하다고 명시했으나, 새 문서에서는 해당 금지 문구가 삭제되었습니다. 이는 흥분제 원료의 휴대 반입 금지가 제거되었음을 의미합니다.",
+     "quote": "[Application forms for Narcotics and Stimulants raw materials are provided; the 'not possible by carrying' paragraph for stimulants raw materials is removed.]"
+    }
+   }
+  ]
+ }
+}

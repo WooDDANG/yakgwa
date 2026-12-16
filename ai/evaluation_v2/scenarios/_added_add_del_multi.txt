@@ -1,0 +1,16 @@
+syn-40-add-zopiclone-qty.json
+syn-41-add-triazolam-ban.json
+syn-42-add-modafinil-confirmation.json
+syn-43-add-lorazepam-excess-ban.json
+syn-44-add-clonazepam-similar-number.json
+syn-45-add-famotidine-days.json
+syn-50-del-zolpidem-limit.json
+syn-51-del-triazolam-ban-lifted.json
+syn-52-del-other-days.json
+syn-53-del-ingredient-from-rule.json
+syn-54-del-ambiguous-row.json
+syn-55-del-codeine-concentration.json
+syn-60-multi-zol-down-zop-add.json
+syn-61-multi-alp-max-onexceed.json
+syn-62-multi-raise-and-delete.json
+syn-63-multi-days-and-codeine.json

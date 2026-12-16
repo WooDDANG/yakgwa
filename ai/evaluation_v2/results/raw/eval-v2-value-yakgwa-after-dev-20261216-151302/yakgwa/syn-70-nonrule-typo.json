@@ -1,0 +1,66 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4161,
+  "completion": 2277
+ },
+ "seconds": 20.4,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidm and zopiclone: up to 300 mg in total (each) may be caried in. Alprazolam: up to 72 mg in total."
+      ],
+      "added": [
+       "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in. Alprazolam: up to 72 mg in total."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in. Alprazolam: up to 72 mg in total.",
+      "summary_ko": "맞춤법 오류만 수정되었고 반입 가능량 등 규칙 내용은 변경되지 않았습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "맞춤법만 고쳐졌고 반입 한도나 규칙의 의미는 동일하기 때문입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "맞춤법만 고쳐졌고 반입 한도나 규칙의 의미는 동일하기 때문입니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

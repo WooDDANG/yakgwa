@@ -1,0 +1,105 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 2,
+ "tokens": {
+  "prompt": 4550,
+  "completion": 7189
+ },
+ "seconds": 84.8,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_INCONSISTENT",
+     "note": "모델이 규칙 변경이 아니라면서 시행일·조건·값을 적었다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem: up to 300 mg in total may be carried in. Contact: narcotics-desk@example.invalid, phone +81-3-0000-1111, hours 9:30-17:00."
+      ],
+      "added": [
+       "Zolpidem: up to 300 mg in total may be carried in. Contact: narcotics-desk@example.invalid, phone +81-3-0000-2222, hours 10:00-16:00."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "zolpidem",
+      "applies_to": "zolpidem-containing medicines",
+      "old_value": "300",
+      "old_unit": "mg",
+      "new_value": "300",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Zolpidem: up to 300 mg in total may be carried in. Contact: narcotics-desk@example.invalid, phone +81-3-0000-2222, hours 10:00-16:00.",
+      "summary_ko": "조피뎀 반입 한도(300 mg)는 그대로이고 연락처 전화번호와 상담 시간만 바뀌었습니다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "실제 반입 규칙은 변하지 않고 연락처 정보만 수정된 문구 변경이므로 자동 판정 규칙이 없습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "number_in_quote": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "실제 반입 규칙은 변하지 않고 연락처 정보만 수정된 문구 변경이므로 자동 판정 규칙이 없습니다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "state_status": "ESCALATED",
+  "regulation_deltas": [],
+  "delta_results": [
+   {
+    "id": "check_result/needs_review/0",
+    "target_rule_id": null,
+    "status": "ESCALATED",
+    "route": "ESCALATE",
+    "reasons": [
+     "모델 분류를 사람이 확인해야 하는 변경 후보: 조피뎀 반입 한도(300 mg)는 그대로이고 연락처 전화번호와 상담 시간만 바뀌었습니다.",
+     "모델이 규칙 변경이 아니라면서 시행일·조건·값을 적었다"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   }
+  ],
+  "escalations": [
+   {
+    "delta": "check_result/needs_review/0",
+    "reason": "모델 분류를 사람이 확인해야 하는 변경 후보: 조피뎀 반입 한도(300 mg)는 그대로이고 연락처 전화번호와 상담 시간만 바뀌었습니다.; 모델이 규칙 변경이 아니라면서 시행일·조건·값을 적었다",
+    "retryable": false
+   }
+  ],
+  "notes": [],
+  "patch": ""
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-codeine and dihydrocodeine: preparations containing 1% or less are excluded. preparations above 1% require a narcotics import permit."
+  ],
+  "added": [
+   "+codeine and dihydrocodeine: preparations containing 1% or less are excluded. preparations above 1% may not be brought into japan."
+  ],
+  "numbers": [
+   [
+    "1%",
+    "1%"
+   ],
+   [
+    "1%",
+    "1%"
+   ]
+  ],
+  "keywords": [
+   [
+    "permit",
+    "require"
+   ],
+   []
+  ]
+ }
+}

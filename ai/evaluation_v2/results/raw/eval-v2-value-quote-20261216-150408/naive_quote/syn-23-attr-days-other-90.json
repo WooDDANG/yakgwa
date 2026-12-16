@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 171,
+  "completion": 502
+ },
+ "seconds": 4.22,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "일반 의약품(non-prescription medicines)의 반입 가능 수량이 '2개월분'에서 '3개월분'으로 완화되었습니다. 외용제·안약·패치·비강용·귀약 형태는 여전히 적용 제외입니다.",
+     "quote": "Other medicines (non-prescription): the carried supply may not exceed three months' worth of the approved maximum daily dose."
+    }
+   }
+  ]
+ }
+}

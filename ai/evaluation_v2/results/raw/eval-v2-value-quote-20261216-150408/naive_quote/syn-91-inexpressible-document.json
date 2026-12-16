@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 182,
+  "completion": 664
+ },
+ "seconds": 7.57,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "알프라졸람(Alprazolam) 72 mg 초과 시 제출해야 하는 의사의 증명서 요건이 구체화되었습니다. 조피뎀(Zolpidem)과 조피클론(zopiclone)의 300 mg 제한은 변경 없습니다.",
+     "quote": "Alprazolam: up to 72 mg; above that the certificate must be an original notarized in English, signed within the last 14 days."
+    }
+   }
+  ]
+ }
+}

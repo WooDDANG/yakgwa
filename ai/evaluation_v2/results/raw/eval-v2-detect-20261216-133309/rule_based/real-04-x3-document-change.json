@@ -1,0 +1,37 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-4 宛先を明記した返信用封筒 1枚 (required documents for the narcotics carry-in permit application)"
+  ],
+  "added": [
+   "+4 処方された麻薬品名が確認できる資料(お薬手帳や薬情のコピーなど) ... 5 宛先を明記した返信用封筒 1枚"
+  ],
+  "numbers": [
+   [
+    "1",
+    "4 "
+   ],
+   [
+    "1",
+    "4 ",
+    "5 "
+   ]
+  ],
+  "keywords": [
+   [
+    "permit",
+    "require"
+   ],
+   []
+  ]
+ }
+}

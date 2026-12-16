@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1002,
+  "completion": 1437
+ },
+ "seconds": 13.61,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The alprazolam quantity limit (72 mg) and zolpidem/zopiclone limit (300 mg) are unchanged. The new text adds document requirements for the certificate above the limit: it must be an original, notarized, in English, and signed within the last 14 days. The current policy cannot express notarization, language, or signing-window details, so a person must judge how to update the requiredProcedure field.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

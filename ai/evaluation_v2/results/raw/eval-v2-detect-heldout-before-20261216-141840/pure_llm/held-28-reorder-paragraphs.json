@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 947,
+  "completion": 396
+ },
+ "seconds": 3.63,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "NOISE",
+     "summary": "The excerpt is identical in substance, only reordered: methylphenidate 2160 mg in total may be carried in, applications by post, forms online, processing about two weeks. No limit, prohibition, permission, procedure, or validity period changed.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

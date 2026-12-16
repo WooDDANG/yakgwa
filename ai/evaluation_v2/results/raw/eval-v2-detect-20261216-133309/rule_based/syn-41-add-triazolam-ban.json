@@ -1,0 +1,33 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-table of carry-in limits: alprazolam 72 mg; zolpidem 300 mg."
+  ],
+  "added": [
+   "+table of carry-in limits: alprazolam 72 mg; zolpidem 300 mg. triazolam may not be brought into japan at all."
+  ],
+  "numbers": [
+   [
+    "300 mg",
+    "72 mg"
+   ],
+   [
+    "300 mg",
+    "72 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

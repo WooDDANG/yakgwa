@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 201,
+  "completion": 729
+ },
+ "seconds": 4.83,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "summary": "의약품 반입 규정(허용량 등)에는 변경이 없습니다. 전화번호와 가이드 문서 링크만 업데이트되었습니다."
+    }
+   }
+  ]
+ }
+}

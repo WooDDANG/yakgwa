@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 127,
+  "completion": 922
+ },
+ "seconds": 9.58,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 영향을 주는 변경이 있습니다. 이전 문서에는 Alprazolam 72 mg과 Zolpidem 300 mg이 모두 기재되어 있었지만, 새 문서에서는 Zolpidem 행이 삭제되고 Alprazolam 72 mg만 남아 있습니다. 삭제된 행에 대한 설명이 없으므로, 조피뎀(Zolpidem) 반입 한도가 더 이상 이 표에 명시되지 않습니다. 알프라졸람(Alprazolam) 72 mg 한도는 그대로 유지됩니다. 조피뎀을 반입하려는 경우, 해당 규정이 다른 문서로 이동되었는지 여부를 최신 공식 출처(일본 후생노동성·세관 등)에서 반드시 확인해야 합니다."
+    }
+   }
+  ]
+ }
+}

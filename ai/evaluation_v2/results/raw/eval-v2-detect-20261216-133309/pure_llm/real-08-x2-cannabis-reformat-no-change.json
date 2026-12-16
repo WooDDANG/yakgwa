@@ -1,0 +1,84 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "heroin",
+   "rule_type": "prohibited",
+   "old_value": null,
+   "new_value": null,
+   "unit": null
+  },
+  {
+   "ingredient": "opium powder",
+   "rule_type": "prohibited",
+   "old_value": null,
+   "new_value": null,
+   "unit": null
+  },
+  {
+   "ingredient": "methamphetamine",
+   "rule_type": "prohibited",
+   "old_value": null,
+   "new_value": null,
+   "unit": null
+  },
+  {
+   "ingredient": "methaqualone",
+   "rule_type": "prohibited",
+   "old_value": null,
+   "new_value": null,
+   "unit": null
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1326,
+  "completion": 7939
+ },
+ "seconds": 148.85,
+ "raw": {
+  "attempts": [
+   {
+    "error": "LlmCutOff: nvidia/nemotron-3.5-super-vl-120b-a12b: 답이 max_tokens(8000)에서 잘렸다(추론이 길었음)"
+   },
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The new document adds explicit import/export prohibitions for several substances not currently present in the policy files.",
+     "changes": [
+      {
+       "ingredient": "heroin",
+       "rule_type": "prohibited",
+       "old_value": null,
+       "new_value": null,
+       "unit": null
+      },
+      {
+       "ingredient": "opium powder",
+       "rule_type": "prohibited",
+       "old_value": null,
+       "new_value": null,
+       "unit": null
+      },
+      {
+       "ingredient": "methamphetamine",
+       "rule_type": "prohibited",
+       "old_value": null,
+       "new_value": null,
+       "unit": null
+      },
+      {
+       "ingredient": "methaqualone",
+       "rule_type": "prohibited",
+       "old_value": null,
+       "new_value": null,
+       "unit": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

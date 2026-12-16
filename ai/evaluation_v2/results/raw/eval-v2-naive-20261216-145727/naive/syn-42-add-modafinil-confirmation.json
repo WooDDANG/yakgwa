@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 139,
+  "completion": 503
+ },
+ "seconds": 4.65,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "네, 변경 사항이 있습니다. 알프라조람(Alprazolam)과 졸피뎀(Zolpidem)의 반입 한도는 이전과 동일하게 유지되지만, 새 문서에 **모다피닐(Modafinil)**에 대한 새로운 규정이 추가되었습니다. 모다피닐은 **수량에 관계없이 당국의 수입 확인(import confirmation)이 필요**합니다."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,225 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4684,
+  "completion": 6788
+ },
+ "seconds": 70.2,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "mhlw-personal-import-ja",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [],
+      "added": [
+       "※ 2020年4月1日から、九州厚生局沖縄麻薬取締支所で行っていた当該業務は近畿厚生局に移管されました。これまで九州厚生局沖縄麻薬取締支所から薬監証明の発給を受けていた方、医薬品等又は毒劇物の輸入に関するご相談をされていた方はご注意ください。"
+      ],
+      "context_before": [
+       "3.お問い合わせ先"
+      ],
+      "context_after": [
+       "もっと詳しい内容をお知りになりたい場合には、以下のとおり内容に応じてそれぞれの照会先へお問い合わせ下さい。"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "※ 2020年4月1日から、九州厚生局沖縄麻薬取締支所で行っていた当該業務は近畿厚生局に移管されました。これまで九州厚生局沖縄麻薬取締支所から薬監証明の発給を受けていた方、医薬品等又は毒劇物の輸入に関するご相談をされていた方はご注意ください。",
+      "summary_ko": "의약품 수입 상담 및 증명서 발급 창구가 규슈 오키나와 지원소에서 긴키 지방 부국으로 이관되었음을 알리는 공지입니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "반입 가능한 의약품 규칙이 아니라 연락·상담 창구 안내만 바뀌었으므로 자동 판정 대상이 아닙니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "반입 가능한 의약품 규칙이 아니라 연락·상담 창구 안내만 바뀌었으므로 자동 판정 대상이 아닙니다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "mhlw-personal-import-ja",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+     "part": 4,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "九州厚生局沖縄麻薬取締支所(沖縄地区税関)",
+       "電話 : 098-854-2584",
+       "FAX : 098-834-8978"
+      ],
+      "added": [],
+      "context_before": [
+       "FAX : 06-6942-2472"
+      ],
+      "context_after": [
+       "麻薬、向精神薬、覚せい剤、指定薬物等に関しては、厚生労働省医薬・生活衛生局監視指導・麻薬対策課麻薬係にFAXにてお問い合わせください。"
+      ],
+      "list_title": "3.お問い合わせ先 — ※ 2020年4月1日から、九州厚生局沖縄麻薬取締支所で行っていた当該業務は近畿厚生局に移管されました。これまで九州厚生局沖縄麻薬取締支所から薬監証明の発給を受けていた方、医薬品等又は毒劇物の輸入に関するご相談をされていた方はご注意ください。"
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "九州厚生局沖縄麻薬取締支所(沖縄地区税関)",
+      "summary_ko": "연락처 목록에서 규슈 지방 부국 오키나와 마약 단속 지원소 항목이 삭제되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "연락처 사무소 하나가 목록에서 빠졌을 뿐 의약품 반입 가능 규칙 자체는 변경되지 않았습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "연락처 사무소 하나가 목록에서 빠졌을 뿐 의약품 반입 가능 규칙 자체는 변경되지 않았습니다."
+     }
+    }
+   ],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import-ja",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+     "part": 2,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "医薬品、医薬部外品、化粧品、医療機器、体外診断用医薬品又は再生医療等製品の個人輸入に関しては、通関する税関を担当する地方厚生局薬事監視専門官にお尋ねください。",
+       "関東信越厚生局(函館税関、東京税関及び横浜税関)"
+      ],
+      "added": [
+       "医薬品、医薬部外品、化粧品、医療機器、体外診断用医薬品又は再生医療等製品の個人輸入に関しては、貨物が輸入される区域を管轄する税関に応じて、担当する下記の地方厚生局(薬事監視指導課)にお尋ねください。",
+       "関東信越厚生局(函館税関、東京税関又は横浜税関)"
+      ],
+      "context_before": [
+       "医薬品等輸入報告書(薬監証明)の申請先"
+      ],
+      "context_after": [
+       "電話 : 048-740-0800"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "医薬品、医薬部外品、化粧品、医療機器、体外診断用医薬品又は再生医療等製品の個人輸入に関しては、貨物が輸入される区域を管轄する税関に応じて、担当する下記の地方厚生局(薬事監視指導課)にお尋ねください。",
+      "summary_ko": "개인 수입 문의처를 통관 세관이 아닌 화물이 수입되는 지역을 관할하는 세관에 따라 담당 지방 부국에 문의하도록 표현을 변경했습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "문의처를 연결하는 표현만 바뀌었을 뿐 의약품 반입 제한 규칙 자체는 변하지 않았습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "문의처를 연결하는 표현만 바뀌었을 뿐 의약품 반입 제한 규칙 자체는 변하지 않았습니다."
+     }
+    },
+    {
+     "source_id": "mhlw-personal-import-ja",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+     "part": 3,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "近畿厚生局(名古屋税関、大阪税関、神戸税関、門司税関及び長崎税関)"
+      ],
+      "added": [
+       "近畿厚生局(名古屋税関、大阪税関、神戸税関、門司税関、長崎税関又は沖縄地区税関)"
+      ],
+      "context_before": [
+       "FAX : 048-601-1336"
+      ],
+      "context_after": [
+       "電話 : 06-6942-4096"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "近畿厚生局(名古屋税関、大阪税関、神戸税関、門司税関、長崎税関又は沖縄地区税関)",
+      "summary_ko": "긴키 지방 부국 관할 세관 목록에 오키나와 지역 세관이 추가되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "관할 세관 목록 항목이 추가되었을 뿐 의약품 반입 규칙 자체는 바뀌지 않았습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "관할 세관 목록 항목이 추가되었을 뿐 의약품 반입 규칙 자체는 바뀌지 않았습니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 4
+ }
+}

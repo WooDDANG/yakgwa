@@ -1,0 +1,15 @@
+{
+ "status": "failed",
+ "route": null,
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 900.0,
+ "raw": {
+  "error": "timeout: 시나리오 상한 15분 초과",
+  "timeout": true
+ }
+}

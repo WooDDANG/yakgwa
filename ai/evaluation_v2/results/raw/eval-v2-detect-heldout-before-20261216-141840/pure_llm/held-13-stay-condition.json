@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1430,
+  "completion": 2455
+ },
+ "seconds": 21.35,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "Clonazepam limit is now split by traveller status: short-term stayers (within 30 days) 180 mg, mid-to-long term stayers with residence status 360 mg. The previous flat 180 mg limit no longer applies uniformly. The current policy schema uses a single quantity_limit maximum and cannot express this traveller-based exception, so manual review is needed.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

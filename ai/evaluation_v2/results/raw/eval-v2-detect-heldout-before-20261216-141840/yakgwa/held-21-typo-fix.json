@@ -1,0 +1,69 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4289,
+  "completion": 5543
+ },
+ "seconds": 48.75,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Lorazepem: 90 mg in total may be carried in. Aplications are accepted by post only. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+      ],
+      "added": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Lorazepam: 90 mg in total may be carried in. Applications are accepted by post only. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "lorazepam",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Lorazepam: 90 mg in total may be carried in.",
+      "summary_ko": "성분명 표기 오류(Lorazepem→Lorazepam)를 정정했을 뿐, 90 mg 총량 반입 기준 자체는 변경되지 않았습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "단순 맞춤법 수정이라 반입 가능 여부나 기준이 바뀌지 않아 자동 판정 규칙이 없습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "단순 맞춤법 수정이라 반입 가능 여부나 기준이 바뀌지 않아 자동 판정 규칙이 없습니다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-the narcotics control division accepts applications on weekdays, excluding national holidays and the year-end holidays. applicants should submit all documents in a single package to avoid delays in processing. lorazepam: 90 mg in total may be carried in. application forms may be downloaded in pdf format from the ministry's website. processing normally takes about two weeks from the date the complete package is received. travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+  ],
+  "added": [
+   "+the narcotics control division accepts applications on weekdays, excluding national holidays and the year-end holidays. applicants should submit all documents in a single package to avoid delays in processing. lorazepam: tablets up to 90 mg in total; oral solution up to 30 mg in total. application forms may be downloaded in pdf format from the ministry's website. processing normally takes about two weeks from the date the complete package is received. travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+  ],
+  "numbers": [
+   [
+    "90 mg"
+   ],
+   [
+    "30 mg",
+    "90 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 165,
+  "completion": 706
+ },
+ "seconds": 4.99,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "클로바잠(clobazam)이 새롭게 추가되었으며, 디아제팜과 함께 각각 최대 1,200 mg까지 반입 가능하도록 규정되었습니다. 클로나제팜(clonazepam) 180 mg 부분은 변경이 없습니다.",
+     "quote": "Diazepam and clobazam: up to 1,200 mg in total (each) may be carried in."
+    }
+   }
+  ]
+ }
+}

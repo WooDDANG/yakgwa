@@ -1,0 +1,72 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4210,
+  "completion": 4253
+ },
+ "seconds": 48.59,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_CHECK_FAILED",
+     "note": "코드 검사 실패: ['values_are_numbers']",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. The table below lists the psychotropic substances that may be carried in up to the stated amount. Triazolam: 15 mg in total. Processing normally takes about two weeks from the date the complete package is received."
+      ],
+      "added": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. The table below lists the psychotropic substances that may be carried in up to the stated amount. Triazolam and brotizolam: 15 mg in total for each. Processing normally takes about two weeks from the date the complete package is received."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "quantity_limit",
+      "ingredient": "brotizolam",
+      "applies_to": "psychotropic substances",
+      "old_value": "",
+      "old_unit": "mg",
+      "new_value": ",",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Triazolam and brotizolam: 15 mg in total for each.",
+      "summary_ko": "브로티졸람이 성분별 15 mg 합산 상한이 적용되는 휴대 가능 정신병성 약물 목록에 새로 추가됐다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": "V3_per_substance_total_cap",
+       "name_ko": "성분별 합산 상한",
+       "reason": "같은 성분을 휴대하는 모든 품목을 합산해 정한 양과 비교하고, 초과하면 치료 필요 증명 서류를 휴대해야 하는 규칙이기 때문이다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "values_are_numbers": false,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분을 휴대하는 모든 품목을 합산해 정한 양과 비교하고, 초과하면 치료 필요 증명 서류를 휴대해야 하는 규칙이기 때문이다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 135,
+  "completion": 705
+ },
+ "seconds": 7.16,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "졸피뎀(Zolpidem) 행이 삭제되어 더 이상 이 표의 반입 한도 적용 대상이 아닙니다. 알프라졸람(Alprazolam) 한도(72 mg)는 변경 없습니다. 다만, 졸피뎀이 다른 의약품 반입 규정(처방전, 수입 신고, 마약·향정신성의약품 규칙 등)에서 완전히 제외된 것은 아니므로 최신 공식 문서를 확인하시기 바랍니다."
+    }
+   }
+  ]
+ }
+}

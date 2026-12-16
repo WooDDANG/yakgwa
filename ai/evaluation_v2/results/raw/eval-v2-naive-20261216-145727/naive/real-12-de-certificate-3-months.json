@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 98,
+  "completion": 543
+ },
+ "seconds": 5.84,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "의료 증명서 발급일 요건에 '3개월 이내'라는 기간 제한이 추가되었습니다."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-norephedrine and phenylpropanolamine: 50% or less (free base). ephedrine, pseudoephedrine and methylephedrine: 10% or less."
+  ],
+  "added": [
+   "+norephedrine and phenylpropanolamine: 30% or less (free base). ephedrine, pseudoephedrine and methylephedrine: 10% or less."
+  ],
+  "numbers": [
+   [
+    "10%",
+    "50%"
+   ],
+   [
+    "10%",
+    "30%"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

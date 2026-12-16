@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "dihydrocodeine",
+   "rule_type": "concentration_limit",
+   "old_value": 1,
+   "new_value": null,
+   "unit": "%"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1355,
+  "completion": 1967
+ },
+ "seconds": 17.32,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Dihydrocodeine is removed from the 1% concentration-limit exclusion table; codeine keeps the same 1% limit.",
+     "changes": [
+      {
+       "ingredient": "dihydrocodeine",
+       "rule_type": "concentration_limit",
+       "old_value": 1,
+       "new_value": null,
+       "unit": "%"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

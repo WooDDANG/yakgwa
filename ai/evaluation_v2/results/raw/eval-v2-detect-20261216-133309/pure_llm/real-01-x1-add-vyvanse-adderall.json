@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 649,
+  "completion": 2541
+ },
+ "seconds": 19.99,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The new document states that Vyvanse and Adderall are not allowed to be brought into Japan, which is a policy-relevant prohibition. However, it uses brand names rather than INN ingredient names and gives only a relative effective date (“today”) without a specific calendar date. A person must map the brands to INNs (e.g., lisdexamfetamine, mixed amphetamine salts) and determine the applicable validity period before the rule can be encoded.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

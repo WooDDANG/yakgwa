@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 133,
+  "completion": 554
+ },
+ "seconds": 5.02,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "새 문서에 클로나제팜(Clonazepam) 12 mg이 휴대 반입 한도 표에 추가되었습니다. 디아제팜(Diazepam) 120 mg은 변경 없이 유지됩니다.",
+     "quote": "Table of carry-in limits: Diazepam 120 mg; Clonazepam 12 mg."
+    }
+   }
+  ]
+ }
+}

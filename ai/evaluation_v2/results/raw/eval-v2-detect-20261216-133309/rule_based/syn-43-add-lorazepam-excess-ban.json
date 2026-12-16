@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-table of carry-in limits: alprazolam 72 mg (excess requires approval)."
+  ],
+  "added": [
+   "+table of carry-in limits: alprazolam 72 mg (excess requires approval); lorazepam 30 mg (excess is not allowed)."
+  ],
+  "numbers": [
+   [
+    "72 mg"
+   ],
+   [
+    "30 mg",
+    "72 mg"
+   ]
+  ],
+  "keywords": [
+   [
+    "approv",
+    "require"
+   ],
+   [
+    "approv",
+    "not allowed",
+    "require"
+   ]
+  ]
+ }
+}

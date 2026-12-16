@@ -1,0 +1,32 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-described below are the necessary procedures for obtaining an advanced permission. [... stimulants raw materials which can be imported / exported without permission under the stimulants control act ...]"
+  ],
+  "added": [
+   "+vyvanse and adderall are not allowed to bring into japan today. please bring the alternative medications."
+  ],
+  "numbers": [
+   [],
+   []
+  ],
+  "keywords": [
+   [
+    "permission",
+    "permission"
+   ],
+   [
+    "not allowed"
+   ]
+  ]
+ }
+}

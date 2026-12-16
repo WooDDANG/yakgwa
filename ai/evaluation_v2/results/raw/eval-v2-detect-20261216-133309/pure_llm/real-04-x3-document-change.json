@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 671,
+  "completion": 1326
+ },
+ "seconds": 10.91,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The excerpt changes required application documents: it adds “documents confirming the prescribed narcotic drug name” as item 4 and renumbers the return envelope to item 5. This is a document requirement (forms/envelopes/supporting materials), which the policy schema cannot express as a rule value, so a person must judge whether the policy evidence or procedure needs updating.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

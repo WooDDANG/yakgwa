@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "other",
+   "rule_type": "days_supply_limit",
+   "old_value": 60,
+   "new_value": 90,
+   "unit": "days",
+   "quote": "Other medicines (non-prescription): the carried supply may not exceed three months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1138,
+  "completion": 1509
+ },
+ "seconds": 12.43,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The non-prescription \"other medicines\" supply limit changed from two months to three months of the approved maximum daily dose.",
+     "changes": [
+      {
+       "ingredient": "other",
+       "rule_type": "days_supply_limit",
+       "old_value": 60,
+       "new_value": 90,
+       "unit": "days",
+       "quote": "Other medicines (non-prescription): the carried supply may not exceed three months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

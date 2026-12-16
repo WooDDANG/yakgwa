@@ -1,0 +1,98 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "ADD",
+   "part": 1,
+   "rule": {
+    "rule_id": "JP-IMPORT-zaleplon-amount",
+    "country": "JP",
+    "direction": "IMPORT",
+    "ingredient_inn": "zaleplon",
+    "condition_type": "quantity_limit",
+    "value": 200,
+    "unit": "mg",
+    "product_form": null,
+    "verdict_if_triggered": "APPROVAL_REQUIRED",
+    "effective_from": null,
+    "effective_until": null,
+    "source_id": "mhlw-personal-import",
+    "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+    "source_quote": "ザレプロン:合計200mgまで。これを超える場合は診断書と承認が必要です。",
+    "checked_at": "2026-12-16"
+   },
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "ザレプロン:合計200mgまで。これを超える場合は診断書と承認が必要です。",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "자레프론 성분은 총 200mg까지 반입할 수 있으며, 이를 초과하면 진단서와 승인이 필요하다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "같은 성분(자레프론)을 모든 휴대 품목에서 합산해 200mg 상한과 비교하고, 초과하면 치료 필요 증명 서류(진단서)와 승인이 필요하다."
+   },
+   "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4280,
+  "completion": 5444
+ },
+ "seconds": 55.77,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "ADD",
+     "part": 1,
+     "rule": {
+      "rule_id": "JP-IMPORT-zaleplon-amount",
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredient_inn": "zaleplon",
+      "condition_type": "quantity_limit",
+      "value": 200,
+      "unit": "mg",
+      "product_form": null,
+      "verdict_if_triggered": "APPROVAL_REQUIRED",
+      "effective_from": null,
+      "effective_until": null,
+      "source_id": "mhlw-personal-import",
+      "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+      "source_quote": "ザレプロン:合計200mgまで。これを超える場合は診断書と承認が必要です。",
+      "checked_at": "2026-12-16"
+     },
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "ザレプロン:合計200mgまで。これを超える場合は診断書と承認が必要です。",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "자레프론 성분은 총 200mg까지 반입할 수 있으며, 이를 초과하면 진단서와 승인이 필요하다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분(자레프론)을 모든 휴대 품목에서 합산해 200mg 상한과 비교하고, 초과하면 치료 필요 증명 서류(진단서)와 승인이 필요하다."
+     },
+     "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

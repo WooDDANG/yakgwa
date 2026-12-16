@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 123,
+  "completion": 787
+ },
+ "seconds": 7.36,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "summary": "실질적인 규제 변경은 없습니다. 1% (중량비)는 1 g당 10 mg과 동일하므로, 문구만 명확화된 것이며 반입 기준 자체는 동일합니다."
+    }
+   }
+  ]
+ }
+}

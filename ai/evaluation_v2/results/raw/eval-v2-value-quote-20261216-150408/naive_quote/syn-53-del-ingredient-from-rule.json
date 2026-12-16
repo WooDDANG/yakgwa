@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 137,
+  "completion": 546
+ },
+ "seconds": 5.13,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "조피클론(Zopiclone)이 반입 허용 목록에서 삭제되었습니다. 이전에는 졸피뎀과 조피클론 각각 최대 300 mg까지 가능했으나, 새 문서에서는 졸피뎀만 명시되고 조피클론은 표에서 제거되었습니다.",
+     "quote": "Zolpidem: up to 300 mg. (Zopiclone has been removed from the table.)"
+    }
+   }
+  ]
+ }
+}

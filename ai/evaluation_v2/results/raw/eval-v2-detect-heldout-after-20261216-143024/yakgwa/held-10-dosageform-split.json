@@ -1,0 +1,72 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4284,
+  "completion": 8561
+ },
+ "seconds": 78.06,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "NEW_CONDITION_TYPE",
+     "reason": "LLM_NEW_CONDITION",
+     "note": "엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형·체류 기간 조건). 같은 문장에 이전 값이 남아 있으면 값이 조건에 따라 갈린 것이다. 사람이 규정과 엔진 지원 여부를 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Lorazepam: 90 mg in total may be carried in. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+      ],
+      "added": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Lorazepam: tablets up to 90 mg in total; oral solution up to 30 mg in total. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "VALUE_CHANGED",
+      "condition_type": "quantity_limit",
+      "ingredient": "lorazepam",
+      "applies_to": "lorazepam",
+      "old_value": "90",
+      "old_unit": "mg",
+      "new_value": "30",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Lorazepam: tablets up to 90 mg in total; oral solution up to 30 mg in total.",
+      "summary_ko": "로라제팜 반입 한도가 종전 성분·제형 구분 없이 총 90 mg에서 정제 최대 90 mg, 경구용 액제 최대 30 mg로 제형별로 나뉘어 액제 기준이 더 엄격해졌다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": "V3_per_substance_total_cap",
+       "name_ko": "성분별 합산 상한",
+       "reason": "같은 성분(로라제팜)을 휴대하는 모든 품목의 양을 합산해 정한 상한과 비교해 초과 시 허가 여부를 가르는 성분별 합산 상한 규칙에 해당한다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분(로라제팜)을 휴대하는 모든 품목의 양을 합산해 정한 상한과 비교해 초과 시 허가 여부를 가르는 성분별 합산 상한 규칙에 해당한다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

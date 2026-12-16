@@ -1,0 +1,31 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1032,
+  "completion": 3086
+ },
+ "seconds": 31.2,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "escalate",
+     "reason": "The new document adds requirements that the doctor's certificate must be written in English and issued within 3 months. These are document requirements (language and issue date) that the policy schema cannot express. Since the change is not expressible in the current rule format, the policy cannot be updated automatically.",
+     "files": []
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

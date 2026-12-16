@@ -1,0 +1,66 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4167,
+  "completion": 2631
+ },
+ "seconds": 22.32,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem and zopiclone: up to 300 mg (each); exceeding requires a doctor's certificate. Alprazolam: up to 72 mg."
+      ],
+      "added": [
+       "Zolpidem and zopiclone: up to 300 mg (each); if you wish to bring more, consult the office, which may ask for a certificate. Alprazolam: up to 72 mg."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Zolpidem and zopiclone: up to 300 mg (each); if you wish to bring more, consult the office, which may ask for a certificate.",
+      "summary_ko": "졸피뎀과 조피클론 각 300 mg, 알프라졸람 72 mg의 반입 한도는 그대로이고, 초과 시 의사의 진단서가 필요하다는 안내 표현만 다르게 바뀌었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "반입 상한 수치와 초과 시 필요한 조치의 실질 내용은 변하지 않았고, 안내 문구의 표현만 다르게 고쳐진 문구 변경입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "반입 상한 수치와 초과 시 필요한 조치의 실질 내용은 변하지 않았고, 안내 문구의 표현만 다르게 고쳐진 문구 변경입니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

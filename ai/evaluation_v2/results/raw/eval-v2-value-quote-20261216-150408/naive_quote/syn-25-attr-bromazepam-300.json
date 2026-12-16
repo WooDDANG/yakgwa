@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 167,
+  "completion": 865
+ },
+ "seconds": 8.37,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "브로마제팜(bromazepam)의 반입 한도가 이전 문서의 450 mg에서 새 문서의 0.3 g(300 mg)으로 변경되었습니다. 에티졸람과 로라제팜은 90 mg으로 동일합니다.",
+     "quote": "Benzodiazepine carry limits: bromazepam 0.3 g; etizolam 90 mg; lorazepam 90 mg."
+    }
+   }
+  ]
+ }
+}

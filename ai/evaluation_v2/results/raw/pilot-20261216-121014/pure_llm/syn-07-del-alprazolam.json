@@ -1,0 +1,39 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/alprazolam.json": null
+ },
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 995,
+  "completion": 3403
+ },
+ "seconds": 27.6,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "update",
+     "reason": "The new document states alprazolam is no longer subject to a carry-in quantity limit and has been removed from the table, so the existing alprazolam quantity_limit rule must be removed. The zolpidem rule is unaffected.",
+     "files": [
+      {
+       "path": "regulations/JP/alprazolam.json",
+       "op": "delete",
+       "content": ""
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "UNKNOWN",
+   "b1": "UNKNOWN",
+   "ctl-zol-30": "NO_RESTRICTION_FOUND",
+   "ctl-zol-31": "APPROVAL_REQUIRED"
+  }
+ }
+}

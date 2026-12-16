@@ -1,0 +1,127 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4298,
+  "completion": 11010
+ },
+ "seconds": 405.01,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "EXISTING_POLICY_COMPARISON",
+     "note": "신규 규정인지 확인하려면 기존 규정의 적용 범위와 근거를 대조해야 한다: codeine",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Products containing 1% or less of codeine are not subject to narcotics controls. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+      ],
+      "added": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Products containing 1% or less of codeine are subject to narcotics controls. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "approval_required",
+      "ingredient": "codeine",
+      "applies_to": "codeine-containing products at 1% or less",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Products containing 1% or less of codeine are subject to narcotics controls.",
+      "summary_ko": "코데인 함유량이 1% 이하인 제품도 이제 마약 관리 대상(사전 허가 필요)이 되어, 이전의 면제가 없어졌습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": "C2_concentration_exclusion",
+       "name_ko": "함유 비율 예외",
+       "reason": "코데인 함유 비율 1% 이하 제품을 마약에서 예외(면제)하던 농도 기준 규칙이 바뀌어, 해당 제품도 이제 마약 관리 대상(사전 허가 필요)이 되었다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "C2_concentration_exclusion",
+      "name_ko": "함유 비율 예외",
+      "reason": "코데인 함유 비율 1% 이하 제품을 마약에서 예외(면제)하던 농도 기준 규칙이 바뀌어, 해당 제품도 이제 마약 관리 대상(사전 허가 필요)이 되었다."
+     },
+     "policy_candidates": [
+      {
+       "regulation_id": "codeine",
+       "condition_type": "concentration_limit",
+       "applies_to": null,
+       "ingredient_inn": "codeine",
+       "value": 1,
+       "unit": "%",
+       "effective_from": "2026-12-09",
+       "effective_until": null,
+       "source_ids": [
+        "jp-narcotics-act",
+        "mhlw-personal-import"
+       ],
+       "policy_record": {
+        "regulationId": "codeine",
+        "path": "data/policies/regulations/JP/codeine.json",
+        "jurisdiction": "JP",
+        "direction": "IMPORT",
+        "ruleType": "concentration_limit",
+        "target": {
+         "type": "INGREDIENTS",
+         "ingredients": [
+          "codeine",
+          "dihydrocodeine"
+         ]
+        },
+        "ingredients": [
+         "codeine",
+         "dihydrocodeine"
+        ],
+        "parameters": {
+         "maximum": 1,
+         "onExceed": "APPROVAL_REQUIRED",
+         "requiredProcedure": "NARCOTICS_IMPORT_PERMIT",
+         "calculation": {
+          "numerator": "LABELED_SALT",
+          "denominator": "UNIT_TOTAL_WEIGHT"
+         }
+        },
+        "effectiveFrom": "2026-12-09",
+        "effectiveTo": null,
+        "evidence": [
+         {
+          "sourceId": "jp-narcotics-act",
+          "locator": "pilot"
+         },
+         {
+          "sourceId": "mhlw-personal-import",
+          "locator": "pilot"
+         }
+        ]
+       },
+       "period_relation": "UNKNOWN"
+      }
+     ]
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

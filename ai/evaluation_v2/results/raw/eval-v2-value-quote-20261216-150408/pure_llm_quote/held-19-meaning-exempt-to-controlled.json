@@ -1,0 +1,44 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "codeine",
+   "rule_type": "concentration_limit",
+   "old_value": 1,
+   "new_value": 0,
+   "unit": "%",
+   "quote": "Products containing 1% or less of codeine are subject to narcotics controls."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1271,
+  "completion": 3250
+ },
+ "seconds": 127.74,
+ "raw": {
+  "attempts": [
+   {
+    "error": "LlmCutOff: nvidia/nemotron-3.5-super-vl-120b-a12b: 답이 max_tokens(8000)에서 잘렸다(추론이 길었음)"
+   },
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The exemption for low-concentration codeine was removed: products containing 1% or less are now subject to narcotics controls instead of being excluded.",
+     "changes": [
+      {
+       "ingredient": "codeine",
+       "rule_type": "concentration_limit",
+       "old_value": 1,
+       "new_value": 0,
+       "unit": "%",
+       "quote": "Products containing 1% or less of codeine are subject to narcotics controls."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

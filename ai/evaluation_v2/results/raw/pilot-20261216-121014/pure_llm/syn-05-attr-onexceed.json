@@ -1,0 +1,40 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/zolpidem.json": "{\n  \"direction\": \"IMPORT\",\n  \"effectiveFrom\": \"2026-12-09\",\n  \"effectiveTo\": null,\n  \"target\": {\n    \"type\": \"INGREDIENTS\",\n    \"ingredients\": [\n      \"zolpidem\"\n    ]\n  },\n  \"ruleType\": \"quantity_limit\",\n  \"parameters\": {\n    \"maximum\": 300,\n    \"unit\": \"mg\",\n    \"onExceed\": \"PROHIBITED\",\n    \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n  },\n  \"evidence\": [\n    {\n      \"sourceId\": \"jp-narcotics-act\",\n      \"locator\": \"pilot\",\n      \"quote\": \"pilot\",\n      \"grade\": \"law\",\n      \"translation\": \"pilot\"\n    },\n    {\n      \"sourceId\": \"mhlw-personal-import\",\n      \"locator\": \"pilot\",\n      \"quote\": \"Zolpidem: up to 300 mg may be carried in. Amounts exceeding 300 mg may not be brought into Japan at all.\",\n      \"grade\": \"guidance\",\n      \"translation\": \"pilot\"\n    }\n  ]\n}"
+ },
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1037,
+  "completion": 7919
+ },
+ "seconds": 74.1,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "update",
+     "reason": "The new document changes the consequence for zolpidem amounts exceeding 300 mg from requiring approval to being prohibited. The zolpidem rule file must be updated: onExceed changes from APPROVAL_REQUIRED to PROHIBITED, and the mhlw-personal-import evidence quote is updated to the new exact text. All other fields are kept unchanged. The alprazolam rule is not mentioned in the document excerpt and is left unchanged.",
+     "files": [
+      {
+       "path": "regulations/JP/zolpidem.json",
+       "op": "write",
+       "content": "{\n  \"direction\": \"IMPORT\",\n  \"effectiveFrom\": \"2026-12-09\",\n  \"effectiveTo\": null,\n  \"target\": {\n    \"type\": \"INGREDIENTS\",\n    \"ingredients\": [\n      \"zolpidem\"\n    ]\n  },\n  \"ruleType\": \"quantity_limit\",\n  \"parameters\": {\n    \"maximum\": 300,\n    \"unit\": \"mg\",\n    \"onExceed\": \"PROHIBITED\",\n    \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n  },\n  \"evidence\": [\n    {\n      \"sourceId\": \"jp-narcotics-act\",\n      \"locator\": \"pilot\",\n      \"quote\": \"pilot\",\n      \"grade\": \"law\",\n      \"translation\": \"pilot\"\n    },\n    {\n      \"sourceId\": \"mhlw-personal-import\",\n      \"locator\": \"pilot\",\n      \"quote\": \"Zolpidem: up to 300 mg may be carried in. Amounts exceeding 300 mg may not be brought into Japan at all.\",\n      \"grade\": \"guidance\",\n      \"translation\": \"pilot\"\n    }\n  ]\n}"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "PROHIBITED",
+   "e1": "PROHIBITED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

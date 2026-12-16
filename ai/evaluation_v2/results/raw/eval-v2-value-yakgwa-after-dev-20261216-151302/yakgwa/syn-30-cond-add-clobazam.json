@@ -1,0 +1,144 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "ADD",
+   "part": 1,
+   "rule": {
+    "rule_id": "JP-IMPORT-clobazam-amount",
+    "country": "JP",
+    "direction": "IMPORT",
+    "ingredient_inn": "clobazam",
+    "condition_type": "quantity_limit",
+    "value": 1200,
+    "unit": "mg",
+    "product_form": null,
+    "verdict_if_triggered": "APPROVAL_REQUIRED",
+    "effective_from": null,
+    "effective_until": null,
+    "source_id": "mhlw-personal-import",
+    "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+    "source_quote": "Diazepam and clobazam: up to 1,200 mg in total (each) may be carried in.",
+    "checked_at": "2026-12-16"
+   },
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Diazepam and clobazam: up to 1,200 mg in total (each) may be carried in.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "클로바잠이 디아제팜과 함께 성분별 합산 1,200 mg 이하로 휴대할 수 있는 성분으로 새로 추가됐다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "같은 성분을 휴대하는 모든 품목을 합산해 1,200 mg과 비교하고, 초과하면 의사의 증명 서류가 필요한 성분별 합산 상한 규칙이다."
+   },
+   "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4161,
+  "completion": 6302
+ },
+ "seconds": 75.2,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "ADD",
+     "part": 1,
+     "rule": {
+      "rule_id": "JP-IMPORT-clobazam-amount",
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredient_inn": "clobazam",
+      "condition_type": "quantity_limit",
+      "value": 1200,
+      "unit": "mg",
+      "product_form": null,
+      "verdict_if_triggered": "APPROVAL_REQUIRED",
+      "effective_from": null,
+      "effective_until": null,
+      "source_id": "mhlw-personal-import",
+      "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+      "source_quote": "Diazepam and clobazam: up to 1,200 mg in total (each) may be carried in.",
+      "checked_at": "2026-12-16"
+     },
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Diazepam and clobazam: up to 1,200 mg in total (each) may be carried in.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "클로바잠이 디아제팜과 함께 성분별 합산 1,200 mg 이하로 휴대할 수 있는 성분으로 새로 추가됐다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분을 휴대하는 모든 품목을 합산해 1,200 mg과 비교하고, 초과하면 의사의 증명 서류가 필요한 성분별 합산 상한 규칙이다."
+     },
+     "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Diazepam: up to 1,200 mg in total may be carried in. Clonazepam 180 mg."
+      ],
+      "added": [
+       "Diazepam and clobazam: up to 1,200 mg in total (each) may be carried in. Clonazepam 180 mg."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "diazepam",
+      "applies_to": "psychotropic medicines",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Diazepam and clobazam: up to 1,200 mg in total (each) may be carried in.",
+      "summary_ko": "디아제팜의 1,200 mg 한도는 변하지 않고, 클로바잠을 함께 명시하도록 안내 문구만 바뀌었다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "디아제팜의 수량 한도 수치는 그대로이고 클로바잠을 함께 적고 '각각'이라고 표현한 점만 문구가 달라 여행자에게 의미는 동일하다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "디아제팜의 수량 한도 수치는 그대로이고 클로바잠을 함께 적고 '각각'이라고 표현한 점만 문구가 달라 여행자에게 의미는 동일하다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

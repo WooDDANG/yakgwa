@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "codeine",
+   "rule_type": "concentration_limit",
+   "old_value": 1,
+   "new_value": null,
+   "unit": "%",
+   "quote": "The codeine concentration exemption is abolished; no concentration threshold applies."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 964,
+  "completion": 965
+ },
+ "seconds": 7.2,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The codeine concentration exemption was removed; no concentration threshold now applies. Alprazolam remains unchanged at 72 mg.",
+     "changes": [
+      {
+       "ingredient": "codeine",
+       "rule_type": "concentration_limit",
+       "old_value": 1,
+       "new_value": null,
+       "unit": "%",
+       "quote": "The codeine concentration exemption is abolished; no concentration threshold applies."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

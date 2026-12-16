@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 153,
+  "completion": 545
+ },
+ "seconds": 5.23,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "Triazolam(트리조람)의 전면 반입 금지 규정이 신규로 추가되었습니다. Alprazolam과 Zolpidem의 반입 한도는 변경되지 않았습니다.",
+     "quote": "Triazolam may not be brought into Japan at all."
+    }
+   }
+  ]
+ }
+}

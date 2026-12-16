@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 113,
+  "completion": 588
+ },
+ "seconds": 5.34,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "트리조람(Triazolam)에 대한 반입 금지가 해제되었습니다. 알프라졸람(Alprazolam)의 72 mg 제한은 변경되지 않았습니다."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 954,
+  "completion": 3397
+ },
+ "seconds": 100.41,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The new document splits the zolpidem/zopiclone limit by tablet formulation (300 mg immediate-release; 150 mg extended-release). The current policy expresses a single quantity_limit per ingredient and cannot represent this formulation-dependent distinction, so a person must decide how to update the rule.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

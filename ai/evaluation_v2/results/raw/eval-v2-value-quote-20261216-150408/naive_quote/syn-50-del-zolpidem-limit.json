@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 154,
+  "completion": 609
+ },
+ "seconds": 5.12,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "조피뎀(Zolpidem)의 반입 한도(300 mg)가 삭제되어 더 이상 이 제한의 대상이 아닙니다.",
+     "quote": "(The zolpidem row has been deleted; zolpidem is no longer subject to this limit.)"
+    }
+   }
+  ]
+ }
+}

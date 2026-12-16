@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1305,
+  "completion": 1565
+ },
+ "seconds": 11.95,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The new excerpt changes document/procedure requirements for carrying medical stimulant raw materials (required diagnosis-certificate contents, one-certificate allowance, and separate application forms for medical narcotics vs. medical stimulant raw materials). The policy schema cannot express these document/form requirements, so a person must judge the impact.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

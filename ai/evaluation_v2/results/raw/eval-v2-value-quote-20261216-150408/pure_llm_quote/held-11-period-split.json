@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1526,
+  "completion": 5155
+ },
+ "seconds": 51.6,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The etizolam rule changed from a flat 90 mg total limit to a day-conditioned limit (45 mg for the first 14 days, then 90 mg total from day 15 onward). The current policy schema cannot express this tiered/day-based quantity limit in a single value, so a person must decide how to encode it.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

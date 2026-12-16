@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 328,
+  "completion": 904
+ },
+ "seconds": 8.11,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "메틸페니데이트(Methylphenidate)의 반입 한도가 이전 문서의 2160 mg에서 새 문서의 1.5 g으로 변경되었습니다.",
+     "quote": "The carry-in limit is 1.5 g in total."
+    }
+   }
+  ]
+ }
+}

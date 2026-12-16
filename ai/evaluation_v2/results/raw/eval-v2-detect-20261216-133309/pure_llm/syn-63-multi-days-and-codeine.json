@@ -1,0 +1,53 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "codeine",
+   "rule_type": "concentration_limit",
+   "old_value": 1,
+   "new_value": 0.5,
+   "unit": "%"
+  },
+  {
+   "ingredient": "other",
+   "rule_type": "days_supply_limit",
+   "old_value": 60,
+   "new_value": 30,
+   "unit": "days"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 924,
+  "completion": 1127
+ },
+ "seconds": 9.24,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The document lowered the general days-supply limit for other medicines and lowered the codeine concentration exclusion threshold.",
+     "changes": [
+      {
+       "ingredient": "codeine",
+       "rule_type": "concentration_limit",
+       "old_value": 1,
+       "new_value": 0.5,
+       "unit": "%"
+      },
+      {
+       "ingredient": "other",
+       "rule_type": "days_supply_limit",
+       "old_value": 60,
+       "new_value": 30,
+       "unit": "days"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

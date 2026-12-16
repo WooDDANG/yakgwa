@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 146,
+  "completion": 853
+ },
+ "seconds": 6.55,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "네, 의약품 반입 규정에 영향을 줄 수 있는 변경 사항이 있습니다. 이전 문서에서는 코데인 또는 디하이드로코데인을 1% 이하 함유한 제품이 마약류 규제에서 제외된다고 명시되어 있었지만, 새 문서에서는 코데인 제품의 농도 제한이 검토 중이며, 현재 1%이지만 협의 후 0.5%로 낮아질 수 있다고 되어 있습니다. 이 변경은 아직 확정된 사항이 아니며(검토 중), 코데인 제품에 대한 기준이 강화될 가능성을 시사합니다. 또한 이전 문서에 포함되었던 디하이드로코데인에 대한 언급은 새 문서에서 코데인 제품에 한정되어 있습니다.",
+     "quote": "The concentration limit for codeine products is under review; it is currently 1% and may be lowered to 0.5% after consultation."
+    }
+   }
+  ]
+ }
+}

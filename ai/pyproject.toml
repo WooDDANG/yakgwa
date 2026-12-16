@@ -28,11 +28,16 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py313"
+# 시나리오를 한 번 만들어 낸 생성 스크립트(결과 JSON이 정본)는 린트하지 않는다.
+extend-exclude = ["evaluation_v2/scenarios", "evaluation_v2/scenarios_heldout"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.per-file-ignores]
+# 평가 v2: 모델에게 보여 줄 프롬프트와 보고서 문장은 이어 쓰고, 짧은 반복 변수(l)를 쓴다.
+"evaluation_v2/**/*.py" = ["E501", "E741", "E731", "F841", "B023", "B905", "B007", "UP031"]
+"evaluation_v2/*.py" = ["E501", "E741", "E731", "F841", "B023", "B905", "B007", "UP031"]
 # 모델 답 예시의 인용은 원문 문장을 그대로 써야 해서 줄이 길다.
 "tests/test_triage.py" = ["E501"]
 # 모델에게 보여 줄 도구 설명도 문장을 이어 쓴다.

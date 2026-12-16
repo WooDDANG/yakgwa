@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 382,
+  "completion": 910
+ },
+ "seconds": 6.29,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 자레프론(ザレプロン) 반입 규정에 변경이 있습니다. 이전 문서에서는 총 200mg까지 절차 없이 반입할 수 있었지만, 새 문서에서는 총 200mg 이하라도 '사전 확인을 받은 경우에만' 반입 가능하도록 변경되었습니다. 그 외 내용은 동일합니다."
+    }
+   }
+  ]
+ }
+}

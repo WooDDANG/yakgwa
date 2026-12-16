@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1138,
+  "completion": 1395
+ },
+ "seconds": 16.13,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The quantity limit for phentermine (1125 mg) is unchanged, but the instruction for exceeding it changed from “承認が必要です” (approval is required) to “担当窓口へお問い合わせください” (please contact the responsible window). This is ambiguous wording about whether approval is still required or a different procedure applies, so a person must judge whether the policy’s onExceed value should be updated.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

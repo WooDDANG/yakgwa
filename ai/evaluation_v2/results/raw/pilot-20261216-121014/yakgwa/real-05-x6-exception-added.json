@@ -1,0 +1,106 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 2,
+ "tokens": {
+  "prompt": 4859,
+  "completion": 9468
+ },
+ "seconds": 69.5,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_CHANGE",
+     "note": "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+     "source_id": "mhlw-personal-import-ja",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [],
+      "added": [
+       "また、脳機能の向上等を標ぼうして海外で販売されている医薬品等に含まれる一部の成分(海外からの入国者が国内滞在中の自己の治療のために携帯して個人輸入する場合を除き、数量に関わらず厚生労働省の確認を必要とする医薬品等【PDF形式:126KB】)については、医師の処方せん又は指示によらない個人の自己使用によって健康被害や乱用につながるおそれが高いことから、数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません(ただし、海外からの入国者が国内滞在中の自己の治療のために携帯して輸入する場合を除きます。)。 ※この取り扱いは平成31年1月1日から適用されます。"
+      ],
+      "context_before": [
+       "なお、医師の処方箋又は指示によらない個人の自己使用によって、重大な健康被害の起きるおそれがある医薬品(数量に関わらず厚生労働省の確認を必要とするもの[PDF形式:76KB])については、数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません。"
+      ],
+      "context_after": [
+       "化粧品"
+      ]
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "approval_required",
+      "ingredient": "",
+      "applies_to": "brain function medicines sold overseas",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "2019-01-01",
+      "quote": "また、脳機能の向上等を標ぼうして海外で販売されている医薬品等に含まれる一部の成分(海外からの入国者が国内滞在中の自己の治療のために携帯して個人輸入する場合を除き、数量に関わらず厚生労働省の確認を必要とする医薬品等【PDF形式:126KB】)については、医師の処方せん又は指示によらない個人の自己使用によって健康被害や乱用につながるおそれが高いことから、数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません(ただし、海外からの入国者が国内滞在中の自己の治療のために携帯して輸入する場合を除きます。)。",
+      "summary_ko": "해외에서 뇌기능 개선 등을 표방해 판매되는 의약품에 포함된 일부 성분은 수량과 관계없이 의사 처방전 확인 없이는 반입할 수 없으며(입국자 본인 치료용 휴대 예외), 2019년 1월 1일부터 적용된다.",
+      "unit": "",
+      "logic_type": {
+       "id": "V7_quantity_independent_list",
+       "name_ko": "수량 무관 확인 목록",
+       "reason": "수량에 관계없이 후생노동성 확인이 필요한 뇌기능 관련 성분 목록에 추가된 규칙이라 수량 무관 확인 목록 유형에 가깝다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V7_quantity_independent_list",
+      "name_ko": "수량 무관 확인 목록",
+      "reason": "수량에 관계없이 후생노동성 확인이 필요한 뇌기능 관련 성분 목록에 추가된 규칙이라 수량 무관 확인 목록 유형에 가깝다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "state_status": "ESCALATED",
+  "regulation_deltas": [],
+  "delta_results": [
+   {
+    "id": "check_result/needs_review/0",
+    "target_rule_id": null,
+    "status": "ESCALATED",
+    "route": "ESCALATE",
+    "reasons": [
+     "모델 분류를 사람이 확인해야 하는 변경 후보: 해외에서 뇌기능 개선 등을 표방해 판매되는 의약품에 포함된 일부 성분은 수량과 관계없이 의사 처방전 확인 없이는 반입할 수 없으며(입국자 본인 치료용 휴대 예외), 2019년 1월 1일부터 적용된다.",
+     "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   }
+  ],
+  "escalations": [
+   {
+    "delta": "check_result/needs_review/0",
+    "reason": "모델 분류를 사람이 확인해야 하는 변경 후보: 해외에서 뇌기능 개선 등을 표방해 판매되는 의약품에 포함된 일부 성분은 수량과 관계없이 의사 처방전 확인 없이는 반입할 수 없으며(입국자 본인 치료용 휴대 예외), 2019년 1월 1일부터 적용된다.; 규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+    "retryable": false
+   }
+  ],
+  "notes": [],
+  "patch": ""
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "n2": "APPROVAL_REQUIRED"
+  }
+ }
+}

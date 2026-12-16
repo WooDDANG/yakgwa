@@ -1,0 +1,40 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/zolpidem.json": "{\n \"direction\": \"IMPORT\",\n \"effectiveFrom\": \"2026-12-09\",\n \"effectiveTo\": null,\n \"target\": {\n  \"type\": \"INGREDIENTS\",\n  \"ingredients\": [\n   \"zolpidem\"\n  ]\n },\n \"ruleType\": \"quantity_limit\",\n \"parameters\": {\n  \"maximum\": 150,\n  \"unit\": \"mg\",\n  \"onExceed\": \"APPROVAL_REQUIRED\",\n  \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n },\n \"evidence\": [\n  {\n   \"sourceId\": \"jp-narcotics-act\",\n   \"locator\": \"pilot\",\n   \"quote\": \"pilot\",\n   \"grade\": \"law\",\n   \"translation\": \"pilot\"\n  },\n  {\n   \"sourceId\": \"mhlw-personal-import\",\n   \"locator\": \"pilot\",\n   \"quote\": \"Zolpidem: up to 150 mg in total may be carried in without further procedure.\",\n   \"grade\": \"guidance\",\n   \"translation\": \"pilot\"\n  }\n ]\n}"
+ },
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1007,
+  "completion": 2917
+ },
+ "seconds": 24.2,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "update",
+     "reason": "The new document lowers the zolpidem import allowance from 300 mg to 150 mg. The zolpidem rule must be updated; alprazolam is unaffected.",
+     "files": [
+      {
+       "path": "regulations/JP/zolpidem.json",
+       "op": "write",
+       "content": "{\n \"direction\": \"IMPORT\",\n \"effectiveFrom\": \"2026-12-09\",\n \"effectiveTo\": null,\n \"target\": {\n  \"type\": \"INGREDIENTS\",\n  \"ingredients\": [\n   \"zolpidem\"\n  ]\n },\n \"ruleType\": \"quantity_limit\",\n \"parameters\": {\n  \"maximum\": 150,\n  \"unit\": \"mg\",\n  \"onExceed\": \"APPROVAL_REQUIRED\",\n  \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n },\n \"evidence\": [\n  {\n   \"sourceId\": \"jp-narcotics-act\",\n   \"locator\": \"pilot\",\n   \"quote\": \"pilot\",\n   \"grade\": \"law\",\n   \"translation\": \"pilot\"\n  },\n  {\n   \"sourceId\": \"mhlw-personal-import\",\n   \"locator\": \"pilot\",\n   \"quote\": \"Zolpidem: up to 150 mg in total may be carried in without further procedure.\",\n   \"grade\": \"guidance\",\n   \"translation\": \"pilot\"\n  }\n ]\n}"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "e1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

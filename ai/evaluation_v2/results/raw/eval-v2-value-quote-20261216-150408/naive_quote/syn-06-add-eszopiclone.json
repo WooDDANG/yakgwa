@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 133,
+  "completion": 582
+ },
+ "seconds": 4.83,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "이전 문서에는 에스조피클론(eszopiclone)에 대한 항목이 없었으나, 새 문서에서 해당 의약품에 대한 반입 규정이 신설되었습니다.",
+     "quote": "Eszopiclone: up to 150 mg in total may be carried in. Larger amounts require a doctor's certificate and approval."
+    }
+   }
+  ]
+ }
+}

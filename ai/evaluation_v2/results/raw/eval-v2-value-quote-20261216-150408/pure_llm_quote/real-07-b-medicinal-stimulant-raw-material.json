@@ -1,0 +1,60 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "morphine",
+   "rule_type": "approval_required",
+   "old_value": null,
+   "new_value": null,
+   "unit": null,
+   "quote": "医療用麻薬(モルヒネ、フェンタニル等)又は医薬品覚醒剤原料の携帯輸入: 地方厚生局長の許可が必要です。"
+  },
+  {
+   "ingredient": "fentanyl",
+   "rule_type": "approval_required",
+   "old_value": null,
+   "new_value": null,
+   "unit": null,
+   "quote": "医療用麻薬(モルヒネ、フェンタニル等)又は医薬品覚醒剤原料の携帯輸入: 地方厚生局長の許可が必要です。"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1535,
+  "completion": 7294
+ },
+ "seconds": 161.79,
+ "raw": {
+  "attempts": [
+   {
+    "error": "LlmCutOff: nvidia/nemotron-3.5-super-vl-120b-a12b: 답이 max_tokens(8000)에서 잘렸다(추론이 길었음)"
+   },
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The new document adds a permission requirement for carry-in import of named medical narcotics (morphine, fentanyl) and pharmaceutical stimulant precursors, replacing the previous blanket stimulant/precursor framing with a split rule set.",
+     "changes": [
+      {
+       "ingredient": "morphine",
+       "rule_type": "approval_required",
+       "old_value": null,
+       "new_value": null,
+       "unit": null,
+       "quote": "医療用麻薬(モルヒネ、フェンタニル等)又は医薬品覚醒剤原料の携帯輸入: 地方厚生局長の許可が必要です。"
+      },
+      {
+       "ingredient": "fentanyl",
+       "rule_type": "approval_required",
+       "old_value": null,
+       "new_value": null,
+       "unit": null,
+       "quote": "医療用麻薬(モルヒネ、フェンタニル等)又は医薬品覚醒剤原料の携帯輸入: 地方厚生局長の許可が必要です。"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 687,
+  "completion": 1694
+ },
+ "seconds": 22.8,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The new text adds a traveller-specific exception (“except where an entrant from overseas carries them in for their own treatment during their stay”) and uses ambiguous wording (“Certain ingredients …”). The policy cannot express which ingredients are covered or judge the traveller exception, so a person must review it.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

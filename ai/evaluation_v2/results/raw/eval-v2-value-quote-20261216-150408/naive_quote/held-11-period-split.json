@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 448,
+  "completion": 852
+ },
+ "seconds": 9.28,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "에치조람(エチゾラム) 반입 허용량 규정이 변경되었습니다. 이전에는 총 90mg까지 가능했으나, 새 문서에서는 처음 14일분은 45mg까지, 15日目 이후에는 총 90mg까지로 단계별 제한이 추가되었습니다.",
+     "quote": "エチゾラム:最初の14日分は45mgまで、15日目以降は合計90mgまで携帯できます。"
+    }
+   }
+  ]
+ }
+}

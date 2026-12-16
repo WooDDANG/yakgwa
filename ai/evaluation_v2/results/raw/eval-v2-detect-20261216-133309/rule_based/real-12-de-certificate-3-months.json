@@ -1,0 +1,33 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-the date of issue of medical certificate"
+  ],
+  "added": [
+   "+the date of issue of medical certificate (issued date within 3 months)"
+  ],
+  "numbers": [
+   [],
+   [
+    "3 months"
+   ]
+  ],
+  "keywords": [
+   [
+    "certificate"
+   ],
+   [
+    "certificate"
+   ]
+  ]
+ }
+}

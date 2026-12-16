@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "bromazepam",
+   "rule_type": "quantity_limit",
+   "old_value": 450,
+   "new_value": 300,
+   "unit": "mg",
+   "quote": "Benzodiazepine carry limits: bromazepam 0.3 g; etizolam 90 mg; lorazepam 90 mg."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1270,
+  "completion": 1051
+ },
+ "seconds": 8.22,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Bromazepam carry limit changed from 450 mg to 0.3 g (300 mg); etizolam and lorazepam unchanged.",
+     "changes": [
+      {
+       "ingredient": "bromazepam",
+       "rule_type": "quantity_limit",
+       "old_value": 450,
+       "new_value": 300,
+       "unit": "mg",
+       "quote": "Benzodiazepine carry limits: bromazepam 0.3 g; etizolam 90 mg; lorazepam 90 mg."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

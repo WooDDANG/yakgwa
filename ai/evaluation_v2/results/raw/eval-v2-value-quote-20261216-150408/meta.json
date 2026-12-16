@@ -1,0 +1,22 @@
+{
+ "skipped": {
+  "static": {},
+  "rule_based": {},
+  "pure_llm": {},
+  "yakgwa": {},
+  "naive": {},
+  "pure_llm_quote": {},
+  "naive_quote": {}
+ },
+ "requests_used": 165,
+ "tokens": {
+  "prompt": 105334,
+  "completion": 258937
+ },
+ "elapsed_s": 563,
+ "workers": 6,
+ "daily_limit": 1000000000,
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "repeats": 1,
+ "note": "첫 실행에서 id 연결 오류로 빠진 2건(syn-92, held-01)을 quote-fix 폴더로 추가 실행해 병합"
+}

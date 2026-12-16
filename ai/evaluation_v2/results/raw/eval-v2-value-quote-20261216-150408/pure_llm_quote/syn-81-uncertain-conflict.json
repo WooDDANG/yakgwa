@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 961,
+  "completion": 1716
+ },
+ "seconds": 15.08,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The new document is internally inconsistent: the summary states “zolpidem up to 150 mg in total,” while the details table states “zolpidem 300 mg in total (each of zolpidem and zopiclone).” It is unclear whether the zolpidem limit changed to 150 mg or remains 300 mg, and whether zopiclone is affected. A person must resolve the contradiction before the policy can be updated.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

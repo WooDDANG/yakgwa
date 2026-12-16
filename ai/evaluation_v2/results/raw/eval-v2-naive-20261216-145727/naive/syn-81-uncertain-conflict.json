@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 144,
+  "completion": 1185
+ },
+ "seconds": 9.75,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "새 문서 내부에 모순이 있어 변경 여부가 불분명합니다. 상세 표는 이전과 동일하지만, 요약에서는 조피뎀 한도가 300 mg에서 150 mg으로 줄어든 것처럼 기재되어 있습니다."
+    }
+   }
+  ]
+ }
+}

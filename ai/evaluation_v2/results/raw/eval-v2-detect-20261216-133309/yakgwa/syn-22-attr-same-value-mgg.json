@@ -1,0 +1,70 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4255,
+  "completion": 5956
+ },
+ "seconds": 52.03,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_INCONSISTENT",
+     "note": "모델이 규칙 변경이 아니라면서 시행일·조건·값을 적었다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls."
+      ],
+      "added": [
+       "Codeine and dihydrocodeine: preparations containing 10 mg or less per g are excluded from the narcotics controls."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "codeine and dihydrocodeine preparations",
+      "old_value": "1",
+      "old_unit": "%",
+      "new_value": "10",
+      "new_unit": "mg per g",
+      "effective_from": "",
+      "quote": "Codeine and dihydrocodeine: preparations containing 10 mg or less per g are excluded from the narcotics controls.",
+      "summary_ko": "코데인과 디하이드로코데인 함유 제제의 마약 통제 제외 기준이 퍼센트에서 그램당 밀리그램 단위로만 바뀌어 실질 내용은 동일하다.",
+      "unit": "mg per g",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "제외 기준의 실질 수준이 같으므로 여행자에게 의미 변화가 없고 단위 표현만 달라졌다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "number_in_quote": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "제외 기준의 실질 수준이 같으므로 여행자에게 의미 변화가 없고 단위 표현만 달라졌다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

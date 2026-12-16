@@ -1,0 +1,119 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4175,
+  "completion": 6418
+ },
+ "seconds": 48.71,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in. Alprazolam: up to 72 mg in total may be carried in."
+      ],
+      "added": [
+       "Zolpidem and zopiclone: a total of no more than 300 mg (each) is permitted to be carried in. Alprazolam: carrying in more than 72 mg in total is not permitted without procedure."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "zolpidem and zopiclone",
+      "old_value": "300",
+      "old_unit": "mg",
+      "new_value": "300",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Zolpidem and zopiclone: a total of no more than 300 mg (each) is permitted to be carried in.",
+      "summary_ko": "졸피뎀과 조피클론의 300 mg 상한과 단위는 그대로이며 문장 표현만 바뀌어 여행자 반입 기준에 실질 변화는 없다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "허용 상한과 단위가 변하지 않고 문장 표현만 다를 뿐 여행자에게 적용되는 기준은 동일하다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "number_in_quote": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "허용 상한과 단위가 변하지 않고 문장 표현만 다를 뿐 여행자에게 적용되는 기준은 동일하다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in. Alprazolam: up to 72 mg in total may be carried in."
+      ],
+      "added": [
+       "Zolpidem and zopiclone: a total of no more than 300 mg (each) is permitted to be carried in. Alprazolam: carrying in more than 72 mg in total is not permitted without procedure."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "alprazolam",
+      "applies_to": "alprazolam",
+      "old_value": "72",
+      "old_unit": "mg",
+      "new_value": "72",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Alprazolam: carrying in more than 72 mg in total is not permitted without procedure.",
+      "summary_ko": "알프라졸람의 72 mg 상한과 단위는 그대로이며 '절차 없이 초과 반입 불가'로 표현만 바뀌어 실질 기준은 변함이 없다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "제한량과 단위가 변하지 않고 문장 표현만 다를 뿐 여행자에게 적용되는 기준은 동일하다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "number_in_quote": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "제한량과 단위가 변하지 않고 문장 표현만 다를 뿐 여행자에게 적용되는 기준은 동일하다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

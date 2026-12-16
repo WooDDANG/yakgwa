@@ -1,0 +1,38 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/cannabis-ban.json": null
+ },
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1018,
+  "completion": 2464
+ },
+ "seconds": 22.0,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "update",
+     "reason": "The new document removes Cannabis from the Prohibited Substances list and deletes the related FAQ, so the cannabis import ban rule must be removed. The alprazolam rule is unaffected by this excerpt.",
+     "files": [
+      {
+       "path": "regulations/JP/cannabis-ban.json",
+       "op": "delete",
+       "content": ""
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "n2": "APPROVAL_REQUIRED",
+   "n3": "UNKNOWN"
+  }
+ }
+}

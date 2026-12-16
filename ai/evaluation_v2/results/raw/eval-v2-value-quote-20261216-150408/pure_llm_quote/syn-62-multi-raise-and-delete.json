@@ -1,0 +1,57 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "alprazolam",
+   "rule_type": "quantity_limit",
+   "old_value": 72,
+   "new_value": null,
+   "unit": null,
+   "quote": "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)"
+  },
+  {
+   "ingredient": "zolpidem",
+   "rule_type": "quantity_limit",
+   "old_value": 300,
+   "new_value": 450,
+   "unit": "mg",
+   "quote": "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1225,
+  "completion": 3067
+ },
+ "seconds": 29.36,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Alprazolam row deleted; zolpidem limit raised from 300 mg to 450 mg.",
+     "changes": [
+      {
+       "ingredient": "alprazolam",
+       "rule_type": "quantity_limit",
+       "old_value": 72,
+       "new_value": null,
+       "unit": null,
+       "quote": "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)"
+      },
+      {
+       "ingredient": "zolpidem",
+       "rule_type": "quantity_limit",
+       "old_value": 300,
+       "new_value": 450,
+       "unit": "mg",
+       "quote": "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-other medicines (non-prescription): the carried supply may not exceed two months' worth of the approved maximum daily dose. topical, eye, patch, nasal and ear forms are not covered."
+  ],
+  "added": [
+   "+other medicines (non-prescription): the carried supply may not exceed three months' worth of the approved maximum daily dose. topical, eye, patch, nasal and ear forms are not covered."
+  ],
+  "numbers": [
+   [],
+   []
+  ],
+  "keywords": [
+   [
+    "approv"
+   ],
+   [
+    "approv"
+   ]
+  ]
+ }
+}

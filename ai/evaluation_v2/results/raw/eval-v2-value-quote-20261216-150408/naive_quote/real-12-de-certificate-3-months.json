@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 117,
+  "completion": 394
+ },
+ "seconds": 4.04,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "네, 변경 사항이 있습니다. 새 문서에서 의료 증명서의 발급일자에 대한 조건이 추가되었습니다.",
+     "quote": "The date of issue of medical certificate (Issued date within 3 months)"
+    }
+   }
+  ]
+ }
+}

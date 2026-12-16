@@ -1,0 +1,20 @@
+{
+ "status": "failed",
+ "route": null,
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 900.0,
+ "raw": {
+  "error": "timeout: 시나리오 상한 15분 초과",
+  "timeout": true
+ },
+ "retry": {
+  "status": "미실행(재시도 호출이 일일 상한 400 소진으로 LLM을 못 불러 의미 없는 결과)",
+  "reason": "오늘 NVIDIA 요청 한도(400회)를 다 썼다",
+  "file": "held-07-clonazepam-onexceed-ja.retry-budget-exhausted.json"
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 286,
+  "completion": 1016
+ },
+ "seconds": 9.32,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "summary": "실질적인 규제 변경은 거의 없으며, 문구만 정밀화된 것으로 보입니다. 비처방약 반입 한도가 'two months(2개월)'에서 '60 days(60일)'로 표현만 변경되었을 뿐, 실제 반입 가능량은 사실상 동일한 수준입니다. 그 외 신청 접수 요일, 서류 제출 방식, 처리 기간, 원용기 보관 권고 등 모든 내용은 동일합니다."
+    }
+   }
+  ]
+ }
+}

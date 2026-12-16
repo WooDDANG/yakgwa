@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "lorazepam",
+   "rule_type": "quantity_limit",
+   "old_value": 90,
+   "new_value": 120,
+   "unit": "mg",
+   "quote": "手続なしで携帯できる量は、合計120mgまでです。"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1178,
+  "completion": 724
+ },
+ "seconds": 6.83,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The quantity limit for lorazepam changed from 90 mg to 120 mg.",
+     "changes": [
+      {
+       "ingredient": "lorazepam",
+       "rule_type": "quantity_limit",
+       "old_value": 90,
+       "new_value": 120,
+       "unit": "mg",
+       "quote": "手続なしで携帯できる量は、合計120mgまでです。"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

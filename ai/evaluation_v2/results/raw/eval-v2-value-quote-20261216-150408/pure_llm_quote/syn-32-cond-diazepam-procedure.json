@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "diazepam",
+   "rule_type": "quantity_limit",
+   "old_value": "doctor's certificate",
+   "new_value": "import confirmation (yunyu kakunin) obtained in advance",
+   "unit": null,
+   "quote": "Amounts above the limit require an import confirmation (yunyu kakunin) obtained in advance."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 966,
+  "completion": 3694
+ },
+ "seconds": 28.32,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The diazepam quantity limit (1,200 mg) is unchanged, but the required procedure for amounts above the limit changed from a doctor’s certificate to an advance import confirmation (yunyu kakunin).",
+     "changes": [
+      {
+       "ingredient": "diazepam",
+       "rule_type": "quantity_limit",
+       "old_value": "doctor's certificate",
+       "new_value": "import confirmation (yunyu kakunin) obtained in advance",
+       "unit": null,
+       "quote": "Amounts above the limit require an import confirmation (yunyu kakunin) obtained in advance."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

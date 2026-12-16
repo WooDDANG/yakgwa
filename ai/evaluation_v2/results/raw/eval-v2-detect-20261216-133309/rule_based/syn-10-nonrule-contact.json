@@ -1,0 +1,47 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-zolpidem: up to 300 mg in total may be carried in. contact: narcotics-desk@example.invalid, phone +81-3-0000-1111, hours 9:30-17:00."
+  ],
+  "added": [
+   "+zolpidem: up to 300 mg in total may be carried in. contact: narcotics-desk@example.invalid, phone +81-3-0000-2222, hours 10:00-16:00."
+  ],
+  "numbers": [
+   [
+    "00",
+    "0000",
+    "1111",
+    "17",
+    "3",
+    "30",
+    "300 mg",
+    "81",
+    "9"
+   ],
+   [
+    "00",
+    "00",
+    "0000",
+    "10",
+    "16",
+    "2222",
+    "3",
+    "300 mg",
+    "81"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

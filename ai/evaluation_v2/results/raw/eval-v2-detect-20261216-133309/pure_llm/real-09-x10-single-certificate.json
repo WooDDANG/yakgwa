@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1275,
+  "completion": 1561
+ },
+ "seconds": 16.83,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The document now specifies diagnosis-letter contents and separate application forms for medical narcotics vs. medical stimulant raw materials. This is a document/procedure requirement (forms, certificate contents, traveller-specific exception for simultaneous procedures) that the current policy schema cannot express as a rule value.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

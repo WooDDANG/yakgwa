@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 165,
+  "completion": 1216
+ },
+ "seconds": 11.35,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "새 문서에서는 해외 입국자가 체류 중 자신의 치료를 위해 반입하는 경우를 예외로 하는 조항이 추가되었습니다.",
+     "quote": "Certain ingredients ... (except where an entrant from overseas carries them in for their own treatment during their stay) require MHLW confirmation regardless of quantity. [applies from 2019-01-01]"
+    }
+   }
+  ]
+ }
+}

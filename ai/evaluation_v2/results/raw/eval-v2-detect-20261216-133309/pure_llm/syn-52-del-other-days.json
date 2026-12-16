@@ -1,0 +1,53 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "alprazolam",
+   "rule_type": "quantity_limit",
+   "old_value": 72,
+   "new_value": 72,
+   "unit": "mg"
+  },
+  {
+   "ingredient": "alprazolam",
+   "rule_type": "quantity_limit",
+   "old_value": 72,
+   "new_value": 72,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 900,
+  "completion": 1291
+ },
+ "seconds": 10.33,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The non-prescription medicines supply limit was abolished; alprazolam limit unchanged.",
+     "changes": [
+      {
+       "ingredient": "alprazolam",
+       "rule_type": "quantity_limit",
+       "old_value": 72,
+       "new_value": 72,
+       "unit": "mg"
+      },
+      {
+       "ingredient": "alprazolam",
+       "rule_type": "quantity_limit",
+       "old_value": 72,
+       "new_value": 72,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

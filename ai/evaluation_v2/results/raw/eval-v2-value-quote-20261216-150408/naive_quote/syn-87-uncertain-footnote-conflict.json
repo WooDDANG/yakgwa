@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 181,
+  "completion": 1582
+ },
+ "seconds": 14.35,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "조피뎀(zolpidem)과 조피클론(zopiclone)의 반입 한도 규정이 변경되었습니다. 이전 문서에서는 두 성분 각각 최대 300 mg까지 가능했으나, 새 문서에서는 조피클론의 개별 한도가 150 mg으로 표기되고, 두 성분이 300 mg 한도를 공유한다는 내용이 명시되었습니다. 알프라졸람(alprazolam)은 72 mg으로 변경이 없습니다.",
+     "quote": "Table: zolpidem 300 mg, zopiclone 150 mg.\nFootnote: zolpidem and zopiclone share the same 300 mg limit."
+    }
+   }
+  ]
+ }
+}

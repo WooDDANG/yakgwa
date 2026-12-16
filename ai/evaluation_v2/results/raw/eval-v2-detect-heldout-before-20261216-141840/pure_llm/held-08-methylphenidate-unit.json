@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "methylphenidate",
+   "rule_type": "quantity_limit",
+   "old_value": 2160,
+   "new_value": 1500,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1274,
+  "completion": 956
+ },
+ "seconds": 7.6,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Methylphenidate carry-in limit changed from 2160 mg to 1.5 g (1500 mg).",
+     "changes": [
+      {
+       "ingredient": "methylphenidate",
+       "rule_type": "quantity_limit",
+       "old_value": 2160,
+       "new_value": 1500,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

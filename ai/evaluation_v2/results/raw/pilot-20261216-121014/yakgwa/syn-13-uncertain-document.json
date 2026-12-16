@@ -1,0 +1,107 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 2,
+ "tokens": {
+  "prompt": 4409,
+  "completion": 6235
+ },
+ "seconds": 60.2,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "NEW_CONDITION_TYPE",
+     "reason": "LLM_NEW_CONDITION",
+     "note": "엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형 조건). 사람이 규정과 엔진 지원 여부를 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem: up to 300 mg in total may be carried in; a doctor's certificate is required."
+      ],
+      "added": [
+       "Zolpidem: up to 300 mg in total may be carried in; a doctor's certificate written in English and issued within 3 months is required."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "NOT_IN_ENGINE",
+      "ingredient": "zolpidem",
+      "applies_to": "zolpidem",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Zolpidem: up to 300 mg in total may be carried in; a doctor's certificate written in English and issued within 3 months is required.",
+      "summary_ko": "졸피뎀 반입 시 제출하는 의사의 진단서가 영문이고 입국 전 3개월 이내에 발급된 것이어야 하는 조건이 새로 추가되었다.",
+      "unit": "",
+      "logic_type": {
+       "id": "V10_insufficient_data",
+       "name_ko": "데이터 부족",
+       "reason": "진단서의 언어와 발급 시한 같은 서류 조건은 성분 양·개수·비율 기준이 아니므로 자동 판정 유형에 해당하지 않는다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V10_insufficient_data",
+      "name_ko": "데이터 부족",
+      "reason": "진단서의 언어와 발급 시한 같은 서류 조건은 성분 양·개수·비율 기준이 아니므로 자동 판정 유형에 해당하지 않는다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "state_status": "ESCALATED",
+  "regulation_deltas": [],
+  "delta_results": [
+   {
+    "id": "check_result/needs_review/0",
+    "target_rule_id": null,
+    "status": "ESCALATED",
+    "route": "CODE",
+    "reasons": [
+     "판정 코드를 고쳐야 하는 변경이라 자동으로 만들지 않는다. 사람이 확인한다",
+     "모델 분류를 사람이 확인해야 하는 변경 후보: 졸피뎀 반입 시 제출하는 의사의 진단서가 영문이고 입국 전 3개월 이내에 발급된 것이어야 하는 조건이 새로 추가되었다.",
+     "엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형 조건). 사람이 규정과 엔진 지원 여부를 확인한다"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   }
+  ],
+  "escalations": [
+   {
+    "delta": "check_result/needs_review/0",
+    "reason": "판정 코드를 고쳐야 하는 변경이라 자동으로 만들지 않는다. 사람이 확인한다; 모델 분류를 사람이 확인해야 하는 변경 후보: 졸피뎀 반입 시 제출하는 의사의 진단서가 영문이고 입국 전 3개월 이내에 발급된 것이어야 하는 조건이 새로 추가되었다.; 엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형 조건). 사람이 규정과 엔진 지원 여부를 확인한다",
+    "retryable": false
+   }
+  ],
+  "notes": [],
+  "patch": ""
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

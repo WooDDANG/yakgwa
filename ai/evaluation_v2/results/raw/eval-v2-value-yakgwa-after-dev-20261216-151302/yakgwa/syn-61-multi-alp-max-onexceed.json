@@ -1,0 +1,74 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "alprazolam:alprazolam",
+   "field": "value",
+   "old": 72,
+   "new": 36,
+   "effect": "stricter",
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Table of carry-in limits: Alprazolam 36 mg (excess is not allowed); Zolpidem 300 mg (excess requires approval).",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "알프라졸람 반입 상한이 72 mg에서 36 mg으로 낮아졌고, 초과 시 승인 대신 반입이 금지된다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "같은 성분(알프라졸람)의 휴대 총량을 상한(36 mg)과 비교하는 성분별 합산 상한 규칙이다."
+   }
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4143,
+  "completion": 4988
+ },
+ "seconds": 51.98,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "alprazolam:alprazolam",
+     "field": "value",
+     "old": 72,
+     "new": 36,
+     "effect": "stricter",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Table of carry-in limits: Alprazolam 36 mg (excess is not allowed); Zolpidem 300 mg (excess requires approval).",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "알프라졸람 반입 상한이 72 mg에서 36 mg으로 낮아졌고, 초과 시 승인 대신 반입이 금지된다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분(알프라졸람)의 휴대 총량을 상한(36 mg)과 비교하는 성분별 합산 상한 규칙이다."
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

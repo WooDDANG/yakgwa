@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1240,
+  "completion": 1279
+ },
+ "seconds": 14.05,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "NOISE",
+     "summary": "The codeine exclusion threshold changed from “1%” to “10 mg/g”, which is the same concentration expressed in a different unit (1% w/w = 10 mg/g). No rule value, prohibition, permission, or limit actually changed.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

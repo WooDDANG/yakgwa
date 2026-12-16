@@ -1,0 +1,98 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "ADD",
+   "part": 1,
+   "rule": {
+    "rule_id": "JP-IMPORT-clonazepam-amount",
+    "country": "JP",
+    "direction": "IMPORT",
+    "ingredient_inn": "clonazepam",
+    "condition_type": "quantity_limit",
+    "value": 12,
+    "unit": "mg",
+    "product_form": null,
+    "verdict_if_triggered": "APPROVAL_REQUIRED",
+    "effective_from": null,
+    "effective_until": null,
+    "source_id": "mhlw-personal-import",
+    "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+    "source_quote": "Table of carry-in limits: Diazepam 120 mg; Clonazepam 12 mg.",
+    "checked_at": "2026-12-16"
+   },
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Table of carry-in limits: Diazepam 120 mg; Clonazepam 12 mg.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "클로나제팜 성분 의약품의 반입 상한이 12 mg으로 새로 정해져, 초과 시 의사 진단서 등 절차가 필요하다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "같은 성분을 휴대하는 모든 품목을 합산해 정한 분량과 비교하고, 초과하면 치료 필요 증명 서류를 휴대해야 하는 향정신약 성분별 상한 규칙이다."
+   },
+   "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 3998,
+  "completion": 4304
+ },
+ "seconds": 41.12,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "ADD",
+     "part": 1,
+     "rule": {
+      "rule_id": "JP-IMPORT-clonazepam-amount",
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredient_inn": "clonazepam",
+      "condition_type": "quantity_limit",
+      "value": 12,
+      "unit": "mg",
+      "product_form": null,
+      "verdict_if_triggered": "APPROVAL_REQUIRED",
+      "effective_from": null,
+      "effective_until": null,
+      "source_id": "mhlw-personal-import",
+      "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+      "source_quote": "Table of carry-in limits: Diazepam 120 mg; Clonazepam 12 mg.",
+      "checked_at": "2026-12-16"
+     },
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Table of carry-in limits: Diazepam 120 mg; Clonazepam 12 mg.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "클로나제팜 성분 의약품의 반입 상한이 12 mg으로 새로 정해져, 초과 시 의사 진단서 등 절차가 필요하다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분을 휴대하는 모든 품목을 합산해 정한 분량과 비교하고, 초과하면 치료 필요 증명 서류를 휴대해야 하는 향정신약 성분별 상한 규칙이다."
+     },
+     "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

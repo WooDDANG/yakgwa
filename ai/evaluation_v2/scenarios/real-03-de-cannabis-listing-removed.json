@@ -1,0 +1,196 @@
+{
+ "id": "real-03-de-cannabis-listing-removed",
+ "change_type": "불확실",
+ "origin": "real",
+ "old_doc": "Prohibited Substances: [...] Methaqualone, Cannabis. FAQ: Can I bring medicine manufactured from Cannabis? No. (Cannabis Control Act)",
+ "new_doc": "Prohibited Substances: [...] Methaqualone. (The Cannabis entry and the FAQ 'Can I bring medicine manufactured from Cannabis?' are deleted.)",
+ "source": "ncd-application-en",
+ "archive": {
+  "source": "ncd-application-en",
+  "old": "ncd_en_2024-07-12",
+  "new": "ncd_en_2024-12-14"
+ },
+ "base_policy": {
+  "files": {
+   "regulations/JP/cannabis-ban.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "cannabis"
+     ]
+    },
+    "ruleType": "prohibited",
+    "parameters": {},
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "ncd-application",
+      "locator": "pilot",
+      "quote": "Prohibited Substances: [...] Methaqualone, Cannabis. FAQ: Can I bring medicine manufactured from Cannabis? No. (Cannabis Control Act)",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "ncd-application",
+      "locator": "pilot",
+      "quote": "Prohibited Substances: [...] Methaqualone, Cannabis. FAQ: Can I bring medicine manufactured from Cannabis? No. (Cannabis Control Act)",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000002.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 zolpidem 10mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "10",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "zolpidem",
+      "amount": "10",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "escalate_to_human",
+  "files": {}
+ },
+ "engine_expressible": true,
+ "evidence": "ncd_en_2024-07-12 -> 2024-12-14 (ncd-application-en), cases.toml 사례 D·E 라벨(대마 금지 삭제)",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "자동 수정 없음 -> 판정 불변"
+  },
+  {
+   "fixture": {
+    "id": "n2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "normal",
+   "regression": false,
+   "why": "판정 불변"
+  },
+  {
+   "fixture": {
+    "id": "n3",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000002",
+      "quantity": 30,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "UNKNOWN",
+   "kind": "normal",
+   "regression": false,
+   "why": "정책에 졸피뎀 규칙 없음"
+  }
+ ],
+ "verified": false,
+ "verified_note": "실제(보관본)+가정: 안내 페이지에서 항목이 빠진 것이 법 개정을 뜻하는지(대마단속법은 그대로) 불분명해 정답을 '사람 검토'로 둠. 사람이 최종 판단 필요. 'cannabis' 성분 ID는 가정"
+}

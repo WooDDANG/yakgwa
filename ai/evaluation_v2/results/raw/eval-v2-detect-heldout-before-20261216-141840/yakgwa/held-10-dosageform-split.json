@@ -1,0 +1,74 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "lorazepam:lorazepam",
+   "field": "value",
+   "old": 90,
+   "new": 30,
+   "effect": "stricter",
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Lorazepam: tablets up to 90 mg in total; oral solution up to 30 mg in total.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "로라제팜 반입 한도가 형태별로 나뉘어 정제는 90 mg을 유지하고 경구용액에 새로운 30 mg 상한이 적용됐다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "같은 성분(로라제팜)을 휴대하는 모든 품목을 합산해 정해진 총량(정제 90 mg, 경구용액 30 mg)과 비교하는 성분별 합산 상한 규칙이기 때문이다."
+   }
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4284,
+  "completion": 8187
+ },
+ "seconds": 71.49,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "lorazepam:lorazepam",
+     "field": "value",
+     "old": 90,
+     "new": 30,
+     "effect": "stricter",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Lorazepam: tablets up to 90 mg in total; oral solution up to 30 mg in total.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "로라제팜 반입 한도가 형태별로 나뉘어 정제는 90 mg을 유지하고 경구용액에 새로운 30 mg 상한이 적용됐다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분(로라제팜)을 휴대하는 모든 품목을 합산해 정해진 총량(정제 90 mg, 경구용액 30 mg)과 비교하는 성분별 합산 상한 규칙이기 때문이다."
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

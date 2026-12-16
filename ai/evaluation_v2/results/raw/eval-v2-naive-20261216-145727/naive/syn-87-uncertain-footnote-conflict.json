@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 162,
+  "completion": 1561
+ },
+ "seconds": 13.36,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 변경 사항이 있습니다. 조피클론의 개별 반입 한도가 300 mg에서 150 mg으로 낮아졌고, 졸피뎀과 조피클론을 합쳐 300 mg 이내로 제한하는 공동 한도가 새로 명시되었습니다. 알프라졸람은 72 mg으로 변경 없습니다."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,69 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4148,
+  "completion": 26170
+ },
+ "seconds": 547.81,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "NUMBERS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 기간·함량 같은 숫자가 바뀌었다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Products containing 1% or less of codeine or dihydrocodeine are excluded from the narcotics controls."
+      ],
+      "added": [
+       "The concentration limit for codeine products is under review; it is currently 1% and may be lowered to 0.5% after consultation."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "codeine",
+      "applies_to": "codeine products",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "The concentration limit for codeine products is under review; it is currently 1% and may be lowered to 0.5% after consultation.",
+      "summary_ko": "코데인 제품의 농도 제한이 검토 중이며 현재 1%이고 향후 0.5%로 낮아질 수 있다고만 안내돼, 확정된 반입 규칙 변경은 없다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "확정된 수치 변경이나 새로운 금지·허가 규칙이 없고 검토 중 공지일 뿐이므로 자동 판정 대상이 아니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "확정된 수치 변경이나 새로운 금지·허가 규칙이 없고 검토 중 공지일 뿐이므로 자동 판정 대상이 아니다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

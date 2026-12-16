@@ -1,0 +1,72 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4124,
+  "completion": 11755
+ },
+ "seconds": 127.21,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem and zopiclone: up to 300 mg each."
+      ],
+      "added": [
+       "Zolpidem: up to 300 mg. (Zopiclone has been removed from the table.)"
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "quantity_limit",
+      "ingredient": "zopiclone",
+      "applies_to": "",
+      "old_value": "300",
+      "old_unit": "mg",
+      "new_value": "",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Zolpidem and zopiclone: up to 300 mg each.",
+      "summary_ko": "조피클론에 대한 300 mg 반입 한도 규칙이 표에서 삭제되었습니다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": "V10_insufficient_data",
+       "name_ko": "데이터 부족",
+       "reason": "조피클론이 표에서 삭제되어 이 출처만으로 자동 판정할 수 없습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V10_insufficient_data",
+      "name_ko": "데이터 부족",
+      "reason": "조피클론이 표에서 삭제되어 이 출처만으로 자동 판정할 수 없습니다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

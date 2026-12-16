@@ -1,0 +1,33 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-diazepam: up to 1,200 mg in total may be carried in. clonazepam 180 mg."
+  ],
+  "added": [
+   "+diazepam and clobazam: up to 1,200 mg in total (each) may be carried in. clonazepam 180 mg."
+  ],
+  "numbers": [
+   [
+    "1,200 mg",
+    "180 mg"
+   ],
+   [
+    "1,200 mg",
+    "180 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

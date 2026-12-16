@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 143,
+  "completion": 978
+ },
+ "seconds": 7.89,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "조피클론(Zopiclone)이 새롭게 반입 허용 의약품으로 명시되었습니다."
+    }
+   }
+  ]
+ }
+}

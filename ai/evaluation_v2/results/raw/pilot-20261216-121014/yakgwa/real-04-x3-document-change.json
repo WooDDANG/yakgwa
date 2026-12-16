@@ -1,0 +1,173 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 2,
+ "tokens": {
+  "prompt": 4378,
+  "completion": 12096
+ },
+ "seconds": 87.7,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "NEW_CONDITION_TYPE",
+     "reason": "LLM_NEW_CONDITION",
+     "note": "엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형 조건). 사람이 규정과 엔진 지원 여부를 확인한다",
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "4宛先を明記した返信用封筒 1枚"
+      ],
+      "added": [
+       "4処方された麻薬品名が確認できる資料",
+       "お薬手帳や薬情のコピーなど",
+       "※許可書に記載する「麻薬の品名」を確認するための資料です。",
+       "5宛先を明記した返信用封筒 1枚"
+      ],
+      "context_before": [
+       "処方された麻薬の品名・規格、麻薬の一日量"
+      ],
+      "context_after": [
+       "長3用以上の封筒(A4サイズを同封できるもの)"
+      ]
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "NOT_IN_ENGINE",
+      "ingredient": "",
+      "applies_to": "narcotics import permit applicants",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "※許可書に記載する「麻薬の品名」を確認するための資料です。",
+      "summary_ko": "마약 수입 허가 신청 시 처방된 마약 품명을 확인할 수 있는 서류(お薬手帳·약정 사본 등)를 제출해야 하는 요구사항이 추가되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "처방 마약 품명을 확인하는 서류 제출 요구는 성분·용량·개수 등 자동 판정 대상이 아닌 서류 준비 사항이므로 표준 논리 유형에 해당하지 않습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "처방 마약 품명을 확인하는 서류 제출 요구는 성분·용량·개수 등 자동 판정 대상이 아닌 서류 준비 사항이므로 표준 논리 유형에 해당하지 않습니다."
+     }
+    }
+   ],
+   "llm_dismissed": [
+    {
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 2,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [],
+      "added": [
+       "※直接受け取りに来られる方は不要です。"
+      ],
+      "context_before": [
+       "送料は自己負担です。簡易書留以上のものを推奨します。"
+      ],
+      "context_after": [
+       "【参考】"
+      ]
+     },
+     "llm": {
+      "kind": "NOT_A_RULE",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "※直接受け取りに来られる方は不要です。",
+      "summary_ko": "직접 수령하러 오는 경우에는 반송용 봉투(우송료)가 필요 없다는 안내가 추가되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "직접 수령 시 반송용 봉투가 필요 없다는 안내는 반입 가능한 의약품 범위나 조건이 아니라 신청 접수 절차에 관한 안내이므로 규칙이 아닙니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "직접 수령 시 반송용 봉투가 필요 없다는 안내는 반입 가능한 의약품 범위나 조건이 아니라 신청 접수 절차에 관한 안내이므로 규칙이 아닙니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "state_status": "ESCALATED",
+  "regulation_deltas": [],
+  "delta_results": [
+   {
+    "id": "check_result/needs_review/0",
+    "target_rule_id": null,
+    "status": "ESCALATED",
+    "route": "CODE",
+    "reasons": [
+     "판정 코드를 고쳐야 하는 변경이라 자동으로 만들지 않는다. 사람이 확인한다",
+     "모델 분류를 사람이 확인해야 하는 변경 후보: 마약 수입 허가 신청 시 처방된 마약 품명을 확인할 수 있는 서류(お薬手帳·약정 사본 등)를 제출해야 하는 요구사항이 추가되었습니다.",
+     "엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형 조건). 사람이 규정과 엔진 지원 여부를 확인한다"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/llm_dismissed/0",
+    "target_rule_id": null,
+    "status": "NO_CHANGE",
+    "route": "NONE",
+    "reasons": [
+     "모델이 규정 의미 변화가 없다고 본 변경"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   }
+  ],
+  "escalations": [
+   {
+    "delta": "check_result/needs_review/0",
+    "reason": "판정 코드를 고쳐야 하는 변경이라 자동으로 만들지 않는다. 사람이 확인한다; 모델 분류를 사람이 확인해야 하는 변경 후보: 마약 수입 허가 신청 시 처방된 마약 품명을 확인할 수 있는 서류(お薬手帳·약정 사본 등)를 제출해야 하는 요구사항이 추가되었습니다.; 엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형 조건). 사람이 규정과 엔진 지원 여부를 확인한다",
+    "retryable": false
+   }
+  ],
+  "notes": [],
+  "patch": ""
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "n2": "APPROVAL_REQUIRED"
+  }
+ }
+}

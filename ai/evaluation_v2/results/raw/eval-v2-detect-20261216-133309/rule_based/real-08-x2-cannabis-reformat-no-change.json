@@ -1,0 +1,36 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-cannabis",
+   "-no person shall import or export any forms of cannabis.",
+   "-stimulants raw materials",
+   "-no person shall import / export stimulant raw materials (such as ephedrine, pseudoephedrine, including their pharmaceutical forms)."
+  ],
+  "added": [
+   "+prohibited substances",
+   "+no individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in your country;",
+   "+heroin / opium powder / methamphetamine and amphetamine / methaqualone / cannabis",
+   "+faq: can i bring medicine manufactured from cannabis? no. [...] marinol contains a synthetic thc (dronabinol) ... controlled as narcotics ... you can import/export it into japan, by getting an advanced permission."
+  ],
+  "numbers": [
+   [],
+   []
+  ],
+  "keywords": [
+   [],
+   [
+    "permission",
+    "prohibit"
+   ]
+  ]
+ }
+}

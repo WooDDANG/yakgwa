@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 369,
+  "completion": 716
+ },
+ "seconds": 5.2,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "summary": "의약품 반입 규정에 실질적인 변경은 없습니다. 로라제팜(Lorazepam) 반입 한도인 '총 90mg'은 동일하며, 다만 표기 방식만 '90mg'에서 '９０ミリグラム'으로 변경되었습니다. 그 외 신청서 접수 요일, 서류 일괄 제출, 심사 기간(약 2주), 원 용기 휴대 의무 등 모든 규정 내용은 이전 문서와 동일합니다."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,212 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 2,
+ "tokens": {
+  "prompt": 4473,
+  "completion": 17745
+ },
+ "seconds": 239.0,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "ADD",
+     "part": 1,
+     "rule": {
+      "rule_id": "JP-IMPORT-zopiclone-amount",
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredient_inn": "zopiclone",
+      "condition_type": "quantity_limit",
+      "value": 300,
+      "unit": "mg",
+      "product_form": null,
+      "verdict_if_triggered": "APPROVAL_REQUIRED",
+      "effective_from": null,
+      "effective_until": null,
+      "source_id": "mhlw-personal-import",
+      "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+      "source_quote": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in.",
+      "checked_at": "2026-12-16"
+     },
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "조피클론이 신규로 추가돼 성분별로 총 300 mg까지 반입이 허용됐다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분을 휴대하는 모든 품목을 합산해 300 mg과 비교하고 초과하면 승인(의사 진단서 등)이 필요한 성분별 합산 상한 규칙이다."
+     },
+     "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem: up to 300 mg in total may be carried in."
+      ],
+      "added": [
+       "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "zolpidem",
+      "applies_to": "zolpidem",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in.",
+      "summary_ko": "졸피뎀 반입 한도는 300 mg로 그대로 유지되며, 조피클론과 함께 '각 성분별'로 명시된 것뿐이다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "졸피뎀의 반입 한도 수치가 바뀌지 않고 표현만 보완돼 자동 판정 규칙에 변경이 없다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "졸피뎀의 반입 한도 수치가 바뀌지 않고 표현만 보완돼 자동 판정 규칙에 변경이 없다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "state_status": "ESCALATED",
+  "regulation_deltas": [
+   {
+    "id": "ADD-jp-import-zopiclone-amount",
+    "op": "ADD",
+    "contractVersion": "2.0.0",
+    "jurisdiction": "JP",
+    "regulatoryArea": "CONTROLLED_SUBSTANCE",
+    "targetRuleId": "jp-import-zopiclone-amount",
+    "basePolicyCommit": "6439f861045107b7abd3bfb19e0bfe38bac4b3c3",
+    "evidence": [
+     {
+      "sourceId": "mhlw-personal-import",
+      "snapshotSha256": "08e689d78fda4781860f464dfee999faffed21ad9712533a3864e49ec4a4f705",
+      "locator": "line:1",
+      "excerpt": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in."
+     }
+    ],
+    "effectiveDateStatus": "SNAPSHOT_COLLECTED_DATE",
+    "effectiveDate": "2026-12-16",
+    "unresolvedQuestions": [
+     "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+    ],
+    "hypothetical": false,
+    "beforeRuleRef": null,
+    "proposedChanges": [
+     {
+      "path": "",
+      "before": null,
+      "after": {
+       "direction": "IMPORT",
+       "effectiveFrom": "2026-12-16",
+       "effectiveTo": null,
+       "target": {
+        "type": "INGREDIENTS",
+        "ingredients": [
+         "zopiclone"
+        ]
+       },
+       "ruleType": "quantity_limit",
+       "parameters": {
+        "maximum": "300",
+        "unit": "mg",
+        "onExceed": "APPROVAL_REQUIRED"
+       },
+       "evidence": [
+        {
+         "sourceId": "mhlw-personal-import",
+         "locator": "line:1"
+        }
+       ]
+      }
+     }
+    ],
+    "effectiveDateReason": "근거 출처 mhlw-personal-import(원문 스냅샷 08e689d78fda)의 수집 시점 2026-12-16: 수집 시각 2026-12-16T03:46:19Z"
+   }
+  ],
+  "delta_results": [
+   {
+    "id": "check_result/llm_dismissed/0",
+    "target_rule_id": null,
+    "status": "NO_CHANGE",
+    "route": "NONE",
+    "reasons": [
+     "모델이 규정 의미 변화가 없다고 본 변경"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "ADD-jp-import-zopiclone-amount",
+    "target_rule_id": "jp-import-zopiclone-amount",
+    "status": "ESCALATED",
+    "route": "ESCALATE",
+    "reasons": [
+     "미해결 질문 1개"
+    ],
+    "effective_date": {
+     "date": "2026-12-16",
+     "status": "SNAPSHOT_COLLECTED_DATE",
+     "reason": "근거 출처 mhlw-personal-import(원문 스냅샷 08e689d78fda)의 수집 시점 2026-12-16: 수집 시각 2026-12-16T03:46:19Z"
+    },
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   }
+  ],
+  "escalations": [
+   {
+    "delta": "ADD-jp-import-zopiclone-amount",
+    "reason": "미해결 질문 1개",
+    "retryable": false
+   }
+  ],
+  "notes": [],
+  "patch": ""
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "UNKNOWN",
+   "b1": "UNKNOWN",
+   "e1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

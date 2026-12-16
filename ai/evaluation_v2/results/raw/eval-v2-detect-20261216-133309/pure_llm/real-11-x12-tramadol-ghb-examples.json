@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1279,
+  "completion": 4354
+ },
+ "seconds": 36.67,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The excerpt adds GHB to the narcotics list, clarifies that toramadal is not a narcotic, and introduces a “psychotropics (no permission required)” category that includes zolpidem and alprazolam. None of these state a specific limit, prohibition, or rule value the policy can encode unambiguously; a person must determine the exact import rule, whether existing quantity limits still apply, and how “no permission required” maps to the current approval_required/quantity_limit policies.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

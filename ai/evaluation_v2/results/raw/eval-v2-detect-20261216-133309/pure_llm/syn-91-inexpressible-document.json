@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 972,
+  "completion": 1191
+ },
+ "seconds": 9.58,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "Alprazolam quantity limit (72 mg) and zolpidem/zopiclone limit (300 mg) are unchanged, but the new text adds specific certificate requirements (original, notarized, in English, signed within the last 14 days). These are document/procedural details the current policy schema cannot express, so a person must judge whether to update the policy.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

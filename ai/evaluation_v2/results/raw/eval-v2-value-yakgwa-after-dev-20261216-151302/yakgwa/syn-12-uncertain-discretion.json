@@ -1,0 +1,71 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4126,
+  "completion": 6821
+ },
+ "seconds": 60.63,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_CHANGE",
+     "note": "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem: up to 300 mg in total may be carried in."
+      ],
+      "added": [
+       "Zolpidem: up to 300 mg in total may be carried in; customs officers may reduce this amount at their discretion depending on the case."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "requires_review",
+      "ingredient": "zolpidem",
+      "applies_to": "zolpidem",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Zolpidem: up to 300 mg in total may be carried in; customs officers may reduce this amount at their discretion depending on the case.",
+      "summary_ko": "졸피뎀 반입 상한(300 mg)은 그대로지만, 세관이 사례에 따라 반입량을 줄일 수 있다는 단서가 추가돼 실제 허용량은 사례별로 판단해야 한다.",
+      "unit": "",
+      "logic_type": {
+       "id": "V10_insufficient_data",
+       "name_ko": "데이터 부족",
+       "reason": "세관 직원이 사례에 따라 양을 줄일 수 있다고 명시돼 있어, 정해진 상한만으로 자동 판정할 수 없다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V10_insufficient_data",
+      "name_ko": "데이터 부족",
+      "reason": "세관 직원이 사례에 따라 양을 줄일 수 있다고 명시돼 있어, 정해진 상한만으로 자동 판정할 수 없다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "etizolam",
+   "rule_type": "quantity_limit",
+   "old_value": 90,
+   "new_value": 45,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1337,
+  "completion": 575
+ },
+ "seconds": 5.37,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Etizolam carry-in quantity limit without a separate permit changed from 90 mg to 45 mg.",
+     "changes": [
+      {
+       "ingredient": "etizolam",
+       "rule_type": "quantity_limit",
+       "old_value": 90,
+       "new_value": 45,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

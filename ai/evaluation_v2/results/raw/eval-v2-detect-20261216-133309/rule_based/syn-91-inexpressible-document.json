@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-alprazolam: up to 72 mg; above that a doctor's certificate. zolpidem and zopiclone: 300 mg (each)."
+  ],
+  "added": [
+   "+alprazolam: up to 72 mg; above that the certificate must be an original notarized in english, signed within the last 14 days. zolpidem and zopiclone: 300 mg (each)."
+  ],
+  "numbers": [
+   [
+    "300 mg",
+    "72 mg"
+   ],
+   [
+    "14 days",
+    "300 mg",
+    "72 mg"
+   ]
+  ],
+  "keywords": [
+   [
+    "certificate"
+   ],
+   [
+    "certificate",
+    "must"
+   ]
+  ]
+ }
+}

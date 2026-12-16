@@ -1,0 +1,37 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/alprazolam.json": "{\n \"direction\": \"IMPORT\",\n \"effectiveFrom\": \"2026-12-09\",\n \"effectiveTo\": null,\n \"target\": {\n  \"type\": \"INGREDIENTS\",\n  \"ingredients\": [\n   \"alprazolam\"\n  ]\n },\n \"ruleType\": \"quantity_limit\",\n \"parameters\": {\n  \"maximum\": 100,\n  \"unit\": \"mg\",\n  \"onExceed\": \"APPROVAL_REQUIRED\",\n  \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n },\n \"evidence\": [\n  {\n   \"sourceId\": \"jp-narcotics-act\",\n   \"locator\": \"pilot\",\n   \"quote\": \"pilot\",\n   \"grade\": \"law\",\n   \"translation\": \"pilot\"\n  },\n  {\n   \"sourceId\": \"mhlw-personal-import\",\n   \"locator\": \"pilot\",\n   \"quote\": \"Alprazolam: up to 72 mg in total may be carried in.\",\n   \"grade\": \"guidance\",\n   \"translation\": \"pilot\"\n  }\n ]\n}"
+ },
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "diffs": [
+   [
+    [
+     "mass",
+     72.0
+    ],
+    [
+     "mass",
+     100.0
+    ]
+   ]
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "e1": "NO_RESTRICTION_FOUND",
+   "ctl-zol-30": "NO_RESTRICTION_FOUND",
+   "ctl-zol-31": "APPROVAL_REQUIRED"
+  }
+ }
+}

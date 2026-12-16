@@ -1,0 +1,32 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-products containing 1% or less of codeine or dihydrocodeine are excluded from the narcotics controls."
+  ],
+  "added": [
+   "+the concentration limit for codeine products is under review; it is currently 1% and may be lowered to 0.5% after consultation."
+  ],
+  "numbers": [
+   [
+    "1%"
+   ],
+   [
+    "0.5%",
+    "1%"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

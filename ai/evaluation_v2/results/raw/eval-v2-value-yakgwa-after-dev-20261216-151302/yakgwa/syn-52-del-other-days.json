@@ -1,0 +1,72 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4123,
+  "completion": 5040
+ },
+ "seconds": 49.43,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Other medicines (non-prescription): up to two months' supply. Alprazolam: 72 mg."
+      ],
+      "added": [
+       "The supply limit for other medicines (non-prescription) has been abolished. Alprazolam: 72 mg."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "days_supply_limit",
+      "ingredient": "",
+      "applies_to": "other medicines (non-prescription)",
+      "old_value": "2",
+      "old_unit": "months",
+      "new_value": "",
+      "new_unit": "months",
+      "effective_from": "",
+      "quote": "Other medicines (non-prescription): up to two months' supply.",
+      "summary_ko": "기타 의약품(비처방)에 대한 최대 2개월분 반입 수량 제한이 폐지되었습니다.",
+      "unit": "months",
+      "logic_type": {
+       "id": "V5_usage_period_cap",
+       "name_ko": "용법·용량 기준 기간 상한",
+       "reason": "종전 비처방 의약품에 적용되던 공급 기간 상한 규칙이 삭제되었으므로, 용법·용량 기준 기간 상한 유형으로 본다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V5_usage_period_cap",
+      "name_ko": "용법·용량 기준 기간 상한",
+      "reason": "종전 비처방 의약품에 적용되던 공급 기간 상한 규칙이 삭제되었으므로, 용법·용량 기준 기간 상한 유형으로 본다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

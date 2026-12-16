@@ -1,0 +1,96 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "ADD",
+   "part": 1,
+   "rule": {
+    "rule_id": "JP-IMPORT-modafinil-permit",
+    "country": "JP",
+    "direction": "IMPORT",
+    "ingredient_inn": "modafinil",
+    "condition_type": "approval_required",
+    "value": null,
+    "unit": null,
+    "product_form": null,
+    "verdict_if_triggered": "APPROVAL_REQUIRED",
+    "effective_from": null,
+    "effective_until": null,
+    "source_id": "mhlw-personal-import",
+    "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+    "source_quote": "Modafinil: regardless of quantity, import confirmation by the authorities is required.",
+    "checked_at": "2026-12-16"
+   },
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Modafinil: regardless of quantity, import confirmation by the authorities is required.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "모다피닐은 양과 관계없이 당국의 수입 확인을 받아야 하는 새 반입 규칙이 추가됐다.",
+   "ai_logic_type": {
+    "id": "V7_quantity_independent_list",
+    "name_ko": "수량 무관 확인 목록",
+    "reason": "약의 양과 상관없이 당국의 수입 확인을 받아야 하므로 수량 무관 확인 목록 유형이 가장 가깝다."
+   },
+   "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4139,
+  "completion": 3188
+ },
+ "seconds": 25.71,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "ADD",
+     "part": 1,
+     "rule": {
+      "rule_id": "JP-IMPORT-modafinil-permit",
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredient_inn": "modafinil",
+      "condition_type": "approval_required",
+      "value": null,
+      "unit": null,
+      "product_form": null,
+      "verdict_if_triggered": "APPROVAL_REQUIRED",
+      "effective_from": null,
+      "effective_until": null,
+      "source_id": "mhlw-personal-import",
+      "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+      "source_quote": "Modafinil: regardless of quantity, import confirmation by the authorities is required.",
+      "checked_at": "2026-12-16"
+     },
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Modafinil: regardless of quantity, import confirmation by the authorities is required.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "모다피닐은 양과 관계없이 당국의 수입 확인을 받아야 하는 새 반입 규칙이 추가됐다.",
+     "ai_logic_type": {
+      "id": "V7_quantity_independent_list",
+      "name_ko": "수량 무관 확인 목록",
+      "reason": "약의 양과 상관없이 당국의 수입 확인을 받아야 하므로 수량 무관 확인 목록 유형이 가장 가깝다."
+     },
+     "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

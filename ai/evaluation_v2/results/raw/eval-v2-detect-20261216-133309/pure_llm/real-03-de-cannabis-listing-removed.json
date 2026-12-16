@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "cannabis",
+   "rule_type": "prohibited",
+   "old_value": null,
+   "new_value": null,
+   "unit": null
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 899,
+  "completion": 1977
+ },
+ "seconds": 17.47,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Cannabis removed from prohibited substances list and associated FAQ deleted.",
+     "changes": [
+      {
+       "ingredient": "cannabis",
+       "rule_type": "prohibited",
+       "old_value": null,
+       "new_value": null,
+       "unit": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

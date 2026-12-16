@@ -1,0 +1,23 @@
+{
+ "status": "updated",
+ "files": {},
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "diffs": []
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "PROHIBITED",
+   "n2": "PROHIBITED",
+   "e1": "NO_RESTRICTION_FOUND",
+   "e2": "APPROVAL_REQUIRED"
+  }
+ }
+}

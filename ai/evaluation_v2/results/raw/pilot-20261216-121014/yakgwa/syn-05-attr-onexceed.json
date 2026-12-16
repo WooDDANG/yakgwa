@@ -1,0 +1,99 @@
+{
+ "status": "updated",
+ "files": {},
+ "llm_calls": 2,
+ "tokens": {
+  "prompt": 4410,
+  "completion": 10203
+ },
+ "seconds": 88.4,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem: up to 300 mg may be carried in. Amounts exceeding 300 mg require approval."
+      ],
+      "added": [
+       "Zolpidem: up to 300 mg may be carried in. Amounts exceeding 300 mg may not be brought into Japan at all."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "quantity_limit",
+      "ingredient": "zolpidem",
+      "applies_to": "zolpidem-containing medicines",
+      "old_value": "300",
+      "old_unit": "mg",
+      "new_value": "300",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Amounts exceeding 300 mg may not be brought into Japan at all.",
+      "summary_ko": "조피뎀 300 mg를 초과해 반입하는 것이 기존에는 승인이 필요했으나 이제는 전면 금지됩니다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": "V3_per_substance_total_cap",
+       "name_ko": "성분별 합산 상한",
+       "reason": "같은 성분(조피뎀)을 휴대하는 모든 품목에서 합산해 정한 상한(300 mg)을 초과하는지 여부로 판단하는 성분별 합산 상한 규칙에 가장 가깝다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분(조피뎀)을 휴대하는 모든 품목에서 합산해 정한 상한(300 mg)을 초과하는지 여부로 판단하는 성분별 합산 상한 규칙에 가장 가깝다."
+     },
+     "note": "이미 규칙에 반영됨: zolpidem:zolpidem"
+    }
+   ],
+   "source_alerts": []
+  },
+  "state_status": "NO_CHANGE",
+  "regulation_deltas": [],
+  "delta_results": [
+   {
+    "id": "check_result/llm_dismissed/0",
+    "target_rule_id": null,
+    "status": "NO_CHANGE",
+    "route": "NONE",
+    "reasons": [
+     "모델이 규정 의미 변화가 없다고 본 변경"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   }
+  ],
+  "escalations": [],
+  "notes": [],
+  "patch": ""
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "e1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

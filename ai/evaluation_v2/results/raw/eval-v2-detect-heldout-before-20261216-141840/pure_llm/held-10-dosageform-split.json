@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1211,
+  "completion": 6689
+ },
+ "seconds": 69.27,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The lorazepam rule is now split by dosage form (tablets up to 90 mg total; oral solution up to 30 mg total). The current policy structure expresses a single quantity limit per ingredient and cannot represent formulation-specific limits, so a person must decide how to update the machine-readable rule.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

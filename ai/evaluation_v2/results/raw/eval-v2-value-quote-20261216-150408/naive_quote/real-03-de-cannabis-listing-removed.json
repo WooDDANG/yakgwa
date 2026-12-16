@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 165,
+  "completion": 930
+ },
+ "seconds": 9.46,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "대마(Cannabis)가 금지 물질 목록에서 삭제되었고, 대마로 제조된 의약품 반입에 관한 FAQ도 삭제되었습니다.",
+     "quote": "(The Cannabis entry and the FAQ 'Can I bring medicine manufactured from Cannabis?' are deleted.)"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 146,
+  "completion": 700
+ },
+ "seconds": 6.38,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "새 문서에 로라제팜(Lorazepam) 반입 한도가 신규로 추가되었습니다. 알프라졸람(Alprazolam)의 규정은 이전과 동일합니다.",
+     "quote": "Table of carry-in limits: Alprazolam 72 mg (excess requires approval); Lorazepam 30 mg (excess is not allowed)."
+    }
+   }
+  ]
+ }
+}

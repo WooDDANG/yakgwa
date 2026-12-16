@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 300,
+  "completion": 789
+ },
+ "seconds": 7.34,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 변경이 있습니다. 이전 문서에 있었던 미다졸람(Midazolam) 반입 허용량(의사 진단서 소지 시 총 150 mg) 관련 내용이 새 문서에서 삭제되었습니다.",
+     "quote": "The midazolam row has been deleted from the table following the revision of the schedule."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "null",
+   "rule_type": "days_supply_limit",
+   "old_value": null,
+   "new_value": 30,
+   "unit": "days"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 624,
+  "completion": 1843
+ },
+ "seconds": 16.9,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "New rule added for prescription medicines: 30-day supply limit based on approved maximum daily dose; excess requires import confirmation.",
+     "changes": [
+      {
+       "ingredient": "null",
+       "rule_type": "days_supply_limit",
+       "old_value": null,
+       "new_value": 30,
+       "unit": "days"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

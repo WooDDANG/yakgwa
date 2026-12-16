@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 114,
+  "completion": 852
+ },
+ "seconds": 9.49,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "Eszopiclone(에스조피클론) 항목이 신규 추가되었습니다. 이전 문서에는 해당 성분에 대한 항목이 없었으나, 새 문서에서는 총 150 mg까지 반입 가능하며, 초과 시 의사 진단서와 승인이 필요하다고 명시되어 있습니다."
+    }
+   }
+  ]
+ }
+}

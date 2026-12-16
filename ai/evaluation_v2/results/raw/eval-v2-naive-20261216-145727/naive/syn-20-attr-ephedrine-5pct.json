@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 179,
+  "completion": 777
+ },
+ "seconds": 5.53,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "에페드린 및 슈도에페드린 함유 의약품의 반입 허용 농도가 10% 이하에서 5% 이하(무염기 기준)로 강화되었습니다. 메틸에페드린(10% 이하)과 노레페드린(50% 이하) 기준은 변경되지 않았습니다."
+    }
+   }
+  ]
+ }
+}

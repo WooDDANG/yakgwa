@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 140,
+  "completion": 655
+ },
+ "seconds": 5.48,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "처방약에 대한 새로운 규정이 추가되었습니다. 기존 문서에는 '기타 의약품: 2개월분까지'만 명시되어 있었으나, 새 문서에는 처방약에 대한 30일치 제한 및 초과 시 수입 확인 필요 사항이 신설되었습니다.",
+     "quote": "Prescription medicines: carried supply may not exceed 30 days' worth of the approved maximum daily dose; excess requires import confirmation."
+    }
+   }
+  ]
+ }
+}

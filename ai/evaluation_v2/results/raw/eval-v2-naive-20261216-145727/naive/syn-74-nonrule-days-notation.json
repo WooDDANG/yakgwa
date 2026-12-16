@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 156,
+  "completion": 436
+ },
+ "seconds": 3.42,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "summary": "실질적인 변경 사항은 없습니다. 표현만 '개월'에서 '일'로 바뀌었을 뿐, 허용 수량은 동일합니다."
+    }
+   }
+  ]
+ }
+}

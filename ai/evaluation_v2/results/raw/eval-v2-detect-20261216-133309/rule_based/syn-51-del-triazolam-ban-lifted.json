@@ -1,0 +1,33 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-triazolam may not be brought into japan. alprazolam: 72 mg."
+  ],
+  "added": [
+   "+triazolam: the prohibition has been repealed. alprazolam: 72 mg."
+  ],
+  "numbers": [
+   [
+    "72 mg"
+   ],
+   [
+    "72 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   [
+    "prohibit"
+   ]
+  ]
+ }
+}

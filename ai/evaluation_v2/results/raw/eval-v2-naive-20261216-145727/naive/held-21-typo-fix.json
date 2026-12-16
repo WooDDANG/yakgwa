@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 289,
+  "completion": 587
+ },
+ "seconds": 4.77,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "summary": "의약품 반입 규정에 실질적인 변경은 없습니다. 두 문서의 차이는 오타 수정뿐입니다."
+    }
+   }
+  ]
+ }
+}

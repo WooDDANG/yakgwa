@@ -1,0 +1,57 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "ephedrine",
+   "rule_type": "concentration_limit",
+   "old_value": 10,
+   "new_value": 5,
+   "unit": "%",
+   "quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in."
+  },
+  {
+   "ingredient": "pseudoephedrine",
+   "rule_type": "concentration_limit",
+   "old_value": 10,
+   "new_value": 5,
+   "unit": "%",
+   "quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1661,
+  "completion": 1688
+ },
+ "seconds": 14.78,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The permitted concentration for ephedrine and pseudoephedrine preparations was lowered from 10% to 5% (as free base). Methylephedrine and norephedrine limits are unchanged.",
+     "changes": [
+      {
+       "ingredient": "ephedrine",
+       "rule_type": "concentration_limit",
+       "old_value": 10,
+       "new_value": 5,
+       "unit": "%",
+       "quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in."
+      },
+      {
+       "ingredient": "pseudoephedrine",
+       "rule_type": "concentration_limit",
+       "old_value": 10,
+       "new_value": 5,
+       "unit": "%",
+       "quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

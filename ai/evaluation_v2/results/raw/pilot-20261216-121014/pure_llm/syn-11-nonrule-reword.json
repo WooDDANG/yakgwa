@@ -1,0 +1,31 @@
+{
+ "status": "updated",
+ "files": {},
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1003,
+  "completion": 1697
+ },
+ "seconds": 12.7,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "no_change",
+     "reason": "The new document restates the same zolpidem limit (0.3 g = 300 mg) in grams and explicitly notes it is the same limit. Per policy, restating the same value in another unit does not change the rule.",
+     "files": []
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

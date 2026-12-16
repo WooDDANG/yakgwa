@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "alprazolam",
+   "rule_type": "quantity_limit",
+   "old_value": 72,
+   "new_value": 100,
+   "unit": "mg",
+   "quote": "Alprazolam: up to 0.1 g in total may be carried in."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 903,
+  "completion": 1386
+ },
+ "seconds": 15.75,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Alprazolam import quantity limit changed from 72 mg to 0.1 g (100 mg).",
+     "changes": [
+      {
+       "ingredient": "alprazolam",
+       "rule_type": "quantity_limit",
+       "old_value": 72,
+       "new_value": 100,
+       "unit": "mg",
+       "quote": "Alprazolam: up to 0.1 g in total may be carried in."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

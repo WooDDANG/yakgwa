@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 247,
+  "completion": 568
+ },
+ "seconds": 4.53,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "로라제팜(向精神薬)의 절차 없이 휴대 반입 가능한 양이 90mg에서 120mg으로 상향 조정되었습니다. 그 외 접수 요일과 심사 기간 등 다른 규정은 변경되지 않았습니다."
+    }
+   }
+  ]
+ }
+}

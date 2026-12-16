@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 137,
+  "completion": 470
+ },
+ "seconds": 3.83,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "졸피뎀(Zolpidem)의 서류 절차 없이 반입 가능한 총량이 300 mg에서 150 mg으로 축소되었습니다.",
+     "quote": "Zolpidem: up to 150 mg in total may be carried in without further procedure."
+    }
+   }
+  ]
+ }
+}

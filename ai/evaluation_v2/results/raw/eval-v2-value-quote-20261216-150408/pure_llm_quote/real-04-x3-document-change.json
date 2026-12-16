@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 701,
+  "completion": 1296
+ },
+ "seconds": 10.34,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "Required documents for the narcotics carry-in permit application changed: item 4 is now proof of the prescribed narcotic drug name (e.g., medicine notebook or drug information copy), and the return envelope moved to item 5. This is a document-requirement change the policy schema cannot express; a person must judge its impact.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

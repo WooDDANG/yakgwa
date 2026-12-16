@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 162,
+  "completion": 782
+ },
+ "seconds": 8.36,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 규정에 영향을 주는 변경이 있습니다. 노르에페드린(Norephedrine)과 페닐프로판올아민(phenylpropanolamine)의 허용 농도 기준이 기존 50% 이하(free base)에서 30% 이하(free base)로 더 엄격해졌습니다. 에페드린, 슈도에페드린, 메틸에페드린은 기존과 동일하게 10% 이하로 변경이 없습니다."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1533,
+  "completion": 1153
+ },
+ "seconds": 8.62,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "NOISE",
+     "summary": "The clonazepam quantity limit remains 180 mg. The only differences are the PDF file size (1.2 MB to 1.4 MB) and the year-end/new-year application acceptance window (12/29–1/3 to 12/28–1/4), which are administrative/operational details rather than changes to an expressible import rule.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

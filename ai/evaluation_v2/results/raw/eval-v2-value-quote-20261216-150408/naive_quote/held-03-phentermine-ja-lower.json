@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 472,
+  "completion": 731
+ },
+ "seconds": 8.3,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "펜터민(フェンター민) 휴대 반입 시 진단서가 필요한 기준량이 1125mg에서 750mg으로 하향(강화)되었습니다.",
+     "quote": "フェンテルミンの携帯輸入については次の量が上限です。合計750mgを超える場合は診断書が必要です。"
+    }
+   }
+  ]
+ }
+}

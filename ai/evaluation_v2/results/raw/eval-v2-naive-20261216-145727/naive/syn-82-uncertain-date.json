@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 132,
+  "completion": 432
+ },
+ "seconds": 4.83,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "졸피뎀(Zolpidem)과 조피클론(Zopiclone) 반입 허용량이 1종류당 300 mg에서 200 mg으로 하향 조정될 예정입니다. 단, 새로운 기준은 '추후 공지되는 날짜'부터 적용되므로, 시행일 이전에는 종전 300 mg 기준이 계속 적용될 수 있습니다. 여행 전 최신 시행일을 확인하시기 바랍니다."
+    }
+   }
+  ]
+ }
+}

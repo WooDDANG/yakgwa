@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "clobazam",
+   "rule_type": "quantity_limit",
+   "old_value": null,
+   "new_value": 1200,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 948,
+  "completion": 1604
+ },
+ "seconds": 16.73,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Clobazam added with a 1,200 mg quantity limit; diazepam and clonazepam limits unchanged.",
+     "changes": [
+      {
+       "ingredient": "clobazam",
+       "rule_type": "quantity_limit",
+       "old_value": null,
+       "new_value": 1200,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

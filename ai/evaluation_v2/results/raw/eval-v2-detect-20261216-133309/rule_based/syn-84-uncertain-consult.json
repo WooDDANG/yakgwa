@@ -1,0 +1,38 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-zolpidem and zopiclone: up to 300 mg (each); exceeding requires a doctor's certificate. alprazolam: up to 72 mg."
+  ],
+  "added": [
+   "+zolpidem and zopiclone: up to 300 mg (each); if you wish to bring more, consult the office, which may ask for a certificate. alprazolam: up to 72 mg."
+  ],
+  "numbers": [
+   [
+    "300 mg",
+    "72 mg"
+   ],
+   [
+    "300 mg",
+    "72 mg"
+   ]
+  ],
+  "keywords": [
+   [
+    "certificate",
+    "require"
+   ],
+   [
+    "certificate"
+   ]
+  ]
+ }
+}

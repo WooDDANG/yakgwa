@@ -1,0 +1,57 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "norephedrine",
+   "rule_type": "concentration_limit",
+   "old_value": 50,
+   "new_value": 30,
+   "unit": "%",
+   "quote": "Norephedrine and phenylpropanolamine: 30% or less (free base)."
+  },
+  {
+   "ingredient": "phenylpropanolamine",
+   "rule_type": "concentration_limit",
+   "old_value": 50,
+   "new_value": 30,
+   "unit": "%",
+   "quote": "Norephedrine and phenylpropanolamine: 30% or less (free base)."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1617,
+  "completion": 2066
+ },
+ "seconds": 36.15,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Concentration limit for norephedrine and phenylpropanolamine lowered from 50% to 30% (free base).",
+     "changes": [
+      {
+       "ingredient": "norephedrine",
+       "rule_type": "concentration_limit",
+       "old_value": 50,
+       "new_value": 30,
+       "unit": "%",
+       "quote": "Norephedrine and phenylpropanolamine: 30% or less (free base)."
+      },
+      {
+       "ingredient": "phenylpropanolamine",
+       "rule_type": "concentration_limit",
+       "old_value": 50,
+       "new_value": 30,
+       "unit": "%",
+       "quote": "Norephedrine and phenylpropanolamine: 30% or less (free base)."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}
