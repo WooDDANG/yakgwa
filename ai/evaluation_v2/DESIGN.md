@@ -4,41 +4,41 @@
 
 ## 1. 현재 구현 상태 (Phase 1 조사 결과)
 
-| 단계 | 상태 | 근거 |
-|---|---|---|
-| 수집·변경 탐지 | 구현됨 | `checker/pipeline.py analyze()` |
-| 분류(triage) + 숫자·단위 가드 | 구현됨 | `checker/triage.py`, `triage_verify.py` |
-| 정책 연구(구조화 검색, 8개 도구) | 구현됨. 임베딩 RAG가 아님 | `researcher/agent.py`, `researcher/tools/policy.py` |
-| Delta v2 → 수정안(diff) | 구현됨. DATA(JSON 필드) 갈래만 | `core/delta_v2.py`, `core/delta_apply.py` |
-| 검증 가드 `admit` | 구현됨 | `core/admission.py` |
-| 샌드박스(Docker) 실행 검증 | **제거됨.** 수정안은 항상 `UNVALIDATED` | `patcher/backend.py _finalize` |
-| 코드 패치(CODE 갈래) | **미구현.** 사람에게 넘김 | `patcher/logic_plan.py` |
-| 승인·반영·롤백 | **미구현**(ADR-0018 설계만) | `docs/adr/0018` |
-| 최종 판정 엔진 | 구현됨. DB 없이 실행 가능 | `be/src/loaders/policy-release/policy-simulation.ts simulatePolicyFiles` |
+| 단계                             | 상태                                    | 근거                                                                     |
+| -------------------------------- | --------------------------------------- | ------------------------------------------------------------------------ |
+| 수집·변경 탐지                   | 구현됨                                  | `checker/pipeline.py analyze()`                                          |
+| 분류(triage) + 숫자·단위 가드    | 구현됨                                  | `checker/triage.py`, `triage_verify.py`                                  |
+| 정책 연구(구조화 검색, 8개 도구) | 구현됨. 임베딩 RAG가 아님               | `researcher/agent.py`, `researcher/tools/policy.py`                      |
+| Delta v2 → 수정안(diff)          | 구현됨. DATA(JSON 필드) 갈래만          | `core/delta_v2.py`, `core/delta_apply.py`                                |
+| 검증 가드 `admit`                | 구현됨                                  | `core/admission.py`                                                      |
+| 샌드박스(Docker) 실행 검증       | **제거됨.** 수정안은 항상 `UNVALIDATED` | `patcher/backend.py _finalize`                                           |
+| 코드 패치(CODE 갈래)             | **미구현.** 사람에게 넘김               | `patcher/logic_plan.py`                                                  |
+| 승인·반영·롤백                   | **미구현**(ADR-0018 설계만)             | `docs/adr/0018`                                                          |
+| 최종 판정 엔진                   | 구현됨. DB 없이 실행 가능               | `be/src/loaders/policy-release/policy-simulation.ts simulatePolicyFiles` |
 
 판정 상태는 `PROHIBITED / UNKNOWN / APPROVAL_REQUIRED / NO_RESTRICTION_FOUND` 4개이고 `ALLOWED`는 없다. 엔진 ruleType은 `prohibited, no_restriction_found, approval_required, requires_review, quantity_limit, concentration_limit, days_supply_limit, count_limit`. 서류·제형 조건은 엔진에 없어(`NOT_IN_ENGINE`) 사람 확인으로 간다. 정책 데이터는 JP 규정 JSON 약 44개뿐이다.
 
 ## 2. 요청안에서 바꾼 점과 이유
 
-| 요청안 | 변경 | 이유 |
-|---|---|---|
-| 수정안을 "격리 환경에 반영" | 수정안(diff)을 정책 JSON 사본(메모리 Map)에 적용하고 `simulatePolicyFiles`로 판정 | 승인·반영·롤백이 없고 DB도 필요 없다. 운영 DB·정책 파일을 건드리지 않는다 |
-| 위험한 허용 = "허용" 판정 | `NO_RESTRICTION_FOUND`가 나왔는데 정답이 `PROHIBITED` 또는 `APPROVAL_REQUIRED`인 경우 | `ALLOWED` 상태가 없다 |
-| 샌드박스 검증 | 비교 대상에서 제외. 검증은 `admit` + 판정 시뮬레이션 | 제거됨 |
-| Yakgwa w/o Change Detection | 변경 구간(hunk) 대신 이전·이후 문서 전체를 연구 단계에 넘기는 실험군으로 대체(파일럿에서 가능 여부 확인) | 탐지 단계를 끄는 스위치가 없다 |
-| Yakgwa w/o Domain RAG | 연구 도구 중 정책 검색 3종(`search_policy_rules`, `resolve_substance`, `check_rule_support`)만 뺀 실험군 | 임베딩 RAG가 없다. 정책 검색 도구가 도메인 지식 검색에 해당한다. 도구 목록을 외부에서 바꿀 수 있는지 파일럿에서 확인, 안 되면 제외하고 사유 기록 |
-| Yakgwa w/o Validation Guard | `admit`을 거치지 않은 Delta를 그대로 적용 | 가드별 on/off는 없고 `admit`은 단독 호출 가능 |
-| 규칙 추가·삭제 시나리오 | 파일럿에서 `delta_apply`가 실제로 만들 수 있는 변경 유형을 먼저 확인한 뒤 확정 | `DATA_POINTERS`가 `/parameters, /effectiveFrom, /effectiveTo, /target/ingredients`로 한정돼 있다 |
-| 시나리오 100건 | 목표는 유지하되 품질 우선. 아래 4절 참고 | 실제 사례로 만들 수 있는 양이 적다 |
+| 요청안                      | 변경                                                                                                     | 이유                                                                                                                                             |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 수정안을 "격리 환경에 반영" | 수정안(diff)을 정책 JSON 사본(메모리 Map)에 적용하고 `simulatePolicyFiles`로 판정                        | 승인·반영·롤백이 없고 DB도 필요 없다. 운영 DB·정책 파일을 건드리지 않는다                                                                        |
+| 위험한 허용 = "허용" 판정   | `NO_RESTRICTION_FOUND`가 나왔는데 정답이 `PROHIBITED` 또는 `APPROVAL_REQUIRED`인 경우                    | `ALLOWED` 상태가 없다                                                                                                                            |
+| 샌드박스 검증               | 비교 대상에서 제외. 검증은 `admit` + 판정 시뮬레이션                                                     | 제거됨                                                                                                                                           |
+| Yakgwa w/o Change Detection | 변경 구간(hunk) 대신 이전·이후 문서 전체를 연구 단계에 넘기는 실험군으로 대체(파일럿에서 가능 여부 확인) | 탐지 단계를 끄는 스위치가 없다                                                                                                                   |
+| Yakgwa w/o Domain RAG       | 연구 도구 중 정책 검색 3종(`search_policy_rules`, `resolve_substance`, `check_rule_support`)만 뺀 실험군 | 임베딩 RAG가 없다. 정책 검색 도구가 도메인 지식 검색에 해당한다. 도구 목록을 외부에서 바꿀 수 있는지 파일럿에서 확인, 안 되면 제외하고 사유 기록 |
+| Yakgwa w/o Validation Guard | `admit`을 거치지 않은 Delta를 그대로 적용                                                                | 가드별 on/off는 없고 `admit`은 단독 호출 가능                                                                                                    |
+| 규칙 추가·삭제 시나리오     | 파일럿에서 `delta_apply`가 실제로 만들 수 있는 변경 유형을 먼저 확인한 뒤 확정                           | `DATA_POINTERS`가 `/parameters, /effectiveFrom, /effectiveTo, /target/ingredients`로 한정돼 있다                                                 |
+| 시나리오 100건              | 목표는 유지하되 품질 우선. 아래 4절 참고                                                                 | 실제 사례로 만들 수 있는 양이 적다                                                                                                               |
 
 ## 3. 비교 대상
 
-| 시스템 | 구성 | LLM |
-|---|---|---|
-| Static | 수정안 없음(기존 정책 유지) | 없음 |
-| Rule-based | 변경 구간에서 숫자·단위·성분명을 정규식으로 뽑아 같은 위치의 `parameters`만 교체. 근거 인용 검사 없음. 못 처리하면 사람 요청 | 없음 |
-| Pure LLM | 이전·이후 문서 + 기존 정책 JSON + 출력 스키마(Delta 형식)를 한 번 제공. 연구 도구·가드·분류 없음. 형식 오류는 1회 재시도 | 같은 모델 |
-| Yakgwa | `BackendHarness.propose(...)` 전체 | 같은 모델 |
+| 시스템     | 구성                                                                                                                         | LLM       |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Static     | 수정안 없음(기존 정책 유지)                                                                                                  | 없음      |
+| Rule-based | 변경 구간에서 숫자·단위·성분명을 정규식으로 뽑아 같은 위치의 `parameters`만 교체. 근거 인용 검사 없음. 못 처리하면 사람 요청 | 없음      |
+| Pure LLM   | 이전·이후 문서 + 기존 정책 JSON + 출력 스키마(Delta 형식)를 한 번 제공. 연구 도구·가드·분류 없음. 형식 오류는 1회 재시도     | 같은 모델 |
+| Yakgwa     | `BackendHarness.propose(...)` 전체                                                                                           | 같은 모델 |
 
 공통 통제: 같은 입력 문서, 초기 정책 상태, 출력 스키마, 판정 엔진. 모델은 `nvidia/nemotron-3.5-super-vl-120b-a12b` 고정, `settings.models`로 예비 모델 없이 고정한다. Yakgwa는 호출 수와 토큰이 더 많다. 이는 숨기지 않고 결과표에 같이 적는다. Pure LLM 프롬프트는 합리적인 수준으로 쓰고 Yakgwa의 가드 지식(단위 환산, 인용 규칙)을 쓸 수 있는 만큼 설명한다.
 

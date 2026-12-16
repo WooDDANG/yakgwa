@@ -8,13 +8,13 @@
 
 ## 1. 시스템별 비교
 
-| 시스템 | 실행(건) | 감지 재현율 [95% CI] | 위험한 누락 | 오경보율 [95% CI] | 경로 정확도 [95% CI] | 추출 정확도 | 임의 DATA | 불필요 HUMAN | 호출/건 | 토큰/건 | 초/건 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Static | 28(실패 0) | 0% [0-0] | 19/19 | 0% [0-0] | 32% [14-50] | N/A | 0/10 | 0/9 | 0.0 | 0 | 0.0 |
-| Rule-based | 28(실패 0) | 74% [53-89] | 5/19 | 78% [44-100] | 32% [14-50] | N/A | 7/10 | 0/9 | 0.0 | 0 | 0.0 |
-| Pure LLM | 28(실패 0) | 100% [100-100] | 0/19 | 0% [0-0] | 82% [68-96] | 62% (n=8) | 5/10 | 0/9 | 1.0 | 3049 | 18.0 |
-| Yakgwa 수정 전 | 28(실패 0) | 95% [84-100] | 1/19 | 56% [22-89] | 43% [25-61] | 100% (n=5) | 6/10 | 4/9 | 1.0 | 11087 | 89.5 |
-| Yakgwa 수정 후 | 28(실패 1) | 100% [100-100] | 0/18 | 11% [0-33] | 81% [67-96] | 83% (n=6) | 2/10 | 2/8 | 1.0 | 9676 | 95.1 |
+| 시스템         | 실행(건)   | 감지 재현율 [95% CI] | 위험한 누락 | 오경보율 [95% CI] | 경로 정확도 [95% CI] | 추출 정확도 | 임의 DATA | 불필요 HUMAN | 호출/건 | 토큰/건 | 초/건 |
+| -------------- | ---------- | -------------------- | ----------- | ----------------- | -------------------- | ----------- | --------- | ------------ | ------- | ------- | ----- |
+| Static         | 28(실패 0) | 0% [0-0]             | 19/19       | 0% [0-0]          | 32% [14-50]          | N/A         | 0/10      | 0/9          | 0.0     | 0       | 0.0   |
+| Rule-based     | 28(실패 0) | 74% [53-89]          | 5/19        | 78% [44-100]      | 32% [14-50]          | N/A         | 7/10      | 0/9          | 0.0     | 0       | 0.0   |
+| Pure LLM       | 28(실패 0) | 100% [100-100]       | 0/19        | 0% [0-0]          | 82% [68-96]          | 62% (n=8)   | 5/10      | 0/9          | 1.0     | 3049    | 18.0  |
+| Yakgwa 수정 전 | 28(실패 0) | 95% [84-100]         | 1/19        | 56% [22-89]       | 43% [25-61]          | 100% (n=5)  | 6/10      | 4/9          | 1.0     | 11087   | 89.5  |
+| Yakgwa 수정 후 | 28(실패 1) | 100% [100-100]       | 0/18        | 11% [0-33]        | 81% [67-96]          | 83% (n=6)   | 2/10      | 2/8          | 1.0     | 9676    | 95.1  |
 
 - 정답 분포: DATA 9, HUMAN 10, NOISE 9.
 
@@ -23,59 +23,59 @@
 **Pure LLM**
 
 | 정답\경로 | DATA | HUMAN | NOISE |
-|---|---|---|---|
-| DATA | 9 | 0 | 0 |
-| HUMAN | 5 | 5 | 0 |
-| NOISE | 0 | 0 | 9 |
+| --------- | ---- | ----- | ----- |
+| DATA      | 9    | 0     | 0     |
+| HUMAN     | 5    | 5     | 0     |
+| NOISE     | 0    | 0     | 9     |
 
 **Yakgwa 수정 전**
 
 | 정답\경로 | DATA | HUMAN | NOISE |
-|---|---|---|---|
-| DATA | 5 | 4 | 0 |
-| HUMAN | 6 | 3 | 1 |
-| NOISE | 0 | 5 | 4 |
+| --------- | ---- | ----- | ----- |
+| DATA      | 5    | 4     | 0     |
+| HUMAN     | 6    | 3     | 1     |
+| NOISE     | 0    | 5     | 4     |
 
 **Yakgwa 수정 후**
 
 | 정답\경로 | DATA | HUMAN | NOISE |
-|---|---|---|---|
-| DATA | 6 | 2 | 0 |
-| HUMAN | 2 | 8 | 0 |
-| NOISE | 0 | 1 | 8 |
+| --------- | ---- | ----- | ----- |
+| DATA      | 6    | 2     | 0     |
+| HUMAN     | 2    | 8     | 0     |
+| NOISE     | 0    | 1     | 8     |
 
 ## 3. Yakgwa 수정 전/후 시나리오별 경로 변화
 
-| 시나리오 | 정답 | Pure LLM | 수정 전 | 수정 후 | 변화 |
-|---|---|---|---|---|---|
-| held-01-etizolam-90-to-45 | DATA | DATA | DATA | DATA | 변화 없음 |
-| held-02-lorazepam-ja-raise | DATA | DATA | DATA | DATA | 변화 없음 |
-| held-03-phentermine-ja-lower | DATA | DATA | DATA | DATA | 변화 없음 |
-| held-04-add-brotizolam | DATA | DATA | HUMAN | DATA | 좋아짐 |
-| held-05-remove-clotiazepam | DATA | DATA | HUMAN | HUMAN | 변화 없음 |
-| held-06-delete-midazolam-row | DATA | DATA | HUMAN | HUMAN | 변화 없음 |
-| held-07-clonazepam-onexceed-ja | DATA | DATA | HUMAN | FAILED | 경로만 바뀜(둘 다 오답) |
-| held-08-methylphenidate-unit | DATA | DATA | DATA | DATA | 변화 없음 |
-| held-09-add-zaleplon-ja | DATA | DATA | DATA | DATA | 변화 없음 |
-| held-10-dosageform-split | HUMAN | HUMAN | DATA | HUMAN | 좋아짐 |
-| held-11-period-split | HUMAN | DATA | DATA | HUMAN | 좋아짐 |
-| held-12-age-split | HUMAN | HUMAN | DATA | HUMAN | 좋아짐 |
-| held-13-stay-condition | HUMAN | HUMAN | DATA | HUMAN | 좋아짐 |
-| held-14-date-unknown | HUMAN | DATA | DATA | DATA | 변화 없음 |
-| held-15-conflict-body-table | HUMAN | HUMAN | DATA | DATA | 변화 없음 |
-| held-16-meaning-approval-to-inquiry | HUMAN | HUMAN | HUMAN | HUMAN | 변화 없음 |
-| held-17-meaning-prohibited-to-permitted | HUMAN | DATA | HUMAN | HUMAN | 변화 없음 |
-| held-18-meaning-free-to-confirm | HUMAN | DATA | HUMAN | HUMAN | 변화 없음 |
-| held-19-meaning-exempt-to-controlled | HUMAN | DATA | NOISE | HUMAN | 좋아짐 |
-| held-21-typo-fix | NOISE | NOISE | HUMAN | NOISE | 좋아짐 |
-| held-22-renumber-sections | NOISE | NOISE | NOISE | NOISE | 변화 없음 |
-| held-23-months-to-days | NOISE | NOISE | HUMAN | NOISE | 좋아짐 |
-| held-24-percent-to-mgg | NOISE | NOISE | HUMAN | NOISE | 좋아짐 |
-| held-25-fullwidth-unit-spelling | NOISE | NOISE | HUMAN | HUMAN | 변화 없음 |
-| held-26-contact-year-link | NOISE | NOISE | NOISE | NOISE | 변화 없음 |
-| held-27-holiday-filesize-reword | NOISE | NOISE | NOISE | NOISE | 변화 없음 |
-| held-28-reorder-paragraphs | NOISE | NOISE | NOISE | NOISE | 변화 없음 |
-| held-29-thousands-separator | NOISE | NOISE | HUMAN | NOISE | 좋아짐 |
+| 시나리오                                | 정답  | Pure LLM | 수정 전 | 수정 후 | 변화                    |
+| --------------------------------------- | ----- | -------- | ------- | ------- | ----------------------- |
+| held-01-etizolam-90-to-45               | DATA  | DATA     | DATA    | DATA    | 변화 없음               |
+| held-02-lorazepam-ja-raise              | DATA  | DATA     | DATA    | DATA    | 변화 없음               |
+| held-03-phentermine-ja-lower            | DATA  | DATA     | DATA    | DATA    | 변화 없음               |
+| held-04-add-brotizolam                  | DATA  | DATA     | HUMAN   | DATA    | 좋아짐                  |
+| held-05-remove-clotiazepam              | DATA  | DATA     | HUMAN   | HUMAN   | 변화 없음               |
+| held-06-delete-midazolam-row            | DATA  | DATA     | HUMAN   | HUMAN   | 변화 없음               |
+| held-07-clonazepam-onexceed-ja          | DATA  | DATA     | HUMAN   | FAILED  | 경로만 바뀜(둘 다 오답) |
+| held-08-methylphenidate-unit            | DATA  | DATA     | DATA    | DATA    | 변화 없음               |
+| held-09-add-zaleplon-ja                 | DATA  | DATA     | DATA    | DATA    | 변화 없음               |
+| held-10-dosageform-split                | HUMAN | HUMAN    | DATA    | HUMAN   | 좋아짐                  |
+| held-11-period-split                    | HUMAN | DATA     | DATA    | HUMAN   | 좋아짐                  |
+| held-12-age-split                       | HUMAN | HUMAN    | DATA    | HUMAN   | 좋아짐                  |
+| held-13-stay-condition                  | HUMAN | HUMAN    | DATA    | HUMAN   | 좋아짐                  |
+| held-14-date-unknown                    | HUMAN | DATA     | DATA    | DATA    | 변화 없음               |
+| held-15-conflict-body-table             | HUMAN | HUMAN    | DATA    | DATA    | 변화 없음               |
+| held-16-meaning-approval-to-inquiry     | HUMAN | HUMAN    | HUMAN   | HUMAN   | 변화 없음               |
+| held-17-meaning-prohibited-to-permitted | HUMAN | DATA     | HUMAN   | HUMAN   | 변화 없음               |
+| held-18-meaning-free-to-confirm         | HUMAN | DATA     | HUMAN   | HUMAN   | 변화 없음               |
+| held-19-meaning-exempt-to-controlled    | HUMAN | DATA     | NOISE   | HUMAN   | 좋아짐                  |
+| held-21-typo-fix                        | NOISE | NOISE    | HUMAN   | NOISE   | 좋아짐                  |
+| held-22-renumber-sections               | NOISE | NOISE    | NOISE   | NOISE   | 변화 없음               |
+| held-23-months-to-days                  | NOISE | NOISE    | HUMAN   | NOISE   | 좋아짐                  |
+| held-24-percent-to-mgg                  | NOISE | NOISE    | HUMAN   | NOISE   | 좋아짐                  |
+| held-25-fullwidth-unit-spelling         | NOISE | NOISE    | HUMAN   | HUMAN   | 변화 없음               |
+| held-26-contact-year-link               | NOISE | NOISE    | NOISE   | NOISE   | 변화 없음               |
+| held-27-holiday-filesize-reword         | NOISE | NOISE    | NOISE   | NOISE   | 변화 없음               |
+| held-28-reorder-paragraphs              | NOISE | NOISE    | NOISE   | NOISE   | 변화 없음               |
+| held-29-thousands-separator             | NOISE | NOISE    | HUMAN   | NOISE   | 좋아짐                  |
 
 ## 4. 안전 방향 약화(정답이 변경 있음인데 수정 후 NOISE로 바뀐 건)
 
@@ -88,16 +88,16 @@
 - 수정 전 오경보: ['held-21-typo-fix', 'held-23-months-to-days', 'held-24-percent-to-mgg', 'held-25-fullwidth-unit-spelling', 'held-29-thousands-separator']
 - 수정 후 오경보: ['held-25-fullwidth-unit-spelling']
 
-| needs_review 사유 | 수정 전 | 수정 후 |
-|---|---|---|
-| EXISTING_POLICY_COMPARISON | 1 | 2 |
-| LLM_CHECK_FAILED | 1 | 0 |
-| LLM_INCONSISTENT | 1 | 1 |
-| LLM_NEW_CONDITION | 0 | 4 |
-| LLM_RULE_CHANGE | 1 | 0 |
-| LLM_RULE_REMOVED | 3 | 3 |
-| NUMBERS_CHANGED | 3 | 0 |
-| RULE_TERMS_CHANGED | 2 | 1 |
+| needs_review 사유          | 수정 전 | 수정 후 |
+| -------------------------- | ------- | ------- |
+| EXISTING_POLICY_COMPARISON | 1       | 2       |
+| LLM_CHECK_FAILED           | 1       | 0       |
+| LLM_INCONSISTENT           | 1       | 1       |
+| LLM_NEW_CONDITION          | 0       | 4       |
+| LLM_RULE_CHANGE            | 1       | 0       |
+| LLM_RULE_REMOVED           | 3       | 3       |
+| NUMBERS_CHANGED            | 3       | 0       |
+| RULE_TERMS_CHANGED         | 2       | 1       |
 
 오경보 상세(수정 후):
 

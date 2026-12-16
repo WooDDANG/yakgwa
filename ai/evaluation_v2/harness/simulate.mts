@@ -6,10 +6,21 @@ let input = "";
 process.stdin.setEncoding("utf8");
 for await (const chunk of process.stdin) input += chunk;
 const { files, fixtures } = JSON.parse(input);
-const report = simulatePolicyFiles(new Map(Object.entries(files as Record<string, string>)), fixtures, "pilot");
+const report = simulatePolicyFiles(
+  new Map(Object.entries(files as Record<string, string>)),
+  fixtures,
+  "pilot"
+);
 // result(전체 판정 본문)는 크므로 verdict만 낸다
 const slim =
   report.ok === false
     ? report
-    : { ok: true, results: report.results.map((r) => ({ fixtureId: r.fixtureId, verdict: r.verdict, error: "error" in r ? r.error : undefined })) };
+    : {
+        ok: true,
+        results: report.results.map((r) => ({
+          fixtureId: r.fixtureId,
+          verdict: r.verdict,
+          error: "error" in r ? r.error : undefined,
+        })),
+      };
 console.log(JSON.stringify(slim));

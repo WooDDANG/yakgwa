@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import random
 
 LABEL = {"auto_update": "DATA", "escalate_to_human": "HUMAN", "no_change": "NOISE"}
@@ -31,27 +30,63 @@ def expected_rules(s: dict) -> list[dict] | None:
         base = s["base_policy"]["files"].get(path)
         p, bp = rule.get("parameters", {}), (base or {}).get("parameters", {})
         t = rule["target"]
-        keys = [k for k in ("maximum", "maxDays", "onExceed") if k in p and (base is None or p[k] != bp.get(k) or p.get("unit") != bp.get("unit"))]
-        value = None if not keys else canon(p[keys[0]], p.get("unit") if keys[0] == "maximum" else None)
-        out.append({"ing": frozenset(i.lower() for i in (t.get("ingredients") or [t.get("ingredientGroup") or ""])), "type": rule["ruleType"], "value": value})
+        keys = [
+            k
+            for k in ("maximum", "maxDays", "onExceed")
+            if k in p and (base is None or p[k] != bp.get(k) or p.get("unit") != bp.get("unit"))
+        ]
+        value = (
+            None if not keys else canon(p[keys[0]], p.get("unit") if keys[0] == "maximum" else None)
+        )
+        out.append(
+            {
+                "ing": frozenset(
+                    i.lower() for i in (t.get("ingredients") or [t.get("ingredientGroup") or ""])
+                ),
+                "type": rule["ruleType"],
+                "value": value,
+            }
+        )
     return out
 
 
 def extracted(s: dict, result: dict, system: str) -> list[dict]:
     """시스템이 낸 changes를 같은 형태로 줄인다."""
     out = []
-    base_rules = [r for r in s["base_policy"]["files"].values() if isinstance(r, dict) and "target" in r]
+    base_rules = [
+        r for r in s["base_policy"]["files"].values() if isinstance(r, dict) and "target" in r
+    ]
     if system == "pure_llm":
         for c in result["changes"]:
-            out.append({"ing": frozenset(x.strip().lower() for x in str(c.get("ingredient", "")).replace(" and ", ",").replace("/", ",").split(",") if x.strip()),
-                        "type": str(c.get("rule_type", "")).lower(), "values": {canon(c.get("new_value"), c.get("unit"))}})
+            out.append(
+                {
+                    "ing": frozenset(
+                        x.strip().lower()
+                        for x in str(c.get("ingredient", ""))
+                        .replace(" and ", ",")
+                        .replace("/", ",")
+                        .split(",")
+                        if x.strip()
+                    ),
+                    "type": str(c.get("rule_type", "")).lower(),
+                    "values": {canon(c.get("new_value"), c.get("unit"))},
+                }
+            )
     elif system == "yakgwa":
         upd: dict[str, dict] = {}
         for c in result["changes"]:
             if c["op"] == "ADD":
                 r = c["rule"]
-                out.append({"ing": frozenset([str(r.get("ingredient_inn", "")).lower()]), "type": str(r.get("condition_type", "")).lower(),
-                            "values": {canon(r.get("value"), r.get("unit")), canon(r.get("verdict_if_triggered"))}})
+                out.append(
+                    {
+                        "ing": frozenset([str(r.get("ingredient_inn", "")).lower()]),
+                        "type": str(r.get("condition_type", "")).lower(),
+                        "values": {
+                            canon(r.get("value"), r.get("unit")),
+                            canon(r.get("verdict_if_triggered")),
+                        },
+                    }
+                )
             elif c["op"] == "UPDATE":
                 ing = c["rule_id"].split(":")[0].lower()
                 u = upd.setdefault(ing, {"vals": {}, "unit": None})
@@ -60,9 +95,31 @@ def extracted(s: dict, result: dict, system: str) -> list[dict]:
                 else:
                     u["vals"][c["field"]] = c["new"]
         for ing, u in upd.items():
-            unit = u["unit"] or next((r["parameters"].get("unit") for r in base_rules if ing in (r["target"].get("ingredients") or [])), None)
-            typ = next((r["ruleType"] for r in base_rules if ing in (r["target"].get("ingredients") or [])), "")
-            out.append({"ing": frozenset([ing]), "type": typ.lower(), "values": {canon(v, unit if k == "value" else None) for k, v in u["vals"].items()}})
+            unit = u["unit"] or next(
+                (
+                    r["parameters"].get("unit")
+                    for r in base_rules
+                    if ing in (r["target"].get("ingredients") or [])
+                ),
+                None,
+            )
+            typ = next(
+                (
+                    r["ruleType"]
+                    for r in base_rules
+                    if ing in (r["target"].get("ingredients") or [])
+                ),
+                "",
+            )
+            out.append(
+                {
+                    "ing": frozenset([ing]),
+                    "type": typ.lower(),
+                    "values": {
+                        canon(v, unit if k == "value" else None) for k, v in u["vals"].items()
+                    },
+                }
+            )
     return out
 
 
@@ -71,7 +128,15 @@ def extraction_ok(s: dict, result: dict, system: str) -> bool | None:
     if exp is None or not exp:
         return None
     got = extracted(s, result, system)
-    return all(any(g["ing"] == e["ing"] and g["type"] == e["type"] and (e["value"] is None or e["value"] in g["values"]) for g in got) for e in exp)
+    return all(
+        any(
+            g["ing"] == e["ing"]
+            and g["type"] == e["type"]
+            and (e["value"] is None or e["value"] in g["values"])
+            for g in got
+        )
+        for e in exp
+    )
 
 
 def score(scenarios: list[dict], results: dict[str, dict], system: str) -> dict:
@@ -81,10 +146,16 @@ def score(scenarios: list[dict], results: dict[str, dict], system: str) -> dict:
     route = {s["id"]: results[s["id"]]["route"] for s in ok}
     changed = [s for s in ok if label(s) != "NOISE"]
     quiet = [s for s in ok if label(s) == "NOISE"]
-    ext = {s["id"]: extraction_ok(s, results[s["id"]], system) for s in ok if label(s) == "DATA" and route[s["id"]] == "DATA"}
+    ext = {
+        s["id"]: extraction_ok(s, results[s["id"]], system)
+        for s in ok
+        if label(s) == "DATA" and route[s["id"]] == "DATA"
+    }
     ext = {k: v for k, v in ext.items() if v is not None}
     return {
-        "n": len(ran), "failed": failed, "n_ok": len(ok),
+        "n": len(ran),
+        "failed": failed,
+        "n_ok": len(ok),
         "recall": [route[s["id"]] != "NOISE" for s in changed],
         "misses": [s["id"] for s in changed if route[s["id"]] == "NOISE"],
         "false_alarm": [route[s["id"]] != "NOISE" for s in quiet],
@@ -95,8 +166,11 @@ def score(scenarios: list[dict], results: dict[str, dict], system: str) -> dict:
         "n_human_label": sum(label(s) == "HUMAN" for s in ok),
         "unneeded_human": [s["id"] for s in ok if label(s) == "DATA" and route[s["id"]] == "HUMAN"],
         "n_data_label": sum(label(s) == "DATA" for s in ok),
-        "extraction": list(ext.values()), "extraction_ids": ext,
-        "calls": [results[s["id"]]["llm_calls"] for s in ran], "tokens": [sum(results[s["id"]]["tokens"].values()) for s in ran], "seconds": [results[s["id"]]["seconds"] for s in ran],
+        "extraction": list(ext.values()),
+        "extraction_ids": ext,
+        "calls": [results[s["id"]]["llm_calls"] for s in ran],
+        "tokens": [sum(results[s["id"]]["tokens"].values()) for s in ran],
+        "seconds": [results[s["id"]]["seconds"] for s in ran],
     }
 
 

@@ -10,15 +10,20 @@ import httpx
 from llm.client import NEMOTRON_NVIDIA, LlmSettings, build_llm_client
 
 REPO = Path(__file__).resolve().parents[3]
-LLM_STATE = REPO / "data" / "snapshots" / "_llm"  # 기존 평가와 같은 하루 요청 수 장부(한도를 함께 센다)
+LLM_STATE = (
+    REPO / "data" / "snapshots" / "_llm"
+)  # 기존 평가와 같은 하루 요청 수 장부(한도를 함께 센다)
 COUNTERS = ("requests", "prompt_tokens", "completion_tokens")
 
 
 @contextmanager
 def nvidia_client(daily_limit: int = 300):
     settings = LlmSettings.from_repo(
-        REPO, enabled=True, api=NEMOTRON_NVIDIA.api.name,
-        daily_limits={NEMOTRON_NVIDIA.api.name: daily_limit}, models=(NEMOTRON_NVIDIA,),
+        REPO,
+        enabled=True,
+        api=NEMOTRON_NVIDIA.api.name,
+        daily_limits={NEMOTRON_NVIDIA.api.name: daily_limit},
+        models=(NEMOTRON_NVIDIA,),
     )
     with ExitStack() as stack:
         http = stack.enter_context(httpx.Client())
@@ -35,6 +40,10 @@ def snapshot(client) -> dict:
 
 def spent(client, before: dict) -> dict:
     now = snapshot(client)
-    return {"llm_calls": now["requests"] - before["requests"],
-            "tokens": {"prompt": now["prompt_tokens"] - before["prompt_tokens"],
-                       "completion": now["completion_tokens"] - before["completion_tokens"]}}
+    return {
+        "llm_calls": now["requests"] - before["requests"],
+        "tokens": {
+            "prompt": now["prompt_tokens"] - before["prompt_tokens"],
+            "completion": now["completion_tokens"] - before["completion_tokens"],
+        },
+    }

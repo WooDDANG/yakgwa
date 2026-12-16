@@ -17,10 +17,19 @@ SCHEMA = {
     "properties": {
         "decision": {"type": "string", "enum": ["update", "no_change", "escalate"]},
         "reason": {"type": "string"},
-        "files": {"type": "array", "items": {
-            "type": "object",
-            "properties": {"path": {"type": "string"}, "op": {"type": "string", "enum": ["write", "delete"]}, "content": {"type": "string"}},
-            "required": ["path", "op", "content"], "additionalProperties": False}},
+        "files": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string"},
+                    "op": {"type": "string", "enum": ["write", "delete"]},
+                    "content": {"type": "string"},
+                },
+                "required": ["path", "op", "content"],
+                "additionalProperties": False,
+            },
+        },
     },
     "required": ["decision", "reason", "files"],
     "additionalProperties": False,
@@ -43,9 +52,15 @@ Policy file rules:
 
 
 def _prompt(scenario: dict) -> list[dict]:
-    files = {p: json.loads(b) for p, b in build_files(scenario["base_policy"]["files"]).items() if p.startswith("regulations/")}
-    body = (f"PREVIOUS DOCUMENT:\n{scenario['old_doc']}\n\nNEW DOCUMENT:\n{scenario['new_doc']}\n\n"
-            f"CURRENT POLICY FILES:\n{json.dumps(files, ensure_ascii=False, indent=1)}")
+    files = {
+        p: json.loads(b)
+        for p, b in build_files(scenario["base_policy"]["files"]).items()
+        if p.startswith("regulations/")
+    }
+    body = (
+        f"PREVIOUS DOCUMENT:\n{scenario['old_doc']}\n\nNEW DOCUMENT:\n{scenario['new_doc']}\n\n"
+        f"CURRENT POLICY FILES:\n{json.dumps(files, ensure_ascii=False, indent=1)}"
+    )
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": body}]
 
 
@@ -76,4 +91,10 @@ def run(scenario: dict, client) -> dict:
         except (LlmError, ValueError, KeyError, TypeError) as exc:  # 형식·호출 오류는 1회 재시도
             raw["attempts"].append({"error": f"{type(exc).__name__}: {exc}"[:500]})
             files, status = {}, "failed"
-    return {"status": status, "files": files, **spent(client, before), "seconds": round(time.monotonic() - started, 1), "raw": raw}
+    return {
+        "status": status,
+        "files": files,
+        **spent(client, before),
+        "seconds": round(time.monotonic() - started, 1),
+        "raw": raw,
+    }

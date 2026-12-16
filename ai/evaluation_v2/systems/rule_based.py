@@ -12,8 +12,18 @@ import re
 from evaluation_v2.harness.policy import build_files
 
 NUM = re.compile(r"(\d+(?:\.\d+)?)\s*(mg|kg|g|%|months?|weeks?|days?)(?![A-Za-z])", re.I)
-SCALE = {"mg": ("mass", 1), "g": ("mass", 1000), "kg": ("mass", 1_000_000), "%": ("pct", 1),
-         "day": ("days", 1), "days": ("days", 1), "week": ("days", 7), "weeks": ("days", 7), "month": ("days", 30), "months": ("days", 30)}
+SCALE = {
+    "mg": ("mass", 1),
+    "g": ("mass", 1000),
+    "kg": ("mass", 1_000_000),
+    "%": ("pct", 1),
+    "day": ("days", 1),
+    "days": ("days", 1),
+    "week": ("days", 7),
+    "weeks": ("days", 7),
+    "month": ("days", 30),
+    "months": ("days", 30),
+}
 
 
 def tokens(text: str) -> list[tuple[str, float]]:
@@ -32,24 +42,56 @@ def run(scenario: dict, client=None) -> dict:
     zero = {"llm_calls": 0, "tokens": {"prompt": 0, "completion": 0}, "seconds": 0.0}
     old, new = tokens(scenario["old_doc"]), tokens(scenario["new_doc"])
     if len(old) != len(new):
-        return {"status": "escalated", "files": {}, **zero, "raw": {"reason": f"숫자 위치가 맞지 않음({len(old)} vs {len(new)})"}}
+        return {
+            "status": "escalated",
+            "files": {},
+            **zero,
+            "raw": {"reason": f"숫자 위치가 맞지 않음({len(old)} vs {len(new)})"},
+        }
     diffs = [(o, n) for o, n in zip(old, new) if o != n]
     if any(o[0] != n[0] for o, n in diffs):
-        return {"status": "escalated", "files": {}, **zero, "raw": {"reason": "숫자의 종류(단위 차원)가 바뀜"}}
-    rules = {p: json.loads(b) for p, b in build_files(scenario["base_policy"]["files"]).items() if p.startswith("regulations/")}
+        return {
+            "status": "escalated",
+            "files": {},
+            **zero,
+            "raw": {"reason": "숫자의 종류(단위 차원)가 바뀜"},
+        }
+    rules = {
+        p: json.loads(b)
+        for p, b in build_files(scenario["base_policy"]["files"]).items()
+        if p.startswith("regulations/")
+    }
     changes: dict[str, str] = {}
     for (dim, o), (_, n) in diffs:
         hits = []
         for path, r in rules.items():
             p = r["parameters"]
-            if dim == "mass" and r["ruleType"] == "quantity_limit" and p.get("unit") == "mg" and p.get("maximum") == _num(o):
+            if (
+                dim == "mass"
+                and r["ruleType"] == "quantity_limit"
+                and p.get("unit") == "mg"
+                and p.get("maximum") == _num(o)
+            ):
                 hits.append((path, "maximum", _num(n)))
-            elif dim == "pct" and r["ruleType"] == "concentration_limit" and p.get("maximum") == _num(o):
+            elif (
+                dim == "pct"
+                and r["ruleType"] == "concentration_limit"
+                and p.get("maximum") == _num(o)
+            ):
                 hits.append((path, "maximum", _num(n)))
-            elif dim == "days" and r["ruleType"] == "days_supply_limit" and p.get("maxDays") == _num(o):
+            elif (
+                dim == "days"
+                and r["ruleType"] == "days_supply_limit"
+                and p.get("maxDays") == _num(o)
+            ):
                 hits.append((path, "maxDays", _num(n)))
         if len(hits) != 1:
-            return {"status": "escalated", "files": {}, **zero, "raw": {"reason": f"{o}->{n}를 넣을 자리가 {len(hits)}곳"}}
+            return {
+                "status": "escalated",
+                "files": {},
+                **zero,
+                "raw": {"reason": f"{o}->{n}를 넣을 자리가 {len(hits)}곳"},
+            }
         path, key, value = hits[0]
         rules[path]["parameters"][key] = value
         changes[path] = json.dumps(rules[path], ensure_ascii=False, indent=1)

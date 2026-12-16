@@ -10,14 +10,42 @@ import unicodedata
 
 from checker.normalize import squash
 
-UNIT = re.compile(r"(\d+(?:\.\d+)?)\s*(mg\s*(?:/|per)\s*g|mg|μg|µg|kg|g(?![a-z])|%|ppm|days?|weeks?|months?|years?|日|週間|週|か月|ヶ月|ヵ月|年)", re.I)
-SCALE = {"mg": ("mass", 1), "g": ("mass", 1000), "kg": ("mass", 1_000_000), "μg": ("mass", 0.001), "µg": ("mass", 0.001), "%": ("ratio", 1), "mg/g": ("ratio", 0.1),
-         "ppm": ("ratio", 0.0001), "day": ("day", 1), "日": ("day", 1), "week": ("day", 7), "週間": ("day", 7), "週": ("day", 7), "month": ("day", 30), "か月": ("day", 30),
-         "ヶ月": ("day", 30), "ヵ月": ("day", 30), "year": ("day", 365), "年": ("day", 365)}
+UNIT = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(mg\s*(?:/|per)\s*g|mg|μg|µg|kg|g(?![a-z])|%|ppm|days?|weeks?|months?|years?|日|週間|週|か月|ヶ月|ヵ月|年)",
+    re.I,
+)
+SCALE = {
+    "mg": ("mass", 1),
+    "g": ("mass", 1000),
+    "kg": ("mass", 1_000_000),
+    "μg": ("mass", 0.001),
+    "µg": ("mass", 0.001),
+    "%": ("ratio", 1),
+    "mg/g": ("ratio", 0.1),
+    "ppm": ("ratio", 0.0001),
+    "day": ("day", 1),
+    "日": ("day", 1),
+    "week": ("day", 7),
+    "週間": ("day", 7),
+    "週": ("day", 7),
+    "month": ("day", 30),
+    "か月": ("day", 30),
+    "ヶ月": ("day", 30),
+    "ヵ月": ("day", 30),
+    "year": ("day", 365),
+    "年": ("day", 365),
+}
 
 
-WORDS = {w: str(i) for i, w in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)}
-WORD_BEFORE_PERIOD = re.compile(rf"\b({'|'.join(WORDS)})\b(?=[\s-]*(?:days?|weeks?|months?|years?)\b)")
+WORDS = {
+    w: str(i)
+    for i, w in enumerate(
+        "one two three four five six seven eight nine ten eleven twelve".split(), 1
+    )
+}
+WORD_BEFORE_PERIOD = re.compile(
+    rf"\b({'|'.join(WORDS)})\b(?=[\s-]*(?:days?|weeks?|months?|years?)\b)"
+)
 
 
 def numerals(text: str) -> str:
@@ -31,7 +59,11 @@ def unit_values(text: str) -> set[tuple[str, float]]:
     text = numerals(text)
     out = set()
     for n, unit in UNIT.findall(text):
-        key = re.sub(r"\s+", "", unit).replace("per", "/").rstrip("s") if unit.lower().rstrip("s") != "ppm" else "ppm"
+        key = (
+            re.sub(r"\s+", "", unit).replace("per", "/").rstrip("s")
+            if unit.lower().rstrip("s") != "ppm"
+            else "ppm"
+        )
         key = key if key in SCALE else key.rstrip("s")
         if key in SCALE:
             dim, k = SCALE[key]
@@ -55,7 +87,14 @@ def expected_values(s: dict) -> set[tuple[str, float]]:
         p = rule.get("parameters", {})
         for key in ("maximum", "maxDays"):
             if key in p and (p[key] != base.get(key) or p.get("unit") != base.get("unit")):
-                unit = "day" if key == "maxDays" else (p.get("unit") or ("%" if rule.get("ruleType") == "concentration_limit" else ""))
+                unit = (
+                    "day"
+                    if key == "maxDays"
+                    else (
+                        p.get("unit")
+                        or ("%" if rule.get("ruleType") == "concentration_limit" else "")
+                    )
+                )
                 if unit in SCALE:
                     dim, k = SCALE[unit]
                     out.add((dim, round(float(p[key]) * k, 6)))
@@ -75,7 +114,13 @@ def score_quote(quote: str | None, s: dict) -> dict:
 def rates(rows: list[dict]) -> dict:
     """항목별 점수 목록 -> 위조율(a 실패), 변경 줄 밖 인용률(b 실패), 값 불일치율(c 실패), 어느 하나라도 실패한 비율."""
     cs = [r["c"] for r in rows if r["c"] is not None]
-    return {"n": len(rows), "forged": sum(not r["a"] for r in rows) / len(rows) if rows else None,
-            "outside": sum(not r["b"] for r in rows) / len(rows) if rows else None,
-            "mismatch": (sum(not c for c in cs) / len(cs)) if cs else None, "n_value": len(cs),
-            "any_fail": sum(not (r["a"] and r["b"] and r["c"] is not False) for r in rows) / len(rows) if rows else None}
+    return {
+        "n": len(rows),
+        "forged": sum(not r["a"] for r in rows) / len(rows) if rows else None,
+        "outside": sum(not r["b"] for r in rows) / len(rows) if rows else None,
+        "mismatch": (sum(not c for c in cs) / len(cs)) if cs else None,
+        "n_value": len(cs),
+        "any_fail": sum(not (r["a"] and r["b"] and r["c"] is not False) for r in rows) / len(rows)
+        if rows
+        else None,
+    }

@@ -8,15 +8,12 @@
 from __future__ import annotations
 
 import gzip
-import json
 import shutil
 import subprocess
 import tempfile
 import time
 from contextlib import ExitStack
 from pathlib import Path
-
-import httpx
 
 from checker.config import Source
 from checker.replay import pages_client
@@ -34,8 +31,13 @@ PREFIX = "data/policies/"
 
 
 def _git(root: Path, *args: str) -> str:
-    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.test", *args], cwd=root,
-                          check=True, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.test", *args],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
 
 
 def _page(name: str) -> bytes:
@@ -81,7 +83,13 @@ def run(scenario: dict, client) -> dict:
                 old_bytes, new_bytes = _page(a["old"]), _page(a["new"])
             else:
                 record = default_directory().resolve(SYNTH_SOURCE).collection
-                source = Source(id=record.id, country=record.country, url=record.url, kind="html", selectors=("body",))
+                source = Source(
+                    id=record.id,
+                    country=record.country,
+                    url=record.url,
+                    kind="html",
+                    selectors=("body",),
+                )
                 old_bytes, new_bytes = _html(scenario["old_doc"]), _html(scenario["new_doc"])
             tmp_old, tmp_new = tmp / "old.html", tmp / "new.html"
             tmp_old.write_bytes(old_bytes)
@@ -91,18 +99,38 @@ def run(scenario: dict, client) -> dict:
             new_c = stack.enter_context(pages_client({source.id: tmp_new}, [source]))
             policy_root = root / "data" / "policies"
             kw = dict(store=store, policy_root=policy_root, emit=lambda s, m: None, delay=0)
-            official.collect([source], fetch_client=old_c, llm_client=None, llm_reason="기준 판 심기", **kw)
-            collected = official.collect([source], fetch_client=new_c, llm_client=client, llm_reason="LLM 없음", **kw)
+            official.collect(
+                [source], fetch_client=old_c, llm_client=None, llm_reason="기준 판 심기", **kw
+            )
+            collected = official.collect(
+                [source], fetch_client=new_c, llm_client=client, llm_reason="LLM 없음", **kw
+            )
             report = collected.report
-            raw["check_result"] = {k: report.get(k) for k in ("changes", "needs_review", "llm_dismissed", "source_alerts")}
+            raw["check_result"] = {
+                k: report.get(k)
+                for k in ("changes", "needs_review", "llm_dismissed", "source_alerts")
+            }
             harness = BackendHarness(store, root, log=lambda _: None)
-            state, patch = harness.propose(f"pilot {scenario['id']}", run_id=f"pilot-{scenario['id']}", purpose="operation",
-                                           check_result=report, base_commit=commit)
-            raw.update(state_status=state.status, regulation_deltas=state.regulation_deltas, delta_results=state.delta_results, escalations=state.escalations,
-                       notes=state.notes, patch=patch)
+            state, patch = harness.propose(
+                f"pilot {scenario['id']}",
+                run_id=f"pilot-{scenario['id']}",
+                purpose="operation",
+                check_result=report,
+                base_commit=commit,
+            )
+            raw.update(
+                state_status=state.status,
+                regulation_deltas=state.regulation_deltas,
+                delta_results=state.delta_results,
+                escalations=state.escalations,
+                notes=state.notes,
+                patch=patch,
+            )
             files = {p.removeprefix(PREFIX): c for p, c in state.files.items()}
             files.update({p.removeprefix(PREFIX): None for p in state.deleted_files})
-            if state.status in ("UNVALIDATED", "NO_CHANGE") and (files or state.status == "NO_CHANGE"):
+            if state.status in ("UNVALIDATED", "NO_CHANGE") and (
+                files or state.status == "NO_CHANGE"
+            ):
                 status = "updated"
             elif state.status == "ESCALATED":
                 status = "escalated"
@@ -111,4 +139,10 @@ def run(scenario: dict, client) -> dict:
         except Exception as exc:  # noqa: BLE001 - 실패도 결과에 남긴다
             raw["error"] = f"{type(exc).__name__}: {exc}"[:800]
             status, files = "failed", {}
-    return {"status": status, "files": files, **spent(client, before), "seconds": round(time.monotonic() - started, 1), "raw": raw}
+    return {
+        "status": status,
+        "files": files,
+        **spent(client, before),
+        "seconds": round(time.monotonic() - started, 1),
+        "raw": raw,
+    }

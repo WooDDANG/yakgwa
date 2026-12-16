@@ -34,3 +34,8 @@ data-pipeline/jp_rules/legal_basis.json
 
 # 규칙 DB에서 내보낸 일본 참조 데이터(export-reference가 만든 바이트 그대로 둔다)
 data/policies/jp-reference
+
+# 평가 v2: 시나리오·원시 결과는 생성한 그대로 둔다
+ai/evaluation_v2/scenarios
+ai/evaluation_v2/scenarios_heldout
+ai/evaluation_v2/results/raw

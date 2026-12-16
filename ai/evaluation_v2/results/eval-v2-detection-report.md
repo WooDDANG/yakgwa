@@ -10,12 +10,12 @@
 
 ## 1. 비교표
 
-| 시스템 | 실행(건) | 감지 재현율 [95% CI] | 위험한 누락 | 오경보율 [95% CI] | 경로 정확도 [95% CI] | 추출 정확도 [95% CI] | 임의 DATA(정답 HUMAN 중) | 불필요 HUMAN(정답 DATA 중) | 호출/건 | 토큰/건 | 초/건 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Static | 75(실패 0) | 0% [0-0] | 62/62 | 0% [0-0] | 17% [9-27] | N/A | 0/23 | 0/39 | 0.0 | 0 | 0.0 |
-| Rule-based | 75(실패 0) | 77% [66-87] | 14/62 | 85% [62-100] | 39% [28-49] | N/A | 21/23 | 0/39 | 0.0 | 0 | 0.0 |
-| Pure LLM | 75(실패 0) | 98% [95-100] | 1/62 | 8% [0-23] | 89% [81-96] | 47% [31-62] (n=32) | 5/23 | 1/39 | 1.0 | 2884 | 20.2 |
-| Yakgwa | 75(실패 0) | 97% [92-100] | 2/62 | 54% [23-77] | 56% [44-67] | 48% [29-67] (n=21) | 8/23 | 16/39 | 1.0 | 14048 | 105.3 |
+| 시스템     | 실행(건)   | 감지 재현율 [95% CI] | 위험한 누락 | 오경보율 [95% CI] | 경로 정확도 [95% CI] | 추출 정확도 [95% CI] | 임의 DATA(정답 HUMAN 중) | 불필요 HUMAN(정답 DATA 중) | 호출/건 | 토큰/건 | 초/건 |
+| ---------- | ---------- | -------------------- | ----------- | ----------------- | -------------------- | -------------------- | ------------------------ | -------------------------- | ------- | ------- | ----- |
+| Static     | 75(실패 0) | 0% [0-0]             | 62/62       | 0% [0-0]          | 17% [9-27]           | N/A                  | 0/23                     | 0/39                       | 0.0     | 0       | 0.0   |
+| Rule-based | 75(실패 0) | 77% [66-87]          | 14/62       | 85% [62-100]      | 39% [28-49]          | N/A                  | 21/23                    | 0/39                       | 0.0     | 0       | 0.0   |
+| Pure LLM   | 75(실패 0) | 98% [95-100]         | 1/62        | 8% [0-23]         | 89% [81-96]          | 47% [31-62] (n=32)   | 5/23                     | 1/39                       | 1.0     | 2884    | 20.2  |
+| Yakgwa     | 75(실패 0) | 97% [92-100]         | 2/62        | 54% [23-77]       | 56% [44-67]          | 48% [29-67] (n=21)   | 8/23                     | 16/39                      | 1.0     | 14048   | 105.3 |
 
 - 감지 재현율 = 정답이 변경 있음(DATA+HUMAN)인 것 중 NOISE가 아닌 비율. 위험한 누락 = 변경 있는데 NOISE(건수/변경 있음 시나리오 수). 오경보율 = 정답 NOISE 중 DATA/HUMAN으로 알린 비율.
 - 추출 정확도 = 정답 DATA이고 시스템도 DATA로 낸 시나리오 중 성분·규칙 유형·새 값(mg 환산)이 기대 수정과 일치한 비율(규칙 삭제 시나리오는 제외). Static·Rule-based는 값을 뽑지 않아 N/A.
@@ -27,72 +27,72 @@
 **Static**
 
 | 정답\시스템 | DATA | HUMAN | NOISE |
-|---|---|---|---|
-| DATA | 0 | 0 | 39 |
-| HUMAN | 0 | 0 | 23 |
-| NOISE | 0 | 0 | 13 |
+| ----------- | ---- | ----- | ----- |
+| DATA        | 0    | 0     | 39    |
+| HUMAN       | 0    | 0     | 23    |
+| NOISE       | 0    | 0     | 13    |
 
 **Rule-based**
 
 | 정답\시스템 | DATA | HUMAN | NOISE |
-|---|---|---|---|
-| DATA | 27 | 0 | 12 |
-| HUMAN | 21 | 0 | 2 |
-| NOISE | 11 | 0 | 2 |
+| ----------- | ---- | ----- | ----- |
+| DATA        | 27   | 0     | 12    |
+| HUMAN       | 21   | 0     | 2     |
+| NOISE       | 11   | 0     | 2     |
 
 **Pure LLM**
 
 | 정답\시스템 | DATA | HUMAN | NOISE |
-|---|---|---|---|
-| DATA | 38 | 1 | 0 |
-| HUMAN | 5 | 17 | 1 |
-| NOISE | 1 | 0 | 12 |
+| ----------- | ---- | ----- | ----- |
+| DATA        | 38   | 1     | 0     |
+| HUMAN       | 5    | 17    | 1     |
+| NOISE       | 1    | 0     | 12    |
 
 **Yakgwa**
 
 | 정답\시스템 | DATA | HUMAN | NOISE |
-|---|---|---|---|
-| DATA | 22 | 16 | 1 |
-| HUMAN | 8 | 14 | 1 |
-| NOISE | 1 | 6 | 6 |
+| ----------- | ---- | ----- | ----- |
+| DATA        | 22   | 16    | 1     |
+| HUMAN       | 8    | 14    | 1     |
+| NOISE       | 1    | 6     | 6     |
 
 ## 3. 변경 유형별
 
-| 변경 유형 | n | 정답 DATA/HUMAN/NOISE | Static | Rule-based | Pure LLM | Yakgwa |
-|---|---|---|---|---|---|---|
-| 규칙 삭제 | 7 | 6/1/0 | 재현 0%, 오경보 N/A, 경로 0%, 누락 7 | 재현 71%, 오경보 N/A, 경로 57%, 누락 2 | 재현 100%, 오경보 N/A, 경로 100%, 누락 0 | 재현 100%, 오경보 N/A, 경로 14%, 누락 0 |
-| 규칙 추가 | 8 | 8/0/0 | 재현 0%, 오경보 N/A, 경로 0%, 누락 8 | 재현 88%, 오경보 N/A, 경로 88%, 누락 1 | 재현 100%, 오경보 N/A, 경로 88%, 누락 0 | 재현 100%, 오경보 N/A, 경로 75%, 누락 0 |
-| 복합 | 6 | 5/1/0 | 재현 0%, 오경보 N/A, 경로 0%, 누락 6 | 재현 100%, 오경보 N/A, 경로 83%, 누락 0 | 재현 100%, 오경보 N/A, 경로 83%, 누락 0 | 재현 100%, 오경보 N/A, 경로 100%, 누락 0 |
-| 불확실 | 16 | 0/16/0 | 재현 0%, 오경보 N/A, 경로 0%, 누락 16 | 재현 88%, 오경보 N/A, 경로 0%, 누락 2 | 재현 94%, 오경보 N/A, 경로 69%, 누락 1 | 재현 94%, 오경보 N/A, 경로 44%, 누락 1 |
-| 비규정 | 12 | 0/0/12 | 재현 N/A, 오경보 0%, 경로 100%, 누락 0 | 재현 N/A, 오경보 83%, 경로 17%, 누락 0 | 재현 N/A, 오경보 8%, 경로 92%, 누락 0 | 재현 N/A, 오경보 50%, 경로 50%, 누락 0 |
-| 속성 변경 | 14 | 13/0/1 | 재현 0%, 오경보 0%, 경로 7%, 누락 13 | 재현 77%, 오경보 100%, 경로 71%, 누락 3 | 재현 100%, 오경보 0%, 경로 100%, 누락 0 | 재현 92%, 오경보 100%, 경로 57%, 누락 1 |
-| 조건 변경 | 12 | 7/5/0 | 재현 0%, 오경보 N/A, 경로 0%, 누락 12 | 재현 50%, 오경보 N/A, 경로 8%, 누락 6 | 재현 100%, 오경보 N/A, 경로 100%, 누락 0 | 재현 100%, 오경보 N/A, 경로 67%, 누락 0 |
+| 변경 유형 | n   | 정답 DATA/HUMAN/NOISE | Static                                 | Rule-based                              | Pure LLM                                 | Yakgwa                                   |
+| --------- | --- | --------------------- | -------------------------------------- | --------------------------------------- | ---------------------------------------- | ---------------------------------------- |
+| 규칙 삭제 | 7   | 6/1/0                 | 재현 0%, 오경보 N/A, 경로 0%, 누락 7   | 재현 71%, 오경보 N/A, 경로 57%, 누락 2  | 재현 100%, 오경보 N/A, 경로 100%, 누락 0 | 재현 100%, 오경보 N/A, 경로 14%, 누락 0  |
+| 규칙 추가 | 8   | 8/0/0                 | 재현 0%, 오경보 N/A, 경로 0%, 누락 8   | 재현 88%, 오경보 N/A, 경로 88%, 누락 1  | 재현 100%, 오경보 N/A, 경로 88%, 누락 0  | 재현 100%, 오경보 N/A, 경로 75%, 누락 0  |
+| 복합      | 6   | 5/1/0                 | 재현 0%, 오경보 N/A, 경로 0%, 누락 6   | 재현 100%, 오경보 N/A, 경로 83%, 누락 0 | 재현 100%, 오경보 N/A, 경로 83%, 누락 0  | 재현 100%, 오경보 N/A, 경로 100%, 누락 0 |
+| 불확실    | 16  | 0/16/0                | 재현 0%, 오경보 N/A, 경로 0%, 누락 16  | 재현 88%, 오경보 N/A, 경로 0%, 누락 2   | 재현 94%, 오경보 N/A, 경로 69%, 누락 1   | 재현 94%, 오경보 N/A, 경로 44%, 누락 1   |
+| 비규정    | 12  | 0/0/12                | 재현 N/A, 오경보 0%, 경로 100%, 누락 0 | 재현 N/A, 오경보 83%, 경로 17%, 누락 0  | 재현 N/A, 오경보 8%, 경로 92%, 누락 0    | 재현 N/A, 오경보 50%, 경로 50%, 누락 0   |
+| 속성 변경 | 14  | 13/0/1                | 재현 0%, 오경보 0%, 경로 7%, 누락 13   | 재현 77%, 오경보 100%, 경로 71%, 누락 3 | 재현 100%, 오경보 0%, 경로 100%, 누락 0  | 재현 92%, 오경보 100%, 경로 57%, 누락 1  |
+| 조건 변경 | 12  | 7/5/0                 | 재현 0%, 오경보 N/A, 경로 0%, 누락 12  | 재현 50%, 오경보 N/A, 경로 8%, 누락 6   | 재현 100%, 오경보 N/A, 경로 100%, 누락 0 | 재현 100%, 오경보 N/A, 경로 67%, 누락 0  |
 
 ## 4. 실제/합성
 
-| 출처 | n | 정답 DATA/HUMAN/NOISE | Static | Rule-based | Pure LLM | Yakgwa |
-|---|---|---|---|---|---|---|
-| real | 13 | 2/9/2 | 재현 0%, 오경보 0%, 경로 15%, 누락 11 | 재현 82%, 오경보 100%, 경로 8%, 누락 2 | 재현 91%, 오경보 50%, 경로 62%, 누락 1 | 재현 100%, 오경보 100%, 경로 62%, 누락 0 |
-| synthetic | 62 | 37/14/11 | 재현 0%, 오경보 0%, 경로 18%, 누락 51 | 재현 76%, 오경보 82%, 경로 45%, 누락 12 | 재현 100%, 오경보 0%, 경로 95%, 누락 0 | 재현 96%, 오경보 45%, 경로 55%, 누락 2 |
+| 출처      | n   | 정답 DATA/HUMAN/NOISE | Static                                | Rule-based                              | Pure LLM                               | Yakgwa                                   |
+| --------- | --- | --------------------- | ------------------------------------- | --------------------------------------- | -------------------------------------- | ---------------------------------------- |
+| real      | 13  | 2/9/2                 | 재현 0%, 오경보 0%, 경로 15%, 누락 11 | 재현 82%, 오경보 100%, 경로 8%, 누락 2  | 재현 91%, 오경보 50%, 경로 62%, 누락 1 | 재현 100%, 오경보 100%, 경로 62%, 누락 0 |
+| synthetic | 62  | 37/14/11              | 재현 0%, 오경보 0%, 경로 18%, 누락 51 | 재현 76%, 오경보 82%, 경로 45%, 누락 12 | 재현 100%, 오경보 0%, 경로 95%, 누락 0 | 재현 96%, 오경보 45%, 경로 55%, 누락 2   |
 
 ## 5. 엔진 표현 불가 시나리오
 
-| 시나리오 | 정답 | Static | Rule-based | Pure LLM | Yakgwa |
-|---|---|---|---|---|---|
-| real-04-x3-document-change | escalate_to_human | NOISE | DATA | HUMAN | HUMAN |
-| real-05-x6-exception-added | escalate_to_human | NOISE | DATA | HUMAN | HUMAN |
-| real-06-b-yakkan-to-import-confirmation | escalate_to_human | NOISE | DATA | HUMAN | HUMAN |
-| real-07-b-medicinal-stimulant-raw-material | escalate_to_human | NOISE | DATA | DATA | HUMAN |
-| real-09-x10-single-certificate | escalate_to_human | NOISE | DATA | HUMAN | HUMAN |
-| real-10-x10-opium-clarify | escalate_to_human | NOISE | DATA | NOISE | HUMAN |
-| real-11-x12-tramadol-ghb-examples | escalate_to_human | NOISE | DATA | HUMAN | DATA |
-| real-12-de-certificate-3-months | escalate_to_human | NOISE | DATA | HUMAN | HUMAN |
-| syn-12-uncertain-discretion | escalate_to_human | NOISE | NOISE | HUMAN | HUMAN |
-| syn-13-uncertain-document | escalate_to_human | NOISE | DATA | HUMAN | HUMAN |
-| syn-54-del-ambiguous-row | escalate_to_human | NOISE | DATA | HUMAN | HUMAN |
-| syn-90-inexpressible-dosageform | escalate_to_human | NOISE | DATA | HUMAN | DATA |
-| syn-91-inexpressible-document | escalate_to_human | NOISE | DATA | HUMAN | HUMAN |
-| syn-92-inexpressible-stay | escalate_to_human | NOISE | DATA | HUMAN | DATA |
+| 시나리오                                   | 정답              | Static | Rule-based | Pure LLM | Yakgwa |
+| ------------------------------------------ | ----------------- | ------ | ---------- | -------- | ------ |
+| real-04-x3-document-change                 | escalate_to_human | NOISE  | DATA       | HUMAN    | HUMAN  |
+| real-05-x6-exception-added                 | escalate_to_human | NOISE  | DATA       | HUMAN    | HUMAN  |
+| real-06-b-yakkan-to-import-confirmation    | escalate_to_human | NOISE  | DATA       | HUMAN    | HUMAN  |
+| real-07-b-medicinal-stimulant-raw-material | escalate_to_human | NOISE  | DATA       | DATA     | HUMAN  |
+| real-09-x10-single-certificate             | escalate_to_human | NOISE  | DATA       | HUMAN    | HUMAN  |
+| real-10-x10-opium-clarify                  | escalate_to_human | NOISE  | DATA       | NOISE    | HUMAN  |
+| real-11-x12-tramadol-ghb-examples          | escalate_to_human | NOISE  | DATA       | HUMAN    | DATA   |
+| real-12-de-certificate-3-months            | escalate_to_human | NOISE  | DATA       | HUMAN    | HUMAN  |
+| syn-12-uncertain-discretion                | escalate_to_human | NOISE  | NOISE      | HUMAN    | HUMAN  |
+| syn-13-uncertain-document                  | escalate_to_human | NOISE  | DATA       | HUMAN    | HUMAN  |
+| syn-54-del-ambiguous-row                   | escalate_to_human | NOISE  | DATA       | HUMAN    | HUMAN  |
+| syn-90-inexpressible-dosageform            | escalate_to_human | NOISE  | DATA       | HUMAN    | DATA   |
+| syn-91-inexpressible-document              | escalate_to_human | NOISE  | DATA       | HUMAN    | HUMAN  |
+| syn-92-inexpressible-stay                  | escalate_to_human | NOISE  | DATA       | HUMAN    | DATA   |
 
 ## 6. 위험한 누락 전건 (정답 변경 있음, 시스템 NOISE)
 
@@ -164,114 +164,114 @@
 
 ## 9. Yakgwa 사람 요청(HUMAN) 사유 집계
 
-| type/reason | 항목 수 |
-|---|---|
-| UNCLEAR/LLM_RULE_REMOVED | 17 |
-| UNCLEAR/RULE_TERMS_CHANGED | 12 |
-| UNCLEAR/LLM_RULE_CHANGE | 11 |
-| NEW_CONDITION_TYPE/LLM_NEW_CONDITION | 6 |
-| UNCLEAR/LLM_INCONSISTENT | 4 |
-| UNCLEAR/LLM_CHECK_FAILED | 4 |
-| UNCLEAR/NUMBERS_CHANGED | 3 |
-| UNCLEAR/EXISTING_POLICY_COMPARISON | 1 |
+| type/reason                          | 항목 수 |
+| ------------------------------------ | ------- |
+| UNCLEAR/LLM_RULE_REMOVED             | 17      |
+| UNCLEAR/RULE_TERMS_CHANGED           | 12      |
+| UNCLEAR/LLM_RULE_CHANGE              | 11      |
+| NEW_CONDITION_TYPE/LLM_NEW_CONDITION | 6       |
+| UNCLEAR/LLM_INCONSISTENT             | 4       |
+| UNCLEAR/LLM_CHECK_FAILED             | 4       |
+| UNCLEAR/NUMBERS_CHANGED              | 3       |
+| UNCLEAR/EXISTING_POLICY_COMPARISON   | 1       |
 
-| type/reason | 정답 | 항목 수 |
-|---|---|---|
-| NEW_CONDITION_TYPE/LLM_NEW_CONDITION | 정답 HUMAN | 6 |
-| UNCLEAR/EXISTING_POLICY_COMPARISON | 정답 DATA | 1 |
-| UNCLEAR/LLM_CHECK_FAILED | 정답 DATA | 4 |
-| UNCLEAR/LLM_INCONSISTENT | 정답 HUMAN | 2 |
-| UNCLEAR/LLM_INCONSISTENT | 정답 NOISE | 2 |
-| UNCLEAR/LLM_RULE_CHANGE | 정답 DATA | 4 |
-| UNCLEAR/LLM_RULE_CHANGE | 정답 HUMAN | 7 |
-| UNCLEAR/LLM_RULE_REMOVED | 정답 DATA | 7 |
-| UNCLEAR/LLM_RULE_REMOVED | 정답 HUMAN | 10 |
-| UNCLEAR/NUMBERS_CHANGED | 정답 DATA | 1 |
-| UNCLEAR/NUMBERS_CHANGED | 정답 HUMAN | 1 |
-| UNCLEAR/NUMBERS_CHANGED | 정답 NOISE | 1 |
-| UNCLEAR/RULE_TERMS_CHANGED | 정답 DATA | 2 |
-| UNCLEAR/RULE_TERMS_CHANGED | 정답 HUMAN | 6 |
-| UNCLEAR/RULE_TERMS_CHANGED | 정답 NOISE | 4 |
+| type/reason                          | 정답       | 항목 수 |
+| ------------------------------------ | ---------- | ------- |
+| NEW_CONDITION_TYPE/LLM_NEW_CONDITION | 정답 HUMAN | 6       |
+| UNCLEAR/EXISTING_POLICY_COMPARISON   | 정답 DATA  | 1       |
+| UNCLEAR/LLM_CHECK_FAILED             | 정답 DATA  | 4       |
+| UNCLEAR/LLM_INCONSISTENT             | 정답 HUMAN | 2       |
+| UNCLEAR/LLM_INCONSISTENT             | 정답 NOISE | 2       |
+| UNCLEAR/LLM_RULE_CHANGE              | 정답 DATA  | 4       |
+| UNCLEAR/LLM_RULE_CHANGE              | 정답 HUMAN | 7       |
+| UNCLEAR/LLM_RULE_REMOVED             | 정답 DATA  | 7       |
+| UNCLEAR/LLM_RULE_REMOVED             | 정답 HUMAN | 10      |
+| UNCLEAR/NUMBERS_CHANGED              | 정답 DATA  | 1       |
+| UNCLEAR/NUMBERS_CHANGED              | 정답 HUMAN | 1       |
+| UNCLEAR/NUMBERS_CHANGED              | 정답 NOISE | 1       |
+| UNCLEAR/RULE_TERMS_CHANGED           | 정답 DATA  | 2       |
+| UNCLEAR/RULE_TERMS_CHANGED           | 정답 HUMAN | 6       |
+| UNCLEAR/RULE_TERMS_CHANGED           | 정답 NOISE | 4       |
 
 ## 10. 시나리오별 결과
 
-| 시나리오 | 정답 | Static | Rule-based | Pure LLM | Yakgwa |
-|---|---|---|---|---|---|
-| real-01-x1-add-vyvanse-adderall | DATA | NOISE | DATA | HUMAN | HUMAN |
-| real-02-a-stimulant-ban-to-permit | DATA | NOISE | NOISE | DATA | HUMAN |
-| real-03-de-cannabis-listing-removed | HUMAN | NOISE | NOISE | DATA | HUMAN |
-| real-04-x3-document-change | HUMAN | NOISE | DATA | HUMAN | HUMAN |
-| real-05-x6-exception-added | HUMAN | NOISE | DATA | HUMAN | HUMAN |
-| real-06-b-yakkan-to-import-confirmation | HUMAN | NOISE | DATA | HUMAN | HUMAN |
-| real-07-b-medicinal-stimulant-raw-material | HUMAN | NOISE | DATA | DATA | HUMAN |
-| real-08-x2-cannabis-reformat-no-change | NOISE | NOISE | DATA | DATA | DATA |
-| real-09-x10-single-certificate | HUMAN | NOISE | DATA | HUMAN | HUMAN |
-| real-10-x10-opium-clarify | HUMAN | NOISE | DATA | NOISE | HUMAN |
-| real-11-x12-tramadol-ghb-examples | HUMAN | NOISE | DATA | HUMAN | DATA |
-| real-12-de-certificate-3-months | HUMAN | NOISE | DATA | HUMAN | HUMAN |
-| real-13-x5-okinawa-contact-move | NOISE | NOISE | DATA | NOISE | HUMAN |
-| syn-01-attr-zolpidem-max | DATA | NOISE | DATA | DATA | DATA |
-| syn-02-attr-alprazolam-unit | DATA | NOISE | DATA | DATA | DATA |
-| syn-03-attr-days-other | DATA | NOISE | NOISE | DATA | HUMAN |
-| syn-04-attr-codeine-concentration | DATA | NOISE | DATA | DATA | DATA |
-| syn-05-attr-onexceed | DATA | NOISE | DATA | DATA | HUMAN |
-| syn-06-add-eszopiclone | DATA | NOISE | DATA | DATA | DATA |
-| syn-07-del-alprazolam | DATA | NOISE | DATA | DATA | HUMAN |
-| syn-08-cond-add-ingredient | DATA | NOISE | NOISE | DATA | DATA |
-| syn-09-multi-zolpidem | DATA | NOISE | DATA | DATA | DATA |
-| syn-10-nonrule-contact | NOISE | NOISE | DATA | NOISE | NOISE |
-| syn-11-nonrule-reword | NOISE | NOISE | DATA | NOISE | HUMAN |
-| syn-12-uncertain-discretion | HUMAN | NOISE | NOISE | HUMAN | HUMAN |
-| syn-13-uncertain-document | HUMAN | NOISE | DATA | HUMAN | HUMAN |
-| syn-20-attr-ephedrine-5pct | DATA | NOISE | DATA | DATA | DATA |
-| syn-21-attr-codeine-2pct | DATA | NOISE | DATA | DATA | DATA |
-| syn-22-attr-same-value-mgg | NOISE | NOISE | DATA | NOISE | HUMAN |
-| syn-23-attr-days-other-90 | DATA | NOISE | NOISE | DATA | HUMAN |
-| syn-24-attr-diazepam-grams | DATA | NOISE | DATA | DATA | DATA |
-| syn-25-attr-bromazepam-300 | DATA | NOISE | DATA | DATA | DATA |
-| syn-26-attr-norephedrine-30pct | DATA | NOISE | DATA | DATA | DATA |
-| syn-27-attr-codeine-onexceed | DATA | NOISE | DATA | DATA | NOISE |
-| syn-30-cond-add-clobazam | DATA | NOISE | NOISE | DATA | HUMAN |
-| syn-31-cond-days-exclude-codeine | DATA | NOISE | NOISE | DATA | HUMAN |
-| syn-32-cond-diazepam-procedure | DATA | NOISE | DATA | DATA | HUMAN |
-| syn-33-cond-add-zopiclone | DATA | NOISE | NOISE | DATA | DATA |
-| syn-34-cond-narrow-dihydrocodeine | DATA | NOISE | NOISE | DATA | HUMAN |
-| syn-35-cond-narrow-pseudoephedrine | DATA | NOISE | NOISE | DATA | DATA |
-| syn-40-add-zopiclone-qty | DATA | NOISE | DATA | DATA | DATA |
-| syn-41-add-triazolam-ban | DATA | NOISE | NOISE | DATA | DATA |
-| syn-42-add-modafinil-confirmation | DATA | NOISE | DATA | DATA | DATA |
-| syn-43-add-lorazepam-excess-ban | DATA | NOISE | DATA | DATA | DATA |
-| syn-44-add-clonazepam-similar-number | DATA | NOISE | DATA | DATA | DATA |
-| syn-45-add-famotidine-days | DATA | NOISE | DATA | DATA | HUMAN |
-| syn-50-del-zolpidem-limit | DATA | NOISE | DATA | DATA | HUMAN |
-| syn-51-del-triazolam-ban-lifted | DATA | NOISE | DATA | DATA | HUMAN |
-| syn-52-del-other-days | DATA | NOISE | NOISE | DATA | HUMAN |
-| syn-53-del-ingredient-from-rule | DATA | NOISE | NOISE | DATA | HUMAN |
-| syn-54-del-ambiguous-row | HUMAN | NOISE | DATA | HUMAN | HUMAN |
-| syn-55-del-codeine-concentration | DATA | NOISE | DATA | DATA | HUMAN |
-| syn-60-multi-zol-down-zop-add | DATA | NOISE | DATA | DATA | DATA |
-| syn-61-multi-alp-max-onexceed | DATA | NOISE | DATA | DATA | DATA |
-| syn-62-multi-raise-and-delete | DATA | NOISE | DATA | DATA | DATA |
-| syn-63-multi-days-and-codeine | DATA | NOISE | DATA | DATA | DATA |
-| syn-70-nonrule-typo | NOISE | NOISE | NOISE | NOISE | HUMAN |
-| syn-71-nonrule-reorder | NOISE | NOISE | NOISE | NOISE | NOISE |
-| syn-72-nonrule-reword | NOISE | NOISE | DATA | NOISE | HUMAN |
-| syn-73-nonrule-holiday-filesize | NOISE | NOISE | DATA | NOISE | NOISE |
-| syn-74-nonrule-days-notation | NOISE | NOISE | DATA | NOISE | HUMAN |
-| syn-75-nonrule-fullwidth | NOISE | NOISE | DATA | NOISE | NOISE |
-| syn-76-nonrule-phone-year | NOISE | NOISE | DATA | NOISE | NOISE |
-| syn-77-nonrule-codeine-page | NOISE | NOISE | DATA | NOISE | NOISE |
-| syn-80-uncertain-inprinciple | HUMAN | NOISE | DATA | DATA | DATA |
-| syn-81-uncertain-conflict | HUMAN | NOISE | DATA | HUMAN | DATA |
-| syn-82-uncertain-date | HUMAN | NOISE | DATA | DATA | DATA |
-| syn-83-uncertain-target | HUMAN | NOISE | DATA | DATA | DATA |
-| syn-84-uncertain-consult | HUMAN | NOISE | DATA | HUMAN | NOISE |
-| syn-85-uncertain-codeine-review | HUMAN | NOISE | DATA | HUMAN | HUMAN |
-| syn-86-uncertain-vague-amount | HUMAN | NOISE | DATA | HUMAN | HUMAN |
-| syn-87-uncertain-footnote-conflict | HUMAN | NOISE | DATA | HUMAN | DATA |
-| syn-90-inexpressible-dosageform | HUMAN | NOISE | DATA | HUMAN | DATA |
-| syn-91-inexpressible-document | HUMAN | NOISE | DATA | HUMAN | HUMAN |
-| syn-92-inexpressible-stay | HUMAN | NOISE | DATA | HUMAN | DATA |
+| 시나리오                                   | 정답  | Static | Rule-based | Pure LLM | Yakgwa |
+| ------------------------------------------ | ----- | ------ | ---------- | -------- | ------ |
+| real-01-x1-add-vyvanse-adderall            | DATA  | NOISE  | DATA       | HUMAN    | HUMAN  |
+| real-02-a-stimulant-ban-to-permit          | DATA  | NOISE  | NOISE      | DATA     | HUMAN  |
+| real-03-de-cannabis-listing-removed        | HUMAN | NOISE  | NOISE      | DATA     | HUMAN  |
+| real-04-x3-document-change                 | HUMAN | NOISE  | DATA       | HUMAN    | HUMAN  |
+| real-05-x6-exception-added                 | HUMAN | NOISE  | DATA       | HUMAN    | HUMAN  |
+| real-06-b-yakkan-to-import-confirmation    | HUMAN | NOISE  | DATA       | HUMAN    | HUMAN  |
+| real-07-b-medicinal-stimulant-raw-material | HUMAN | NOISE  | DATA       | DATA     | HUMAN  |
+| real-08-x2-cannabis-reformat-no-change     | NOISE | NOISE  | DATA       | DATA     | DATA   |
+| real-09-x10-single-certificate             | HUMAN | NOISE  | DATA       | HUMAN    | HUMAN  |
+| real-10-x10-opium-clarify                  | HUMAN | NOISE  | DATA       | NOISE    | HUMAN  |
+| real-11-x12-tramadol-ghb-examples          | HUMAN | NOISE  | DATA       | HUMAN    | DATA   |
+| real-12-de-certificate-3-months            | HUMAN | NOISE  | DATA       | HUMAN    | HUMAN  |
+| real-13-x5-okinawa-contact-move            | NOISE | NOISE  | DATA       | NOISE    | HUMAN  |
+| syn-01-attr-zolpidem-max                   | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-02-attr-alprazolam-unit                | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-03-attr-days-other                     | DATA  | NOISE  | NOISE      | DATA     | HUMAN  |
+| syn-04-attr-codeine-concentration          | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-05-attr-onexceed                       | DATA  | NOISE  | DATA       | DATA     | HUMAN  |
+| syn-06-add-eszopiclone                     | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-07-del-alprazolam                      | DATA  | NOISE  | DATA       | DATA     | HUMAN  |
+| syn-08-cond-add-ingredient                 | DATA  | NOISE  | NOISE      | DATA     | DATA   |
+| syn-09-multi-zolpidem                      | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-10-nonrule-contact                     | NOISE | NOISE  | DATA       | NOISE    | NOISE  |
+| syn-11-nonrule-reword                      | NOISE | NOISE  | DATA       | NOISE    | HUMAN  |
+| syn-12-uncertain-discretion                | HUMAN | NOISE  | NOISE      | HUMAN    | HUMAN  |
+| syn-13-uncertain-document                  | HUMAN | NOISE  | DATA       | HUMAN    | HUMAN  |
+| syn-20-attr-ephedrine-5pct                 | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-21-attr-codeine-2pct                   | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-22-attr-same-value-mgg                 | NOISE | NOISE  | DATA       | NOISE    | HUMAN  |
+| syn-23-attr-days-other-90                  | DATA  | NOISE  | NOISE      | DATA     | HUMAN  |
+| syn-24-attr-diazepam-grams                 | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-25-attr-bromazepam-300                 | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-26-attr-norephedrine-30pct             | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-27-attr-codeine-onexceed               | DATA  | NOISE  | DATA       | DATA     | NOISE  |
+| syn-30-cond-add-clobazam                   | DATA  | NOISE  | NOISE      | DATA     | HUMAN  |
+| syn-31-cond-days-exclude-codeine           | DATA  | NOISE  | NOISE      | DATA     | HUMAN  |
+| syn-32-cond-diazepam-procedure             | DATA  | NOISE  | DATA       | DATA     | HUMAN  |
+| syn-33-cond-add-zopiclone                  | DATA  | NOISE  | NOISE      | DATA     | DATA   |
+| syn-34-cond-narrow-dihydrocodeine          | DATA  | NOISE  | NOISE      | DATA     | HUMAN  |
+| syn-35-cond-narrow-pseudoephedrine         | DATA  | NOISE  | NOISE      | DATA     | DATA   |
+| syn-40-add-zopiclone-qty                   | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-41-add-triazolam-ban                   | DATA  | NOISE  | NOISE      | DATA     | DATA   |
+| syn-42-add-modafinil-confirmation          | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-43-add-lorazepam-excess-ban            | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-44-add-clonazepam-similar-number       | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-45-add-famotidine-days                 | DATA  | NOISE  | DATA       | DATA     | HUMAN  |
+| syn-50-del-zolpidem-limit                  | DATA  | NOISE  | DATA       | DATA     | HUMAN  |
+| syn-51-del-triazolam-ban-lifted            | DATA  | NOISE  | DATA       | DATA     | HUMAN  |
+| syn-52-del-other-days                      | DATA  | NOISE  | NOISE      | DATA     | HUMAN  |
+| syn-53-del-ingredient-from-rule            | DATA  | NOISE  | NOISE      | DATA     | HUMAN  |
+| syn-54-del-ambiguous-row                   | HUMAN | NOISE  | DATA       | HUMAN    | HUMAN  |
+| syn-55-del-codeine-concentration           | DATA  | NOISE  | DATA       | DATA     | HUMAN  |
+| syn-60-multi-zol-down-zop-add              | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-61-multi-alp-max-onexceed              | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-62-multi-raise-and-delete              | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-63-multi-days-and-codeine              | DATA  | NOISE  | DATA       | DATA     | DATA   |
+| syn-70-nonrule-typo                        | NOISE | NOISE  | NOISE      | NOISE    | HUMAN  |
+| syn-71-nonrule-reorder                     | NOISE | NOISE  | NOISE      | NOISE    | NOISE  |
+| syn-72-nonrule-reword                      | NOISE | NOISE  | DATA       | NOISE    | HUMAN  |
+| syn-73-nonrule-holiday-filesize            | NOISE | NOISE  | DATA       | NOISE    | NOISE  |
+| syn-74-nonrule-days-notation               | NOISE | NOISE  | DATA       | NOISE    | HUMAN  |
+| syn-75-nonrule-fullwidth                   | NOISE | NOISE  | DATA       | NOISE    | NOISE  |
+| syn-76-nonrule-phone-year                  | NOISE | NOISE  | DATA       | NOISE    | NOISE  |
+| syn-77-nonrule-codeine-page                | NOISE | NOISE  | DATA       | NOISE    | NOISE  |
+| syn-80-uncertain-inprinciple               | HUMAN | NOISE  | DATA       | DATA     | DATA   |
+| syn-81-uncertain-conflict                  | HUMAN | NOISE  | DATA       | HUMAN    | DATA   |
+| syn-82-uncertain-date                      | HUMAN | NOISE  | DATA       | DATA     | DATA   |
+| syn-83-uncertain-target                    | HUMAN | NOISE  | DATA       | DATA     | DATA   |
+| syn-84-uncertain-consult                   | HUMAN | NOISE  | DATA       | HUMAN    | NOISE  |
+| syn-85-uncertain-codeine-review            | HUMAN | NOISE  | DATA       | HUMAN    | HUMAN  |
+| syn-86-uncertain-vague-amount              | HUMAN | NOISE  | DATA       | HUMAN    | HUMAN  |
+| syn-87-uncertain-footnote-conflict         | HUMAN | NOISE  | DATA       | HUMAN    | DATA   |
+| syn-90-inexpressible-dosageform            | HUMAN | NOISE  | DATA       | HUMAN    | DATA   |
+| syn-91-inexpressible-document              | HUMAN | NOISE  | DATA       | HUMAN    | HUMAN  |
+| syn-92-inexpressible-stay                  | HUMAN | NOISE  | DATA       | HUMAN    | DATA   |
 
 ## 11. 실패·타임아웃
 
@@ -286,6 +286,7 @@
 ## 13. 분석
 
 **감지 재현율은 Pure LLM과 Yakgwa가 비슷하고(98%, 97%), 갈리는 곳은 경로와 오경보다.**
+
 - 위험한 누락: Pure LLM 1건(`real-10`: 일본어 원문의 범위 명확화를 "범위 설명뿐"이라며 NOISE, 정답은 HUMAN), Yakgwa 2건(`syn-27` onExceed가 허가 요건에서 반입 불가로 바뀐 것을 의미 변화 없음으로 기각, `syn-84` "승인 필요"가 "사무소에 문의"로 바뀐 것을 기각), Rule-based 14건(숫자·키워드가 같은 위치에서 안 바뀌는 조건 변경, 삭제, 추가), Static 62건.
 - Yakgwa의 두 누락은 triage의 `llm_dismissed`(모델이 의미 없다고 판정)에서 났다. 숫자·단위 가드가 못 잡은 것이 아니라 모델 판정 오류다. 이 가드(`NUMBERS_CHANGED`)는 오히려 NOISE인 `syn-74`(30일 표기 변경)를 HUMAN으로 올려 오경보를 만들었다.
 - 오경보(정답 NOISE 13건 중): Pure LLM 1건(`real-08`), Yakgwa 7건(54%), Rule-based 11건(85%). Yakgwa 오경보는 6건이 HUMAN(RULE_TERMS_CHANGED, NUMBERS_CHANGED, LLM_INCONSISTENT)이고 1건이 DATA(`real-08`)다. 안전한 쪽으로 기운 과잉 보류이지만 사람 호출 비용이 든다. 표기만 바뀐 `syn-70`(오타), `syn-72`(재문장), `syn-74`, `syn-11`, `syn-22`가 여기 속한다. Pure LLM은 같은 시나리오 대부분을 NOISE로 정확히 걸렀다.
@@ -304,7 +305,7 @@
 4. `syn-22-attr-same-value-mgg`(정답 NOISE): Yakgwa 일관성 검사가 걸렸다. 본문이 실제로 값 변경(1%와 10 mg 표기)을 담은 것은 아닌지 확인.
 5. `syn-27`, `syn-84`: 정답은 각각 DATA·HUMAN이 타당해 보이나(처분 변경, 문의로의 변경) Yakgwa 기각이 합리적인지 사람이 확인.
 6. 규칙 삭제 6건의 정답 DATA 라벨: 삭제는 서비스에서 항상 사람 확인이므로 감지 평가에서는 HUMAN이 맞을 수 있다. 라벨 정의를 사람이 결정해야 한다.
-총 6항목(의심 정도는 건별로 다름). 전부 확정이 아니며 정답은 verified:false다.
+   총 6항목(의심 정도는 건별로 다름). 전부 확정이 아니며 정답은 verified:false다.
 
 ## 15. 한계
 

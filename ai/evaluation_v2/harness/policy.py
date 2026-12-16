@@ -27,7 +27,9 @@ def build_files(base_policy: dict[str, str | dict]) -> dict[str, str]:
     """scaffold + 시나리오의 base_policy.files(경로 -> JSON 객체 또는 문자열)."""
     files = scaffold()
     for path, body in base_policy.items():
-        files[path] = body if isinstance(body, str) else json.dumps(body, ensure_ascii=False, indent=1)
+        files[path] = (
+            body if isinstance(body, str) else json.dumps(body, ensure_ascii=False, indent=1)
+        )
     return files
 
 

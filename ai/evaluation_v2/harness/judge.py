@@ -13,11 +13,17 @@ def judge(scenario: dict, changes: dict[str, str | None]) -> dict:
     report = simulate(files, [t["fixture"] for t in scenario["decision_tests"]])
     if not report["ok"]:
         return {"parse_ok": False, "errors": report["errors"], "verdicts": {}}
-    verdicts = {r["fixtureId"]: (r["verdict"]["status"] if r["verdict"] else "ERROR") for r in report["results"]}
+    verdicts = {
+        r["fixtureId"]: (r["verdict"]["status"] if r["verdict"] else "ERROR")
+        for r in report["results"]
+    }
     return {"parse_ok": True, "errors": [], "verdicts": verdicts}
 
 
 def expected_changes(scenario: dict) -> dict[str, str | None]:
     if scenario["expected"]["action"] != "auto_update":
         return {}
-    return {p: (None if v is None else json.dumps(v, ensure_ascii=False)) for p, v in scenario["expected"]["files"].items()}
+    return {
+        p: (None if v is None else json.dumps(v, ensure_ascii=False))
+        for p, v in scenario["expected"]["files"].items()
+    }
