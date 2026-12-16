@@ -59,15 +59,16 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
   return (
     <div>
       <ul
-        className="m-0 mt-3 grid list-none gap-2 p-0"
+        className="m-0 mt-3 grid grid-cols-1 list-none gap-2 p-0"
         aria-label="약 상세 정보 목록"
       >
         {items.map(({ item, medication }) => {
           const current = parsedQuantity(item.quantity);
+          const description = describeMedication(medication);
           return (
             <li
               key={item.medicationId}
-              className="flex items-center justify-between gap-3 rounded-xl border border-solid border-pass-line px-4 py-3 mobile:flex-wrap mobile:px-3"
+              className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-solid border-pass-line px-4 py-3 mobile:flex-col mobile:items-stretch mobile:px-3"
             >
               <div className="min-w-0">
                 <h3 className="m-0 text-sm font-bold text-pass-navy">
@@ -77,7 +78,7 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
                       setDetailMedication({
                         id: medication.medicationId,
                         name: medication.productName,
-                        ingredient: describeMedication(medication),
+                        ingredient: description,
                         unit: item.unit ?? "",
                         status: "NO_RESTRICTION_FOUND",
                         displayLabel: "",
@@ -88,6 +89,7 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
                       })
                     }
                     data-action="상세 단계 약 정보 보기"
+                    title={medication.productName}
                     className={
                       textActionClassName +
                       " m-0 block max-w-full truncate border-0 bg-transparent p-0 text-left text-sm font-bold text-pass-navy hover:underline"
@@ -96,18 +98,21 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
                     {medication.productName}
                   </button>
                 </h3>
-                <p className="m-0 mt-1 text-xs text-pass-muted">
-                  {describeMedication(medication)}
+                <p
+                  className="m-0 mt-1 truncate text-xs text-pass-muted"
+                  title={description}
+                >
+                  {description}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5 text-xs text-pass-muted">
+              <div className="flex shrink-0 items-center gap-1.5 text-xs text-pass-muted mobile:w-full mobile:gap-0">
                 <button
                   type="button"
                   aria-label={medication.productName + " 수량 감소"}
                   disabled={current <= 0}
                   onClick={() => stepQuantity(item, -1)}
                   data-motion="none"
-                  className="flex size-8 items-center justify-center rounded-lg border border-solid border-pass-line bg-white text-sm font-bold text-pass-navy hover:bg-pass-bg disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex size-8 mobile:size-11 mobile:shrink-0 mobile:rounded-r-none mobile:text-lg items-center justify-center rounded-lg border border-solid border-pass-line bg-white text-sm font-bold text-pass-navy hover:bg-pass-bg disabled:cursor-not-allowed disabled:opacity-40 mobile:disabled:opacity-100 mobile:disabled:text-pass-slate"
                 >
                   -
                 </button>
@@ -121,19 +126,19 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
                     updateQuantity(item.medicationId, event.target.value)
                   }
                   aria-invalid={!validQuantity(item.quantity)}
-                  className="h-8 w-14 rounded-lg border border-solid border-pass-line bg-white px-2 text-center text-sm text-pass-navy aria-invalid:border-pass-coral"
+                  className="h-8 w-14 mobile:h-11 mobile:min-w-0 mobile:flex-1 mobile:rounded-none mobile:border-x-0 mobile:text-base rounded-lg border border-solid border-pass-line bg-white px-2 text-center text-sm text-pass-navy aria-invalid:border-pass-coral"
                 />
                 <button
                   type="button"
                   aria-label={medication.productName + " 수량 증가"}
                   onClick={() => stepQuantity(item, 1)}
                   data-motion="none"
-                  className="flex size-8 items-center justify-center rounded-lg border border-solid border-pass-line bg-white text-sm font-bold text-pass-navy hover:bg-pass-bg"
+                  className="flex size-8 mobile:size-11 mobile:shrink-0 mobile:rounded-l-none mobile:text-lg items-center justify-center rounded-lg border border-solid border-pass-line bg-white text-sm font-bold text-pass-navy hover:bg-pass-bg"
                 >
                   +
                 </button>
-                {item.unit && (
-                  <span className="min-w-6 text-xs text-pass-muted">
+                {item.unit && item.unit !== "tablet" && (
+                  <span className="min-w-6 text-xs text-pass-muted mobile:ml-2 mobile:truncate">
                     {item.unit}
                   </span>
                 )}
@@ -144,6 +149,7 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
       </ul>
       {detailMedication && (
         <MedicationDetailsDialog
+          singleMobileScroll
           medication={detailMedication}
           onClose={() => setDetailMedication(null)}
         />

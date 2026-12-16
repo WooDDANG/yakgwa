@@ -1,4 +1,5 @@
 import { Link, NavLink, useLocation } from "react-router";
+import { useDemo } from "../model/useDemo";
 
 const navigationItemClassName =
   "rounded-full px-4 py-1.5 text-xs font-semibold no-underline transition-colors mobile:px-3 compact:px-2.5";
@@ -12,14 +13,16 @@ const links = [
 
 export default function DesignHeader() {
   const { pathname } = useLocation();
+  const { session } = useDemo();
+  const isMember = session === "member";
   const landing = pathname === "/";
   return (
     <header
       className={`${landing ? "absolute inset-x-0 top-0 z-20" : "relative"} mx-auto flex w-[calc(100%-2rem)] max-w-[1088px] flex-wrap items-center justify-between gap-3 pt-6 pb-5 mobile:gap-2 mobile:pt-4`}
     >
       <Link
-        to="/"
-        aria-label="약과 시작 화면"
+        to={isMember ? "/lookup" : "/"}
+        aria-label={isMember ? "약과 조회 페이지" : "약과 시작 화면"}
         className="inline-flex box-border h-[42px] shrink-0 items-center gap-3 rounded-full border border-solid border-pass-line bg-white px-4 text-pass-navy no-underline shadow-sm mobile:h-10 mobile:gap-2 mobile:px-3"
       >
         <img

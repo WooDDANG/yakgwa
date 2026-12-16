@@ -84,9 +84,9 @@ export default function LookupPage() {
                 role="region"
                 aria-label="여정 및 약 입력"
                 tabIndex={0}
-                className={`box-border h-[500px] overflow-x-hidden overflow-y-auto overscroll-contain px-6 pt-0 [scrollbar-gutter:stable] [scrollbar-width:thin] mobile:h-[420px] mobile:px-4 ${transition.running && transition.phase !== "collecting" ? "invisible" : ""}`}
+                className={`box-border h-[500px] overflow-x-hidden overflow-y-auto overscroll-contain px-6 pt-0 [scrollbar-gutter:stable] [scrollbar-width:thin] mobile:h-auto mobile:overflow-visible mobile:overscroll-auto mobile:px-4 mobile:[scrollbar-gutter:auto] ${transition.running && transition.phase !== "collecting" ? "invisible" : ""}`}
               >
-                <div className="grid pb-[60px] mobile:pb-10">
+                <div className="grid grid-cols-1 pb-[60px] mobile:pb-10">
                   {flow.steps.map(({ id, title }, index) => (
                     <StepSection
                       key={id}

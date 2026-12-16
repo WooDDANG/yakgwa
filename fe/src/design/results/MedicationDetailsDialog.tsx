@@ -8,18 +8,24 @@ import { formatStrength } from "../../features/medication-search/format";
 import { medicationOf } from "../model/catalog";
 import type { MedicationDetails } from "./medicationDetails";
 import ResultDialogFooter from "./ResultDialogFooter";
+import { startIngredientDrag } from "./startIngredientDrag";
 
 function MedicationField({
   label,
   children,
   className = "",
+  draggableIngredients = false,
 }: {
   label: string;
   children: ReactNode;
   className?: string;
+  draggableIngredients?: boolean;
 }) {
   return (
-    <div className={`flex min-w-0 items-start gap-2 px-4 py-3 ${className}`}>
+    <div
+      onPointerDown={draggableIngredients ? startIngredientDrag : undefined}
+      className={`flex min-w-0 items-start gap-2 px-4 py-3 ${className} ${draggableIngredients ? "mobile:cursor-grab mobile:active:cursor-grabbing" : ""}`}
+    >
       <dt className="shrink-0 text-[11px]/5 font-bold tracking-[0.5px] text-pass-midnight mobile:text-xs">
         {label}
       </dt>
@@ -33,9 +39,11 @@ function MedicationField({
 export default function MedicationDetailsDialog({
   medication,
   onClose,
+  singleMobileScroll = false,
 }: {
   medication: DemoMedication;
   onClose: () => void;
+  singleMobileScroll?: boolean;
 }) {
   const state = useApiGet<MedicationDetails>(
     "/medications/" + encodeURIComponent(medication.id)
@@ -46,6 +54,7 @@ export default function MedicationDetailsDialog({
     detail?.imageUrl ?? shown?.imageUrl ?? medication.imageUrl ?? null;
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const showPhoto = Boolean(imageUrl && failedUrl !== imageUrl);
+  const noteClassName = `text-xs/5 text-pass-muted ${singleMobileScroll ? "mobile:[overflow-wrap:anywhere]" : ""}`;
   const ingredients =
     shown?.strengths.map(formatStrength) ??
     (medication.ingredient ? [medication.ingredient] : []);
@@ -105,12 +114,13 @@ export default function MedicationDetailsDialog({
             </MedicationField>
             <MedicationField
               label="주성분명 (함량)"
+              draggableIngredients={singleMobileScroll}
               className="mobile:flex-col mobile:items-stretch mobile:gap-1"
             >
               <ul
                 aria-label="주성분명 및 함량"
                 tabIndex={0}
-                className="m-0 h-[116px] list-none space-y-1 overflow-y-auto overscroll-contain p-0 pr-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-pass-blue"
+                className={`m-0 h-[116px] list-none space-y-1 overflow-y-auto overscroll-contain p-0 pr-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-pass-blue ${singleMobileScroll ? "mobile:h-auto mobile:overflow-visible mobile:overscroll-auto" : ""}`}
               >
                 {ingredients.length ? (
                   ingredients.map((ingredient, index) => (
@@ -147,17 +157,17 @@ export default function MedicationDetailsDialog({
           </div>
         )}
         {detail?.approvedDosage && (
-          <p className="text-xs/5 text-pass-muted">
-            허가 용법: {detail.approvedDosage}
-          </p>
+          <p className={noteClassName}>허가 용법: {detail.approvedDosage}</p>
         )}
         {detail &&
           (detail.policyVersion || detail.reviewedOn || detail.disclaimer) && (
-            <p className="text-xs/5 text-pass-muted">
+            <p className={noteClassName}>
               {detail.policyVersion && "정책 버전 " + detail.policyVersion}
-              {detail.reviewedOn && " · 검토일 " + detail.reviewedOn}
-              <br />
-              {detail.disclaimer}
+              {detail.policyVersion && detail.reviewedOn && " · "}
+              {detail.reviewedOn && "검토일 " + detail.reviewedOn}
+              {detail.disclaimer && (
+                <span className="block">{detail.disclaimer}</span>
+              )}
             </p>
           )}
       </>

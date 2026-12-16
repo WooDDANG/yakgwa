@@ -17,6 +17,7 @@ import {
   type PhotoSearchResult,
 } from "./photoSearch";
 import { useMedicationOptionsLayout } from "./useMedicationOptionsLayout";
+import MobileMedicationSearch from "./MobileMedicationSearch";
 
 type Props = {
   trip: DemoTrip;
@@ -28,6 +29,7 @@ const MAX_VISIBLE_RESULTS = 20;
 
 export default function MedicationFields({ trip, onChange, notify }: Props) {
   const [query, setQuery] = useState("");
+  const [mobileSearch, setMobileSearch] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const [active, setActive] = useState(-1);
   const [detailMedication, setDetailMedication] =
@@ -40,7 +42,9 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
     | { status: "done"; result: PhotoSearchResult }
   >({ status: "idle" });
   const selected = new Set(trip.items.map((item) => item.medicationId));
-  const found = useMedicationResults(query, { loadAllWhenEmpty: showOptions });
+  const found = useMedicationResults(query, {
+    loadAllWhenEmpty: showOptions || mobileSearch,
+  });
   const results =
     found.status === "success"
       ? found.medications
@@ -72,7 +76,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
     setActive((current) =>
       current < 0 ? -1 : Math.min(current, results.length - 2)
     );
-    notify(medication.productName + "을 담았어요.");
+    if (!mobileSearch) notify(medication.productName + "을 담았어요.");
   }
 
   async function readPhoto(file: File) {
@@ -95,8 +99,37 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
 
   return (
     <div>
-      <div className="flex gap-2">
-        <div className="relative min-w-0 flex-1">
+      <div className="flex gap-2 mobile:flex-wrap">
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setMobileSearch(true)}
+          className="hidden min-h-12 flex-1 items-center gap-2 rounded-xl border border-solid border-pass-line bg-pass-bg px-3 text-left text-sm text-pass-muted mobile:flex compact:px-2"
+        >
+          <span
+            aria-hidden="true"
+            className="relative size-3 shrink-0 rounded-full border-2 border-solid border-current after:absolute after:top-2 after:left-2 after:h-0.5 after:w-1.5 after:rotate-45 after:bg-current"
+          />
+          <span className="whitespace-nowrap compact:text-xs">
+            약 이름·성분명 검색
+          </span>
+        </button>
+        {mobileSearch && (
+          <MobileMedicationSearch
+            query={query}
+            onQuery={setQuery}
+            results={results}
+            status={found.status}
+            count={trip.items.length}
+            onAdd={add}
+            onClose={() => {
+              setMobileSearch(false);
+              setQuery("");
+              setActive(-1);
+            }}
+          />
+        )}
+        <div className="relative min-w-0 flex-1 mobile:hidden">
           <input
             ref={layout.inputRef}
             type="search"
@@ -279,7 +312,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
         </section>
       )}
       <ul
-        className="m-0 mt-3 grid list-none gap-2 p-0"
+        className="m-0 mt-3 grid grid-cols-1 list-none gap-2 p-0"
         aria-label="담은 약 목록"
       >
         {trip.items.map((item) => {
@@ -288,7 +321,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
           return (
             <li
               key={item.medicationId}
-              className="flex items-center justify-between gap-3 rounded-xl border border-solid border-pass-line px-4 py-3 mobile:px-3"
+              className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-solid border-pass-line px-4 py-3 mobile:px-3"
             >
               <div className="min-w-0">
                 <h3 className="m-0 text-sm font-bold text-pass-navy">
@@ -308,6 +341,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
                         imageUrl: medication.imageUrl,
                       })
                     }
+                    title={medication.productName}
                     data-action="담은 약 상세 보기"
                     className={
                       textActionClassName +
@@ -317,7 +351,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
                     {medication.productName}
                   </button>
                 </h3>
-                <p className="m-0 mt-1 text-xs text-pass-muted">
+                <p className="m-0 mt-1 truncate text-xs text-pass-muted">
                   {describeMedication(medication)}
                 </p>
               </div>
@@ -357,6 +391,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
       )}
       {detailMedication && (
         <MedicationDetailsDialog
+          singleMobileScroll
           medication={detailMedication}
           onClose={() => setDetailMedication(null)}
         />

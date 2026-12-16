@@ -159,7 +159,10 @@ export default function DesignModal({
           )}
         </div>
         {resultAppearance ? (
-          <div className="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+          <div
+            data-modal-scroll
+            className="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin]"
+          >
             {typeof children === "function" ? children(close) : children}
           </div>
         ) : typeof children === "function" ? (

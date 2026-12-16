@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { DemoProvider } from "../model/DemoProvider";
 import { useDemo } from "../model/useDemo";
 import type { DemoTrip } from "../model/types";
@@ -49,9 +49,11 @@ beforeEach(() => {
   installFakeApi();
 });
 
-async function openResults() {
+async function openResults(fromHistory = false) {
   render(
-    <MemoryRouter>
+    <MemoryRouter
+      initialEntries={[{ pathname: "/results", state: { fromHistory } }]}
+    >
       <DemoProvider>
         <ResultExample />
       </DemoProvider>
@@ -139,6 +141,46 @@ function responseWithRules() {
     })),
   });
 }
+
+test("기록에서 연 결과에 조회 기록으로 돌아가는 링크를 표시한다", async () => {
+  await openResults(true);
+  expect(
+    screen
+      .getByRole("link", { name: /조회 기록으로 돌아가기/ })
+      .getAttribute("href")
+  ).toBe("/history");
+});
+
+test("모바일은 판정별로 넘기고 탭을 바꾸면 첫 약부터 보여 준다", async () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  try {
+    await openResults();
+    expect(
+      screen.queryByRole("link", { name: /조회 기록으로 돌아가기/ })
+    ).toBeNull();
+    const review = await screen.findByRole("tab", { name: "확인필요(2)" });
+    expect(screen.getByRole("tab", { selected: true }).textContent).toBe(
+      "반입금지(1)"
+    );
+    fireEvent.click(review);
+    const list = screen.getByRole("region", { name: "약품별 조회 결과" });
+    Object.defineProperty(list, "clientWidth", { value: 320 });
+    expect(screen.getByText("1/2")).toBeTruthy();
+    fireEvent.scroll(list, { target: { scrollLeft: 320 } });
+    expect(screen.getByText("2/2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "반입가능(1)" }));
+    expect(screen.getByText("1/1")).toBeTruthy();
+    fireEvent.click(review);
+    expect(list.scrollLeft).toBe(0);
+    expect(screen.getByText("1/2")).toBeTruthy();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 test("API 결과 네 상태를 세 표시 그룹으로 집계하고 금지 약부터 표시한다", async () => {
   await openResults();

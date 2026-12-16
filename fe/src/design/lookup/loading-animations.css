@@ -13,8 +13,55 @@
   transition: left 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 @media (max-width: 600px) {
+  html:has(.pass-lookup-root:not([data-phase="idle"])) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
   .pass-lookup-root:not([data-phase="idle"]) {
-    margin-top: 26px;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: max(14px, env(safe-area-inset-top)) 16px
+      max(18px, env(safe-area-inset-bottom));
+    overflow: clip;
+    background: var(--color-pass-bg);
+    transition: none;
+  }
+  .pass-lookup-root:not([data-phase="idle"]) .pass-lookup-heading {
+    height: auto !important;
+    padding-bottom: 8px;
+  }
+  .pass-lookup-root:not([data-phase="idle"]) .pass-lookup-stage {
+    /* 티켓 너비는 유지하고 마스코트와 진행률 사이에서 목록만 접는다. */
+    max-height: calc(100% - 48px);
+    translate: 0 20px;
+  }
+  .pass-lookup-root[data-phase="collecting"] .pass-lookup-heading {
+    z-index: 1;
+    background: var(--color-pass-bg);
+  }
+  .pass-lookup-root .pass-lookup-envelope {
+    top: 50%;
+    translate: 0 calc(-50% - 20px);
+    max-width: min(320px, calc((100dvh - 160px) * 16 / 19));
+  }
+  .pass-lookup-root:not([data-phase="idle"]) .pass-lookup-progress {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 600px) and (max-height: 630px) {
+  .pass-lookup-root:not([data-phase="idle"]) .pass-ticket-stub {
+    padding-block: 18px 12px;
+  }
+  .pass-lookup-root:not([data-phase="idle"]) .pass-ticket-stub button {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

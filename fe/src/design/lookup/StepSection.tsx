@@ -95,10 +95,10 @@ export default function StepSection({
         id={panelId}
         aria-hidden={!open}
         inert={!open}
-        className={`grid transition-[grid-template-rows] duration-[320ms] ease-[cubic-bezier(.22,.72,.2,1)] motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "pointer-events-none grid-rows-[0fr]"}`}
+        className={`grid grid-cols-1 transition-[grid-template-rows] duration-[320ms] ease-[cubic-bezier(.22,.72,.2,1)] motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "pointer-events-none grid-rows-[0fr]"}`}
       >
         <div
-          className={`min-h-0 ${open && settled ? "overflow-visible" : "overflow-hidden"}`}
+          className={`min-h-0 min-w-0 ${open && settled ? "overflow-visible" : "overflow-hidden"}`}
         >
           <div className="px-5 pb-[30px] mobile:px-3 mobile:pb-6">
             {children}

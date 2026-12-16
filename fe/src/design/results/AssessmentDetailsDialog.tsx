@@ -61,6 +61,7 @@ export default function AssessmentDetailsDialog({
   onClose: () => void;
 }) {
   const details = resultDetailsOf(medication);
+  const travelSummary = travelSummaryOf(trip);
   const fields = [
     ["출발지", countryOf(trip.origin)?.name ?? "미입력"],
     ["도착지", countryOf(trip.destination)?.name ?? "미입력"],
@@ -76,7 +77,7 @@ export default function AssessmentDetailsDialog({
       onClose={onClose}
       footer={(close) => <ResultDialogFooter onClose={close} />}
     >
-      <>
+      <div className="mobile:min-w-0 mobile:[overflow-wrap:anywhere]">
         <div className="overflow-hidden rounded-2xl border border-solid border-[#dcdee2] bg-white">
           <p className="m-0 flex min-h-12 items-center gap-2 border-0 border-b border-solid border-[#dcdee2] px-4 py-3 text-xs/5 font-bold mobile:flex-col mobile:items-start mobile:gap-0 mobile:text-sm">
             <span className="shrink-0 text-[11px] tracking-[0.5px] text-[#2e5388]">
@@ -100,8 +101,7 @@ export default function AssessmentDetailsDialog({
             ))}
           </dl>
           <p className="m-0 border-0 border-b border-solid border-pass-line px-4 py-3 text-xs/5">
-            {travelSummaryOf(trip)}
-            <br />
+            {travelSummary && <span className="block">{travelSummary}</span>}
             {medication.displayLabel} · {medication.reason}
           </p>
           <ReasonGroup
@@ -149,7 +149,7 @@ export default function AssessmentDetailsDialog({
         <div className="mt-4">
           <DemoResultNotice metadata={metadata} />
         </div>
-      </>
+      </div>
     </DesignModal>
   );
 }

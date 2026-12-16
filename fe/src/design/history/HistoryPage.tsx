@@ -7,8 +7,9 @@ import type { DemoMedication, DemoPass } from "../model/types";
 import LoginDialog from "../pages/LoginDialog";
 import { lightButton } from "../pages/pageStyles";
 import MedicationDetailsDialog from "../results/MedicationDetailsDialog";
-import HistoryCard from "./HistoryCard";
+import HistoryList from "./HistoryList";
 import historyClock from "./history-clock.svg";
+import "./history-mobile.css";
 
 export default function HistoryPage() {
   const {
@@ -54,8 +55,8 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="mx-auto mt-[34px] w-[calc(100%-2rem)] max-w-[912px] pb-16 text-pass-navy tablet:mt-8">
-      <header className="mb-[38px] flex items-center gap-3 tablet:mb-7">
+    <div className="history-page mx-auto mt-[34px] w-[calc(100%-2rem)] max-w-[912px] pb-16 text-pass-navy tablet:mt-8">
+      <header className="mb-[38px] flex items-center gap-3 tablet:mb-7 mobile:sr-only">
         <img src={historyClock} alt="" width="32" height="32" />
         <h1 className="m-0 font-display text-[32px]/[1.4] font-bold mobile:text-[27px]">
           이전 검색 기록
@@ -66,7 +67,7 @@ export default function HistoryPage() {
           로그인 정보를 확인하고 있어요.
         </p>
       ) : session !== "member" ? (
-        <section className="flex min-h-[320px] flex-col items-center justify-center gap-8 px-6 text-center mobile:min-h-[300px] mobile:gap-6">
+        <section className="flex min-h-[320px] flex-col items-center justify-center gap-8 px-6 text-center mobile:min-h-0 mobile:gap-6">
           <h2 className="m-0 text-2xl font-bold text-pass-navy mobile:text-xl">
             로그인이 필요한 서비스입니다.
           </h2>
@@ -86,23 +87,14 @@ export default function HistoryPage() {
           조회 기록을 불러오는 중이에요.
         </p>
       ) : histories.length ? (
-        <section
-          aria-label="조회 기록 목록"
-          className="grid grid-cols-3 items-stretch gap-x-5 gap-y-[30px] max-[960px]:grid-cols-2 mobile:mx-auto mobile:max-w-[360px] mobile:grid-cols-1"
-        >
-          {histories.map((pass, index) => (
-            <HistoryCard
-              key={pass.id}
-              pass={pass}
-              index={index}
-              onOpen={() => void showResult(pass)}
-              onDelete={() => setDeleteTarget(pass)}
-              onSelectMedication={setDetailMedication}
-            />
-          ))}
-        </section>
+        <HistoryList
+          histories={histories}
+          onOpen={(pass) => void showResult(pass)}
+          onDelete={setDeleteTarget}
+          onSelectMedication={setDetailMedication}
+        />
       ) : (
-        <section className="rounded-3xl border border-dashed border-pass-line bg-white px-6 py-20 text-center">
+        <section className="rounded-3xl border border-dashed border-pass-line bg-white px-6 py-20 text-center mobile:self-center mobile:py-[min(8dvh,5rem)]">
           <h2 className="m-0 font-display text-2xl font-bold">
             아직 보관된 티켓이 없어요
           </h2>

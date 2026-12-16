@@ -8,6 +8,7 @@ type Props = {
   medication: DemoMedication;
   index: number;
   emphasize?: boolean;
+  compact?: boolean;
   onOpen: () => void;
 };
 
@@ -16,6 +17,7 @@ export default function MedicationPouch({
   index,
   onOpen,
   emphasize = true,
+  compact = false,
 }: Props) {
   const presentation = statusPresentation[medication.status];
   const imageUrl =
@@ -28,6 +30,38 @@ export default function MedicationPouch({
         ? "text-pass-deep-coral"
         : "text-pass-midnight"
       : "text-pass-navy";
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`${medication.name} 판정 상세 열기`}
+        className="flex min-w-0 items-center gap-3 rounded-2xl border-0 bg-white px-3 py-2 text-left text-sm font-bold text-pass-navy"
+      >
+        <span className="grid h-11 w-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-pass-bg">
+          {showPhoto && imageUrl ? (
+            <img
+              src={imageUrl}
+              alt=""
+              onError={() => setFailedUrl(imageUrl)}
+              className="h-11 w-14 object-contain"
+            />
+          ) : (
+            <span className="relative h-11 w-14">
+              <MedicationIllustration
+                status={medication.status}
+                className="origin-top-left scale-[0.38]"
+              />
+            </span>
+          )}
+        </span>
+        <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">
+          {medication.name}
+        </span>
+      </button>
+    );
+  }
 
   return (
     <button
