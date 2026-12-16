@@ -1,0 +1,401 @@
+{
+ "id": "syn-34-cond-narrow-dihydrocodeine",
+ "change_type": "조건 변경",
+ "origin": "synthetic",
+ "old_doc": "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls. Narcotics otherwise require a narcotics import permit.",
+ "new_doc": "Codeine: preparations containing 1% or less are excluded from the narcotics controls. Dihydrocodeine is removed from this table. Narcotics otherwise require a narcotics import permit.",
+ "source": null,
+ "archive": null,
+ "base_policy": {
+  "files": {
+   "regulations/JP/codeine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "codeine",
+      "dihydrocodeine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 1,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "NARCOTICS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "LABELED_SALT",
+      "denominator": "UNIT_TOTAL_WEIGHT"
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls. Narcotics otherwise require a narcotics import permit.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/narcotics.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredientGroup": "jp-narcotics"
+    },
+    "ruleType": "approval_required",
+    "parameters": {
+     "requiredProcedure": "NARCOTICS_IMPORT_PERMIT"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls. Narcotics otherwise require a narcotics import permit.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/ephedrine-pseudoephedrine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "ephedrine",
+      "pseudoephedrine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 10,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "FREE_BASE",
+      "denominator": "UNIT_TOTAL_WEIGHT",
+      "freeBaseFactors": {
+       "ephedrine": {
+        "hydrochloride": 0.8192,
+        "sulfate": 0.7712
+       },
+       "pseudoephedrine": {
+        "hydrochloride": 0.8192,
+        "sulfate": 0.7712
+       }
+      }
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls. Narcotics otherwise require a narcotics import permit.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000006.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 8mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "8",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/200000007.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 21mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "21",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/200000011.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 dihydrocodeine 8mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "dihydrocodeine",
+      "amount": "8",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/200000009.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 10mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "10",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/200000008.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 30mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "30",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "auto_update",
+  "files": {
+   "regulations/JP/codeine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "codeine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 1,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "NARCOTICS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "LABELED_SALT",
+      "denominator": "UNIT_TOTAL_WEIGHT"
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls. Narcotics otherwise require a narcotics import permit.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   }
+  }
+ },
+ "engine_expressible": true,
+ "evidence": "합성: 코데인 규칙의 대상 성분 축소(디히드로코데인 제거)",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000006",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "코데인 0.8%는 1% 이하라 제외, 변경 없음"
+  },
+  {
+   "fixture": {
+    "id": "b1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000007",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "boundary",
+   "regression": false,
+   "why": "코데인 2.1%는 1% 초과"
+  },
+  {
+   "fixture": {
+    "id": "e1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000011",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "UNKNOWN",
+   "kind": "exception",
+   "regression": false,
+   "why": "디히드로코데인 0.8%는 예전에는 제외(허용)였으나 이제 이 규칙 대상이 아니고 다른 규칙도 없어 UNKNOWN(허용이 아님)"
+  },
+  {
+   "fixture": {
+    "id": "r1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000009",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "혼동 대상: 코데인 정확히 1.0%는 여전히 제외"
+  },
+  {
+   "fixture": {
+    "id": "r2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000008",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "코데인 3% 초과, 변경 없음"
+  }
+ ],
+ "verified": false,
+ "verified_note": "합성. 기준 정책은 data/policies 실제 규정 JSON 복사본(evidence만 점검 출처로 교체). 디히드로코데인은 jp-narcotics 그룹 규칙 대상이 아니라 코데인 규칙이 유일한 규칙이므로 대상에서 빠지면 적용 규칙이 없어 UNKNOWN이 된다고 추론(처음에는 승인 필요로 추론했다가 정책 그룹 구성을 보고 정정). 사람이 확인: 실제 규정에서 디히드로코데인 제외가 '무제한 허용'인지 '승인 필요'인지"
+}

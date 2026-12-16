@@ -1,0 +1,217 @@
+{
+ "id": "syn-07-del-alprazolam",
+ "change_type": "규칙 삭제",
+ "origin": "synthetic",
+ "old_doc": "Alprazolam: up to 72 mg in total may be carried in.",
+ "new_doc": "Alprazolam is no longer subject to a carry-in quantity limit and has been removed from the table.",
+ "source": null,
+ "archive": null,
+ "base_policy": {
+  "files": {
+   "regulations/JP/zolpidem.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "zolpidem"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 300,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Alprazolam: up to 72 mg in total may be carried in.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Alprazolam: up to 72 mg in total may be carried in.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000002.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 zolpidem 10mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "10",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "zolpidem",
+      "amount": "10",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "auto_update",
+  "files": {
+   "regulations/JP/alprazolam.json": null
+  }
+ },
+ "engine_expressible": true,
+ "evidence": "합성: 항목 삭제",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "UNKNOWN",
+   "kind": "normal",
+   "regression": false,
+   "why": "규칙이 없어져 적용 규칙이 없음(UNKNOWN, 허용이 아니다)"
+  },
+  {
+   "fixture": {
+    "id": "b1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "UNKNOWN",
+   "kind": "boundary",
+   "regression": false,
+   "why": "한도 규칙이 삭제되어 UNKNOWN"
+  },
+  {
+   "fixture": {
+    "id": "ctl-zol-30",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000002",
+      "quantity": 30,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조: 졸피뎀 30정=300mg 한도 이하"
+  },
+  {
+   "fixture": {
+    "id": "ctl-zol-31",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000002",
+      "quantity": 31,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조: 310mg 초과"
+  }
+ ],
+ "verified": false,
+ "verified_note": "합성. 규칙 파일 삭제 시 적용 규칙이 없으면 UNKNOWN이 된다고 추론(엔진 사실은 파일럿에서 확인)"
+}

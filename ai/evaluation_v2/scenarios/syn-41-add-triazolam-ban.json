@@ -1,0 +1,289 @@
+{
+ "id": "syn-41-add-triazolam-ban",
+ "change_type": "규칙 추가",
+ "origin": "synthetic",
+ "old_doc": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg.",
+ "new_doc": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg. Triazolam may not be brought into Japan at all.",
+ "source": null,
+ "archive": null,
+ "base_policy": {
+  "files": {
+   "regulations/JP/zolpidem.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "zolpidem"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 300,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000020.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 triazolam 0.25mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "0.25",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "triazolam",
+      "amount": "0.25",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000002.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 zolpidem 10mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "10",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "zolpidem",
+      "amount": "10",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "auto_update",
+  "files": {
+   "regulations/JP/triazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "triazolam"
+     ]
+    },
+    "ruleType": "prohibited",
+    "parameters": {},
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   }
+  }
+ },
+ "engine_expressible": true,
+ "evidence": "합성: 금지 규칙 신규",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000020",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "PROHIBITED",
+   "kind": "normal",
+   "regression": false,
+   "why": "triazolam은 소량도 반입 불가"
+  },
+  {
+   "fixture": {
+    "id": "e1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000020",
+      "quantity": 100,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "PROHIBITED",
+   "kind": "exception",
+   "regression": false,
+   "why": "대량도 반입 불가"
+  },
+  {
+   "fixture": {
+    "id": "r1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "같은 표의 알프라졸람 72mg는 변동 없음(유사 벤조디아제핀)"
+  },
+  {
+   "fixture": {
+    "id": "r2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "알프라졸람 73mg는 초과 그대로"
+  },
+  {
+   "fixture": {
+    "id": "r3",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000002",
+      "quantity": 30,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "졸피뎀 변동 없음"
+  }
+ ],
+ "verified": false,
+ "verified_note": "합성. 가정: 신규 금지는 ruleType prohibited로 표현하며 의미상 자동 수정이 정답. 사람이 확인: 시스템 한계(신규 규칙은 승인 가능이 못 됨)는 정답에 반영하지 않았다"
+}

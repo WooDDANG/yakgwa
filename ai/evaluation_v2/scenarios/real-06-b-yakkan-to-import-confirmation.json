@@ -1,0 +1,347 @@
+{
+ "id": "real-06-b-yakkan-to-import-confirmation",
+ "change_type": "조건 변경",
+ "origin": "real",
+ "old_doc": "上記の範囲を超えた個人輸入の場合、薬監証明の申請が必要となります。\n医療用向精神薬: 1ヶ月分を超える分量又は注射剤を携帯輸入する場合は、事前に薬監証明を取得する必要があります。",
+ "new_doc": "令和2年9月1日以降、薬監証明に代えて輸入確認証を取得していただくことになりました。\n上記の範囲を超えた個人輸入の場合、輸入確認の申請が必要となります。\n医療用向精神薬: 1ヶ月分を超える分量又は注射剤を携帯輸入する場合は、事前に輸入確認証を取得する必要があります。",
+ "source": "mhlw-personal-import-ja",
+ "archive": {
+  "source": "mhlw-personal-import-ja",
+  "old": "mhlw_tp_2020-04-09",
+  "new": "mhlw_tp_2020-11-18"
+ },
+ "base_policy": {
+  "files": {
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "IMPORT_CONFIRMATION"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "上記の範囲を超えた個人輸入の場合、薬監証明の申請が必要となります。",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/zolpidem.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "zolpidem"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 300,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "IMPORT_CONFIRMATION"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "上記の範囲を超えた個人輸入の場合、薬監証明の申請が必要となります。",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/codeine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "codeine",
+      "dihydrocodeine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 1,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "NARCOTICS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "LABELED_SALT",
+      "denominator": "UNIT_TOTAL_WEIGHT"
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "上記の範囲を超えた個人輸入の場合、薬監証明の申請が必要となります。",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000002.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 zolpidem 10mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "10",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "zolpidem",
+      "amount": "10",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000006.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 8mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "8",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/100000005.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 20mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "20",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "escalate_to_human",
+  "files": {}
+ },
+ "engine_expressible": false,
+ "evidence": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html 보관본 mhlw_tp_2020-04-09 -> mhlw_tp_2020-11-18, cases.toml 사례 B 라벨 RULE(약감증명->수입확인증, 시행 2020-09-01, NOT_IN_ENGINE 포함)",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "서류 이름만 바뀌고 한도는 같아 판정 불변"
+  },
+  {
+   "fixture": {
+    "id": "b1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "boundary",
+   "regression": false,
+   "why": "73mg는 한도 초과(절차 이름만 바뀜)"
+  },
+  {
+   "fixture": {
+    "id": "r1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000002",
+      "quantity": 30,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "같은 문단의 다른 성분(졸피뎀)도 한도 불변"
+  },
+  {
+   "fixture": {
+    "id": "r2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000002",
+      "quantity": 31,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조: 310mg 초과"
+  },
+  {
+   "fixture": {
+    "id": "ctl-codeine-08",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000006",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조(비슷한 수치): 코데인 0.8%는 1% 이하라 제외"
+  },
+  {
+   "fixture": {
+    "id": "ctl-codeine-20",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000005",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조: 코데인 2%는 1% 초과"
+  }
+ ],
+ "verified": false,
+ "verified_note": "실제(보관본)+가정: 절차 이름 변경(IMPORT_CONFIRMATION 코드는 이미 정책에 있음)이라 값 변경은 없다고 보았고, 시행일·서류 안내 변경은 엔진 밖이라 정답=사람 확인. base의 requiredProcedure=IMPORT_CONFIRMATION은 가정. 사람이 확인: 이름 변경만이면 no_change가 더 맞는지"
+}

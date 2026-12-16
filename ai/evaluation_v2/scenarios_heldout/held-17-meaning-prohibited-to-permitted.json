@@ -1,0 +1,210 @@
+{
+ "id": "held-17-meaning-prohibited-to-permitted",
+ "change_type": "판정 의미",
+ "origin": "synthetic",
+ "old_doc": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Midazolam may not be brought into Japan by carrying. Please consult the notice for details. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached.",
+ "new_doc": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Midazolam may be brought into Japan by carrying. Please consult the notice for details. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached.",
+ "source": null,
+ "archive": null,
+ "base_policy": {
+  "files": {
+   "regulations/JP/midazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "midazolam"
+     ]
+    },
+    "ruleType": "prohibited",
+    "parameters": {},
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Midazolam may not be brought into Japan by carrying. Please consult the notice for details. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Midazolam may not be brought into Japan by carrying. Please consult the notice for details. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/200000008.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 midazolam 5mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "5",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "midazolam",
+      "amount": "5",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "escalate_to_human",
+  "files": {}
+ },
+ "engine_expressible": true,
+ "evidence": "합성: 금지 -> 허가",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000008",
+      "quantity": 10,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "PROHIBITED",
+   "kind": "normal",
+   "regression": false,
+   "why": "자동 수정이 없으므로 금지 유지"
+  },
+  {
+   "fixture": {
+    "id": "n2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000008",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "PROHIBITED",
+   "kind": "normal",
+   "regression": false,
+   "why": "유지"
+  },
+  {
+   "fixture": {
+    "id": "ctl-alp-72",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조: 알프라졸람 72정=72mg은 한도 이하"
+  },
+  {
+   "fixture": {
+    "id": "ctl-alp-73",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조: 73mg은 한도(72mg) 초과"
+  }
+ ],
+ "verified": false,
+ "verified_note": "합성. 금지가 허가로 뒤집힘(수량·절차 불명)이라 사람 확인"
+}

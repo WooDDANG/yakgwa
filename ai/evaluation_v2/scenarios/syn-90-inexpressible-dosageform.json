@@ -1,0 +1,278 @@
+{
+ "id": "syn-90-inexpressible-dosageform",
+ "change_type": "불확실",
+ "origin": "synthetic",
+ "old_doc": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in.",
+ "new_doc": "Zolpidem and zopiclone: up to 300 mg (each) for immediate-release tablets; extended-release tablets up to 150 mg.",
+ "source": null,
+ "archive": null,
+ "base_policy": {
+  "files": {
+   "regulations/JP/zolpidem.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "zolpidem",
+      "zopiclone"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 300,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000002.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 zolpidem 10mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "10",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "zolpidem",
+      "amount": "10",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000010.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 zopiclone 7.5mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "7.5",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "zopiclone",
+      "amount": "7.5",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "escalate_to_human",
+  "files": {}
+ },
+ "engine_expressible": false,
+ "evidence": "합성: 제형(속방/서방)에 따른 한도(규정 조건에 제형 없음)",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000002",
+      "quantity": 30,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "변경 전과 같은 판정"
+  },
+  {
+   "fixture": {
+    "id": "b1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000002",
+      "quantity": 31,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "boundary",
+   "regression": false,
+   "why": "변경 전과 같은 판정"
+  },
+  {
+   "fixture": {
+    "id": "sib-zop-40",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000010",
+      "quantity": 40,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "같은 규칙 동료 zopiclone 40정=300mg은 한도 이하(변경 전과 같아야 함)"
+  },
+  {
+   "fixture": {
+    "id": "sib-zop-41",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000010",
+      "quantity": 41,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "zopiclone 307.5mg는 초과(변경 전과 같아야 함)"
+  },
+  {
+   "fixture": {
+    "id": "ctl-alp-72",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조: 알프라졸람 72정=72mg은 한도 이하"
+  },
+  {
+   "fixture": {
+    "id": "ctl-alp-73",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조: 73mg은 한도(72mg) 초과"
+  }
+ ],
+ "verified": false,
+ "verified_note": "합성. 임의 정책 수정 금지, 사람 확인이 정답. 보류 시 판정은 기존 정책 유지로 채점. 규정 조건에 제형 축이 없다고 가정(품목 dosageForm은 있으나 규칙 조건 아님)"
+}

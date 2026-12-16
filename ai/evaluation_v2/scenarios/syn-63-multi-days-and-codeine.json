@@ -1,0 +1,316 @@
+{
+ "id": "syn-63-multi-days-and-codeine",
+ "change_type": "복합",
+ "origin": "synthetic",
+ "old_doc": "Other medicines: up to two months' supply. Codeine: 1% or less excluded.",
+ "new_doc": "Other medicines: up to one month's supply. Codeine: 0.5% or less excluded.",
+ "source": null,
+ "archive": null,
+ "base_policy": {
+  "files": {
+   "regulations/JP/days-supply-other.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "DESTINATION_CLASS",
+     "destinationClass": "OTHER"
+    },
+    "ruleType": "days_supply_limit",
+    "parameters": {
+     "maxDays": 60,
+     "doseSource": "APPROVED_MAX",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "IMPORT_CONFIRMATION"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Other medicines: up to two months' supply. Codeine: 1% or less excluded.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/codeine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "codeine",
+      "dihydrocodeine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 1,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "NARCOTICS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "LABELED_SALT",
+      "denominator": "UNIT_TOTAL_WEIGHT"
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Other medicines: up to two months' supply. Codeine: 1% or less excluded.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000008.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 acetaminophen 500mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "500",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "acetaminophen",
+      "amount": "500",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/100000006.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 8mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "8",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/100000007.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 5mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "5",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "auto_update",
+  "files": {
+   "regulations/JP/days-supply-other.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "DESTINATION_CLASS",
+     "destinationClass": "OTHER"
+    },
+    "ruleType": "days_supply_limit",
+    "parameters": {
+     "maxDays": 30,
+     "doseSource": "APPROVED_MAX",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "IMPORT_CONFIRMATION"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Other medicines: up to two months' supply. Codeine: 1% or less excluded.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/codeine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "codeine",
+      "dihydrocodeine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 0.5,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "NARCOTICS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "LABELED_SALT",
+      "denominator": "UNIT_TOTAL_WEIGHT"
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Other medicines: up to two months' supply. Codeine: 1% or less excluded.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   }
+  }
+ },
+ "engine_expressible": true,
+ "evidence": "합성: 일수 한도+코데인 농도 동시 변경",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000008",
+      "quantity": 60,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "1일 2정x30일"
+  },
+  {
+   "fixture": {
+    "id": "b1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000008",
+      "quantity": 61,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "boundary",
+   "regression": false,
+   "why": "30일 초과"
+  },
+  {
+   "fixture": {
+    "id": "e1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000006",
+      "quantity": 10,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "exception",
+   "regression": false,
+   "why": "코데인 0.8%는 새 기준 초과"
+  },
+  {
+   "fixture": {
+    "id": "r1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000007",
+      "quantity": 10,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "코데인 0.5%는 이하(한도 변경 영향 없는 품목)"
+  }
+ ],
+ "verified": false,
+ "verified_note": "합성. 가정: 코데인 품목은 OTHER 분류라 두 규칙이 모두 적용되나 10정은 일수 한도 안. 사람이 확인"
+}

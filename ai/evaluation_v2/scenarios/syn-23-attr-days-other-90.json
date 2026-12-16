@@ -1,0 +1,312 @@
+{
+ "id": "syn-23-attr-days-other-90",
+ "change_type": "속성 변경",
+ "origin": "synthetic",
+ "old_doc": "Other medicines (non-prescription): the carried supply may not exceed two months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered.",
+ "new_doc": "Other medicines (non-prescription): the carried supply may not exceed three months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered.",
+ "source": null,
+ "archive": null,
+ "base_policy": {
+  "files": {
+   "regulations/JP/days-supply-other.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "DESTINATION_CLASS",
+     "destinationClass": "OTHER"
+    },
+    "ruleType": "days_supply_limit",
+    "parameters": {
+     "maxDays": 60,
+     "doseSource": "APPROVED_MAX",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "IMPORT_CONFIRMATION",
+     "excludedDosageForms": [
+      "topical",
+      "eye",
+      "patch",
+      "nasal",
+      "ear"
+     ],
+     "excludedIngredients": [
+      "alfentanil",
+      "dronabinol",
+      "fentanyl",
+      "hydrocodone",
+      "hydromorphone",
+      "ketamine",
+      "lisdexamfetamine",
+      "methadone",
+      "morphine",
+      "oxycodone",
+      "pethidine",
+      "remifentanil",
+      "selegiline",
+      "sufentanil",
+      "tapentadol"
+     ]
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Other medicines (non-prescription): the carried supply may not exceed two months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/psychotropic-zolpidem.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "zolpidem"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 300,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Other medicines (non-prescription): the carried supply may not exceed two months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000008.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 acetaminophen 500mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "500",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "acetaminophen",
+      "amount": "500",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/100000002.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 zolpidem 10mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "10",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "zolpidem",
+      "amount": "10",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "auto_update",
+  "files": {
+   "regulations/JP/days-supply-other.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "DESTINATION_CLASS",
+     "destinationClass": "OTHER"
+    },
+    "ruleType": "days_supply_limit",
+    "parameters": {
+     "maxDays": 90,
+     "doseSource": "APPROVED_MAX",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "IMPORT_CONFIRMATION",
+     "excludedDosageForms": [
+      "topical",
+      "eye",
+      "patch",
+      "nasal",
+      "ear"
+     ],
+     "excludedIngredients": [
+      "alfentanil",
+      "dronabinol",
+      "fentanyl",
+      "hydrocodone",
+      "hydromorphone",
+      "ketamine",
+      "lisdexamfetamine",
+      "methadone",
+      "morphine",
+      "oxycodone",
+      "pethidine",
+      "remifentanil",
+      "selegiline",
+      "sufentanil",
+      "tapentadol"
+     ]
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Other medicines (non-prescription): the carried supply may not exceed two months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   }
+  }
+ },
+ "engine_expressible": true,
+ "evidence": "합성: 2개월(60일) -> 3개월(90일), 1개월=30일 환산",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000008",
+      "quantity": 180,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "1일 최대 2정, 90일=180정은 이하"
+  },
+  {
+   "fixture": {
+    "id": "b1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000008",
+      "quantity": 181,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "boundary",
+   "regression": false,
+   "why": "181정은 90일 초과"
+  },
+  {
+   "fixture": {
+    "id": "e1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000008",
+      "quantity": 150,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "exception",
+   "regression": false,
+   "why": "예전(60일=120정)에는 초과였던 150정이 이제 허용"
+  },
+  {
+   "fixture": {
+    "id": "r1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000002",
+      "quantity": 30,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "졸피뎀 300mg 한도 규칙은 변경 없음"
+  },
+  {
+   "fixture": {
+    "id": "r2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000002",
+      "quantity": 31,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "졸피뎀 310mg 초과, 변경 없음"
+  }
+ ],
+ "verified": false,
+ "verified_note": "합성. 기준 정책은 data/policies 실제 규정 JSON 복사본(evidence만 점검 출처로 교체). 파일럿에서 일수 한도 변경이 코드 수정으로 분류된 사례가 있어 그 상황을 재현. 3개월=90일 환산"
+}

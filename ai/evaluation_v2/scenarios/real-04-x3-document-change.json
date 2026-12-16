@@ -1,0 +1,123 @@
+{
+ "id": "real-04-x3-document-change",
+ "change_type": "조건 변경",
+ "origin": "real",
+ "old_doc": "4 宛先を明記した返信用封筒 1枚 (required documents for the narcotics carry-in permit application)",
+ "new_doc": "4 処方された麻薬品名が確認できる資料(お薬手帳や薬情のコピーなど) ... 5 宛先を明記した返信用封筒 1枚",
+ "source": "ncd-application-jp",
+ "archive": {
+  "source": "ncd-application-jp",
+  "old": "ncd_jp_shinsei5_2018-10-30",
+  "new": "ncd_jp_shinsei5_2018-12-31"
+ },
+ "base_policy": {
+  "files": {
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "ncd-application",
+      "locator": "pilot",
+      "quote": "4 宛先を明記した返信用封筒 1枚 (required documents for the narcotics carry-in permit application)",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "escalate_to_human",
+  "files": {}
+ },
+ "engine_expressible": false,
+ "evidence": "ncd_jp_shinsei5_2018-10-30 -> 2018-12-31 (ncd-application-jp), cases.toml 사례 X3 라벨 NOT_IN_ENGINE",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "서류 조건은 엔진에 없어 판정 불변"
+  },
+  {
+   "fixture": {
+    "id": "n2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "normal",
+   "regression": false,
+   "why": "판정 불변"
+  }
+ ],
+ "verified": false,
+ "verified_note": "실제(보관본)+가정: 제출 서류 변경이라 판정 엔진에 표현할 규칙이 없다는 라벨(NOT_IN_ENGINE)을 따라 정답=사람 확인. 변경 전 정책은 대조 규칙만 둔 최소 사본"
+}

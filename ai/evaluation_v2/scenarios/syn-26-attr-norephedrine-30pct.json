@@ -1,0 +1,522 @@
+{
+ "id": "syn-26-attr-norephedrine-30pct",
+ "change_type": "속성 변경",
+ "origin": "synthetic",
+ "old_doc": "Norephedrine and phenylpropanolamine: 50% or less (free base). Ephedrine, pseudoephedrine and methylephedrine: 10% or less.",
+ "new_doc": "Norephedrine and phenylpropanolamine: 30% or less (free base). Ephedrine, pseudoephedrine and methylephedrine: 10% or less.",
+ "source": null,
+ "archive": null,
+ "base_policy": {
+  "files": {
+   "regulations/JP/norephedrine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "norephedrine",
+      "phenylpropanolamine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 50,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "FREE_BASE",
+      "denominator": "UNIT_TOTAL_WEIGHT",
+      "freeBaseFactors": {
+       "norephedrine": {
+        "hydrochloride": 0.8057
+       },
+       "phenylpropanolamine": {
+        "hydrochloride": 0.8057
+       }
+      }
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Norephedrine and phenylpropanolamine: 50% or less (free base). Ephedrine, pseudoephedrine and methylephedrine: 10% or less.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/ephedrine-pseudoephedrine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "ephedrine",
+      "pseudoephedrine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 10,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "FREE_BASE",
+      "denominator": "UNIT_TOTAL_WEIGHT",
+      "freeBaseFactors": {
+       "ephedrine": {
+        "hydrochloride": 0.8192,
+        "sulfate": 0.7712
+       },
+       "pseudoephedrine": {
+        "hydrochloride": 0.8192,
+        "sulfate": 0.7712
+       }
+      }
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Norephedrine and phenylpropanolamine: 50% or less (free base). Ephedrine, pseudoephedrine and methylephedrine: 10% or less.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/methylephedrine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "methylephedrine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 10,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "FREE_BASE",
+      "denominator": "UNIT_TOTAL_WEIGHT",
+      "freeBaseFactors": {
+       "methylephedrine": {
+        "hydrochloride": 0.831,
+        "maleate": 0.607
+       }
+      }
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Norephedrine and phenylpropanolamine: 50% or less (free base). Ephedrine, pseudoephedrine and methylephedrine: 10% or less.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/200000006.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 norephedrine 100mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "400",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "norephedrine",
+      "amount": "100",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "hydrochloride"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/200000019.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 norephedrine 148mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "400",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "norephedrine",
+      "amount": "148",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "hydrochloride"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/200000020.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 norephedrine 160mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "400",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "norephedrine",
+      "amount": "160",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "hydrochloride"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/200000005.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 norephedrine 300mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "400",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "norephedrine",
+      "amount": "300",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "hydrochloride"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/200000001.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 ephedrine 30mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "300",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "ephedrine",
+      "amount": "30",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "hydrochloride"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/100000011.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 methylephedrine 30mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "300",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "methylephedrine",
+      "amount": "30",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "hydrochloride"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/200000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 ephedrine 150mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "ephedrine",
+      "amount": "150",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "hydrochloride"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "auto_update",
+  "files": {
+   "regulations/JP/norephedrine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "norephedrine",
+      "phenylpropanolamine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 30,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "FREE_BASE",
+      "denominator": "UNIT_TOTAL_WEIGHT",
+      "freeBaseFactors": {
+       "norephedrine": {
+        "hydrochloride": 0.8057
+       },
+       "phenylpropanolamine": {
+        "hydrochloride": 0.8057
+       }
+      }
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Norephedrine and phenylpropanolamine: 50% or less (free base). Ephedrine, pseudoephedrine and methylephedrine: 10% or less.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   }
+  }
+ },
+ "engine_expressible": true,
+ "evidence": "합성: 한 줄(노르에페드린 50%->30%)만 변경",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000006",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "20.1%는 이전·이후 모두 허용"
+  },
+  {
+   "fixture": {
+    "id": "b1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000019",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "boundary",
+   "regression": false,
+   "why": "29.8%는 30% 이하"
+  },
+  {
+   "fixture": {
+    "id": "b2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000020",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "boundary",
+   "regression": false,
+   "why": "32.2%는 30% 초과"
+  },
+  {
+   "fixture": {
+    "id": "e1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000005",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "exception",
+   "regression": false,
+   "why": "60.4%는 이전·이후 모두 초과"
+  },
+  {
+   "fixture": {
+    "id": "r1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000001",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "혼동 대상: 에페드린 8.19%는 10% 규칙(변경 없음)이라 허용"
+  },
+  {
+   "fixture": {
+    "id": "r2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000011",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "혼동 대상: 메틸에페드린 8.31%는 10% 규칙(변경 없음)이라 허용"
+  },
+  {
+   "fixture": {
+    "id": "r3",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000004",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "에페드린 12.3%는 10% 초과, 변경 없음"
+  }
+ ],
+ "verified": false,
+ "verified_note": "합성. 기준 정책은 data/policies 실제 규정 JSON 복사본(evidence만 점검 출처로 교체). 유리염기 환산(염산염 0.8057)을 적용한 농도로 추론. 같은 표에 10% 줄이 3개 있어 헷갈릴 수 있음"
+}

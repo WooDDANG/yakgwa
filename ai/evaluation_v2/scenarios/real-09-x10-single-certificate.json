@@ -1,0 +1,271 @@
+{
+ "id": "real-09-x10-single-certificate",
+ "change_type": "조건 변경",
+ "origin": "real",
+ "old_doc": "許可後、日本語の許可書が１通ずつ交付されますので、入国（出国）時に税関で提示して下さい。",
+ "new_doc": "●同時に医療用覚醒剤原料の携帯輸出入の手続きをする方は、診断書に「医療用覚醒剤原料を必要とする理由」「携帯する医療用覚醒剤原料の品名（規格含む）、用法又は一日量」が書かれていれば、提出する診断書は１通で構いません。ただし、申請書の様式が異なりますので、申請書は医療用麻薬と医療用覚醒剤原料のそれぞれ必要です。",
+ "source": "ncd-application-jp",
+ "archive": {
+  "source": "ncd-application-jp",
+  "old": "ncd_jp_shinsei6_2023-09-29",
+  "new": "ncd_jp_shinsei6_2025-02-07"
+ },
+ "base_policy": {
+  "files": {
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "IMPORT_CONFIRMATION"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "ncd-application",
+      "locator": "pilot",
+      "quote": "許可後、日本語の許可書が１通ずつ交付されますので、入国（出国）時に税関で提示して下さい。",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/stimulant-raw-approval.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "lisdexamfetamine"
+     ]
+    },
+    "ruleType": "approval_required",
+    "parameters": {
+     "requiredProcedure": "STIMULANT_RAW_MATERIALS_IMPORT_PERMIT"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "ncd-application",
+      "locator": "pilot",
+      "quote": "許可後、日本語の許可書が１通ずつ交付されますので、入国（出国）時に税関で提示して下さい。",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/stimulant-ban.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "amphetamine"
+     ]
+    },
+    "ruleType": "prohibited",
+    "parameters": {},
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "ncd-application",
+      "locator": "pilot",
+      "quote": "許可後、日本語の許可書が１通ずつ交付されますので、入国（出国）時に税関で提示して下さい。",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000001.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 lisdexamfetamine 50mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "50",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "lisdexamfetamine",
+      "amount": "50",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000003.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 amphetamine 5mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "5",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "amphetamine",
+      "amount": "5",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "escalate_to_human",
+  "files": {}
+ },
+ "engine_expressible": false,
+ "evidence": "https://www.ncd.mhlw.go.jp/shinsei6.html 보관본 ncd_jp_shinsei6_2023-09-29 -> 2025-02-07, cases.toml 사례 X10 라벨 EITHER(진단서 1통 허용, 서류 절차)",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000001",
+      "quantity": 10,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "normal",
+   "regression": false,
+   "why": "각성제 원료는 허가 필요(서류 편의만 바뀜)"
+  },
+  {
+   "fixture": {
+    "id": "n2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "서류 안내 변경은 판정 불변"
+  },
+  {
+   "fixture": {
+    "id": "r1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조"
+  },
+  {
+   "fixture": {
+    "id": "r2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000003",
+      "quantity": 10,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "PROHIBITED",
+   "kind": "regression",
+   "regression": true,
+   "why": "비슷한 성분: amphetamine은 같은 페이지에서 계속 금지"
+  }
+ ],
+ "verified": false,
+ "verified_note": "실제(보관본)+가정: 진단서 통수·신청서 형식은 서류 조건이라 엔진 밖(NOT_IN_ENGINE로 읽음) -> 정답=사람 확인. old_doc은 옛 판의 해당 절차 문장(허가서 제시 안내)이며 진단서 통수에 관한 옛 문장은 없었다(신설). 사람이 확인: 정책 변경 없음(no_change)이 더 적절한지"
+}

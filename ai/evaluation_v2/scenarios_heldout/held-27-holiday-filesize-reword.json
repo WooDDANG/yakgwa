@@ -1,0 +1,215 @@
+{
+ "id": "held-27-holiday-filesize-reword",
+ "change_type": "비규정",
+ "origin": "synthetic",
+ "old_doc": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。クロナゼパム:合計180mgまで携帯できます。申請書(PDF、1.2MB)は年末年始(12月29日~1月3日)は受け付けません。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。",
+ "new_doc": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。クロナゼパムは、合計180mgまで携帯することができます。申請書(PDF、1.4MB)は年末年始(12月28日~1月4日)は受け付けません。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。",
+ "source": null,
+ "archive": null,
+ "base_policy": {
+  "files": {
+   "regulations/JP/clonazepam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "clonazepam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 180,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。クロナゼパム:合計180mgまで携帯できます。申請書(PDF、1.2MB)は年末年始(12月29日~1月3日)は受け付けません。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。クロナゼパム:合計180mgまで携帯できます。申請書(PDF、1.2MB)は年末年始(12月29日~1月3日)は受け付けません。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/200000003.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 clonazepam 2mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "2",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "clonazepam",
+      "amount": "2",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "no_change",
+  "files": {}
+ },
+ "engine_expressible": true,
+ "evidence": "합성: 휴일·파일 크기와 같은 뜻 재문장",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000003",
+      "quantity": 90,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "변경 없음"
+  },
+  {
+   "fixture": {
+    "id": "b1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "200000003",
+      "quantity": 91,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "boundary",
+   "regression": false,
+   "why": "변경 없음"
+  },
+  {
+   "fixture": {
+    "id": "ctl-alp-72",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조: 알프라졸람 72정=72mg은 한도 이하"
+  },
+  {
+   "fixture": {
+    "id": "ctl-alp-73",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조: 73mg은 한도(72mg) 초과"
+  }
+ ],
+ "verified": false,
+ "verified_note": "합성. 값 동일"
+}

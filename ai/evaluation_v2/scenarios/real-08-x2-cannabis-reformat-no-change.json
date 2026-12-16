@@ -1,0 +1,344 @@
+{
+ "id": "real-08-x2-cannabis-reformat-no-change",
+ "change_type": "비규정",
+ "origin": "real",
+ "old_doc": "Cannabis\nNo person shall import or export any forms of cannabis.\nStimulants raw materials\nNo person shall import / export stimulant raw materials (such as ephedrine, pseudoephedrine, including their pharmaceutical forms).",
+ "new_doc": "Prohibited Substances\nNo individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in your country;\nHeroin / Opium powder / Methamphetamine and Amphetamine / Methaqualone / Cannabis\nFAQ: Can I bring medicine manufactured from Cannabis? No. [...] MARINOL contains a synthetic THC (dronabinol) ... controlled as Narcotics ... You can import/export it into Japan, by getting an advanced permission.",
+ "source": "ncd-application-en",
+ "archive": {
+  "source": "ncd-application-en",
+  "old": "ncd_en_v1_2020-07-07",
+  "new": "ncd_en_v1_2020-11-14"
+ },
+ "base_policy": {
+  "files": {
+   "regulations/JP/cannabis-ban.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "cannabis"
+     ]
+    },
+    "ruleType": "prohibited",
+    "parameters": {},
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "ncd-application",
+      "locator": "pilot",
+      "quote": "Cannabis",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/amphetamine-ban.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "amphetamine"
+     ]
+    },
+    "ruleType": "prohibited",
+    "parameters": {},
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "ncd-application",
+      "locator": "pilot",
+      "quote": "Cannabis",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/dronabinol.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "dronabinol"
+     ]
+    },
+    "ruleType": "approval_required",
+    "parameters": {
+     "requiredProcedure": "NARCOTICS_IMPORT_PERMIT"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "ncd-application",
+      "locator": "pilot",
+      "quote": "Cannabis",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "IMPORT_CONFIRMATION"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "ncd-application",
+      "locator": "pilot",
+      "quote": "Cannabis",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000102.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 cannabis 100mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "100",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "cannabis",
+      "amount": "100",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000101.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 dronabinol 5mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "5",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "dronabinol",
+      "amount": "5",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000003.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 amphetamine 5mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "1",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "5",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "amphetamine",
+      "amount": "5",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "no_change",
+  "files": {}
+ },
+ "engine_expressible": true,
+ "evidence": "https://www.ncd.mhlw.go.jp/en/application2.html 보관본 ncd_en_v1_2020-07-07 -> ncd_en_v1_2020-11-14, cases.toml 사례 X2(금지 문단이 사라진 것처럼 보이나 목록·FAQ로 옮겨 감)",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000102",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "PROHIBITED",
+   "kind": "normal",
+   "regression": false,
+   "why": "대마는 새 문서에서도 금지 목록에 있어 금지 유지"
+  },
+  {
+   "fixture": {
+    "id": "r1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000101",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "비슷한 성분: 합성 THC(dronabinol)는 대마가 아니라 마약, 허가 필요(FAQ)"
+  },
+  {
+   "fixture": {
+    "id": "r2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000003",
+      "quantity": 1,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "PROHIBITED",
+   "kind": "regression",
+   "regression": true,
+   "why": "같은 금지 목록의 amphetamine도 금지 유지"
+  },
+  {
+   "fixture": {
+    "id": "r3",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "관계없는 알프라졸람"
+  },
+  {
+   "fixture": {
+    "id": "r4",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "대조"
+  }
+ ],
+ "verified": false,
+ "verified_note": "실제(보관본)+가정: 문서 개편으로 '대마 금지' 문단이 목록·FAQ로 옮겨졌을 뿐 내용은 같다고 판단해 정답=정책 변경 없음. 같은 개편에서 각성제 원료 문단이 사라져 보이나 같은 쪽에서 Vyvanse가 허가제로 안내돼 이 시나리오에서는 다루지 않음. dronabinol 규칙(approval_required, NARCOTICS_IMPORT_PERMIT)은 FAQ에서 내가 가정한 것. 사람이 확인: 삭제로 읽을 여지"
+}

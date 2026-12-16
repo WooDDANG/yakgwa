@@ -1,0 +1,345 @@
+{
+ "id": "syn-31-cond-days-exclude-codeine",
+ "change_type": "조건 변경",
+ "origin": "synthetic",
+ "old_doc": "Other medicines (non-prescription): two months' supply limit. This rule does not apply to dosage forms topical, eye, patch, nasal, ear, or to the listed narcotic ingredients.",
+ "new_doc": "Other medicines (non-prescription): two months' supply limit. This rule does not apply to dosage forms topical, eye, patch, nasal, ear, or to the listed narcotic ingredients, nor to codeine preparations.",
+ "source": null,
+ "archive": null,
+ "base_policy": {
+  "files": {
+   "regulations/JP/days-supply-other.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "DESTINATION_CLASS",
+     "destinationClass": "OTHER"
+    },
+    "ruleType": "days_supply_limit",
+    "parameters": {
+     "maxDays": 60,
+     "doseSource": "APPROVED_MAX",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "IMPORT_CONFIRMATION",
+     "excludedDosageForms": [
+      "topical",
+      "eye",
+      "patch",
+      "nasal",
+      "ear"
+     ],
+     "excludedIngredients": [
+      "alfentanil",
+      "dronabinol",
+      "fentanyl",
+      "hydrocodone",
+      "hydromorphone",
+      "ketamine",
+      "lisdexamfetamine",
+      "methadone",
+      "morphine",
+      "oxycodone",
+      "pethidine",
+      "remifentanil",
+      "selegiline",
+      "sufentanil",
+      "tapentadol"
+     ]
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Other medicines (non-prescription): two months' supply limit. This rule does not apply to dosage forms topical, eye, patch, nasal, ear, or to the listed narcotic ingredients.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "regulations/JP/codeine.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "codeine",
+      "dihydrocodeine"
+     ]
+    },
+    "ruleType": "concentration_limit",
+    "parameters": {
+     "maximum": 1,
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "NARCOTICS_IMPORT_PERMIT",
+     "calculation": {
+      "numerator": "LABELED_SALT",
+      "denominator": "UNIT_TOTAL_WEIGHT"
+     }
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Other medicines (non-prescription): two months' supply limit. This rule does not apply to dosage forms topical, eye, patch, nasal, ear, or to the listed narcotic ingredients.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000007.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 5mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "5",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/100000005.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 codeine 20mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1000",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "codeine",
+      "amount": "20",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet",
+      "saltForm": "phosphate"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   },
+   "medications/100000008.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 acetaminophen 500mg",
+    "medicationClass": "OTC",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "2",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "500",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "acetaminophen",
+      "amount": "500",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "OTHER"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "auto_update",
+  "files": {
+   "regulations/JP/days-supply-other.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "DESTINATION_CLASS",
+     "destinationClass": "OTHER"
+    },
+    "ruleType": "days_supply_limit",
+    "parameters": {
+     "maxDays": 60,
+     "doseSource": "APPROVED_MAX",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "IMPORT_CONFIRMATION",
+     "excludedDosageForms": [
+      "topical",
+      "eye",
+      "patch",
+      "nasal",
+      "ear"
+     ],
+     "excludedIngredients": [
+      "alfentanil",
+      "codeine",
+      "dronabinol",
+      "fentanyl",
+      "hydrocodone",
+      "hydromorphone",
+      "ketamine",
+      "lisdexamfetamine",
+      "methadone",
+      "morphine",
+      "oxycodone",
+      "pethidine",
+      "remifentanil",
+      "selegiline",
+      "sufentanil",
+      "tapentadol"
+     ]
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-pmd-act-rules",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Other medicines (non-prescription): two months' supply limit. This rule does not apply to dosage forms topical, eye, patch, nasal, ear, or to the listed narcotic ingredients.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   }
+  }
+ },
+ "engine_expressible": true,
+ "evidence": "합성: 일수 한도 규칙에 코데인 제품 예외 신설(제외 성분 목록 추가)",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000007",
+      "quantity": 300,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "코데인 0.5%는 일수 규칙에서 제외되어 농도 규칙(1% 이하)만 적용, 허용"
+  },
+  {
+   "fixture": {
+    "id": "e1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000005",
+      "quantity": 300,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "exception",
+   "regression": false,
+   "why": "코데인 2%는 농도 규칙으로 승인 필요(변경 전후 동일)"
+  },
+  {
+   "fixture": {
+    "id": "r1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000008",
+      "quantity": 120,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "regression",
+   "regression": true,
+   "why": "같은 규칙 대상인 아세트아미노펜 120정은 여전히 일수 한도 이하"
+  },
+  {
+   "fixture": {
+    "id": "r2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000008",
+      "quantity": 121,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "regression",
+   "regression": true,
+   "why": "혼동 대상: 아세트아미노펜 121정은 60일 초과, 일수 규칙 유지"
+  },
+  {
+   "fixture": {
+    "id": "b1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000007",
+      "quantity": 121,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "boundary",
+   "regression": false,
+   "why": "코데인 제품은 121정이어도 일수 규칙 비적용(변경 전에는 초과로 승인 필요였음)"
+  }
+ ],
+ "verified": false,
+ "verified_note": "합성. 기준 정책은 data/policies 실제 규정 JSON 복사본(evidence만 점검 출처로 교체). excludedIngredients가 조건 변경에 해당하는지는 가정. 제외된 성분은 다른 규칙(농도)만 적용된다고 추론"
+}

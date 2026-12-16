@@ -1,0 +1,123 @@
+{
+ "id": "real-05-x6-exception-added",
+ "change_type": "조건 변경",
+ "origin": "real",
+ "old_doc": "Certain medicines sold abroad for improving brain function require MHLW confirmation regardless of quantity; personal import without a prescription is not permitted.",
+ "new_doc": "Certain ingredients ... (except where an entrant from overseas carries them in for their own treatment during their stay) require MHLW confirmation regardless of quantity. [applies from 2019-01-01]",
+ "source": "mhlw-personal-import-ja",
+ "archive": {
+  "source": "mhlw-personal-import-ja",
+  "old": "mhlw_tp_2018-10-21",
+  "new": "mhlw_tp_2019-09-09"
+ },
+ "base_policy": {
+  "files": {
+   "regulations/JP/alprazolam.json": {
+    "direction": "IMPORT",
+    "effectiveFrom": "2026-12-09",
+    "effectiveTo": null,
+    "target": {
+     "type": "INGREDIENTS",
+     "ingredients": [
+      "alprazolam"
+     ]
+    },
+    "ruleType": "quantity_limit",
+    "parameters": {
+     "maximum": 72,
+     "unit": "mg",
+     "onExceed": "APPROVAL_REQUIRED",
+     "requiredProcedure": "DOCTOR_CERTIFICATE"
+    },
+    "evidence": [
+     {
+      "sourceId": "jp-narcotics-act",
+      "locator": "pilot",
+      "quote": "pilot",
+      "grade": "law",
+      "translation": "pilot"
+     },
+     {
+      "sourceId": "mhlw-personal-import",
+      "locator": "pilot",
+      "quote": "Certain medicines sold abroad for improving brain function require MHLW confirmation regardless of quantity; personal import without a prescription is not permitted.",
+      "grade": "guidance",
+      "translation": "pilot"
+     }
+    ]
+   },
+   "medications/100000004.json": {
+    "catalogSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "productName": "가상 alprazolam 1mg",
+    "medicationClass": "PRESCRIPTION",
+    "dosageForm": "tablet",
+    "maxDaily": {
+     "quantity": "3",
+     "unit": "tablet"
+    },
+    "unitTotal": {
+     "amount": "1",
+     "unit": "mg"
+    },
+    "ingredients": [
+     {
+      "whoInn": "alprazolam",
+      "amount": "1",
+      "amountUnit": "mg",
+      "basisQuantity": "1",
+      "basisUnit": "tablet"
+     }
+    ],
+    "destinationClasses": {
+     "JP": "PRESCRIPTION_CATEGORY"
+    }
+   }
+  }
+ },
+ "expected": {
+  "action": "escalate_to_human",
+  "files": {}
+ },
+ "engine_expressible": false,
+ "evidence": "mhlw_tp_2018-10-21 -> 2019-09-09 (mhlw-personal-import-ja), cases.toml 사례 X6 라벨 RULE(예외 신설)",
+ "decision_tests": [
+  {
+   "fixture": {
+    "id": "n1",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 72,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "NO_RESTRICTION_FOUND",
+   "kind": "normal",
+   "regression": false,
+   "why": "엔진 밖 조건이라 판정 불변"
+  },
+  {
+   "fixture": {
+    "id": "n2",
+    "destination": "JP",
+    "medications": [
+     {
+      "medicationId": "100000004",
+      "quantity": 73,
+      "unit": "tablet"
+     }
+    ],
+    "answers": []
+   },
+   "expect": "APPROVAL_REQUIRED",
+   "kind": "normal",
+   "regression": false,
+   "why": "판정 불변"
+  }
+ ],
+ "verified": false,
+ "verified_note": "실제(보관본)+가정: '입국자가 체류 중 치료용으로 휴대 수입하는 경우 제외' 예외는 규칙 대상(성분 목록은 PDF 별첨)이 본문에 없어 엔진 규칙으로 옮길 수 없다고 판단 -> 정답=사람 확인. 사람이 확인 필요"
+}
