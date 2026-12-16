@@ -9,6 +9,7 @@ export type DemoContextValue = {
   /** 처음 열 때 서버 세션으로 로그인 여부를 확인하는 요청이 끝났는지. 끝나기 전에는 보호된 경로로 보내지 않는다. */
   sessionChecked: boolean;
   profileName: string;
+  profileEmail: string;
   /** 이름을 서버에 저장한다. 실패하면 안내를 띄우고 false. */
   renameProfile: (name: string) => Promise<boolean>;
   enterGuest: () => void;
@@ -19,7 +20,7 @@ export type DemoContextValue = {
     email: string,
     password: string
   ) => Promise<string | null>;
-  logout: () => void;
+  logout: () => Promise<boolean>;
   countries: Countries;
   trip: DemoTrip;
   setTrip: Dispatch<SetStateAction<DemoTrip>>;
@@ -34,7 +35,7 @@ export type DemoContextValue = {
   histories: DemoPass[];
   historyLoading: boolean;
   removeHistory: (id: string) => void;
-  clearHistory: () => void;
+  clearHistory: () => Promise<boolean>;
   caution: boolean;
   setCaution: (value: boolean) => void;
   notify: (message: string, tone?: "info" | "error") => void;

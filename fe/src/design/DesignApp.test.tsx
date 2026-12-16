@@ -121,6 +121,7 @@ test("로그인은 회원 메뉴를 표시하며 로그아웃하면 시작 화�
   ).toEqual(["조회", "기록", "안내", "내 정보"]);
   fireEvent.click(within(nav).getByRole("link", { name: "내 정보" }));
   click("로그아웃");
+  await settle();
   expect(screen.getByRole("heading", { name: "약과", level: 1 })).toBeTruthy();
   expect(screen.queryByRole("navigation")).toBeNull();
   expect(JSON.stringify(vi.mocked(console.log).mock.calls)).not.toContain(
@@ -221,30 +222,33 @@ test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와
   expect(
     screen.getByRole("heading", { name: "약 봉투별 반입 조회 결과" })
   ).toBeTruthy();
-  for (const label of [
-    "확인 범위 내 제한 미발견",
-    "사전 승인·서류 필요",
-    "반입 금지",
-    "판단 보류",
-  ]) {
+  for (const label of ["반입 가능", "확인 필요", "반입 금지"]) {
     expect(screen.getAllByText(label).length).toBeGreaterThan(0);
   }
-  expect(screen.getByText(/대한민국 → 일본/)).toBeTruthy();
-  expect(screen.getByText(/실제 의약품 반입 판정이 아닙니다/)).toBeTruthy();
-  expect(screen.getByText(/확인 일자·정책 버전은 아직 연결되지/)).toBeTruthy();
+  expect(
+    screen.getAllByRole("button", { name: /약 봉투 판정 결과 열기/ })
+  ).toHaveLength(4);
+  expect(
+    screen.getByText(/법적·의학적 자문이나 공식 통관 허가를 제공하지 않습니다/)
+  ).toBeTruthy();
+  expect(screen.getByText(/정책 버전 2026.12.04/)).toBeTruthy();
   const card = screen.getByRole("button", {
-    name: "예시 의약품 B 200mg 반입 판정 상세 열기",
+    name: "예시 의약품 B 200mg 약 봉투 판정 결과 열기",
   });
   card.focus();
   fireEvent.click(card);
-  const details = screen.getByRole("dialog", { name: "반입 판정 상세" });
+  const details = screen.getByRole("dialog", { name: "판정 상세 결과" });
   expect(
-    within(details).getByText(/실제 의약품 반입 판정이 아닙니다/)
+    within(details).getByText(
+      /법적·의학적 자문이나 공식 통관 허가를 제공하지 않습니다/
+    )
   ).toBeTruthy();
   expect(
     within(details).getByText(/공식 통관 허가를 제공하지 않습니다/)
   ).toBeTruthy();
-  const source = within(details).getByRole("link", { name: /원문 보기/ });
+  const source = within(details).getByRole("link", {
+    name: /예시 기관.*원문 링크/,
+  });
   expect(source.getAttribute("href")).toBe("https://example.gov/rule");
   expect(source.getAttribute("target")).toBe("_blank");
   expect(source.getAttribute("rel")).toContain("noopener");
@@ -254,22 +258,26 @@ test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와
   // 근거가 연결되지 않은 품목은 링크 대신 안내를 보여 준다.
   fireEvent.click(
     screen.getByRole("button", {
-      name: "예시 의약품 A 500mg 반입 판정 상세 열기",
+      name: "예시 의약품 A 500mg 약 봉투 판정 결과 열기",
     })
   );
-  const noEvidence = screen.getByRole("dialog", { name: "반입 판정 상세" });
+  const noEvidence = screen.getByRole("dialog", { name: "판정 상세 결과" });
   expect(
     within(noEvidence).getByText(/연결된 공식 근거가 없어요/)
   ).toBeTruthy();
   expect(
-    within(noEvidence).queryByRole("link", { name: /원문 보기/ })
+    within(
+      within(noEvidence).getByRole("region", { name: "판정 사유" })
+    ).queryByRole("link", { name: /원문 링크/ })
   ).toBeNull();
   click("닫기");
   // 판정은 StrictMode에서도 한 번만 보냈고, 저장된 기록이 한 건 늘었다.
   expect(requestsTo("POST /api/assessments")).toHaveLength(1);
   fireEvent.click(screen.getByRole("link", { name: "기록" }));
   await settle();
-  expect(screen.getByText("전체 7건")).toBeTruthy();
+  expect(
+    screen.getAllByRole("button", { name: /조회 기록 결과 다시 보기/ })
+  ).toHaveLength(7);
 });
 
 test("조회 진행 중 다른 화면으로 이동하면 결과로 넘어가지 않고 이미 저장된 기록만 늘어난다", async () => {
@@ -284,9 +292,11 @@ test("조회 진행 중 다른 화면으로 이동하면 결과로 넘어가지 
     await vi.advanceTimersByTimeAsync(6000);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
-  expect(screen.getByRole("heading", { name: "이전 조회 기록" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "이전 검색 기록" })).toBeTruthy();
   expect(requestsTo("POST /api/assessments")).toHaveLength(1);
-  expect(screen.getByText("전체 7건")).toBeTruthy();
+  expect(
+    screen.getAllByRole("button", { name: /조회 기록 결과 다시 보기/ })
+  ).toHaveLength(7);
 });
 
 test("모션 감소 설정에서도 5초 동안 조회한 뒤 결과와 기록 한 건만 만든다", async () => {
@@ -329,7 +339,9 @@ test("모션 감소 설정에서도 5초 동안 조회한 뒤 결과와 기록 �
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
   expect(requestsTo("POST /api/assessments")).toHaveLength(1);
-  expect(screen.getByText("전체 7건")).toBeTruthy();
+  expect(
+    screen.getAllByRole("button", { name: /조회 기록 결과 다시 보기/ })
+  ).toHaveLength(7);
 });
 
 test("기록 전체 초기화는 확인 후 반영되고 빈 목록을 안내한다", async () => {
@@ -337,10 +349,10 @@ test("기록 전체 초기화는 확인 후 반영되고 빈 목록을 안내한
   await login();
   await settle();
   fireEvent.click(screen.getByRole("link", { name: "내 정보" }));
-  click("기록 초기화");
+  click("초기화");
   click("취소");
-  expect(screen.getByText("6건")).toBeTruthy();
-  click("기록 초기화");
+  expect(screen.getByText(/조회 내역 6건 삭제/)).toBeTruthy();
+  click("초기화");
   click("모두 초기화");
   await settle();
   expect(requestsTo("DELETE /api/assessments/history/:historyId")).toHaveLength(
@@ -359,7 +371,7 @@ test.each(["/history", "/profile", "/results"])(
     await openApp(path);
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(
-      screen.queryByRole("heading", { name: "이전 조회 기록" })
+      screen.queryByRole("heading", { name: "이전 검색 기록" })
     ).toBeNull();
     expect(
       screen.queryByRole("heading", { name: "약 봉투별 반입 조회 결과" })
@@ -748,13 +760,10 @@ test("모드를 바꿔도 국가와 약을 보존하며 간략 검색은 숨겨�
     await vi.advanceTimersByTimeAsync(5000);
   });
   expect(screen.getByTestId("current-pathname").textContent).toBe("/results");
-  const routeSummary = screen.getByText(/대한민국 → 일본/);
-  expect(routeSummary.textContent).toContain("간략 검색");
-  expect(routeSummary.textContent).not.toContain("출장");
-  expect(routeSummary.textContent).not.toContain("0일");
-  click("예시 의약품 A 500mg 반입 판정 상세 열기");
-  const dialog = screen.getByRole("dialog", { name: "반입 판정 상세" });
-  expect(within(dialog).getByText(/일본 · 간략 검색/)).toBeTruthy();
+
+  click("예시 의약품 A 500mg 약 봉투 판정 결과 열기");
+  const dialog = screen.getByRole("dialog", { name: "판정 상세 결과" });
+  expect(within(dialog).getByText("일본")).toBeTruthy();
   expect(within(dialog).queryByText(/출장|0일 체류/)).toBeNull();
   expect(requestsTo("POST /api/assessments")[0].body).toEqual({
     destination: "JP",
@@ -822,7 +831,7 @@ test("조회 기록 카드를 열면 상세를 불러와 그때의 판정 결과
   expect(screen.getByTestId("current-pathname").textContent).toBe("/results");
   expect(
     screen.getByRole("button", {
-      name: "예시 의약품 A 500mg 반입 판정 상세 열기",
+      name: "예시 의약품 A 500mg 약 봉투 판정 결과 열기",
     })
   ).toBeTruthy();
   expect(requestsTo("GET /api/assessments/history/:historyId")).toHaveLength(1);
@@ -883,4 +892,55 @@ test("새로고침해도 서버 세션으로 로그인이 이어져 보호된 �
   await openApp("/history");
   expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
   expect(screen.getByRole("navigation")).toBeTruthy();
+});
+
+test("비회원 상단 로그인은 조회 입력과 현재 경로를 보존하고 회원 메뉴를 표시한다", async () => {
+  await openApp("/lookup");
+  await prepareTicket("간략 검색");
+  await addMedication("A");
+  const navigation = screen.getByRole("navigation", { name: "페이지 이동" });
+  expect(within(navigation).queryByRole("link", { name: "기록" })).toBeNull();
+  expect(
+    within(navigation).queryByRole("link", { name: "내 정보" })
+  ).toBeNull();
+  const loginButton = within(navigation).getByRole("button", {
+    name: "로그인 창 열기",
+  });
+  expect(navigation.lastElementChild).toBe(loginButton);
+  loginButton.focus();
+  fireEvent.click(loginButton);
+  click("닫기");
+  expect(document.activeElement).toBe(loginButton);
+  fireEvent.click(loginButton);
+  fireEvent.change(screen.getByLabelText("이메일 주소"), {
+    target: { value: "traveler@yakgwa.kr" },
+  });
+  fireEvent.change(screen.getByLabelText("비밀번호"), {
+    target: { value: "demo-pass-1" },
+  });
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: "약과 로그인" })).getByRole(
+      "button",
+      { name: "로그인" }
+    )
+  );
+  await settle();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
+  expect(
+    screen.getByRole("heading", { name: "예시 의약품 A 500mg" })
+  ).toBeTruthy();
+  click(/STEP 1.*출발지 및 도착지/);
+  expect(
+    screen.getByRole("combobox", { name: "출발 국가" }).textContent
+  ).toContain("대한민국");
+  expect(
+    screen.getByRole("combobox", { name: "도착 국가" }).textContent
+  ).toContain("일본");
+  expect(within(navigation).getByRole("link", { name: "기록" })).toBeTruthy();
+  expect(
+    within(navigation).getByRole("link", { name: "내 정보" })
+  ).toBeTruthy();
+  expect(requestsTo("POST /api/auth/login")).toHaveLength(1);
+  expect(requestsTo("POST /api/assessments")).toHaveLength(0);
 });

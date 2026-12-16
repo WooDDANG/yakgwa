@@ -1,11 +1,48 @@
-export default function DemoResultNotice() {
+import EvidenceSources from "./EvidenceSources";
+import { resultEvidenceOf } from "./resultDetails";
+import ScopeBanner from "../../components/AssessmentReport/ScopeBanner";
+import type { AssessmentMetadata } from "../model/types";
+
+export default function DemoResultNotice({
+  metadata,
+  showScope = true,
+}: {
+  metadata?: AssessmentMetadata;
+  showScope?: boolean;
+}) {
   return (
-    <p className="m-0 text-xs/[1.8] text-pass-muted">
-      디자인 확인용 예시이며 실제 의약품 반입 판정이 아닙니다.
-      <br />
-      적용 조건·확인 일자·정책 버전은 아직 연결되지 않았습니다.
-      <br />
-      법적·의학적 자문이나 공식 통관 허가를 제공하지 않습니다.
-    </p>
+    <div className="grid gap-3 text-xs/[1.8] text-pass-muted">
+      {showScope && (
+        <ScopeBanner scope={metadata?.scope} coverage={metadata?.coverage} />
+      )}
+      {metadata ? (
+        <p className="m-0">
+          정책 버전 {metadata.policyVersion} · 검토일 {metadata.reviewedOn}
+          <br />
+          품목 데이터 {metadata.medicationDataVersion}
+          <br />
+          {metadata.disclaimer}
+        </p>
+      ) : (
+        <p className="m-0">
+          이 기록에는 정책 정보가 없어요. 재조회해 현재 기준을 확인하세요.
+        </p>
+      )}
+      {metadata && metadata.referenceSources.length > 0 && (
+        <details className="rounded-xl border border-solid border-pass-line bg-white px-3 py-2">
+          <summary className="cursor-pointer font-semibold">
+            판정에 참고한 공식 출처
+          </summary>
+          <div className="mt-2">
+            <EvidenceSources
+              evidence={resultEvidenceOf(metadata.referenceSources)}
+            />
+          </div>
+        </details>
+      )}
+      <p className="m-0">
+        법적·의학적 자문이나 공식 통관 허가를 제공하지 않습니다.
+      </p>
+    </div>
   );
 }

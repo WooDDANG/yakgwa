@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import DemoIcon from "./DemoIcon";
+import DesignPattern from "./DesignPattern";
 import { createModalMotion } from "./modal-motion";
 import "./modal-motion.css";
 
@@ -11,13 +12,15 @@ export default function DesignModal({
   wide = false,
   appearance = "standard",
   description,
+  footer,
 }: {
   title: string;
   children: ReactNode | ((close: () => void) => ReactNode);
   onClose: () => void;
   wide?: boolean;
-  appearance?: "standard" | "login";
+  appearance?: "standard" | "login" | "result";
   description?: string;
+  footer?: ReactNode | ((close: () => void) => ReactNode);
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const motionRef = useRef<ReturnType<typeof createModalMotion> | null>(null);
@@ -26,6 +29,7 @@ export default function DesignModal({
   const titleId = useId();
   const descriptionId = useId();
   const loginAppearance = appearance === "login";
+  const resultAppearance = appearance === "result";
   const [closeRequested, setCloseRequested] = useState(false);
 
   useEffect(() => {
@@ -99,42 +103,49 @@ export default function DesignModal({
         pressedOutside.current = false;
         if (shouldClose) close();
       }}
-      className={`pass-motion-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-[24px] border-0 p-0 text-pass-navy shadow-pass-modal ${loginAppearance ? "bg-transparent backdrop:bg-pass-navy/15" : "bg-white backdrop:bg-pass-navy/70"} ${wide ? "max-w-[640px]" : "max-w-[540px]"}`}
+      className={`pass-motion-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overscroll-contain border-0 p-0 text-pass-navy shadow-pass-modal ${resultAppearance ? "pass-result-modal overflow-hidden rounded-2xl bg-white backdrop:bg-pass-navy/70 backdrop:[backdrop-filter:none]!" : loginAppearance ? "overflow-y-auto rounded-[24px] bg-transparent backdrop:bg-pass-navy/15" : "overflow-y-auto rounded-[24px] bg-white backdrop:bg-pass-navy/70"} ${wide || resultAppearance ? "max-w-[640px]" : "max-w-[540px]"}`}
     >
       <div
         className={
-          loginAppearance
-            ? "relative bg-white [mask-image:radial-gradient(circle_at_0_calc(100%_-_60px),transparent_8.75px,#000_9.25px),radial-gradient(circle_at_100%_calc(100%_-_60px),transparent_8.75px,#000_9.25px)] [mask-composite:intersect]"
-            : "relative px-9 pt-14 pb-7 mobile:px-5 mobile:pt-12"
+          resultAppearance
+            ? "relative isolate box-border flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col px-9 pt-7 mobile:px-4 mobile:pt-5"
+            : loginAppearance
+              ? "relative bg-white [mask-image:radial-gradient(circle_at_0_calc(100%_-_60px),transparent_8.75px,#000_9.25px),radial-gradient(circle_at_100%_calc(100%_-_60px),transparent_8.75px,#000_9.25px)] [mask-composite:intersect]"
+              : "relative px-9 pt-14 pb-7 mobile:px-5 mobile:pt-12"
         }
       >
-        <button
-          type="button"
-          onClick={close}
-          aria-label="닫기"
-          data-action="모달 닫기"
-          className={`absolute z-10 flex size-10 items-center justify-center rounded-full border-0 ${loginAppearance ? "top-3 right-3 bg-transparent p-0 text-white hover:opacity-80" : "top-4 right-4 bg-pass-bg text-pass-muted hover:bg-pass-line"}`}
-        >
-          {loginAppearance ? (
-            <img
-              src="/images/design/login-close.svg"
-              alt=""
-              className="size-7"
-            />
-          ) : (
-            <DemoIcon name="close" size={14} />
-          )}
-        </button>
+        {resultAppearance && <DesignPattern tone="paper" />}
+        {!resultAppearance && (
+          <button
+            type="button"
+            onClick={close}
+            aria-label="닫기"
+            data-action="모달 닫기"
+            className={`absolute z-10 flex size-10 items-center justify-center rounded-full border-0 ${loginAppearance ? "top-3 right-3 bg-transparent p-0 text-white hover:opacity-80" : "top-4 right-4 bg-pass-bg text-pass-muted hover:bg-pass-line"}`}
+          >
+            {loginAppearance ? (
+              <img
+                src="/images/design/login-close.svg"
+                alt=""
+                className="size-7"
+              />
+            ) : (
+              <DemoIcon name="close" size={14} />
+            )}
+          </button>
+        )}
         <div
           className={
             loginAppearance
               ? "border-0 border-b border-solid border-pass-line px-9 pt-8 pb-6 mobile:px-5"
-              : ""
+              : resultAppearance
+                ? "shrink-0"
+                : ""
           }
         >
           <h2
             id={titleId}
-            className={`m-0 font-display font-bold mobile:text-2xl ${loginAppearance ? "text-[32px]/[1.4]" : "mb-3 text-[30px]"}`}
+            className={`m-0 font-display font-bold mobile:text-2xl ${resultAppearance ? "mb-5 text-center text-2xl/[1.5]" : loginAppearance ? "text-[32px]/[1.4]" : "mb-3 text-[30px]"}`}
           >
             {title}
           </h2>
@@ -147,7 +158,20 @@ export default function DesignModal({
             </p>
           )}
         </div>
-        {typeof children === "function" ? children(close) : children}
+        {resultAppearance ? (
+          <div className="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+            {typeof children === "function" ? children(close) : children}
+          </div>
+        ) : typeof children === "function" ? (
+          children(close)
+        ) : (
+          children
+        )}
+        {footer && (
+          <div className="shrink-0">
+            {typeof footer === "function" ? footer(close) : footer}
+          </div>
+        )}
       </div>
     </dialog>
   );

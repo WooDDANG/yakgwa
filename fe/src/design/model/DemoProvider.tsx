@@ -40,6 +40,7 @@ import NotificationBar from "../components/NotificationBar";
 
 // shortcut: 조회 기록은 최근 50건만 불러온다, 더 많이 쌓이면 nextCursor로 이어 받기.
 const HISTORY_LIMIT = 50;
+type AccountProfile = { name: string; email: string };
 
 // 시연용으로 모든 약의 1일 복용량을 1회분으로 고정해 처음부터 판정한다. 직접 한 답이 있으면 그 답이 우선한다.
 function withFixedDoses(
@@ -64,7 +65,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const countries = useCountries();
   const [session, setSession] = useState<DemoSession>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
-  const [profileName, setProfileName] = useState("김여행");
+  const [profileName, setProfileName] = useState("");
+  const [profileEmail, setProfileEmail] = useState("");
   const [trip, setTrip] = useState<DemoTrip>(() => emptyTrip());
   const [result, setResult] = useState<DemoPass | null>(null);
   const [histories, setHistories] = useState<DemoPass[]>([]);
@@ -77,6 +79,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   } | null>(null);
   const noticeId = useRef(0);
   const historyGeneration = useRef(0);
+  const authGeneration = useRef(0);
   const notify = useCallback(
     (message: string, tone: "info" | "error" = "info") => {
       noticeId.current += 1;
@@ -106,16 +109,27 @@ export function DemoProvider({ children }: { children: ReactNode }) {
 
   const loadHistories = useCallback(async () => {
     const current = ++historyGeneration.current;
+    const requestSession = authGeneration.current;
     setHistoryLoading(true);
     try {
       const page = await getJson<{ histories: HistorySummary[] }>(
         `/assessments/history?limit=${HISTORY_LIMIT}`
       );
-      if (current !== historyGeneration.current) return;
+      if (
+        current !== historyGeneration.current ||
+        requestSession !== authGeneration.current
+      )
+        return false;
       setHistories(page.histories.map(passFromHistorySummary));
+      return true;
     } catch (error) {
-      if (current !== historyGeneration.current) return;
+      if (
+        current !== historyGeneration.current ||
+        requestSession !== authGeneration.current
+      )
+        return false;
       notify(apiFailureMessage(classifyApiFailure(error)), "error");
+      return false;
     } finally {
       if (current === historyGeneration.current) setHistoryLoading(false);
     }
@@ -127,6 +141,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       answers: FollowUpAnswer[] = [],
       sessionId?: string
     ) => {
+      const requestSession = authGeneration.current;
       try {
         const response = await postJson<AssessmentResponse>("/assessments", {
           destination: target.destination,
@@ -145,10 +160,12 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             }),
           ...(sessionId && { sessionId }),
         });
+        if (requestSession !== authGeneration.current) return false;
         setResult(passFromAssessment(response, target));
         if (session === "member") void loadHistories();
         return true;
       } catch (error) {
+        if (requestSession !== authGeneration.current) return false;
         notify(assessmentErrorMessage(error), "error");
         return false;
       }
@@ -165,26 +182,44 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   );
 
   const enter = useCallback(
-    (account: { name: string }) => {
+    (account: AccountProfile) => {
       setSession("member");
       setProfileName(account.name);
+      setProfileEmail(account.email);
       void loadHistories();
     },
     [loadHistories]
   );
   // 새로고침해도 로그인이 이어지도록 세션 쿠키로 계정을 되찾는다. 비회원이면 아무것도 하지 않는다.
   useEffect(() => {
-    getJson<{ name: string }>("/auth/me")
-      .then(enter, () => undefined)
-      .finally(() => setSessionChecked(true));
+    const current = ++authGeneration.current;
+    let active = true;
+    getJson<AccountProfile>("/auth/me")
+      .then(
+        (account) => {
+          if (active && current === authGeneration.current) enter(account);
+        },
+        () => undefined
+      )
+      .finally(() => {
+        if (active && current === authGeneration.current)
+          setSessionChecked(true);
+      });
+    return () => {
+      active = false;
+    };
   }, [enter]);
   const authenticate = useCallback(
     async (
       path: "/auth/login" | "/auth/signup",
       body: Record<string, string>
     ) => {
+      const current = ++authGeneration.current;
       try {
-        enter(await postJson<{ name: string }>(path, body));
+        const account = await postJson<AccountProfile>(path, body);
+        if (current !== authGeneration.current)
+          return "새로운 로그인 요청이 있어 이전 요청을 취소했어요.";
+        enter(account);
         return null;
       } catch (error) {
         const code = error instanceof ApiError ? error.code : undefined;
@@ -194,6 +229,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         if (code === "INVALID_AUTH_REQUEST")
           return "이메일 형식과 8자 이상의 비밀번호를 확인해 주세요.";
         return apiFailureMessage(classifyApiFailure(error));
+      } finally {
+        if (current === authGeneration.current) setSessionChecked(true);
       }
     },
     [enter]
@@ -201,8 +238,11 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const renameProfile = useCallback(
     async (name: string) => {
       try {
-        const account = await patchJson<{ name: string }>("/auth/me", { name });
+        const current = authGeneration.current;
+        const account = await patchJson<AccountProfile>("/auth/me", { name });
+        if (current !== authGeneration.current) return false;
         setProfileName(account.name);
+        setProfileEmail(account.email);
         return true;
       } catch (error) {
         notify(apiFailureMessage(classifyApiFailure(error)), "error");
@@ -214,8 +254,10 @@ export function DemoProvider({ children }: { children: ReactNode }) {
 
   const openPass = useCallback(
     async (pass: DemoPass) => {
+      const requestSession = authGeneration.current;
       try {
         const detail = await getJson<HistoryDetail>(historyItemPath(pass.id));
+        if (requestSession !== authGeneration.current) return false;
         // 이름·성분·단위를 그리려면 약 정보가 필요하다. 못 찾은 품목은 이름만 보인다.
         const found = await Promise.allSettled(
           detail.input.medications.map(({ medicationId }) =>
@@ -226,6 +268,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
                 )
           )
         );
+        if (requestSession !== authGeneration.current) return false;
         for (const medication of found) {
           if (medication.status === "fulfilled")
             rememberMedication(medication.value);
@@ -233,6 +276,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         setResult(passFromHistoryDetail(pass.id, detail));
         return true;
       } catch (error) {
+        if (requestSession !== authGeneration.current) return false;
         const failure = classifyApiFailure(error);
         notify(
           error instanceof ApiError && failure === "not-found"
@@ -250,34 +294,56 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setTrip(emptyTrip(originCode));
     setResult(null);
   }
-  function logout() {
-    // 서버 세션은 실패해도 화면에서는 로그아웃한다(다음 요청에서 다시 확인된다).
-    void postAction("/auth/logout").catch(() => undefined);
-    setSession(null);
-    setHistories([]);
-    resetTrip();
-    notify("로그아웃했어요.");
+  async function logout() {
+    const current = ++authGeneration.current;
+    try {
+      await postAction("/auth/logout");
+      if (current !== authGeneration.current) return false;
+      historyGeneration.current += 1;
+      setSession(null);
+      setSessionChecked(true);
+      setProfileName("");
+      setProfileEmail("");
+      setHistories([]);
+      setHistoryLoading(false);
+      resetTrip();
+      notify("로그아웃했어요.");
+      return true;
+    } catch (error) {
+      if (current === authGeneration.current) {
+        setSessionChecked(true);
+        notify(apiFailureMessage(classifyApiFailure(error)), "error");
+      }
+      return false;
+    }
   }
   async function removeHistory(id: string) {
+    const requestSession = authGeneration.current;
     try {
       await deleteResource(historyItemPath(id));
+      if (requestSession !== authGeneration.current) return;
       setHistories((previous) => previous.filter((pass) => pass.id !== id));
       notify("기록을 삭제했어요.");
     } catch (error) {
+      if (requestSession !== authGeneration.current) return;
       notify(apiFailureMessage(classifyApiFailure(error)), "error");
     }
   }
   async function clearHistory() {
+    const requestSession = authGeneration.current;
     const outcomes = await Promise.allSettled(
       histories.map(({ id }) => deleteResource(historyItemPath(id)))
     );
-    await loadHistories();
+    if (requestSession !== authGeneration.current) return false;
+    if (!(await loadHistories())) return false;
+    const failed = outcomes.some(({ status }) => status === "rejected");
     notify(
-      outcomes.some(({ status }) => status === "rejected")
+      failed
         ? "일부 기록을 지우지 못했어요. 잠시 후 다시 시도해 주세요."
         : "조회 기록을 모두 비웠어요.",
-      outcomes.some(({ status }) => status === "rejected") ? "error" : "info"
+      failed ? "error" : "info"
     );
+    return !failed;
   }
 
   return (
@@ -286,7 +352,10 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         session,
         sessionChecked,
         profileName,
+        profileEmail,
         enterGuest: () => {
+          authGeneration.current += 1;
+          setSessionChecked(true);
           setSession("guest");
           resetTrip();
         },
@@ -307,7 +376,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         histories,
         historyLoading,
         removeHistory: (id) => void removeHistory(id),
-        clearHistory: () => void clearHistory(),
+        clearHistory,
         caution,
         setCaution,
         notify,

@@ -1,18 +1,20 @@
+import { useEffect, useRef } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useDemo } from "../model/useDemo";
 import type { DemoPass } from "../model/types";
 import HistoryCard from "./HistoryCard";
+import historyClock from "./history-clock.svg";
 
 export default function HistoryPage() {
-  const {
-    session,
-    histories,
-    historyLoading,
-    openPass,
-    removeHistory,
-    resetTrip,
-  } = useDemo();
+  const { session, histories, historyLoading, openPass, resetTrip } = useDemo();
   const navigate = useNavigate();
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
   if (session !== "member")
     return <Navigate to={session === "guest" ? "/lookup" : "/"} replace />;
 
@@ -22,34 +24,17 @@ export default function HistoryPage() {
   }
 
   async function showResult(pass: DemoPass) {
-    if (await openPass(pass))
+    if ((await openPass(pass)) && active.current)
       navigate("/results", { state: { fromHistory: true } });
   }
 
   return (
-    <div className="mx-auto mt-8 w-[calc(100%-2rem)] max-w-[1088px] pb-16 text-pass-navy">
-      <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="m-0 font-display text-[30px]/[1.4] font-bold mobile:text-[27px]">
-            이전 조회 기록
-          </h1>
-          <p className="mt-2 mb-0 text-xs/[1.8] text-pass-muted">
-            조회했던 여정과 약 목록을 보딩패스로 모았어요. 카드를 눌러 결과를
-            다시 확인하세요.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded-full border border-solid border-pass-line bg-white px-4 py-2 text-xs font-bold">
-            전체 {histories.length}건
-          </span>
-          <button
-            type="button"
-            className="min-h-10 rounded-full border-0 bg-pass-navy px-4 py-2 text-xs font-semibold text-white hover:bg-pass-night"
-            onClick={newTrip}
-          >
-            + 새 티켓 조회
-          </button>
-        </div>
+    <div className="mx-auto mt-[34px] w-[calc(100%-2rem)] max-w-[912px] pb-16 text-pass-navy tablet:mt-8">
+      <header className="mb-[38px] flex items-center gap-3 tablet:mb-7">
+        <img src={historyClock} alt="" width="32" height="32" />
+        <h1 className="m-0 font-display text-[32px]/[1.4] font-bold mobile:text-[27px]">
+          이전 검색 기록
+        </h1>
       </header>
       {historyLoading && !histories.length ? (
         <p role="status" className="text-sm text-pass-muted">
@@ -58,14 +43,14 @@ export default function HistoryPage() {
       ) : histories.length ? (
         <section
           aria-label="조회 기록 목록"
-          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] items-start gap-x-7 gap-y-7"
+          className="grid grid-cols-3 items-stretch gap-x-5 gap-y-[30px] max-[960px]:grid-cols-2 mobile:mx-auto mobile:max-w-[360px] mobile:grid-cols-1"
         >
-          {histories.map((pass) => (
+          {histories.map((pass, index) => (
             <HistoryCard
               key={pass.id}
               pass={pass}
+              index={index}
               onOpen={() => void showResult(pass)}
-              onDelete={() => removeHistory(pass.id)}
             />
           ))}
         </section>

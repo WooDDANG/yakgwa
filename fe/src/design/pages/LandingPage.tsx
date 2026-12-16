@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import NightScene from "../components/NightScene";
+import DesignPattern from "../components/DesignPattern";
 import LandingGradient from "../motion/shader/LandingGradient";
 import { useDemo } from "../model/useDemo";
 import LoginDialog from "./LoginDialog";
@@ -41,11 +42,12 @@ function LandingPage() {
         <div className="mt-10 grid w-full max-w-[320px] gap-3">
           <button
             type="button"
-            className="min-h-12 rounded-full border-0 bg-pass-coral bg-[url('/images/design/pattern-coral.png')] bg-repeat px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-pass-coral-hover"
+            className="relative isolate min-h-12 overflow-hidden rounded-full border-0 bg-pass-coral px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-pass-coral-hover"
             data-button-tone="primary"
             data-action="로그인 열기"
             onClick={() => setShowLogin(true)}
           >
+            <DesignPattern tone="coral" />
             <span data-button-label>로그인하고 기록 저장하기</span>
           </button>
           <button

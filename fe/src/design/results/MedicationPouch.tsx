@@ -1,90 +1,58 @@
-import DemoIcon from "../components/DemoIcon";
-import type { DemoMedication, TripMedication } from "../model/types";
+import type { DemoMedication } from "../model/types";
+import MedicationIllustration from "./MedicationIllustration";
 import { statusPresentation } from "./statusPresentation";
 
 type Props = {
   medication: DemoMedication;
-  item: TripMedication;
-  originCode: string;
-  destinationCode: string;
+  index: number;
+  emphasize?: boolean;
   onOpen: () => void;
-  emphasize: boolean;
 };
 
 export default function MedicationPouch({
   medication,
-  item,
-  originCode,
-  destinationCode,
+  index,
   onOpen,
-  emphasize,
+  emphasize = true,
 }: Props) {
   const presentation = statusPresentation[medication.status];
+  const titleColor =
+    emphasize && medication.status !== "NO_RESTRICTION_FOUND"
+      ? medication.status === "PROHIBITED"
+        ? "text-pass-deep-coral"
+        : "text-pass-midnight"
+      : "text-pass-navy";
+
   return (
     <button
       type="button"
-      className={`group relative block min-h-[364px] w-full rounded-[20px] border-2 border-solid p-[7px] text-left shadow-pass transition duration-200 hover:-translate-y-1 hover:shadow-lg focus-visible:-translate-y-1 motion-reduce:transform-none ${emphasize ? presentation.border : "border-white"} bg-white`}
       onClick={onOpen}
-      aria-label={`${medication.name} 반입 판정 상세 열기`}
+      aria-label={`${medication.name} 약 봉투 판정 결과 열기`}
       data-action="판정 상세 열기"
+      data-motion="none"
+      className={`relative isolate mx-auto block aspect-[135/152] w-full max-w-[270px] box-border rounded-[18px] border-[7px] border-solid border-white bg-white p-0 text-left shadow-pass transition-shadow hover:shadow-lg tablet:max-w-[240px] mobile:max-w-[240px] ${index % 2 ? "-rotate-3" : "rotate-3"}`}
     >
-      {emphasize && medication.status !== "NO_RESTRICTION_FOUND" && (
+      <span
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[11px] bg-linear-to-br from-white via-[#f3f5f7] to-[#e5e9ee]"
+        aria-hidden="true"
+      >
+        <span className="absolute inset-0 bg-[conic-gradient(from_15deg_at_50%_65%,transparent_0deg,#ffffffd9_37deg,transparent_80deg,#ffffffbf_160deg,transparent_200deg,#ffffffdd_238deg,transparent_290deg)]" />
+        <span className="absolute inset-0 bg-linear-to-br from-white/45 via-transparent to-transparent" />
+      </span>
+      <span className="absolute inset-x-0 top-0 block px-[26px] pt-[26px] mobile:px-5 mobile:pt-5">
         <span
-          className={`absolute -top-4 -right-3 z-1 mobile:right-0 grid size-14 place-items-center rounded-full border-4 border-solid border-pass-bg shadow-sm ${presentation.badge}`}
-          aria-hidden="true"
+          className={`block text-[24px]/[1.35] font-extrabold break-keep [overflow-wrap:anywhere] mobile:text-[21px] ${titleColor}`}
         >
-          <DemoIcon name={presentation.icon} size={24} />
-        </span>
-      )}
-      <span className="flex min-h-[346px] flex-col rounded-[13px] border border-solid border-pass-blue/35 bg-linear-to-br from-white to-pass-bg p-[15px]">
-        <span className="font-display text-[21px]/[1.5] font-bold text-pass-navy">
           {medication.name}
         </span>
-        <span className="mt-1 text-sm/5 font-bold text-pass-night">
-          소지 수량 {item.quantity ? item.quantity + medication.unit : "미입력"}
-        </span>
-        <span className="mt-1 text-xs/5 text-pass-muted">
-          {medication.ingredient} · {originCode} → {destinationCode}
-        </span>
         <span
-          className={`mt-2 inline-flex max-w-full self-start items-center gap-1.5 rounded-full px-3 py-1 text-[11px]/[1.5] font-semibold break-keep ${presentation.badge}`}
+          className={`mt-3 inline-block rounded-full px-3 py-1 text-[11px]/[1.5] font-bold text-white ${presentation.badge}`}
         >
-          <DemoIcon name={presentation.icon} size={12} />
           {medication.displayLabel}
         </span>
-        <span
-          className="relative flex min-h-[152px] flex-1 items-center justify-center"
-          aria-hidden="true"
-        >
-          <span
-            className={`absolute size-24 rounded-full ${presentation.tint}`}
-          />
-          <DemoIcon
-            name="pill"
-            size={64}
-            className={`relative -rotate-20 opacity-80 ${presentation.text}`}
-          />
-          <DemoIcon
-            name="pill"
-            size={28}
-            className="absolute top-9 left-[58%] text-pass-blue/45"
-          />
-          <DemoIcon
-            name="pill"
-            size={18}
-            className="absolute right-[31%] bottom-8 text-pass-coral/65"
-          />
-        </span>
-        <span
-          className={`flex items-end justify-between gap-4 text-[11px]/[1.6] ${presentation.text}`}
-        >
-          <span className="max-w-[65%] break-keep">
-            {medication.nextAction}
-          </span>
-          <span className="shrink-0 font-semibold group-hover:underline">
-            상세보기 →
-          </span>
-        </span>
+      </span>
+      <span className="pointer-events-none absolute inset-x-0 top-[49%] flex justify-center">
+        <MedicationIllustration status={medication.status} soft />
       </span>
     </button>
   );

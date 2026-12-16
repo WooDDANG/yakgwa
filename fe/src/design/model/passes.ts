@@ -41,8 +41,34 @@ function medicationsOf(assessment: Assessed, trip: DemoTrip): DemoMedication[] {
       reason: medication.reason,
       nextAction: medication.nextAction,
       evidence: evidenceOf(medication.rules),
+      rules: medication.rules,
+      requiredProcedures: medication.requiredProcedures,
+      imageUrl: medication.imageUrl,
     };
   });
+}
+
+function metadataOf(assessment: DisplayedAssessment) {
+  const {
+    policyVersion,
+    policyCommitSha,
+    medicationDataVersion,
+    reviewedOn,
+    referenceSources,
+    disclaimer,
+    scope,
+    coverage,
+  } = assessment;
+  return {
+    policyVersion,
+    policyCommitSha,
+    medicationDataVersion,
+    reviewedOn,
+    referenceSources,
+    disclaimer,
+    scope,
+    coverage,
+  };
 }
 
 /** 방금 받은 판정 응답으로 결과 화면의 판정 한 건을 만든다. */
@@ -55,6 +81,7 @@ export function passFromAssessment(
     trip: structuredClone(trip),
     createdAt: response.assessedAt ?? new Date().toISOString(),
     medications: medicationsOf(response, trip),
+    metadata: metadataOf(response),
     questions: response.questions,
     sessionId: response.sessionId,
   };
@@ -83,6 +110,7 @@ export function passFromHistoryDetail(
     trip,
     createdAt: detail.assessedAt ?? new Date().toISOString(),
     medications: medicationsOf(detail, trip),
+    metadata: metadataOf(detail),
   };
 }
 

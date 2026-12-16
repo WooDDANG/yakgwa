@@ -1,12 +1,21 @@
 import { textActionClassName } from "../components/controlStyles";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import DesignModal from "../components/DesignModal";
+import DesignPattern from "../components/DesignPattern";
 import { useDemo } from "../model/useDemo";
 import { formInput } from "./pageStyles";
 
-function LoginDialog({ onClose }: { onClose: () => void }) {
+function LoginDialog({
+  onClose,
+  returnTo = "/lookup",
+  preserveTrip = false,
+}: {
+  onClose: () => void;
+  returnTo?: string;
+  preserveTrip?: boolean;
+}) {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -15,6 +24,7 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const { signIn, signUp, resetTrip, notify } = useDemo();
   const navigate = useNavigate();
+  const location = useLocation();
   const submitted = useRef(false);
 
   function showNotice(message: string) {
@@ -48,8 +58,9 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
       onClose={() => {
         onClose();
         if (submitted.current) {
-          resetTrip();
-          navigate("/lookup");
+          if (!preserveTrip) resetTrip();
+          if (returnTo !== location.pathname + location.search + location.hash)
+            navigate(returnTo);
         }
       }}
     >
@@ -123,10 +134,11 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
             </div>
             <button
               type="submit"
-              className="mt-1 flex min-h-14 w-full items-center justify-center rounded-full border-0 bg-pass-navy bg-[url('/images/design/pattern-navy.png')] bg-repeat px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-pass-midnight"
+              className="relative isolate mt-1 flex min-h-14 w-full items-center justify-center overflow-hidden rounded-full border-0 bg-pass-navy px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-pass-midnight disabled:opacity-60"
               data-action={mode === "login" ? "로그인" : "가입하기"}
               disabled={busy}
             >
+              <DesignPattern tone="navy" />
               {mode === "login" ? "로그인" : "가입하기"}
             </button>
           </form>
@@ -150,6 +162,7 @@ function LoginDialog({ onClose }: { onClose: () => void }) {
                 textActionClassName +
                 " border-0 bg-transparent p-0 font-semibold text-pass-coral"
               }
+              disabled={busy}
               data-action={mode === "login" ? "계정 만들기" : "로그인으로"}
               onClick={() => {
                 setMode(mode === "login" ? "signup" : "login");
