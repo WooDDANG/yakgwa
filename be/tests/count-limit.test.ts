@@ -143,9 +143,9 @@ describe("개수 상한 기준(count_limit)", () => {
     expect(medication.rules).toEqual([]);
   });
 
-  test("수량이 없거나 단위가 개수 단위가 아니면 판단 보류다", async () => {
+  test("수량이 없으면 기준을 넘는 것으로 보고 승인 필요, 단위가 개수 단위가 아니면 판단 보류다", async () => {
     const app = appWith("연고제");
-    expect((await assess(app, undefined)).status).toBe("UNKNOWN");
+    expect((await assess(app, undefined)).status).toBe("APPROVAL_REQUIRED");
     expect((await assess(app, 3, "g")).status).toBe("UNKNOWN");
   });
 

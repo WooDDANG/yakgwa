@@ -68,6 +68,31 @@ export interface RuleEvaluation extends AssessedRule {
   requiredProcedure?: RequiredProcedure["type"];
 }
 
+/**
+ * 반입 수량을 받지 못해 상한 기준(수량·함량·일수·개수)을 평가하지 못했으면 기준을 넘는 것으로 보고 `onExceed`(승인 필요)로 안내한다.
+ * 사용자의 보수적 안내 결정이다. 본인 1일 복용량을 답해야 하는 질문이 걸린 판정은 답을 받아 판정하므로 건드리지 않는다.
+ */
+function conservativeApproval(
+  rule: Pick<AssessmentRule, "parameters">,
+  decision: RuleDecision
+): Pick<RuleDecision, "status" | "reason" | "requiredProcedure"> | undefined {
+  const { onExceed, requiredProcedure } = rule.parameters as {
+    onExceed?: unknown;
+    requiredProcedure?: RequiredProcedure["type"];
+  };
+  if (
+    decision.status !== "UNKNOWN" ||
+    decision.question ||
+    onExceed !== "APPROVAL_REQUIRED"
+  )
+    return undefined;
+  return {
+    status: "APPROVAL_REQUIRED",
+    reason: `${decision.reason} 확인하지 못한 부분은 기준을 넘는 것으로 보고 승인이 필요한 것으로 안내합니다.`,
+    requiredProcedure,
+  };
+}
+
 export function assessMedicationRules(
   data: AssessmentData,
   totals: IngredientTotal[],
@@ -92,6 +117,10 @@ export function assessMedicationRules(
           ingredientClassifications,
           request: input,
         })) ?? { status: "UNKNOWN", reason: reasons.UNKNOWN };
+      const conservative =
+        input?.quantity.status === "MISSING_QUANTITY" &&
+        conservativeApproval(rule, decision);
+      if (conservative) Object.assign(decision, conservative);
       const { status } = decision;
       return {
         ...rule,

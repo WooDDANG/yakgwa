@@ -1,6 +1,7 @@
 import { silentLogger, type Logger } from "../config/logger.js";
 import { describeMedication } from "../policies/medication-detail.js";
 import type { AssessmentBatch } from "../entity/assessment.js";
+import type { CatalogMedication } from "../policies/catalog-assessment.js";
 import type { MedicationSearchResult } from "../entity/medication-search.js";
 import type {
   MedicationDetail,
@@ -16,6 +17,12 @@ export type PolicyReleaseStatus =
 
 /** 현재 정책을 쓸 수 없을 때의 실패 */
 export type PolicyUnavailable = "policy_release_unavailable";
+
+/** 정책 밖 카탈로그 품목과, 일본 규제 목록 물질에 연결된 식약처 성분(원료코드) 집합 */
+export interface CatalogBatch {
+  medications: CatalogMedication[];
+  linkedMaterialCodes: ReadonlySet<string>;
+}
 
 /**
  * 현재 승인 정책(ADR-0018) 조회. 정책을 고정하지 않고 요청마다 읽으며, 아직 적재하지 않았으면
@@ -38,6 +45,11 @@ export interface PolicyCatalog {
   loadAssessments(
     destination: string
   ): Promise<Result<AssessmentBatch, PolicyUnavailable>>;
+  /** 현재 정책에 없는 품목을 카탈로그(허가 상태 정상)에서 찾는다. 카탈로그에도 없는 품목은 결과에 빠진다. */
+  loadCatalogMedications(
+    destination: string,
+    medicationIds: string[]
+  ): Promise<Result<CatalogBatch, PolicyUnavailable>>;
 }
 
 /** 정책 카탈로그가 저장소에 요구하는 조회 계약. 현재 정책이 없으면 null이다. */
@@ -45,6 +57,10 @@ export interface PolicyCatalogRepository {
   findCurrentStateHash(): Promise<string | null>;
   loadDestinations(): Promise<string[] | null>;
   loadAssessments(destination: string): Promise<AssessmentBatch | null>;
+  loadCatalogMedications(
+    destination: string,
+    medicationIds: string[]
+  ): Promise<CatalogBatch | null>;
   loadMedicationDetail(
     medicationId: string
   ): Promise<MedicationDetailData | "medication_not_found" | null>;
@@ -105,6 +121,12 @@ export function createPolicyCatalog(
       ),
     loadAssessments: (destination) =>
       query("loadAssessments", () => repository.loadAssessments(destination)),
+    loadCatalogMedications: (destination, medicationIds) =>
+      query(
+        "loadCatalogMedications",
+        () => repository.loadCatalogMedications(destination, medicationIds),
+        ({ medications }) => ({ count: medications.length })
+      ),
     async loadMedicationDetail(medicationId) {
       const loaded = await query("loadMedicationDetail", () =>
         repository.loadMedicationDetail(medicationId)

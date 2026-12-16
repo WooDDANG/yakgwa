@@ -18,6 +18,21 @@ import type { ActivePolicyRelease } from "../entity/policy-release.js";
 import type { MedicationSearchResult } from "../entity/medication-search.js";
 import type { MedicationDetailData } from "../entity/medication-detail.js";
 import { toIngredientStrengths } from "./mysql-mappers.js";
+import type { CatalogBatch } from "../services/policy-catalog.js";
+import { z } from "zod";
+
+/** 검색 결과 상한. 현재 정책 품목을 먼저 채우고 남는 자리를 카탈로그로 채운다. */
+const searchLimit = 50;
+
+/** 카탈로그 품목을 검색·판정에 쓸 조건: 허가 상태가 정상이고 식약처 정규화 적재본(의약품 구분이 있는 행)이다. */
+const screenedCatalogEntry = {
+  permitStatus: "정상",
+  medicationClass: { not: null },
+} as const;
+
+const linkedIngredients = z.object({
+  ingredients: z.record(z.string(), z.unknown()),
+});
 
 export function createMysqlRepository(
   databaseUrl: string,
@@ -122,21 +137,89 @@ export function createMysqlRepository(
         { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead }
       );
     },
+    async loadCatalogMedications(
+      destination: string,
+      medicationIds: string[]
+    ): Promise<CatalogBatch | null> {
+      if (!(await hasCurrentPolicy())) return null;
+      const [country, entries] = await Promise.all([
+        prisma.currentCountryPolicy.findUnique({
+          where: { countryCode: destination },
+          select: { ingredientLinkJson: true },
+        }),
+        prisma.catalogEntry.findMany({
+          where: {
+            medicationId: { in: medicationIds },
+            ...screenedCatalogEntry,
+          },
+          select: {
+            id: true,
+            medicationId: true,
+            productName: true,
+            narcoticKind: true,
+            medicationClass: true,
+            dosageForm: true,
+            dosageFormClass: true,
+            unitTotalAmount: true,
+            unitTotalUnit: true,
+            unitTotalMethod: true,
+            maxDailyUnits: true,
+            ingredients: {
+              select: {
+                materialCode: true,
+                nameEnMethod: true,
+                nameEn: true,
+                baseNameEn: true,
+                saltSuffixEn: true,
+                amountValue: true,
+                unit: true,
+              },
+            },
+          },
+        }),
+      ]);
+      // 성분 연결표가 없으면 일본 목록 대조를 못 하므로 "문제 없음"을 낼 수 없다. 현재 정책을 쓸 수 없는 것으로 본다.
+      const links = linkedIngredients.safeParse(country?.ingredientLinkJson);
+      if (!links.success) return null;
+      return {
+        medications: entries.map((entry) => ({
+          medicationId: entry.medicationId,
+          entryId: entry.id,
+          productName: entry.productName,
+          narcoticKind: entry.narcoticKind,
+          // screenedCatalogEntry가 의약품 구분이 있는 행만 읽는다.
+          medicationClass: entry.medicationClass!,
+          dosageForm: entry.dosageForm,
+          dosageFormClass: entry.dosageFormClass,
+          unitTotal:
+            entry.unitTotalAmount && entry.unitTotalUnit
+              ? {
+                  amount: entry.unitTotalAmount.toFixed(),
+                  unit: entry.unitTotalUnit,
+                  method: entry.unitTotalMethod,
+                }
+              : null,
+          maxDailyUnits: entry.maxDailyUnits?.toFixed() ?? null,
+          ingredients: entry.ingredients.map(({ amountValue, ...rest }) => ({
+            ...rest,
+            amount: amountValue?.toFixed() ?? null,
+          })),
+        })),
+        linkedMaterialCodes: new Set(Object.keys(links.data.ingredients)),
+      };
+    },
     async searchMedications(
       query: string
     ): Promise<MedicationSearchResult[] | null> {
       if (!(await hasCurrentPolicy())) return null;
+      const contains = query.replace(/[\\%_]/g, "\\$&");
       const entries = await prisma.currentMedication.findMany({
-        where: {
-          medicationVersion: {
-            productName: { contains: query.replace(/[\\%_]/g, "\\$&") },
-          },
-        },
+        where: { medicationVersion: { productName: { contains } } },
         orderBy: [
           { medicationVersion: { productName: "asc" } },
           { medicationId: "asc" },
         ],
-        take: 50,
+        take: searchLimit,
         select: {
           medicationId: true,
           medicationVersion: {
@@ -151,15 +234,48 @@ export function createMysqlRepository(
           },
         },
       });
-      return entries.map(({ medicationId, medicationVersion }) => ({
-        medicationId,
-        productName: medicationVersion.productName,
-        manufacturer: medicationVersion.manufacturer,
-        dosageForm: medicationVersion.dosageForm,
-        category: medicationVersion.category,
-        imageUrl: medicationVersion.imageUrl,
-        strengths: toIngredientStrengths(medicationVersion.ingredientsJson),
-      }));
+      const found: MedicationSearchResult[] = entries.map(
+        ({ medicationId, medicationVersion }) => ({
+          medicationId,
+          productName: medicationVersion.productName,
+          manufacturer: medicationVersion.manufacturer,
+          dosageForm: medicationVersion.dosageForm,
+          category: medicationVersion.category,
+          imageUrl: medicationVersion.imageUrl,
+          strengths: toIngredientStrengths(medicationVersion.ingredientsJson),
+        })
+      );
+      if (found.length >= searchLimit) return found;
+      // 현재 정책에 없는 품목도 카탈로그 전체에서 찾는다. 판정은 UNSUPPORTED_MEDICATION으로 거절된다.
+      // 허가 상태가 정상이고 식약처 정규화 적재본에 있는 품목만 찾는다(판정이 같은 조건으로 성분을 읽는다).
+      // shortcut: 제품명 부분 일치만 쓴다(인덱스 없이 전체 훑기). 느려지면 FULLTEXT 인덱스로 바꾼다.
+      const seen = new Set(found.map(({ medicationId }) => medicationId));
+      const catalog = await prisma.catalogEntry.findMany({
+        where: { productName: { contains }, ...screenedCatalogEntry },
+        orderBy: [{ productName: "asc" }, { medicationId: "asc" }],
+        take: searchLimit * 2,
+        select: {
+          medicationId: true,
+          productName: true,
+          manufacturer: true,
+          dosageForm: true,
+        },
+      });
+      for (const entry of catalog) {
+        if (found.length >= searchLimit) break;
+        if (seen.has(entry.medicationId)) continue;
+        seen.add(entry.medicationId);
+        found.push({
+          medicationId: entry.medicationId,
+          productName: entry.productName,
+          manufacturer: entry.manufacturer,
+          dosageForm: entry.dosageForm,
+          category: null,
+          imageUrl: null,
+          strengths: [],
+        });
+      }
+      return found;
     },
     async check() {
       await prisma.$queryRaw`SELECT 1`;
