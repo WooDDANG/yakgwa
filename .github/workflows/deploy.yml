@@ -6,6 +6,12 @@ name: Deploy
 on:
   push:
     branches: [main]
+    # 문서·이슈 템플릿·시험 자료만 바뀐 머지는 배포하지 않는다. 필요하면 수동 실행(workflow_dispatch)한다.
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".claude/**"
   workflow_dispatch:
 
 permissions:
