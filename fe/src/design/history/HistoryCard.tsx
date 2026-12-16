@@ -1,14 +1,26 @@
 import TicketEdge from "./TicketEdge";
 import { textButtonClassName } from "../components/controlStyles";
 import { countryOf } from "../model/catalog";
-import type { DemoPass } from "../model/types";
+import type { DemoMedication, DemoPass } from "../model/types";
 import HistoryCounts from "./HistoryCounts";
 import HistoryMedicationList from "./HistoryMedicationList";
 import HistoryRoute from "./HistoryRoute";
 
-type Props = { pass: DemoPass; index: number; onOpen: () => void };
+type Props = {
+  pass: DemoPass;
+  index: number;
+  onOpen: () => void;
+  onDelete?: () => void;
+  onSelectMedication?: (medication: DemoMedication) => void;
+};
 
-export default function HistoryCard({ pass, index, onOpen }: Props) {
+export default function HistoryCard({
+  pass,
+  index,
+  onOpen,
+  onDelete,
+  onSelectMedication,
+}: Props) {
   const destination = countryOf(pass.trip.destination);
   const date = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Seoul",
@@ -47,19 +59,36 @@ export default function HistoryCard({ pass, index, onOpen }: Props) {
           <h3 className="m-0 text-xs/5 font-bold">검색한 의약품 목록</h3>
           <span className="text-pass-blue">총 {medications.length}종</span>
         </div>
-        <HistoryMedicationList medications={medications} />
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label={`${destination?.name ?? pass.trip.destination} ${date} 조회 기록 결과 다시 보기`}
-          data-action="조회 기록 결과 다시 보기"
-          className={
-            textButtonClassName +
-            " mt-auto min-h-11 self-end rounded-md border-0 bg-transparent px-0 pt-4 pb-0 text-xs/5 font-semibold text-[#2d5185] hover:underline mobile:px-2 mobile:py-3"
-          }
-        >
-          결과 다시 보기 →
-        </button>
+        <HistoryMedicationList
+          medications={medications}
+          onSelect={onSelectMedication}
+        />
+        <div className="mt-auto flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={`${destination?.name ?? pass.trip.destination} ${date} 조회 기록 삭제`}
+            data-action="조회 기록 삭제 열기"
+            className={
+              textButtonClassName +
+              " min-h-11 rounded-md border-0 bg-transparent px-0 pt-4 pb-0 text-xs/5 font-semibold text-pass-slate transition-colors hover:text-pass-coral hover:underline mobile:px-2 mobile:py-3"
+            }
+          >
+            삭제
+          </button>
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={`${destination?.name ?? pass.trip.destination} ${date} 조회 기록 결과 다시 보기`}
+            data-action="조회 기록 결과 다시 보기"
+            className={
+              textButtonClassName +
+              " min-h-11 rounded-md border-0 bg-transparent px-0 pt-4 pb-0 text-xs/5 font-semibold text-[#2d5185] hover:underline mobile:px-2 mobile:py-3"
+            }
+          >
+            결과 다시 보기 →
+          </button>
+        </div>
       </div>
       <TicketEdge side="bottom" blue={blue} />
     </article>
