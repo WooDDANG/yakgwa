@@ -120,6 +120,10 @@ export function inMemoryPolicyRepository({
         ),
       };
     },
+    async loadCatalogMedications() {
+      if (!policy) return null;
+      return { medications: [], linkedMaterialCodes: new Set<string>() };
+    },
     async loadMedicationDetail(medicationId) {
       if (!policy) return null;
       const medication = medications.find(

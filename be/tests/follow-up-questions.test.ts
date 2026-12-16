@@ -192,13 +192,15 @@ describe("전문의약품의 본인 1일 복용량 추가 질문", () => {
     });
   });
 
-  test("수량이 없는 품목은 묻지 않고 그 기준만 판단 보류로 둔다", async () => {
+  test("수량이 없는 품목은 묻지 않고 기준을 넘는 것으로 보고 승인 필요로 안내한다", async () => {
     const result = await assess({ medications: [{ medicationId: rx }] });
 
     expect(result.questions).toEqual([]);
     expect(ruleOf(result, rx, "jp-rx-days")).toMatchObject({
-      status: "UNKNOWN",
-      reason: "반입 수량이 없어 며칠분을 계산할 수 없습니다.",
+      status: "APPROVAL_REQUIRED",
+      reason: expect.stringContaining(
+        "반입 수량이 없어 며칠분을 계산할 수 없습니다."
+      ),
     });
   });
 

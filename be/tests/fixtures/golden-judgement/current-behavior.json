@@ -5406,25 +5406,31 @@
         "medications": [
           {
             "medicationId": "days-rx",
-            "status": "UNKNOWN",
-            "displayLabel": "판단 보류",
-            "reason": "자동 판정에 필요한 적용 기준 또는 근거가 부족합니다.",
-            "nextAction": "출국 전에 관할 기관의 공식 안내를 확인하세요.",
+            "status": "APPROVAL_REQUIRED",
+            "displayLabel": "사전 승인·서류 필요",
+            "reason": "적용 기준에 따라 사전 승인 또는 서류 확인이 필요합니다.",
+            "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요.",
             "rules": [
               {
                 "id": "jp-days-supply-prescription",
-                "status": "UNKNOWN",
-                "reason": "반입 수량이 없어 며칠분을 계산할 수 없습니다.",
-                "nextAction": null
+                "status": "APPROVAL_REQUIRED",
+                "reason": "반입 수량이 없어 며칠분을 계산할 수 없습니다. 확인하지 못한 부분은 기준을 넘는 것으로 보고 승인이 필요한 것으로 안내합니다.",
+                "nextAction": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요."
               }
             ],
-            "requiredProcedures": []
+            "requiredProcedures": [
+              {
+                "type": "IMPORT_CONFIRMATION",
+                "guidance": "출국 전 온라인(impconf.mhlw.go.jp)으로 수입확인증을 신청하세요. 처방전·의사 지시서와 여정표가 필요하고, 도착 공항 관할 후생국(関東信越·近畿)이 처리하며, 2~3 영업일이 걸립니다. 발급본을 소지하세요.",
+                "ruleIds": ["jp-days-supply-prescription"]
+              }
+            ]
           }
         ],
         "counts": {
           "PROHIBITED": 0,
-          "UNKNOWN": 1,
-          "APPROVAL_REQUIRED": 0,
+          "UNKNOWN": 0,
+          "APPROVAL_REQUIRED": 1,
           "NO_RESTRICTION_FOUND": 0
         },
         "ingredientTotals": [
@@ -5434,7 +5440,11 @@
             "unit": "mg",
             "knownSubtotal": null,
             "contributions": [
-              { "medicationId": "days-rx", "amount": null, "unit": "mg" }
+              {
+                "medicationId": "days-rx",
+                "amount": null,
+                "unit": "mg"
+              }
             ]
           }
         ],

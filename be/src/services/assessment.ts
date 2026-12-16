@@ -1,9 +1,17 @@
 import {
+  assessmentDisclaimer,
   policyChangedNotice,
   type AssessmentInput,
   type AssessmentSelection,
 } from "../entity/assessment.js";
 import { assessSelection } from "../policies/assessment.js";
+import {
+  assessCatalogMedication,
+  screenCatalogMedication,
+  toAssessmentData,
+} from "../policies/catalog-assessment.js";
+import { assessCoverage } from "../policies/coverage.js";
+import type { AssessedMedication } from "../entity/assessment-result.js";
 import { assessmentScope } from "../policies/scope.js";
 import { representativeStatus } from "../entity/decision-status.js";
 import type { AssessmentSnapshot } from "../entity/assessment-history.js";
@@ -22,7 +30,10 @@ import {
 import type { PolicyCatalog } from "./policy-catalog.js";
 import { fail, ok, type Result } from "./result.js";
 
-type LoadAssessments = PolicyCatalog["loadAssessments"];
+type AssessmentCatalog = Pick<
+  PolicyCatalog,
+  "loadAssessments" | "loadCatalogMedications"
+>;
 
 /** 판정이 예상하는 실패. HTTP 응답은 실패 결과 표가 정한다. */
 export type AssessmentFailure =
@@ -33,24 +44,113 @@ export type AssessmentFailure =
   | "judgement_session_unavailable";
 
 async function assess(
-  load: LoadAssessments,
+  catalog: AssessmentCatalog,
   { destination, medications, answers }: AssessmentInput
 ) {
-  const loaded = await load(destination);
+  const loaded = await catalog.loadAssessments(destination);
   if (!loaded.ok) return fail(loaded.failure);
   const batch = loaded.value;
 
   const selection: AssessmentSelection[] = [];
+  const outsidePolicy: AssessmentInput["medications"] = [];
   for (const input of medications) {
     const data = batch.medications.get(input.medicationId.toLowerCase());
-    if (!data) return fail("unsupported_medication");
-    selection.push({ input, data: { ...data, ...batch.policy } });
+    if (data) selection.push({ input, data: { ...data, ...batch.policy } });
+    else outsidePolicy.push(input);
   }
-  const [first, ...rest] = selection;
   // 요청 DTO가 품목을 한 개 이상 요구하므로 빈 목록은 호출 계약 위반이다.
-  if (!first) throw new Error("판정할 품목이 없습니다.");
+  if (selection.length + outsidePolicy.length === 0)
+    throw new Error("판정할 품목이 없습니다.");
+
+  // 현재 정책에 검토한 데이터가 없는 품목은 카탈로그에서 읽는다. 일본 규제 목록에 이어지는 성분이 있으면
+  // 카탈로그의 성분·함량으로 판정 입력을 만들어 규정 엔진에 태우고, 나머지는 마약류 구분과 성분 확인 여부로 가른다.
+  const catalogResults = new Map<string, AssessedMedication>();
+  let catalogVersion: string | undefined;
+  if (outsidePolicy.length > 0) {
+    const screened = await catalog.loadCatalogMedications(
+      destination,
+      outsidePolicy.map(({ medicationId }) => medicationId)
+    );
+    if (!screened.ok) return fail(screened.failure);
+    const { linkedMaterialCodes } = screened.value;
+    const found = new Map(
+      screened.value.medications.map((item) => [
+        item.medicationId.toLowerCase(),
+        item,
+      ])
+    );
+    const classifications = batch.policy.ingredientClassificationList;
+    for (const input of outsidePolicy) {
+      const item = found.get(input.medicationId.toLowerCase());
+      if (!item) return fail("unsupported_medication");
+      catalogVersion ??= item.entryId;
+      const verdict = screenCatalogMedication(item, linkedMaterialCodes);
+      // 성분 분류 목록이 없으면 엔진이 성분을 분류하지 못하므로 규정 판정에 맡기지 않는다.
+      if (verdict === "ENGINE" && classifications) {
+        selection.push({
+          input,
+          data: {
+            ...toAssessmentData(
+              item,
+              destination,
+              linkedMaterialCodes,
+              classifications
+            ),
+            ...batch.policy,
+          },
+        });
+      } else {
+        catalogResults.set(
+          input.medicationId.toLowerCase(),
+          assessCatalogMedication(
+            item,
+            verdict === "ENGINE" ? "UNKNOWN_INGREDIENT" : verdict
+          )
+        );
+      }
+    }
+  }
+
+  const [first, ...rest] = selection;
+  const policyResult = first
+    ? assessSelection([first, ...rest], answers)
+    : {
+        policyVersion: batch.policy.policyVersion,
+        policyCommitSha: batch.policy.policyCommitSha,
+        medicationDataVersion: catalogVersion!,
+        reviewedOn: batch.policy.reviewedOn,
+        referenceSources: [],
+        medications: [],
+        counts: {
+          PROHIBITED: 0,
+          UNKNOWN: 0,
+          APPROVAL_REQUIRED: 0,
+          NO_RESTRICTION_FOUND: 0,
+        },
+        ingredientTotals: [],
+        ingredientDecisions: [],
+        questions: [],
+        coverage: assessCoverage(batch.policy.coverage),
+        disclaimer: assessmentDisclaimer,
+      };
+  // 요청한 순서대로 정책 품목과 카탈로그 품목을 합친다.
+  const policyById = new Map(
+    policyResult.medications.map((item) => [
+      item.medicationId.toLowerCase(),
+      item,
+    ])
+  );
+  const ordered = medications.map(
+    ({ medicationId }) =>
+      policyById.get(medicationId.toLowerCase()) ??
+      catalogResults.get(medicationId.toLowerCase())!
+  );
+  const counts = { ...policyResult.counts };
+  for (const item of catalogResults.values()) counts[item.status]++;
   return ok({
-    ...assessSelection([first, ...rest], answers),
+    ...policyResult,
+    medications: ordered,
+    counts,
     scope: assessmentScope(destination),
   });
 }
@@ -75,7 +175,7 @@ export type Assess = (
 ) => Promise<Result<AssessmentOutcome, AssessmentFailure>>;
 
 export interface AssessmentDependencies {
-  catalog: Pick<PolicyCatalog, "loadAssessments">;
+  catalog: AssessmentCatalog;
   history: Pick<AssessmentHistory, "record">;
   sessions: Omit<JudgementSessionRepository, "deleteExpired">;
   logger?: Logger;
@@ -136,7 +236,7 @@ export function createAssessment({
 
     const startedAt = new Date();
     const start = performance.now();
-    const result = await assess(catalog.loadAssessments, input);
+    const result = await assess(catalog, input);
     const durationMs = Math.round(performance.now() - start);
     // 품목·수량·답변은 건강 관련 입력이라 남기지 않고, 개수와 결과만 남긴다.
     const outcome = result.ok
