@@ -22,6 +22,8 @@ ALLOWED = {
     "patcher": {"researcher", "core", "checker", "llm"},
     "api": {"patcher", "researcher", "core", "checker", "llm"},
     "evaluation": {"checker", "llm"},
+    # 평가 v2의 파일럿은 patcher까지 실행해 본다(아무도 평가를 import하지 않는다).
+    "evaluation_v2": {"patcher", "researcher", "core", "checker", "llm"},
 }
 OURS = set(ALLOWED)
 
