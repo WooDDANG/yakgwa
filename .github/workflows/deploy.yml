@@ -1,0 +1,119 @@
+name: Deploy
+
+# main에 머지되면 이미지(be·ai·web)를 빌드해 ECR에 올리고 EC2의 컨테이너를 교체한다.
+# AWS 자격은 OIDC로 받는다(장기 키 없음). 역할은 이 저장소의 main 브랜치만 맡을 수 있다.
+# 데이터(DB 내용)는 배포하지 않는다. 마이그레이션만 infra/deploy.sh가 적용한다.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# 배포가 겹치면 먼저 시작한 배포를 끝내고 마지막 요청 하나만 이어서 실행한다.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-southeast-2
+  INSTANCE_ID: i-0b1cad1ea39aa96dd
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      # 서버가 amd64라 러너(amd64)에서 그대로 빌드한다. 이미지는 :latest와 커밋 SHA 태그로 올린다.
+      - name: be 이미지
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: be/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/yakgwa-be:latest
+            ${{ steps.ecr.outputs.registry }}/yakgwa-be:${{ github.sha }}
+          cache-from: type=gha,scope=be
+          cache-to: type=gha,scope=be,mode=max
+
+      - name: ai 이미지
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ai/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/yakgwa-ai:latest
+            ${{ steps.ecr.outputs.registry }}/yakgwa-ai:${{ github.sha }}
+          cache-from: type=gha,scope=ai
+          cache-to: type=gha,scope=ai,mode=max
+
+      - name: web 이미지
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/web.Dockerfile
+          push: true
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/yakgwa-web:latest
+            ${{ steps.ecr.outputs.registry }}/yakgwa-web:${{ github.sha }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+      # compose 파일과 배포 스크립트를 서버에 쓰고 실행한다. 값은 서버가 SSM에서 읽는다.
+      - name: 서버 배포(SSM)
+        run: |
+          compose=$(base64 -w0 infra/docker-compose.prod.yml)
+          script=$(base64 -w0 infra/deploy.sh)
+          jq -n --arg c "$compose" --arg s "$script" '{commands: [
+            "set -e",
+            "mkdir -p /opt/yakgwa",
+            "echo \($c) | base64 -d > /opt/yakgwa/docker-compose.prod.yml",
+            "echo \($s) | base64 -d > /opt/yakgwa/deploy.sh",
+            "chmod +x /opt/yakgwa/deploy.sh",
+            "/opt/yakgwa/deploy.sh"
+          ]}' > params.json
+          id=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "deploy ${GITHUB_SHA::7}" \
+            --parameters file://params.json \
+            --query Command.CommandId --output text)
+          echo "command: $id"
+          for _ in $(seq 1 120); do
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" --query Status --output text 2>/dev/null || echo Pending)
+            case "$status" in
+              Success) break ;;
+              Failed|Cancelled|TimedOut) break ;;
+            esac
+            sleep 10
+          done
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+            --query '[Status,StandardOutputContent,StandardErrorContent]' --output text | tail -40
+          [ "$status" = Success ]
+
+      - name: 응답 확인
+        run: |
+          for _ in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://${SITE_HOST}/api/countries" || true)
+            [ "$code" = 200 ] && exit 0
+            sleep 5
+          done
+          echo "응답 확인 실패: $code"; exit 1
+        env:
+          SITE_HOST: 54-79-239-172.sslip.io

@@ -1,0 +1,15 @@
+# 단일 호스트 운영용 Caddy. SITE_ADDRESS(예: 1-2-3-4.sslip.io)로 Let's Encrypt 인증서를 자동 발급·갱신한다.
+# Caddy가 X-Forwarded-Proto를 직접 넣으므로 BE의 secure 쿠키가 발급된다(TRUST_PROXY_HOPS=1).
+{$SITE_ADDRESS} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy be:3000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
