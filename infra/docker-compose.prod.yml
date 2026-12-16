@@ -45,6 +45,15 @@ services:
       AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN}
       # 기본(auto)은 무료인 NVIDIA·OpenRouter를 쓴다. OpenAI는 LLM_PROVIDER=openai일 때만 쓰이고 유료다.
       NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      # 번호 키가 하나라도 있으면 번호 키만 돌려 쓴다(ai/llm/nvidia_pool.py). 9개 이상이면 줄을 더한다.
+      NVIDIA_API_KEY_1: ${NVIDIA_API_KEY_1:-}
+      NVIDIA_API_KEY_2: ${NVIDIA_API_KEY_2:-}
+      NVIDIA_API_KEY_3: ${NVIDIA_API_KEY_3:-}
+      NVIDIA_API_KEY_4: ${NVIDIA_API_KEY_4:-}
+      NVIDIA_API_KEY_5: ${NVIDIA_API_KEY_5:-}
+      NVIDIA_API_KEY_6: ${NVIDIA_API_KEY_6:-}
+      NVIDIA_API_KEY_7: ${NVIDIA_API_KEY_7:-}
+      NVIDIA_API_KEY_8: ${NVIDIA_API_KEY_8:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
   web:
