@@ -1,9 +1,17 @@
+import {
+  DEFAULT_PROFILE_MASCOT,
+  profileMascot2xSrc,
+  type ProfileMascotId,
+} from "../profile/profileMascot";
+
 export default function LookupTicketHeading({
   step,
   total,
+  mascot = DEFAULT_PROFILE_MASCOT,
 }: {
   step: number;
   total: number;
+  mascot?: ProfileMascotId;
 }) {
   return (
     <header className="relative flex items-center justify-between gap-3 px-8 pt-9 pb-3 mobile:px-6 mobile:pt-8">
@@ -16,7 +24,7 @@ export default function LookupTicketHeading({
         className="pointer-events-none absolute -top-14 right-8 h-[84px] w-[104px] overflow-hidden mobile:-top-10 mobile:right-5 mobile:h-[68px] mobile:w-[82px]"
       >
         <img
-          src="/images/design/profile-mascot.png"
+          src={profileMascot2xSrc(mascot)}
           alt=""
           className="block h-[132px] w-full -scale-x-100 object-contain object-top mobile:h-[108px]"
         />
