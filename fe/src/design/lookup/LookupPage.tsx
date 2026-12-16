@@ -23,7 +23,7 @@ import { useLookupTransition } from "./useLookupTransition";
 import "./loading-animations.css";
 
 export default function LookupPage() {
-  const { trip, setTrip, notify } = useDemo();
+  const { trip, setTrip, notify, profileMascot } = useDemo();
   const sceneRef = useRef<HTMLElement>(null);
   const transition = useLookupTransition(sceneRef);
   const flow = useLookupSteps(trip, notify);
@@ -75,6 +75,7 @@ export default function LookupPage() {
             <LookupTicketHeading
               step={transition.running ? flow.steps.length : completedCount}
               total={flow.steps.length}
+              mascot={profileMascot}
             />
             <LookupRouteArtwork trip={trip} loading={transition.running} />
             <div className="pass-lookup-fields">
