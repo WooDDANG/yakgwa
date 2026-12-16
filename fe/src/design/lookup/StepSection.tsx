@@ -62,13 +62,13 @@ export default function StepSection({
           <span>{title}</span>
         </span>
         <span
-          className={`flex shrink-0 items-center gap-3 text-xs font-normal mobile:gap-2 mobile:text-[10px] ${open ? "text-pass-coral" : "text-pass-slate"}`}
+          className={`flex shrink-0 items-center gap-3 text-xs font-normal mobile:gap-2 mobile:text-[10px] ${open ? "text-pass-coral" : completed ? "text-pass-blue" : "text-pass-slate"}`}
         >
           {open ? (
             openLabel
           ) : completed ? (
             <span
-              className="max-w-[150px] truncate text-pass-muted mobile:max-w-[70px]"
+              className="max-w-[150px] truncate mobile:max-w-[70px]"
               title={summary}
             >
               {summary || "완료"}

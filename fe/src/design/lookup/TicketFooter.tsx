@@ -14,8 +14,7 @@ type FooterContentProps = {
 function FooterContent({ trip, ready, loading, onLookup }: FooterContentProps) {
   const country = countryOf(trip.destination);
   const origin = countryOf(trip.origin);
-  const travelSummary =
-    trip.mode === "simple" || validTravel(trip) ? travelSummaryOf(trip) : "";
+  const travelSummary = validTravel(trip) ? travelSummaryOf(trip) : "";
   return (
     <>
       <TicketSurface part="footer" />

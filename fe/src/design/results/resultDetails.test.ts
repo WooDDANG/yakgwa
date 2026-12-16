@@ -7,7 +7,7 @@ import type { DemoTrip } from "../model/types";
 import { resultDetailsOf, resultEvidenceOf } from "./resultDetails";
 
 const trip: DemoTrip = {
-  mode: "simple",
+  mode: "detailed",
   origin: "KR",
   destination: "JP",
   purpose: "",

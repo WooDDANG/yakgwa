@@ -1,11 +1,13 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import DesignModal from "../components/DesignModal";
 import LookupRouteArtwork from "./LookupRouteArtwork";
 import LookupTicketHeading from "./LookupTicketHeading";
 import { useDemo } from "../model/useDemo";
 import type { DemoTrip } from "../model/types";
-import { DestinationFields, TravelFields } from "./JourneyFields";
+import { darkButton, lightButton } from "../pages/pageStyles";
+import { DestinationFields } from "./JourneyFields";
+import MedicationDetailsFields from "./MedicationDetailsFields";
 import MedicationFields from "./MedicationFields";
-import SearchModeFields from "./SearchModeFields";
 import StepSection from "./StepSection";
 import TicketFooter from "./TicketFooter";
 import { readyTrip } from "./validation";
@@ -24,23 +26,40 @@ export default function LookupPage() {
   const { trip, setTrip, notify } = useDemo();
   const sceneRef = useRef<HTMLElement>(null);
   const transition = useLookupTransition(sceneRef);
-  const flow = useLookupSteps(trip, change, notify);
+  const flow = useLookupSteps(trip, notify);
   const ready = readyTrip(trip);
+  const [confirmSkipDetails, setConfirmSkipDetails] = useState(false);
+  const [detailsConfirmed, setDetailsConfirmed] = useState(false);
+  const missingDetails = Boolean(stepMessage("details", trip));
+  const detailsCompleted = detailsConfirmed || !missingDetails;
+  const completedCount =
+    flow.progress + (detailsConfirmed && missingDetails ? 1 : 0);
 
   function change(patch: Partial<DemoTrip>) {
+    if ("items" in patch) setDetailsConfirmed(false);
     setTrip((previous) => ({ ...previous, ...patch }));
   }
 
   function lookup() {
-    if (!transition.running && flow.validateThrough("items"))
-      transition.start();
+    if (transition.running || !flow.validateThrough("items")) return;
+    if (missingDetails && !detailsConfirmed) {
+      setConfirmSkipDetails(true);
+      return;
+    }
+    transition.start();
+  }
+
+  function confirmLookup(close: () => void) {
+    setDetailsConfirmed(true);
+    close();
+    transition.start();
   }
 
   return (
     <section
       ref={sceneRef}
       data-phase={transition.phase}
-      className="pass-lookup-root mx-auto mt-8 w-[calc(100%-2rem)] max-w-[660px] pb-16 text-pass-navy mobile:mt-3 mobile:pt-0"
+      className="pass-lookup-root mx-auto mt-16 w-[calc(100%-2rem)] max-w-[660px] pb-16 text-pass-navy mobile:mt-10 mobile:pt-0"
       aria-labelledby="lookup-title"
       aria-busy={transition.running}
     >
@@ -54,72 +73,67 @@ export default function LookupPage() {
           <div className="pass-ticket-paper relative isolate z-10">
             <TicketSurface part="body" />
             <LookupTicketHeading
-              step={transition.running ? flow.steps.length : flow.progress}
+              step={transition.running ? flow.steps.length : completedCount}
               total={flow.steps.length}
             />
             <LookupRouteArtwork trip={trip} loading={transition.running} />
             <div className="pass-lookup-fields">
               <div
-                data-lookup-scroll={trip.mode ? "true" : undefined}
-                role={trip.mode ? "region" : undefined}
-                aria-label={trip.mode ? "여정 및 약 입력" : undefined}
-                tabIndex={trip.mode ? 0 : undefined}
-                className={`px-6 pt-0 mobile:px-4 ${trip.mode ? "box-border h-[500px] overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin] mobile:h-[420px]" : ""} ${transition.running && transition.phase !== "collecting" ? "invisible" : ""}`}
+                data-lookup-scroll="true"
+                role="region"
+                aria-label="여정 및 약 입력"
+                tabIndex={0}
+                className={`box-border h-[500px] overflow-x-hidden overflow-y-auto overscroll-contain px-6 pt-0 [scrollbar-gutter:stable] [scrollbar-width:thin] mobile:h-[420px] mobile:px-4 ${transition.running && transition.phase !== "collecting" ? "invisible" : ""}`}
               >
-                <SearchModeFields
-                  open={!trip.mode || flow.active === "route"}
-                  mode={trip.mode}
-                  onChange={flow.chooseMode}
-                />
-                {trip.mode ? (
-                  <div className="grid pb-[60px] mobile:pb-10">
-                    {flow.steps.map(({ id, title }, index) => (
-                      <StepSection
-                        key={id}
-                        index={index + 1}
-                        title={title}
-                        summary={stepSummary(id, trip)}
-                        open={flow.active === id}
-                        completed={
-                          !isDeferredStep(id) && !stepMessage(id, trip)
-                        }
-                        openLabel={
-                          id === "items" && trip.items.length
-                            ? trip.items.length + "개 담김"
+                <div className="grid pb-[60px] mobile:pb-10">
+                  {flow.steps.map(({ id, title }, index) => (
+                    <StepSection
+                      key={id}
+                      index={index + 1}
+                      title={title}
+                      summary={
+                        id === "details" &&
+                        detailsConfirmed &&
+                        !stepSummary(id, trip)
+                          ? "입력 완료"
+                          : stepSummary(id, trip)
+                      }
+                      open={flow.active === id}
+                      completed={
+                        id === "details"
+                          ? detailsCompleted
+                          : !isDeferredStep(id) && !stepMessage(id, trip)
+                      }
+                      openLabel={
+                        id === "items" && trip.items.length
+                          ? trip.items.length + "개 담김"
+                          : id === "details" && detailsCompleted
+                            ? "입력 완료"
                             : isDeferredStep(id)
                               ? ""
                               : "입력 중"
-                        }
-                        onOpen={() => flow.open(id)}
-                      >
-                        {id === "route" && (
-                          <DestinationFields trip={trip} onChange={change} />
-                        )}
-                        {id === "travel" && (
-                          <TravelFields trip={trip} onChange={change} />
-                        )}
-                        {id === "items" && (
-                          <MedicationFields
-                            trip={trip}
-                            onChange={(items) => change({ items })}
-                            notify={notify}
-                          />
-                        )}
-                      </StepSection>
-                    ))}
-                    {trip.mode === "simple" && (
-                      <p className="m-0 mt-28 px-1 text-right text-[10px]/[1.8] text-pass-slate mobile:mt-12">
-                        * 간략 검색은 관련 사항을 안내만 드리므로 상세 검색을
-                        이용하시는 것을 권장합니다.
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div
-                    aria-hidden="true"
-                    className="h-[196px] border-0 border-t border-dotted border-pass-line"
-                  />
-                )}
+                      }
+                      onOpen={() => flow.open(id)}
+                    >
+                      {id === "route" && (
+                        <DestinationFields trip={trip} onChange={change} />
+                      )}
+                      {id === "items" && (
+                        <MedicationFields
+                          trip={trip}
+                          onChange={(items) => change({ items })}
+                          notify={notify}
+                        />
+                      )}
+                      {id === "details" && (
+                        <MedicationDetailsFields
+                          trip={trip}
+                          onChange={(items) => change({ items })}
+                        />
+                      )}
+                    </StepSection>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -141,6 +155,36 @@ export default function LookupPage() {
         progress={transition.progress}
         running={transition.running}
       />
+      {confirmSkipDetails && (
+        <DesignModal
+          title="수량 없이 조회할까요?"
+          onClose={() => setConfirmSkipDetails(false)}
+        >
+          {(close) => (
+            <>
+              <p className="m-0 text-sm/[1.7] text-pass-navy">
+                입력하지 않은 약 상세 정보(수량)가 있어요. 그대로 조회할까요?
+              </p>
+              <p className="mt-2 mb-6 text-xs/[1.6] text-pass-muted">
+                수량을 입력하지 않으면 정확한 반입 기준 확인이 어려울 수 있어요.
+              </p>
+              <div className="flex justify-end gap-2">
+                <button type="button" className={lightButton} onClick={close}>
+                  취소
+                </button>
+                <button
+                  type="button"
+                  className={darkButton}
+                  onClick={() => confirmLookup(close)}
+                  data-action="수량 미입력 조회 확인"
+                >
+                  확인
+                </button>
+              </div>
+            </>
+          )}
+        </DesignModal>
+      )}
     </section>
   );
 }

@@ -36,10 +36,6 @@ export function validItems(trip: DemoTrip) {
 
 export function readyTrip(trip: DemoTrip) {
   return Boolean(
-    trip.mode &&
-    countryOf(trip.origin) &&
-    countryOf(trip.destination) &&
-    (trip.mode === "simple" || validTravel(trip)) &&
-    validItems(trip)
+    countryOf(trip.origin) && countryOf(trip.destination) && validItems(trip)
   );
 }

@@ -93,7 +93,7 @@ export function passFromHistoryDetail(
   detail: HistoryDetail
 ): DemoPass {
   const trip: DemoTrip = {
-    mode: detail.input.trip ? "detailed" : "simple",
+    mode: "detailed",
     origin: detail.origin ?? "",
     destination: detail.destination ?? "",
     purpose: detail.input.trip?.purpose ?? "",
@@ -120,7 +120,7 @@ export function passFromHistorySummary(summary: HistorySummary): DemoPass {
     id: summary.historyId,
     createdAt: summary.assessedAt,
     trip: {
-      mode: "simple",
+      mode: "detailed",
       origin: summary.origin,
       destination: summary.destination,
       purpose: "",

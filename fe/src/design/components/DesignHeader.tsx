@@ -21,7 +21,7 @@ export default function DesignHeader() {
   ];
   return (
     <header
-      className={`${landing ? "absolute inset-x-0 top-0 z-20" : "relative"} mx-auto flex w-[calc(100%-2rem)] ${pathname === "/lookup" ? "max-w-[976px]" : "max-w-[1088px]"} flex-wrap items-center justify-between gap-3 pt-6 pb-5 mobile:gap-2 mobile:pt-4`}
+      className={`${landing ? "absolute inset-x-0 top-0 z-20" : "relative"} mx-auto flex w-[calc(100%-2rem)] max-w-[1088px] flex-wrap items-center justify-between gap-3 pt-6 pb-5 mobile:gap-2 mobile:pt-4`}
     >
       <Link
         to="/"

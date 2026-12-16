@@ -6,7 +6,7 @@ import type {
 } from "../../features/assessment/types";
 
 export type DemoSession = "guest" | "member" | null;
-export type SearchMode = "simple" | "detailed" | null;
+export type SearchMode = "detailed";
 export type DemoCountry = { code: string; code3: string; name: string };
 /** 결과·기록 카드에 그리는 품목. 기록 목록만 있을 때는 reason·nextAction이 비어 있다. */
 export type DemoMedication = {

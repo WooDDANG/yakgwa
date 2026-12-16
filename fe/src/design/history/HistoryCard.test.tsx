@@ -25,7 +25,7 @@ function showCard(medications: DemoMedication[]) {
     id: "history-card",
     createdAt: "2026-12-15T00:00:00.000Z",
     trip: {
-      mode: "simple",
+      mode: "detailed",
       origin: "KR",
       destination: "JP",
       purpose: "",
