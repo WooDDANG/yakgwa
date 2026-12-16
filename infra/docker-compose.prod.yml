@@ -1,0 +1,60 @@
+# 단일 EC2 운영 구성. 값은 같은 폴더의 prod.vars(배포 스크립트가 SSM에서 생성)에서 읽는다:
+#   docker compose --env-file prod.vars -f docker-compose.prod.yml up -d
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: yakgwa
+    # t3.micro(1GB)에 맞춰 메모리를 줄인다.
+    command:
+      [
+        --character-set-server=utf8mb4,
+        --collation-server=utf8mb4_unicode_ci,
+        --innodb-buffer-pool-size=96M,
+        --performance-schema=OFF,
+      ]
+    volumes: [mysql_data:/var/lib/mysql]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent",
+        ]
+      interval: 10s
+      retries: 10
+      start_period: 30s
+  be:
+    image: ${ECR}/yakgwa-be:${TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      mysql: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://root:${MYSQL_ROOT_PASSWORD}@mysql:3306/yakgwa
+      ASSESSMENT_SESSION_SECRET: ${ASSESSMENT_SESSION_SECRET}
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN}
+      AI_SERVICE_URL: http://ai:8000
+      TRUST_PROXY_HOPS: "1"
+  ai:
+    image: ${ECR}/yakgwa-ai:${TAG:-latest}
+    restart: unless-stopped
+    environment:
+      BE_INTERNAL_URL: http://be:3000
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN}
+      # 기본(auto)은 무료인 NVIDIA·OpenRouter를 쓴다. OpenAI는 LLM_PROVIDER=openai일 때만 쓰이고 유료다.
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  web:
+    image: ${ECR}/yakgwa-web:${TAG:-latest}
+    restart: unless-stopped
+    depends_on: [be]
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    volumes: [caddy_data:/data]
+volumes:
+  mysql_data:
+  caddy_data:
