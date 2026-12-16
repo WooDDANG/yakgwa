@@ -22,4 +22,4 @@ def test_every_answer_key_entry_points_at_exactly_one_changed_part():
         outcome = analyze(source, read_page(case["new"]), old.lines, "", old.rows)
         parts = label_parts(case, build_items(outcome, None))  # 맞지 않으면 SystemExit
         labels.update(part["label"] for part in parts.values())
-    assert labels == {"RULE": 8, "NOISE": 31, "EITHER": 10}
+    assert labels == {"RULE": 11, "NOISE": 45, "EITHER": 25}

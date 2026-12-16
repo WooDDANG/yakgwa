@@ -282,3 +282,230 @@ old = "mhlw_tp_2022-12-03"
 new = "mhlw_tp_2023-02-18"
 note = "S7: HTML만 바뀌고 본문은 같음(코드 단계에서 걸러짐)"
 default = "NOISE"
+
+# ---- 2026-12-16에 더한 사례(Wayback Machine 보관본 11쌍). 정답은 모델을 돌리기 전에 썼다. ----
+# 같은 공식 페이지의 보관본을 CDX 목록에서 내용이 달라진 판끼리 이어 붙여 찾았다. 규정이 실제로 바뀐
+# 구간은 적고(영문 안내의 각성제 불가 공지, 서류 조건 변경, 개인 수입 예외 신설) 나머지는 잡음이다.
+
+[[case]]
+id = "X1"
+source = "ncd-application-en"
+old = "ncd_en_v1_2019-01-17"
+new = "ncd_en_v1_2019-04-22"
+note = "사례 X1: 영문 안내(옛 주소 application.html). 접수 창구 안내와 Vyvanse·Adderall 반입 불가 공지가 생김"
+default = "NOISE"
+
+[[case.part]]
+match = "Only one reception desk listed below is open"
+label = "EITHER"
+why = "이틀간 접수 창구 안내(일시 절차 공지)"
+
+[[case.part]]
+match = "Vyvanse and Adderall are not allowed"
+label = "RULE"
+why = "각성제 원료 의약품 반입 불가 공지"
+kinds = ["NEW_RULE"]
+conditions = ["prohibited"]
+
+[[case]]
+id = "X2"
+source = "ncd-application-en"
+old = "ncd_en_v1_2020-07-07"
+new = "ncd_en_v1_2020-11-14"
+note = "사례 X2: 영문 안내 개편(제목, 진단서 기재 항목, 세관 제시 안내, 금지 문단 삭제)"
+default = "NOISE"
+
+[[case.part]]
+match = "Guidance: Import / Export medicine containing controlled substances by carrying"
+label = "NOISE"
+why = "제목 개편"
+
+[[case.part]]
+match = "You need to get a medical certificate from the doctor who prescribed your medicine"
+label = "EITHER"
+why = "진단서 기재 항목 재작성(서류 조건이 문장에서 목록으로 바뀜)"
+
+[[case.part]]
+match = "you must carry your medicine with yourself"
+label = "EITHER"
+why = "본인 휴대 안내(절차). 옛 문단은 향정신약 표 안내로 이어져 구간이 섞임"
+
+[[case.part]]
+match = "No person shall import or export any forms of cannabis"
+label = "EITHER"
+why = "금지 문단이 사라졌는지 다른 페이지로 옮겼는지 보관본으로는 알 수 없음"
+
+[[case]]
+id = "X3"
+source = "ncd-application-jp"
+old = "ncd_jp_shinsei5_2018-10-30"
+new = "ncd_jp_shinsei5_2018-12-31"
+note = "사례 X3: 마약 신청 서류가 반송용 봉투에서 처방 마약 품명 확인 자료로 바뀜"
+default = "NOISE"
+
+[[case.part]]
+match = "処方された麻薬品名が確認できる資料"
+label = "RULE"
+why = "제출 서류 변경(서류 조건)"
+kinds = ["VALUE_CHANGED"]
+conditions = ["NOT_IN_ENGINE"]
+
+[[case.part]]
+match = "直接受け取りに来られる方は不要です"
+label = "EITHER"
+why = "삭제된 반송 봉투 항목의 예외 문구"
+
+[[case]]
+id = "X4"
+source = "ncd-application-en"
+old = "ncd_en_2024-12-14"
+new = "ncd_en_2025-03-13"
+note = "사례 X4: 연초 접수 일정 공지 삭제, 줄바꿈 위치만 바뀜(뜻은 같음)"
+default = "NOISE"
+
+[[case]]
+id = "X5"
+source = "mhlw-personal-import-ja"
+old = "mhlw_tp_2020-03-01"
+new = "mhlw_tp_2020-04-09"
+note = "사례 X5: 오키나와 마약취체지소 업무가 긴키 후생국으로 이관(2020-04-01), 문의처 안내 정리"
+default = "NOISE"
+
+[[case.part]]
+match = "2020年4月1日から、九州厚生局沖縄麻薬取締支所で行っていた"
+label = "EITHER"
+why = "이관 공지(문의처 변경)"
+
+[[case.part]]
+match = "貨物が輸入される区域を管轄する税関に応じて"
+label = "NOISE"
+why = "문의처 안내 문장 다듬기"
+
+[[case.part]]
+match = "長崎税関又は沖縄地区税関"
+label = "EITHER"
+why = "관할 세관 목록에 오키나와 지구 추가(문의처 변경)"
+
+[[case.part]]
+match = "098-854-2584"
+label = "EITHER"
+why = "오키나와 지소 연락처 삭제(문의처 변경)"
+
+[[case]]
+id = "X6"
+source = "mhlw-personal-import-ja"
+old = "mhlw_tp_2018-10-21"
+new = "mhlw_tp_2019-09-09"
+note = "사례 X6: 후생노동성 확인 대상 성분 문단에 '입국자가 체류 중 치료용으로 휴대 수입하는 경우는 제외' 예외가 생김"
+default = "NOISE"
+
+[[case.part]]
+match = "海外からの入国者が国内滞在中の自己の治療のために携帯して個人輸入する場合を除き"
+label = "RULE"
+why = "휴대 수입 예외 신설(완화)"
+
+[[case]]
+id = "X7"
+source = "mhlw-personal-import-ja"
+old = "mhlw_tp_2018-08-16"
+new = "mhlw_tp_2018-10-21"
+note = "사례 X7: 연도별 통계 링크만 늘어남"
+default = "NOISE"
+
+[[case]]
+id = "X8"
+source = "mhlw-personal-import-ja"
+old = "mhlw_tp_2021-04-15"
+new = "mhlw_tp_2021-06-13"
+note = "사례 X8: 링크한 PDF의 파일 크기 표시만 바뀜"
+default = "NOISE"
+
+[[case]]
+id = "X9"
+source = "mhlw-personal-import-ja"
+old = "mhlw_tp_2022-01-27"
+new = "mhlw_tp_2022-03-20"
+note = "사례 X9: 파일 크기 표시와 '관계없이' 표기 차이만 바뀜"
+default = "NOISE"
+
+[[case]]
+id = "X10"
+source = "ncd-application-jp"
+old = "ncd_jp_shinsei6_2023-09-29"
+new = "ncd_jp_shinsei6_2025-02-07"
+note = "사례 X10: 일문 신청 안내 개편(문의 안내, 허가 후 안내, 향정신약 안내, 기타 약물 제목)"
+default = "NOISE"
+
+[[case.part]]
+match = "ご対応できかねる場合もありますのでご了承ください"
+label = "EITHER"
+why = "시간이 촉박하면 대응하지 못할 수 있다는 경고 추가(절차 안내)"
+
+[[case.part]]
+match = "同時に医療用覚醒剤原料の携帯輸出入の手続きをする方は"
+label = "EITHER"
+why = "각성제 원료 동시 신청 시 진단서 1통 허용(서류 절차). 허가 후 안내 개편과 섞임"
+
+[[case.part]]
+match = "際の手続きは下記の通りです"
+label = "NOISE"
+why = "향정신약 안내 문장 재구성(뜻은 같음)"
+
+[[case.part]]
+match = "あへん散、アヘンチンキ含む"
+label = "EITHER"
+why = "금지 대상에 아편산·아편팅크를 명시(범위 명확화). 제목 변경과 섞임"
+
+[[case]]
+id = "X11"
+source = "ncd-application-jp"
+old = "ncd_jp_shinsei6_2025-02-07"
+new = "ncd_jp_shinsei6_2026-02-13"
+note = "사례 X11: 해외 거주자의 관할 안내에 '港'이 추가됨"
+default = "EITHER"
+
+[[case]]
+id = "X12"
+source = "ncd-application-en"
+old = "ncd_en_2026-03-22"
+new = "ncd_en_2026-04-21"
+note = "사례 X12: 영문 안내 개편(연휴 공지, 예시 약물 목록, 안내 문장 다듬기, 이메일 주의)"
+default = "NOISE"
+
+[[case.part]]
+match = "Applicants planning to visit Japan between April 29 and May 11"
+label = "NOISE"
+why = "연휴 접수 일정 공지(날짜만 바뀜)"
+
+[[case.part]]
+match = "TORAMADOL is not a narcotic"
+label = "EITHER"
+why = "예시 약물에 GHB 추가, 트라마돌은 마약이 아니라는 설명(분류 안내)"
+
+[[case.part]]
+match = "The specific reason why you take your medicine"
+label = "NOISE"
+why = "진단서 항목 문장 다듬기(뜻은 같음)"
+
+[[case.part]]
+match = "cannot accept any last-minute applications for any reason"
+label = "EITHER"
+why = "촉박한 신청 불가 경고(절차 안내)"
+
+[[case.part]]
+match = "Even if you send us an email, there are cases where it may not reach us"
+label = "EITHER"
+why = "이메일 미도달 책임 안내(절차)"
+
+[[case.part]]
+match = "transmission issues or file size"
+label = "NOISE"
+why = "이메일 실패 사유에 파일 크기 추가(책임 안내)"
+
+[[case]]
+id = "X13"
+source = "ncd-application-en"
+old = "ncd_en_2026-11-20"
+new = "ncd_en_2026-12-11"
+note = "사례 X13: 신청 방법 선택 안내 삭제"
+default = "NOISE"
