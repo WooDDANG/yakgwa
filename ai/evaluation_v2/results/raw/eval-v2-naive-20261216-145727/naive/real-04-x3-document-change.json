@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 157,
+  "completion": 793
+ },
+ "seconds": 6.6,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "네, 마약류 반입 허가 신청에 필요한 서류 요구사항이 변경되었습니다."
+    }
+   }
+  ]
+ }
+}

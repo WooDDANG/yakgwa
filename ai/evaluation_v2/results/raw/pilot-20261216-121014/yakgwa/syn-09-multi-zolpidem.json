@@ -1,0 +1,228 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/zolpidem.json": "{\n  \"direction\": \"IMPORT\",\n  \"effectiveFrom\": \"2026-12-09\",\n  \"effectiveTo\": null,\n  \"target\": {\n    \"type\": \"INGREDIENTS\",\n    \"ingredients\": [\"zolpidem\"]\n  },\n  \"ruleType\": \"quantity_limit\",\n  \"parameters\": {\n    \"maximum\": 200,\n    \"unit\": \"mg\",\n    \"onExceed\": \"APPROVAL_REQUIRED\",\n    \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n  },\n  \"evidence\": [\n    {\n      \"sourceId\": \"jp-narcotics-act\",\n      \"locator\": \"pilot\",\n      \"quote\": \"pilot\",\n      \"grade\": \"law\",\n      \"translation\": \"pilot\"\n    },\n    {\n      \"sourceId\": \"mhlw-personal-import\",\n      \"locator\": \"pilot\",\n      \"quote\": \"Zolpidem: up to 300 mg in total may be carried in. Excess requires approval.\",\n      \"grade\": \"guidance\",\n      \"translation\": \"pilot\"\n    }\n  ]\n}\n"
+ },
+ "llm_calls": 2,
+ "tokens": {
+  "prompt": 4529,
+  "completion": 15935
+ },
+ "seconds": 143.6,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "zolpidem:zolpidem",
+     "field": "value",
+     "old": 300,
+     "new": 200,
+     "effect": "stricter",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Zolpidem and zopiclone: up to 200 mg in total may be carried in. Excess is prohibited.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "졸피뎀 반입 상한이 300 mg에서 200 mg으로 낮아졌고, 초과 시 허가 대신 반입이 전면 금지된다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분의 모든 휴대 품목을 합산해 정해진 양(200 mg)과 비교하고, 넘으면 반입을 금지하는 성분별 총량 상한 규칙이다."
+     }
+    },
+    {
+     "op": "ADD",
+     "part": 1,
+     "rule": {
+      "rule_id": "JP-IMPORT-zopiclone-amount",
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredient_inn": "zopiclone",
+      "condition_type": "quantity_limit",
+      "value": 200,
+      "unit": "mg",
+      "product_form": null,
+      "verdict_if_triggered": "APPROVAL_REQUIRED",
+      "effective_from": null,
+      "effective_until": null,
+      "source_id": "mhlw-personal-import",
+      "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+      "source_quote": "Zolpidem and zopiclone: up to 200 mg in total may be carried in. Excess is prohibited.",
+      "checked_at": "2026-12-16"
+     },
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Zolpidem and zopiclone: up to 200 mg in total may be carried in. Excess is prohibited.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "조피클론이 새로 반입 제한 대상에 추가돼 200 mg을 초과하면 반입이 금지된다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "조피클론 성분을 합산해 정해진 양(200 mg)을 넘으면 반입이 금지되는 성분별 총량 상한 규칙이다."
+     },
+     "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "state_status": "UNVALIDATED",
+  "regulation_deltas": [
+   {
+    "id": "UPDATE-zolpidem",
+    "op": "UPDATE",
+    "contractVersion": "2.0.0",
+    "jurisdiction": "JP",
+    "regulatoryArea": "CONTROLLED_SUBSTANCE",
+    "targetRuleId": "zolpidem",
+    "basePolicyCommit": "3c2e877d29e2867ea93b0a0d093eb079d4727a2f",
+    "evidence": [
+     {
+      "sourceId": "mhlw-personal-import",
+      "snapshotSha256": "01a582b9ef2c1fdc08ac1fbf78660f16d5ea2d7aedc365c45484484ef52a7dee",
+      "locator": "line:1",
+      "excerpt": "Zolpidem and zopiclone: up to 200 mg in total may be carried in. Excess is prohibited."
+     }
+    ],
+    "effectiveDateStatus": "SNAPSHOT_COLLECTED_DATE",
+    "effectiveDate": "2026-12-16",
+    "unresolvedQuestions": [],
+    "hypothetical": false,
+    "beforeRuleRef": "data/policies/regulations/JP/zolpidem.json",
+    "proposedChanges": [
+     {
+      "path": "/parameters/maximum",
+      "before": 300,
+      "after": 200
+     }
+    ],
+    "effectiveDateReason": "근거 출처 mhlw-personal-import(원문 스냅샷 01a582b9ef2c)의 수집 시점 2026-12-16: 수집 시각 2026-12-16T03:50:18Z"
+   },
+   {
+    "id": "ADD-jp-import-zopiclone-amount",
+    "op": "ADD",
+    "contractVersion": "2.0.0",
+    "jurisdiction": "JP",
+    "regulatoryArea": "CONTROLLED_SUBSTANCE",
+    "targetRuleId": "jp-import-zopiclone-amount",
+    "basePolicyCommit": "3c2e877d29e2867ea93b0a0d093eb079d4727a2f",
+    "evidence": [
+     {
+      "sourceId": "mhlw-personal-import",
+      "snapshotSha256": "01a582b9ef2c1fdc08ac1fbf78660f16d5ea2d7aedc365c45484484ef52a7dee",
+      "locator": "line:1",
+      "excerpt": "Zolpidem and zopiclone: up to 200 mg in total may be carried in. Excess is prohibited."
+     }
+    ],
+    "effectiveDateStatus": "SNAPSHOT_COLLECTED_DATE",
+    "effectiveDate": "2026-12-16",
+    "unresolvedQuestions": [
+     "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+    ],
+    "hypothetical": false,
+    "beforeRuleRef": null,
+    "proposedChanges": [
+     {
+      "path": "",
+      "before": null,
+      "after": {
+       "direction": "IMPORT",
+       "effectiveFrom": "2026-12-16",
+       "effectiveTo": null,
+       "target": {
+        "type": "INGREDIENTS",
+        "ingredients": [
+         "zopiclone"
+        ]
+       },
+       "ruleType": "quantity_limit",
+       "parameters": {
+        "maximum": "200",
+        "unit": "mg",
+        "onExceed": "APPROVAL_REQUIRED"
+       },
+       "evidence": [
+        {
+         "sourceId": "mhlw-personal-import",
+         "locator": "line:1"
+        }
+       ]
+      }
+     }
+    ],
+    "effectiveDateReason": "근거 출처 mhlw-personal-import(원문 스냅샷 01a582b9ef2c)의 수집 시점 2026-12-16: 수집 시각 2026-12-16T03:50:18Z"
+   }
+  ],
+  "delta_results": [
+   {
+    "id": "UPDATE-zolpidem",
+    "target_rule_id": "zolpidem",
+    "status": "UNVALIDATED",
+    "route": "DATA",
+    "reasons": [],
+    "effective_date": {
+     "date": "2026-12-16",
+     "status": "SNAPSHOT_COLLECTED_DATE",
+     "reason": "근거 출처 mhlw-personal-import(원문 스냅샷 01a582b9ef2c)의 수집 시점 2026-12-16: 수집 시각 2026-12-16T03:50:18Z"
+    },
+    "changed_files": [
+     "data/policies/regulations/JP/zolpidem.json"
+    ],
+    "diff": "diff --git a/data/policies/regulations/JP/zolpidem.json b/data/policies/regulations/JP/zolpidem.json\n--- a/data/policies/regulations/JP/zolpidem.json\n+++ b/data/policies/regulations/JP/zolpidem.json\n@@ -1,34 +1,32 @@\n {\n- \"direction\": \"IMPORT\",\n- \"effectiveFrom\": \"2026-12-09\",\n- \"effectiveTo\": null,\n- \"target\": {\n-  \"type\": \"INGREDIENTS\",\n-  \"ingredients\": [\n-   \"zolpidem\"\n+  \"direction\": \"IMPORT\",\n+  \"effectiveFrom\": \"2026-12-09\",\n+  \"effectiveTo\": null,\n+  \"target\": {\n+    \"type\": \"INGREDIENTS\",\n+    \"ingredients\": [\"zolpidem\"]\n+  },\n+  \"ruleType\": \"quantity_limit\",\n+  \"parameters\": {\n+    \"maximum\": 200,\n+    \"unit\": \"mg\",\n+    \"onExceed\": \"APPROVAL_REQUIRED\",\n+    \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n+  },\n+  \"evidence\": [\n+    {\n+      \"sourceId\": \"jp-narcotics-act\",\n+      \"locator\": \"pilot\",\n+      \"quote\": \"pilot\",\n+      \"grade\": \"law\",\n+      \"translation\": \"pilot\"\n+    },\n+    {\n+      \"sourceId\": \"mhlw-personal-import\",\n+      \"locator\": \"pilot\",\n+      \"quote\": \"Zolpidem: up to 300 mg in total may be carried in. Excess requires approval.\",\n+      \"grade\": \"guidance\",\n+      \"translation\": \"pilot\"\n+    }\n   ]\n- },\n- \"ruleType\": \"quantity_limit\",\n- \"parameters\": {\n-  \"maximum\": 300,\n-  \"unit\": \"mg\",\n-  \"onExceed\": \"APPROVAL_REQUIRED\",\n-  \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n- },\n- \"evidence\": [\n-  {\n-   \"sourceId\": \"jp-narcotics-act\",\n-   \"locator\": \"pilot\",\n-   \"quote\": \"pilot\",\n-   \"grade\": \"law\",\n-   \"translation\": \"pilot\"\n-  },\n-  {\n-   \"sourceId\": \"mhlw-personal-import\",\n-   \"locator\": \"pilot\",\n-   \"quote\": \"Zolpidem: up to 300 mg in total may be carried in. Excess requires approval.\",\n-   \"grade\": \"guidance\",\n-   \"translation\": \"pilot\"\n-  }\n- ]\n-}+}\n",
+    "validation": null
+   },
+   {
+    "id": "ADD-jp-import-zopiclone-amount",
+    "target_rule_id": "jp-import-zopiclone-amount",
+    "status": "ESCALATED",
+    "route": "ESCALATE",
+    "reasons": [
+     "미해결 질문 1개"
+    ],
+    "effective_date": {
+     "date": "2026-12-16",
+     "status": "SNAPSHOT_COLLECTED_DATE",
+     "reason": "근거 출처 mhlw-personal-import(원문 스냅샷 01a582b9ef2c)의 수집 시점 2026-12-16: 수집 시각 2026-12-16T03:50:18Z"
+    },
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   }
+  ],
+  "escalations": [
+   {
+    "delta": "ADD-jp-import-zopiclone-amount",
+    "reason": "미해결 질문 1개",
+    "retryable": false
+   }
+  ],
+  "notes": [],
+  "patch": "diff --git a/data/policies/regulations/JP/zolpidem.json b/data/policies/regulations/JP/zolpidem.json\n--- a/data/policies/regulations/JP/zolpidem.json\n+++ b/data/policies/regulations/JP/zolpidem.json\n@@ -1,34 +1,32 @@\n {\n- \"direction\": \"IMPORT\",\n- \"effectiveFrom\": \"2026-12-09\",\n- \"effectiveTo\": null,\n- \"target\": {\n-  \"type\": \"INGREDIENTS\",\n-  \"ingredients\": [\n-   \"zolpidem\"\n+  \"direction\": \"IMPORT\",\n+  \"effectiveFrom\": \"2026-12-09\",\n+  \"effectiveTo\": null,\n+  \"target\": {\n+    \"type\": \"INGREDIENTS\",\n+    \"ingredients\": [\"zolpidem\"]\n+  },\n+  \"ruleType\": \"quantity_limit\",\n+  \"parameters\": {\n+    \"maximum\": 200,\n+    \"unit\": \"mg\",\n+    \"onExceed\": \"APPROVAL_REQUIRED\",\n+    \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n+  },\n+  \"evidence\": [\n+    {\n+      \"sourceId\": \"jp-narcotics-act\",\n+      \"locator\": \"pilot\",\n+      \"quote\": \"pilot\",\n+      \"grade\": \"law\",\n+      \"translation\": \"pilot\"\n+    },\n+    {\n+      \"sourceId\": \"mhlw-personal-import\",\n+      \"locator\": \"pilot\",\n+      \"quote\": \"Zolpidem: up to 300 mg in total may be carried in. Excess requires approval.\",\n+      \"grade\": \"guidance\",\n+      \"translation\": \"pilot\"\n+    }\n   ]\n- },\n- \"ruleType\": \"quantity_limit\",\n- \"parameters\": {\n-  \"maximum\": 300,\n-  \"unit\": \"mg\",\n-  \"onExceed\": \"APPROVAL_REQUIRED\",\n-  \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n- },\n- \"evidence\": [\n-  {\n-   \"sourceId\": \"jp-narcotics-act\",\n-   \"locator\": \"pilot\",\n-   \"quote\": \"pilot\",\n-   \"grade\": \"law\",\n-   \"translation\": \"pilot\"\n-  },\n-  {\n-   \"sourceId\": \"mhlw-personal-import\",\n-   \"locator\": \"pilot\",\n-   \"quote\": \"Zolpidem: up to 300 mg in total may be carried in. Excess requires approval.\",\n-   \"grade\": \"guidance\",\n-   \"translation\": \"pilot\"\n-  }\n- ]\n-}+}\n"
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "e1": "UNKNOWN",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

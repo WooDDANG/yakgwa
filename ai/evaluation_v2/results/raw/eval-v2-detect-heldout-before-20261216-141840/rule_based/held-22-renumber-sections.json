@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-1. scope",
+   "-2. limit",
+   "-3. contact"
+  ],
+  "added": [
+   "+1. purpose",
+   "+2. scope",
+   "+3. limit",
+   "+4. contact"
+  ],
+  "numbers": [
+   [
+    "1",
+    "2",
+    "3"
+   ],
+   [
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4143,
+  "completion": 2442
+ },
+ "seconds": 22.9,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "1. Alprazolam 72 mg",
+       "2. Zolpidem / zopiclone 300 mg (each)"
+      ],
+      "added": [
+       "1. Zolpidem / zopiclone 300 mg (each)",
+       "2. Alprazolam 72 mg"
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "1. Zolpidem / zopiclone 300 mg (each)",
+      "summary_ko": "목록 항목의 순서만 바뀌었고 반입 제한 내용은 동일하다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "리스트 항목의 순서만 변경되었고 여행자에게 의미하는 제한 내용은 동일하다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "리스트 항목의 순서만 변경되었고 여행자에게 의미하는 제한 내용은 동일하다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/zopiclone.json": "{\n  \"direction\": \"IMPORT\",\n  \"effectiveFrom\": \"2026-12-09\",\n  \"effectiveTo\": null,\n  \"target\": {\n    \"type\": \"INGREDIENTS\",\n    \"ingredients\": [\n      \"zopiclone\"\n    ]\n  },\n  \"ruleType\": \"quantity_limit\",\n  \"parameters\": {\n    \"maximum\": 300,\n    \"unit\": \"mg\",\n    \"onExceed\": \"APPROVAL_REQUIRED\",\n    \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n  },\n  \"evidence\": [\n    {\n      \"sourceId\": \"jp-narcotics-act\",\n      \"locator\": \"pilot\",\n      \"quote\": \"pilot\",\n      \"grade\": \"law\",\n      \"translation\": \"pilot\"\n    },\n    {\n      \"sourceId\": \"mhlw-personal-import\",\n      \"locator\": \"pilot\",\n      \"quote\": \"Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in.\",\n      \"grade\": \"guidance\",\n      \"translation\": \"pilot\"\n    }\n  ]\n}"
+ },
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1003,
+  "completion": 7936
+ },
+ "seconds": 72.3,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "update",
+     "reason": "The new document adds zopiclone alongside zolpidem with the same 300 mg per-ingredient limit, so a new quantity-limit rule for zopiclone is required. The zolpidem rule parameters are unchanged.",
+     "files": [
+      {
+       "path": "regulations/JP/zopiclone.json",
+       "op": "write",
+       "content": "{\n  \"direction\": \"IMPORT\",\n  \"effectiveFrom\": \"2026-12-09\",\n  \"effectiveTo\": null,\n  \"target\": {\n    \"type\": \"INGREDIENTS\",\n    \"ingredients\": [\n      \"zopiclone\"\n    ]\n  },\n  \"ruleType\": \"quantity_limit\",\n  \"parameters\": {\n    \"maximum\": 300,\n    \"unit\": \"mg\",\n    \"onExceed\": \"APPROVAL_REQUIRED\",\n    \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n  },\n  \"evidence\": [\n    {\n      \"sourceId\": \"jp-narcotics-act\",\n      \"locator\": \"pilot\",\n      \"quote\": \"pilot\",\n      \"grade\": \"law\",\n      \"translation\": \"pilot\"\n    },\n    {\n      \"sourceId\": \"mhlw-personal-import\",\n      \"locator\": \"pilot\",\n      \"quote\": \"Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in.\",\n      \"grade\": \"guidance\",\n      \"translation\": \"pilot\"\n    }\n  ]\n}"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "e1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "lisdexamfetamine",
+   "rule_type": "prohibited",
+   "old_value": null,
+   "new_value": null,
+   "unit": null
+  },
+  {
+   "ingredient": "amphetamine",
+   "rule_type": "prohibited",
+   "old_value": null,
+   "new_value": null,
+   "unit": null
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 864,
+  "completion": 4270
+ },
+ "seconds": 36.11,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The document removes the paragraph stating that stimulant raw materials cannot be imported or exported by carrying, lifting the prohibition expressed in the policy for the listed stimulant ingredients.",
+     "changes": [
+      {
+       "ingredient": "lisdexamfetamine",
+       "rule_type": "prohibited",
+       "old_value": null,
+       "new_value": null,
+       "unit": null
+      },
+      {
+       "ingredient": "amphetamine",
+       "rule_type": "prohibited",
+       "old_value": null,
+       "new_value": null,
+       "unit": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 266,
+  "completion": 1027
+ },
+ "seconds": 27.75,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 변경이 있습니다. 로라제팜을 수속 없이 반입할 수 있는 최대량이 90mg에서 120mg으로 상향되었습니다. 그 외 신청 접수일, 심사 기간 등 다른 규정은 동일합니다.",
+     "quote": "手続なしで携帯できる量は、合計120mgまでです。"
+    }
+   }
+  ]
+ }
+}

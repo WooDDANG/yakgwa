@@ -1,0 +1,122 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4386,
+  "completion": 12665
+ },
+ "seconds": 112.08,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "EXISTING_POLICY_COMPARISON",
+     "note": "신규 규정인지 확인하려면 기존 규정의 적용 범위와 근거를 대조해야 한다: zaleplon",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。ザレプロンは合計200mgまで、手続なしで携帯できます。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。"
+      ],
+      "added": [
+       "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。ザレプロンは合計200mgまで、事前に確認を受けた場合に携帯できます。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。"
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "approval_required",
+      "ingredient": "zaleplon",
+      "applies_to": "zaleplon",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "ザレプロンは合計200mgまで、事前に確認を受けた場合に携帯できます。",
+      "summary_ko": "자레프론은 총 200mg까지 반입하려면 사전 확인을 받아야 하며, 이전에는 절차 없이 반입할 수 있었던 규정이 변경되었다.",
+      "unit": "",
+      "logic_type": {
+       "id": "C1_list_membership",
+       "name_ko": "목록 포함 여부",
+       "reason": "자레프론이 일본 규제 성분 목록(향정신약)에 포함되는지 여부로 규제 대상을 가린다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "C1_list_membership",
+      "name_ko": "목록 포함 여부",
+      "reason": "자레프론이 일본 규제 성분 목록(향정신약)에 포함되는지 여부로 규제 대상을 가린다."
+     },
+     "policy_candidates": [
+      {
+       "regulation_id": "zaleplon",
+       "condition_type": "quantity_limit",
+       "applies_to": null,
+       "ingredient_inn": "zaleplon",
+       "value": 200,
+       "unit": "mg",
+       "effective_from": "2026-12-09",
+       "effective_until": null,
+       "source_ids": [
+        "jp-narcotics-act",
+        "mhlw-personal-import"
+       ],
+       "policy_record": {
+        "regulationId": "zaleplon",
+        "path": "data/policies/regulations/JP/zaleplon.json",
+        "jurisdiction": "JP",
+        "direction": "IMPORT",
+        "ruleType": "quantity_limit",
+        "target": {
+         "type": "INGREDIENTS",
+         "ingredients": [
+          "zaleplon"
+         ]
+        },
+        "ingredients": [
+         "zaleplon"
+        ],
+        "parameters": {
+         "maximum": 200,
+         "unit": "mg",
+         "onExceed": "APPROVAL_REQUIRED",
+         "requiredProcedure": "DOCTOR_CERTIFICATE"
+        },
+        "effectiveFrom": "2026-12-09",
+        "effectiveTo": null,
+        "evidence": [
+         {
+          "sourceId": "jp-narcotics-act",
+          "locator": "pilot"
+         },
+         {
+          "sourceId": "mhlw-personal-import",
+          "locator": "pilot"
+         }
+        ]
+       },
+       "period_relation": "UNKNOWN"
+      }
+     ]
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

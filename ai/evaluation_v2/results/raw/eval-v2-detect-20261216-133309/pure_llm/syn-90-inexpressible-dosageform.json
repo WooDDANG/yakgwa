@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 924,
+  "completion": 1917
+ },
+ "seconds": 20.64,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The document now splits the zolpidem/zopiclone quantity limit by formulation (300 mg immediate-release; 150 mg extended-release). The current policy schema expresses a single quantity limit per ingredient and cannot represent formulation-specific limits, so a person must decide how to encode this change.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,98 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "ADD",
+   "part": 1,
+   "rule": {
+    "rule_id": "JP-IMPORT-brotizolam-amount",
+    "country": "JP",
+    "direction": "IMPORT",
+    "ingredient_inn": "brotizolam",
+    "condition_type": "quantity_limit",
+    "value": 15,
+    "unit": "mg",
+    "product_form": null,
+    "verdict_if_triggered": "APPROVAL_REQUIRED",
+    "effective_from": null,
+    "effective_until": null,
+    "source_id": "mhlw-personal-import",
+    "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+    "source_quote": "Triazolam and brotizolam: 15 mg in total for each.",
+    "checked_at": "2026-12-16"
+   },
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Triazolam and brotizolam: 15 mg in total for each.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "브로티졸람도 15 mg 이하로 반입할 수 있게 됐으며, 이 양을 초과하면 허가나 증명이 필요하다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "같은 성분의 휴대량을 모두 합산해 정한 양을 넘으면 치료 필요 증명이나 허가가 필요한 성분별 상한 규칙이기 때문이다."
+   },
+   "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4210,
+  "completion": 5058
+ },
+ "seconds": 52.72,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "ADD",
+     "part": 1,
+     "rule": {
+      "rule_id": "JP-IMPORT-brotizolam-amount",
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredient_inn": "brotizolam",
+      "condition_type": "quantity_limit",
+      "value": 15,
+      "unit": "mg",
+      "product_form": null,
+      "verdict_if_triggered": "APPROVAL_REQUIRED",
+      "effective_from": null,
+      "effective_until": null,
+      "source_id": "mhlw-personal-import",
+      "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+      "source_quote": "Triazolam and brotizolam: 15 mg in total for each.",
+      "checked_at": "2026-12-16"
+     },
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Triazolam and brotizolam: 15 mg in total for each.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "브로티졸람도 15 mg 이하로 반입할 수 있게 됐으며, 이 양을 초과하면 허가나 증명이 필요하다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분의 휴대량을 모두 합산해 정한 양을 넘으면 치료 필요 증명이나 허가가 필요한 성분별 상한 규칙이기 때문이다."
+     },
+     "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

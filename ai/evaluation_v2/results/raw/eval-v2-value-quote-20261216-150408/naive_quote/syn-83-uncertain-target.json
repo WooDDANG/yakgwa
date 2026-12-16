@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 146,
+  "completion": 885
+ },
+ "seconds": 6.9,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "네, 변경이 있습니다. 이전 문서에서는 'Zolpidem and zopiclone' 각각 최대 300 mg까지 반입 가능하다고 명시되어 있었으나, 새 문서에서는 'Sleeping pills (hypnotics)'로 범주가 변경되면서 반입 한도가 각각 최대 150 mg으로 하향 조정되었습니다.",
+     "quote": "Sleeping pills (hypnotics): up to 150 mg in total (each) may be carried in."
+    }
+   }
+  ]
+ }
+}

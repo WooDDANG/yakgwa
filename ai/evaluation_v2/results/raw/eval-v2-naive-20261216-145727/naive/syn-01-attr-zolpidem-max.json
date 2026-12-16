@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 118,
+  "completion": 414
+ },
+ "seconds": 5.03,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "졸피뎀(Zolpidem) 반입 허용량이 축소되었습니다. 추가 절차 없이 반입 가능한 총량이 기존 300 mg에서 150 mg으로 절반으로 줄었습니다. 150 mg을 초과하는 경우 별도의 수입 절차(예: 의약품 반입 증명서 등)가 필요할 수 있으므로, 여행 전 최신 규정을 확인하시기 바랍니다."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,35 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-ephedrine and pseudoephedrine: preparations containing 10% or less (as free base) may be brought in. methylephedrine: 10% or less. norephedrine: 50% or less."
+  ],
+  "added": [
+   "+ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in. methylephedrine: 10% or less. norephedrine: 50% or less."
+  ],
+  "numbers": [
+   [
+    "10%",
+    "10%",
+    "50%"
+   ],
+   [
+    "10%",
+    "5%",
+    "50%"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4120,
+  "completion": 1726
+ },
+ "seconds": 27.49,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem: up to 300 mg in total may be carried in."
+      ],
+      "added": [
+       "Zolpidem: up to 0.3 g in total may be carried in (same limit, restated in grams)."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "zolpidem",
+      "applies_to": "zolpidem",
+      "old_value": "300",
+      "old_unit": "mg",
+      "new_value": "0.3",
+      "new_unit": "g",
+      "effective_from": "",
+      "quote": "Zolpidem: up to 0.3 g in total may be carried in (same limit, restated in grams).",
+      "summary_ko": "졸피뎀 반입 한도가 밀리그램에서 그램으로 단위만 바뀌었고 실제 한도는 동일합니다.",
+      "unit": "g",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "300 mg와 0.3 g는 같은 양이므로 단위만 달라진 표현 변경이지 새로운 제한이 아닙니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "number_in_quote": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "300 mg와 0.3 g는 같은 양이므로 단위만 달라진 표현 변경이지 새로운 제한이 아닙니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls."
+  ],
+  "added": [
+   "+codeine and dihydrocodeine: preparations containing 10 mg or less per g are excluded from the narcotics controls."
+  ],
+  "numbers": [
+   [
+    "1%"
+   ],
+   [
+    "10 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 279,
+  "completion": 675
+ },
+ "seconds": 6.38,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "summary": "의약품 반입 규정에 실질적인 변경 사항은 없습니다. 두 문서의 유일한 차이점은 펜터민(Phentermine) 반입 허용량 표기에서 천의 자리 콤마가 추가된 것("
+    }
+   }
+  ]
+ }
+}

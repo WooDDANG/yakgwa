@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 120,
+  "completion": 595
+ },
+ "seconds": 5.45,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "summary": "실질적인 변경 사항은 없습니다. 300 mg은 0.3 g과 동일한 양이며, 새 문서는 단순히 단위만 밀리그램(mg)에서 그램(g)로 변경하여 표기한 것입니다."
+    }
+   }
+  ]
+ }
+}

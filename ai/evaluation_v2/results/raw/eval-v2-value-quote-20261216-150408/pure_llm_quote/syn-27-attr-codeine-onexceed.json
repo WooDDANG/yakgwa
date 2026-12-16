@@ -1,0 +1,57 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "codeine",
+   "rule_type": "prohibited",
+   "old_value": "APPROVAL_REQUIRED",
+   "new_value": null,
+   "unit": null,
+   "quote": "Preparations above 1% may not be brought into Japan."
+  },
+  {
+   "ingredient": "dihydrocodeine",
+   "rule_type": "prohibited",
+   "old_value": "APPROVAL_REQUIRED",
+   "new_value": null,
+   "unit": null,
+   "quote": "Preparations above 1% may not be brought into Japan."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1501,
+  "completion": 4321
+ },
+ "seconds": 36.19,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The rule for codeine and dihydrocodeine above 1% changed from requiring a narcotics import permit to being prohibited.",
+     "changes": [
+      {
+       "ingredient": "codeine",
+       "rule_type": "prohibited",
+       "old_value": "APPROVAL_REQUIRED",
+       "new_value": null,
+       "unit": null,
+       "quote": "Preparations above 1% may not be brought into Japan."
+      },
+      {
+       "ingredient": "dihydrocodeine",
+       "rule_type": "prohibited",
+       "old_value": "APPROVAL_REQUIRED",
+       "new_value": null,
+       "unit": null,
+       "quote": "Preparations above 1% may not be brought into Japan."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,126 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "zolpidem:zolpidem",
+   "field": "value",
+   "old": 300,
+   "new": 450,
+   "effect": "looser",
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "졸피뎀 반입 한도가 300 mg에서 450 mg으로 상향됐습니다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "같은 성분(졸피뎀)을 모든 휴대 품목에서 합산해 정해진 분량과 비교하는 성분별 합산 상한 규칙이며, 이하이면 절차 없이 반입할 수 있고 초과하면 치료 필요 증명 서류(의사 진단서)를 휴대해야 합니다."
+   }
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4263,
+  "completion": 9309
+ },
+ "seconds": 83.06,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "zolpidem:zolpidem",
+     "field": "value",
+     "old": 300,
+     "new": 450,
+     "effect": "looser",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "졸피뎀 반입 한도가 300 mg에서 450 mg으로 상향됐습니다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분(졸피뎀)을 모든 휴대 품목에서 합산해 정해진 분량과 비교하는 성분별 합산 상한 규칙이며, 이하이면 절차 없이 반입할 수 있고 초과하면 치료 필요 증명 서류(의사 진단서)를 휴대해야 합니다."
+     }
+    }
+   ],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Table: Alprazolam 72 mg; Zolpidem 300 mg; Zopiclone 30 mg."
+      ],
+      "added": [
+       "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)"
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "quantity_limit",
+      "ingredient": "alprazolam",
+      "applies_to": "medicines containing alprazolam",
+      "old_value": "72",
+      "old_unit": "mg",
+      "new_value": "",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Table: Alprazolam 72 mg; Zolpidem 300 mg; Zopiclone 30 mg.",
+      "summary_ko": "알프라졸람 72 mg 반입 한도 행이 삭제돼 알프라졸람에 대한 이 수량 제한이 없어졌습니다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": "V3_per_substance_total_cap",
+       "name_ko": "성분별 합산 상한",
+       "reason": "삭제된 규칙은 같은 성분(알프라졸람)을 모든 휴대 품목에서 합산해 정해진 분량과 비교하는 성분별 합산 상한이었으며, 해당 행이 없어져 이 한도가 더 이상 적용되지 않습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "삭제된 규칙은 같은 성분(알프라졸람)을 모든 휴대 품목에서 합산해 정해진 분량과 비교하는 성분별 합산 상한이었으며, 해당 행이 없어져 이 한도가 더 이상 적용되지 않습니다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

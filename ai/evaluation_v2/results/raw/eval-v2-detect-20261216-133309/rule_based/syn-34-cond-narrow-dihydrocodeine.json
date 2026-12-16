@@ -1,0 +1,37 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls. narcotics otherwise require a narcotics import permit."
+  ],
+  "added": [
+   "+codeine: preparations containing 1% or less are excluded from the narcotics controls. dihydrocodeine is removed from this table. narcotics otherwise require a narcotics import permit."
+  ],
+  "numbers": [
+   [
+    "1%"
+   ],
+   [
+    "1%"
+   ]
+  ],
+  "keywords": [
+   [
+    "permit",
+    "require"
+   ],
+   [
+    "permit",
+    "require"
+   ]
+  ]
+ }
+}

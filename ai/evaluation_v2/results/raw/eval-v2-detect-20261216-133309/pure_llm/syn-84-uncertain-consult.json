@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 970,
+  "completion": 2089
+ },
+ "seconds": 23.14,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The exceedance procedure for zolpidem/zopiclone changed from a mandatory doctor’s certificate to discretionary office consultation ('may ask for a certificate'). The numeric limits (300 mg for zolpidem/zopiclone; 72 mg for alprazolam) are unchanged. The new wording is discretionary and adds a consultation step that the current policy schema cannot unambiguously encode as a fixed requiredProcedure/onExceed value, so a person must judge how to update the policy.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

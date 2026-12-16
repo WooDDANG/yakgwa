@@ -1,0 +1,43 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-the narcotics control division accepts applications on weekdays, excluding national holidays and the year-end holidays. applicants should submit all documents in a single package to avoid delays in processing. etizolam: 90 mg in total may be carried in. contact: narcotics-desk@example.invalid, +81-3-0000-1111. see also the 2025 guidance at https://example.invalid/2025/guide. application forms may be downloaded in pdf format from the ministry's website. processing normally takes about two weeks from the date the complete package is received. travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+  ],
+  "added": [
+   "+the narcotics control division accepts applications on weekdays, excluding national holidays and the year-end holidays. applicants should submit all documents in a single package to avoid delays in processing. etizolam: 90 mg in total may be carried in. contact: narcotics-desk@example.invalid, +81-3-0000-9999. see also the 2026 guidance at https://example.invalid/2026/guide. application forms may be downloaded in pdf format from the ministry's website. processing normally takes about two weeks from the date the complete package is received. travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+  ],
+  "numbers": [
+   [
+    "0000",
+    "1111",
+    "2025",
+    "2025 g",
+    "3",
+    "81",
+    "90 mg"
+   ],
+   [
+    "0000",
+    "2026",
+    "2026 g",
+    "3",
+    "81",
+    "90 mg",
+    "9999"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

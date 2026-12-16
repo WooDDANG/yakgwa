@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "diazepam",
+   "rule_type": "quantity_limit",
+   "old_value": 1200,
+   "new_value": 900,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1235,
+  "completion": 987
+ },
+ "seconds": 8.45,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Diazepam psychotropic carry limit changed from 1,200 mg to 0.9 g (900 mg). Clonazepam and lorazepam limits are unchanged.",
+     "changes": [
+      {
+       "ingredient": "diazepam",
+       "rule_type": "quantity_limit",
+       "old_value": 1200,
+       "new_value": 900,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

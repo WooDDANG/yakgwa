@@ -1,0 +1,72 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4148,
+  "completion": 18066
+ },
+ "seconds": 160.83,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Products containing 1% or less of codeine or dihydrocodeine are excluded from the narcotics controls."
+      ],
+      "added": [
+       "The concentration limit for codeine products is under review; it is currently 1% and may be lowered to 0.5% after consultation."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "requires_review",
+      "ingredient": "codeine",
+      "applies_to": "codeine products",
+      "old_value": "1",
+      "old_unit": "%",
+      "new_value": "",
+      "new_unit": "%",
+      "effective_from": "",
+      "quote": "Products containing 1% or less of codeine or dihydrocodeine are excluded from the narcotics controls.",
+      "summary_ko": "코데인(및 디하이드로코데인) 함유 1% 이하 제품의 마약 통제 제외 규정이 삭제되고, 농도 기준이 검토 중(현재 1%, 향후 0.5%로 하향 가능)되어 자동 판정이 보류됩니다.",
+      "unit": "%",
+      "logic_type": {
+       "id": "V10_insufficient_data",
+       "name_ko": "데이터 부족",
+       "reason": "원문이 농도 기준을 검토 중이라고 하여 확정된 수치를 자동 적용할 수 없어 판단을 보류한다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V10_insufficient_data",
+      "name_ko": "데이터 부족",
+      "reason": "원문이 농도 기준을 검토 중이라고 하여 확정된 수치를 자동 적용할 수 없어 판단을 보류한다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

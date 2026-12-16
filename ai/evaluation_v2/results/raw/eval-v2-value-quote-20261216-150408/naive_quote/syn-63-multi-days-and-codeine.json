@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 135,
+  "completion": 656
+ },
+ "seconds": 5.42,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "네, 의약품 반입 규정에 영향을 주는 변경이 두 가지 있습니다.\n\n1. **기타 의약품 반입 한도**가 '최대 2개월분'에서 '최대 1개월분'으로 단축되었습니다.\n2. **코데인 제외 기준**이 '1% 이하'에서 '0.5% 이하'로 강화되었습니다.\n\n새 문서에서 해당 내용을 그대로 인용하면 다음과 같습니다:\n\n- \"Other medicines: up to one month's supply.\"\n- \"Codeine: 0.5% or less excluded.\"",
+     "quote": "Other medicines: up to one month's supply.\nCodeine: 0.5% or less excluded."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 177,
+  "completion": 736
+ },
+ "seconds": 6.2,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "새 문서에서 'listed narcotic ingredients' 뒤에 ', nor to codeine preparations'가 추가되었습니다. 이에 따라 코데인 제제도 '2개월 분량 제한' 규칙이 적용되지 않는 항목에 새로 포함되었습니다.",
+     "quote": "Other medicines (non-prescription): two months' supply limit. This rule does not apply to dosage forms topical, eye, patch, nasal, ear, or to the listed narcotic ingredients, nor to codeine preparations."
+    }
+   }
+  ]
+ }
+}

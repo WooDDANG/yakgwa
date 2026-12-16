@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 342,
+  "completion": 782
+ },
+ "seconds": 5.92,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "에티졸람(Etizolam)의 별도 허가 없이 반입 가능한 총량이 90 mg에서 45 mg으로 축소되었습니다. 그 외 신청 접수일, 서류 제출 방식, 처리 기간, 원용기 보관 권고 등 다른 규정은 변경되지 않았습니다."
+    }
+   }
+  ]
+ }
+}

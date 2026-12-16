@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 158,
+  "completion": 731
+ },
+ "seconds": 5.29,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "비처방 의약품(Other medicines)에 대한 2개월 공급량 제한 규칙의 예외 항목에 '코데인 제제(codeine preparations)'가 추가되었습니다."
+    }
+   }
+  ]
+ }
+}

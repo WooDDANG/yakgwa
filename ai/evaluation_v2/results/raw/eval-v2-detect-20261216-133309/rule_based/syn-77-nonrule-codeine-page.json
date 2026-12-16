@@ -1,0 +1,35 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-products containing 1% or less of codeine or dihydrocodeine are excluded from the narcotics controls. see page 10 (pdf 1.0 mb)."
+  ],
+  "added": [
+   "+products containing 1% or less of codeine or dihydrocodeine are excluded from the narcotics controls. see page 12 (pdf 1.4 mb)."
+  ],
+  "numbers": [
+   [
+    "1%",
+    "1.0 ",
+    "10 "
+   ],
+   [
+    "1%",
+    "1.4 ",
+    "12 "
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "zolpidem",
+   "rule_type": "quantity_limit",
+   "old_value": 300,
+   "new_value": 200,
+   "unit": "mg"
+  },
+  {
+   "ingredient": "zopiclone",
+   "rule_type": "quantity_limit",
+   "old_value": 300,
+   "new_value": 200,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 919,
+  "completion": 1905
+ },
+ "seconds": 16.56,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The personal import quantity limit for zolpidem and zopiclone changes from 300 mg to 200 mg each, effective from a date to be announced.",
+     "changes": [
+      {
+       "ingredient": "zolpidem",
+       "rule_type": "quantity_limit",
+       "old_value": 300,
+       "new_value": 200,
+       "unit": "mg"
+      },
+      {
+       "ingredient": "zopiclone",
+       "rule_type": "quantity_limit",
+       "old_value": 300,
+       "new_value": 200,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

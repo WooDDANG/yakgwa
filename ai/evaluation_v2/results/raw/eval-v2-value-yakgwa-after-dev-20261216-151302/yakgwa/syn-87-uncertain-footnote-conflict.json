@@ -1,0 +1,72 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4168,
+  "completion": 14024
+ },
+ "seconds": 120.8,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "NEW_CONDITION_TYPE",
+     "reason": "LLM_NEW_CONDITION",
+     "note": "엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형·체류 기간 조건). 같은 문장에 이전 값이 남아 있으면 값이 조건에 따라 갈린 것이다. 사람이 규정과 엔진 지원 여부를 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem and zopiclone: up to 300 mg in total (each). Alprazolam: up to 72 mg."
+      ],
+      "added": [
+       "Table: zolpidem 300 mg, zopiclone 150 mg. Footnote: zolpidem and zopiclone share the same 300 mg limit. Alprazolam: up to 72 mg."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "VALUE_CHANGED",
+      "condition_type": "quantity_limit",
+      "ingredient": "zopiclone",
+      "applies_to": "zopiclone",
+      "old_value": "300",
+      "old_unit": "mg",
+      "new_value": "150",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Table: zolpidem 300 mg, zopiclone 150 mg.",
+      "summary_ko": "조피클론 반입 한도가 300 mg에서 150 mg로 낮아졌습니다(졸피뎀과 합산 300 mg 한도 적용).",
+      "unit": "mg",
+      "logic_type": {
+       "id": "V3_per_substance_total_cap",
+       "name_ko": "성분별 합산 상한",
+       "reason": "같은 성분을 모든 휴대 품목에서 합산해 정한 총량 상한을 넘으면 치료 필요 증빙 서류가 필요한 규칙입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분을 모든 휴대 품목에서 합산해 정한 총량 상한을 넘으면 치료 필요 증빙 서류가 필요한 규칙입니다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

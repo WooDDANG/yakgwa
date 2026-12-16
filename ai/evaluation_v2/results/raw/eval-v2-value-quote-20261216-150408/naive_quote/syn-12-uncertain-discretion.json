@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 145,
+  "completion": 673
+ },
+ "seconds": 7.07,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "새 문서에 세관 직원의 재량에 따라 반입 허용량을 줄일 수 있다는 조항이 추가되었습니다. 명목상 상한(300 mg)은 동일하지만, 실제 반입 가능량은 개별 사례에 따라 축소될 수 있게 되었습니다.",
+     "quote": "Zolpidem: up to 300 mg in total may be carried in; customs officers may reduce this amount at their discretion depending on the case."
+    }
+   }
+  ]
+ }
+}

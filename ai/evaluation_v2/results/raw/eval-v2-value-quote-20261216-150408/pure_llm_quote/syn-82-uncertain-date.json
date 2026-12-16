@@ -1,0 +1,57 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "zolpidem",
+   "rule_type": "quantity_limit",
+   "old_value": 300,
+   "new_value": 200,
+   "unit": "mg",
+   "quote": "Zolpidem and zopiclone: up to 200 mg in total (each) will apply from a date to be announced."
+  },
+  {
+   "ingredient": "zopiclone",
+   "rule_type": "quantity_limit",
+   "old_value": 300,
+   "new_value": 200,
+   "unit": "mg",
+   "quote": "Zolpidem and zopiclone: up to 200 mg in total (each) will apply from a date to be announced."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 949,
+  "completion": 1952
+ },
+ "seconds": 17.36,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The personal import quantity limit for zolpidem and zopiclone is lowered from 300 mg to 200 mg each, effective from a date to be announced.",
+     "changes": [
+      {
+       "ingredient": "zolpidem",
+       "rule_type": "quantity_limit",
+       "old_value": 300,
+       "new_value": 200,
+       "unit": "mg",
+       "quote": "Zolpidem and zopiclone: up to 200 mg in total (each) will apply from a date to be announced."
+      },
+      {
+       "ingredient": "zopiclone",
+       "rule_type": "quantity_limit",
+       "old_value": 300,
+       "new_value": 200,
+       "unit": "mg",
+       "quote": "Zolpidem and zopiclone: up to 200 mg in total (each) will apply from a date to be announced."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

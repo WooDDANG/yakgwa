@@ -1,0 +1,32 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-table of carry-in limits: diazepam 120 mg."
+  ],
+  "added": [
+   "+table of carry-in limits: diazepam 120 mg; clonazepam 12 mg."
+  ],
+  "numbers": [
+   [
+    "120 mg"
+   ],
+   [
+    "12 mg",
+    "120 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

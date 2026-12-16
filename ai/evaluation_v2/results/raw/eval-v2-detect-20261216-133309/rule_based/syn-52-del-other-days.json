@@ -1,0 +1,31 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-other medicines (non-prescription): up to two months' supply. alprazolam: 72 mg."
+  ],
+  "added": [
+   "+the supply limit for other medicines (non-prescription) has been abolished. alprazolam: 72 mg."
+  ],
+  "numbers": [
+   [
+    "72 mg"
+   ],
+   [
+    "72 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

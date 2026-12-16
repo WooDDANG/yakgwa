@@ -1,0 +1,37 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/codeine.json": "{\n \"direction\": \"IMPORT\",\n \"effectiveFrom\": \"2026-12-09\",\n \"effectiveTo\": null,\n \"target\": {\n  \"type\": \"INGREDIENTS\",\n  \"ingredients\": [\n   \"codeine\",\n   \"dihydrocodeine\"\n  ]\n },\n \"ruleType\": \"concentration_limit\",\n \"parameters\": {\n  \"maximum\": 0.5,\n  \"onExceed\": \"APPROVAL_REQUIRED\",\n  \"requiredProcedure\": \"NARCOTICS_IMPORT_PERMIT\",\n  \"calculation\": {\n   \"numerator\": \"LABELED_SALT\",\n   \"denominator\": \"UNIT_TOTAL_WEIGHT\"\n  }\n },\n \"evidence\": [\n  {\n   \"sourceId\": \"jp-narcotics-act\",\n   \"locator\": \"pilot\",\n   \"quote\": \"pilot\",\n   \"grade\": \"law\",\n   \"translation\": \"pilot\"\n  },\n  {\n   \"sourceId\": \"mhlw-personal-import\",\n   \"locator\": \"pilot\",\n   \"quote\": \"Products containing 1% or less of codeine are excluded from the narcotics controls.\",\n   \"grade\": \"guidance\",\n   \"translation\": \"pilot\"\n  }\n ]\n}"
+ },
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "diffs": [
+   [
+    [
+     "pct",
+     1.0
+    ],
+    [
+     "pct",
+     0.5
+    ]
+   ]
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "e1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

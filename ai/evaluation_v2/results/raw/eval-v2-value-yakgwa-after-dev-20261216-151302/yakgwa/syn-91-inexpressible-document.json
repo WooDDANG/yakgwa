@@ -1,0 +1,71 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4167,
+  "completion": 4426
+ },
+ "seconds": 43.96,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "NEW_CONDITION_TYPE",
+     "reason": "LLM_NEW_CONDITION",
+     "note": "엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형·체류 기간 조건). 같은 문장에 이전 값이 남아 있으면 값이 조건에 따라 갈린 것이다. 사람이 규정과 엔진 지원 여부를 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Alprazolam: up to 72 mg; above that a doctor's certificate. Zolpidem and zopiclone: 300 mg (each)."
+      ],
+      "added": [
+       "Alprazolam: up to 72 mg; above that the certificate must be an original notarized in English, signed within the last 14 days. Zolpidem and zopiclone: 300 mg (each)."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "NOT_IN_ENGINE",
+      "ingredient": "alprazolam",
+      "applies_to": "alprazolam above 72 mg",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Alprazolam: up to 72 mg; above that the certificate must be an original notarized in English, signed within the last 14 days.",
+      "summary_ko": "알프라졸람을 72 mg 초과해 반입하려면 최근 14일 내 서명한 영문 공증 원본 의사 증명서를 지참해야 하는 새 서류 요건이 추가됐다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "증명서 원본·공증·영문·최근 서명 같은 서류 형태 조건은 성분 목록, 수량, 농도, 개수 등 표준 판정 논리에 해당하지 않는다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "증명서 원본·공증·영문·최근 서명 같은 서류 형태 조건은 성분 목록, 수량, 농도, 개수 등 표준 판정 논리에 해당하지 않는다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

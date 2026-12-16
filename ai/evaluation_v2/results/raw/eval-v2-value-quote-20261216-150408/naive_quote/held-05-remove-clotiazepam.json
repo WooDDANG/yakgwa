@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 312,
+  "completion": 590
+ },
+ "seconds": 19.93,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 변경이 있습니다. 이전 문서에서는 에티졸람(Etizolam)과 클로티아제팜(clotiazepam) 각각에 대해 총 90 mg의 반입 제한이 있었으나, 새 문서에서는 클로티아제팜이 해당 표에서 제외되어 이 제한의 적용 대상이 아니게 되었습니다.",
+     "quote": "Etizolam: 90 mg in total. Clotiazepam is no longer listed in this table and is not covered by this limit."
+    }
+   }
+  ]
+ }
+}

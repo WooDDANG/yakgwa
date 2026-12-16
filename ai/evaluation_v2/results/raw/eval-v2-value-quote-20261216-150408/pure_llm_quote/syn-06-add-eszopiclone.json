@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "eszopiclone",
+   "rule_type": "quantity_limit",
+   "old_value": null,
+   "new_value": 150,
+   "unit": "mg",
+   "quote": "Eszopiclone: up to 150 mg in total may be carried in. Larger amounts require a doctor's certificate and approval."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 888,
+  "completion": 1248
+ },
+ "seconds": 10.58,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "New quantity limit rule added for eszopiclone.",
+     "changes": [
+      {
+       "ingredient": "eszopiclone",
+       "rule_type": "quantity_limit",
+       "old_value": null,
+       "new_value": 150,
+       "unit": "mg",
+       "quote": "Eszopiclone: up to 150 mg in total may be carried in. Larger amounts require a doctor's certificate and approval."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

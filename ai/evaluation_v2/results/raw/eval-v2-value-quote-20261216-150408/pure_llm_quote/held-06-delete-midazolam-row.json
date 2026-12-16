@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "midazolam",
+   "rule_type": "quantity_limit",
+   "old_value": 150,
+   "new_value": null,
+   "unit": "mg",
+   "quote": "The midazolam row has been deleted from the table following the revision of the schedule."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1247,
+  "completion": 1113
+ },
+ "seconds": 10.2,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The midazolam quantity limit rule was removed because the midazolam row was deleted from the table.",
+     "changes": [
+      {
+       "ingredient": "midazolam",
+       "rule_type": "quantity_limit",
+       "old_value": 150,
+       "new_value": null,
+       "unit": "mg",
+       "quote": "The midazolam row has been deleted from the table following the revision of the schedule."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

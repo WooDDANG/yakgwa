@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 151,
+  "completion": 1057
+ },
+ "seconds": 9.5,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "조피뎀(zolpidem)의 반입 허용량이 변경되었습니다. 이전 문서에서는 조피뎀과 조피클론 각각 총 300 mg까지 반입 가능하다고 명시되어 있었으나, 새 문서에서는 조피뎀에 대해 '원칙적으로 총 150 mg까지'로 하향 조정되었고, 그 이상 반입하려면 사무소에 문의하도록 변경되었습니다.",
+     "quote": "In principle, zolpidem may be carried in up to 150 mg in total; consult the office if you wish to bring more."
+    }
+   }
+  ]
+ }
+}

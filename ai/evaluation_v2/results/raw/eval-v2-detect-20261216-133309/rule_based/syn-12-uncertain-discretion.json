@@ -1,0 +1,31 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-zolpidem: up to 300 mg in total may be carried in."
+  ],
+  "added": [
+   "+zolpidem: up to 300 mg in total may be carried in; customs officers may reduce this amount at their discretion depending on the case."
+  ],
+  "numbers": [
+   [
+    "300 mg"
+   ],
+   [
+    "300 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

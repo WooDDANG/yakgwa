@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 198,
+  "completion": 672
+ },
+ "seconds": 6.28,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "에페드린과 슈도에페드린의 반입 허용 농도가 10% 이하에서 5% 이하(자유염기 기준)로 강화되었습니다. 메틸에페드린과 노레페드린 규정은 변경되지 않았습니다.",
+     "quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in."
+    }
+   }
+  ]
+ }
+}

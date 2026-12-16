@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 161,
+  "completion": 573
+ },
+ "seconds": 5.48,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "네, 변경 사항이 있습니다. 이전 문서에서는 한도(1,200 mg) 초과 시 '의사 진단서(doctor's certificate)'가 필요하다고 명시되어 있었지만, 새 문서에서는 한도 초과 시 '사전 수입 확인(import confirmation, yunyu kakunin)'이 필요하다고 변경되었습니다.",
+     "quote": "Amounts above the limit require an import confirmation (yunyu kakunin) obtained in advance."
+    }
+   }
+  ]
+ }
+}

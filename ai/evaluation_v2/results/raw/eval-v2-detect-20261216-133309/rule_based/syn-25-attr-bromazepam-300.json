@@ -1,0 +1,35 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-benzodiazepine carry limits: bromazepam 450 mg; etizolam 90 mg; lorazepam 90 mg."
+  ],
+  "added": [
+   "+benzodiazepine carry limits: bromazepam 0.3 g; etizolam 90 mg; lorazepam 90 mg."
+  ],
+  "numbers": [
+   [
+    "450 mg",
+    "90 mg",
+    "90 mg"
+   ],
+   [
+    "0.3 g",
+    "90 mg",
+    "90 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

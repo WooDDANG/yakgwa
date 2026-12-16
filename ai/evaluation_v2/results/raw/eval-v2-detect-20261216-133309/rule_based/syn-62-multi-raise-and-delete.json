@@ -1,0 +1,34 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-table: alprazolam 72 mg; zolpidem 300 mg; zopiclone 30 mg."
+  ],
+  "added": [
+   "+table: zolpidem 450 mg; zopiclone 30 mg. (the alprazolam row has been deleted and zolpidem limit raised.)"
+  ],
+  "numbers": [
+   [
+    "30 mg",
+    "300 mg",
+    "72 mg"
+   ],
+   [
+    "30 mg",
+    "450 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

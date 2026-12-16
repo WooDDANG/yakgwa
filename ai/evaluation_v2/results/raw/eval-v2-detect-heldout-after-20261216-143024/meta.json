@@ -1,0 +1,27 @@
+{
+ "skipped": {
+  "static": {},
+  "rule_based": {},
+  "pure_llm": {},
+  "yakgwa": {}
+ },
+ "requests_used": 33,
+ "tokens": {
+  "prompt": 94544,
+  "completion": 139760
+ },
+ "elapsed_s": 1550,
+ "workers": 6,
+ "daily_limit": 400,
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "repeats": 1,
+ "initial_requests": 26,
+ "continuation": {
+  "first_pass_skipped_yakgwa": 5,
+  "reason": "일일 한도 보호(상한 400, 시나리오당 4회 보수 추정)로 건너뜀, 이어서 실행",
+  "retried_timeout": [
+   "held-07-clonazepam-onexceed-ja"
+  ],
+  "source_dir": "eval-v2-detect-heldout-after-cont-20261216-144603"
+ }
+}

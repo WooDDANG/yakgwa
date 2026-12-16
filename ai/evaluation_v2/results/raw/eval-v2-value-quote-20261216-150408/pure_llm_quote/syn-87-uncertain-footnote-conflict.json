@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 991,
+  "completion": 3337
+ },
+ "seconds": 33.58,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The new excerpt lists zolpidem 300 mg and zopiclone 150 mg in a table, but adds a footnote that zolpidem and zopiclone share the same 300 mg limit. This internal ambiguity means it is unclear whether zopiclone’s limit changed from 300 mg to 150 mg or remains 300 mg combined; a person must interpret the document before the policy can be updated. Alprazolam remains 72 mg.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

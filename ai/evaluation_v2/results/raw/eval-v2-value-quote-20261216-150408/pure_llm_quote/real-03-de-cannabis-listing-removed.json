@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "cannabis",
+   "rule_type": "prohibited",
+   "old_value": "prohibited",
+   "new_value": null,
+   "unit": null,
+   "quote": "Prohibited Substances: [...] Methaqualone. (The Cannabis entry and the FAQ 'Can I bring medicine manufactured from Cannabis?' are deleted.)"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 929,
+  "completion": 1899
+ },
+ "seconds": 20.55,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The cannabis prohibition entry and its FAQ were deleted from the document, removing the expressed import ban for cannabis.",
+     "changes": [
+      {
+       "ingredient": "cannabis",
+       "rule_type": "prohibited",
+       "old_value": "prohibited",
+       "new_value": null,
+       "unit": null,
+       "quote": "Prohibited Substances: [...] Methaqualone. (The Cannabis entry and the FAQ 'Can I bring medicine manufactured from Cannabis?' are deleted.)"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

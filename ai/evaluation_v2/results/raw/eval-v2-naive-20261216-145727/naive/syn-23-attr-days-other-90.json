@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 152,
+  "completion": 369
+ },
+ "seconds": 3.17,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "비처방 의약품(Other medicines, non-prescription)의 반입 허용량이 '승인된 최대 1일 복용량 기준 2개월분'에서 '3개월분'으로 완화되었습니다. 외용제, 안약, 패치, 비강용, 귀약 형태는 여전히 해당 규정에 포함되지 않습니다(변경 없음)."
+    }
+   }
+  ]
+ }
+}

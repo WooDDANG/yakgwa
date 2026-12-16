@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-1. alprazolam 72 mg",
+   "-2. zolpidem / zopiclone 300 mg (each)"
+  ],
+  "added": [
+   "+1. zolpidem / zopiclone 300 mg (each)",
+   "+2. alprazolam 72 mg"
+  ],
+  "numbers": [
+   [
+    "1",
+    "2",
+    "300 mg",
+    "72 mg"
+   ],
+   [
+    "1",
+    "2",
+    "300 mg",
+    "72 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

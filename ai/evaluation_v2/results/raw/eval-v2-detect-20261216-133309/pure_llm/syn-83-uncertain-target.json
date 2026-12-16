@@ -1,0 +1,53 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "zolpidem",
+   "rule_type": "quantity_limit",
+   "old_value": 300,
+   "new_value": 150,
+   "unit": "mg"
+  },
+  {
+   "ingredient": "zopiclone",
+   "rule_type": "quantity_limit",
+   "old_value": 300,
+   "new_value": 150,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 914,
+  "completion": 3453
+ },
+ "seconds": 40.99,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Limit for sleeping pills/hypnotics reduced from 300 mg to 150 mg per ingredient.",
+     "changes": [
+      {
+       "ingredient": "zolpidem",
+       "rule_type": "quantity_limit",
+       "old_value": 300,
+       "new_value": 150,
+       "unit": "mg"
+      },
+      {
+       "ingredient": "zopiclone",
+       "rule_type": "quantity_limit",
+       "old_value": 300,
+       "new_value": 150,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "codeine",
+   "rule_type": "prohibited",
+   "old_value": "APPROVAL_REQUIRED",
+   "new_value": "PROHIBITED",
+   "unit": "%"
+  },
+  {
+   "ingredient": "dihydrocodeine",
+   "rule_type": "prohibited",
+   "old_value": "APPROVAL_REQUIRED",
+   "new_value": "PROHIBITED",
+   "unit": "%"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1471,
+  "completion": 4354
+ },
+ "seconds": 36.84,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Codeine and dihydrocodeine above 1% changed from requiring a narcotics import permit to being prohibited from import.",
+     "changes": [
+      {
+       "ingredient": "codeine",
+       "rule_type": "prohibited",
+       "old_value": "APPROVAL_REQUIRED",
+       "new_value": "PROHIBITED",
+       "unit": "%"
+      },
+      {
+       "ingredient": "dihydrocodeine",
+       "rule_type": "prohibited",
+       "old_value": "APPROVAL_REQUIRED",
+       "new_value": "PROHIBITED",
+       "unit": "%"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

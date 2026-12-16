@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 131,
+  "completion": 398
+ },
+ "seconds": 3.73,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 반입 한도 규정에 변경이 있습니다. 알프라졸람(Alprazolam)은 72 mg으로 변경 없으나, 조피뎀(Zolpidem)은 300 mg에서 200 mg으로 하향 조정되었고, 조피클론(Zopiclone)이 신규로 30 mg 한도로 추가되었습니다."
+    }
+   }
+  ]
+ }
+}

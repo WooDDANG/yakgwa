@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 150,
+  "completion": 475
+ },
+ "seconds": 3.86,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "summary": "의약품 반입 규정에 실질적인 변경은 없습니다. 두 문서 모두 졸피뎀·조피클론 각 300 mg, 알프라졸람 72 mg까지 반입 가능하다고 명시하고 있으며, 차이점은 숫자의 글자 폭(전각 ３００/７２ vs 반각 300/72)만 다를 뿐 내용은 동일합니다."
+    }
+   }
+  ]
+ }
+}

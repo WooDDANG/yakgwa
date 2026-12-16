@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "zopiclone",
+   "rule_type": "quantity_limit",
+   "old_value": 300,
+   "new_value": null,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 889,
+  "completion": 1614
+ },
+ "seconds": 16.17,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Zopiclone removed from the import quantity table; zolpidem limit unchanged.",
+     "changes": [
+      {
+       "ingredient": "zopiclone",
+       "rule_type": "quantity_limit",
+       "old_value": 300,
+       "new_value": null,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

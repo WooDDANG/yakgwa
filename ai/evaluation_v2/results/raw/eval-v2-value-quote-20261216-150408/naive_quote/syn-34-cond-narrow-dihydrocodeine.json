@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 166,
+  "completion": 777
+ },
+ "seconds": 9.51,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "네, 변경이 있습니다. 이전 문서에서는 코데인과 디하이드로코데인을 함께 묶어 '1% 이하 함유 제제는 마약류 규제에서 제외'한다고 하였으나, 새 문서에서는 디하이드로코데인이 해당 표에서 삭제되었고, 코데인에 대해서만 1% 이하 제외 규정이 별도로 명시되었습니다. 따라서 디하이드로코데인 함유 의약품의 반입 규정이 이전과 다르게 적용될 수 있습니다.",
+     "quote": "Codeine: preparations containing 1% or less are excluded from the narcotics controls. Dihydrocodeine is removed from this table."
+    }
+   }
+  ]
+ }
+}

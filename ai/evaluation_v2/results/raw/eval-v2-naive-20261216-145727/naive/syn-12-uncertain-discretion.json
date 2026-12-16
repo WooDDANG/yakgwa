@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 126,
+  "completion": 533
+ },
+ "seconds": 4.17,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 반입 규정에 영향을 주는 변경 사항이 있습니다. 상한선(300 mg)은 동일하지만, 세관 직원이 개별 사례에 따라 재량으로 허용량을 줄일 수 있다는 조항이 추가되었습니다."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1009,
+  "completion": 2769
+ },
+ "seconds": 26.5,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "escalate",
+     "reason": "The new document adds a discretionary clause: customs officers may reduce the 300 mg amount at their discretion depending on the case. The engine cannot express discretionary statements without a number, and no specific reduced value is stated. The change is therefore not expressible in the policy format, so no rule files are updated.",
+     "files": []
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

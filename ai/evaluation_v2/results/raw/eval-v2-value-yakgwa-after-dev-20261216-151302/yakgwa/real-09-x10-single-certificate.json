@@ -1,0 +1,523 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 6110,
+  "completion": 18256
+ },
+ "seconds": 525.3,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_CHECK_FAILED",
+     "note": "코드 검사 실패: ['quote_in_change']",
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "なお申請から出入国までに時間的余裕がない場合は、必ず地方厚生(支)局麻薬取締部に電話等でお問い合わせください。"
+      ],
+      "added": [
+       "なお申請から出入国までに時間的余裕がない場合は、必ず地方厚生(支)局麻薬取締部に電話等でお問い合わせください。ただし、ご連絡いただいた場合でも出入国までの日数によってはご対応できかねる場合もありますのでご了承ください。"
+      ],
+      "context_before": [
+       "出国日又は入国日の2週間前までです。"
+      ],
+      "context_after": [
+       "留意事項"
+      ]
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "prohibited",
+      "ingredient": "",
+      "applies_to": "narcotics and stimulant raw materials import permit",
+      "old_value": "2",
+      "old_unit": "weeks",
+      "new_value": "",
+      "new_unit": "weeks",
+      "effective_from": "",
+      "quote": "出国日又は入国日の2週間前までです。",
+      "summary_ko": "마약·각성제 원료 휴대 수입 허가 신청을 출국·입국 2주 전까지 해야 한다는 기한 규칙이 삭제됐습니다.",
+      "unit": "weeks",
+      "logic_type": {
+       "id": "V2_prior_permit",
+       "name_ko": "사전 휴대수입 허가",
+       "reason": "출국·입국 2주 전까지 신청해야 했던 사전 허가 기한 규칙이 삭제되었습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": false,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V2_prior_permit",
+      "name_ko": "사전 휴대수입 허가",
+      "reason": "출국·입국 2주 전까지 신청해야 했던 사전 허가 기한 규칙이 삭제되었습니다."
+     }
+    },
+    {
+     "type": "NEW_CONDITION_TYPE",
+     "reason": "LLM_NEW_CONDITION",
+     "note": "엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형·체류 기간 조건). 같은 문장에 이전 값이 남아 있으면 값이 조건에 따라 갈린 것이다. 사람이 규정과 엔진 지원 여부를 확인한다",
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 2,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "許可後、日本語の輸入(輸出)許可書と英語の輸入(輸出)許可証明書が1通ずつ交付されますので、入国(出国)時に税関で提示して下さい。",
+       "なお、必ず申請者本人が許可を受けた麻薬・覚醒剤原料を携帯して下さい。この許可を受けても、知人等に麻薬・覚醒剤原料を託したり、別途郵送したりすることはできません。",
+       "この許可はあくまで日本を出入国する際のものですので、渡航先の外国における麻薬・覚醒剤原料の持込みを保証するものではありません。"
+      ],
+      "added": [
+       "●許可後、日本語の輸入(輸出)許可書と英語の輸入(輸出)許可証明書が1通ずつ交付されますので、入国(出国)時に日本の税関にお薬と一緒に提示して下さい。",
+       "●必ず申請者本人が許可を受けた麻薬・覚醒剤原料を携帯して下さい。この許可を受けても、知人等に麻薬・覚醒剤原料を託したり、別途郵送したりすることはできません。",
+       "●同時に医療用覚醒剤原料の携帯輸出入の手続きをする方は、診断書に「医療用覚醒剤原料を必要とする理由」「携帯する医療用覚醒剤原料の品名(規格含む)、用法又は一日量」が書かれていれば、提出する診断書は1通で構いません。",
+       "ただし、申請書の様式が異なりますので、申請書は医療用麻薬と医療用覚醒剤原料のそれぞれ必要です。",
+       "●この許可はあくまで日本を出入国する際のものですので、渡航先の外国における麻薬・覚醒剤原料の持込みを保証するものではありません。"
+      ],
+      "context_before": [
+       "留意事項"
+      ],
+      "context_after": [
+       "諸外国の制度については、一部は厚生労働省のホームページ(下記)に掲載されていますが、掲載されていない国の制度については、在日大使館等に問い合わせるなど、渡航者自身の責任で確認して下さい。"
+      ]
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "NOT_IN_ENGINE",
+      "ingredient": "",
+      "applies_to": "medical stimulant raw materials",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "●同時に医療用覚醒剤原料の携帯輸出入の手続きをする方は、診断書に「医療用覚醒剤原料を必要とする理由」「携帯する医療用覚醒剤原料の品名(規格含む)、用法又は一日量」が書かれていれば、提出する診断書は1通で構いません。",
+      "summary_ko": "의료용 각성제 원료를 동시에 휴대 반출입할 경우 진단서에 특정 사항이 기재되어 있으면 1통으로 제출할 수 있습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "진단서 기재 사항에 따라 제출 서류 수를 줄일 수 있는 문서 요건 규칙입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "진단서 기재 사항에 따라 제출 서류 수를 줄일 수 있는 문서 요건 규칙입니다."
+     }
+    },
+    {
+     "type": "NEW_CONDITION_TYPE",
+     "reason": "LLM_NEW_CONDITION",
+     "note": "엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형·체류 기간 조건). 같은 문장에 이전 값이 남아 있으면 값이 조건에 따라 갈린 것이다. 사람이 규정과 엔진 지원 여부를 확인한다",
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 2,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "許可後、日本語の輸入(輸出)許可書と英語の輸入(輸出)許可証明書が1通ずつ交付されますので、入国(出国)時に税関で提示して下さい。",
+       "なお、必ず申請者本人が許可を受けた麻薬・覚醒剤原料を携帯して下さい。この許可を受けても、知人等に麻薬・覚醒剤原料を託したり、別途郵送したりすることはできません。",
+       "この許可はあくまで日本を出入国する際のものですので、渡航先の外国における麻薬・覚醒剤原料の持込みを保証するものではありません。"
+      ],
+      "added": [
+       "●許可後、日本語の輸入(輸出)許可書と英語の輸入(輸出)許可証明書が1通ずつ交付されますので、入国(出国)時に日本の税関にお薬と一緒に提示して下さい。",
+       "●必ず申請者本人が許可を受けた麻薬・覚醒剤原料を携帯して下さい。この許可を受けても、知人等に麻薬・覚醒剤原料を託したり、別途郵送したりすることはできません。",
+       "●同時に医療用覚醒剤原料の携帯輸出入の手続きをする方は、診断書に「医療用覚醒剤原料を必要とする理由」「携帯する医療用覚醒剤原料の品名(規格含む)、用法又は一日量」が書かれていれば、提出する診断書は1通で構いません。",
+       "ただし、申請書の様式が異なりますので、申請書は医療用麻薬と医療用覚醒剤原料のそれぞれ必要です。",
+       "●この許可はあくまで日本を出入国する際のものですので、渡航先の外国における麻薬・覚醒剤原料の持込みを保証するものではありません。"
+      ],
+      "context_before": [
+       "留意事項"
+      ],
+      "context_after": [
+       "諸外国の制度については、一部は厚生労働省のホームページ(下記)に掲載されていますが、掲載されていない国の制度については、在日大使館等に問い合わせるなど、渡航者自身の責任で確認して下さい。"
+      ]
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "NOT_IN_ENGINE",
+      "ingredient": "",
+      "applies_to": "medical narcotics and medical stimulant raw materials",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "ただし、申請書の様式が異なりますので、申請書は医療用麻薬と医療用覚醒剤原料のそれぞれ必要です。",
+      "summary_ko": "의료용 마약과 의료용 각성제 원료는 신청서 양식이 다르므로 각각 별도로 제출해야 합니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "의료용 마약과 각성제 원료에 각각 별도 신청서가 필요하다는 절차 규칙입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "의료용 마약과 각성제 원료에 각각 별도 신청서가 필요하다는 절차 규칙입니다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_CHANGE",
+     "note": "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 3,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "「麻薬及び向精神薬取締法」で指定された向精神薬を処方されている方が、自己の疾病の治療のために医療用向精神薬を携帯して出入国される際は下記の手続きが必要になります。",
+       "【出国される場合】",
+       "注射剤以外の向精神薬",
+       "総量が表に示す量以下の場合・・・・手続き不要",
+       "総量が表に示す量を超える場合・・・・出国時に書類を所持",
+       "注射剤の向精神薬・・・・書類を所持",
+       "【入国される場合】",
+       "注射剤以外の向精神薬",
+       "総量が表に示す量以下の場合・・・・手続き不要",
+       "総量が表に示す量を超える場合・・・・入国時に書類を所持",
+       "上記2.に該当し、さらに用法・用量からみて一ヶ月を超える量を持ち込む場合・・・・入国時に書類を所持かつ輸入確認証も必要",
+       "注射剤の向精神薬・・・・入国時に書類を所持かつ輸入確認証も必要",
+       "「書類」とは、医師の自己の疾病の治療のため特に必要であることを証する書類(例えば、「処方せんの写し」「患者の氏名及び住所並びに携帯を必要とする向精神薬の品名及び数量を記載した医師の診断書」)のことを指します。",
+       "「輸入確認証」とは、手続き不要の範囲を超える医薬品(向精神薬)を国内に持ち込む場合に必要な証明書を指します。詳しくはリンク先をご確認ください。",
+       "表にはお薬の成分の一般名が記されています。いわゆるお薬の名前とは異なる場合があります。ご自分の使用しているお薬がこれら向精神薬を含んでいるかどうかについては、医師、歯科医師、薬剤師などに確認してください。"
+      ],
+      "added": [
+       "「麻薬及び向精神薬取締法」で指定された向精神薬を処方されている方が、自己の疾病の治療のために医療用向精神薬を携帯して出入国される際の手続きは下記の通りです。",
+       "注射剤の向精神薬を携帯して出入国する方",
+       "注射剤以外の向精神薬であり、携帯する総量が表(※1)に示す量を超えて出入国する方",
+       "上記に該当する方は、お薬と一緒に「書類(※2)」を所持してください。",
+       "※1「表」とは",
+       "【参照:関東信越厚生局ホームページ】",
+       "医療用向精神薬を携帯して出入国する際の総量一覧表",
+       "この一覧表はお薬の成分の一般名が記されています。いわゆるお薬の名前とは異なる場合があります。ご自身の使用しているお薬にこれらの向精神薬が含んでいるかどうかについては、医師、歯科医師、薬剤師などに確認してください。",
+       "※2「書類」とは",
+       "医師の自己の疾病の治療のため特に必要であることを証する書類(例えば、「処方箋の写し」「患者の氏名及び住所並びに携帯を必要とする向精神薬の品名及び数量を記載した医師の診断書」)のことを指します。",
+       "また、上記「麻薬及び向精神薬取締法」上の手続きとは別に下記に該当する方は「輸入確認証(※3)」の手続きが必要です。",
+       "注射剤の向精神薬を携帯して入国される方",
+       "注射剤以外の向精神薬を用法から見て1か月分以上の量を携帯して入国される方",
+       "※3「輸入確認証」とは",
+       "手続き不要の範囲を超える医薬品を国内に持ち込む場合に必要な証明書を指します。詳しくは医薬品等の輸入手続について【参照:関東信越厚生局ホームページ】をご確認ください。"
+      ],
+      "context_before": [
+       "医療用向精神薬の携帯輸出入について"
+      ],
+      "context_after": [
+       "*担当窓口"
+      ],
+      "list_title": "医療用向精神薬の携帯輸出入について"
+     },
+     "llm": {
+      "kind": "VALUE_CHANGED",
+      "condition_type": "days_supply_limit",
+      "ingredient": "",
+      "applies_to": "medical psychotropics",
+      "old_value": "1",
+      "old_unit": "months",
+      "new_value": "1",
+      "new_unit": "months",
+      "effective_from": "",
+      "quote": "注射剤以外の向精神薬を用法から見て1か月分以上の量を携帯して入国される方",
+      "summary_ko": "입국 시 1개월 이상 분량의 비주사형 향정신약을 휴대할 경우 수입확인증이 필요하도록 기준이 '1개월 초과'에서 '1개월 이상'으로 변경되었습니다.",
+      "unit": "months",
+      "logic_type": {
+       "id": "V5_usage_period_cap",
+       "name_ko": "용법·용량 기준 기간 상한",
+       "reason": "사용 기간 기준이 '1개월 초과'에서 '1개월 이상'으로 변경되어 상한 기준이 조정되었습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V5_usage_period_cap",
+      "name_ko": "용법·용량 기준 기간 상한",
+      "reason": "사용 기간 기준이 '1개월 초과'에서 '1개월 이상'으로 변경되어 상한 기준이 조정되었습니다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 4,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "その他の薬物(大麻、覚醒剤等)について",
+       "(1)ジアセチルモルヒネ(ヘロイン)、あへん末、覚醒剤(アンフェタミン/メタンフェタミン)",
+       "例え自己の疾病治療に用いられる場合であっても、これらのものは、何人も携帯して輸入(輸出)することはできません。",
+       "(2)大麻",
+       "日本国内では、大麻から製造された医薬品を施用すること、施用のため交付すること、または施用を受けることは何人もできません。",
+       "そのため、自己の疾病治療の目的であっても、これらのものを携帯して輸入(輸出)することはできません。",
+       "なお、CBDオイル等のCBD(カンナビジオール)を含有する製品については、こちらをご確認ください。"
+      ],
+      "added": [
+       "その他の薬物について",
+       "ジアセチルモルヒネ(ヘロイン)、あへん末(あへん散、アヘンチンキ含む)、覚醒剤(アンフェタミン/メタンフェタミン)",
+       "これらのものは、自己の疾病治療に用いられる場合であっても、何人も携帯して輸入(輸出)することはできません。"
+      ],
+      "context_before": [
+       "電話 06-6942-4096"
+      ],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "prohibited",
+      "ingredient": "",
+      "applies_to": "cannabis products",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "そのため、自己の疾病治療の目的であっても、これらのものを携帯して輸入(輸出)することはできません。",
+      "summary_ko": "대마 제품을 자기 치료 목적으로도 반입할 수 없다는 규칙이 삭제되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": "V1_absolute_prohibition",
+       "name_ko": "절대 반입 금지",
+       "reason": "대마 제품 반입 금지 규칙이 삭제되었습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V1_absolute_prohibition",
+      "name_ko": "절대 반입 금지",
+      "reason": "대마 제품 반입 금지 규칙이 삭제되었습니다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 4,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "その他の薬物(大麻、覚醒剤等)について",
+       "(1)ジアセチルモルヒネ(ヘロイン)、あへん末、覚醒剤(アンフェタミン/メタンフェタミン)",
+       "例え自己の疾病治療に用いられる場合であっても、これらのものは、何人も携帯して輸入(輸出)することはできません。",
+       "(2)大麻",
+       "日本国内では、大麻から製造された医薬品を施用すること、施用のため交付すること、または施用を受けることは何人もできません。",
+       "そのため、自己の疾病治療の目的であっても、これらのものを携帯して輸入(輸出)することはできません。",
+       "なお、CBDオイル等のCBD(カンナビジオール)を含有する製品については、こちらをご確認ください。"
+      ],
+      "added": [
+       "その他の薬物について",
+       "ジアセチルモルヒネ(ヘロイン)、あへん末(あへん散、アヘンチンキ含む)、覚醒剤(アンフェタミン/メタンフェタミン)",
+       "これらのものは、自己の疾病治療に用いられる場合であっても、何人も携帯して輸入(輸出)することはできません。"
+      ],
+      "context_before": [
+       "電話 06-6942-4096"
+      ],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "opium preparations",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "あへん末(あへん散、アヘンチンキ含む)",
+      "summary_ko": "아편末에 아편散, 아벤チンキ가 포함된다는 설명이 추가되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "아편末에 포함되는 구체적 제형을 명시했을 뿐 금지 대상 자체는 변하지 않았습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "아편末에 포함되는 구체적 제형을 명시했을 뿐 금지 대상 자체는 변하지 않았습니다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 4,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "その他の薬物(大麻、覚醒剤等)について",
+       "(1)ジアセチルモルヒネ(ヘロイン)、あへん末、覚醒剤(アンフェタミン/メタンフェタミン)",
+       "例え自己の疾病治療に用いられる場合であっても、これらのものは、何人も携帯して輸入(輸出)することはできません。",
+       "(2)大麻",
+       "日本国内では、大麻から製造された医薬品を施用すること、施用のため交付すること、または施用を受けることは何人もできません。",
+       "そのため、自己の疾病治療の目的であっても、これらのものを携帯して輸入(輸出)することはできません。",
+       "なお、CBDオイル等のCBD(カンナビジオール)を含有する製品については、こちらをご確認ください。"
+      ],
+      "added": [
+       "その他の薬物について",
+       "ジアセチルモルヒネ(ヘロイン)、あへん末(あへん散、アヘンチンキ含む)、覚醒剤(アンフェタミン/メタンフェタミン)",
+       "これらのものは、自己の疾病治療に用いられる場合であっても、何人も携帯して輸入(輸出)することはできません。"
+      ],
+      "context_before": [
+       "電話 06-6942-4096"
+      ],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NOT_A_RULE",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "なお、CBDオイル等のCBD(カンナビジオール)を含有する製品については、こちらをご確認ください。",
+      "summary_ko": "CBD 제품 확인 안내 링크 문구가 삭제되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "CBD 제품 관련 참고 링크 안내 삭제는 반입 제한 규칙이 아닙니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "CBD 제품 관련 참고 링크 안내 삭제는 반입 제한 규칙이 아닙니다."
+     }
+    }
+   ],
+   "llm_dismissed": [
+    {
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 2,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "許可後、日本語の輸入(輸出)許可書と英語の輸入(輸出)許可証明書が1通ずつ交付されますので、入国(出国)時に税関で提示して下さい。",
+       "なお、必ず申請者本人が許可を受けた麻薬・覚醒剤原料を携帯して下さい。この許可を受けても、知人等に麻薬・覚醒剤原料を託したり、別途郵送したりすることはできません。",
+       "この許可はあくまで日本を出入国する際のものですので、渡航先の外国における麻薬・覚醒剤原料の持込みを保証するものではありません。"
+      ],
+      "added": [
+       "●許可後、日本語の輸入(輸出)許可書と英語の輸入(輸出)許可証明書が1通ずつ交付されますので、入国(出国)時に日本の税関にお薬と一緒に提示して下さい。",
+       "●必ず申請者本人が許可を受けた麻薬・覚醒剤原料を携帯して下さい。この許可を受けても、知人等に麻薬・覚醒剤原料を託したり、別途郵送したりすることはできません。",
+       "●同時に医療用覚醒剤原料の携帯輸出入の手続きをする方は、診断書に「医療用覚醒剤原料を必要とする理由」「携帯する医療用覚醒剤原料の品名(規格含む)、用法又は一日量」が書かれていれば、提出する診断書は1通で構いません。",
+       "ただし、申請書の様式が異なりますので、申請書は医療用麻薬と医療用覚醒剤原料のそれぞれ必要です。",
+       "●この許可はあくまで日本を出入国する際のものですので、渡航先の外国における麻薬・覚醒剤原料の持込みを保証するものではありません。"
+      ],
+      "context_before": [
+       "留意事項"
+      ],
+      "context_after": [
+       "諸外国の制度については、一部は厚生労働省のホームページ(下記)に掲載されていますが、掲載されていない国の制度については、在日大使館等に問い合わせるなど、渡航者自身の責任で確認して下さい。"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "narcotics and stimulant raw materials",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "●許可後、日本語の輸入(輸出)許可書と英語の輸入(輸出)許可証明書が1通ずつ交付されますので、入国(出国)時に日本の税関にお薬と一緒に提示して下さい。",
+      "summary_ko": "허가서 제시 시 일본 세관에 약과 함께 제출해야 한다는 표현이 추가되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "세관 제시 문구에 '일본 세관', '약과 함께'가 추가되었지만 의미는 동일합니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "세관 제시 문구에 '일본 세관', '약과 함께'가 추가되었지만 의미는 동일합니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 4
+ },
+ "retry": {
+  "attempt1": {
+   "status": "failed",
+   "seconds": 900.0,
+   "raw": {
+    "error": "timeout: 시나리오 상한 15분 초과",
+    "timeout": true
+   }
+  },
+  "note": "attempt 1: failed(timeout 15분), attempt 2: ok"
+ }
+}

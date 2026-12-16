@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 160,
+  "completion": 903
+ },
+ "seconds": 8.65,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "새 문서에 Zopiclone(조합피클론) 반입 한도가 신설되었습니다. 기존 문서에는 없었던 항목이며, 30 mg까지는 반입 가능하고 초과 시 의사의 진단서와 승인이 필요합니다. Alprazolam 72 mg과 Zolpidem 300 mg은 변경 없이 동일합니다.",
+     "quote": "Zopiclone 30 mg (excess requires a doctor's certificate and approval)."
+    }
+   }
+  ]
+ }
+}

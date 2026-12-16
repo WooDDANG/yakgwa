@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1108,
+  "completion": 2399
+ },
+ "seconds": 28.31,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The numeric phentermine limit (1125 mg) is unchanged, but the exceedance instruction changed from “approval is required” to “contact the responsible window.” That wording is ambiguous/procedural and requires human judgment to map to a policy value such as approval_required or requires_review.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

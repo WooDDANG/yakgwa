@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 219,
+  "completion": 702
+ },
+ "seconds": 8.79,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "메틸페니데이트(Methylphenidate) 반입 허용량이 연령에 따라 구분되도록 변경되었습니다. 이전 문서에서는 연령 구분 없이 총 2160 mg 반입 가능하다고만 명시되어 있었으나, 새 문서에서는 성인과 18세 미만 여행자로 구분하여 허용량을 다르게 설정했습니다.",
+     "quote": "Methylphenidate: 2160 mg in total for adults; 1080 mg in total for travelers under 18 years of age."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 405,
+  "completion": 799
+ },
+ "seconds": 5.8,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 클로나제팜(クロナゼパム) 반입 허용량이 체류 기간/자격에 따라 차등 적용되도록 변경되었습니다."
+    }
+   }
+  ]
+ }
+}

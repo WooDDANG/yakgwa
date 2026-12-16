@@ -1,0 +1,57 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "zolpidem",
+   "rule_type": "quantity_limit",
+   "old_value": 300,
+   "new_value": 200,
+   "unit": "mg",
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 200 mg; Zopiclone 30 mg."
+  },
+  {
+   "ingredient": "zopiclone",
+   "rule_type": "quantity_limit",
+   "old_value": null,
+   "new_value": 30,
+   "unit": "mg",
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 200 mg; Zopiclone 30 mg."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 935,
+  "completion": 1280
+ },
+ "seconds": 10.51,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Zolpidem carry-in limit lowered from 300 mg to 200 mg; zopiclone added with a 30 mg limit.",
+     "changes": [
+      {
+       "ingredient": "zolpidem",
+       "rule_type": "quantity_limit",
+       "old_value": 300,
+       "new_value": 200,
+       "unit": "mg",
+       "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 200 mg; Zopiclone 30 mg."
+      },
+      {
+       "ingredient": "zopiclone",
+       "rule_type": "quantity_limit",
+       "old_value": null,
+       "new_value": 30,
+       "unit": "mg",
+       "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 200 mg; Zopiclone 30 mg."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

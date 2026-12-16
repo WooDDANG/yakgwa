@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 151,
+  "completion": 779
+ },
+ "seconds": 7.17,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "알프라졸람(Alprazolam)의 반입 허용량이 고정 상한(총 72 mg)에서 '체류 기간에 필요한 양'으로 변경되었습니다. 조피뎀(Zolpidem)과 조피클론(Zopiclone)은 각각 최대 300 mg으로 변경 없음."
+    }
+   }
+  ]
+ }
+}

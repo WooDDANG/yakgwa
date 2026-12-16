@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1147,
+  "completion": 1957
+ },
+ "seconds": 22.25,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The medical certificate requirement now adds an issue-date validity window (“Issued date within 3 months”). This is a document-validity/document-requirement change, not an ingredient limit or permission change expressible in the current policy schema, so a person should judge how to apply it.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

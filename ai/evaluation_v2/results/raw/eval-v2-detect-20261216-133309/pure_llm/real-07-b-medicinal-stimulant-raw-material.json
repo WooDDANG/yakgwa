@@ -1,0 +1,56 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "morphine",
+   "rule_type": "approval_required",
+   "old_value": null,
+   "new_value": null,
+   "unit": null
+  },
+  {
+   "ingredient": "fentanyl",
+   "rule_type": "approval_required",
+   "old_value": null,
+   "new_value": null,
+   "unit": null
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1505,
+  "completion": 6992
+ },
+ "seconds": 132.88,
+ "raw": {
+  "attempts": [
+   {
+    "error": "LlmCutOff: nvidia/nemotron-3.5-super-vl-120b-a12b: 답이 max_tokens(8000)에서 잘렸다(추론이 길었음)"
+   },
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "New document adds import permission requirements for named medical narcotics.",
+     "changes": [
+      {
+       "ingredient": "morphine",
+       "rule_type": "approval_required",
+       "old_value": null,
+       "new_value": null,
+       "unit": null
+      },
+      {
+       "ingredient": "fentanyl",
+       "rule_type": "approval_required",
+       "old_value": null,
+       "new_value": null,
+       "unit": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

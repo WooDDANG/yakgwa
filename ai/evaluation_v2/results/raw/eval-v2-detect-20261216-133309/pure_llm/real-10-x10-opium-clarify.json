@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1475,
+  "completion": 1902
+ },
+ "seconds": 15.9,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "NOISE",
+     "summary": "The only change is a scope clarification in the Japanese source text: あへん末 now explicitly notes it includes あへん散 and アヘンチンキ, and the item number （１） was dropped. The underlying machine-readable rule is unchanged: opium remains prohibited as an ingredient, with no limit, prohibition/permission, or validity-period change.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

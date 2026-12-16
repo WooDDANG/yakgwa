@@ -1,0 +1,53 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "alprazolam",
+   "rule_type": "quantity_limit",
+   "old_value": 72,
+   "new_value": 36,
+   "unit": "mg"
+  },
+  {
+   "ingredient": "alprazolam",
+   "rule_type": "quantity_limit",
+   "old_value": null,
+   "new_value": null,
+   "unit": null
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 939,
+  "completion": 2169
+ },
+ "seconds": 28.86,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Alprazolam carry-in limit lowered from 72 mg to 36 mg, and exceeding the limit changed from approval-required to not allowed. Zolpidem unchanged.",
+     "changes": [
+      {
+       "ingredient": "alprazolam",
+       "rule_type": "quantity_limit",
+       "old_value": 72,
+       "new_value": 36,
+       "unit": "mg"
+      },
+      {
+       "ingredient": "alprazolam",
+       "rule_type": "quantity_limit",
+       "old_value": null,
+       "new_value": null,
+       "unit": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

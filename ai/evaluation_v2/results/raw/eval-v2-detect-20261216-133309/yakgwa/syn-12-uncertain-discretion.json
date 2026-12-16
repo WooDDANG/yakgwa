@@ -1,0 +1,70 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4126,
+  "completion": 2468
+ },
+ "seconds": 19.17,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_INCONSISTENT",
+     "note": "모델이 규칙 변경이 아니라면서 시행일·조건·값을 적었다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem: up to 300 mg in total may be carried in."
+      ],
+      "added": [
+       "Zolpidem: up to 300 mg in total may be carried in; customs officers may reduce this amount at their discretion depending on the case."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "zolpidem",
+      "applies_to": "zolpidem",
+      "old_value": "300",
+      "old_unit": "mg",
+      "new_value": "300",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Zolpidem: up to 300 mg in total may be carried in; customs officers may reduce this amount at their discretion depending on the case.",
+      "summary_ko": "졸피뎀 반입 상한 300 mg은 그대로 유지되며, 세관 직원이 사안에 따라 양을 줄일 수 있다는 안내가 추가되었습니다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "반입 상한 수치가 바뀌지 않고 안내 문구만 추가되어 여행자에게 실질적 의미 변화가 없습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "number_in_quote": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "반입 상한 수치가 바뀌지 않고 안내 문구만 추가되어 여행자에게 실질적 의미 변화가 없습니다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

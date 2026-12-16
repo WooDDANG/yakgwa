@@ -1,0 +1,74 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "norephedrine:*",
+   "field": "value",
+   "old": 50,
+   "new": 30,
+   "effect": "stricter",
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Norephedrine and phenylpropanolamine: 30% or less (free base).",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "노르에페드린과 페닐프로판올아민의 농도 상한이 50%에서 30%로 낮아졌습니다.",
+   "ai_logic_type": {
+    "id": "C2_concentration_exclusion",
+    "name_ko": "함유 비율 예외",
+    "reason": "노르에페드린·페닐프로판올아민 함유 비율이 30% 이하이면 각성제 원료에서 제외하고, 초과하면 사전 허가가 필요하다."
+   }
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4547,
+  "completion": 5666
+ },
+ "seconds": 69.84,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "norephedrine:*",
+     "field": "value",
+     "old": 50,
+     "new": 30,
+     "effect": "stricter",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Norephedrine and phenylpropanolamine: 30% or less (free base).",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "노르에페드린과 페닐프로판올아민의 농도 상한이 50%에서 30%로 낮아졌습니다.",
+     "ai_logic_type": {
+      "id": "C2_concentration_exclusion",
+      "name_ko": "함유 비율 예외",
+      "reason": "노르에페드린·페닐프로판올아민 함유 비율이 30% 이하이면 각성제 원료에서 제외하고, 초과하면 사전 허가가 필요하다."
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

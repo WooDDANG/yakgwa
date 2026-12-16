@@ -1,0 +1,36 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-zolpidem: up to 300 mg may be carried in. amounts exceeding 300 mg require approval."
+  ],
+  "added": [
+   "+zolpidem: up to 300 mg may be carried in. amounts exceeding 300 mg may not be brought into japan at all."
+  ],
+  "numbers": [
+   [
+    "300 mg",
+    "300 mg"
+   ],
+   [
+    "300 mg",
+    "300 mg"
+   ]
+  ],
+  "keywords": [
+   [
+    "approv",
+    "require"
+   ],
+   []
+  ]
+ }
+}

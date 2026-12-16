@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 962,
+  "completion": 1446
+ },
+ "seconds": 15.77,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "Alprazolam changed from a numeric 72 mg total limit to “the amount needed for the length of your stay,” which is non-numeric and discretionary; zolpidem/zopiclone unchanged at 300 mg each.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

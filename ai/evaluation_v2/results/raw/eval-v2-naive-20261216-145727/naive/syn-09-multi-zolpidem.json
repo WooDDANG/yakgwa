@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 127,
+  "completion": 561
+ },
+ "seconds": 4.53,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 의약품 반입 규정에 실질적인 변경이 있습니다."
+    }
+   }
+  ]
+ }
+}

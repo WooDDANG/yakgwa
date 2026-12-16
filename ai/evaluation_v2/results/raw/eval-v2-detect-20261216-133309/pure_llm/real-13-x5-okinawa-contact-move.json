@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1432,
+  "completion": 922
+ },
+ "seconds": 7.76,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "NOISE",
+     "summary": "The excerpt only updates which regional bureau/customs offices handle the business and includes contact/transfer information; no ingredient rule value (limit, prohibition, approval requirement, etc.) is added, removed, or changed.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

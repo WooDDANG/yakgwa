@@ -1,0 +1,35 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-zolpidem and zopiclone: up to 300 mg in total (each). alprazolam: up to 72 mg."
+  ],
+  "added": [
+   "+table: zolpidem 300 mg, zopiclone 150 mg. footnote: zolpidem and zopiclone share the same 300 mg limit. alprazolam: up to 72 mg."
+  ],
+  "numbers": [
+   [
+    "300 mg",
+    "72 mg"
+   ],
+   [
+    "150 mg",
+    "300 mg",
+    "300 mg",
+    "72 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

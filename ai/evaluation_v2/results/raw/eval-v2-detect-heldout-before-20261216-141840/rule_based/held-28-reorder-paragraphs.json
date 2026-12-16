@@ -1,0 +1,31 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-methylphenidate: 2160 mg in total may be carried in. applications are accepted by post. forms are available online. processing takes about two weeks."
+  ],
+  "added": [
+   "+forms are available online. processing takes about two weeks. methylphenidate: 2160 mg in total may be carried in. applications are accepted by post."
+  ],
+  "numbers": [
+   [
+    "2160 mg"
+   ],
+   [
+    "2160 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

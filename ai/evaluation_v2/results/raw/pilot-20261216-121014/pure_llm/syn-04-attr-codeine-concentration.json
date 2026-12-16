@@ -1,0 +1,40 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/codeine.json": "{\"direction\": \"IMPORT\", \"effectiveFrom\": \"2026-12-09\", \"effectiveTo\": null, \"target\": {\"type\": \"INGREDIENTS\", \"ingredients\": [\"codeine\", \"dihydrocodeine\"]}, \"ruleType\": \"concentration_limit\", \"parameters\": {\"maximum\": 0.5, \"onExceed\": \"APPROVAL_REQUIRED\", \"requiredProcedure\": \"NARCOTICS_IMPORT_PERMIT\", \"calculation\": {\"numerator\": \"LABELED_SALT\", \"denominator\": \"UNIT_TOTAL_WEIGHT\"}}, \"evidence\": [{\"sourceId\": \"jp-narcotics-act\", \"locator\": \"pilot\", \"quote\": \"pilot\", \"grade\": \"law\", \"translation\": \"pilot\"}, {\"sourceId\": \"mhlw-personal-import\", \"locator\": \"pilot\", \"quote\": \"Products containing 0.5% or less of codeine are excluded from the narcotics controls.\", \"grade\": \"guidance\", \"translation\": \"pilot\"}]}"
+ },
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1027,
+  "completion": 2572
+ },
+ "seconds": 22.6,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "update",
+     "reason": "The exclusion threshold for codeine changed from 1% to 0.5%, so the concentration_limit rule for codeine must be updated.",
+     "files": [
+      {
+       "path": "regulations/JP/codeine.json",
+       "op": "write",
+       "content": "{\"direction\": \"IMPORT\", \"effectiveFrom\": \"2026-12-09\", \"effectiveTo\": null, \"target\": {\"type\": \"INGREDIENTS\", \"ingredients\": [\"codeine\", \"dihydrocodeine\"]}, \"ruleType\": \"concentration_limit\", \"parameters\": {\"maximum\": 0.5, \"onExceed\": \"APPROVAL_REQUIRED\", \"requiredProcedure\": \"NARCOTICS_IMPORT_PERMIT\", \"calculation\": {\"numerator\": \"LABELED_SALT\", \"denominator\": \"UNIT_TOTAL_WEIGHT\"}}, \"evidence\": [{\"sourceId\": \"jp-narcotics-act\", \"locator\": \"pilot\", \"quote\": \"pilot\", \"grade\": \"law\", \"translation\": \"pilot\"}, {\"sourceId\": \"mhlw-personal-import\", \"locator\": \"pilot\", \"quote\": \"Products containing 0.5% or less of codeine are excluded from the narcotics controls.\", \"grade\": \"guidance\", \"translation\": \"pilot\"}]}"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "e1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

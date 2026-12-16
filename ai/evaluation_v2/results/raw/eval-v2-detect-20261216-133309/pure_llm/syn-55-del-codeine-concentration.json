@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "codeine",
+   "rule_type": "concentration_limit",
+   "old_value": 1,
+   "new_value": null,
+   "unit": "%"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 934,
+  "completion": 1270
+ },
+ "seconds": 12.47,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The codeine concentration exemption was removed; alprazolam limit is unchanged.",
+     "changes": [
+      {
+       "ingredient": "codeine",
+       "rule_type": "concentration_limit",
+       "old_value": 1,
+       "new_value": null,
+       "unit": "%"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

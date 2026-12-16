@@ -1,0 +1,36 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-zolpidem: up to 300 mg in total may be carried in. excess requires approval."
+  ],
+  "added": [
+   "+zolpidem and zopiclone: up to 200 mg in total may be carried in. excess is prohibited."
+  ],
+  "numbers": [
+   [
+    "300 mg"
+   ],
+   [
+    "200 mg"
+   ]
+  ],
+  "keywords": [
+   [
+    "approv",
+    "require"
+   ],
+   [
+    "prohibit"
+   ]
+  ]
+ }
+}

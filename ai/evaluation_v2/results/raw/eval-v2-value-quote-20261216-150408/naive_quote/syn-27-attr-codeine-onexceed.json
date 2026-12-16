@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 155,
+  "completion": 534
+ },
+ "seconds": 5.21,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "코데인 및 디하이드로코데인 함유량이 1%를 초과하는 제제의 반입 규정이 변경되었습니다. 이전에는 마약류 수입 허가를 받으면 반입이 가능했으나, 새 문서에서는 일본에 반입할 수 없다고 명시되었습니다.",
+     "quote": "Preparations above 1% may not be brought into Japan."
+    }
+   }
+  ]
+ }
+}

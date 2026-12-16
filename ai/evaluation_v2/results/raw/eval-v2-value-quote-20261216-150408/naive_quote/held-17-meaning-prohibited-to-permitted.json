@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 298,
+  "completion": 388
+ },
+ "seconds": 4.05,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "미다졸람(Midazolam)의 휴대 반입 가능 여부가 변경되었습니다. 이전 문서에서는 반입이 불가했으나, 새 문서에서는 가능하도록 수정되었습니다.",
+     "quote": "Midazolam may be brought into Japan by carrying."
+    }
+   }
+  ]
+ }
+}

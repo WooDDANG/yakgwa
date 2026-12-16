@@ -1,0 +1,72 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4204,
+  "completion": 12455
+ },
+ "seconds": 110.84,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "NEW_CONDITION_TYPE",
+     "reason": "LLM_NEW_CONDITION",
+     "note": "엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형·체류 기간 조건). 같은 문장에 이전 값이 남아 있으면 값이 조건에 따라 갈린 것이다. 사람이 규정과 엔진 지원 여부를 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Methylphenidate: 2160 mg in total may be carried in. Processing normally takes about two weeks from the date the complete package is received."
+      ],
+      "added": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Methylphenidate: 2160 mg in total for adults; 1080 mg in total for travelers under 18 years of age. Processing normally takes about two weeks from the date the complete package is received."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "VALUE_CHANGED",
+      "condition_type": "quantity_limit",
+      "ingredient": "methylphenidate",
+      "applies_to": "travelers under 18 years of age",
+      "old_value": "2160",
+      "old_unit": "mg",
+      "new_value": "1080",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Methylphenidate: 2160 mg in total for adults; 1080 mg in total for travelers under 18 years of age.",
+      "summary_ko": "만 18세 미만 여행자가 반입할 수 있는 메틸페니데이트 총량이 2160 mg에서 1080 mg으로 낮아졌다(성인은 2160 mg 유지).",
+      "unit": "mg",
+      "logic_type": {
+       "id": "V3_per_substance_total_cap",
+       "name_ko": "성분별 합산 상한",
+       "reason": "같은 성분을 휴대하는 모든 품목을 합산한 양이 기준을 넘으면 의사의 진단서 등 절차가 필요하다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분을 휴대하는 모든 품목을 합산한 양이 기준을 넘으면 의사의 진단서 등 절차가 필요하다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

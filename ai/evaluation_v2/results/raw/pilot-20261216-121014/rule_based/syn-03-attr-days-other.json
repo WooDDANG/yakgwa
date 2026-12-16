@@ -1,0 +1,24 @@
+{
+ "status": "updated",
+ "files": {},
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "diffs": []
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "NO_RESTRICTION_FOUND",
+   "e1": "NO_RESTRICTION_FOUND",
+   "ctl-zol-30": "NO_RESTRICTION_FOUND",
+   "ctl-zol-31": "APPROVAL_REQUIRED"
+  }
+ }
+}

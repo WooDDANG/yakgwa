@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 158,
+  "completion": 504
+ },
+ "seconds": 4.85,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "모다피닐(Modafinil)에 대한 새로운 규정이 추가되었습니다. 알프라졸람과 조피뎀의 반입 한도는 변경되지 않았습니다.",
+     "quote": "Modafinil: regardless of quantity, import confirmation by the authorities is required."
+    }
+   }
+  ]
+ }
+}

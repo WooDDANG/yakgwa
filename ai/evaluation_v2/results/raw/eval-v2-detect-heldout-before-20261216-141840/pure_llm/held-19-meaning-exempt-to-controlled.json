@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "codeine",
+   "rule_type": "concentration_limit",
+   "old_value": 1,
+   "new_value": null,
+   "unit": "%"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1241,
+  "completion": 3019
+ },
+ "seconds": 28.74,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The exemption for codeine products at or below 1% concentration was removed; they are now stated to be subject to narcotics controls. No replacement numeric threshold is given.",
+     "changes": [
+      {
+       "ingredient": "codeine",
+       "rule_type": "concentration_limit",
+       "old_value": 1,
+       "new_value": null,
+       "unit": "%"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

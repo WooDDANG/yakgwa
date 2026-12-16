@@ -1,0 +1,51 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 630.5,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "TEXT_CHANGED",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "hunks": [
+      {
+       "removed": [
+        "申請書は平日(祝日・年末年始を除く)に受け付けています。クロナゼパム:合計180mgまで携帯できます。これを超える量は、事前の承認を受ければ携帯できます。審査には、書類がそろってから通常2週間程度かかります。"
+       ],
+       "added": [
+        "申請書は平日(祝日・年末年始を除く)に受け付けています。クロナゼパム:合計180mgまで携帯できます。これを超える量は、いかなる場合も持ち込めません。審査には、書類がそろってから通常2週間程度かかります。"
+       ],
+       "context_before": [],
+       "context_after": []
+      }
+     ],
+     "llm_status": "오늘 NVIDIA 요청 한도(400회)를 다 썼다"
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ },
+ "retry": {
+  "attempt1": {
+   "status": "failed",
+   "seconds": 900.0,
+   "raw": {
+    "error": "timeout: 시나리오 상한 15분 초과",
+    "timeout": true
+   }
+  },
+  "note": "attempt 1: failed(timeout 15분), attempt 2: ok"
+ }
+}

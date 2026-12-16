@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 285,
+  "completion": 659
+ },
+ "seconds": 5.98,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 의약품 반입 규정에 영향을 주는 변경 사항이 있습니다. 로라제팜(Lorazepam)의 반입 한도가 총 90 mg에서 총 45 mg으로 하향 조정되며, 새로운 한도가 적용되는 신청일(또는 시행일)은 별도로 공지될 예정입니다. 그 외 접수 요일, 서류 제출 방식, 처리 기간, 원용기 보관 권고 등 다른 규정은 변경되지 않았습니다."
+    }
+   }
+  ]
+ }
+}

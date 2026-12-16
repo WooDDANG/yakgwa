@@ -1,0 +1,74 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "codeine:codeine",
+   "field": "value",
+   "old": 1,
+   "new": 0.5,
+   "effect": "stricter",
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Products containing 0.5% or less of codeine are excluded from the narcotics controls.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "코데인 함유 비율 기준이 1%에서 0.5%로 낮아져, 더 적은 양도 마약 규제 대상(허가 필요)이 됩니다.",
+   "ai_logic_type": {
+    "id": "C2_concentration_exclusion",
+    "name_ko": "함유 비율 예외",
+    "reason": "코데인 함유 비율이 기준 이하이면 마약에서 제외하는 예외 기준이 1%에서 0.5%로 변경됐기 때문이다."
+   }
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4133,
+  "completion": 2602
+ },
+ "seconds": 23.89,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "codeine:codeine",
+     "field": "value",
+     "old": 1,
+     "new": 0.5,
+     "effect": "stricter",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Products containing 0.5% or less of codeine are excluded from the narcotics controls.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "코데인 함유 비율 기준이 1%에서 0.5%로 낮아져, 더 적은 양도 마약 규제 대상(허가 필요)이 됩니다.",
+     "ai_logic_type": {
+      "id": "C2_concentration_exclusion",
+      "name_ko": "함유 비율 예외",
+      "reason": "코데인 함유 비율이 기준 이하이면 마약에서 제외하는 예외 기준이 1%에서 0.5%로 변경됐기 때문이다."
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

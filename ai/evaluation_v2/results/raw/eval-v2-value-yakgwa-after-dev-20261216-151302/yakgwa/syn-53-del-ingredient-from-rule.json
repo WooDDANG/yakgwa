@@ -1,0 +1,119 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4124,
+  "completion": 20354
+ },
+ "seconds": 190.16,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem and zopiclone: up to 300 mg each."
+      ],
+      "added": [
+       "Zolpidem: up to 300 mg. (Zopiclone has been removed from the table.)"
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "quantity_limit",
+      "ingredient": "zopiclone",
+      "applies_to": "zopiclone",
+      "old_value": "300",
+      "old_unit": "mg",
+      "new_value": "",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Zolpidem and zopiclone: up to 300 mg each.",
+      "summary_ko": "조피클론에 대한 300 mg 반입 한도가 표에서 삭제됐습니다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": "V3_per_substance_total_cap",
+       "name_ko": "성분별 합산 상한",
+       "reason": "같은 성분 품목을 합산해 300 mg을 넘으면 의사의 증명 서류를 휴대해야 했던 성분별 상한 규칙이 삭제됐습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분 품목을 합산해 300 mg을 넘으면 의사의 증명 서류를 휴대해야 했던 성분별 상한 규칙이 삭제됐습니다."
+     }
+    }
+   ],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem and zopiclone: up to 300 mg each."
+      ],
+      "added": [
+       "Zolpidem: up to 300 mg. (Zopiclone has been removed from the table.)"
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "zolpidem",
+      "applies_to": "zolpidem",
+      "old_value": "300",
+      "old_unit": "mg",
+      "new_value": "300",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Zolpidem: up to 300 mg.",
+      "summary_ko": "졸피뎀에 대한 300 mg 반입 한도는 그대로 유지됩니다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "졸피뎀의 300 mg 한도 자체는 바뀌지 않았고, 조피클론만 함께 표기에서 빠졌을 뿐입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "number_in_quote": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "졸피뎀의 300 mg 한도 자체는 바뀌지 않았고, 조피클론만 함께 표기에서 빠졌을 뿐입니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

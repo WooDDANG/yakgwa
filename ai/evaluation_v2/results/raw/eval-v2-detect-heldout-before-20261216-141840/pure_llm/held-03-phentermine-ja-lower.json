@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "phentermine",
+   "rule_type": "quantity_limit",
+   "old_value": 1125,
+   "new_value": 750,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1564,
+  "completion": 620
+ },
+ "seconds": 5.45,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Phentermine quantity limit lowered from 1125 mg to 750 mg.",
+     "changes": [
+      {
+       "ingredient": "phentermine",
+       "rule_type": "quantity_limit",
+       "old_value": 1125,
+       "new_value": 750,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

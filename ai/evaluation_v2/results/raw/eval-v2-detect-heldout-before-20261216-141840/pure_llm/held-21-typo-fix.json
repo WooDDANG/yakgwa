@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1232,
+  "completion": 410
+ },
+ "seconds": 3.59,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "NOISE",
+     "summary": "Only spelling corrections in the document text (\"Lorazepem\" → \"Lorazepam\", \"Aplications\" → \"Applications\"). The rule value remains 90 mg total for lorazepam, so no machine-readable policy value changed.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

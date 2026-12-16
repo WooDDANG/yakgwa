@@ -1,0 +1,175 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 2,
+ "tokens": {
+  "prompt": 4654,
+  "completion": 7821
+ },
+ "seconds": 66.7,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_CHANGE",
+     "note": "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 2,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [],
+      "added": [
+       "Vyvanse and Adderall are not allowed to bring into Japan today. Please bring the alternative medications.",
+       "Key Words",
+       "taking narcotics / bringing narcotics / Codeine / Dihydrocodeine / Hydrocodone / Hydromorphone / Methadone / Morphine / Oxycodone"
+      ],
+      "context_before": [
+       "which can be importd / exported without permission from authorities under the \"Stimulants Control Act.\""
+      ],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "prohibited",
+      "ingredient": "",
+      "applies_to": "amphetamine-based stimulant medicines (Vyvanse, Adderall)",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Vyvanse and Adderall are not allowed to bring into Japan today.",
+      "summary_ko": "비반시(Vyvanse)와 애더럴(Adderall) 등 암페타민 각성제 의약품은 일본에 반입할 수 없다.",
+      "unit": "",
+      "logic_type": {
+       "id": "V1_absolute_prohibition",
+       "name_ko": "절대 반입 금지",
+       "reason": "암페타민 각성제 의약품은 허가 경로 없이 반입 자체가 금지되는 분류에 해당한다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V1_absolute_prohibition",
+      "name_ko": "절대 반입 금지",
+      "reason": "암페타민 각성제 의약품은 허가 경로 없이 반입 자체가 금지되는 분류에 해당한다."
+     }
+    }
+   ],
+   "llm_dismissed": [
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [],
+      "added": [
+       "Please prepare the required documents and contact below by Phone or E-mail.",
+       "Only one reception desk listed below is open during the two days, regardless of the airport you enter.",
+       "Phone: +81-3-3512-8691",
+       "E-mail: tokyoncd(at)mhlw.go.jp",
+       "Opening Hours: AM 9:30 to PM 6:00",
+       "※please change the “(at)” to “@” when using the address above."
+      ],
+      "context_before": [
+       "Described below are the necessary procedures for obtaining an advanced permission."
+      ],
+      "context_after": [
+       "Preparation of required documents:"
+      ],
+      "list_title": "【Operation for Import / Export Narcotics by carrying during Golden Week National Holidays】"
+     },
+     "llm": {
+      "kind": "NOT_A_RULE",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Opening Hours: AM 9:30 to PM 6:00",
+      "summary_ko": "황금연휴 기간 마약 휴대 반출입의 연락처·운영 시간 안내로, 반입 제한·허가 규칙은 아니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "연락처·이메일·운영 시간 등 창구 안내일 뿐 여행자가 반입할 수 있는 약을 정하는 규칙이 아니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "연락처·이메일·운영 시간 등 창구 안내일 뿐 여행자가 반입할 수 있는 약을 정하는 규칙이 아니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "state_status": "ESCALATED",
+  "regulation_deltas": [],
+  "delta_results": [
+   {
+    "id": "check_result/needs_review/0",
+    "target_rule_id": null,
+    "status": "ESCALATED",
+    "route": "ESCALATE",
+    "reasons": [
+     "모델 분류를 사람이 확인해야 하는 변경 후보: 비반시(Vyvanse)와 애더럴(Adderall) 등 암페타민 각성제 의약품은 일본에 반입할 수 없다.",
+     "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   },
+   {
+    "id": "check_result/llm_dismissed/0",
+    "target_rule_id": null,
+    "status": "NO_CHANGE",
+    "route": "NONE",
+    "reasons": [
+     "모델이 규정 의미 변화가 없다고 본 변경"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   }
+  ],
+  "escalations": [
+   {
+    "delta": "check_result/needs_review/0",
+    "reason": "모델 분류를 사람이 확인해야 하는 변경 후보: 비반시(Vyvanse)와 애더럴(Adderall) 등 암페타민 각성제 의약품은 일본에 반입할 수 없다.; 규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+    "retryable": false
+   }
+  ],
+  "notes": [],
+  "patch": ""
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "UNKNOWN",
+   "n2": "UNKNOWN",
+   "e1": "NO_RESTRICTION_FOUND",
+   "e2": "APPROVAL_REQUIRED"
+  }
+ }
+}

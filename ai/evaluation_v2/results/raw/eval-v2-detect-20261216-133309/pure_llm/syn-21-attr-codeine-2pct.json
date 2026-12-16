@@ -1,0 +1,53 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "codeine",
+   "rule_type": "concentration_limit",
+   "old_value": 1,
+   "new_value": 2,
+   "unit": "%"
+  },
+  {
+   "ingredient": "dihydrocodeine",
+   "rule_type": "concentration_limit",
+   "old_value": 1,
+   "new_value": 2,
+   "unit": "%"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1061,
+  "completion": 1531
+ },
+ "seconds": 15.75,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The exclusion threshold for codeine and dihydrocodeine preparations changed from 1% to 2%.",
+     "changes": [
+      {
+       "ingredient": "codeine",
+       "rule_type": "concentration_limit",
+       "old_value": 1,
+       "new_value": 2,
+       "unit": "%"
+      },
+      {
+       "ingredient": "dihydrocodeine",
+       "rule_type": "concentration_limit",
+       "old_value": 1,
+       "new_value": 2,
+       "unit": "%"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

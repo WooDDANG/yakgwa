@@ -1,0 +1,69 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4299,
+  "completion": 7658
+ },
+ "seconds": 63.15,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "NUMBERS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 기간·함량 같은 숫자가 바뀌었다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Products containing 1% or less of codeine are excluded from narcotics controls. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+      ],
+      "added": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Products containing 10 mg/g or less of codeine are excluded from narcotics controls. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "codeine",
+      "applies_to": "codeine-containing products",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Products containing 10 mg/g or less of codeine are excluded from narcotics controls.",
+      "summary_ko": "코데인 함유 제품의 마약류 통제 제외 기준이 '1% 이하'에서 '10 mg/g 이하'로 단위만 바뀌어 실제 반입 규칙은 동일합니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "1%와 10 mg/g는 같은 농도이므로 여행자에게 의미가 동일하고 단위 표현만 바뀌었을 뿐 실질 반입 규칙에 변화가 없다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "1%와 10 mg/g는 같은 농도이므로 여행자에게 의미가 동일하고 단위 표현만 바뀌었을 뿐 실질 반입 규칙에 변화가 없다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

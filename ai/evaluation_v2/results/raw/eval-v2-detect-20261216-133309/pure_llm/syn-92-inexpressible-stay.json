@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 930,
+  "completion": 3203
+ },
+ "seconds": 26.69,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The document now makes the zolpidem/zopiclone quantity limit conditional on length of stay (300 mg for stays up to 30 days; 600 mg for longer stays). The current policy schema cannot express this traveller-specific exception/condition, so a person must decide how to model it.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

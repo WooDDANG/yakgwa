@@ -1,0 +1,72 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4135,
+  "completion": 18789
+ },
+ "seconds": 156.92,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "NEW_CONDITION_TYPE",
+     "reason": "LLM_NEW_CONDITION",
+     "note": "엔진에 없는 유형: 판정 엔진의 어느 규칙 유형(ruleType)으로도 나타낼 수 없는 조건이다(예: 서류·제형 조건). 사람이 규정과 엔진 지원 여부를 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem: up to 300 mg in total may be carried in; a doctor's certificate is required."
+      ],
+      "added": [
+       "Zolpidem: up to 300 mg in total may be carried in; a doctor's certificate written in English and issued within 3 months is required."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "NOT_IN_ENGINE",
+      "ingredient": "zolpidem",
+      "applies_to": "zolpidem",
+      "old_value": "300",
+      "old_unit": "mg",
+      "new_value": "300",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Zolpidem: up to 300 mg in total may be carried in; a doctor's certificate written in English and issued within 3 months is required.",
+      "summary_ko": "조피뎀을 반입할 때 의사의 진단서가 영문으로 작성되고 발급 후 3개월 이내여야 하는 새로운 서류 요건이 추가되었다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "이 변경은 진단서의 언어와 발급 기한 같은 서류 조건을 추가한 것이므로, 성분·농도·일수·개수·목록·사전 허가 등 표준 논리 유형 중 어느 것과도 직접 대응되지 않는다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "이 변경은 진단서의 언어와 발급 기한 같은 서류 조건을 추가한 것이므로, 성분·농도·일수·개수·목록·사전 허가 등 표준 논리 유형 중 어느 것과도 직접 대응되지 않는다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "lorazepam",
+   "rule_type": "quantity_limit",
+   "old_value": null,
+   "new_value": 30,
+   "unit": "mg",
+   "quote": "Table of carry-in limits: Alprazolam 72 mg (excess requires approval); Lorazepam 30 mg (excess is not allowed)."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 662,
+  "completion": 1336
+ },
+ "seconds": 11.62,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "A new carry-in limit for lorazepam was added.",
+     "changes": [
+      {
+       "ingredient": "lorazepam",
+       "rule_type": "quantity_limit",
+       "old_value": null,
+       "new_value": 30,
+       "unit": "mg",
+       "quote": "Table of carry-in limits: Alprazolam 72 mg (excess requires approval); Lorazepam 30 mg (excess is not allowed)."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

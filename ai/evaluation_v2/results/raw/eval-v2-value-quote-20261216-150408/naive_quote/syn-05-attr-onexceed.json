@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 155,
+  "completion": 656
+ },
+ "seconds": 8.64,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "네, 의약품 반입 규정에 영향을 주는 변경이 있습니다. 이전 문서에서는 300 mg 초과 시 승인이 필요하다고 명시되어 있었지만, 새 문서에서는 300 mg 초과분은 일본에 전혀 반입할 수 없다고 변경되었습니다.",
+     "quote": "Amounts exceeding 300 mg may not be brought into Japan at all."
+    }
+   }
+  ]
+ }
+}

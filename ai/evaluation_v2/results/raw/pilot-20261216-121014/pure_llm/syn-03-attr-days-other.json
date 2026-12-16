@@ -1,0 +1,40 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/days-supply-other.json": "{\"direction\":\"IMPORT\",\"effectiveFrom\":\"2026-12-09\",\"effectiveTo\":null,\"target\":{\"type\":\"DESTINATION_CLASS\",\"destinationClass\":\"OTHER\"},\"ruleType\":\"days_supply_limit\",\"parameters\":{\"maxDays\":30,\"doseSource\":\"APPROVED_MAX\",\"onExceed\":\"APPROVAL_REQUIRED\",\"requiredProcedure\":\"IMPORT_CONFIRMATION\"},\"evidence\":[{\"sourceId\":\"jp-pmd-act-rules\",\"locator\":\"pilot\",\"quote\":\"pilot\",\"grade\":\"law\",\"translation\":\"pilot\"},{\"sourceId\":\"mhlw-personal-import\",\"locator\":\"pilot\",\"quote\":\"For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose.\",\"grade\":\"guidance\",\"translation\":\"pilot\"}]}"
+ },
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1027,
+  "completion": 2920
+ },
+ "seconds": 24.1,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "update",
+     "reason": "The document changes the non-prescription supply limit from two months to one month. One month equals 30 days, so the days_supply_limit for OTHER destination class must be reduced from 60 to 30, and the supporting evidence quote must be updated to the new text.",
+     "files": [
+      {
+       "path": "regulations/JP/days-supply-other.json",
+       "op": "write",
+       "content": "{\"direction\":\"IMPORT\",\"effectiveFrom\":\"2026-12-09\",\"effectiveTo\":null,\"target\":{\"type\":\"DESTINATION_CLASS\",\"destinationClass\":\"OTHER\"},\"ruleType\":\"days_supply_limit\",\"parameters\":{\"maxDays\":30,\"doseSource\":\"APPROVED_MAX\",\"onExceed\":\"APPROVAL_REQUIRED\",\"requiredProcedure\":\"IMPORT_CONFIRMATION\"},\"evidence\":[{\"sourceId\":\"jp-pmd-act-rules\",\"locator\":\"pilot\",\"quote\":\"pilot\",\"grade\":\"law\",\"translation\":\"pilot\"},{\"sourceId\":\"mhlw-personal-import\",\"locator\":\"pilot\",\"quote\":\"For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose.\",\"grade\":\"guidance\",\"translation\":\"pilot\"}]}"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "e1": "APPROVAL_REQUIRED",
+   "ctl-zol-30": "NO_RESTRICTION_FOUND",
+   "ctl-zol-31": "APPROVAL_REQUIRED"
+  }
+ }
+}

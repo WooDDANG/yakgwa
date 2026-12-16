@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 143,
+  "completion": 531
+ },
+ "seconds": 3.96,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 알프라졸람(Alprazolam) 관련 규정이 변경되었습니다. 조피뎀(Zolpidem)은 변경 사항이 없습니다."
+    }
+   }
+  ]
+ }
+}

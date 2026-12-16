@@ -1,0 +1,66 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4446,
+  "completion": 4830
+ },
+ "seconds": 41.51,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。クロナゼパム:合計180mgまで携帯できます。申請書(PDF、1.2MB)は年末年始(12月29日~1月3日)は受け付けません。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。"
+      ],
+      "added": [
+       "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。クロナゼパムは、合計180mgまで携帯することができます。申請書(PDF、1.4MB)は年末年始(12月28日~1月4日)は受け付けません。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。"
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "clonazepam",
+      "applies_to": "clonazepam",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "クロナゼパムは、合計180mgまで携帯することができます。",
+      "summary_ko": "클로나제팜 총 180mg 반입 한도는 그대로이고, 문구와 신청서 파일 크기, 연말연시 접수 기간 등 안내 사항만 바뀌었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "실제 반입 규칙(클로나제팜 180mg 한도)은 바뀌지 않고 문구·접수 안내 등만 변경돼 자동 판정 규칙이 아닙니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "실제 반입 규칙(클로나제팜 180mg 한도)은 바뀌지 않고 문구·접수 안내 등만 변경돼 자동 판정 규칙이 아닙니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

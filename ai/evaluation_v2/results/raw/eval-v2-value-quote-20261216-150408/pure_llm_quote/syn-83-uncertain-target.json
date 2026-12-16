@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 944,
+  "completion": 2764
+ },
+ "seconds": 33.78,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "HUMAN",
+     "summary": "The document replaced named ingredients (zolpidem and zopiclone) with a therapeutic class (“Sleeping pills (hypnotics)”) and lowered the limit from 300 mg to 150 mg. Because the new text does not state INN names and the policy expresses rules per ingredient rather than per class, a person must judge which ingredients are covered and how to represent the class-based rule.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

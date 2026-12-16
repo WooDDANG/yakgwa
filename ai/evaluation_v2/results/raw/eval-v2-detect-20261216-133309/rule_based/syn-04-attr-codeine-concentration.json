@@ -1,0 +1,31 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-products containing 1% or less of codeine are excluded from the narcotics controls."
+  ],
+  "added": [
+   "+products containing 0.5% or less of codeine are excluded from the narcotics controls."
+  ],
+  "numbers": [
+   [
+    "1%"
+   ],
+   [
+    "0.5%"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

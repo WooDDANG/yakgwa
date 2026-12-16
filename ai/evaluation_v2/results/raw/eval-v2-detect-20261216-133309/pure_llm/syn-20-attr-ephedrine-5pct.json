@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "ephedrine, pseudoephedrine",
+   "rule_type": "concentration_limit",
+   "old_value": 10,
+   "new_value": 5,
+   "unit": "%"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1631,
+  "completion": 1160
+ },
+ "seconds": 10.83,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Ephedrine/pseudoephedrine concentration limit lowered from 10% to 5% (as free base).",
+     "changes": [
+      {
+       "ingredient": "ephedrine, pseudoephedrine",
+       "rule_type": "concentration_limit",
+       "old_value": 10,
+       "new_value": 5,
+       "unit": "%"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

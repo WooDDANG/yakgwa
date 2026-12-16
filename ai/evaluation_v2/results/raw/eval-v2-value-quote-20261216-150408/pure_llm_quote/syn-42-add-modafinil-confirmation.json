@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "modafinil",
+   "rule_type": "approval_required",
+   "old_value": null,
+   "new_value": null,
+   "unit": null,
+   "quote": "Modafinil: regardless of quantity, import confirmation by the authorities is required."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 943,
+  "completion": 1056
+ },
+ "seconds": 7.8,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "New rule added for modafinil: import confirmation by authorities is required regardless of quantity.",
+     "changes": [
+      {
+       "ingredient": "modafinil",
+       "rule_type": "approval_required",
+       "old_value": null,
+       "new_value": null,
+       "unit": null,
+       "quote": "Modafinil: regardless of quantity, import confirmation by the authorities is required."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

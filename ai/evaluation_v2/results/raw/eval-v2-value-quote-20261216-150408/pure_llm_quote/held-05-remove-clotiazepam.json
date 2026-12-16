@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "clotiazepam",
+   "rule_type": "quantity_limit",
+   "old_value": 90,
+   "new_value": null,
+   "unit": "mg",
+   "quote": "Clotiazepam is no longer listed in this table and is not covered by this limit."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1264,
+  "completion": 3825
+ },
+ "seconds": 28.65,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Clotiazepam is removed from the quantity limit; etizolam remains at 90 mg but is now listed separately.",
+     "changes": [
+      {
+       "ingredient": "clotiazepam",
+       "rule_type": "quantity_limit",
+       "old_value": 90,
+       "new_value": null,
+       "unit": "mg",
+       "quote": "Clotiazepam is no longer listed in this table and is not covered by this limit."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

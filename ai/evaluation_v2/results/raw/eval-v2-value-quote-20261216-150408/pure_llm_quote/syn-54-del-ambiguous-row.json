@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "zolpidem",
+   "rule_type": "quantity_limit",
+   "old_value": 300,
+   "new_value": null,
+   "unit": "mg",
+   "quote": "Table of carry-in limits: Alprazolam 72 mg. (Layout of the table was revised; no explanation of the removed row.)"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 931,
+  "completion": 1445
+ },
+ "seconds": 14.1,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Zolpidem row removed from carry-in limits table; alprazolam unchanged.",
+     "changes": [
+      {
+       "ingredient": "zolpidem",
+       "rule_type": "quantity_limit",
+       "old_value": 300,
+       "new_value": null,
+       "unit": "mg",
+       "quote": "Table of carry-in limits: Alprazolam 72 mg. (Layout of the table was revised; no explanation of the removed row.)"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

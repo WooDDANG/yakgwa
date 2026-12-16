@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 884,
+  "completion": 361
+ },
+ "seconds": 6.15,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "NOISE",
+     "summary": "Zolpidem limit restated from 300 mg to 0.3 g; 0.3 g equals 300 mg, and the document explicitly says it is the same limit restated in grams. No rule value changed.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

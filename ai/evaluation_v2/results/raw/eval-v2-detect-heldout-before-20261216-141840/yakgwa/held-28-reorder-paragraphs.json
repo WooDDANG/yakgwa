@@ -1,0 +1,66 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4150,
+  "completion": 2124
+ },
+ "seconds": 18.05,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Methylphenidate: 2160 mg in total may be carried in. Applications are accepted by post. Forms are available online. Processing takes about two weeks."
+      ],
+      "added": [
+       "Forms are available online. Processing takes about two weeks. Methylphenidate: 2160 mg in total may be carried in. Applications are accepted by post."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Methylphenidate: 2160 mg in total may be carried in.",
+      "summary_ko": "문장 순서만 바뀌었고 메틸페니데이트 2160 mg 반입 가능량 등 실제 규칙은 변경되지 않았습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "문장 배열만 달라졌을 뿐 여행자가 준수해야 할 반입 한도나 절차에 실질적 변경이 없기 때문입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "문장 배열만 달라졌을 뿐 여행자가 준수해야 할 반입 한도나 절차에 실질적 변경이 없기 때문입니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

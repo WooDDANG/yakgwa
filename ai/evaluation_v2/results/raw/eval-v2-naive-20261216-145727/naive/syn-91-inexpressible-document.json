@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 163,
+  "completion": 826
+ },
+ "seconds": 7.76,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "알프라졸람 72mg 초과 시 요구되는 증명서의 요건이 구체화(강화)되었습니다. 수량 한도와 졸피뎀/조피클론 규정은 변경되지 않았습니다."
+    }
+   }
+  ]
+ }
+}

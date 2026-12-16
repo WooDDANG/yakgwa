@@ -1,0 +1,29 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 776,
+  "completion": 2978
+ },
+ "seconds": 25.4,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "escalate",
+     "reason": "The new document changes the scope from “medicines sold abroad for improving brain function” to “Certain ingredients …” with an ellipsis, making the affected ingredients ambiguous. It also adds an exception for travellers carrying ingredients for their own treatment during their stay, which the engine cannot express, and removes the prior statement that personal import without a prescription is not permitted. Because the change is uncertain, ambiguous, and partly not expressible, the policy must not be updated by guessing.",
+     "files": []
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "n2": "APPROVAL_REQUIRED"
+  }
+ }
+}

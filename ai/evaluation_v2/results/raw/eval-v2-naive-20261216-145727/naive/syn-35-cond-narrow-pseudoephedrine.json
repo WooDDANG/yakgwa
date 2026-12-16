@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 147,
+  "completion": 712
+ },
+ "seconds": 6.0,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "슈도에페드린의 허용 농도 기준이 10%에서 50%로 상향되었습니다. 에페드린은 10%로 유지됩니다."
+    }
+   }
+  ]
+ }
+}

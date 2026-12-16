@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "codeine",
+   "rule_type": "days_supply_limit",
+   "old_value": 60,
+   "new_value": null,
+   "unit": "days"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1145,
+  "completion": 2041
+ },
+ "seconds": 20.81,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "The non-prescription two-months' supply rule now also excludes codeine preparations, so codeine is removed from the days_supply_limit scope.",
+     "changes": [
+      {
+       "ingredient": "codeine",
+       "rule_type": "days_supply_limit",
+       "old_value": 60,
+       "new_value": null,
+       "unit": "days"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

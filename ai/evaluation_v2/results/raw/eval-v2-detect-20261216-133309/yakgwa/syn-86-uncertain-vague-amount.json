@@ -1,0 +1,71 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4155,
+  "completion": 9106
+ },
+ "seconds": 76.0,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_CHANGE",
+     "note": "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Alprazolam: up to 72 mg in total may be carried in. Zolpidem and zopiclone: up to 300 mg (each)."
+      ],
+      "added": [
+       "Alprazolam: the amount needed for the length of your stay may be carried in. Zolpidem and zopiclone: up to 300 mg (each)."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "VALUE_CHANGED",
+      "condition_type": "days_supply_limit",
+      "ingredient": "alprazolam",
+      "applies_to": "alprazolam",
+      "old_value": "72",
+      "old_unit": "mg",
+      "new_value": "",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Alprazolam: the amount needed for the length of your stay may be carried in.",
+      "summary_ko": "알프라졸람 반입 한도가 고정 72 mg에서 체류 기간에 필요한 양으로 변경되었습니다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": "V5_usage_period_cap",
+       "name_ko": "용법·용량 기준 기간 상한",
+       "reason": "기존 72 mg 고정 한도를 없애고 체류 기간에 필요한 양만큼 반입할 수 있게 기간 기준(일수 공급량)으로 바꾸다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V5_usage_period_cap",
+      "name_ko": "용법·용량 기준 기간 상한",
+      "reason": "기존 72 mg 고정 한도를 없애고 체류 기간에 필요한 양만큼 반입할 수 있게 기간 기준(일수 공급량)으로 바꾸다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

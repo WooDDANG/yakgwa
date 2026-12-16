@@ -1,0 +1,453 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "ADD",
+   "part": 2,
+   "rule": {
+    "rule_id": "JP-IMPORT-sodium-oxybate-permit",
+    "country": "JP",
+    "direction": "IMPORT",
+    "ingredient_inn": "sodium oxybate",
+    "condition_type": "approval_required",
+    "value": null,
+    "unit": null,
+    "product_form": null,
+    "verdict_if_triggered": "APPROVAL_REQUIRED",
+    "effective_from": null,
+    "effective_until": null,
+    "source_id": "ncd-application",
+    "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+    "source_quote": "・Narcotics:Morphine, Fentanyl, Oxycodone, Codeine, Tapentadol, GHB(Xyrem,Xywav,Lumryz...) ...",
+    "checked_at": "2026-12-16"
+   },
+   "source_id": "ncd-application",
+   "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+   "source_quote": "・Narcotics:Morphine, Fentanyl, Oxycodone, Codeine, Tapentadol, GHB(Xyrem,Xywav,Lumryz...) ...",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "마약 규제 목록에 GHB가 추가돼 해당 성분의 휴대 반입에 허가가 필요하게 됐습니다.",
+   "ai_logic_type": {
+    "id": "C1_list_membership",
+    "name_ko": "목록 포함 여부",
+    "reason": "마약류 규제 목록에 성분이 추가된 것은 해당 성분이 규제 대상에 포함되는지 여부로 분류하기 때문입니다."
+   },
+   "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 5166,
+  "completion": 28347
+ },
+ "seconds": 608.88,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "ADD",
+     "part": 2,
+     "rule": {
+      "rule_id": "JP-IMPORT-sodium-oxybate-permit",
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredient_inn": "sodium oxybate",
+      "condition_type": "approval_required",
+      "value": null,
+      "unit": null,
+      "product_form": null,
+      "verdict_if_triggered": "APPROVAL_REQUIRED",
+      "effective_from": null,
+      "effective_until": null,
+      "source_id": "ncd-application",
+      "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+      "source_quote": "・Narcotics:Morphine, Fentanyl, Oxycodone, Codeine, Tapentadol, GHB(Xyrem,Xywav,Lumryz...) ...",
+      "checked_at": "2026-12-16"
+     },
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "source_quote": "・Narcotics:Morphine, Fentanyl, Oxycodone, Codeine, Tapentadol, GHB(Xyrem,Xywav,Lumryz...) ...",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "마약 규제 목록에 GHB가 추가돼 해당 성분의 휴대 반입에 허가가 필요하게 됐습니다.",
+     "ai_logic_type": {
+      "id": "C1_list_membership",
+      "name_ko": "목록 포함 여부",
+      "reason": "마약류 규제 목록에 성분이 추가된 것은 해당 성분이 규제 대상에 포함되는지 여부로 분류하기 때문입니다."
+     },
+     "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+    }
+   ],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_CHECK_FAILED",
+     "note": "코드 검사 실패: ['quote_in_change']",
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 5,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Note"
+      ],
+      "added": [
+       "Please be aware that Tokyo NCD, in particular, cannot accept any last-minute applications for any reason, even if you contact us by phone or email.",
+       "Important Notice — Please Be Sure to Read Everything Before Sending the Email"
+      ],
+      "context_before": [
+       "Please note that contacting us does not necessarily mean that your application will be handled."
+      ],
+      "context_after": [
+       "1.When you enter/leave Japan, you must carry your medicine with yourself."
+      ]
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "NOT_IN_ENGINE",
+      "ingredient": "",
+      "applies_to": "medicines",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "1.When you enter/leave Japan, you must carry your medicine with yourself.",
+      "summary_ko": "일본 입국·출국 시 약을 본인이 직접 휴대해야 한다는 안내가 추가됐습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": "V8_carrier_purpose_constraint",
+       "name_ko": "휴대 주체·목적 제약",
+       "reason": "입국과 출국 시 약을 본인이 직접 휴대해야 하며 대리나 우편 반입을 제한하는 휴대 주체 규칙이기 때문입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": false,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V8_carrier_purpose_constraint",
+      "name_ko": "휴대 주체·목적 제약",
+      "reason": "입국과 출국 시 약을 본인이 직접 휴대해야 하며 대리나 우편 반입을 제한하는 휴대 주체 규칙이기 때문입니다."
+     }
+    }
+   ],
+   "llm_dismissed": [
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "・December 27th, 2025 to January 4th, 2026",
+       "・Group A:Entry from 12/22 to 1/5 → DUE DATE 12/10",
+       "・Group B:Entry from 1/6 to 1/13 → DUE DATE 12/17",
+       "・Group C:Entry from 1/14 to 1/19 → DUE DATE 12/24"
+      ],
+      "added": [
+       "April 29 and May 2-6",
+       "Applicants planning to visit Japan between April 29 and May 11 must submit all required documents by April 22.",
+       "Thank you for your patience."
+      ],
+      "context_before": [
+       "Application Guidance"
+      ],
+      "context_after": [
+       "If you are entering Japan from Narita International Airport (NRT) or Tokyo International Airport (HND), please click here to read the Attention."
+      ]
+     },
+     "llm": {
+      "kind": "NOT_A_RULE",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Applicants planning to visit Japan between April 29 and May 11 must submit all required documents by April 22.",
+      "summary_ko": "신청 마감일과 그룹별 제출 기한 안내가 변경됐으며, 의약품 반입 규칙과는 무관합니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "신청 접수 마감일과 그룹별 기한을 안내하는 내용으로, 반입 가능한 의약품이나 수량 기준을 정하는 규칙이 아닙니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "신청 접수 마감일과 그룹별 기한을 안내하는 내용으로, 반입 가능한 의약품이나 수량 기준을 정하는 규칙이 아닙니다."
+     }
+    },
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 3,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Necessity of medicine for your treatment-the specific reason why you take your medicine, it will not be accertable just \"personaluse\", \"medical conditions\", \"travel\""
+      ],
+      "added": [
+       "・The specific reason why you take your medicine",
+       "※It will not be accertable just \"for personal use\", \"for medical conditions\", \"for travel\", \"for treatment\")"
+      ],
+      "context_before": [
+       "・Your current address"
+      ],
+      "context_after": [
+       "・A list of your medicine, including doses and the strength"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "※It will not be accertable just \"for personal use\", \"for medical conditions\", \"for travel\", \"for treatment\")",
+      "summary_ko": "진단서에 기재할 복용 이유에 대한 안내 표현이 바뀌었지만 실질 반입 요건은 동일합니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "진단서에 적어야 할 구체적 복용 이유에 대한 표현을 바꾼 것이지, 반입 가능 여부나 허용량을 바꾼 것은 아닙니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "진단서에 적어야 할 구체적 복용 이유에 대한 표현을 바꾼 것이지, 반입 가능 여부나 허용량을 바꾼 것은 아닙니다."
+     }
+    },
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 4,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "・ The date of issue of medical certificate (Issued date within 3 months)"
+      ],
+      "added": [
+       "・The date of issue of medical certificate (Issued date within 3 months)"
+      ],
+      "context_before": [
+       "・The signature of the doctor who prescribed your drugs"
+      ],
+      "context_after": [
+       "【NOTE】"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "・The date of issue of medical certificate (Issued date within 3 months)",
+      "summary_ko": "발행일 기재 항목의 앞 공백만 제거돼 내용 변경은 없습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "항목 문구 앞의 공백만 삭제했을 뿐 규제 대상이나 기준, 허용량은 변함이 없습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "항목 문구 앞의 공백만 삭제했을 뿐 규제 대상이나 기준, 허용량은 변함이 없습니다."
+     }
+    },
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 6,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "3.Sometimes emails may not come through successfully due to our high security setting or transmission issues, and such failuresare not our responsibility."
+      ],
+      "added": [
+       "3.Sometimes emails may not come through successfully due to our high security setting, transmission issues or file size, and such failures are not our responsibility."
+      ],
+      "context_before": [
+       "2.Please show the “IMPORT CERTIFICATE/EXPORT CERTIFICATE” to an officer at the Customs."
+      ],
+      "context_after": [
+       "4.If the attachment is too large, the email may not be delivered.If you are sending a file larger than 10MB, please send it in multipleemails."
+      ]
+     },
+     "llm": {
+      "kind": "NOT_A_RULE",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "3.Sometimes emails may not come through successfully due to our high security setting, transmission issues or file size, and such failures are not our responsibility.",
+      "summary_ko": "이메일 전송 실패 사유에 파일 크기가 추가된 처리 관련 안내로, 반입 규칙은 아닙니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "이메일이 도달하지 않을 수 있는 사유에 파일 크기를 추가한 처리 관련 안내로, 의약품 반입 제한 규칙이 아닙니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "이메일이 도달하지 않을 수 있는 사유에 파일 크기를 추가한 처리 관련 안내로, 의약품 반입 제한 규칙이 아닙니다."
+     }
+    },
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 7,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [],
+      "added": [
+       "5. Even if you send us an email, there are cases where it may not reach us for various reasons. If we receive a follow-up email, we will check whether your original message with the application documents was received.",
+       "However, we are unable to verify this for applicants who do not send a follow-up message.",
+       "Please note that we cannot take responsibility if a permit cannot be issued in time due to an undelivered email."
+      ],
+      "context_before": [
+       "And please send a quick follow-up note without any attachments, requesting confirmation from us of the receipt is highlyrecommended."
+      ],
+      "context_after": [
+       "Psychotropics"
+      ]
+     },
+     "llm": {
+      "kind": "NOT_A_RULE",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Please note that we cannot take responsibility if a permit cannot be issued in time due to an undelivered email.",
+      "summary_ko": "이메일 미수신 시 허가 지연에 대한 책임 면제 안내가 추가됐으며 반입 규칙과는 무관합니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "이메일 미수신 시 허가 발급 지연에 대한 책임을 지지 않는다는 처리 관련 안내로, 반입 가능한 의약품 규칙이 아닙니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "이메일 미수신 시 허가 발급 지연에 대한 책임을 지지 않는다는 처리 관련 안내로, 반입 가능한 의약품 규칙이 아닙니다."
+     }
+    },
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 8,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "・ Methamphetamine and Amphetamine(INN:Dexamphetamine, Levamfetamine)"
+      ],
+      "added": [
+       "・Methamphetamine and Amphetamine(INN:Dexamphetamine, Levamfetamine)"
+      ],
+      "context_before": [
+       "・Opium powder"
+      ],
+      "context_after": [
+       "・Methaqualone"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "・Methamphetamine and Amphetamine(INN:Dexamphetamine, Levamfetamine)",
+      "summary_ko": "규제 목록 항목 앞의 공백만 제거돼 실제 반입 제한에는 변경이 없습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "목록 항목 앞의 공백만 제거했을 뿐 규제 대상이나 반입 기준은 변함이 없습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "목록 항목 앞의 공백만 제거했을 뿐 규제 대상이나 반입 기준은 변함이 없습니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 8
+ }
+}

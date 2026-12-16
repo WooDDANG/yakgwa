@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 161,
+  "completion": 797
+ },
+ "seconds": 5.98,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "조피뎀(zolpidem)과 조피클론(zopiclone)의 300mg 초과 반입 절차가 변경되었습니다. 이전에는 300mg을 초과하면 '의사 진단서가 필요하다'는 강제 요건이었지만, 새 문서에서는 '사무소(office)에 먼저 상담해야 하며, 사무소가 필요하다고 판단하면 진단서를 요구할 수 있다'는 절차로 완화/변경되었습니다. 알프라졸람(alprazolam)의 72mg 제한은 변경되지 않았습니다."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1249,
+  "completion": 1541
+ },
+ "seconds": 14.96,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The new document states etizolam 90 mg in the prose but lists etizolam 60 mg in the summary table, whereas the previous document had both at 90 mg. The internal contradiction means a person must decide which value is authoritative before updating the policy.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

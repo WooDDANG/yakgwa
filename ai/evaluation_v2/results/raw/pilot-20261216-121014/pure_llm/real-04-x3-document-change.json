@@ -1,0 +1,29 @@
+{
+ "status": "updated",
+ "files": {},
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 790,
+  "completion": 3392
+ },
+ "seconds": 29.2,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "no_change",
+     "reason": "The document excerpt only renumbers and revises the list of required documents for the narcotics carry-in permit application (adding proof of prescribed narcotic drug name as item 4 and moving the return envelope to item 5). The substantive import rule for alprazolam (quantity limit 72 mg, APPROVAL_REQUIRED, DOCTOR_CERTIFICATE) is unchanged. The engine cannot express document requirements such as forms or envelopes, and no numeric parameter, threshold, or rule type is affected.",
+     "files": []
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "n2": "APPROVAL_REQUIRED"
+  }
+ }
+}

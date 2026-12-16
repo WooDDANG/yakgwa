@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 141,
+  "completion": 471
+ },
+ "seconds": 5.25,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "조피클론(Zopiclone)이 신규 추가되었으며, 30 mg 이하는 반입 가능하고 초과 시 의사 진단서 및 승인이 필요합니다. 알프라조람과 조피데믹의 반입 한도는 변경되지 않았습니다."
+    }
+   }
+  ]
+ }
+}

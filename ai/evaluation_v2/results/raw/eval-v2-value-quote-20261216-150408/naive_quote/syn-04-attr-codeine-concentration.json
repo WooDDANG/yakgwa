@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 131,
+  "completion": 447
+ },
+ "seconds": 3.87,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "코데인 함유 의약품이 마약류 통제에서 제외되는 기준이 1% 이하에서 0.5% 이하로 강화되었습니다. 따라서 코데인 함량이 0.5%를 초과하고 1% 이하인 제품은 새 규정에 따라 마약류 통제를 받을 수 있습니다.",
+     "quote": "Products containing 0.5% or less of codeine are excluded from the narcotics controls."
+    }
+   }
+  ]
+ }
+}

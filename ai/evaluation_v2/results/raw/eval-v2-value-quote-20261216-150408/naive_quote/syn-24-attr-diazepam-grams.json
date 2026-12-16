@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 163,
+  "completion": 720
+ },
+ "seconds": 6.11,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "디아제팜(diazepam) 반입 한도가 1,200 mg에서 0.9 g(900 mg)으로 하향 조정되었습니다. 클로나제팜과 로라제팜 한도는 변경 없습니다.",
+     "quote": "Psychotropic carry limits: diazepam 0.9 g; clonazepam 180 mg; lorazepam 90 mg."
+    }
+   }
+  ]
+ }
+}

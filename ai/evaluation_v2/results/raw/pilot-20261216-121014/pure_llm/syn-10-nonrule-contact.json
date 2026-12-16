@@ -1,0 +1,31 @@
+{
+ "status": "updated",
+ "files": {},
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1156,
+  "completion": 1425
+ },
+ "seconds": 16.2,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "decision": "no_change",
+     "reason": "The document changed only contact details (phone number and opening hours). The substantive rule — zolpidem up to 300 mg in total — is unchanged, and contact details/opening hours are not expressible policy parameters and do not trigger a policy change.",
+     "files": []
+    }
+   }
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

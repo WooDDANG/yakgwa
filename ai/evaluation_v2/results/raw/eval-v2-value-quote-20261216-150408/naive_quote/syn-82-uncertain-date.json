@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 151,
+  "completion": 590
+ },
+ "seconds": 6.69,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "조피뎀(Zolpidem)과 조피클론(Zopiclone)의 반입 허용량이 300 mg에서 200 mg으로 하향 조정되었으며, 새로운 기준은 추후 공지될 날짜부터 적용됩니다.",
+     "quote": "Zolpidem and zopiclone: up to 200 mg in total (each) will apply from a date to be announced."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 111,
+  "completion": 659
+ },
+ "seconds": 8.53,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "반입 허용량이 72 mg에서 0.1 g(=100 mg)으로 상향 조정되었습니다. 단, 알프라졸람은 일본에서 엄격히 관리되는 의약품이므로 최신 규정을 반드시 확인해야 합니다."
+    }
+   }
+  ]
+ }
+}

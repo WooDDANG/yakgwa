@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 162,
+  "completion": 718
+ },
+ "seconds": 5.34,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "알프라졸람(Alprazolam)의 반입 한도가 72 mg에서 36 mg으로 낮아졌고, 초과 시 '승인 필요'에서 '초과 불가'로 강화되었습니다. 조피뎀(Zolpidem)은 300 mg 한도 및 초과 시 승인 필요 사항이 그대로 유지됩니다.",
+     "quote": "Table of carry-in limits: Alprazolam 36 mg (excess is not allowed); Zolpidem 300 mg (excess requires approval)."
+    }
+   }
+  ]
+ }
+}

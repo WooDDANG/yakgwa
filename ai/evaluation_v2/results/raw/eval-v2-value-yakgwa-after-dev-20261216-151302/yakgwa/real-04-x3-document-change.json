@@ -1,0 +1,126 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 3988,
+  "completion": 9037
+ },
+ "seconds": 89.2,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_CHANGE",
+     "note": "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "4宛先を明記した返信用封筒 1枚"
+      ],
+      "added": [
+       "4処方された麻薬品名が確認できる資料",
+       "お薬手帳や薬情のコピーなど",
+       "※許可書に記載する「麻薬の品名」を確認するための資料です。",
+       "5宛先を明記した返信用封筒 1枚"
+      ],
+      "context_before": [
+       "処方された麻薬の品名・規格、麻薬の一日量"
+      ],
+      "context_after": [
+       "長3用以上の封筒(A4サイズを同封できるもの)"
+      ]
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "approval_required",
+      "ingredient": "",
+      "applies_to": "narcotics",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "※許可書に記載する「麻薬の品名」を確認するための資料です。",
+      "summary_ko": "마약 수입 허가 신청 시 처방된 마약 품명을 확인할 수 있는 자료(예: 약수첩 사본)를 새롭게 제출해야 한다.",
+      "unit": "",
+      "logic_type": {
+       "id": "V2_prior_permit",
+       "name_ko": "사전 휴대수입 허가",
+       "reason": "마약 휴대 수입을 위한 사전 허가 신청에 필요한 서류(품명 확인 자료)가 추가된 것으로, 사전 허가 절차와 관련 있다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V2_prior_permit",
+      "name_ko": "사전 휴대수입 허가",
+      "reason": "마약 휴대 수입을 위한 사전 허가 신청에 필요한 서류(품명 확인 자료)가 추가된 것으로, 사전 허가 절차와 관련 있다."
+     }
+    }
+   ],
+   "llm_dismissed": [
+    {
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 2,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [],
+      "added": [
+       "※直接受け取りに来られる方は不要です。"
+      ],
+      "context_before": [
+       "送料は自己負担です。簡易書留以上のものを推奨します。"
+      ],
+      "context_after": [
+       "【参考】"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "※直接受け取りに来られる方は不要です。",
+      "summary_ko": "직접 수령하는 경우 반송용 봉투가 필요 없다는 안내가 추가됨(절차 안내 명확화).",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "반송용 봉투 필요 여부를 직접 수령 시 면제한다고 안내한 것으로, 반입 가능 의약품 자체와 관련된 반입 규칙은 아니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "반송용 봉투 필요 여부를 직접 수령 시 면제한다고 안내한 것으로, 반입 가능 의약품 자체와 관련된 반입 규칙은 아니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 2
+ }
+}

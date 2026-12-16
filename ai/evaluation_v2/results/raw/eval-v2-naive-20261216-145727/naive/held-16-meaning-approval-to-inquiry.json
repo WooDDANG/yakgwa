@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 229,
+  "completion": 635
+ },
+ "seconds": 4.45,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "summary": "실질적인 의약품 반입 규제 내용(허용량, 심사 기간 등)에는 변경이 없습니다. 다만, 허용량을 초과할 때의 안내 문구가 '승인이 필요합니다'에서 '담당 창구에 문의해 주세요'로 변경되었습니다."
+    }
+   }
+  ]
+ }
+}

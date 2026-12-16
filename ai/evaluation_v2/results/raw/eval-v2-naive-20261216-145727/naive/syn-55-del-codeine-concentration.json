@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 122,
+  "completion": 603
+ },
+ "seconds": 6.19,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 코데인 관련 규정이 변경되었습니다. 알프라졸람은 변경 없음."
+    }
+   }
+  ]
+ }
+}

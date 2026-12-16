@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 303,
+  "completion": 912
+ },
+ "seconds": 7.82,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "로라제팜(Lorazepam) 반입 허용량 규정이 변경되었습니다. 이전 문서에서는 단순히 '90 mg in total'이라고만 명시되어 있었으나, 새 문서에서는 정제(tablets)와 경구용 솔루션(oral solution)으로 구분하여 각각의 허용 총량을 명시했습니다.",
+     "quote": "Lorazepam: tablets up to 90 mg in total; oral solution up to 30 mg in total."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,119 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 2,
+ "tokens": {
+  "prompt": 4394,
+  "completion": 3694
+ },
+ "seconds": 29.8,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "codeine:codeine",
+     "field": "value",
+     "old": 1,
+     "new": 0.5,
+     "effect": "stricter",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Products containing 0.5% or less of codeine are excluded from the narcotics controls.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "코데인 함유 비율 기준이 1%에서 0.5%로 낮아졌습니다.",
+     "ai_logic_type": {
+      "id": "C2_concentration_exclusion",
+      "name_ko": "함유 비율 예외",
+      "reason": "코데인 함유 비율이 기준 이하이면 마약 통제에서 제외하는 기준이 1%에서 0.5%로 변경되었기 때문입니다."
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "state_status": "ESCALATED",
+  "regulation_deltas": [
+   {
+    "id": "UPDATE-codeine",
+    "op": "UPDATE",
+    "contractVersion": "2.0.0",
+    "jurisdiction": "JP",
+    "regulatoryArea": "CONTROLLED_SUBSTANCE",
+    "targetRuleId": "codeine",
+    "basePolicyCommit": "9592cb87553eedb5ede51cfc13f6b5cc8b830641",
+    "evidence": [
+     {
+      "sourceId": "mhlw-personal-import",
+      "snapshotSha256": "9ad5b37107e5750c48274120febb51a4eda45ff916db0261699bc259d0fae487",
+      "locator": "line:1",
+      "excerpt": "Products containing 0.5% or less of codeine are excluded from the narcotics controls."
+     }
+    ],
+    "effectiveDateStatus": "SNAPSHOT_COLLECTED_DATE",
+    "effectiveDate": "2026-12-16",
+    "unresolvedQuestions": [
+     "규정 codeine는 codeine 성분 밖에도 적용된다. 규정 전체를 바꿀지, 이 성분만 새 규정으로 나눌지 확인한다"
+    ],
+    "hypothetical": false,
+    "beforeRuleRef": "data/policies/regulations/JP/codeine.json",
+    "proposedChanges": [
+     {
+      "path": "/parameters/maximum",
+      "before": 1,
+      "after": 0.5
+     }
+    ],
+    "effectiveDateReason": "근거 출처 mhlw-personal-import(원문 스냅샷 9ad5b37107e5)의 수집 시점 2026-12-16: 수집 시각 2026-12-16T03:41:36Z"
+   }
+  ],
+  "delta_results": [
+   {
+    "id": "UPDATE-codeine",
+    "target_rule_id": "codeine",
+    "status": "ESCALATED",
+    "route": "ESCALATE",
+    "reasons": [
+     "미해결 질문 1개"
+    ],
+    "effective_date": {
+     "date": "2026-12-16",
+     "status": "SNAPSHOT_COLLECTED_DATE",
+     "reason": "근거 출처 mhlw-personal-import(원문 스냅샷 9ad5b37107e5)의 수집 시점 2026-12-16: 수집 시각 2026-12-16T03:41:36Z"
+    },
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   }
+  ],
+  "escalations": [
+   {
+    "delta": "UPDATE-codeine",
+    "reason": "미해결 질문 1개",
+    "retryable": false
+   }
+  ],
+  "notes": [],
+  "patch": ""
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "NO_RESTRICTION_FOUND",
+   "e1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

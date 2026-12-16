@@ -1,0 +1,27 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-stimulant raw materials cannot be imported or exported by carrying, even for medical use, under the stimulants control act."
+  ],
+  "added": [
+   "+[application forms for narcotics and stimulants raw materials are provided; the 'not possible by carrying' paragraph for stimulants raw materials is removed.]"
+  ],
+  "numbers": [
+   [],
+   []
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

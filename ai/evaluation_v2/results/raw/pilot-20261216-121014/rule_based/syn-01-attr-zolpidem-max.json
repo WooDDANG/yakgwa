@@ -1,0 +1,37 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/zolpidem.json": "{\n \"direction\": \"IMPORT\",\n \"effectiveFrom\": \"2026-12-09\",\n \"effectiveTo\": null,\n \"target\": {\n  \"type\": \"INGREDIENTS\",\n  \"ingredients\": [\n   \"zolpidem\"\n  ]\n },\n \"ruleType\": \"quantity_limit\",\n \"parameters\": {\n  \"maximum\": 150,\n  \"unit\": \"mg\",\n  \"onExceed\": \"APPROVAL_REQUIRED\",\n  \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n },\n \"evidence\": [\n  {\n   \"sourceId\": \"jp-narcotics-act\",\n   \"locator\": \"pilot\",\n   \"quote\": \"pilot\",\n   \"grade\": \"law\",\n   \"translation\": \"pilot\"\n  },\n  {\n   \"sourceId\": \"mhlw-personal-import\",\n   \"locator\": \"pilot\",\n   \"quote\": \"Zolpidem: up to 300 mg in total may be carried in without further procedure.\",\n   \"grade\": \"guidance\",\n   \"translation\": \"pilot\"\n  }\n ]\n}"
+ },
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "diffs": [
+   [
+    [
+     "mass",
+     300.0
+    ],
+    [
+     "mass",
+     150.0
+    ]
+   ]
+  ]
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "e1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

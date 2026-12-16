@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 150,
+  "completion": 622
+ },
+ "seconds": 6.14,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 변경이 있습니다. 이전 문서는 사전 허가 절차와 흥분제 원료 등에 대한 일반적인 내용을 다루고 있으나, 새 문서에서는 비반세(Vyvanse)와 애더럴(Adderall)의 반입을 명시적으로 금지하고 있습니다.",
+     "quote": "Vyvanse and Adderall are not allowed to bring into Japan today. Please bring the alternative medications."
+    }
+   }
+  ]
+ }
+}

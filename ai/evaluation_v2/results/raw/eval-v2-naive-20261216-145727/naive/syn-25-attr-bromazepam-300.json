@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 148,
+  "completion": 641
+ },
+ "seconds": 11.84,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "브로마제팜 반입 한도가 450 mg에서 0.3 g(300 mg)으로 하향 조정되었습니다. 에티졸람과 로라제팜은 90 mg으로 변경 없습니다."
+    }
+   }
+  ]
+ }
+}

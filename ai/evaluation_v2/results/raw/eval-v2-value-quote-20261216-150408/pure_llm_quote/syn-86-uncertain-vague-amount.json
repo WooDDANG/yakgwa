@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 992,
+  "completion": 1385
+ },
+ "seconds": 16.03,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "Alprazolam changed from a numeric limit (72 mg) to discretionary wording (“the amount needed for the length of your stay”), which the policy cannot express as a quantity limit. Zolpidem/zopiclone unchanged.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

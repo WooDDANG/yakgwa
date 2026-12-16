@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 963,
+  "completion": 1116
+ },
+ "seconds": 12.83,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The new excerpt states the codeine concentration limit is under review and may be lowered to 0.5% after consultation. No confirmed new limit is stated, and dihydrocodeine is no longer mentioned, so a person must decide whether to update the policy pending consultation.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

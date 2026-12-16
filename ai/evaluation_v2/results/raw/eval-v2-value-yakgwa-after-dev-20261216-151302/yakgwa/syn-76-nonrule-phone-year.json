@@ -1,0 +1,66 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4207,
+  "completion": 2815
+ },
+ "seconds": 20.47,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem and zopiclone: up to 300 mg in total (each). Alprazolam: up to 72 mg. Tel 03-300-7200. Guide: https://example.invalid/2019/72.pdf"
+      ],
+      "added": [
+       "Zolpidem and zopiclone: up to 300 mg in total (each). Alprazolam: up to 72 mg. Tel 03-300-7272. Guide: https://example.invalid/2024/72.pdf"
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Zolpidem and zopiclone: up to 300 mg in total (each). Alprazolam: up to 72 mg. Tel 03-300-7272. Guide: https://example.invalid/2024/72.pdf",
+      "summary_ko": "전화번호와 안내서 링크만 바뀌었고, 졸피뎀·조피클론 각 300 mg, 알프라졸람 72 mg 반입 한도 등 규칙 내용은 그대로입니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "실제 반입 한도나 금지·허가 규칙은 변하지 않고 연락처 전화번호와 안내 링크만 교체됐으므로 여행자에게 의미는 동일합니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "실제 반입 한도나 금지·허가 규칙은 변하지 않고 연락처 전화번호와 안내 링크만 교체됐으므로 여행자에게 의미는 동일합니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

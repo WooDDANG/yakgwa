@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 309,
+  "completion": 686
+ },
+ "seconds": 5.15,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 메틸페니데이트(Methylphenidate)의 반입 한도가 변경되었습니다. 이전 문서에서는 총 2160 mg이었으나, 새 문서에서는 총 1.5 g(1500 mg)으로 하향 조정되었습니다. 그 외 신청 접수일, 서류 제출 방식, 처리 기간, 원 용기 보관 권고 등 다른 규정은 동일합니다."
+    }
+   }
+  ]
+ }
+}

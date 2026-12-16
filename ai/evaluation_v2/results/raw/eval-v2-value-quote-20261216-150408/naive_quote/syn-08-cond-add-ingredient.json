@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 139,
+  "completion": 505
+ },
+ "seconds": 5.21,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "조피클론(zopiclone)이 새롭게 추가되었고, 각 성분별로 300 mg까지 반입 가능하다는 의미로 \"(each)\"가 명시되었습니다.",
+     "quote": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in."
+    }
+   }
+  ]
+ }
+}

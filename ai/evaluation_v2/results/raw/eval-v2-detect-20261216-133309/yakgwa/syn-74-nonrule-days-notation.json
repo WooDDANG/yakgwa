@@ -1,0 +1,69 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4168,
+  "completion": 2508
+ },
+ "seconds": 23.79,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "NUMBERS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 기간·함량 같은 숫자가 바뀌었다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Non-prescription medicines: up to two months of the approved maximum daily dose. Prescription: one month. Zolpidem and zopiclone: 300 mg each."
+      ],
+      "added": [
+       "Non-prescription medicines: up to 60 days of the approved maximum daily dose. Prescription: 30 days. Zolpidem and zopiclone: 300 mg each."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Non-prescription medicines: up to 60 days of the approved maximum daily dose. Prescription: 30 days. Zolpidem and zopiclone: 300 mg each.",
+      "summary_ko": "두 달과 한 달을 각각 60일과 30일로 단위만 고쳐 썼을 뿐, 실제 반입 제한 내용은 바뀌지 않았습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "개월 단위를 일 단위로 바꾼 표현 변경일 뿐 실제 제한 내용은 동일하기 때문입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "개월 단위를 일 단위로 바꾼 표현 변경일 뿐 실제 제한 내용은 동일하기 때문입니다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

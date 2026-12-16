@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 160,
+  "completion": 611
+ },
+ "seconds": 12.95,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 의약품 반입 규정에 영향을 주는 변경이 있습니다. 알프라졸람(Alprazolam) 항목이 삭제되었고, 조피데ム(Zolpidem) 허용량이 300 mg에서 450 mg으로 상향되었습니다. 조피클론(Zopiclone) 30 mg은 변경 없습니다.",
+     "quote": "(The alprazolam row has been deleted and zolpidem limit raised.)"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1064,
+  "completion": 1158
+ },
+ "seconds": 10.97,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "NOISE",
+     "summary": "The exclusion threshold for codeine and dihydrocodeine was restated from \"1% or less\" to \"10 mg or less per g\". Since 10 mg/g equals 1% w/w, this is the same concentration limit expressed in different units; no policy rule value changed.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

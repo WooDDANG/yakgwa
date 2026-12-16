@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "lorazepam",
+   "rule_type": "quantity_limit",
+   "old_value": 90,
+   "new_value": 45,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1212,
+  "completion": 1094
+ },
+ "seconds": 10.38,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Lorazepam import quantity limit lowered from 90 mg to 45 mg total.",
+     "changes": [
+      {
+       "ingredient": "lorazepam",
+       "rule_type": "quantity_limit",
+       "old_value": 90,
+       "new_value": 45,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

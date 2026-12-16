@@ -1,0 +1,74 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "zolpidem:*",
+   "field": "value",
+   "old": 300,
+   "new": 600,
+   "effect": "looser",
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Zolpidem and zopiclone: up to 300 mg (each) for stays up to 30 days; for longer stays up to 600 mg (each).",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "졸피뎀과 조피클론 반입 한도가 체류 30일 이하는 300 mg, 그 이상은 600 mg으로 변경되었다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "같은 성분을 모든 휴대 품목에서 합산해 정한 분량과 비교하고, 초과하면 증빙 서류가 필요한 성분별 총량 상한 규칙이다."
+   }
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4149,
+  "completion": 9639
+ },
+ "seconds": 96.14,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "zolpidem:*",
+     "field": "value",
+     "old": 300,
+     "new": 600,
+     "effect": "looser",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Zolpidem and zopiclone: up to 300 mg (each) for stays up to 30 days; for longer stays up to 600 mg (each).",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "졸피뎀과 조피클론 반입 한도가 체류 30일 이하는 300 mg, 그 이상은 600 mg으로 변경되었다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분을 모든 휴대 품목에서 합산해 정한 분량과 비교하고, 초과하면 증빙 서류가 필요한 성분별 총량 상한 규칙이다."
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

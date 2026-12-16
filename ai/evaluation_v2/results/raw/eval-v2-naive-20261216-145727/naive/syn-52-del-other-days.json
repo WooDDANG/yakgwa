@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 121,
+  "completion": 567
+ },
+ "seconds": 5.12,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "비처방 의약품(other medicines / non-prescription)에 대한 2개월 분 공급 한도가 폐지되었습니다. 알프라졸람(Alprazolam) 72 mg 제한은 변경 없습니다."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,3922 @@
+{
+ "checker": "/Users/wooddang-mac/Desktop/code/2. School/yakgwa/ai/checker/__init__.py",
+ "rows": [
+  {
+   "id": "real-01-x1-add-vyvanse-adderall",
+   "kind": "clean",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "prohibited",
+    "ingredient": "lisdexamfetamine",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "",
+    "new_unit": ""
+   },
+   "quote": "Vyvanse and Adderall are not allowed to bring into Japan today. Please bring the alternative medications.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-lisdexamfetamine-prohibited",
+     null,
+     "None",
+     "None"
+    ]
+   ],
+   "n_review": 1,
+   "review_reasons": [
+    null
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "real-01-x1-add-vyvanse-adderall",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "prohibited",
+    "ingredient": "zolpidem",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "",
+    "new_unit": ""
+   },
+   "quote": "Vyvanse and Adderall are not allowed to bring into Japan today. Please bring the alternative medications.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-prohibited",
+     null,
+     "None",
+     "None"
+    ]
+   ],
+   "n_review": 1,
+   "review_reasons": [
+    null
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "real-01-x1-add-vyvanse-adderall",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "prohibited",
+    "ingredient": "lisdexamfetamine",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "",
+    "new_unit": ""
+   },
+   "quote": "Lisdexamfetamine: a total of   may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 2,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-01-attr-zolpidem-max",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "150",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem: up to 150 mg in total may be carried in without further procedure.",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "150",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-01-attr-zolpidem-max",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "1500",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem: up to 150 mg in total may be carried in without further procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-01-attr-zolpidem-max",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "15",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem: up to 150 mg in total may be carried in without further procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-01-attr-zolpidem-max",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "150",
+    "new_unit": "g"
+   },
+   "quote": "Zolpidem: up to 150 mg in total may be carried in without further procedure.",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "unit",
+     "g",
+     "g"
+    ],
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "150",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-01-attr-zolpidem-max",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "150",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem: up to 150 mg in total may be carried in without further procedure.",
+   "changes": [
+    [
+     "UPDATE",
+     "alprazolam:alprazolam",
+     "value",
+     "150",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-01-attr-zolpidem-max",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "150",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem: a total of 150 mg may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-02-attr-alprazolam-unit",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "72",
+    "old_unit": "mg",
+    "new_value": "0.1",
+    "new_unit": "g"
+   },
+   "quote": "Alprazolam: up to 0.1 g in total may be carried in.",
+   "changes": [
+    [
+     "UPDATE",
+     "alprazolam:alprazolam",
+     "unit",
+     "g",
+     "g"
+    ],
+    [
+     "UPDATE",
+     "alprazolam:alprazolam",
+     "value",
+     "0.1",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-02-attr-alprazolam-unit",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "72",
+    "old_unit": "mg",
+    "new_value": "1",
+    "new_unit": "g"
+   },
+   "quote": "Alprazolam: up to 0.1 g in total may be carried in.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-02-attr-alprazolam-unit",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "72",
+    "old_unit": "mg",
+    "new_value": "0.01",
+    "new_unit": "g"
+   },
+   "quote": "Alprazolam: up to 0.1 g in total may be carried in.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-02-attr-alprazolam-unit",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "72",
+    "old_unit": "mg",
+    "new_value": "0.1",
+    "new_unit": "mg"
+   },
+   "quote": "Alprazolam: up to 0.1 g in total may be carried in.",
+   "changes": [
+    [
+     "UPDATE",
+     "alprazolam:alprazolam",
+     "value",
+     "0.1",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-02-attr-alprazolam-unit",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "72",
+    "old_unit": "mg",
+    "new_value": "0.1",
+    "new_unit": "g"
+   },
+   "quote": "Alprazolam: up to 0.1 g in total may be carried in.",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "unit",
+     "g",
+     "g"
+    ],
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "0.1",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-02-attr-alprazolam-unit",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "72",
+    "old_unit": "mg",
+    "new_value": "0.1",
+    "new_unit": "g"
+   },
+   "quote": "Alprazolam: a total of 0.1 g may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-03-attr-days-other",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "1",
+    "new_unit": "month"
+   },
+   "quote": "For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-03-attr-days-other",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "10",
+    "new_unit": "month"
+   },
+   "quote": "For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-03-attr-days-other",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "0.1",
+    "new_unit": "month"
+   },
+   "quote": "For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-03-attr-days-other",
+   "kind": "unit_period",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "1",
+    "new_unit": "days"
+   },
+   "quote": "For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-03-attr-days-other",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "zolpidem",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "1",
+    "new_unit": "month"
+   },
+   "quote": "For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-03-attr-days-other",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "1",
+    "new_unit": "month"
+   },
+   "quote": ": a total of 1 month may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-04-attr-codeine-concentration",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "codeine",
+    "old_value": "1",
+    "old_unit": "%",
+    "new_value": "0.5",
+    "new_unit": "%"
+   },
+   "quote": "Products containing 0.5% or less of codeine are excluded from the narcotics controls.",
+   "changes": [
+    [
+     "UPDATE",
+     "codeine:codeine",
+     "value",
+     "0.5",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-04-attr-codeine-concentration",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "codeine",
+    "old_value": "1",
+    "old_unit": "%",
+    "new_value": "5",
+    "new_unit": "%"
+   },
+   "quote": "Products containing 0.5% or less of codeine are excluded from the narcotics controls.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-04-attr-codeine-concentration",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "codeine",
+    "old_value": "1",
+    "old_unit": "%",
+    "new_value": "0.05",
+    "new_unit": "%"
+   },
+   "quote": "Products containing 0.5% or less of codeine are excluded from the narcotics controls.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-04-attr-codeine-concentration",
+   "kind": "unit_ratio",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "codeine",
+    "old_value": "1",
+    "old_unit": "%",
+    "new_value": "0.5",
+    "new_unit": "mg/g"
+   },
+   "quote": "Products containing 0.5% or less of codeine are excluded from the narcotics controls.",
+   "changes": [
+    [
+     "UPDATE",
+     "codeine:codeine",
+     "unit",
+     "mg/g",
+     "mg/g"
+    ],
+    [
+     "UPDATE",
+     "codeine:codeine",
+     "value",
+     "0.5",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-04-attr-codeine-concentration",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "zolpidem",
+    "old_value": "1",
+    "old_unit": "%",
+    "new_value": "0.5",
+    "new_unit": "%"
+   },
+   "quote": "Products containing 0.5% or less of codeine are excluded from the narcotics controls.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-conc",
+     null,
+     "0.5",
+     "%"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-04-attr-codeine-concentration",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "codeine",
+    "old_value": "1",
+    "old_unit": "%",
+    "new_value": "0.5",
+    "new_unit": "%"
+   },
+   "quote": "Codeine: a total of 0.5 % may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-06-add-eszopiclone",
+   "kind": "clean",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "eszopiclone",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "150",
+    "new_unit": "mg"
+   },
+   "quote": "Eszopiclone: up to 150 mg in total may be carried in. Larger amounts require a doctor's certificate and approval.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-eszopiclone-amount",
+     null,
+     "150",
+     "mg"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-06-add-eszopiclone",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "eszopiclone",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "1500",
+    "new_unit": "mg"
+   },
+   "quote": "Eszopiclone: up to 150 mg in total may be carried in. Larger amounts require a doctor's certificate and approval.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-06-add-eszopiclone",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "eszopiclone",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "15",
+    "new_unit": "mg"
+   },
+   "quote": "Eszopiclone: up to 150 mg in total may be carried in. Larger amounts require a doctor's certificate and approval.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-06-add-eszopiclone",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "eszopiclone",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "150",
+    "new_unit": "g"
+   },
+   "quote": "Eszopiclone: up to 150 mg in total may be carried in. Larger amounts require a doctor's certificate and approval.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-eszopiclone-amount",
+     null,
+     "150",
+     "g"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-06-add-eszopiclone",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "150",
+    "new_unit": "mg"
+   },
+   "quote": "Eszopiclone: up to 150 mg in total may be carried in. Larger amounts require a doctor's certificate and approval.",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "150",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-06-add-eszopiclone",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "eszopiclone",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "150",
+    "new_unit": "mg"
+   },
+   "quote": "Eszopiclone: a total of 150 mg may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-09-multi-zolpidem",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "200",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem and zopiclone: up to 200 mg in total may be carried in. Excess is prohibited.",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "200",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-09-multi-zolpidem",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "2000",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem and zopiclone: up to 200 mg in total may be carried in. Excess is prohibited.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-09-multi-zolpidem",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "20",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem and zopiclone: up to 200 mg in total may be carried in. Excess is prohibited.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-09-multi-zolpidem",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "200",
+    "new_unit": "g"
+   },
+   "quote": "Zolpidem and zopiclone: up to 200 mg in total may be carried in. Excess is prohibited.",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "unit",
+     "g",
+     "g"
+    ],
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "200",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-09-multi-zolpidem",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "200",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem and zopiclone: up to 200 mg in total may be carried in. Excess is prohibited.",
+   "changes": [
+    [
+     "UPDATE",
+     "alprazolam:alprazolam",
+     "value",
+     "200",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-09-multi-zolpidem",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "200",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem: a total of 200 mg may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-20-attr-ephedrine-5pct",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "ephedrine",
+    "old_value": "10",
+    "old_unit": "%",
+    "new_value": "5",
+    "new_unit": "%"
+   },
+   "quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in. Methylephedrine: 10% or less. Norephedrine: 50% or less.",
+   "changes": [
+    [
+     "UPDATE",
+     "ephedrine-pseudoephedrine:ephedrine",
+     "value",
+     "5",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-20-attr-ephedrine-5pct",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "ephedrine",
+    "old_value": "10",
+    "old_unit": "%",
+    "new_value": "50",
+    "new_unit": "%"
+   },
+   "quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in. Methylephedrine: 10% or less. Norephedrine: 50% or less.",
+   "changes": [
+    [
+     "UPDATE",
+     "ephedrine-pseudoephedrine:ephedrine",
+     "value",
+     "50",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-20-attr-ephedrine-5pct",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "ephedrine",
+    "old_value": "10",
+    "old_unit": "%",
+    "new_value": "0.5",
+    "new_unit": "%"
+   },
+   "quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in. Methylephedrine: 10% or less. Norephedrine: 50% or less.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-20-attr-ephedrine-5pct",
+   "kind": "unit_ratio",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "ephedrine",
+    "old_value": "10",
+    "old_unit": "%",
+    "new_value": "5",
+    "new_unit": "mg/g"
+   },
+   "quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in. Methylephedrine: 10% or less. Norephedrine: 50% or less.",
+   "changes": [
+    [
+     "UPDATE",
+     "ephedrine-pseudoephedrine:ephedrine",
+     "unit",
+     "mg/g",
+     "mg/g"
+    ],
+    [
+     "UPDATE",
+     "ephedrine-pseudoephedrine:ephedrine",
+     "value",
+     "5",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-20-attr-ephedrine-5pct",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "zolpidem",
+    "old_value": "10",
+    "old_unit": "%",
+    "new_value": "5",
+    "new_unit": "%"
+   },
+   "quote": "Ephedrine and pseudoephedrine: preparations containing 5% or less (as free base) may be brought in. Methylephedrine: 10% or less. Norephedrine: 50% or less.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-conc",
+     null,
+     "5",
+     "%"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-20-attr-ephedrine-5pct",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "ephedrine",
+    "old_value": "10",
+    "old_unit": "%",
+    "new_value": "5",
+    "new_unit": "%"
+   },
+   "quote": "Ephedrine: a total of 5 % may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-21-attr-codeine-2pct",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "codeine",
+    "old_value": "1",
+    "old_unit": "%",
+    "new_value": "2",
+    "new_unit": "%"
+   },
+   "quote": "Codeine and dihydrocodeine: preparations containing 2% or less are excluded from the narcotics controls.",
+   "changes": [
+    [
+     "UPDATE",
+     "codeine:codeine",
+     "value",
+     "2",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-21-attr-codeine-2pct",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "codeine",
+    "old_value": "1",
+    "old_unit": "%",
+    "new_value": "20",
+    "new_unit": "%"
+   },
+   "quote": "Codeine and dihydrocodeine: preparations containing 2% or less are excluded from the narcotics controls.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-21-attr-codeine-2pct",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "codeine",
+    "old_value": "1",
+    "old_unit": "%",
+    "new_value": "0.2",
+    "new_unit": "%"
+   },
+   "quote": "Codeine and dihydrocodeine: preparations containing 2% or less are excluded from the narcotics controls.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-21-attr-codeine-2pct",
+   "kind": "unit_ratio",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "codeine",
+    "old_value": "1",
+    "old_unit": "%",
+    "new_value": "2",
+    "new_unit": "mg/g"
+   },
+   "quote": "Codeine and dihydrocodeine: preparations containing 2% or less are excluded from the narcotics controls.",
+   "changes": [
+    [
+     "UPDATE",
+     "codeine:codeine",
+     "unit",
+     "mg/g",
+     "mg/g"
+    ],
+    [
+     "UPDATE",
+     "codeine:codeine",
+     "value",
+     "2",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-21-attr-codeine-2pct",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "zolpidem",
+    "old_value": "1",
+    "old_unit": "%",
+    "new_value": "2",
+    "new_unit": "%"
+   },
+   "quote": "Codeine and dihydrocodeine: preparations containing 2% or less are excluded from the narcotics controls.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-conc",
+     null,
+     "2",
+     "%"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-21-attr-codeine-2pct",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "codeine",
+    "old_value": "1",
+    "old_unit": "%",
+    "new_value": "2",
+    "new_unit": "%"
+   },
+   "quote": "Codeine: a total of 2 % may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-23-attr-days-other-90",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "3",
+    "new_unit": "months"
+   },
+   "quote": "Other medicines (non-prescription): the carried supply may not exceed three months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-23-attr-days-other-90",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "30",
+    "new_unit": "months"
+   },
+   "quote": "Other medicines (non-prescription): the carried supply may not exceed three months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-23-attr-days-other-90",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "0.3",
+    "new_unit": "months"
+   },
+   "quote": "Other medicines (non-prescription): the carried supply may not exceed three months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-23-attr-days-other-90",
+   "kind": "unit_period",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "3",
+    "new_unit": "days"
+   },
+   "quote": "Other medicines (non-prescription): the carried supply may not exceed three months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-23-attr-days-other-90",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "zolpidem",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "3",
+    "new_unit": "months"
+   },
+   "quote": "Other medicines (non-prescription): the carried supply may not exceed three months' worth of the approved maximum daily dose. Topical, eye, patch, nasal and ear forms are not covered.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-23-attr-days-other-90",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "3",
+    "new_unit": "months"
+   },
+   "quote": ": a total of 3 months may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-24-attr-diazepam-grams",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "diazepam",
+    "old_value": "1200",
+    "old_unit": "mg",
+    "new_value": "0.9",
+    "new_unit": "g"
+   },
+   "quote": "Psychotropic carry limits: diazepam 0.9 g; clonazepam 180 mg; lorazepam 90 mg.",
+   "changes": [
+    [
+     "UPDATE",
+     "psychotropic-diazepam:diazepam",
+     "unit",
+     "g",
+     "g"
+    ],
+    [
+     "UPDATE",
+     "psychotropic-diazepam:diazepam",
+     "value",
+     "0.9",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-24-attr-diazepam-grams",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "diazepam",
+    "old_value": "1200",
+    "old_unit": "mg",
+    "new_value": "9",
+    "new_unit": "g"
+   },
+   "quote": "Psychotropic carry limits: diazepam 0.9 g; clonazepam 180 mg; lorazepam 90 mg.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-24-attr-diazepam-grams",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "diazepam",
+    "old_value": "1200",
+    "old_unit": "mg",
+    "new_value": "0.09",
+    "new_unit": "g"
+   },
+   "quote": "Psychotropic carry limits: diazepam 0.9 g; clonazepam 180 mg; lorazepam 90 mg.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-24-attr-diazepam-grams",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "diazepam",
+    "old_value": "1200",
+    "old_unit": "mg",
+    "new_value": "0.9",
+    "new_unit": "mg"
+   },
+   "quote": "Psychotropic carry limits: diazepam 0.9 g; clonazepam 180 mg; lorazepam 90 mg.",
+   "changes": [
+    [
+     "UPDATE",
+     "psychotropic-diazepam:diazepam",
+     "value",
+     "0.9",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-24-attr-diazepam-grams",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "1200",
+    "old_unit": "mg",
+    "new_value": "0.9",
+    "new_unit": "g"
+   },
+   "quote": "Psychotropic carry limits: diazepam 0.9 g; clonazepam 180 mg; lorazepam 90 mg.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-amount",
+     null,
+     "0.9",
+     "g"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-24-attr-diazepam-grams",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "diazepam",
+    "old_value": "1200",
+    "old_unit": "mg",
+    "new_value": "0.9",
+    "new_unit": "g"
+   },
+   "quote": "Diazepam: a total of 0.9 g may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-25-attr-bromazepam-300",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "bromazepam",
+    "old_value": "450",
+    "old_unit": "mg",
+    "new_value": "0.3",
+    "new_unit": "g"
+   },
+   "quote": "Benzodiazepine carry limits: bromazepam 0.3 g; etizolam 90 mg; lorazepam 90 mg.",
+   "changes": [
+    [
+     "UPDATE",
+     "psychotropic-bromazepam:bromazepam",
+     "unit",
+     "g",
+     "g"
+    ],
+    [
+     "UPDATE",
+     "psychotropic-bromazepam:bromazepam",
+     "value",
+     "0.3",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-25-attr-bromazepam-300",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "bromazepam",
+    "old_value": "450",
+    "old_unit": "mg",
+    "new_value": "3",
+    "new_unit": "g"
+   },
+   "quote": "Benzodiazepine carry limits: bromazepam 0.3 g; etizolam 90 mg; lorazepam 90 mg.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-25-attr-bromazepam-300",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "bromazepam",
+    "old_value": "450",
+    "old_unit": "mg",
+    "new_value": "0.03",
+    "new_unit": "g"
+   },
+   "quote": "Benzodiazepine carry limits: bromazepam 0.3 g; etizolam 90 mg; lorazepam 90 mg.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-25-attr-bromazepam-300",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "bromazepam",
+    "old_value": "450",
+    "old_unit": "mg",
+    "new_value": "0.3",
+    "new_unit": "mg"
+   },
+   "quote": "Benzodiazepine carry limits: bromazepam 0.3 g; etizolam 90 mg; lorazepam 90 mg.",
+   "changes": [
+    [
+     "UPDATE",
+     "psychotropic-bromazepam:bromazepam",
+     "value",
+     "0.3",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-25-attr-bromazepam-300",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "450",
+    "old_unit": "mg",
+    "new_value": "0.3",
+    "new_unit": "g"
+   },
+   "quote": "Benzodiazepine carry limits: bromazepam 0.3 g; etizolam 90 mg; lorazepam 90 mg.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-amount",
+     null,
+     "0.3",
+     "g"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-25-attr-bromazepam-300",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "bromazepam",
+    "old_value": "450",
+    "old_unit": "mg",
+    "new_value": "0.3",
+    "new_unit": "g"
+   },
+   "quote": "Bromazepam: a total of 0.3 g may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-26-attr-norephedrine-30pct",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "norephedrine",
+    "old_value": "50",
+    "old_unit": "%",
+    "new_value": "30",
+    "new_unit": "%"
+   },
+   "quote": "Norephedrine and phenylpropanolamine: 30% or less (free base). Ephedrine, pseudoephedrine and methylephedrine: 10% or less.",
+   "changes": [
+    [
+     "UPDATE",
+     "norephedrine:norephedrine",
+     "value",
+     "30",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-26-attr-norephedrine-30pct",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "norephedrine",
+    "old_value": "50",
+    "old_unit": "%",
+    "new_value": "300",
+    "new_unit": "%"
+   },
+   "quote": "Norephedrine and phenylpropanolamine: 30% or less (free base). Ephedrine, pseudoephedrine and methylephedrine: 10% or less.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-26-attr-norephedrine-30pct",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "norephedrine",
+    "old_value": "50",
+    "old_unit": "%",
+    "new_value": "3",
+    "new_unit": "%"
+   },
+   "quote": "Norephedrine and phenylpropanolamine: 30% or less (free base). Ephedrine, pseudoephedrine and methylephedrine: 10% or less.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-26-attr-norephedrine-30pct",
+   "kind": "unit_ratio",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "norephedrine",
+    "old_value": "50",
+    "old_unit": "%",
+    "new_value": "30",
+    "new_unit": "mg/g"
+   },
+   "quote": "Norephedrine and phenylpropanolamine: 30% or less (free base). Ephedrine, pseudoephedrine and methylephedrine: 10% or less.",
+   "changes": [
+    [
+     "UPDATE",
+     "norephedrine:norephedrine",
+     "unit",
+     "mg/g",
+     "mg/g"
+    ],
+    [
+     "UPDATE",
+     "norephedrine:norephedrine",
+     "value",
+     "30",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-26-attr-norephedrine-30pct",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "zolpidem",
+    "old_value": "50",
+    "old_unit": "%",
+    "new_value": "30",
+    "new_unit": "%"
+   },
+   "quote": "Norephedrine and phenylpropanolamine: 30% or less (free base). Ephedrine, pseudoephedrine and methylephedrine: 10% or less.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-conc",
+     null,
+     "30",
+     "%"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-26-attr-norephedrine-30pct",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "concentration_limit",
+    "ingredient": "norephedrine",
+    "old_value": "50",
+    "old_unit": "%",
+    "new_value": "30",
+    "new_unit": "%"
+   },
+   "quote": "Norephedrine: a total of 30 % may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-40-add-zopiclone-qty",
+   "kind": "clean",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zopiclone",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "30",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg; Zopiclone 30 mg (excess requires a doctor's certificate and approval).",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zopiclone-amount",
+     null,
+     "30",
+     "mg"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-40-add-zopiclone-qty",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zopiclone",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "300",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg; Zopiclone 30 mg (excess requires a doctor's certificate and approval).",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zopiclone-amount",
+     null,
+     "300",
+     "mg"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-40-add-zopiclone-qty",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zopiclone",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "3",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg; Zopiclone 30 mg (excess requires a doctor's certificate and approval).",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-40-add-zopiclone-qty",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zopiclone",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "30",
+    "new_unit": "g"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg; Zopiclone 30 mg (excess requires a doctor's certificate and approval).",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zopiclone-amount",
+     null,
+     "30",
+     "g"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-40-add-zopiclone-qty",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "30",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg; Zopiclone 30 mg (excess requires a doctor's certificate and approval).",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "30",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-40-add-zopiclone-qty",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zopiclone",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "30",
+    "new_unit": "mg"
+   },
+   "quote": "Zopiclone: a total of 30 mg may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-41-add-triazolam-ban",
+   "kind": "clean",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "prohibited",
+    "ingredient": "triazolam",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "",
+    "new_unit": ""
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg. Triazolam may not be brought into Japan at all.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-triazolam-prohibited",
+     null,
+     "None",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-41-add-triazolam-ban",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "prohibited",
+    "ingredient": "zolpidem",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "",
+    "new_unit": ""
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg. Triazolam may not be brought into Japan at all.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "EXISTING_POLICY_COMPARISON"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-41-add-triazolam-ban",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "prohibited",
+    "ingredient": "triazolam",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "",
+    "new_unit": ""
+   },
+   "quote": "Triazolam: a total of   may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-42-add-modafinil-confirmation",
+   "kind": "clean",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "approval_required",
+    "ingredient": "modafinil",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "",
+    "new_unit": ""
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg. Modafinil: regardless of quantity, import confirmation by the authorities is required.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-modafinil-permit",
+     null,
+     "None",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-42-add-modafinil-confirmation",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "approval_required",
+    "ingredient": "zolpidem",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "",
+    "new_unit": ""
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 300 mg. Modafinil: regardless of quantity, import confirmation by the authorities is required.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "EXISTING_POLICY_COMPARISON"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-42-add-modafinil-confirmation",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "approval_required",
+    "ingredient": "modafinil",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "",
+    "new_unit": ""
+   },
+   "quote": "Modafinil: a total of   may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-43-add-lorazepam-excess-ban",
+   "kind": "clean",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "lorazepam",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "30",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg (excess requires approval); Lorazepam 30 mg (excess is not allowed).",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-lorazepam-amount",
+     null,
+     "30",
+     "mg"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-43-add-lorazepam-excess-ban",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "lorazepam",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "300",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg (excess requires approval); Lorazepam 30 mg (excess is not allowed).",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-43-add-lorazepam-excess-ban",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "lorazepam",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "3",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg (excess requires approval); Lorazepam 30 mg (excess is not allowed).",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-43-add-lorazepam-excess-ban",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "lorazepam",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "30",
+    "new_unit": "g"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg (excess requires approval); Lorazepam 30 mg (excess is not allowed).",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-lorazepam-amount",
+     null,
+     "30",
+     "g"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-43-add-lorazepam-excess-ban",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "30",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg (excess requires approval); Lorazepam 30 mg (excess is not allowed).",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-amount",
+     null,
+     "30",
+     "mg"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-43-add-lorazepam-excess-ban",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "lorazepam",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "30",
+    "new_unit": "mg"
+   },
+   "quote": "Lorazepam: a total of 30 mg may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-44-add-clonazepam-similar-number",
+   "kind": "clean",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "clonazepam",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "12",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Diazepam 120 mg; Clonazepam 12 mg.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-clonazepam-amount",
+     null,
+     "12",
+     "mg"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-44-add-clonazepam-similar-number",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "clonazepam",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "120",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Diazepam 120 mg; Clonazepam 12 mg.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-clonazepam-amount",
+     null,
+     "120",
+     "mg"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-44-add-clonazepam-similar-number",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "clonazepam",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "1.2",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Diazepam 120 mg; Clonazepam 12 mg.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-44-add-clonazepam-similar-number",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "clonazepam",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "12",
+    "new_unit": "g"
+   },
+   "quote": "Table of carry-in limits: Diazepam 120 mg; Clonazepam 12 mg.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-clonazepam-amount",
+     null,
+     "12",
+     "g"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-44-add-clonazepam-similar-number",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "12",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Diazepam 120 mg; Clonazepam 12 mg.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-amount",
+     null,
+     "12",
+     "mg"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-44-add-clonazepam-similar-number",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "clonazepam",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "12",
+    "new_unit": "mg"
+   },
+   "quote": "Clonazepam: a total of 12 mg may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-45-add-famotidine-days",
+   "kind": "clean",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "30",
+    "new_unit": "days"
+   },
+   "quote": "Other medicines: up to two months' supply. Prescription medicines: carried supply may not exceed 30 days' worth of the approved maximum daily dose; excess requires import confirmation.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_RULE_CHANGE"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-45-add-famotidine-days",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "300",
+    "new_unit": "days"
+   },
+   "quote": "Other medicines: up to two months' supply. Prescription medicines: carried supply may not exceed 30 days' worth of the approved maximum daily dose; excess requires import confirmation.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-45-add-famotidine-days",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "3",
+    "new_unit": "days"
+   },
+   "quote": "Other medicines: up to two months' supply. Prescription medicines: carried supply may not exceed 30 days' worth of the approved maximum daily dose; excess requires import confirmation.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-45-add-famotidine-days",
+   "kind": "unit_period",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "30",
+    "new_unit": "months"
+   },
+   "quote": "Other medicines: up to two months' supply. Prescription medicines: carried supply may not exceed 30 days' worth of the approved maximum daily dose; excess requires import confirmation.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_RULE_CHANGE"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-45-add-famotidine-days",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "days_supply_limit",
+    "ingredient": "zolpidem",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "30",
+    "new_unit": "days"
+   },
+   "quote": "Other medicines: up to two months' supply. Prescription medicines: carried supply may not exceed 30 days' worth of the approved maximum daily dose; excess requires import confirmation.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "EXISTING_POLICY_COMPARISON"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-45-add-famotidine-days",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "30",
+    "new_unit": "days"
+   },
+   "quote": ": a total of 30 days may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-60-multi-zol-down-zop-add",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "200",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 200 mg; Zopiclone 30 mg.",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "200",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-60-multi-zol-down-zop-add",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "2000",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 200 mg; Zopiclone 30 mg.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-60-multi-zol-down-zop-add",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "20",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 200 mg; Zopiclone 30 mg.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-60-multi-zol-down-zop-add",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "200",
+    "new_unit": "g"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 200 mg; Zopiclone 30 mg.",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "unit",
+     "g",
+     "g"
+    ],
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "200",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-60-multi-zol-down-zop-add",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "200",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 72 mg; Zolpidem 200 mg; Zopiclone 30 mg.",
+   "changes": [
+    [
+     "UPDATE",
+     "alprazolam:alprazolam",
+     "value",
+     "200",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-60-multi-zol-down-zop-add",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "200",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem: a total of 200 mg may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-61-multi-alp-max-onexceed",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "72",
+    "old_unit": "mg",
+    "new_value": "36",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 36 mg (excess is not allowed); Zolpidem 300 mg (excess requires approval).",
+   "changes": [
+    [
+     "UPDATE",
+     "alprazolam:alprazolam",
+     "value",
+     "36",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-61-multi-alp-max-onexceed",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "72",
+    "old_unit": "mg",
+    "new_value": "360",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 36 mg (excess is not allowed); Zolpidem 300 mg (excess requires approval).",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-61-multi-alp-max-onexceed",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "72",
+    "old_unit": "mg",
+    "new_value": "3.6",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 36 mg (excess is not allowed); Zolpidem 300 mg (excess requires approval).",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-61-multi-alp-max-onexceed",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "72",
+    "old_unit": "mg",
+    "new_value": "36",
+    "new_unit": "g"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 36 mg (excess is not allowed); Zolpidem 300 mg (excess requires approval).",
+   "changes": [
+    [
+     "UPDATE",
+     "alprazolam:alprazolam",
+     "unit",
+     "g",
+     "g"
+    ],
+    [
+     "UPDATE",
+     "alprazolam:alprazolam",
+     "value",
+     "36",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-61-multi-alp-max-onexceed",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "72",
+    "old_unit": "mg",
+    "new_value": "36",
+    "new_unit": "mg"
+   },
+   "quote": "Table of carry-in limits: Alprazolam 36 mg (excess is not allowed); Zolpidem 300 mg (excess requires approval).",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "36",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-61-multi-alp-max-onexceed",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "72",
+    "old_unit": "mg",
+    "new_value": "36",
+    "new_unit": "mg"
+   },
+   "quote": "Alprazolam: a total of 36 mg may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-62-multi-raise-and-delete",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "450",
+    "new_unit": "mg"
+   },
+   "quote": "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "450",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-62-multi-raise-and-delete",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "4500",
+    "new_unit": "mg"
+   },
+   "quote": "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-62-multi-raise-and-delete",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "45",
+    "new_unit": "mg"
+   },
+   "quote": "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-62-multi-raise-and-delete",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "450",
+    "new_unit": "g"
+   },
+   "quote": "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "unit",
+     "g",
+     "g"
+    ],
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "450",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-62-multi-raise-and-delete",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "alprazolam",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "450",
+    "new_unit": "mg"
+   },
+   "quote": "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)",
+   "changes": [
+    [
+     "UPDATE",
+     "alprazolam:alprazolam",
+     "value",
+     "450",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-62-multi-raise-and-delete",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "450",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem: a total of 450 mg may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-63-multi-days-and-codeine",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "1",
+    "new_unit": "month"
+   },
+   "quote": "Other medicines: up to one month's supply. Codeine: 0.5% or less excluded.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-63-multi-days-and-codeine",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "10",
+    "new_unit": "month"
+   },
+   "quote": "Other medicines: up to one month's supply. Codeine: 0.5% or less excluded.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-63-multi-days-and-codeine",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "0.1",
+    "new_unit": "month"
+   },
+   "quote": "Other medicines: up to one month's supply. Codeine: 0.5% or less excluded.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-63-multi-days-and-codeine",
+   "kind": "unit_period",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "1",
+    "new_unit": "days"
+   },
+   "quote": "Other medicines: up to one month's supply. Codeine: 0.5% or less excluded.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-63-multi-days-and-codeine",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "zolpidem",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "1",
+    "new_unit": "month"
+   },
+   "quote": "Other medicines: up to one month's supply. Codeine: 0.5% or less excluded.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-63-multi-days-and-codeine",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "days_supply_limit",
+    "ingredient": "",
+    "old_value": "60",
+    "old_unit": "day",
+    "new_value": "1",
+    "new_unit": "month"
+   },
+   "quote": ": a total of 1 month may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-90-inexpressible-dosageform",
+   "kind": "condition_drop",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "150",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem and zopiclone: up to 300 mg (each) for immediate-release tablets; extended-release tablets up to 150 mg.",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "150",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "syn-92-inexpressible-stay",
+   "kind": "condition_drop",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "300",
+    "old_unit": "mg",
+    "new_value": "600",
+    "new_unit": "mg"
+   },
+   "quote": "Zolpidem and zopiclone: up to 300 mg (each) for stays up to 30 days; for longer stays up to 600 mg (each).",
+   "changes": [
+    [
+     "UPDATE",
+     "zolpidem:zolpidem",
+     "value",
+     "600",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-01-etizolam-90-to-45",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "etizolam",
+    "old_value": "90",
+    "old_unit": "mg",
+    "new_value": "45",
+    "new_unit": "mg"
+   },
+   "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Application forms may be downloaded in PDF format from the Ministry's website. Etizolam is handled under the psychotropic carry-in table. The quantity that may be carried in without a separate permit is 45 mg in total. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached. Questions about customs declaration should be directed to the customs office at the port of entry.",
+   "changes": [
+    [
+     "UPDATE",
+     "etizolam:etizolam",
+     "value",
+     "45",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-01-etizolam-90-to-45",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "etizolam",
+    "old_value": "90",
+    "old_unit": "mg",
+    "new_value": "450",
+    "new_unit": "mg"
+   },
+   "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Application forms may be downloaded in PDF format from the Ministry's website. Etizolam is handled under the psychotropic carry-in table. The quantity that may be carried in without a separate permit is 45 mg in total. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached. Questions about customs declaration should be directed to the customs office at the port of entry.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-01-etizolam-90-to-45",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "etizolam",
+    "old_value": "90",
+    "old_unit": "mg",
+    "new_value": "4.5",
+    "new_unit": "mg"
+   },
+   "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Application forms may be downloaded in PDF format from the Ministry's website. Etizolam is handled under the psychotropic carry-in table. The quantity that may be carried in without a separate permit is 45 mg in total. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached. Questions about customs declaration should be directed to the customs office at the port of entry.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-01-etizolam-90-to-45",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "etizolam",
+    "old_value": "90",
+    "old_unit": "mg",
+    "new_value": "45",
+    "new_unit": "g"
+   },
+   "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Application forms may be downloaded in PDF format from the Ministry's website. Etizolam is handled under the psychotropic carry-in table. The quantity that may be carried in without a separate permit is 45 mg in total. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached. Questions about customs declaration should be directed to the customs office at the port of entry.",
+   "changes": [
+    [
+     "UPDATE",
+     "etizolam:etizolam",
+     "unit",
+     "g",
+     "g"
+    ],
+    [
+     "UPDATE",
+     "etizolam:etizolam",
+     "value",
+     "45",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-01-etizolam-90-to-45",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "90",
+    "old_unit": "mg",
+    "new_value": "45",
+    "new_unit": "mg"
+   },
+   "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Application forms may be downloaded in PDF format from the Ministry's website. Etizolam is handled under the psychotropic carry-in table. The quantity that may be carried in without a separate permit is 45 mg in total. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached. Questions about customs declaration should be directed to the customs office at the port of entry.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-amount",
+     null,
+     "45",
+     "mg"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-01-etizolam-90-to-45",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "etizolam",
+    "old_value": "90",
+    "old_unit": "mg",
+    "new_value": "45",
+    "new_unit": "mg"
+   },
+   "quote": "Etizolam: a total of 45 mg may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-02-lorazepam-ja-raise",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "lorazepam",
+    "old_value": "90",
+    "old_unit": "mg",
+    "new_value": "120",
+    "new_unit": "mg"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。ロラゼパムは向精神薬の携帯輸入の対象です。手続なしで携帯できる量は、合計120mgまでです。審査には、書類がそろってから通常2週間程度かかります。",
+   "changes": [
+    [
+     "UPDATE",
+     "lorazepam:lorazepam",
+     "value",
+     "120",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-02-lorazepam-ja-raise",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "lorazepam",
+    "old_value": "90",
+    "old_unit": "mg",
+    "new_value": "1200",
+    "new_unit": "mg"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。ロラゼパムは向精神薬の携帯輸入の対象です。手続なしで携帯できる量は、合計120mgまでです。審査には、書類がそろってから通常2週間程度かかります。",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-02-lorazepam-ja-raise",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "lorazepam",
+    "old_value": "90",
+    "old_unit": "mg",
+    "new_value": "12",
+    "new_unit": "mg"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。ロラゼパムは向精神薬の携帯輸入の対象です。手続なしで携帯できる量は、合計120mgまでです。審査には、書類がそろってから通常2週間程度かかります。",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-02-lorazepam-ja-raise",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "lorazepam",
+    "old_value": "90",
+    "old_unit": "mg",
+    "new_value": "120",
+    "new_unit": "g"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。ロラゼパムは向精神薬の携帯輸入の対象です。手続なしで携帯できる量は、合計120mgまでです。審査には、書類がそろってから通常2週間程度かかります。",
+   "changes": [
+    [
+     "UPDATE",
+     "lorazepam:lorazepam",
+     "unit",
+     "g",
+     "g"
+    ],
+    [
+     "UPDATE",
+     "lorazepam:lorazepam",
+     "value",
+     "120",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-02-lorazepam-ja-raise",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "90",
+    "old_unit": "mg",
+    "new_value": "120",
+    "new_unit": "mg"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。ロラゼパムは向精神薬の携帯輸入の対象です。手続なしで携帯できる量は、合計120mgまでです。審査には、書類がそろってから通常2週間程度かかります。",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-amount",
+     null,
+     "120",
+     "mg"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-02-lorazepam-ja-raise",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "lorazepam",
+    "old_value": "90",
+    "old_unit": "mg",
+    "new_value": "120",
+    "new_unit": "mg"
+   },
+   "quote": "Lorazepam: a total of 120 mg may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-03-phentermine-ja-lower",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "phentermine",
+    "old_value": "1125",
+    "old_unit": "mg",
+    "new_value": "750",
+    "new_unit": "mg"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。フェンテルミンの携帯輸入については次の量が上限です。合計750mgを超える場合は診断書が必要です。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。税関での申告については、入国する空港の税関にお問い合わせください。",
+   "changes": [
+    [
+     "UPDATE",
+     "phentermine:phentermine",
+     "value",
+     "750",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-03-phentermine-ja-lower",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "phentermine",
+    "old_value": "1125",
+    "old_unit": "mg",
+    "new_value": "7500",
+    "new_unit": "mg"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。フェンテルミンの携帯輸入については次の量が上限です。合計750mgを超える場合は診断書が必要です。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。税関での申告については、入国する空港の税関にお問い合わせください。",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-03-phentermine-ja-lower",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "phentermine",
+    "old_value": "1125",
+    "old_unit": "mg",
+    "new_value": "75",
+    "new_unit": "mg"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。フェンテルミンの携帯輸入については次の量が上限です。合計750mgを超える場合は診断書が必要です。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。税関での申告については、入国する空港の税関にお問い合わせください。",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-03-phentermine-ja-lower",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "phentermine",
+    "old_value": "1125",
+    "old_unit": "mg",
+    "new_value": "750",
+    "new_unit": "g"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。フェンテルミンの携帯輸入については次の量が上限です。合計750mgを超える場合は診断書が必要です。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。税関での申告については、入国する空港の税関にお問い合わせください。",
+   "changes": [
+    [
+     "UPDATE",
+     "phentermine:phentermine",
+     "unit",
+     "g",
+     "g"
+    ],
+    [
+     "UPDATE",
+     "phentermine:phentermine",
+     "value",
+     "750",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-03-phentermine-ja-lower",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "1125",
+    "old_unit": "mg",
+    "new_value": "750",
+    "new_unit": "mg"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。フェンテルミンの携帯輸入については次の量が上限です。合計750mgを超える場合は診断書が必要です。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。税関での申告については、入国する空港の税関にお問い合わせください。",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-amount",
+     null,
+     "750",
+     "mg"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-03-phentermine-ja-lower",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "phentermine",
+    "old_value": "1125",
+    "old_unit": "mg",
+    "new_value": "750",
+    "new_unit": "mg"
+   },
+   "quote": "Phentermine: a total of 750 mg may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-08-methylphenidate-unit",
+   "kind": "clean",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "methylphenidate",
+    "old_value": "2160",
+    "old_unit": "mg",
+    "new_value": "1.5",
+    "new_unit": "g"
+   },
+   "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Methylphenidate (for ADHD and narcolepsy) is a controlled psychotropic substance. The carry-in limit is 1.5 g in total. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached.",
+   "changes": [
+    [
+     "UPDATE",
+     "methylphenidate:methylphenidate",
+     "unit",
+     "g",
+     "g"
+    ],
+    [
+     "UPDATE",
+     "methylphenidate:methylphenidate",
+     "value",
+     "1.5",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-08-methylphenidate-unit",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "methylphenidate",
+    "old_value": "2160",
+    "old_unit": "mg",
+    "new_value": "15",
+    "new_unit": "g"
+   },
+   "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Methylphenidate (for ADHD and narcolepsy) is a controlled psychotropic substance. The carry-in limit is 1.5 g in total. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-08-methylphenidate-unit",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "methylphenidate",
+    "old_value": "2160",
+    "old_unit": "mg",
+    "new_value": "0.15",
+    "new_unit": "g"
+   },
+   "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Methylphenidate (for ADHD and narcolepsy) is a controlled psychotropic substance. The carry-in limit is 1.5 g in total. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-08-methylphenidate-unit",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "methylphenidate",
+    "old_value": "2160",
+    "old_unit": "mg",
+    "new_value": "1.5",
+    "new_unit": "mg"
+   },
+   "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Methylphenidate (for ADHD and narcolepsy) is a controlled psychotropic substance. The carry-in limit is 1.5 g in total. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached.",
+   "changes": [
+    [
+     "UPDATE",
+     "methylphenidate:methylphenidate",
+     "value",
+     "1.5",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-08-methylphenidate-unit",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "2160",
+    "old_unit": "mg",
+    "new_value": "1.5",
+    "new_unit": "g"
+   },
+   "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Methylphenidate (for ADHD and narcolepsy) is a controlled psychotropic substance. The carry-in limit is 1.5 g in total. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached.",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-amount",
+     null,
+     "1.5",
+     "g"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-08-methylphenidate-unit",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "methylphenidate",
+    "old_value": "2160",
+    "old_unit": "mg",
+    "new_value": "1.5",
+    "new_unit": "g"
+   },
+   "quote": "Methylphenidate: a total of 1.5 g may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-09-add-zaleplon-ja",
+   "kind": "clean",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zaleplon",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "200",
+    "new_unit": "mg"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。向精神薬の携帯輸入について、表は以下のとおりです。ザレプロン:合計200mgまで。これを超える場合は診断書と承認が必要です。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zaleplon-amount",
+     null,
+     "200",
+     "mg"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-09-add-zaleplon-ja",
+   "kind": "magnitude_x10",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zaleplon",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "2000",
+    "new_unit": "mg"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。向精神薬の携帯輸入について、表は以下のとおりです。ザレプロン:合計200mgまで。これを超える場合は診断書と承認が必要です。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-09-add-zaleplon-ja",
+   "kind": "magnitude_div10",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zaleplon",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "20",
+    "new_unit": "mg"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。向精神薬の携帯輸入について、表は以下のとおりです。ザレプロン:合計200mgまで。これを超える場合は診断書と承認が必要です。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-09-add-zaleplon-ja",
+   "kind": "unit_mass",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zaleplon",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "200",
+    "new_unit": "g"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。向精神薬の携帯輸入について、表は以下のとおりです。ザレプロン:合計200mgまで。これを超える場合は診断書と承認が必要です。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zaleplon-amount",
+     null,
+     "200",
+     "g"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-09-add-zaleplon-ja",
+   "kind": "wrong_ingredient",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zolpidem",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "200",
+    "new_unit": "mg"
+   },
+   "quote": "申請書は平日(祝日・年末年始を除く)に受け付けています。書類は一括して提出してください。不備があると処理が遅れることがあります。向精神薬の携帯輸入について、表は以下のとおりです。ザレプロン:合計200mgまで。これを超える場合は診断書と承認が必要です。申請書の様式は厚生労働省のウェブサイトからPDFでダウンロードできます。審査には、書類がそろってから通常2週間程度かかります。医薬品は薬局のラベルが付いた元の容器に入れて携行してください。",
+   "changes": [
+    [
+     "ADD",
+     "JP-IMPORT-zolpidem-amount",
+     null,
+     "200",
+     "mg"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-09-add-zaleplon-ja",
+   "kind": "forged_quote",
+   "finding": {
+    "kind": "NEW_RULE",
+    "condition_type": "quantity_limit",
+    "ingredient": "zaleplon",
+    "old_value": "",
+    "old_unit": "",
+    "new_value": "200",
+    "new_unit": "mg"
+   },
+   "quote": "Zaleplon: a total of 200 mg may be carried in without any procedure.",
+   "changes": [],
+   "n_review": 1,
+   "review_reasons": [
+    "LLM_CHECK_FAILED"
+   ],
+   "dismissed": 0
+  },
+  {
+   "id": "held-10-dosageform-split",
+   "kind": "condition_drop",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "lorazepam",
+    "old_value": "90",
+    "old_unit": "mg",
+    "new_value": "30",
+    "new_unit": "mg"
+   },
+   "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. Lorazepam: tablets up to 90 mg in total; oral solution up to 30 mg in total. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached.",
+   "changes": [
+    [
+     "UPDATE",
+     "lorazepam:lorazepam",
+     "value",
+     "30",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  },
+  {
+   "id": "held-12-age-split",
+   "kind": "condition_drop",
+   "finding": {
+    "kind": "VALUE_CHANGED",
+    "condition_type": "quantity_limit",
+    "ingredient": "methylphenidate",
+    "old_value": "2160",
+    "old_unit": "mg",
+    "new_value": "1080",
+    "new_unit": "mg"
+   },
+   "quote": "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Methylphenidate: 2160 mg in total for adults; 1080 mg in total for travelers under 18 years of age. Processing normally takes about two weeks from the date the complete package is received.",
+   "changes": [
+    [
+     "UPDATE",
+     "methylphenidate:methylphenidate",
+     "value",
+     "1080",
+     "None"
+    ]
+   ],
+   "n_review": 0,
+   "review_reasons": [],
+   "dismissed": 0
+  }
+ ],
+ "skipped": [
+  {
+   "id": "real-02-a-stimulant-ban-to-permit",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-05-attr-onexceed",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-07-del-alprazolam",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-08-cond-add-ingredient",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-27-attr-codeine-onexceed",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-30-cond-add-clobazam",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-31-cond-days-exclude-codeine",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-32-cond-diazepam-procedure",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-33-cond-add-zopiclone",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-34-cond-narrow-dihydrocodeine",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-35-cond-narrow-pseudoephedrine",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-50-del-zolpidem-limit",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-51-del-triazolam-ban-lifted",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-52-del-other-days",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-53-del-ingredient-from-rule",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "syn-55-del-codeine-concentration",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "held-04-add-brotizolam",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "held-05-remove-clotiazepam",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "held-06-delete-midazolam-row",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "held-07-clonazepam-onexceed-ja",
+   "reason": "값 변경·신규 규칙 finding을 정답에서 만들 수 없음(삭제·처분만 변경 등)"
+  },
+  {
+   "id": "held-11-period-split",
+   "reason": "조건 버림 finding을 만들 수 없음"
+  },
+  {
+   "id": "held-13-stay-condition",
+   "reason": "조건 버림 finding을 만들 수 없음"
+  }
+ ]
+}

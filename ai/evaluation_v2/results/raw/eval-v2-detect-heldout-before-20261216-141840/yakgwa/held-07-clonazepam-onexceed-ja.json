@@ -1,0 +1,71 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4241,
+  "completion": 15213
+ },
+ "seconds": 142.13,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_CHANGE",
+     "note": "규칙 행으로 바로 옮길 수 없다(대상이 성분 하나가 아니거나 값이 없음)",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "申請書は平日(祝日・年末年始を除く)に受け付けています。クロナゼパム:合計180mgまで携帯できます。これを超える量は、事前の承認を受ければ携帯できます。審査には、書類がそろってから通常2週間程度かかります。"
+      ],
+      "added": [
+       "申請書は平日(祝日・年末年始を除く)に受け付けています。クロナゼパム:合計180mgまで携帯できます。これを超える量は、いかなる場合も持ち込めません。審査には、書類がそろってから通常2週間程度かかります。"
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "NEW_RULE",
+      "condition_type": "quantity_limit",
+      "ingredient": "clonazepam",
+      "applies_to": "clonazepam-containing medicines",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "これを超える量は、いかなる場合も持ち込めません。",
+      "summary_ko": "클로나제팜 180mg를 초과하는 양은 어떤 경우에도 반입이 금지됩니다(종전에는 사전 승인 시 반입 가능).",
+      "unit": "",
+      "logic_type": {
+       "id": "V3_per_substance_total_cap",
+       "name_ko": "성분별 합산 상한",
+       "reason": "클로나제팜 같은 성분을 합산해 정한 분량(180mg)과 비교해 초과 시 반입을 금지한다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "클로나제팜 같은 성분을 합산해 정한 분량(180mg)과 비교해 초과 시 반입을 금지한다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

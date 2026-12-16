@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 959,
+  "completion": 430
+ },
+ "seconds": 4.25,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "route": "NOISE",
+     "summary": "The only difference is full-width versus half-width digits (３００/７２ vs 300/72). The numeric limits are identical: 300 mg for zolpidem/zopiclone and 72 mg for alprazolam. No rule value, unit, prohibition, permission, or validity changed.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

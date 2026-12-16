@@ -1,0 +1,35 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-diazepam: up to 1,200 mg may be carried in with a doctor's certificate when above the limit."
+  ],
+  "added": [
+   "+diazepam: up to 1,200 mg may be carried in. amounts above the limit require an import confirmation (yunyu kakunin) obtained in advance."
+  ],
+  "numbers": [
+   [
+    "1,200 mg"
+   ],
+   [
+    "1,200 mg"
+   ]
+  ],
+  "keywords": [
+   [
+    "certificate"
+   ],
+   [
+    "require"
+   ]
+  ]
+ }
+}

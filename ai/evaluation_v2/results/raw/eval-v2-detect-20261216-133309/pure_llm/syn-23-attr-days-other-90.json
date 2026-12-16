@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "other",
+   "rule_type": "days_supply_limit",
+   "old_value": 60,
+   "new_value": 90,
+   "unit": "days"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1108,
+  "completion": 1115
+ },
+ "seconds": 17.55,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Non-prescription 'other medicines' days-supply limit increased from two months to three months.",
+     "changes": [
+      {
+       "ingredient": "other",
+       "rule_type": "days_supply_limit",
+       "old_value": 60,
+       "new_value": 90,
+       "unit": "days"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

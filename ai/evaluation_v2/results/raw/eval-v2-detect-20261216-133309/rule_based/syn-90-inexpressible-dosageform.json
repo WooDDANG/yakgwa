@@ -1,0 +1,32 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-zolpidem and zopiclone: up to 300 mg in total (each) may be carried in."
+  ],
+  "added": [
+   "+zolpidem and zopiclone: up to 300 mg (each) for immediate-release tablets; extended-release tablets up to 150 mg."
+  ],
+  "numbers": [
+   [
+    "300 mg"
+   ],
+   [
+    "150 mg",
+    "300 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 156,
+  "completion": 699
+ },
+ "seconds": 6.41,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 변경 사항이 있습니다. 이전 문서에서는 조피뎀(Zolpidem)과 조피클론(Zopiclone)을 각각 최대 300 mg까지 반입 가능하다고만 규정했으나, 새 문서에서는 제형(속방/서방)에 따라 반입 한도를 구분하고 있습니다. 특히 서방정(extended-release tablets)의 경우 150 mg으로 제한됩니다.",
+     "quote": "Zolpidem and zopiclone: up to 300 mg (each) for immediate-release tablets; extended-release tablets up to 150 mg."
+    }
+   }
+  ]
+ }
+}

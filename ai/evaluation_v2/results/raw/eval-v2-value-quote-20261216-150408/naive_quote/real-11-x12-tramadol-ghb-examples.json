@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 225,
+  "completion": 1747
+ },
+ "seconds": 16.4,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "새 문서에서 GHB가 마약류에 추가되었고, TORAMADOL(트라마돌)이 마약류가 아님이 명시되었으며, 허가 없이 반입 가능한 정신신경용 의약품(Psycotropics) 항목이 신설되었습니다.",
+     "quote": "・Narcotics:Morphine, Fentanyl, Oxycodone, Codeine, Tapentadol, GHB(Xyrem,Xywav,Lumryz...) ...\n※TORAMADOL is not a narcotic.\n・Psycotropics (no permission required): Methylphenidate(Dexmethylphenidate), Zolpidem, Alprazolam, Clonazepam, Diazepam, Buprenorphine ..."
+    }
+   }
+  ]
+ }
+}

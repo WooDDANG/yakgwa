@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 146,
+  "completion": 956
+ },
+ "seconds": 10.19,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 대마(대마에서 제조된 의약품 포함)에 대한 명시적 금지가 삭제되었습니다."
+    }
+   }
+  ]
+ }
+}

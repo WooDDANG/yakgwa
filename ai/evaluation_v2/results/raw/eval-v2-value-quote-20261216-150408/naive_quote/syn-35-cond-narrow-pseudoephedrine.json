@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 166,
+  "completion": 770
+ },
+ "seconds": 6.71,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 변경이 있습니다. 이전 문서에서는 에페드린과 슈도에페드린이 함께 10% 이하로 규정되어 있었지만, 새 문서에서는 슈도에페드린의 허용 기준이 50% 이하로 변경되고 노레페드린, 페닐프로판올라민과 함께 분류되었습니다.",
+     "quote": "Pseudoephedrine is now listed with norephedrine and phenylpropanolamine at 50% or less."
+    }
+   }
+  ]
+ }
+}

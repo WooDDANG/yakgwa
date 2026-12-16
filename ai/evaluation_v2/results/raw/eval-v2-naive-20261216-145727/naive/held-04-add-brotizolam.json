@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 214,
+  "completion": 847
+ },
+ "seconds": 5.85,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 변경 사항이 있습니다. 새로운 문서에는 브로티졸람(brotizolam)이 추가되었으며, 트리아졸람(Triazolam)과 브로티졸람 각각에 대해 총 15 mg까지 반입이 가능합니다. 기존 문서에는 트리아졸람만 명시되어 있었습니다. 그 외 신청 접수일(평일, 국경일 및 연말연시 제외)과 처리 소요 기간(약 2주)은 변경되지 않았습니다."
+    }
+   }
+  ]
+ }
+}

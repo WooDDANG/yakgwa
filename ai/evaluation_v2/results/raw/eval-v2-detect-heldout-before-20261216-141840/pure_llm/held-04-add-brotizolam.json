@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "brotizolam",
+   "rule_type": "quantity_limit",
+   "old_value": null,
+   "new_value": 15,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1071,
+  "completion": 1008
+ },
+ "seconds": 7.94,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Brotizolam added to the psychotropic substances table with a 15 mg per-substance limit; triazolam limit unchanged.",
+     "changes": [
+      {
+       "ingredient": "brotizolam",
+       "rule_type": "quantity_limit",
+       "old_value": null,
+       "new_value": 15,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

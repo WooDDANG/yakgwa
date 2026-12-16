@@ -1,0 +1,36 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-certain medicines sold abroad for improving brain function require mhlw confirmation regardless of quantity; personal import without a prescription is not permitted."
+  ],
+  "added": [
+   "+certain ingredients ... (except where an entrant from overseas carries them in for their own treatment during their stay) require mhlw confirmation regardless of quantity. [applies from 2019-01-01]"
+  ],
+  "numbers": [
+   [],
+   [
+    "01",
+    "01",
+    "2019"
+   ]
+  ],
+  "keywords": [
+   [
+    "not permitted",
+    "require"
+   ],
+   [
+    "require"
+   ]
+  ]
+ }
+}

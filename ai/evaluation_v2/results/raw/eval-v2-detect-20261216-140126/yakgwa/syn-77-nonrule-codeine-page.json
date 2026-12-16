@@ -1,0 +1,66 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4167,
+  "completion": 3792
+ },
+ "seconds": 30.76,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Products containing 1% or less of codeine or dihydrocodeine are excluded from the narcotics controls. See page 10 (PDF 1.0 MB)."
+      ],
+      "added": [
+       "Products containing 1% or less of codeine or dihydrocodeine are excluded from the narcotics controls. See page 12 (PDF 1.4 MB)."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "codeine or dihydrocodeine products",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Products containing 1% or less of codeine or dihydrocodeine are excluded from the narcotics controls. See page 12 (PDF 1.4 MB).",
+      "summary_ko": "참조 PDF 페이지와 파일 크기만 바뀌었을 뿐 코데인·디하이드로코데인 1% 이하 함유 제품의 마약류 통제 제외 규칙은 그대로라 여행자 제한에 변화가 없습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "실제 반입 규칙은 변하지 않고 참조 페이지와 PDF 파일 정보만 바뀌어 여행자에게 의미가 동일하므로 자동 판정 로직 유형이 없다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "실제 반입 규칙은 변하지 않고 참조 페이지와 PDF 파일 정보만 바뀌어 여행자에게 의미가 동일하므로 자동 판정 로직 유형이 없다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

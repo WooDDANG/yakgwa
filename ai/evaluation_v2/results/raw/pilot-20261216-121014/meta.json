@@ -1,0 +1,12 @@
+{
+ "skipped": {
+  "static": {},
+  "rule_based": {},
+  "pure_llm": {},
+  "yakgwa": {}
+ },
+ "requests_used": 67,
+ "max_requests": 250,
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "note": "3 real scenarios (real-02/04/05) re-run in pilot-20261216-125906 after fixing base-policy evidence source; merged here"
+}

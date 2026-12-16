@@ -1,0 +1,148 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "ADD",
+   "part": 1,
+   "rule": {
+    "rule_id": "JP-IMPORT-zopiclone-amount",
+    "country": "JP",
+    "direction": "IMPORT",
+    "ingredient_inn": "zopiclone",
+    "condition_type": "quantity_limit",
+    "value": 300,
+    "unit": "mg",
+    "product_form": null,
+    "verdict_if_triggered": "APPROVAL_REQUIRED",
+    "effective_from": null,
+    "effective_until": null,
+    "source_id": "mhlw-personal-import",
+    "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+    "source_quote": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in.",
+    "checked_at": "2026-12-16"
+   },
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in.",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "조피클론도 졸피뎀과 마찬가지로 성분당 총 300 mg까지 반입할 수 있는 수량 제한 규칙이 새로 추가됐다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "같은 성분을 휴대하는 모든 품목을 합산해 정해진 양과 비교하고, 초과하면 증빙 서류가 필요한 구조라 성분별 합산 상한 규칙과 가장 가깝다."
+   },
+   "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4120,
+  "completion": 11207
+ },
+ "seconds": 113.22,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "ADD",
+     "part": 1,
+     "rule": {
+      "rule_id": "JP-IMPORT-zopiclone-amount",
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredient_inn": "zopiclone",
+      "condition_type": "quantity_limit",
+      "value": 300,
+      "unit": "mg",
+      "product_form": null,
+      "verdict_if_triggered": "APPROVAL_REQUIRED",
+      "effective_from": null,
+      "effective_until": null,
+      "source_id": "mhlw-personal-import",
+      "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+      "source_quote": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in.",
+      "checked_at": "2026-12-16"
+     },
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "조피클론도 졸피뎀과 마찬가지로 성분당 총 300 mg까지 반입할 수 있는 수량 제한 규칙이 새로 추가됐다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분을 휴대하는 모든 품목을 합산해 정해진 양과 비교하고, 초과하면 증빙 서류가 필요한 구조라 성분별 합산 상한 규칙과 가장 가깝다."
+     },
+     "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+    }
+   ],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_INCONSISTENT",
+     "note": "모델이 규칙 변경이 아니라면서 시행일·조건·값을 적었다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem: up to 300 mg in total may be carried in."
+      ],
+      "added": [
+       "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "zolpidem",
+      "applies_to": "zolpidem",
+      "old_value": "300",
+      "old_unit": "mg",
+      "new_value": "300",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in.",
+      "summary_ko": "졸피뎀의 300 mg 반입 상한은 그대로 유지되고, 조피클론을 함께 명시하는 표현만 바뀌어 여행자에게 실질적 의미는 같다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "졸피뎀 자체의 반입 기준은 종전과 동일하게 유지되고, 조피클론을 함께 적은 표현만 바뀌었으므로 여행자에게 실질적 의미는 같다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "number_in_quote": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "졸피뎀 자체의 반입 기준은 종전과 동일하게 유지되고, 조피클론을 함께 적은 표현만 바뀌었으므로 여행자에게 실질적 의미는 같다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

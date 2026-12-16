@@ -1,0 +1,113 @@
+{
+ "status": "updated",
+ "files": {
+  "regulations/JP/zolpidem.json": "{\n  \"direction\": \"IMPORT\",\n  \"effectiveFrom\": \"2026-12-09\",\n  \"effectiveTo\": null,\n  \"target\": {\n    \"type\": \"INGREDIENTS\",\n    \"ingredients\": [\"zolpidem\"]\n  },\n  \"ruleType\": \"quantity_limit\",\n  \"parameters\": {\n    \"maximum\": 150,\n    \"unit\": \"mg\",\n    \"onExceed\": \"APPROVAL_REQUIRED\",\n    \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n  },\n  \"evidence\": [\n    {\n      \"sourceId\": \"jp-narcotics-act\",\n      \"locator\": \"pilot\",\n      \"quote\": \"pilot\",\n      \"grade\": \"law\",\n      \"translation\": \"pilot\"\n    },\n    {\n      \"sourceId\": \"mhlw-personal-import\",\n      \"locator\": \"pilot\",\n      \"quote\": \"Zolpidem: up to 300 mg in total may be carried in without further procedure.\",\n      \"grade\": \"guidance\",\n      \"translation\": \"pilot\"\n    }\n  ]\n}\n"
+ },
+ "llm_calls": 2,
+ "tokens": {
+  "prompt": 4392,
+  "completion": 6041
+ },
+ "seconds": 44.2,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "zolpidem:zolpidem",
+     "field": "value",
+     "old": 300,
+     "new": 150,
+     "effect": "stricter",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "Zolpidem: up to 150 mg in total may be carried in without further procedure.",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "조피뎀을 별도 절차 없이 반입할 수 있는 총량이 300 mg에서 150 mg으로 낮아졌다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분의 총량이 정한 상한 이하면 별도 절차 없이 반입할 수 있고 넘으면 증빙 서류가 필요하므로 성분별 합산 상한 규칙을 따른다."
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "state_status": "UNVALIDATED",
+  "regulation_deltas": [
+   {
+    "id": "UPDATE-zolpidem",
+    "op": "UPDATE",
+    "contractVersion": "2.0.0",
+    "jurisdiction": "JP",
+    "regulatoryArea": "CONTROLLED_SUBSTANCE",
+    "targetRuleId": "zolpidem",
+    "basePolicyCommit": "6445c6132256a12a8336d4d11413308f634fcce2",
+    "evidence": [
+     {
+      "sourceId": "mhlw-personal-import",
+      "snapshotSha256": "1af01ecba01793d9e15a300f980d306a7e0fc9bfa8f200e2dc83e3c20c1fb4b4",
+      "locator": "line:1",
+      "excerpt": "Zolpidem: up to 150 mg in total may be carried in without further procedure."
+     }
+    ],
+    "effectiveDateStatus": "SNAPSHOT_COLLECTED_DATE",
+    "effectiveDate": "2026-12-16",
+    "unresolvedQuestions": [],
+    "hypothetical": false,
+    "beforeRuleRef": "data/policies/regulations/JP/zolpidem.json",
+    "proposedChanges": [
+     {
+      "path": "/parameters/maximum",
+      "before": 300,
+      "after": 150
+     }
+    ],
+    "effectiveDateReason": "근거 출처 mhlw-personal-import(원문 스냅샷 1af01ecba017)의 수집 시점 2026-12-16: 수집 시각 2026-12-16T03:38:44Z"
+   }
+  ],
+  "delta_results": [
+   {
+    "id": "UPDATE-zolpidem",
+    "target_rule_id": "zolpidem",
+    "status": "UNVALIDATED",
+    "route": "DATA",
+    "reasons": [],
+    "effective_date": {
+     "date": "2026-12-16",
+     "status": "SNAPSHOT_COLLECTED_DATE",
+     "reason": "근거 출처 mhlw-personal-import(원문 스냅샷 1af01ecba017)의 수집 시점 2026-12-16: 수집 시각 2026-12-16T03:38:44Z"
+    },
+    "changed_files": [
+     "data/policies/regulations/JP/zolpidem.json"
+    ],
+    "diff": "diff --git a/data/policies/regulations/JP/zolpidem.json b/data/policies/regulations/JP/zolpidem.json\n--- a/data/policies/regulations/JP/zolpidem.json\n+++ b/data/policies/regulations/JP/zolpidem.json\n@@ -1,34 +1,32 @@\n {\n- \"direction\": \"IMPORT\",\n- \"effectiveFrom\": \"2026-12-09\",\n- \"effectiveTo\": null,\n- \"target\": {\n-  \"type\": \"INGREDIENTS\",\n-  \"ingredients\": [\n-   \"zolpidem\"\n+  \"direction\": \"IMPORT\",\n+  \"effectiveFrom\": \"2026-12-09\",\n+  \"effectiveTo\": null,\n+  \"target\": {\n+    \"type\": \"INGREDIENTS\",\n+    \"ingredients\": [\"zolpidem\"]\n+  },\n+  \"ruleType\": \"quantity_limit\",\n+  \"parameters\": {\n+    \"maximum\": 150,\n+    \"unit\": \"mg\",\n+    \"onExceed\": \"APPROVAL_REQUIRED\",\n+    \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n+  },\n+  \"evidence\": [\n+    {\n+      \"sourceId\": \"jp-narcotics-act\",\n+      \"locator\": \"pilot\",\n+      \"quote\": \"pilot\",\n+      \"grade\": \"law\",\n+      \"translation\": \"pilot\"\n+    },\n+    {\n+      \"sourceId\": \"mhlw-personal-import\",\n+      \"locator\": \"pilot\",\n+      \"quote\": \"Zolpidem: up to 300 mg in total may be carried in without further procedure.\",\n+      \"grade\": \"guidance\",\n+      \"translation\": \"pilot\"\n+    }\n   ]\n- },\n- \"ruleType\": \"quantity_limit\",\n- \"parameters\": {\n-  \"maximum\": 300,\n-  \"unit\": \"mg\",\n-  \"onExceed\": \"APPROVAL_REQUIRED\",\n-  \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n- },\n- \"evidence\": [\n-  {\n-   \"sourceId\": \"jp-narcotics-act\",\n-   \"locator\": \"pilot\",\n-   \"quote\": \"pilot\",\n-   \"grade\": \"law\",\n-   \"translation\": \"pilot\"\n-  },\n-  {\n-   \"sourceId\": \"mhlw-personal-import\",\n-   \"locator\": \"pilot\",\n-   \"quote\": \"Zolpidem: up to 300 mg in total may be carried in without further procedure.\",\n-   \"grade\": \"guidance\",\n-   \"translation\": \"pilot\"\n-  }\n- ]\n-}+}\n",
+    "validation": null
+   }
+  ],
+  "escalations": [],
+  "notes": [],
+  "patch": "diff --git a/data/policies/regulations/JP/zolpidem.json b/data/policies/regulations/JP/zolpidem.json\n--- a/data/policies/regulations/JP/zolpidem.json\n+++ b/data/policies/regulations/JP/zolpidem.json\n@@ -1,34 +1,32 @@\n {\n- \"direction\": \"IMPORT\",\n- \"effectiveFrom\": \"2026-12-09\",\n- \"effectiveTo\": null,\n- \"target\": {\n-  \"type\": \"INGREDIENTS\",\n-  \"ingredients\": [\n-   \"zolpidem\"\n+  \"direction\": \"IMPORT\",\n+  \"effectiveFrom\": \"2026-12-09\",\n+  \"effectiveTo\": null,\n+  \"target\": {\n+    \"type\": \"INGREDIENTS\",\n+    \"ingredients\": [\"zolpidem\"]\n+  },\n+  \"ruleType\": \"quantity_limit\",\n+  \"parameters\": {\n+    \"maximum\": 150,\n+    \"unit\": \"mg\",\n+    \"onExceed\": \"APPROVAL_REQUIRED\",\n+    \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n+  },\n+  \"evidence\": [\n+    {\n+      \"sourceId\": \"jp-narcotics-act\",\n+      \"locator\": \"pilot\",\n+      \"quote\": \"pilot\",\n+      \"grade\": \"law\",\n+      \"translation\": \"pilot\"\n+    },\n+    {\n+      \"sourceId\": \"mhlw-personal-import\",\n+      \"locator\": \"pilot\",\n+      \"quote\": \"Zolpidem: up to 300 mg in total may be carried in without further procedure.\",\n+      \"grade\": \"guidance\",\n+      \"translation\": \"pilot\"\n+    }\n   ]\n- },\n- \"ruleType\": \"quantity_limit\",\n- \"parameters\": {\n-  \"maximum\": 300,\n-  \"unit\": \"mg\",\n-  \"onExceed\": \"APPROVAL_REQUIRED\",\n-  \"requiredProcedure\": \"DOCTOR_CERTIFICATE\"\n- },\n- \"evidence\": [\n-  {\n-   \"sourceId\": \"jp-narcotics-act\",\n-   \"locator\": \"pilot\",\n-   \"quote\": \"pilot\",\n-   \"grade\": \"law\",\n-   \"translation\": \"pilot\"\n-  },\n-  {\n-   \"sourceId\": \"mhlw-personal-import\",\n-   \"locator\": \"pilot\",\n-   \"quote\": \"Zolpidem: up to 300 mg in total may be carried in without further procedure.\",\n-   \"grade\": \"guidance\",\n-   \"translation\": \"pilot\"\n-  }\n- ]\n-}+}\n"
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "e1": "APPROVAL_REQUIRED",
+   "ctl-alp-72": "NO_RESTRICTION_FOUND",
+   "ctl-alp-73": "APPROVAL_REQUIRED"
+  }
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-non-prescription medicines: up to two months of the approved maximum daily dose. prescription: one month. zolpidem and zopiclone: 300 mg each."
+  ],
+  "added": [
+   "+non-prescription medicines: up to 60 days of the approved maximum daily dose. prescription: 30 days. zolpidem and zopiclone: 300 mg each."
+  ],
+  "numbers": [
+   [
+    "300 mg"
+   ],
+   [
+    "30 days",
+    "300 mg",
+    "60 days"
+   ]
+  ],
+  "keywords": [
+   [
+    "approv"
+   ],
+   [
+    "approv"
+   ]
+  ]
+ }
+}

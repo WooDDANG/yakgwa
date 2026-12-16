@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "phentermine",
+   "rule_type": "quantity_limit",
+   "old_value": 1125,
+   "new_value": 750,
+   "unit": "mg",
+   "quote": "合計750mgを超える場合は診断書が必要です。"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1594,
+  "completion": 767
+ },
+ "seconds": 7.93,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Phentermine quantity limit lowered from 1125 mg to 750 mg.",
+     "changes": [
+      {
+       "ingredient": "phentermine",
+       "rule_type": "quantity_limit",
+       "old_value": 1125,
+       "new_value": 750,
+       "unit": "mg",
+       "quote": "合計750mgを超える場合は診断書が必要です。"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

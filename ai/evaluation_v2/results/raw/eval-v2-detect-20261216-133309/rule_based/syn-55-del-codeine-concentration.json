@@ -1,0 +1,32 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-products containing 1% or less of codeine are excluded from narcotics controls. alprazolam: 72 mg."
+  ],
+  "added": [
+   "+the codeine concentration exemption is abolished; no concentration threshold applies. alprazolam: 72 mg."
+  ],
+  "numbers": [
+   [
+    "1%",
+    "72 mg"
+   ],
+   [
+    "72 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

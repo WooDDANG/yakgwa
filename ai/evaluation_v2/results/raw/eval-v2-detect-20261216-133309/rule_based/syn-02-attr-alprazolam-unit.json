@@ -1,0 +1,31 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-alprazolam: up to 72 mg in total may be carried in."
+  ],
+  "added": [
+   "+alprazolam: up to 0.1 g in total may be carried in."
+  ],
+  "numbers": [
+   [
+    "72 mg"
+   ],
+   [
+    "0.1 g"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

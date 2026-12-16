@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "midazolam",
+   "rule_type": "prohibited",
+   "old_value": null,
+   "new_value": null,
+   "unit": null,
+   "quote": "Midazolam may be brought into Japan by carrying."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1196,
+  "completion": 3847
+ },
+ "seconds": 45.4,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Midazolam import rule changed from prohibited to permitted for carrying.",
+     "changes": [
+      {
+       "ingredient": "midazolam",
+       "rule_type": "prohibited",
+       "old_value": null,
+       "new_value": null,
+       "unit": null,
+       "quote": "Midazolam may be brought into Japan by carrying."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

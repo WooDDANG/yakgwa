@@ -1,0 +1,70 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4288,
+  "completion": 2696
+ },
+ "seconds": 21.85,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "NUMBERS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 기간·함량 같은 숫자가 바뀌었다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. For non-prescription medicines, the supply carried may not exceed two months of the approved maximum daily dose. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+      ],
+      "added": [
+       "The Narcotics Control Division accepts applications on weekdays, excluding national holidays and the year-end holidays. Applicants should submit all documents in a single package to avoid delays in processing. For non-prescription medicines, the supply carried may not exceed 60 days of the approved maximum daily dose. Application forms may be downloaded in PDF format from the Ministry's website. Processing normally takes about two weeks from the date the complete package is received. Travelers are advised to keep medicines in their original containers with the pharmacy label attached."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "non-prescription medicines",
+      "old_value": "2",
+      "old_unit": "months",
+      "new_value": "60",
+      "new_unit": "days",
+      "effective_from": "",
+      "quote": "For non-prescription medicines, the supply carried may not exceed 60 days of the approved maximum daily dose.",
+      "summary_ko": "비처방약 반입 한도를 '두 달'에서 '60일'로 단위만 변경했고 실제 제한 내용은 같습니다.",
+      "unit": "days",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "원문에서 'two months'를 '60 days'로 단위만 고쳤을 뿐이고 제한 자체는 변하지 않아 표현 변경에 해당합니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "number_in_quote": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "원문에서 'two months'를 '60 days'로 단위만 고쳤을 뿐이고 제한 자체는 변하지 않아 표현 변경에 해당합니다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

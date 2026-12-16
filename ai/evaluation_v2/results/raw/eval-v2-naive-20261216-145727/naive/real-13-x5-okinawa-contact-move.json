@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 254,
+  "completion": 827
+ },
+ "seconds": 7.07,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "summary": "의약품 반입 규정 자체에는 변경이 없습니다. 오키나와 지역 세관 담당 기관이 큐슈厚生局 오키나와 마약단속지소에서 긴키厚生局로 이관된 행정적 연락처 변경만 있습니다."
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 140,
+  "completion": 446
+ },
+ "seconds": 3.71,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "일반 의약품(non-prescription)의 반입 수량 제한이 폐지되었습니다. 알프라졸람(Alprazolam)의 72 mg 제한은 변경되지 않았습니다.",
+     "quote": "The supply limit for other medicines (non-prescription) has been abolished."
+    }
+   }
+  ]
+ }
+}

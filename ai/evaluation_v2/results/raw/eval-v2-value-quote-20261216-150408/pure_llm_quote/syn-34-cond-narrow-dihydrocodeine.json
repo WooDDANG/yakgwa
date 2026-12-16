@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "dihydrocodeine",
+   "rule_type": "concentration_limit",
+   "old_value": 1,
+   "new_value": null,
+   "unit": "%",
+   "quote": "Dihydrocodeine is removed from this table."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1385,
+  "completion": 2386
+ },
+ "seconds": 20.67,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Dihydrocodeine is removed from the 1% narcotics exclusion table; codeine remains unchanged.",
+     "changes": [
+      {
+       "ingredient": "dihydrocodeine",
+       "rule_type": "concentration_limit",
+       "old_value": 1,
+       "new_value": null,
+       "unit": "%",
+       "quote": "Dihydrocodeine is removed from this table."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

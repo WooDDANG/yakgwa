@@ -1,0 +1,72 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4372,
+  "completion": 8943
+ },
+ "seconds": 115.95,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls. Narcotics otherwise require a narcotics import permit."
+      ],
+      "added": [
+       "Codeine: preparations containing 1% or less are excluded from the narcotics controls. Dihydrocodeine is removed from this table. Narcotics otherwise require a narcotics import permit."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "concentration_limit",
+      "ingredient": "dihydrocodeine",
+      "applies_to": "dihydrocodeine preparations",
+      "old_value": "1",
+      "old_unit": "%",
+      "new_value": "",
+      "new_unit": "%",
+      "effective_from": "",
+      "quote": "Codeine and dihydrocodeine: preparations containing 1% or less are excluded from the narcotics controls.",
+      "summary_ko": "디하이드로코데인이 코데인 1% 농도 예외 표에서 삭제돼 해당 농도 규칙이 더 이상 적용되지 않는다.",
+      "unit": "%",
+      "logic_type": {
+       "id": "C2_concentration_exclusion",
+       "name_ko": "함유 비율 예외",
+       "reason": "코데인·디하이드로코데인 함유 비율이 1% 이하면 마약에서 제외하고 초과하면 마약 휴대 수입 허가가 필요한 농도 기준 규칙이었는데, 디하이드로코데인이 이 표에서 삭제됐다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "C2_concentration_exclusion",
+      "name_ko": "함유 비율 예외",
+      "reason": "코데인·디하이드로코데인 함유 비율이 1% 이하면 마약에서 제외하고 초과하면 마약 휴대 수입 허가가 필요한 농도 기준 규칙이었는데, 디하이드로코데인이 이 표에서 삭제됐다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

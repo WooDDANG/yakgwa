@@ -1,0 +1,42 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-table of carry-in limits: alprazolam 72 mg (excess requires approval); zolpidem 300 mg (excess requires approval)."
+  ],
+  "added": [
+   "+table of carry-in limits: alprazolam 36 mg (excess is not allowed); zolpidem 300 mg (excess requires approval)."
+  ],
+  "numbers": [
+   [
+    "300 mg",
+    "72 mg"
+   ],
+   [
+    "300 mg",
+    "36 mg"
+   ]
+  ],
+  "keywords": [
+   [
+    "approv",
+    "approv",
+    "require",
+    "require"
+   ],
+   [
+    "approv",
+    "not allowed",
+    "require"
+   ]
+  ]
+ }
+}

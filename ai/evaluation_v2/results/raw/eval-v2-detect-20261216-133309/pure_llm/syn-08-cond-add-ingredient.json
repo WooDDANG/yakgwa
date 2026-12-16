@@ -1,0 +1,39 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "zopiclone",
+   "rule_type": "quantity_limit",
+   "old_value": null,
+   "new_value": 300,
+   "unit": "mg"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 884,
+  "completion": 2978
+ },
+ "seconds": 29.25,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Zopiclone is added as a controlled ingredient with the same 300 mg quantity limit as zolpidem, clarified as “each”.",
+     "changes": [
+      {
+       "ingredient": "zopiclone",
+       "rule_type": "quantity_limit",
+       "old_value": null,
+       "new_value": 300,
+       "unit": "mg"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

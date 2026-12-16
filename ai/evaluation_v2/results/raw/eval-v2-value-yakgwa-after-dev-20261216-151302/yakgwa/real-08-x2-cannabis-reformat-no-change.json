@@ -1,0 +1,441 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "ADD",
+   "part": 3,
+   "rule": {
+    "rule_id": "JP-IMPORT-methaqualone-prohibited",
+    "country": "JP",
+    "direction": "IMPORT",
+    "ingredient_inn": "methaqualone",
+    "condition_type": "prohibited",
+    "value": null,
+    "unit": null,
+    "product_form": null,
+    "verdict_if_triggered": "PROHIBITED",
+    "effective_from": null,
+    "effective_until": null,
+    "source_id": "ncd-application",
+    "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+    "source_quote": "No individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in your country;",
+    "checked_at": "2026-12-16"
+   },
+   "source_id": "ncd-application",
+   "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+   "source_quote": "No individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in your country;",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "금지 성분 목록에 methaqualone이 추가되어 해당 성분 의약품은 처방약이라도 반입할 수 없습니다.",
+   "ai_logic_type": {
+    "id": "C1_list_membership",
+    "name_ko": "목록 포함 여부",
+    "reason": "금지 성분 목록에 해당 성분이 포함되는지만으로 반입 허용 여부를 가르는 규칙입니다."
+   },
+   "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 6594,
+  "completion": 25239
+ },
+ "seconds": 580.47,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "ADD",
+     "part": 3,
+     "rule": {
+      "rule_id": "JP-IMPORT-methaqualone-prohibited",
+      "country": "JP",
+      "direction": "IMPORT",
+      "ingredient_inn": "methaqualone",
+      "condition_type": "prohibited",
+      "value": null,
+      "unit": null,
+      "product_form": null,
+      "verdict_if_triggered": "PROHIBITED",
+      "effective_from": null,
+      "effective_until": null,
+      "source_id": "ncd-application",
+      "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+      "source_quote": "No individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in your country;",
+      "checked_at": "2026-12-16"
+     },
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "source_quote": "No individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in your country;",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "금지 성분 목록에 methaqualone이 추가되어 해당 성분 의약품은 처방약이라도 반입할 수 없습니다.",
+     "ai_logic_type": {
+      "id": "C1_list_membership",
+      "name_ko": "목록 포함 여부",
+      "reason": "금지 성분 목록에 해당 성분이 포함되는지만으로 반입 허용 여부를 가르는 규칙입니다."
+     },
+     "note": "LLM이 바뀐 문단에서 뽑은 규칙 초안이다. 성분명(INN)과 판정을 확인한다"
+    }
+   ],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Import / Export Narcotics by carrying",
+       "【Attention!】",
+       "Import / Export Narcotics by carrying",
+       "Any person who intends to enter Japan carrying narcotics for his/her own medical use is required to obtain an advance permission from the Director-General of one of the eight Regional Bureaus of Health and Welfare, JAPAN based on the “Narcotics and Psychotropics Control Act.”",
+       "Described below are the necessary procedures for obtaining an advanced permission.",
+       "Preparation of required documents:",
+       "1. Application form (IMPORT) (required for entering Japan carrying narcotics)",
+       "Form",
+       "The example",
+       "2. Application form (EXPORT) (required for departing Japan carrying narcotics)",
+       "Form",
+       "The example"
+      ],
+      "added": [
+       "Guidance: Import / Export medicine containing controlled substances by carrying",
+       "Contents",
+       "Information on carrying medicine containing controlled substances for travelers entering or leaving Japan.",
+       "Last updated : 5 Aug. 2020",
+       "Introduction",
+       "List of Controlled Substances",
+       "Narcotics / Stimulants' Raw Materials",
+       "Psychotropics",
+       "Prohibited substances",
+       "Related Links",
+       "FAQ",
+       "Introduction",
+       "When you enter/leave Japan carrying your medicine containing controlled substances in Japan for your own medical use, you need to get a permission in advance.",
+       "Procedure depends on the category of the controlled substances; the category is divided into Narcotics, Psychotropics, Stimulants, Stimulants' Raw Materials, Cannabis and Opium.",
+       "Some medicines can't be imported/exported to/from Japan, even if these are prescription medicines in your country.",
+       "First of all, you must check which category your medicine belongs to and go through the corresponding procedure.",
+       "List of Controlled Substances",
+       "Controlled Substances List in Japan.(Last updated : 1 Apr. 2020)",
+       "The list does not include brand names of medicines.",
+       "If you are not sure, you should check the category of your medicine with the doctor who prescribed your medicine.",
+       "Narcotics/Stimulants' Raw Materials",
+       "If your medicine is in “Narcotics” and/or “Stimulants’ Raw Materials”, you need to get a permission before you enter/leave Japan.",
+       "Required Documents for Application",
+       "You need to submit the following documents.",
+       "1. Application form (IMPORT)(*for entering Japan)",
+       "Application form for Narcotics ※Sample",
+       "Application form for Stimulants’ Raw Materials ※Sample",
+       "2. Application form (EXPORT)(*for leaving Japan)",
+       "Application form for Narcotics ※Sample",
+       "Application form for Stimulants’ Raw Materials ※Sample"
+      ],
+      "context_before": [
+       "HOME"
+      ],
+      "context_after": [
+       "3. Medical certificate"
+      ],
+      "list_title": "Contents — Last updated : 5 Aug. 2020"
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "When you enter/leave Japan carrying your medicine containing controlled substances in Japan for your own medical use, you need to get a permission in advance.",
+      "summary_ko": "페이지가 목차 중심의 여행자용 안내 페이지로 재구성되었고, 통제 약물 반입 시 사전 허가 필요라는 실질 규칙은 바뀌지 않았습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "페이지 구조와 표현만 바뀌었을 뿐 여행자가 지켜야 할 반입 규칙의 내용은 변경되지 않았습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "페이지 구조와 표현만 바뀌었을 뿐 여행자가 지켜야 할 반입 규칙의 내용은 변경되지 않았습니다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 3,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Present the obtained certificate to customs.",
+       "Import/Export Psychotropics by carrying",
+       "The psychotropics listed in the following Table can be imported / exported.",
+       "If you intend to import / export the psychotropics equal to or less than the amount indicated in the Table (excluding injection form), you don't need a certificate written by your doctor nor the permission by authorities under the \"Narcotics and Psychotropics Control Act\".",
+       "If you intend to import / export the psychotropics more than the amount indicated in the Table or those in injection form, you should have a certificate written by your doctor identifying the disease, the necessity of the drug (psychotropics) for your treatment, the names of psychotrpics and their quantities prescribed.",
+       "Yakkan Shoumei",
+       "・Kanto-Shin’etsu Regional Bureau, Ministry of Health, Labour and Welfare",
+       "Phone: +81-48-740-0800",
+       "E-mail: yakkan@mhlw.go.jp",
+       "・Kinki Regional Bureau, Ministry of Health, Labour and Welfare",
+       "Phone: +81-6-6942-4096",
+       "E-mail: kiyakuji@mhlw.go.jp",
+       "・Okinawa Narcotics Control Office",
+       "Kyushu Regional Bureau, Ministry of Health, Labour and Welfare",
+       "Phone: +81-98-853-7100",
+       "E-mail: okinawa-yakuji@mhlw.go.jp",
+       "Import/Export Other Drugs by carrying",
+       "Heroin, Opium powder, Methamphetamine and Amphetamine",
+       "No person shall import or export heroin, opium powder, methamphetamin / amphetamine (including their pharmaceutical forms)."
+      ],
+      "added": [
+       "When you enter/leave Japan, you must carry your medicine with yourself.",
+       "(You can’t send your medicine to/from Japan and you can’t also entrust carrying it to other people, such as your family.)",
+       "Please show the “IMPORT CERTIFICATE/EXPORT CERTIFICATE” to an officer at the Customs.",
+       "Psychotropics",
+       "If your medicine is in “Psychotropics”, the procedure depends on the amount and the form of your medicine. Please refer to the following flowchart.",
+       "When you enter / leave Japan, you must carry your medicine with yourself.",
+       "And show the “Yakkan-shoumei”/”Certificate” to an officer at the Customs.",
+       "*1. Regarding Yakkan-shoumei, please contact the following E-mail address.",
+       "yakkan@mhlw.go.jp",
+       "*2. Certificate should be written by the doctor who prescribed your medicine, and must include;",
+       "Your name",
+       "Name of your disease",
+       "Necessity of medicine for your treatment",
+       "A list of your medicine, including doses and the strength",
+       "The signature of the doctor who prescribed your drugs",
+       "The date of issue",
+       "*3. The Table is here.",
+       "Prohibited Substances",
+       "No individual travelers can import/export medicines including the following substances, even if they are prescribed medicines in your country;",
+       "Heroin",
+       "Opium powder",
+       "Methamphetamine and Amphetamine",
+       "Methaqualone"
+      ],
+      "context_before": [
+       "Note"
+      ],
+      "context_after": [
+       "Cannabis"
+      ],
+      "list_title": "Psychotropics — *2. Certificate should be written by the doctor who prescribed your medicine, and must include;"
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "If your medicine is in “Psychotropics”, the procedure depends on the amount and the form of your medicine. Please refer to the following flowchart.",
+      "summary_ko": "향정신약 의약품 반입 절차는 표 기준량과 주사제 예외 등 실질 규칙은 동일하게 유지하되, 안내 방식을 플로우차트 참조로 바꾼 표현 변경입니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "향정신약 반입 기준(표 기준량 이하는 서류 불필요, 주사제·초과는 의사 진단서 필요)의 내용은 동일하고 참조 방식만 바뀌었습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "향정신약 반입 기준(표 기준량 이하는 서류 불필요, 주사제·초과는 의사 진단서 필요)의 내용은 동일하고 참조 방식만 바뀌었습니다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "NUMBERS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 기간·함량 같은 숫자가 바뀌었다",
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 4,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "No person shall import or export any forms of cannabis.",
+       "Stimulants raw materials",
+       "No person shall import / export stimulant raw materials (such as ephedrine, pseudoephedrine, including their pharmaceutical forms).",
+       "Import / Export for personal use, except for pharmaceuticals containing",
+       "-no more than 10% of ephedrine or",
+       "-no more than 10% of methylephedrine or",
+       "-no more than 10% of phenylacetic acid or",
+       "-no more than 50% of norephedrine (phenylpropanolamine)",
+       "which can be importd / exported without permission from authorities under the \"Stimulants Control Act.\""
+      ],
+      "added": [
+       "Related Links",
+       "For foreigners and travelers (Ministry of Health, Labour and Welfare)",
+       "Information for those who are bringing medicines for personal use into Japan",
+       "FAQ",
+       "Can I bring ADDERALL (*approved in the US, for ADHD treatment) into Japan?",
+       "No.",
+       "Amphetamine, Active Pharmaceutical Ingredient (API) of ADDERALL, is controlled as “Stimulants” under the Stimulants Control Act, and cannot be imported into Japan, even for treatment purposes.",
+       "Can I bring VYVANSE (*approved in the US, for ADHD treatment, also authorized in other countries named as ELVANSE, VENVANSE, ADUVANZ, TYVENSE, etc.) into Japan?",
+       "Yes.",
+       "Lisdexamfetamine, API of VYVANSE, is controlled as \"Stimulants' Raw Materials\" under the Stimulants Control Act.",
+       "You can import/export it into/from Japan, by getting an advanced permission.",
+       "Please click here.",
+       "Can I bring medicine manufactured from Cannabis?",
+       "No.",
+       "Using medicines manufactured from Cannabis or importing Cannabis for purposes other than research is prohibited under the Cannabis Control Act.",
+       "The term “Cannabis” as used in this Act means the cannabis plant (Cannabis Sativa L.) and its products; provided, however, that the grown stalk of the cannabis plant and its products (excluding resin.) and the seed of cannabis plant and its products are excluded.",
+       "For example, you can’t import/export SATIVEX (*approved in the UK, for multiple sclerosis, etc.) and EPIDIOLEX (*approved in the US, for Lennox-Gastaut, etc.) into Japan, because they are manufactured from Cannabis.",
+       "Can I bring MARINOL (*approved in the US, for chemotherapy-induced nausea and vomiting treatment etc.) into Japan?",
+       "Yes.",
+       "MARINOL contains a synthetic THC (delta-9-tetrahydrocannabinol, also known as dronabinol) which is not derived from Cannabis, and is controlled as “Narcotics” under the Narcotics and Psychotropics Control Act.",
+       "You can import/export it into Japan, by getting an advanced permission.",
+       "Please click here."
+      ],
+      "context_before": [
+       "Cannabis"
+      ],
+      "context_after": [],
+      "list_title": "Related Links"
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Amphetamine, Active Pharmaceutical Ingredient (API) of ADDERALL, is controlled as \"Stimulants\" under the Stimulants Control Act, and cannot be imported into Japan, even for treatment purposes.",
+      "summary_ko": "애더럴·비반세·대마 제조 의약품·마리놀에 대한 FAQ는 이미 규제된 성분에 대한 기존 금지·사전허가 규칙을 사례로 설명한 것으로 새로운 반입 제한은 없습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "FAQ는 암페타민·대마·드로나비놀·리스덱스암페타민 등 이미 규제된 성분에 대한 기존 금지와 사전허가 규칙을 사례로 설명한 것입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "FAQ는 암페타민·대마·드로나비놀·리스덱스암페타민 등 이미 규제된 성분에 대한 기존 금지와 사전허가 규칙을 사례로 설명한 것입니다."
+     }
+    }
+   ],
+   "llm_dismissed": [
+    {
+     "source_id": "ncd-application",
+     "source_url": "https://www.ncd.mhlw.go.jp/en/application2.html",
+     "part": 2,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "A medical certificate by his/her doctor identifying the disease, the necessity of narcotics for his/her treatment, the names of narcotics and their quantities prescribed should be submitted. The doctor’s signature and date of medical certificate.",
+       "4. Photos of your medicine’s package",
+       "5. Reply envelope with your address on the front",
+       "Submission of the required documents",
+       "In case you live in Japan; To the Narcotics Control Department in charge of the area where your domicile is located.",
+       "In case you are hospitalized in Japan; To the Narcotics Control Department in charge of the area where the hospital is located.",
+       "In case you will enter Japan; To the Narcotics Control Department in charge of the area where you will arrive at Japan.(note; not the place you depart.)",
+       "Pleasse confirm HERE.(Location and E-mail address list)",
+       "Deadline",
+       "Two weeks is necessary to process the application.",
+       "In case of urgency, please contact us."
+      ],
+      "added": [
+       "You need to get a medical certificate from the doctor who prescribed your medicine. The medical certificate must include:",
+       "Your name",
+       "Your address",
+       "Name of your disease",
+       "Necessity of medicine for your treatment",
+       "A list of your medicine, including doses and the strength",
+       "The signature of the doctor who prescribed your drugs",
+       "The date of issue of medical certificate",
+       "4. Photos of the package of your medicine or relevant documents of the medicine",
+       "We need accurate information on your medicine, especially on name and strength of it.",
+       "Application Procedure",
+       "By e-mail / FAX / mail, submit above documents to:",
+       "If you live in Japan; To the Narcotics Control Department in charge of the area where your domicile is located.",
+       "If you are hospitalized in Japan; To the Narcotics Control Department in charge of the area where the hospital is located.",
+       "If you are entering Japan; To the Narcotics Control Department in charge of the area where you are arriving in Japan.",
+       "(*not the place you leave.)",
+       "Location and E-mail address list",
+       "You should apply at least 14 days prior to your travel. In case of urgency, please contact us."
+      ],
+      "context_before": [
+       "3. Medical certificate"
+      ],
+      "context_after": [
+       "Note"
+      ],
+      "list_title": "3. Medical certificate — You need to get a medical certificate from the doctor who prescribed your medicine. The medical certificate must include:"
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "You should apply at least 14 days prior to your travel. In case of urgency, please contact us.",
+      "summary_ko": "진단서 기재 항목이 구체화되고 제출 기한 표현이 바뀌었을 뿐 실질 요구사항은 동일합니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "진단서 기재 항목과 제출 기한이 표현만 바뀌었고 실질 요구사항은 동일합니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "진단서 기재 항목과 제출 기한이 표현만 바뀌었고 실질 요구사항은 동일합니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 4
+ }
+}

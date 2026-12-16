@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 920,
+  "completion": 1254
+ },
+ "seconds": 12.34,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The numeric limit for zolpidem remains 300 mg, but the new text adds that customs officers may reduce the amount at their discretion. This discretionary wording cannot be expressed as a fixed rule value and requires human judgment.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "other",
+   "rule_type": "days_supply_limit",
+   "old_value": 60,
+   "new_value": 30,
+   "unit": "days",
+   "quote": "For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 938,
+  "completion": 1570
+ },
+ "seconds": 11.79,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Non-prescription medicine supply limit reduced from two months to one month.",
+     "changes": [
+      {
+       "ingredient": "other",
+       "rule_type": "days_supply_limit",
+       "old_value": 60,
+       "new_value": 30,
+       "unit": "days",
+       "quote": "For other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

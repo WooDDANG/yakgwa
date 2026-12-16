@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 181,
+  "completion": 744
+ },
+ "seconds": 5.87,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "노르에페드린(Norephedrine)과 페닐프로판올아민(phenylpropanolamine)의 허용 농도가 50% 이하에서 30% 이하(무염기)로 강화되었습니다. 에페드린, 슈도에페드린, 메틸에페드린은 10% 이하로 변경이 없습니다.",
+     "quote": "Norephedrine and phenylpropanolamine: 30% or less (free base)."
+    }
+   }
+  ]
+ }
+}

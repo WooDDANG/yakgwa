@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1039,
+  "completion": 1338
+ },
+ "seconds": 11.31,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "Methylphenidate now has an age-based split: 2160 mg total for adults and 1080 mg total for travelers under 18. The current policy schema expresses a single quantity limit without age conditions, and this is an exception for particular travellers, so a person must decide how to encode it.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

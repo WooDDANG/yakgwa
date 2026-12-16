@@ -1,0 +1,43 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-zolpidem and zopiclone: up to 300 mg in total (each). alprazolam: up to 72 mg. tel 03-300-7200. guide: https://example.invalid/2019/72.pdf"
+  ],
+  "added": [
+   "+zolpidem and zopiclone: up to 300 mg in total (each). alprazolam: up to 72 mg. tel 03-300-7272. guide: https://example.invalid/2024/72.pdf"
+  ],
+  "numbers": [
+   [
+    "03",
+    "2019",
+    "300",
+    "300 mg",
+    "72",
+    "72 mg",
+    "7200"
+   ],
+   [
+    "03",
+    "2024",
+    "300",
+    "300 mg",
+    "72",
+    "72 mg",
+    "7272"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

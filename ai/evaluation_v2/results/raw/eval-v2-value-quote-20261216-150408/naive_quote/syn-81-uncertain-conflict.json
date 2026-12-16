@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 163,
+  "completion": 1296
+ },
+ "seconds": 11.47,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 변경 가능성이 있습니다. 새 문서의 요약(Summary) 부분에서 조피뎀(zolpidem) 반입 한도가 이전 300 mg에서 150 mg으로 축소된 것으로 기재되어 있습니다. 다만, 같은 문서의 상세 표(Details table)에서는 여전히 “zolpidem 300 mg in total (each of zolpidem and zopiclone)”라고 명시되어 있어 두 부분 간에 모순이 있습니다.",
+     "quote": "Summary: zolpidem up to 150 mg in total."
+    }
+   }
+  ]
+ }
+}

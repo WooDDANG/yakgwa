@@ -1,0 +1,324 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 5505,
+  "completion": 25966
+ },
+ "seconds": 878.52,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "NUMBERS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 기간·함량 같은 숫자가 바뀌었다",
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "1麻薬携帯輸入許可申請書 1部 (日本に麻薬を携帯して入国する場合)",
+       "申請用紙(日本語版)",
+       "記載例(日本語版)",
+       "申請用紙(英語版)",
+       "記載例(英語版)",
+       "2麻薬携帯輸出許可申請書 1部 (日本から麻薬を携帯して出国する場合)",
+       "申請用紙(日本語版)",
+       "記載例(日本語版)",
+       "申請用紙(英語版)",
+       "記載例(英語版)",
+       "3医師の診断書 1通(日本語又は英語)",
+       "患者(申請者)の住所・氏名",
+       "麻薬を必要とする理由(病名)",
+       "処方された麻薬の品名・規格、麻薬の一日量",
+       "4処方された麻薬品名が確認できる資料",
+       "お薬手帳や薬情のコピーなど",
+       "※許可書に記載する「麻薬の品名」を確認するための資料です。",
+       "5宛先を明記した返信用封筒 1枚",
+       "長3用以上の封筒(A4サイズを同封できるもの)",
+       "送料は自己負担です。簡易書留以上のものを推奨します。",
+       "※直接受け取りに来られる方は不要です。",
+       "【参考】",
+       "定形郵便物:50g以内 92円",
+       "(輸入と輸出の両方を申請した場合、許可書の総重量は25gを超えます。片方だけの場合は82円です。)",
+       "簡易書留 :上記料金+310円"
+      ],
+      "added": [
+       "申請様式ダウンロード/Downloads",
+       "申請書(記載例含む)/Application form(sample attached)",
+       "日本語",
+       "麻薬",
+       "覚醒剤原料",
+       "English",
+       "Narcotics",
+       "Stimulants raw materials"
+      ],
+      "context_before": [],
+      "context_after": [
+       "申請書類の提出先"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "申請様式ダウンロード/Downloads",
+      "summary_ko": "신청서 양식을 다운로드 섹션으로 재배치했을 뿐, 여행자가 반입할 수 있는 의약품이나 기준 자체는 변경되지 않음.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "신청서 양식 제공 방식의 레이아웃 변경일 뿐 반입 가능 의약품이나 제한 기준 자체는 바뀌지 않았기 때문입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "신청서 양식 제공 방식의 레이아웃 변경일 뿐 반입 가능 의약품이나 제한 기준 자체는 바뀌지 않았기 때문입니다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 2,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "その他",
+       "許可された場合は、麻薬携帯輸入(輸出)許可書(日本語で記載)と麻薬携帯輸入(輸出)証明書(英語で記載)各1通が交付されますので、入国(出国)時に税関で提示して下さい。",
+       "必ず、申請者本人が麻薬を携帯しなければなりません。知人等に麻薬を託すことはできません。",
+       "この許可は、日本を出入国する際のものですので、渡航先における携帯輸出入の可否等については、各国の在日大使館等にお問い合わせ下さい。"
+      ],
+      "added": [
+       "留意事項",
+       "許可後、日本語の輸入(輸出)許可書と英語の輸入(輸出)許可証明書が1通ずつ交付されますので、入国(出国)時に税関で提示して下さい。",
+       "なお、必ず申請者本人が許可を受けた麻薬・覚醒剤原料を携帯して下さい。この許可を受けても、知人等に麻薬・覚醒剤原料を託したり、別途郵送したりすることはできません。",
+       "この許可はあくまで日本を出入国する際のものですので、渡航先の外国における麻薬・覚醒剤原料の持込みを保証するものではありません。",
+       "諸外国の制度については、一部は厚生労働省のホームページ(下記)に掲載されていますが、掲載されていない国の制度については、在日大使館等に問い合わせるなど、渡航者自身の責任で確認して下さい。",
+       "【参考:厚生労働省ホームページ】",
+       "海外渡航先への医薬品の携帯による持ち込み・持ち出しの手続きについて"
+      ],
+      "context_before": [
+       "なお申請から出入国までに時間的余裕がない場合は、必ず地方厚生(支)局麻薬取締部に電話等でお問い合わせください。"
+      ],
+      "context_after": [
+       "医療用向精神薬の携帯輸出入について"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "なお、必ず申請者本人が許可を受けた麻薬・覚醒剤原料を携帯して下さい。",
+      "summary_ko": "허가받은 마약·각성제 원료는 신청자 본인이 직접 휴대해야 한다는 주의사항이 명시됨(실질 반입 규칙은 종전과 동일).",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "소지 휴대 의무와 위탁·우편 발송 금지의 내용은 종전 마약 규정을 각성제 원료에도 명확히 적용한 수준으로 실질 변경이 없기 때문입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "소지 휴대 의무와 위탁·우편 발송 금지의 내용은 종전 마약 규정을 각성제 원료에도 명확히 적용한 수준으로 실질 변경이 없기 때문입니다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 4,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "その他の薬物(大麻、覚醒剤原料等)について"
+      ],
+      "added": [
+       "その他の薬物(大麻、覚醒剤等)について"
+      ],
+      "context_before": [
+       "電話 098-853-7100"
+      ],
+      "context_after": [
+       "(1)ジアセチルモルヒネ(ヘロイン)、あへん末、覚醒剤(アンフェタミン/メタンフェタミン)"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "その他の薬物(大麻、覚醒剤等)について",
+      "summary_ko": "기타 의약품 항목 제목에서 '원료' 표현만 삭제됨.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "제목에서 '원료' 단어가 빠진 것뿐 실제 규제 대상이나 기준은 바뀌지 않았기 때문입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "제목에서 '원료' 단어가 빠진 것뿐 실제 규제 대상이나 기준은 바뀌지 않았기 때문입니다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 5,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "(3)覚醒剤原料",
+       "覚醒剤原料は、「覚せい剤取締法」の規定により、医療用の医薬品であっても、携帯による輸入(輸出)はできません。",
+       "ただし、以下に示すものは覚せい剤取締法上、覚せい剤原料には該当しませんので、携帯して輸入(輸出)することができます。",
+       "・エフェドリン、プソイドエフェドリンとして10%以下を含有するもの",
+       "・メチルエフェドリンとして10%以下を含有するもの",
+       "・フェニル酢酸として10%以下を含有するもの",
+       "・ノルエフェドリン、フェニルプロパノールとして50%以下を含有するもの"
+      ],
+      "added": [],
+      "context_before": [
+       "そのため、自己の疾病治療の目的であっても、これらのものを携帯して輸入(輸出)することはできません。"
+      ],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "prohibited",
+      "ingredient": "",
+      "applies_to": "stimulant raw materials",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "覚醒剤原料は、「覚せい剤取締法」の規定により、医療用の医薬品であっても、携帯による輸入(輸出)はできません。",
+      "summary_ko": "각성제 원료는 의료용이라도 휴대 반입이 금지된다는 규정과 저농도 예외 항목이 삭제됨.",
+      "unit": "",
+      "logic_type": {
+       "id": "V1_absolute_prohibition",
+       "name_ko": "절대 반입 금지",
+       "reason": "삭제된 조항이 각성제 원료는 의료 목적이라도 휴대 반입 자체가 금지되는 절대 금지 분류임을 규정하고 있기 때문입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V1_absolute_prohibition",
+      "name_ko": "절대 반입 금지",
+      "reason": "삭제된 조항이 각성제 원료는 의료 목적이라도 휴대 반입 자체가 금지되는 절대 금지 분류임을 규정하고 있기 때문입니다."
+     }
+    }
+   ],
+   "llm_dismissed": [
+    {
+     "source_id": "ncd-application-ja",
+     "source_url": "https://www.ncd.mhlw.go.jp/shinsei6.html",
+     "part": 3,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "向精神薬を処方されている患者さんが、自己の疾病の治療のために医療用向精神薬を携帯して出入国する際は、下図により手続きの有無等を確認してください。",
+       "なお、下図にある総量の上限値はこちらからご確認下さい。"
+      ],
+      "added": [
+       "向精神薬を自己の疾病の治療のために携帯して出入国する際は、下図により手続きの有無等を確認してください。なお、下図にある総量はこちらからご確認下さい。",
+       "※「総量」とは、向精神薬の成分としての合計重量です。",
+       "※「薬監証明」についてはこちらを参照して下さい。"
+      ],
+      "context_before": [
+       "医療用向精神薬の携帯輸出入について"
+      ],
+      "context_after": [
+       "*薬監証明窓口"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "※「総量」とは、向精神薬の成分としての合計重量です。",
+      "summary_ko": "정신약 '총량'을 성분 합계 중량으로 정의하는 설명만 추가됨.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "총량 정의와 증명서 참조 안내는 계산 기준이나 반입 제한 자체를 바꾸지 않은 용어 설명이기 때문입니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "총량 정의와 증명서 참조 안내는 계산 기준이나 반입 제한 자체를 바꾸지 않은 용어 설명이기 때문입니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 5
+ }
+}

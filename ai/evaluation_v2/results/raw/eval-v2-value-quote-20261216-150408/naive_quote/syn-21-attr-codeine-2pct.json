@@ -1,0 +1,22 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 139,
+  "completion": 392
+ },
+ "seconds": 3.32,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "코데인과 디하이드로코데인 함유 제제의 마약류 통제 제외 기준이 1% 이하에서 2% 이하로 완화되었습니다.",
+     "quote": "Codeine and dihydrocodeine: preparations containing 2% or less are excluded from the narcotics controls."
+    }
+   }
+  ]
+ }
+}

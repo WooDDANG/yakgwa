@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1384,
+  "completion": 6155
+ },
+ "seconds": 57.65,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The document replaces 薬監証明 with 輸入確認証 and adds an effective date (from 2020-09-01). This is a document/form requirement change and a possible validity-period change. The policy files already use requiredProcedure IMPORT_CONFIRMATION for the relevant psychotropics, but the evidence quotes still cite the old certificate name, and the document does not name specific INN ingredients, so a person must judge which rules to update and whether effective dates/evidence need revision.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 200,
+  "completion": 754
+ },
+ "seconds": 9.65,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 메틸페니데이트(Methylphenidate) 반입 한도에 연령 기준이 새로 추가되었습니다. 이전 문서에서는 연령 구분 없이 총 2160 mg 반입이 가능했으나, 새 문서에서는 성인은 2160 mg, 만 18세 미만 여행자는 1080 mg으로 제한되었습니다. 따라서 미성년자의 반입 허용량이 절반으로 줄어들었습니다. 접수 가능일과 처리 소요 기간(약 2주) 등 다른 사항은 변경되지 않았습니다."
+    }
+   }
+  ]
+ }
+}

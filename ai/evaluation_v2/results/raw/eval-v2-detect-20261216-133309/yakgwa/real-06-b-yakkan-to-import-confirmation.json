@@ -1,0 +1,448 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 7085,
+  "completion": 19105
+ },
+ "seconds": 150.93,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "mhlw-personal-import-ja",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+     "part": 5,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "麻薬及び向精神薬",
+       "「麻薬及び向精神薬取締法」の規定により、医療用の麻薬又は向精神薬を、医師から処方された本人が携帯して入国する場合を除いて、一般の個人が輸入することは禁止されており、違反した場合には処罰されます。 (本人が携帯せずに、他の人に持ち込んでもらったり、国際郵便等によって海外から取り寄せることはできません。)",
+       "医療用麻薬(モルヒネ、フェンタニル等)の携帯輸入:"
+      ],
+      "added": [
+       "麻薬及び向精神薬、医薬品覚醒剤原料",
+       "「麻薬及び向精神薬取締法」又は「覚醒剤取締法」の規定により、医療用の麻薬又は向精神薬若しくは医薬品覚醒剤原料を、医師から処方された本人が携帯して入国する場合を除いて、一般の個人が輸入することは禁止されており、違反した場合には処罰されます。 (本人が携帯せずに、他の人に持ち込んでもらったり、国際郵便等によって海外から取り寄せることはできません。)",
+       "医療用麻薬(モルヒネ、フェンタニル等)又は医薬品覚醒剤原料の携帯輸入:"
+      ],
+      "context_before": [
+       "2.輸入が規制されている薬物等"
+      ],
+      "context_after": [
+       "地方厚生局長の許可が必要です。詳しくは、各地方厚生局麻薬取締部にお問い合わせください。"
+      ],
+      "list_title": "麻薬及び向精神薬、医薬品覚醒剤原料 — 「麻薬及び向精神薬取締法」又は「覚醒剤取締法」の規定により、医療用の麻薬又は向精神薬若しくは医薬品覚醒剤原料を、医師から処方された本人が携帯して入国する場合を除いて、一般の個人が輸入することは禁止されており、違反した場合には処罰されます。 (本人が携帯せずに、他の人に持ち込んでもらったり、国際郵便等によって海外から取り寄せることはできません。)"
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "「麻薬及び向精神薬取締法」又は「覚醒剤取締法」の規定により、医療用の麻薬又は向精神薬若しくは医薬品覚醒剤原料を、医師から処方された本人が携帯して入国する場合を除いて、一般の個人が輸入することは禁止されており、違反した場合には処罰されます。 (本人が携帯せずに、他の人に持ち込んでもらったり、国際郵便等によって海外から取り寄せることはできません。)",
+      "summary_ko": "마약·향정신약품 및 의약품 각성제 원료의 반입 금지 규칙은 처방받은 본인 휴대 예외를 포함해 실질적 내용이 동일하며 항목 제목만 재구성되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "의사 처방을 받은 본인이 휴대하는 경우를 제외하고 반입이 금지된다는 실질적 규칙은 바뀌지 않았습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "의사 처방을 받은 본인이 휴대하는 경우를 제외하고 반입이 금지된다는 실질적 규칙은 바뀌지 않았습니다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "mhlw-personal-import-ja",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+     "part": 6,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "1か月分を超える分量又は注射剤を携帯輸入する場合は、事前に薬監証明を取得する必要があります。詳しくは、下記「3.お問い合わせ先」の該当する各厚生局のホームページをご確認ください。",
+       "覚せい剤及び覚せい剤原料",
+       "「覚せい剤取締法」の規定により、覚せい剤(メタンフェタミン、アンフェタミン)のほか、覚せい剤原料(一定濃度を超えるエフェドリン等)も、輸入が禁止されており、違反した場合には処罰されます。"
+      ],
+      "added": [
+       "1か月分を超える分量又は注射剤を携帯輸入する場合は、事前に輸入確認証を取得する必要があります。詳しくは、下記「3.お問い合わせ先」の該当する各厚生局のホームページをご確認ください。",
+       "覚醒剤",
+       "「覚醒剤取締法」の規定により、覚せい剤(メタンフェタミン、アンフェタミン)の輸入は禁止されており、違反した場合には処罰されます。"
+      ],
+      "context_before": [
+       "医療用向精神薬(ジアゼパム、トリアゾラム等)の携帯輸入:"
+      ],
+      "context_after": [
+       "大麻"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "1か月分を超える分量又は注射剤を携帯輸入する場合は、事前に輸入確認証を取得する必要があります。詳しくは、下記「3.お問い合わせ先」の該当する各厚生局のホームページをご確認ください。",
+      "summary_ko": "정해진 기간을 초과하는 분량이나 주사제 반입 시 사전 확인증이 필요하다는 실질적 요건은 바뀌지 않았습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "정해진 기간을 초과하는 분량이나 주사제 반입 시 사전 확인증이 필요하다는 실질적 요건은 바뀌지 않았습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "정해진 기간을 초과하는 분량이나 주사제 반입 시 사전 확인증이 필요하다는 실질적 요건은 바뀌지 않았습니다."
+     }
+    }
+   ],
+   "llm_dismissed": [
+    {
+     "source_id": "mhlw-personal-import-ja",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "1.医薬品等輸入報告書(薬監証明)の発給を要せず個人輸入可能な医薬品等の数量について"
+      ],
+      "added": [
+       "1.医薬品等輸入確認証の発給を要せず個人輸入可能な医薬品等の数量について",
+       "医薬品、医療機器等の品質、有効性及び安全性の確保等に関する法律(医薬品医療機器等法)の改正に伴い、これまで薬監証明を取得して輸入を行っていたものについては、令和2年9月1日以降、薬監証明に代えて輸入確認証を取得していただくことになりました。申請手続きの詳細については、申請先の厚生局(厚生労働省の地方支分部局)へお問い合わせください。"
+      ],
+      "context_before": [
+       "監視指導・麻薬対策課"
+      ],
+      "context_after": [
+       "医薬品、医薬部外品、化粧品、医療機器、体外診断用医薬品又は再生医療等製品を営業のために輸入するには、医薬品医療機器等法の規定により、厚生労働大臣の承認・許可等が必要です。"
+      ],
+      "list_title": "1.医薬品等輸入確認証の発給を要せず個人輸入可能な医薬品等の数量について"
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "これまで薬監証明を取得して輸入を行っていたものについては、令和2年9月1日以降、薬監証明に代えて輸入確認証を取得していただくことになりました。",
+      "summary_ko": "개인 수입 시 요구되는 증명서 명칭이 '약감증명'에서 '수입확인증'으로 변경되었으나 여행자의 실질적 반입 제한 내용은 동일합니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "마약·향정신약품 반입 금지나 허가 요건 등 실질적 규칙은 바뀌지 않고 증명서 이름만 변경되었습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "마약·향정신약품 반입 금지나 허가 요건 등 실질적 규칙은 바뀌지 않고 증명서 이름만 변경되었습니다."
+     }
+    },
+    {
+     "source_id": "mhlw-personal-import-ja",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+     "part": 2,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "一般の個人が自分で使用するために輸入(いわゆる個人輸入)する場合(海外から持ち帰る場合を含む。)には、原則として、地方厚生局(厚生労働省の地方支分部局)に必要書類を提出して、営業のための輸入でないことの証明を受ける必要がありますが、以下の範囲内については特例的に、税関の確認を受けたうえで輸入することができます。 当然この場合、輸入者自身が自己の個人的な使用に供することが前提ですので、輸入した医薬品等を、ほかの人へ売ったり、譲ったりすることは認められません。ほかの人の分をまとめて輸入することも認められていません。"
+      ],
+      "added": [
+       "一般の個人が自分で使用するために輸入(いわゆる個人輸入)する場合(海外から持ち帰る場合を含む。)には、原則として、地方厚生局に必要書類を提出して、営業のための輸入でないことの証明を受ける必要がありますが、以下の範囲内については特例的に、税関の確認を受けたうえで輸入することができます。 当然この場合、輸入者自身が自己の個人的な使用に供することが前提ですので、輸入した医薬品等を、ほかの人へ売ったり、譲ったりすることは認められません。ほかの人の分をまとめて輸入することも認められていません。"
+      ],
+      "context_before": [
+       "医薬品、医薬部外品、化粧品、医療機器、体外診断用医薬品又は再生医療等製品を営業のために輸入するには、医薬品医療機器等法の規定により、厚生労働大臣の承認・許可等が必要です。"
+      ],
+      "context_after": [
+       "医薬品又は医薬部外品"
+      ],
+      "list_title": "1.医薬品等輸入確認証の発給を要せず個人輸入可能な医薬品等の数量について"
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "当然この場合、輸入者自身が自己の個人的な使用に供することが前提ですので、輸入した医薬品等を、ほかの人へ売ったり、譲ったりすることは認められません。",
+      "summary_ko": "개인 수입 예외 범위와 타인 양도 금지 등 실질적 규칙은 동일하며, 관할 기관 이름의 괄호 설명만 삭제되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "개인 수입 예외 범위와 판매·양도 금지 등 여행자에게 적용되는 실질적 규칙은 변경되지 않았습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "개인 수입 예외 범위와 판매·양도 금지 등 여행자에게 적용되는 실질적 규칙은 변경되지 않았습니다."
+     }
+    },
+    {
+     "source_id": "mhlw-personal-import-ja",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+     "part": 3,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "なお、医師の処方箋又は指示によらない個人の自己使用によって、重大な健康被害の起きるおそれがある医薬品(数量に関わらず厚生労働省の確認を必要とするもの[PDF形式:76KB])については、数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません。",
+       "また、脳機能の向上等を標ぼうして海外で販売されている医薬品等に含まれる一部の成分(海外からの入国者が国内滞在中の自己の治療のために携帯して個人輸入する場合を除き、数量に関わらず厚生労働省の確認を必要とする医薬品等【PDF形式:126KB】)については、医師の処方せん又は指示によらない個人の自己使用によって健康被害や乱用につながるおそれが高いことから、数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません(ただし、海外からの入国者が国内滞在中の自己の治療のために携帯して輸入する場合を除きます。)。 ※この取り扱いは平成31年1月1日から適用されます。"
+      ],
+      "added": [
+       "なお、医師の処方箋又は指示によらない個人の自己使用によって、重大な健康被害の起きるおそれがある医薬品(数量に関わらず厚生労働省の確認を必要とするもの[PDF形式:185KB])については、数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません。",
+       "また、脳機能の向上等を標ぼうして海外で販売されている医薬品等に含まれる一部の成分(海外からの入国者が国内滞在中の自己の治療のために携帯して個人輸入する場合を除き、数量に関わらず厚生労働省の確認を必要とする医薬品等【PDF形式:119KB】)については、医師の処方せん又は指示によらない個人の自己使用によって健康被害や乱用につながるおそれが高いことから、数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません(ただし、海外からの入国者が国内滞在中の自己の治療のために携帯して輸入する場合を除きます。)。"
+      ],
+      "context_before": [
+       "上記以外の医薬品・医薬部外品:用法用量からみて2か月分以内"
+      ],
+      "context_after": [
+       "化粧品"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "なお、医師の処方箋又は指示によらない個人の自己使用によって、重大な健康被害の起きるおそれがある医薬品(数量に関わらず厚生労働省の確認を必要とするもの[PDF形式:185KB])については、数量に関係なく、医師からの処方箋等が確認できない限り、一般の個人による輸入は認められません。",
+      "summary_ko": "의사 처방 없이 개인 사용 시 건강 피해 우려가 있는 의약품의 수입 제한 규칙은 동일하며, 첨부 PDF 파일 크기만 변경되었습니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "처방전 확인 없이는 수입 불가 등 실질적 제한 내용은 바뀌지 않고 링크 파일 크기만 수정되었습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "처방전 확인 없이는 수입 불가 등 실질적 제한 내용은 바뀌지 않고 링크 파일 크기만 수정되었습니다."
+     }
+    },
+    {
+     "source_id": "mhlw-personal-import-ja",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+     "part": 4,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "上記の範囲を超えた個人輸入の場合、薬監証明の申請が必要となります。申請方法、発給要件については下記リンク先を参照願います。",
+       "薬監証明の取得について(関東信越厚生局HP)"
+      ],
+      "added": [
+       "上記の範囲を超えた個人輸入の場合、輸入確認の申請が必要となります。申請方法、発給要件については下記リンク先を参照願います。",
+       "輸入確認証の取得について(関東信越厚生局HP)"
+      ],
+      "context_before": [
+       "(3)の場合、1箱に検査薬が2個入っている場合は30箱まで輸入可能です。"
+      ],
+      "context_after": [
+       "(1)1日3回2錠服用する錠剤の2か月分数量"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "上記の範囲を超えた個人輸入の場合、輸入確認の申請が必要となります。申請方法、発給要件については下記リンク先を参照願います。",
+      "summary_ko": "범위를 초과한 개인 수입 시 필요한 절차 명칭이 '약감증명 신청'에서 '수입확인 신청'으로 변경되었으나 실질적 요건은 동일합니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "범위 초과 시 확인 신청이 필요하다는 실질적 규칙은 바뀌지 않고 서류 이름만 변경되었습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "범위 초과 시 확인 신청이 필요하다는 실질적 규칙은 바뀌지 않고 서류 이름만 변경되었습니다."
+     }
+    },
+    {
+     "source_id": "mhlw-personal-import-ja",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+     "part": 7,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "医薬品等輸入報告書(薬監証明)の申請先"
+      ],
+      "added": [
+       "輸入確認の申請先"
+      ],
+      "context_before": [
+       "もっと詳しい内容をお知りになりたい場合には、以下のとおり内容に応じてそれぞれの照会先へお問い合わせ下さい。"
+      ],
+      "context_after": [
+       "医薬品、医薬部外品、化粧品、医療機器、体外診断用医薬品又は再生医療等製品の個人輸入に関しては、貨物が輸入される区域を管轄する税関に応じて、担当する下記の地方厚生局(薬事監視指導課)にお尋ねください。"
+      ],
+      "list_title": "3.お問い合わせ先 — ※ 2020年4月1日から、九州厚生局沖縄麻薬取締支所で行っていた当該業務は近畿厚生局に移管されました。これまで九州厚生局沖縄麻薬取締支所から薬監証明の発給を受けていた方、医薬品等又は毒劇物の輸入に関するご相談をされていた方はご注意ください。"
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "輸入確認の申請先",
+      "summary_ko": "신청 창구 명칭이 '수입보고서(약감증명) 신청처'에서 '수입확인 신청처'로 변경되었으나 연락 절차는 동일합니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "실질적 신청 절차나 창구는 바뀌지 않고 명칭만 변경되었습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "실질적 신청 절차나 창구는 바뀌지 않고 명칭만 변경되었습니다."
+     }
+    },
+    {
+     "source_id": "mhlw-personal-import-ja",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1.html",
+     "part": 8,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "医薬品等輸入報告書(薬監証明)発給状況"
+      ],
+      "added": [
+       "医薬品等輸入報告書(輸入確認証)発給状況"
+      ],
+      "context_before": [
+       "4.その他の情報"
+      ],
+      "context_after": [
+       "平成22年度分"
+      ]
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "医薬品等輸入報告書(輸入確認証)発給状況",
+      "summary_ko": "발급 현황 페이지 제목에서 증명서 명칭이 '수입확인증'으로 변경되었으나 통계 내용은 동일합니다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "실질적 규칙이나 제한이 아니라 통계 페이지 제목의 표현만 변경되었습니다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "실질적 규칙이나 제한이 아니라 통계 페이지 제목의 표현만 변경되었습니다."
+     }
+    }
+   ],
+   "source_alerts": []
+  },
+  "hunks": 8
+ },
+ "retry": {
+  "attempt1": {
+   "status": "failed",
+   "seconds": 900.0,
+   "raw": {
+    "error": "timeout: 시나리오 상한 15분 초과",
+    "timeout": true
+   }
+  },
+  "note": "attempt 1: failed(timeout 15분), attempt 2: ok"
+ }
+}

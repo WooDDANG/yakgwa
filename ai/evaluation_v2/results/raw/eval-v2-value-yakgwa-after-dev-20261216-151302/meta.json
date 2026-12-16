@@ -1,0 +1,43 @@
+{
+ "skipped": {
+  "static": {},
+  "rule_based": {},
+  "pure_llm": {},
+  "yakgwa": {},
+  "naive": {},
+  "pure_llm_quote": {},
+  "naive_quote": {}
+ },
+ "requests_used": 102,
+ "tokens": {
+  "prompt": 317866,
+  "completion": 610045
+ },
+ "elapsed_s": 2908,
+ "workers": 6,
+ "daily_limit": 1000000000,
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "repeats": 1,
+ "retried": [
+  [
+   "real-09-x10-single-certificate.json",
+   "ok",
+   "HUMAN"
+  ],
+  [
+   "real-07-b-medicinal-stimulant-raw-material.json",
+   "failed",
+   null
+  ],
+  [
+   "real-06-b-yakkan-to-import-confirmation.json",
+   "failed",
+   null
+  ],
+  [
+   "syn-31-cond-days-exclude-codeine.json",
+   "failed",
+   null
+  ]
+ ]
+}

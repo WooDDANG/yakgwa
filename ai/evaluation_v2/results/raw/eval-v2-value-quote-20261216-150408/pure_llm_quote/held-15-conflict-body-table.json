@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1279,
+  "completion": 2258
+ },
+ "seconds": 22.44,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The new document states “Etizolam: 90 mg in total may be carried in” but its summary table says “etizolam 60 mg,” creating an internal contradiction about the applicable limit. A person must decide which value governs before the machine-readable policy can be updated.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,29 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-alprazolam: up to 72 mg in total may be carried in."
+  ],
+  "added": [
+   "+alprazolam is no longer subject to a carry-in quantity limit and has been removed from the table."
+  ],
+  "numbers": [
+   [
+    "72 mg"
+   ],
+   []
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

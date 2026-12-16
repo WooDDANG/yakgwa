@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1117,
+  "completion": 1696
+ },
+ "seconds": 13.7,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The document excerpt now states the medical certificate must be issued within 3 months. This is a document-validity requirement, not a medicine limit, prohibition, or permission that the current policy schema can express with the available rule_type values. A person must decide how to capture or enforce the 3-month certificate issue window.",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

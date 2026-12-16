@@ -1,0 +1,23 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 657,
+  "completion": 1723
+ },
+ "seconds": 17.12,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "HUMAN",
+     "summary": "The new excerpt adds a traveller-specific exception (“except where an entrant from overseas carries them in for their own treatment during their stay”) and an effective date, while the covered ingredients remain vague (“Certain ingredients …”). This is an exception for particular travellers and ambiguous wording that the current policy schema cannot express as a simple rule value, so a person must judge whether and how to update the alprazolam rule (or other ingredient rules).",
+     "changes": []
+    }
+   }
+  ]
+ }
+}

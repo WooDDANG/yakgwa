@@ -1,0 +1,74 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "op": "UPDATE",
+   "part": 1,
+   "rule_id": "etizolam:etizolam",
+   "field": "value",
+   "old": 90,
+   "new": 45,
+   "effect": "stricter",
+   "effective_from": null,
+   "source_id": "mhlw-personal-import",
+   "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+   "source_quote": "エチゾラム:最初の14日分は45mgまで、15日目以降は合計90mgまで携帯できます。",
+   "checks": {
+    "quote_found": true,
+    "quote_in_change": true,
+    "number_in_quote": true,
+    "condition_type_given": true
+   },
+   "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+   "llm_summary_ko": "에티졸람 반입 한도가 처음 14일분 45mg까지, 15일차 이후 총 90mg까지로 변경되었습니다.",
+   "ai_logic_type": {
+    "id": "V3_per_substance_total_cap",
+    "name_ko": "성분별 합산 상한",
+    "reason": "에티졸람 같은 향정신약 성분을 휴대하는 모든 품목에서 합산해 정한 양과 비교하고, 초과하면 치료 필요 증명(의사 진단서)이 필요한 규칙 구조와 일치한다."
+   }
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4431,
+  "completion": 13759
+ },
+ "seconds": 177.5,
+ "raw": {
+  "check_result": {
+   "changes": [
+    {
+     "op": "UPDATE",
+     "part": 1,
+     "rule_id": "etizolam:etizolam",
+     "field": "value",
+     "old": 90,
+     "new": 45,
+     "effect": "stricter",
+     "effective_from": null,
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "source_quote": "エチゾラム:最初の14日分は45mgまで、15日目以降は合計90mgまで携帯できます。",
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "extracted_by": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA",
+     "llm_summary_ko": "에티졸람 반입 한도가 처음 14일분 45mg까지, 15일차 이후 총 90mg까지로 변경되었습니다.",
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "에티졸람 같은 향정신약 성분을 휴대하는 모든 품목에서 합산해 정한 양과 비교하고, 초과하면 치료 필요 증명(의사 진단서)이 필요한 규칙 구조와 일치한다."
+     }
+    }
+   ],
+   "needs_review": [],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

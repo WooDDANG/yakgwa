@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "FLAGGED",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 127,
+  "completion": 515
+ },
+ "seconds": 5.93,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "summary": "예, 변경 사항이 있습니다. 새로운 문서에 로라제팜(Lorazepam) 반입 한도가 신규로 추가되었습니다. 알프라졸람(Alprazolam)의 규정은 변경되지 않았습니다."
+    }
+   }
+  ]
+ }
+}

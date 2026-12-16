@@ -1,0 +1,33 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-the narcotics control division accepts applications on weekdays, excluding national holidays and the year-end holidays. methylphenidate: 2160 mg in total may be carried in. processing normally takes about two weeks from the date the complete package is received."
+  ],
+  "added": [
+   "+the narcotics control division accepts applications on weekdays, excluding national holidays and the year-end holidays. methylphenidate: 2160 mg in total for adults; 1080 mg in total for travelers under 18 years of age. processing normally takes about two weeks from the date the complete package is received."
+  ],
+  "numbers": [
+   [
+    "2160 mg"
+   ],
+   [
+    "1080 mg",
+    "18 ",
+    "2160 mg"
+   ]
+  ],
+  "keywords": [
+   [],
+   []
+  ]
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "codeine",
+   "rule_type": "days_supply_limit",
+   "old_value": 60,
+   "new_value": null,
+   "unit": "days",
+   "quote": "Other medicines (non-prescription): two months' supply limit. This rule does not apply to dosage forms topical, eye, patch, nasal, ear, or to the listed narcotic ingredients, nor to codeine preparations."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1175,
+  "completion": 2777
+ },
+ "seconds": 25.48,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Codeine preparations are now excluded from the non-prescription two-months' supply (days supply) rule.",
+     "changes": [
+      {
+       "ingredient": "codeine",
+       "rule_type": "days_supply_limit",
+       "old_value": 60,
+       "new_value": null,
+       "unit": "days",
+       "quote": "Other medicines (non-prescription): two months' supply limit. This rule does not apply to dosage forms topical, eye, patch, nasal, ear, or to the listed narcotic ingredients, nor to codeine preparations."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

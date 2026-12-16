@@ -1,0 +1,31 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 0,
+ "tokens": {
+  "prompt": 0,
+  "completion": 0
+ },
+ "seconds": 0.0,
+ "raw": {
+  "removed": [
+   "-for other medicines (non-prescription), the carried supply may not exceed two months' worth of the approved maximum daily dose."
+  ],
+  "added": [
+   "+for other medicines (non-prescription), the carried supply may not exceed one month's worth of the approved maximum daily dose."
+  ],
+  "numbers": [
+   [],
+   []
+  ],
+  "keywords": [
+   [
+    "approv"
+   ],
+   [
+    "approv"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "lorazepam",
+   "rule_type": "quantity_limit",
+   "old_value": 90,
+   "new_value": "90 (tablets); 30 (oral solution)",
+   "unit": "mg",
+   "quote": "Lorazepam: tablets up to 90 mg in total; oral solution up to 30 mg in total."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1241,
+  "completion": 2868
+ },
+ "seconds": 29.15,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Lorazepam quantity limit is now split by formulation: tablets remain 90 mg total, while oral solution is newly limited to 30 mg total.",
+     "changes": [
+      {
+       "ingredient": "lorazepam",
+       "rule_type": "quantity_limit",
+       "old_value": 90,
+       "new_value": "90 (tablets); 30 (oral solution)",
+       "unit": "mg",
+       "quote": "Lorazepam: tablets up to 90 mg in total; oral solution up to 30 mg in total."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

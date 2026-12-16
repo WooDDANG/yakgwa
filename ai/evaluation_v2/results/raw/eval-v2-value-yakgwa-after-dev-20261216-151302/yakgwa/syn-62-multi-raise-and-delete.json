@@ -1,0 +1,174 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4263,
+  "completion": 9047
+ },
+ "seconds": 81.61,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Table: Alprazolam 72 mg; Zolpidem 300 mg; Zopiclone 30 mg."
+      ],
+      "added": [
+       "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)"
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "approval_required",
+      "ingredient": "alprazolam",
+      "applies_to": "alprazolam",
+      "old_value": "72",
+      "old_unit": "mg",
+      "new_value": "",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Alprazolam 72 mg",
+      "summary_ko": "알프라졸람 반입 수량 상한(72 mg) 규칙이 삭제됐다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": "V3_per_substance_total_cap",
+       "name_ko": "성분별 합산 상한",
+       "reason": "알프라졸람 같은 성분을 모든 휴대 품목에서 합산해 정해진 분량과 비교하고 초과 시 치료 필요 증명 서류를 요구하던 성분별 합산 상한 규칙이 삭제됐다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "알프라졸람 같은 성분을 모든 휴대 품목에서 합산해 정해진 분량과 비교하고 초과 시 치료 필요 증명 서류를 요구하던 성분별 합산 상한 규칙이 삭제됐다."
+     }
+    },
+    {
+     "type": "UNCLEAR",
+     "reason": "EXISTING_POLICY_COMPARISON",
+     "note": "신규 규정인지 확인하려면 기존 규정의 적용 범위와 근거를 대조해야 한다: zolpidem",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Table: Alprazolam 72 mg; Zolpidem 300 mg; Zopiclone 30 mg."
+      ],
+      "added": [
+       "Table: Zolpidem 450 mg; Zopiclone 30 mg. (The alprazolam row has been deleted and zolpidem limit raised.)"
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "VALUE_CHANGED",
+      "condition_type": "approval_required",
+      "ingredient": "zolpidem",
+      "applies_to": "zolpidem",
+      "old_value": "300",
+      "old_unit": "mg",
+      "new_value": "450",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Zolpidem 450 mg",
+      "summary_ko": "졸피뎀 반입 수량 상한이 300 mg에서 450 mg으로 상향됐다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": "V3_per_substance_total_cap",
+       "name_ko": "성분별 합산 상한",
+       "reason": "졸피뎀 같은 성분을 모든 휴대 품목에서 합산해 정해진 분량(450 mg)과 비교하고, 초과하면 치료 필요 증명 서류를 휴대해야 하는 성분별 합산 상한 규칙이기 때문이다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "졸피뎀 같은 성분을 모든 휴대 품목에서 합산해 정해진 분량(450 mg)과 비교하고, 초과하면 치료 필요 증명 서류를 휴대해야 하는 성분별 합산 상한 규칙이기 때문이다."
+     },
+     "policy_candidates": [
+      {
+       "regulation_id": "zolpidem",
+       "condition_type": "quantity_limit",
+       "applies_to": null,
+       "ingredient_inn": "zolpidem",
+       "value": 300,
+       "unit": "mg",
+       "effective_from": "2026-12-09",
+       "effective_until": null,
+       "source_ids": [
+        "jp-narcotics-act",
+        "mhlw-personal-import"
+       ],
+       "policy_record": {
+        "regulationId": "zolpidem",
+        "path": "data/policies/regulations/JP/zolpidem.json",
+        "jurisdiction": "JP",
+        "direction": "IMPORT",
+        "ruleType": "quantity_limit",
+        "target": {
+         "type": "INGREDIENTS",
+         "ingredients": [
+          "zolpidem"
+         ]
+        },
+        "ingredients": [
+         "zolpidem"
+        ],
+        "parameters": {
+         "maximum": 300,
+         "unit": "mg",
+         "onExceed": "APPROVAL_REQUIRED",
+         "requiredProcedure": "DOCTOR_CERTIFICATE"
+        },
+        "effectiveFrom": "2026-12-09",
+        "effectiveTo": null,
+        "evidence": [
+         {
+          "sourceId": "jp-narcotics-act",
+          "locator": "pilot"
+         },
+         {
+          "sourceId": "mhlw-personal-import",
+          "locator": "pilot"
+         }
+        ]
+       },
+       "period_relation": "UNKNOWN"
+      }
+     ]
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

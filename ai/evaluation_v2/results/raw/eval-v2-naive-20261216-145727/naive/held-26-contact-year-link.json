@@ -1,0 +1,21 @@
+{
+ "status": "ok",
+ "route": "NOISE",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 372,
+  "completion": 1042
+ },
+ "seconds": 9.15,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": false,
+     "summary": "의약품 반입 규정 자체에 실질적인 변경 사항은 없습니다. 연락처 전화번호와 참조 가이드라인 연도/URL만 업데이트되었습니다."
+    }
+   }
+  ]
+ }
+}

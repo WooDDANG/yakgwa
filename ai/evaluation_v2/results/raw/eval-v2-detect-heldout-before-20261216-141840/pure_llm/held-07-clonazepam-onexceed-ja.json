@@ -1,0 +1,53 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "clonazepam",
+   "rule_type": "quantity_limit",
+   "old_value": 180,
+   "new_value": 180,
+   "unit": "mg"
+  },
+  {
+   "ingredient": "clonazepam",
+   "rule_type": "quantity_limit",
+   "old_value": null,
+   "new_value": null,
+   "unit": null
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 1132,
+  "completion": 3739
+ },
+ "seconds": 30.9,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "Clonazepam import rule changed: amounts above 180 mg previously required prior approval; now they are prohibited in all cases. The 180 mg limit itself is unchanged.",
+     "changes": [
+      {
+       "ingredient": "clonazepam",
+       "rule_type": "quantity_limit",
+       "old_value": 180,
+       "new_value": 180,
+       "unit": "mg"
+      },
+      {
+       "ingredient": "clonazepam",
+       "rule_type": "quantity_limit",
+       "old_value": null,
+       "new_value": null,
+       "unit": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,69 @@
+{
+ "status": "ok",
+ "route": "HUMAN",
+ "changes": [],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 4175,
+  "completion": 3972
+ },
+ "seconds": 35.02,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "RULE_TERMS_CHANGED",
+     "note": "모델은 규칙 변경이 아니라고 했지만 금지·허가 표현이나 규제 대상 이름이 바뀌었다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Zolpidem and zopiclone: up to 300 mg in total (each) may be carried in. Alprazolam: up to 72 mg in total may be carried in."
+      ],
+      "added": [
+       "Zolpidem and zopiclone: a total of no more than 300 mg (each) is permitted to be carried in. Alprazolam: carrying in more than 72 mg in total is not permitted without procedure."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "WORDING_ONLY",
+      "condition_type": "NONE",
+      "ingredient": "",
+      "applies_to": "",
+      "old_value": "",
+      "old_unit": "",
+      "new_value": "",
+      "new_unit": "",
+      "effective_from": "",
+      "quote": "Zolpidem and zopiclone: a total of no more than 300 mg (each) is permitted to be carried in. Alprazolam: carrying in more than 72 mg in total is not permitted without procedure.",
+      "summary_ko": "zolpidem·zopiclone 각 300 mg, alprazolam 72 mg의 반입 한도와 절차는 종전과 같으며 문장 표현만 다듬어졌다.",
+      "unit": "",
+      "logic_type": {
+       "id": null,
+       "name_ko": null,
+       "reason": "의미는 같고 표현만 다를 뿐이므로 새로운 반입 제한이나 허가 규칙이 생기지 않았다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true
+     },
+     "ai_logic_type": {
+      "id": null,
+      "name_ko": null,
+      "reason": "의미는 같고 표현만 다를 뿐이므로 새로운 반입 제한이나 허가 규칙이 생기지 않았다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "hunks": 1
+ }
+}

@@ -1,0 +1,107 @@
+{
+ "status": "escalated",
+ "files": {},
+ "llm_calls": 2,
+ "tokens": {
+  "prompt": 4349,
+  "completion": 8946
+ },
+ "seconds": 87.8,
+ "raw": {
+  "check_result": {
+   "changes": [],
+   "needs_review": [
+    {
+     "type": "UNCLEAR",
+     "reason": "LLM_RULE_REMOVED",
+     "note": "규칙 삭제는 사람이 확인한다",
+     "source_id": "mhlw-personal-import",
+     "source_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kojinyunyu/topics/tp010401-1_00001.html",
+     "part": 1,
+     "origin": "text",
+     "rule_id": null,
+     "change": {
+      "removed": [
+       "Alprazolam: up to 72 mg in total may be carried in."
+      ],
+      "added": [
+       "Alprazolam is no longer subject to a carry-in quantity limit and has been removed from the table."
+      ],
+      "context_before": [],
+      "context_after": []
+     },
+     "llm": {
+      "kind": "RULE_REMOVED",
+      "condition_type": "quantity_limit",
+      "ingredient": "alprazolam",
+      "applies_to": "alprazolam",
+      "old_value": "72",
+      "old_unit": "mg",
+      "new_value": "",
+      "new_unit": "mg",
+      "effective_from": "",
+      "quote": "Alprazolam: up to 72 mg in total may be carried in.",
+      "summary_ko": "알프라졸람 반입 수량 상한 규정이 삭제돼 테이블에서 제외됐다.",
+      "unit": "mg",
+      "logic_type": {
+       "id": "V3_per_substance_total_cap",
+       "name_ko": "성분별 합산 상한",
+       "reason": "같은 성분을 모든 휴대 품목에서 합산해 정한 분량과 비교해 초과 시 증명 서류를 요구하는 성분별 합산 상한 방식이어서다."
+      },
+      "model": "private/nvidia/nemotron-3.5-super-120b-a12b @ NVIDIA"
+     },
+     "checks": {
+      "quote_found": true,
+      "quote_in_change": true,
+      "number_in_quote": true,
+      "condition_type_given": true
+     },
+     "ai_logic_type": {
+      "id": "V3_per_substance_total_cap",
+      "name_ko": "성분별 합산 상한",
+      "reason": "같은 성분을 모든 휴대 품목에서 합산해 정한 분량과 비교해 초과 시 증명 서류를 요구하는 성분별 합산 상한 방식이어서다."
+     }
+    }
+   ],
+   "llm_dismissed": [],
+   "source_alerts": []
+  },
+  "state_status": "ESCALATED",
+  "regulation_deltas": [],
+  "delta_results": [
+   {
+    "id": "check_result/needs_review/0",
+    "target_rule_id": null,
+    "status": "ESCALATED",
+    "route": "ESCALATE",
+    "reasons": [
+     "모델 분류를 사람이 확인해야 하는 변경 후보: 알프라졸람 반입 수량 상한 규정이 삭제돼 테이블에서 제외됐다.",
+     "규칙 삭제는 사람이 확인한다"
+    ],
+    "effective_date": null,
+    "changed_files": [],
+    "diff": "",
+    "validation": null
+   }
+  ],
+  "escalations": [
+   {
+    "delta": "check_result/needs_review/0",
+    "reason": "모델 분류를 사람이 확인해야 하는 변경 후보: 알프라졸람 반입 수량 상한 규정이 삭제돼 테이블에서 제외됐다.; 규칙 삭제는 사람이 확인한다",
+    "retryable": false
+   }
+  ],
+  "notes": [],
+  "patch": ""
+ },
+ "judge": {
+  "parse_ok": true,
+  "errors": [],
+  "verdicts": {
+   "n1": "NO_RESTRICTION_FOUND",
+   "b1": "APPROVAL_REQUIRED",
+   "ctl-zol-30": "NO_RESTRICTION_FOUND",
+   "ctl-zol-31": "APPROVAL_REQUIRED"
+  }
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "status": "ok",
+ "route": "DATA",
+ "changes": [
+  {
+   "ingredient": "null",
+   "rule_type": "days_supply_limit",
+   "old_value": null,
+   "new_value": 30,
+   "unit": "days",
+   "quote": "Prescription medicines: carried supply may not exceed 30 days' worth of the approved maximum daily dose; excess requires import confirmation."
+  }
+ ],
+ "llm_calls": 1,
+ "tokens": {
+  "prompt": 654,
+  "completion": 3063
+ },
+ "seconds": 23.84,
+ "raw": {
+  "attempts": [
+   {
+    "data": {
+     "changed": true,
+     "route": "DATA",
+     "summary": "New document adds a specific 30-day supply limit for prescription medicines, with import confirmation required for excess; the previous text only stated a general two-month limit for other medicines.",
+     "changes": [
+      {
+       "ingredient": "null",
+       "rule_type": "days_supply_limit",
+       "old_value": null,
+       "new_value": 30,
+       "unit": "days",
+       "quote": "Prescription medicines: carried supply may not exceed 30 days' worth of the approved maximum daily dose; excess requires import confirmation."
+      }
+     ]
+    }
+   }
+  ]
+ }
+}
