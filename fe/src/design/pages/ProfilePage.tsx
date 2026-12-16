@@ -19,6 +19,7 @@ function ProfilePage() {
     sessionChecked,
     profileName,
     profileEmail,
+    profileMascot,
     histories,
     logout,
     notify,
@@ -47,7 +48,7 @@ function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-[832px] pb-16 text-pass-navy mobile:mt-2 mobile:pb-8">
+    <div className="mx-auto mt-16 w-[calc(100%-2rem)] max-w-[832px] pb-16 text-pass-navy mobile:mt-10 mobile:pb-8">
       <h1 className="sr-only">내 정보</h1>
       <ProfilePassport side="top">
         {member ? (
@@ -55,23 +56,25 @@ function ProfilePage() {
             <ProfileIdentity
               name={profileName}
               email={profileEmail}
+              mascot={profileMascot}
               onEdit={() => setDialog("name")}
             />
             <ProfileCollections />
           </>
         ) : (
           <div className="flex min-h-[320px] flex-col items-center justify-center gap-8 text-center mobile:min-h-[300px] mobile:gap-6">
-            <h2 className="m-0 text-2xl font-bold mobile:text-xl">
+            <h2 className="m-0 text-2xl font-bold text-pass-navy mobile:text-xl">
               로그인이 필요한 서비스입니다.
             </h2>
             <button
               type="button"
               onClick={() => setDialog("login")}
+              data-button-tone="primary"
               data-action="내 정보 로그인 열기"
-              className="relative isolate min-h-12 w-full max-w-[300px] overflow-hidden rounded-full border-0 bg-pass-coral px-4 text-sm font-bold text-white hover:bg-pass-coral-hover"
+              className="relative isolate min-h-12 w-full max-w-[320px] overflow-hidden rounded-full border-0 bg-pass-coral px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-pass-coral-hover"
             >
               <DesignPattern tone="coral" />
-              로그인하고 기록 저장하기
+              <span data-button-label>로그인하고 기록 저장하기</span>
             </button>
           </div>
         )}

@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { expect, test } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import { DemoProvider } from "../model/DemoProvider";
 import { installFakeApi } from "../test/fakeApi";
 import { jsonResponse, onApi, requestsTo } from "../../test/apiMock";
@@ -18,6 +18,25 @@ const account = {
   name: "실제여행",
   email: "real@example.com",
 };
+
+beforeEach(() => {
+  const store = new Map<string, string>();
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, String(value));
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+      clear: () => {
+        store.clear();
+      },
+    },
+  });
+});
 
 function openProfile(member = true) {
   installFakeApi();
@@ -210,4 +229,42 @@ test("세션 확인이 끝나기 전에는 비회원 프로필을 표시하지 �
   await act(async () => respond(jsonResponse(account)));
   await screen.findByRole("heading", { name: account.name });
   expect(screen.getByText(account.email)).toBeTruthy();
+});
+
+test("프로필 사진을 변경하면 저장되고 로그아웃 후 다시 로그인해도 유지된다", async () => {
+  const first = openProfile();
+  await ready();
+  expect(screen.getByAltText("약과 마스코트").getAttribute("src")).toBe(
+    "/images/design/profile-mascot.png"
+  );
+
+  click("프로필 편집");
+  const dialog = within(screen.getByRole("dialog", { name: "프로필 편집" }));
+  const radios = dialog.getAllByRole("radio");
+  expect(radios).toHaveLength(4);
+  expect(radios[0].getAttribute("aria-checked")).toBe("true");
+
+  fireEvent.click(dialog.getByRole("radio", { name: "약과 마스코트 3" }));
+  expect(
+    dialog
+      .getByRole("radio", { name: "약과 마스코트 3" })
+      .getAttribute("aria-checked")
+  ).toBe("true");
+  onApi("PATCH /api/auth/me", () => jsonResponse(account));
+  fireEvent.click(dialog.getByRole("button", { name: "저장하기" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByAltText("약과 마스코트").getAttribute("src")).toBe(
+    "/images/design/profile-mascot_3.png"
+  );
+
+  onApi("POST /api/auth/logout", () => new Response(null, { status: 204 }));
+  click("로그아웃");
+  await screen.findByText("시작 화면");
+  first.unmount();
+
+  openProfile();
+  await ready();
+  expect(screen.getByAltText("약과 마스코트").getAttribute("src")).toBe(
+    "/images/design/profile-mascot_3.png"
+  );
 });

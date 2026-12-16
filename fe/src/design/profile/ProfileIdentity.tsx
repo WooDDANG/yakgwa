@@ -1,17 +1,25 @@
+import {
+  DEFAULT_PROFILE_MASCOT,
+  profileMascotSrc,
+  type ProfileMascotId,
+} from "./profileMascot";
+
 export default function ProfileIdentity({
   name,
   email,
+  mascot = DEFAULT_PROFILE_MASCOT,
   onEdit,
 }: {
   name: string;
   email: string;
+  mascot?: ProfileMascotId;
   onEdit: () => void;
 }) {
   return (
     <header className="flex min-h-24 items-start gap-[30px] mobile:flex-wrap mobile:gap-4">
       <div className="flex h-24 w-[92px] shrink-0 items-center justify-center rounded bg-pass-bg shadow-sm mobile:h-20 mobile:w-[76px]">
         <img
-          src="/images/design/profile-mascot.png"
+          src={profileMascotSrc(mascot)}
           alt="약과 마스코트"
           className="h-[88px] w-[77px] object-contain mobile:h-[74px] mobile:w-16"
         />

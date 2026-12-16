@@ -35,6 +35,12 @@ import {
 } from "./passes";
 import type { DemoPass, DemoSession, DemoTrip } from "./types";
 import { validTravel } from "../lookup/validation";
+import {
+  DEFAULT_PROFILE_MASCOT,
+  loadProfileMascot,
+  saveProfileMascot,
+  type ProfileMascotId,
+} from "../profile/profileMascot";
 import { DemoContext } from "./DemoContext";
 import NotificationBar from "../components/NotificationBar";
 
@@ -67,6 +73,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const [sessionChecked, setSessionChecked] = useState(false);
   const [profileName, setProfileName] = useState("");
   const [profileEmail, setProfileEmail] = useState("");
+  const [profileMascot, setProfileMascotState] = useState<ProfileMascotId>(
+    DEFAULT_PROFILE_MASCOT
+  );
   const [trip, setTrip] = useState<DemoTrip>(() => emptyTrip());
   const [result, setResult] = useState<DemoPass | null>(null);
   const [histories, setHistories] = useState<DemoPass[]>([]);
@@ -186,6 +195,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       setSession("member");
       setProfileName(account.name);
       setProfileEmail(account.email);
+      setProfileMascotState(loadProfileMascot(account.email));
       void loadHistories();
     },
     [loadHistories]
@@ -234,6 +244,13 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       }
     },
     [enter]
+  );
+  const setProfileMascot = useCallback(
+    (mascot: ProfileMascotId) => {
+      saveProfileMascot(profileEmail, mascot);
+      setProfileMascotState(mascot);
+    },
+    [profileEmail]
   );
   const renameProfile = useCallback(
     async (name: string) => {
@@ -304,6 +321,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       setSessionChecked(true);
       setProfileName("");
       setProfileEmail("");
+      setProfileMascotState(DEFAULT_PROFILE_MASCOT);
       setHistories([]);
       setHistoryLoading(false);
       resetTrip();
@@ -355,6 +373,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         sessionChecked,
         profileName,
         profileEmail,
+        profileMascot,
+        setProfileMascot,
         enterGuest: () => {
           authGeneration.current += 1;
           setSessionChecked(true);

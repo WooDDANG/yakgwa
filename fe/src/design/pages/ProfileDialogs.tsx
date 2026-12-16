@@ -2,11 +2,19 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import DesignModal from "../components/DesignModal";
 import { useDemo } from "../model/useDemo";
+import { PROFILE_MASCOTS } from "../profile/profileMascot";
 import { darkButton, formInput, lightButton } from "./pageStyles";
 
 export function EditNameDialog({ onClose }: { onClose: () => void }) {
-  const { profileName, renameProfile, notify } = useDemo();
+  const {
+    profileName,
+    profileMascot,
+    renameProfile,
+    setProfileMascot,
+    notify,
+  } = useDemo();
   const [name, setName] = useState(profileName);
+  const [mascot, setMascot] = useState(profileMascot);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -24,7 +32,8 @@ export function EditNameDialog({ onClose }: { onClose: () => void }) {
       setError("이름을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
       return;
     }
-    notify("이름을 수정했어요.");
+    setProfileMascot(mascot);
+    notify("프로필을 수정했어요.");
     close();
   }
 
@@ -50,6 +59,43 @@ export function EditNameDialog({ onClose }: { onClose: () => void }) {
               aria-describedby={error ? "profile-name-error" : undefined}
             />
           </label>
+          <fieldset className="m-0 grid gap-2 border-0 p-0">
+            <legend className="p-0 text-sm font-semibold text-pass-navy">
+              프로필 사진
+            </legend>
+            <div
+              role="radiogroup"
+              aria-label="프로필 사진"
+              className="grid grid-cols-4 gap-2.5 mobile:grid-cols-2"
+            >
+              {PROFILE_MASCOTS.map((option) => {
+                const selected = mascot === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={option.label}
+                    disabled={busy}
+                    onClick={() => setMascot(option.id)}
+                    data-action={`프로필 사진 선택:${option.id}`}
+                    className={`flex h-24 items-center justify-center rounded-xl p-2 transition-colors ${
+                      selected
+                        ? "border-2 border-solid border-pass-navy bg-pass-bg"
+                        : "border border-solid border-pass-border bg-white hover:border-pass-muted"
+                    }`}
+                  >
+                    <img
+                      src={option.src}
+                      alt={option.label}
+                      className="h-16 w-14 object-contain"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
           {error && (
             <p
               id="profile-name-error"
