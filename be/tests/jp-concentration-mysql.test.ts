@@ -153,10 +153,10 @@ test.skipIf(!testDatabaseUrl)(
 );
 
 test.skipIf(!testDatabaseUrl)(
-  "함유 비율이 없는 품목은 그 기준만 판단 보류다",
+  "함유 비율이 없는 품목은 수량이 없어 기준을 넘는 것으로 보고 승인 필요다",
   async () => {
     expect(await ruleOf("unknownRatio", "concentration_limit")).toMatchObject({
-      status: "UNKNOWN",
+      status: "APPROVAL_REQUIRED",
       reason: expect.stringContaining("함유 비율"),
     });
   }

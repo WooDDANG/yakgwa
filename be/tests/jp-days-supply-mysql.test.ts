@@ -182,12 +182,14 @@ test.skipIf(!testDatabaseUrl)(
 );
 
 test.skipIf(!testDatabaseUrl)(
-  "수량이 없으면 기간 한도 기준만 판단 보류다",
+  "수량이 없으면 기간 한도 기준을 넘는 것으로 보고 승인 필요다",
   async () => {
     const { rule } = await assessOne("other");
     expect(rule).toMatchObject({
-      status: "UNKNOWN",
-      reason: "반입 수량이 없어 며칠분을 계산할 수 없습니다.",
+      status: "APPROVAL_REQUIRED",
+      reason: expect.stringContaining(
+        "반입 수량이 없어 며칠분을 계산할 수 없습니다."
+      ),
     });
   }
 );
