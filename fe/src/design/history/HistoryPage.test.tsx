@@ -89,7 +89,6 @@ test("서버 기록의 약 목록을 표시하고 상세 스냅샷을 열며 새
   renderHistory();
   const first = within(await firstRecord());
   expect(screen.getAllByRole("article")).toHaveLength(6);
-  expect(screen.queryByRole("button", { name: /삭제/ })).toBeNull();
   expect(first.getByText("KOR")).toBeTruthy();
   expect(first.getByText("JPN")).toBeTruthy();
   for (const medication of fakeMedications.slice(0, 2)) {
@@ -218,4 +217,62 @@ test("기록의 성분 주의 개수에는 승인 필요와 판단 보류를 함
     "성분 주의2개",
     "반입 가능1개",
   ]);
+});
+
+test("비회원은 기록 화면에서 이전 검색 기록 제목과 로그인 안내를 보고 로그인 후 기록을 확인한다", async () => {
+  installFakeApi();
+  onApi("GET /api/auth/me", () => jsonResponse({ code: "UNAUTHORIZED" }, 401));
+  renderHistory();
+  await screen.findByRole("heading", { name: "로그인이 필요한 서비스입니다." });
+  expect(screen.getByRole("heading", { name: "이전 검색 기록" })).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "조회 기록 목록" })).toBeNull();
+  fireEvent.click(
+    screen.getByRole("button", { name: "로그인하고 기록 저장하기" })
+  );
+  const dialog = within(screen.getByRole("dialog", { name: "약과 로그인" }));
+  fireEvent.change(dialog.getByLabelText("이메일 주소"), {
+    target: { value: "traveler@yakgwa.kr" },
+  });
+  fireEvent.change(dialog.getByLabelText("비밀번호"), {
+    target: { value: "demo-pass-1" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "로그인" }));
+  await firstRecord();
+  expect(screen.getAllByRole("article")).toHaveLength(6);
+});
+
+test("기록 카드의 검색한 의약품명을 누르면 약품 상세 정보 모달을 연다", async () => {
+  installMemberApi();
+  renderHistory();
+  const first = within(await firstRecord());
+  fireEvent.click(
+    first.getByRole("button", { name: fakeMedications[0].productName })
+  );
+  const dialog = await screen.findByRole("dialog", { name: "약품 상세 정보" });
+  expect(within(dialog).getByText(fakeMedications[0].productName)).toBeTruthy();
+});
+
+test("기록 카드의 삭제를 누르면 확인 모달을 열고 확인 시 해당 기록만 삭제한다", async () => {
+  installMemberApi();
+  renderHistory();
+  const first = within(await firstRecord());
+  fireEvent.click(first.getByRole("button", { name: /조회 기록 삭제/ }));
+  const dialog = screen.getByRole("dialog", { name: "기록을 삭제할까요?" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(requestsTo("DELETE /api/assessments/history/:historyId")).toHaveLength(
+    0
+  );
+
+  fireEvent.click(first.getByRole("button", { name: /조회 기록 삭제/ }));
+  fireEvent.click(
+    within(
+      screen.getByRole("dialog", { name: "기록을 삭제할까요?" })
+    ).getByRole("button", { name: "확인" })
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(requestsTo("DELETE /api/assessments/history/:historyId")).toHaveLength(
+    1
+  );
+  expect(screen.getAllByRole("article")).toHaveLength(5);
 });

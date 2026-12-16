@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { DemoProvider } from "./model/DemoProvider";
-import { useDemo } from "./model/useDemo";
 import DesignHeader from "./components/DesignHeader";
 import LandingPage from "./pages/LandingPage";
 import ProfilePage from "./pages/ProfilePage";
@@ -23,11 +22,6 @@ import "./fonts.css";
 import "./motion/controls.css";
 import { useControlMotion } from "./motion/useControlMotion";
 
-function MemberOnly({ children }: { children: ReactNode }) {
-  const { session, sessionChecked } = useDemo();
-  if (!sessionChecked) return null;
-  return session === "member" ? children : <Navigate to="/" replace />;
-}
 function ExistingPage({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto mt-8 w-[calc(100%-2rem)] max-w-[1088px] rounded-3xl bg-white p-8 mobile:p-5">
@@ -59,6 +53,7 @@ function DesignRoutes() {
     <div
       ref={motionRoot}
       data-design-motion
+      data-landing={pathname === "/" || undefined}
       onClickCapture={logClick}
       className={`min-h-dvh font-body text-pass-navy selection:bg-pass-blue/25 ${pathname === "/admin" || pathname.startsWith("/admin/") ? "bg-pass-navy" : "bg-pass-bg"}`}
     >
@@ -74,14 +69,7 @@ function DesignRoutes() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/lookup" element={<LookupPage />} />
           <Route path="/results" element={<ResultsPage />} />
-          <Route
-            path="/history"
-            element={
-              <MemberOnly>
-                <HistoryPage />
-              </MemberOnly>
-            }
-          />
+          <Route path="/history" element={<HistoryPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<OverviewPage />} />

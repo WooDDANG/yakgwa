@@ -2,6 +2,7 @@ import { createContext } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { FollowUpAnswer } from "../../features/assessment/types";
 import type { Countries } from "../../features/countries/useCountries";
+import type { ProfileMascotId } from "../profile/profileMascot";
 import type { DemoPass, DemoSession, DemoTrip } from "./types";
 
 export type DemoContextValue = {
@@ -10,6 +11,8 @@ export type DemoContextValue = {
   sessionChecked: boolean;
   profileName: string;
   profileEmail: string;
+  profileMascot: ProfileMascotId;
+  setProfileMascot: (mascot: ProfileMascotId) => void;
   /** 이름을 서버에 저장한다. 실패하면 안내를 띄우고 false. */
   renameProfile: (name: string) => Promise<boolean>;
   enterGuest: () => void;
@@ -34,7 +37,7 @@ export type DemoContextValue = {
   openPass: (pass: DemoPass) => Promise<boolean>;
   histories: DemoPass[];
   historyLoading: boolean;
-  removeHistory: (id: string) => void;
+  removeHistory: (id: string) => Promise<boolean>;
   clearHistory: () => Promise<boolean>;
   caution: boolean;
   setCaution: (value: boolean) => void;

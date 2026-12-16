@@ -5,7 +5,7 @@ import type {
 import type { Evidence } from "../../features/assessment/types";
 import type { HistoryDetail } from "../../features/history/historyDetail";
 import type { HistorySummary } from "../../features/history/useHistoryList";
-import { medicationLabelOf } from "./catalog";
+import { medicationLabelOf, medicationOf } from "./catalog";
 import type { DemoMedication, DemoPass, DemoTrip } from "./types";
 
 type Assessed = Pick<DisplayedAssessment, "medications">;
@@ -43,7 +43,10 @@ function medicationsOf(assessment: Assessed, trip: DemoTrip): DemoMedication[] {
       evidence: evidenceOf(medication.rules),
       rules: medication.rules,
       requiredProcedures: medication.requiredProcedures,
-      imageUrl: medication.imageUrl,
+      imageUrl:
+        medication.imageUrl ??
+        medicationOf(medication.medicationId)?.imageUrl ??
+        null,
     };
   });
 }
@@ -93,7 +96,7 @@ export function passFromHistoryDetail(
   detail: HistoryDetail
 ): DemoPass {
   const trip: DemoTrip = {
-    mode: detail.input.trip ? "detailed" : "simple",
+    mode: "detailed",
     origin: detail.origin ?? "",
     destination: detail.destination ?? "",
     purpose: detail.input.trip?.purpose ?? "",
@@ -120,7 +123,7 @@ export function passFromHistorySummary(summary: HistorySummary): DemoPass {
     id: summary.historyId,
     createdAt: summary.assessedAt,
     trip: {
-      mode: "simple",
+      mode: "detailed",
       origin: summary.origin,
       destination: summary.destination,
       purpose: "",

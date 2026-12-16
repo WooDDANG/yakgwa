@@ -12,18 +12,28 @@ import { DemoProvider } from "../model/DemoProvider";
 import { installFakeApi } from "../test/fakeApi";
 import { jsonResponse, onApi, requestsTo } from "../../test/apiMock";
 import DesignHeader from "../components/DesignHeader";
+import LandingPage from "../pages/LandingPage";
 import ProfilePage from "../pages/ProfilePage";
 
-function renderAuth() {
+function renderAuth(initialPath = "/profile") {
   return render(
-    <MemoryRouter initialEntries={["/profile"]}>
+    <MemoryRouter initialEntries={[initialPath]}>
       <DemoProvider>
         <DesignHeader />
         <Routes>
           <Route path="/profile" element={<ProfilePage />} />
           <Route
+            path="/lookup"
+            element={<Link to="/profile">프로필로 이동</Link>}
+          />
+          <Route
             path="/"
-            element={<Link to="/profile">프로필 다시 보기</Link>}
+            element={
+              <>
+                <LandingPage />
+                <Link to="/profile">프로필 다시 보기</Link>
+              </>
+            }
           />
         </Routes>
       </DemoProvider>
@@ -46,7 +56,9 @@ test("로그인 실패는 모달에 남고 재시도 성공 후 현재 프로필
   installFakeApi();
   onApi("GET /api/auth/me", () => jsonResponse({ code: "UNAUTHORIZED" }, 401));
   renderAuth();
-  fireEvent.click(screen.getByRole("button", { name: "로그인 창 열기" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "로그인하고 기록 저장하기" })
+  );
   let dialog = credentials("traveler@yakgwa.kr", "wrong-password");
   fireEvent.click(dialog.getByRole("button", { name: "로그인" }));
   expect(
@@ -64,7 +76,9 @@ test("회원가입 중복 이메일 오류를 표시하고 새 계정의 서버 
   installFakeApi();
   onApi("GET /api/auth/me", () => jsonResponse({ code: "UNAUTHORIZED" }, 401));
   renderAuth();
-  fireEvent.click(screen.getByRole("button", { name: "로그인 창 열기" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "로그인하고 기록 저장하기" })
+  );
   let dialog = credentials("traveler@yakgwa.kr");
   fireEvent.click(dialog.getByRole("button", { name: /계정 만들기/ }));
   fireEvent.change(dialog.getByLabelText("이름"), {
@@ -102,10 +116,13 @@ test.each([false, true])(
           restore = resolve;
         })
     );
-    renderAuth();
-    fireEvent.click(screen.getByRole("button", { name: "로그인 창 열기" }));
+    renderAuth("/");
+    fireEvent.click(
+      screen.getByRole("button", { name: "로그인하고 기록 저장하기" })
+    );
     const dialog = credentials("traveler@yakgwa.kr");
     fireEvent.click(dialog.getByRole("button", { name: "로그인" }));
+    fireEvent.click(await screen.findByRole("link", { name: "프로필로 이동" }));
     await screen.findByText("traveler@yakgwa.kr");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     if (logout) {

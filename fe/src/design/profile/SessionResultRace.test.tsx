@@ -46,7 +46,7 @@ function ResultRequestScreen() {
         onClick={() =>
           setTrip({
             ...trip,
-            mode: "simple",
+            mode: "detailed",
             origin: "KR",
             destination: "JP",
             items: [
