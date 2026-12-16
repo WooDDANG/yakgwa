@@ -13,7 +13,11 @@ export default function DemoResultNotice({
   return (
     <div className="grid gap-3 text-xs/[1.8] text-pass-muted">
       {showScope && (
-        <ScopeBanner scope={metadata?.scope} coverage={metadata?.coverage} />
+        <ScopeBanner
+          inheritText
+          scope={metadata?.scope}
+          coverage={metadata?.coverage}
+        />
       )}
       {metadata ? (
         <p className="m-0">

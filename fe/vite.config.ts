@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => {
   return {
     envDir,
     plugins: [react(), tailwindcss()],
+    // 첫 저장 시 지연 로딩된 라이브러리의 최적화로 새로고침되어 조회 결과가 사라지는 것을 막는다.
+    optimizeDeps: { include: ["pdfmake/build/pdfmake", "exceljs"] },
     server: {
       // 로컬 개발에서는 /api 요청을 로컬 BE로 넘긴다.
       // 배포 환경은 infra/nginx의 /api/ 프록시가 같은 역할을 한다.

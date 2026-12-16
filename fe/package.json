@@ -14,10 +14,13 @@
     "contracts:check": "node scripts/generate-contracts.mjs --check"
   },
   "dependencies": {
+    "@expo-google-fonts/noto-sans-kr": "^0.4.4",
     "@fontsource-variable/noto-sans-kr": "^5.3.1",
     "@fontsource-variable/source-code-pro": "^5.3.1",
     "@react-three/fiber": "^9.8.2",
     "@shadergradient/react": "2.4.20",
+    "exceljs": "^4.4.0",
+    "pdfmake": "~0.2.23",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^7.18.7",
@@ -28,6 +31,7 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",
+    "@types/pdfmake": "~0.2.13",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.169.0",

@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, expect, test, vi } from "vitest";
 import { DemoProvider } from "../model/DemoProvider";
 import { useDemo } from "../model/useDemo";
@@ -55,7 +55,10 @@ async function openResults(fromHistory = false) {
       initialEntries={[{ pathname: "/results", state: { fromHistory } }]}
     >
       <DemoProvider>
-        <ResultExample />
+        <Routes>
+          <Route path="/results" element={<ResultExample />} />
+          <Route path="/history" element={<h1>조회 기록</h1>} />
+        </Routes>
       </DemoProvider>
     </MemoryRouter>
   );
@@ -142,13 +145,14 @@ function responseWithRules() {
   });
 }
 
-test("기록에서 연 결과에 조회 기록으로 돌아가는 링크를 표시한다", async () => {
+test("기록에서 연 결과에서 돌아가기 버튼을 누르면 조회 기록으로 이동한다", async () => {
   await openResults(true);
+  fireEvent.click(
+    screen.getByRole("button", { name: /조회 기록으로 돌아가기/ })
+  );
   expect(
-    screen
-      .getByRole("link", { name: /조회 기록으로 돌아가기/ })
-      .getAttribute("href")
-  ).toBe("/history");
+    await screen.findByRole("heading", { name: "조회 기록" })
+  ).toBeTruthy();
 });
 
 test("모바일은 판정별로 넘기고 탭을 바꾸면 첫 약부터 보여 준다", async () => {
@@ -160,7 +164,7 @@ test("모바일은 판정별로 넘기고 탭을 바꾸면 첫 약부터 보여 
   try {
     await openResults();
     expect(
-      screen.queryByRole("link", { name: /조회 기록으로 돌아가기/ })
+      screen.queryByRole("button", { name: /조회 기록으로 돌아가기/ })
     ).toBeNull();
     const review = await screen.findByRole("tab", { name: "확인필요(2)" });
     expect(screen.getByRole("tab", { selected: true }).textContent).toBe(
@@ -261,10 +265,15 @@ test("약품 상세 요청 실패는 재시도할 수 있고 없는 제조사나
   );
   const dialog = within(screen.getByRole("dialog", { name: "약품 상세 정보" }));
   await dialog.findByRole("alert");
+  const retry = dialog.getByRole("button", { name: "다시 시도" });
+  expect(retry.parentElement).toBe(
+    dialog.getByRole("button", { name: "닫기" }).parentElement
+  );
   failed = false;
-  fireEvent.click(dialog.getByRole("button", { name: "다시 시도" }));
+  fireEvent.click(retry);
   await waitFor(() => expect(dialog.queryByRole("alert")).toBeNull());
   expect(await dialog.findByText("ingredient-a 10mg/tablet")).toBeTruthy();
+  expect(dialog.queryByRole("button", { name: "다시 시도" })).toBeNull();
   expect(dialog.queryByText("약과 예시 제약사")).toBeNull();
   expect(dialog.getAllByText("정보 미제공").length).toBeGreaterThanOrEqual(2);
 });
@@ -373,4 +382,17 @@ test("공식 근거가 없거나 안전한 원문 주소가 없으면 링크를 
   );
   expect(screen.queryByRole("link")).toBeNull();
   expect(screen.getByText("원문 주소 미제공")).toBeTruthy();
+});
+test("파일 저장 목록은 마우스와 터치로 열리고 Esc 또는 바깥 터치로 닫힌다", async () => {
+  await openResults();
+  const trigger = screen.getByRole("button", { name: "파일로 저장하기" });
+  fireEvent.pointerOver(trigger, { pointerType: "mouse" });
+  expect(screen.getByRole("button", { name: "PDF로 저장" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "EXCEL로 저장" })).toBeTruthy();
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("list", { name: "파일 형식" })).toBeNull();
+  fireEvent.click(trigger);
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.pointerDown(document.body);
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
 });

@@ -84,7 +84,7 @@ async function addMedication(letter: string) {
   click(new RegExp("예시 의약품 " + letter + ".*담기"));
 }
 
-test("시작·로그인 메뉴를 숨기고 비회원에게 조회·안내만 표시한다", async () => {
+test("시작·로그인 메뉴를 숨기고 비회원에게 조회·내 정보만 표시한다", async () => {
   await openApp();
   expect(screen.queryByRole("navigation")).toBeNull();
   click(/로그인하고 기록 저장하기/);
@@ -100,7 +100,7 @@ test("시작·로그인 메뉴를 숨기고 비회원에게 조회·안내만 �
     within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent)
-  ).toEqual(["조회", "기록", "내 정보"]);
+  ).toEqual(["조회", "내 정보"]);
   expect(within(nav).queryByRole("button")).toBeNull();
   expectNoSavedLookups();
 });
@@ -212,7 +212,9 @@ test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와
   await act(async () => {
     await vi.advanceTimersByTimeAsync(1);
   });
-  expect(screen.getByTestId("current-pathname").textContent).toBe("/results");
+  expect(screen.getByTestId("current-pathname").textContent).toMatch(
+    /^\/results\/[\da-f-]+$/
+  );
   expect(
     screen.getByRole("heading", { name: "약 봉투별 반입 조회 결과" })
   ).toBeTruthy();
@@ -325,7 +327,9 @@ test("모션 감소 설정에서도 5초 동안 조회한 뒤 결과와 기록 �
   await act(async () => {
     await vi.advanceTimersByTimeAsync(1);
   });
-  expect(screen.getByTestId("current-pathname").textContent).toBe("/results");
+  expect(screen.getByTestId("current-pathname").textContent).toMatch(
+    /^\/results\/[\da-f-]+$/
+  );
   expect(
     screen.getByRole("heading", { name: "약 봉투별 반입 조회 결과" })
   ).toBeTruthy();
@@ -691,7 +695,9 @@ test("조회 기록 카드를 열면 상세를 불러와 그때의 판정 결과
     screen.getAllByRole("button", { name: /조회 기록 결과 다시 보기/ })[0]
   );
   await settle();
-  expect(screen.getByTestId("current-pathname").textContent).toBe("/results");
+  expect(screen.getByTestId("current-pathname").textContent).toBe(
+    "/results/00000000-0000-4000-8000-000000000200"
+  );
   expect(
     screen.getByRole("button", {
       name: "예시 의약품 A 500mg 약 봉투 판정 결과 열기",
@@ -766,7 +772,7 @@ test("비회원 내 정보 화면 로그인은 조회 입력을 보존하고 회
     within(navigation)
       .getAllByRole("link")
       .map((link) => link.textContent)
-  ).toEqual(["조회", "기록", "내 정보"]);
+  ).toEqual(["조회", "내 정보"]);
   expect(within(navigation).queryByRole("button")).toBeNull();
 
   fireEvent.click(within(navigation).getByRole("link", { name: "내 정보" }));
@@ -806,5 +812,47 @@ test("비회원 내 정보 화면 로그인은 조회 입력을 보존하고 회
     screen.getByRole("combobox", { name: "도착 국가" }).textContent
   ).toContain("일본");
   expect(requestsTo("POST /api/auth/login")).toHaveLength(1);
+  expect(requestsTo("POST /api/assessments")).toHaveLength(0);
+});
+test("회원이 결과 URL을 새로고침해도 재판정 없이 해당 기록만 복원한다", async () => {
+  vi.useFakeTimers();
+  onApi("GET /api/auth/me", () =>
+    jsonResponse({ id: crypto.randomUUID(), email: "a@b.kr", name: "김여행" })
+  );
+  const first = await openApp("/lookup");
+  await prepareTicket();
+  await addMedication("A");
+  click("티켓 뜯고 조회하기");
+  click("확인");
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5000);
+  });
+  const path = screen.getByTestId("current-pathname").textContent!;
+  expect(path).toMatch(/^\/results\/[\da-f-]+$/);
+  expect(requestsTo("GET /api/assessments/history/:historyId")).toHaveLength(0);
+  first.unmount();
+  await openApp(path);
+  expect(screen.getByTestId("current-pathname").textContent).toBe(path);
+  expect(
+    screen.getByRole("heading", { name: "약 봉투별 반입 조회 결과" })
+  ).toBeTruthy();
+  expect(requestsTo("GET /api/assessments/history/:historyId")).toHaveLength(1);
+  expect(requestsTo("POST /api/assessments")).toHaveLength(1);
+});
+
+test("비회원은 기록 탭이 없고 회원 결과 주소에서 기록을 요청하지 않는다", async () => {
+  await openApp("/results/00000000-0000-4000-8000-000000000200");
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
+  expect(screen.queryByRole("link", { name: "기록" })).toBeNull();
+  expect(requestsTo("GET /api/assessments/history/:historyId")).toHaveLength(0);
+  expectNoSavedLookups();
+});
+
+test("삭제된 회원 결과는 다른 판정을 대신 표시하지 않고 기록 화면으로 돌아간다", async () => {
+  onApi("GET /api/auth/me", () =>
+    jsonResponse({ id: crypto.randomUUID(), email: "a@b.kr", name: "김여행" })
+  );
+  await openApp("/results/00000000-0000-4000-8000-000000000299");
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
   expect(requestsTo("POST /api/assessments")).toHaveLength(0);
 });

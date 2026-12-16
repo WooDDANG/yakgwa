@@ -29,12 +29,15 @@ export type DemoContextValue = {
   setTrip: Dispatch<SetStateAction<DemoTrip>>;
   resetTrip: () => void;
   result: DemoPass | null;
-  /** 지금 입력으로 판정해 결과를 만든다. 실패하면 안내를 띄우고 false를 돌려준다. */
-  submitLookup: () => Promise<boolean>;
+  /** 판정에 성공하면 결과 경로를 돌려준다. 실패하면 안내를 띄우고 false를 돌려준다. */
+  submitLookup: () => Promise<string | false>;
   /** 추가 질문에 답해 같은 판정 세션으로 다시 판정한다. 실패하면 안내를 띄우고 false. */
-  answerFollowUps: (answers: FollowUpAnswer[]) => Promise<boolean>;
-  /** 조회 기록 카드를 결과 화면으로 연다. 상세를 못 가져오면 안내를 띄우고 false. */
-  openPass: (pass: DemoPass) => Promise<boolean>;
+  answerFollowUps: (answers: FollowUpAnswer[]) => Promise<string | false>;
+  /** 기록 ID로 당시 결과를 복원한다. 상세를 못 가져오면 안내를 띄우고 false. */
+  openPass: (
+    pass: Pick<DemoPass, "id">,
+    signal?: AbortSignal
+  ) => Promise<boolean>;
   histories: DemoPass[];
   historyLoading: boolean;
   removeHistory: (id: string) => Promise<boolean>;

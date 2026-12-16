@@ -1,3 +1,4 @@
+import { useLocation, useNavigate } from "react-router";
 import { useState } from "react";
 import type { FollowUpQuestion } from "../../features/assessment/types";
 import { useDemo } from "../model/useDemo";
@@ -9,6 +10,8 @@ export default function FollowUpQuantityForm({
   question: FollowUpQuestion;
   onAnswered: () => void;
 }) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const { answerFollowUps } = useDemo();
   const [dose, setDose] = useState("");
   const [sending, setSending] = useState(false);
@@ -27,9 +30,13 @@ export default function FollowUpQuantityForm({
         setSending(true);
         void answerFollowUps([
           { questionId: question.questionId, value: { amount } },
-        ]).then((ok) => {
+        ]).then((path) => {
           setSending(false);
-          if (ok) onAnswered();
+          if (path) {
+            onAnswered();
+            if (path !== location.pathname)
+              navigate(path, { replace: true, state: location.state });
+          }
         });
       }}
     >

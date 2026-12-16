@@ -42,17 +42,19 @@ export default function DesignHeader() {
             aria-label="페이지 이동"
             className="flex flex-wrap items-center gap-1 rounded-full border border-solid border-pass-line bg-white p-1.5 shadow-sm mobile:gap-0 mobile:p-1"
           >
-            {links.map(({ to, label }) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) =>
-                  `${navigationItemClassName} ${isActive || (to === "/lookup" && pathname === "/results") ? "bg-pass-navy text-white" : inactiveNavigationClassName}`
-                }
-              >
-                {label}
-              </NavLink>
-            ))}
+            {links
+              .filter(({ to }) => isMember || to !== "/history")
+              .map(({ to, label }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={({ isActive }) =>
+                    `${navigationItemClassName} ${isActive || (to === "/lookup" && (pathname === "/results" || pathname.startsWith("/results/"))) ? "bg-pass-navy text-white" : inactiveNavigationClassName}`
+                  }
+                >
+                  {label}
+                </NavLink>
+              ))}
           </nav>
         ) : null}
       </div>

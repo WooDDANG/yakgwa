@@ -20,7 +20,7 @@ export function useLookupTransition(rootRef: RefObject<HTMLElement | null>) {
   const startedRef = useRef(false);
   const ticketTop = useRef<number | undefined>(undefined);
   // 판정 요청은 시작할 때 한 번만 보낸다. 효과가 StrictMode에서 다시 돌아도 이 요청을 이어 받는다.
-  const assessmentRef = useRef<Promise<boolean> | null>(null);
+  const assessmentRef = useRef<ReturnType<typeof submitLookup> | null>(null);
   const submitRef = useRef(submitLookup);
 
   useEffect(() => {
@@ -44,15 +44,15 @@ export function useLookupTransition(rootRef: RefObject<HTMLElement | null>) {
     let finished = false;
     let sceneDone = false;
     let progressDone = false;
-    let assessed = false;
+    let resultUrl: string | undefined;
     let timer: number | undefined;
     const scene = createLookupSceneMotion(rootRef.current, setPhase);
 
     function finish() {
-      if (!active || finished || !sceneDone || !progressDone || !assessed)
+      if (!active || finished || !sceneDone || !progressDone || !resultUrl)
         return;
       finished = true;
-      navigate("/results");
+      navigate(resultUrl);
     }
     function advance() {
       window.clearTimeout(timer);
@@ -67,9 +67,9 @@ export function useLookupTransition(rootRef: RefObject<HTMLElement | null>) {
 
     // 판정 요청은 연출과 함께 보내고, 연출이 끝나도 응답이 없으면 기다린다.
     // 실패하면 연출을 되돌려 입력 화면에서 안내를 보여 준다.
-    void assessmentRef.current?.then((ok) => {
+    void assessmentRef.current?.then((path) => {
       if (!active) return;
-      if (!ok) {
+      if (!path) {
         // 장면이 되돌리는 속성은 연출 시작 때 값이라, React가 숨김을 바꾸기 전에 먼저 취소한다.
         scene.cancel();
         startedRef.current = false;
@@ -79,7 +79,7 @@ export function useLookupTransition(rootRef: RefObject<HTMLElement | null>) {
         setProgress(0);
         return;
       }
-      assessed = true;
+      resultUrl = path;
       finish();
     });
     // 모션 감소 설정에서도 진행률은 1초마다 20%씩 증가해 5초에 완료한다.
