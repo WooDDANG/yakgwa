@@ -17,7 +17,7 @@ const envelopeEasing = "cubic-bezier(.25,.3,.55,1)";
 export function createLookupSceneMotion(
   root: HTMLElement,
   onPhase: (phase: LookupScenePhase) => void
-): { start(): Promise<boolean>; cancel(): void } {
+): { start(previousTop?: number): Promise<boolean>; cancel(): void } {
   function required(selector: string) {
     const element = root.querySelector<HTMLElement>(selector);
     if (!element)
@@ -193,7 +193,12 @@ export function createLookupSceneMotion(
       animate(
         stage,
         [
-          { height: `${stage.getBoundingClientRect().height}px` },
+          {
+            height:
+              browser.innerWidth <= 600
+                ? browser.getComputedStyle(stage).height
+                : `${stage.getBoundingClientRect().height}px`,
+          },
           { height: `${envelopeStageHeight}px` },
         ],
         500,
@@ -204,7 +209,7 @@ export function createLookupSceneMotion(
     return !cancelled && completed.every(Boolean);
   }
 
-  async function start(): Promise<boolean> {
+  async function start(previousTop?: number): Promise<boolean> {
     if (started || cancelled) return false;
     started = true;
     const initialStageHeight = stage.getBoundingClientRect().height;
@@ -219,29 +224,36 @@ export function createLookupSceneMotion(
     const collecting = collectLists();
     setHidden(heading, false);
     setHidden(progress, false);
-    browser.scrollTo({
-      top: 0,
-      behavior: reducedMotion?.matches ? "instant" : "smooth",
-    });
+    if (browser.innerWidth > 600) {
+      browser.scrollTo({
+        top: 0,
+        behavior: reducedMotion?.matches ? "instant" : "smooth",
+      });
+    }
     title.focus({ preventScroll: true });
-    const headingHeight = browser.innerWidth <= 600 ? 100 : 110;
+    const mobile = browser.innerWidth <= 600;
+    const headingHeight = mobile ? 100 : 110;
     const headingEntry = animate(
       heading,
       [
         { height: "0px", opacity: 0 },
         { height: `${headingHeight}px`, opacity: 1 },
       ],
-      650,
-      180
+      mobile ? 300 : 650,
+      mobile ? 720 : 180
     );
     void animate(
       progress,
       [
-        { opacity: 0, transform: "translateY(24px)" },
+        {
+          opacity: 0,
+          transform:
+            browser.innerWidth <= 600 ? "translateY(8px)" : "translateY(24px)",
+        },
         { opacity: 1, transform: "translateY(0)" },
       ],
       900,
-      240
+      mobile ? 650 : 240
     );
 
     const compactTicketHeight =
@@ -253,24 +265,35 @@ export function createLookupSceneMotion(
       browser.innerWidth <= 600 ? 480 : 540,
       compactTicketHeight + 64
     );
+    // 고정 화면으로 전환하기 전의 위치에서 시작해 목록과 함께 접는다.
+    const offset =
+      mobile && previousTop !== undefined
+        ? previousTop - stage.getBoundingClientRect().top
+        : 0;
     const collected = await Promise.all([
       collecting,
       headingEntry,
       animate(
         list,
         [{ height: list.style.height }, { height: "40px" }],
-        650,
-        180,
+        mobile ? 900 : 650,
+        mobile ? 0 : 180,
         collapseEasing
       ),
       animate(
         stage,
         [
-          { height: `${initialStageHeight}px` },
-          { height: `${compactStageHeight}px` },
+          {
+            height: `${initialStageHeight}px`,
+            ...(mobile && { transform: `translateY(${offset}px)` }),
+          },
+          {
+            height: `${compactStageHeight}px`,
+            ...(mobile && { transform: "translateY(0)" }),
+          },
         ],
-        650,
-        180,
+        mobile ? 900 : 650,
+        mobile ? 0 : 180,
         collapseEasing
       ),
     ]);

@@ -203,7 +203,12 @@ export function createTicketTearMotion({
     tearPromise = pending;
     const run = generation;
     // 좁은 화면에서 내용이 줄바꿈된 경우에도 푸터가 차지하던 공간을 유지한다.
-    slot.style.minHeight = `${slot.getBoundingClientRect().height}px`;
+    // 모바일 장면의 축소 배율이 절취 조각 높이에 두 번 적용되지 않게 한다.
+    const heightOf = (element: HTMLElement) =>
+      view && view.innerWidth <= 600
+        ? view.getComputedStyle(element).height
+        : `${element.getBoundingClientRect().height}px`;
+    slot.style.minHeight = heightOf(slot);
     state = "tearing";
     piece = stub.cloneNode(true) as HTMLElement;
     piece.classList.add("pass-ticket-peeling-piece");
@@ -219,7 +224,7 @@ export function createTicketTearMotion({
       inset: "0 0 auto",
       zIndex: "3",
       width: "100%",
-      height: `${stub.getBoundingClientRect().height}px`,
+      height: heightOf(stub),
       transformOrigin: "0 0",
       pointerEvents: "none",
       willChange: "transform, opacity",

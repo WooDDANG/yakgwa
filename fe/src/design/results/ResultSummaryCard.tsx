@@ -15,10 +15,10 @@ function SummaryLine({
 }) {
   return (
     <div
-      className={`grid grid-cols-[64px_minmax(0,1fr)] gap-2 border-0 border-t border-solid border-pass-line/65 px-8 py-3 mobile:grid-cols-1 mobile:gap-1 mobile:px-4 ${className}`}
+      className={`grid grid-cols-[64px_minmax(0,1fr)] gap-2 border-0 border-t border-solid border-pass-line/65 px-8 py-3 mobile:grid-cols-[50px_minmax(0,1fr)] mobile:px-3 mobile:py-1.5 ${className}`}
     >
       <dt className="text-[11px]/5 font-semibold tracking-wider">{label}</dt>
-      <dd className="m-0 min-w-0 text-xs/5 text-pass-navy break-keep mobile:text-sm/6">
+      <dd className="m-0 min-w-0 text-xs/5 text-pass-navy break-keep mobile:leading-[18px]">
         {children}
       </dd>
     </div>
@@ -57,12 +57,12 @@ export default function ResultSummaryCard({
         {medication.displayLabel}
       </h2>
       <dl
-        className={`m-0 grid grid-cols-3 text-[11px]/5 mobile:grid-cols-1 ${clear ? "text-pass-slate" : presentation.text}`}
+        className={`m-0 grid grid-cols-3 text-[11px]/5 mobile:grid-cols-[1.35fr_1fr] ${clear ? "text-pass-slate" : presentation.text}`}
       >
         {facts.map(([label, value], index) => (
           <div
             key={label}
-            className={`flex flex-wrap justify-center gap-x-2 px-2 py-3 mobile:justify-start mobile:px-4 mobile:py-2 ${index ? "border-0 border-l border-solid border-pass-line/65 mobile:border-l-0 mobile:border-t" : "col-span-2 mobile:col-span-1"}`}
+            className={`flex flex-wrap justify-center gap-x-2 px-2 py-3 mobile:gap-x-1 mobile:py-2 ${index ? "border-0 border-l border-solid border-pass-line/65" : "col-span-2 mobile:col-span-1"}`}
           >
             <dt className="font-semibold tracking-wider">{label}</dt>
             <dd

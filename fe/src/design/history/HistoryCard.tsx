@@ -36,20 +36,20 @@ export default function HistoryCard({
   return (
     <article
       aria-label={`${destination?.name ?? pass.trip.destination} ${date} 검색 기록`}
-      className="flex min-w-0 flex-col drop-shadow-pass-ticket"
+      className="history-ticket flex min-w-0 flex-col drop-shadow-pass-ticket"
     >
       <TicketEdge side="top" blue={blue}>
         <h2 className="m-0 text-base/6 font-bold tracking-[1px]">
           조회일 : <time dateTime={pass.createdAt}>{date}</time>
         </h2>
       </TicketEdge>
-      <div className="bg-white px-5 pt-[23px] pb-[30px] [mask-image:radial-gradient(circle_at_0_100%,transparent_8px,#000_8.5px),radial-gradient(circle_at_100%_100%,transparent_8px,#000_8.5px)] [mask-composite:intersect]">
+      <div className="history-journey bg-white px-5 pt-[23px] pb-[30px] [mask-image:radial-gradient(circle_at_0_100%,transparent_8px,#000_8.5px),radial-gradient(circle_at_100%_100%,transparent_8px,#000_8.5px)] [mask-composite:intersect]">
         <HistoryRoute trip={pass.trip} />
         <div className="mt-4">
           <HistoryCounts medications={medications} />
         </div>
       </div>
-      <div className="relative flex min-h-[241px] flex-1 flex-col bg-white px-5 pt-7 pb-6 [mask-image:radial-gradient(circle_at_0_0,transparent_8px,#000_8.5px),radial-gradient(circle_at_100%_0,transparent_8px,#000_8.5px)] [mask-composite:intersect]">
+      <div className="history-medications relative flex min-h-[241px] flex-1 flex-col bg-white px-5 pt-7 pb-6 [mask-image:radial-gradient(circle_at_0_0,transparent_8px,#000_8.5px),radial-gradient(circle_at_100%_0,transparent_8px,#000_8.5px)] [mask-composite:intersect]">
         <div
           aria-hidden="true"
           className="absolute inset-x-5 top-0 border-0 border-t-2 border-dashed border-pass-line"
@@ -63,7 +63,7 @@ export default function HistoryCard({
           medications={medications}
           onSelect={onSelectMedication}
         />
-        <div className="mt-auto flex items-center justify-between gap-2">
+        <div className="mt-auto flex items-center justify-between gap-2 mobile:mt-3 mobile:mb-1">
           <button
             type="button"
             onClick={onDelete}
@@ -71,7 +71,7 @@ export default function HistoryCard({
             data-action="조회 기록 삭제 열기"
             className={
               textButtonClassName +
-              " min-h-11 rounded-md border-0 bg-transparent px-0 pt-4 pb-0 text-xs/5 font-semibold text-pass-slate transition-colors hover:text-pass-coral hover:underline mobile:px-2 mobile:py-3"
+              " min-h-11 rounded-md border-0 bg-transparent px-0 pt-4 pb-0 text-xs/5 font-semibold text-pass-slate transition-colors hover:text-pass-coral hover:underline mobile:min-w-11 mobile:py-0 mobile:text-left"
             }
           >
             삭제
@@ -83,7 +83,7 @@ export default function HistoryCard({
             data-action="조회 기록 결과 다시 보기"
             className={
               textButtonClassName +
-              " min-h-11 rounded-md border-0 bg-transparent px-0 pt-4 pb-0 text-xs/5 font-semibold text-[#2d5185] hover:underline mobile:px-2 mobile:py-3"
+              " min-h-11 rounded-md border-0 bg-transparent px-0 pt-4 pb-0 text-xs/5 font-semibold text-[#2d5185] hover:underline mobile:py-0"
             }
           >
             결과 다시 보기 →

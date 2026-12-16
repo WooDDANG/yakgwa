@@ -733,6 +733,21 @@ test("계정 만들기는 이름·이메일·비밀번호를 보내 가입하고
   expect(screen.getByRole("navigation")).toBeTruthy();
 });
 
+test("로그인한 회원이 로고를 누르면 조회 페이지로 이동한다", async () => {
+  await openApp();
+  await login();
+  fireEvent.click(screen.getByRole("link", { name: "기록" }));
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
+  fireEvent.click(screen.getByRole("link", { name: "약과 조회 페이지" }));
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/lookup");
+});
+
+test("비회원이 로고를 누르면 시작 화면으로 이동한다", async () => {
+  await openApp("/lookup");
+  fireEvent.click(screen.getByRole("link", { name: "약과 시작 화면" }));
+  expect(screen.getByTestId("current-pathname").textContent).toBe("/");
+});
+
 test("새로고침해도 서버 세션으로 로그인이 이어져 보호된 경로에 머문다", async () => {
   onApi("GET /api/auth/me", () =>
     jsonResponse({ id: crypto.randomUUID(), email: "a@b.kr", name: "김여행" })

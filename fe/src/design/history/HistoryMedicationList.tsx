@@ -40,7 +40,7 @@ export default function HistoryMedicationList({
         return (
           <li
             key={medication.id}
-            className="flex h-[37px] items-center justify-between gap-2 border-0 border-b border-solid border-pass-line py-2 text-xs/5 last:border-b-0"
+            className="flex h-[37px] min-w-0 items-center justify-between gap-2 border-0 border-b border-solid border-pass-line py-2 text-xs/5 last:border-b-0"
           >
             <button
               type="button"
@@ -49,7 +49,7 @@ export default function HistoryMedicationList({
               data-action="기록 약품 상세 보기"
               className={
                 textActionClassName +
-                " min-w-0 truncate border-0 bg-transparent p-0 text-left text-xs/5 font-medium text-pass-navy hover:underline"
+                " min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left text-xs/5 font-medium text-pass-navy hover:underline"
               }
             >
               {medication.name}

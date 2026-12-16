@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { RefObject } from "react";
 import { useNavigate } from "react-router";
 import { useDemo } from "../model/useDemo";
@@ -12,6 +18,7 @@ export function useLookupTransition(rootRef: RefObject<HTMLElement | null>) {
   const [phase, setPhase] = useState<LookupScenePhase>("idle");
   const [progress, setProgress] = useState(0);
   const startedRef = useRef(false);
+  const ticketTop = useRef<number | undefined>(undefined);
   // 판정 요청은 시작할 때 한 번만 보낸다. 효과가 StrictMode에서 다시 돌아도 이 요청을 이어 받는다.
   const assessmentRef = useRef<Promise<boolean> | null>(null);
   const submitRef = useRef(submitLookup);
@@ -23,12 +30,15 @@ export function useLookupTransition(rootRef: RefObject<HTMLElement | null>) {
   const start = useCallback(() => {
     if (startedRef.current) return;
     startedRef.current = true;
+    ticketTop.current = rootRef.current
+      ?.querySelector(".pass-lookup-stage")
+      ?.getBoundingClientRect().top;
     assessmentRef.current = submitRef.current();
     setPhase("collecting");
     setStartedAt(Date.now());
-  }, []);
+  }, [rootRef]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (startedAt === null || !rootRef.current) return;
     let active = true;
     let finished = false;
@@ -74,7 +84,7 @@ export function useLookupTransition(rootRef: RefObject<HTMLElement | null>) {
     });
     // 모션 감소 설정에서도 진행률은 1초마다 20%씩 증가해 5초에 완료한다.
     advance();
-    void scene.start().then((completed) => {
+    void scene.start(ticketTop.current).then((completed) => {
       if (!active || !completed) return;
       sceneDone = true;
       finish();
