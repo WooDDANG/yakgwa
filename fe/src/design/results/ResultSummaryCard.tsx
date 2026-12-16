@@ -42,7 +42,6 @@ export default function ResultSummaryCard({
   const facts = [
     ["판정", medication.displayLabel],
     ["소지 개수", item.quantity ? item.quantity + medication.unit : "미입력"],
-    ["필요 절차", details.documents],
   ];
   const actionClassName =
     "min-h-8 flex-1 border-0 bg-transparent px-2 py-1.5 text-[10px]/4 font-medium tracking-wider text-pass-navy focus-visible:outline-2 focus-visible:outline-pass-blue mobile:min-h-11 mobile:text-xs";
@@ -63,7 +62,7 @@ export default function ResultSummaryCard({
         {facts.map(([label, value], index) => (
           <div
             key={label}
-            className={`flex flex-wrap justify-center gap-x-2 px-2 py-3 mobile:justify-start mobile:px-4 mobile:py-2 ${index ? "border-0 border-l border-solid border-pass-line/65 mobile:border-l-0 mobile:border-t" : ""}`}
+            className={`flex flex-wrap justify-center gap-x-2 px-2 py-3 mobile:justify-start mobile:px-4 mobile:py-2 ${index ? "border-0 border-l border-solid border-pass-line/65 mobile:border-l-0 mobile:border-t" : "col-span-2 mobile:col-span-1"}`}
           >
             <dt className="font-semibold tracking-wider">{label}</dt>
             <dd
@@ -100,6 +99,9 @@ export default function ResultSummaryCard({
         )}
         <SummaryLine label="행동 추천" className="text-pass-slate">
           {medication.nextAction}
+        </SummaryLine>
+        <SummaryLine label="필요 절차" className="text-pass-slate">
+          {details.documents}
         </SummaryLine>
       </dl>
       <div className="flex border-0 border-t border-solid border-pass-line/65 bg-[#f5f5f6] px-2">

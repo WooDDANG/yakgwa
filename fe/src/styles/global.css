@@ -11,10 +11,18 @@
     @apply box-border;
   }
   body {
-    @apply m-0 min-w-0;
+    @apply m-0 min-w-0 select-none;
+  }
+  input,
+  textarea {
+    @apply select-text;
   }
   html {
     @apply scroll-pb-[132px];
+  }
+  html:has([data-design-motion]:not([data-landing])) {
+    background-color: var(--color-pass-bg);
+    scrollbar-gutter: stable;
   }
 
   button,

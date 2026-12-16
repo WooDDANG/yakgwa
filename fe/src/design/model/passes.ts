@@ -5,7 +5,7 @@ import type {
 import type { Evidence } from "../../features/assessment/types";
 import type { HistoryDetail } from "../../features/history/historyDetail";
 import type { HistorySummary } from "../../features/history/useHistoryList";
-import { medicationLabelOf } from "./catalog";
+import { medicationLabelOf, medicationOf } from "./catalog";
 import type { DemoMedication, DemoPass, DemoTrip } from "./types";
 
 type Assessed = Pick<DisplayedAssessment, "medications">;
@@ -43,7 +43,10 @@ function medicationsOf(assessment: Assessed, trip: DemoTrip): DemoMedication[] {
       evidence: evidenceOf(medication.rules),
       rules: medication.rules,
       requiredProcedures: medication.requiredProcedures,
-      imageUrl: medication.imageUrl,
+      imageUrl:
+        medication.imageUrl ??
+        medicationOf(medication.medicationId)?.imageUrl ??
+        null,
     };
   });
 }
