@@ -90,7 +90,7 @@ export default function RoutePillRow({
                 <img
                   src={`${import.meta.env.BASE_URL}images/design/results/capsule-${tone === "coral" ? "coral" : "blue"}.svg`}
                   alt=""
-                  className={`block h-auto w-full -rotate-[60deg]${tone === "gray" ? " grayscale" : ""}`}
+                  className={`block h-auto w-full -rotate-[60deg] ${tone === "gray" ? "grayscale" : ""}`}
                 />
               </span>
             );
