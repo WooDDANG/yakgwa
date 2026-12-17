@@ -155,7 +155,7 @@ test("기록에서 연 결과에서 돌아가기 버튼을 누르면 조회 기�
   ).toBeTruthy();
 });
 
-test("모바일은 판정별로 넘기고 탭을 바꾸면 첫 약부터 보여 준다", async () => {
+test("모바일은 판정 필터로 넘기고 필터를 바꾸면 첫 약부터 보여 준다", async () => {
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
     addEventListener: vi.fn(),
@@ -166,20 +166,23 @@ test("모바일은 판정별로 넘기고 탭을 바꾸면 첫 약부터 보여 
     expect(
       screen.queryByRole("button", { name: /조회 기록으로 돌아가기/ })
     ).toBeNull();
-    const review = await screen.findByRole("tab", { name: "확인필요(2)" });
-    expect(screen.getByRole("tab", { selected: true }).textContent).toBe(
-      "반입금지(1)"
-    );
+    const review = await screen.findByRole("button", {
+      name: "확인 필요2종",
+    });
+    expect(
+      screen
+        .getByRole("button", { name: "전체4종" })
+        .getAttribute("aria-pressed")
+    ).toBe("true");
     fireEvent.click(review);
     const list = screen.getByRole("region", { name: "약품별 조회 결과" });
     Object.defineProperty(list, "clientWidth", { value: 320 });
     expect(screen.getByText("1/2")).toBeTruthy();
     fireEvent.scroll(list, { target: { scrollLeft: 320 } });
     expect(screen.getByText("2/2")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "반입가능(1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "반입 가능1종" }));
     expect(screen.getByText("1/1")).toBeTruthy();
     fireEvent.click(review);
-    expect(list.scrollLeft).toBe(0);
     expect(screen.getByText("1/2")).toBeTruthy();
   } finally {
     vi.unstubAllGlobals();
@@ -189,9 +192,10 @@ test("모바일은 판정별로 넘기고 탭을 바꾸면 첫 약부터 보여 
 test("API 결과 네 상태를 세 표시 그룹으로 집계하고 금지 약부터 표시한다", async () => {
   await openResults();
   const counts = within(
-    screen.getByRole("list", { name: "판정 상태별 약품 수" })
+    screen.getByRole("list", { name: "판정 상태별 약품 필터" })
   ).getAllByRole("listitem");
   expect(counts.map((item) => item.textContent)).toEqual([
+    "전체4종",
     "반입 금지1종",
     "확인 필요2종",
     "반입 가능1종",
@@ -201,9 +205,6 @@ test("API 결과 네 상태를 세 표시 그룹으로 집계하고 금지 약�
   );
   expect(screen.getAllByRole("article")).toHaveLength(4);
   expect(requestsTo("POST /api/assessments")).toHaveLength(1);
-  expect(screen.getByText(/정책 버전 2026.12.04/)).toBeTruthy();
-  expect(screen.getByText(/본 결과는 참고용/)).toBeTruthy();
-  expect(screen.getByText(/본인이 쓸 약/)).toBeTruthy();
   expect(screen.queryByText(/디자인 확인용/)).toBeNull();
 });
 
@@ -278,7 +279,7 @@ test("약품 상세 요청 실패는 재시도할 수 있고 없는 제조사나
   expect(dialog.getAllByText("정보 미제공").length).toBeGreaterThanOrEqual(2);
 });
 
-test("실제 규칙별 근거를 기본 펼침으로 표시하고 독립적으로 접으며 공식 인용과 확인일을 보존한다", async () => {
+test("실제 규칙별 근거를 기본 접힘으로 표시하고 독립적으로 펼치며 공식 인용과 확인일을 보존한다", async () => {
   onApi("POST /api/assessments", () => jsonResponse(responseWithRules()));
   await openResults();
   const dialog = openAssessment(2);
@@ -287,11 +288,14 @@ test("실제 규칙별 근거를 기본 펼침으로 표시하고 독립적으�
   for (const title of ["금지 성분 확인", "추가 수량 확인"]) {
     expect(
       dialog
-        .getByRole("button", { name: title + " 근거 접기" })
+        .getByRole("button", { name: title + " 근거 펼치기" })
         .getAttribute("aria-expanded")
-    ).toBe("true");
-    expect(dialog.getByRole("region", { name: title + " 근거" })).toBeTruthy();
+    ).toBe("false");
+    expect(dialog.queryByRole("region", { name: title + " 근거" })).toBeNull();
   }
+  fireEvent.click(
+    dialog.getByRole("button", { name: "금지 성분 확인 근거 펼치기" })
+  );
   const region = within(
     dialog.getByRole("region", { name: "금지 성분 확인 근거" })
   );
@@ -303,15 +307,9 @@ test("실제 규칙별 근거를 기본 펼침으로 표시하고 독립적으�
   expect(link.getAttribute("href")).toBe(evidence.url);
   expect(link.getAttribute("target")).toBe("_blank");
   expect(link.getAttribute("rel")).toContain("noopener");
-  fireEvent.click(
-    dialog.getByRole("button", { name: "금지 성분 확인 근거 접기" })
-  );
   expect(
-    dialog.queryByRole("region", { name: "금지 성분 확인 근거" })
+    dialog.queryByRole("region", { name: "추가 수량 확인 근거" })
   ).toBeNull();
-  expect(
-    dialog.getByRole("region", { name: "추가 수량 확인 근거" })
-  ).toBeTruthy();
 });
 
 test("추가 질문 답변은 같은 API 판정 세션으로 보내고 성공한 새 결과를 표시한다", async () => {

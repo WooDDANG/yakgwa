@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { describeMedication } from "../../features/medication-search/format";
 import type { Medication } from "../../features/medication-search/types";
 import type { MedicationResults } from "../../features/medication-search/useMedicationResults";
+import SearchingText from "./SearchingText";
 
 type Props = {
   query: string;
@@ -132,7 +133,7 @@ export default function MobileMedicationSearch({
             role="status"
             className="py-8 text-center text-sm text-pass-muted"
           >
-            {messages[status]}
+            {status === "loading" ? <SearchingText /> : messages[status]}
           </li>
         )}
       </ul>

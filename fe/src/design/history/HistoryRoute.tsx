@@ -1,7 +1,16 @@
+import RoutePillRow, { type RoutePillTone } from "../components/RoutePillRow";
 import { countryOf } from "../model/catalog";
 import type { DemoTrip } from "../model/types";
 
-export default function HistoryRoute({ trip }: { trip: DemoTrip }) {
+export default function HistoryRoute({
+  trip,
+  medicationCount = trip.items.length,
+  pillTones,
+}: {
+  trip: DemoTrip;
+  medicationCount?: number;
+  pillTones?: RoutePillTone[];
+}) {
   const origin = countryOf(trip.origin);
   const destination = countryOf(trip.destination);
   return (
@@ -20,13 +29,24 @@ export default function HistoryRoute({ trip }: { trip: DemoTrip }) {
           {origin?.name ?? trip.origin}
         </p>
       </div>
-      <img
-        src={`${import.meta.env.BASE_URL}images/design/route-airplane.svg`}
-        width="78"
-        height="23"
-        alt=""
-        className="mt-1 w-full"
-      />
+      <div
+        aria-hidden="true"
+        className="flex w-full flex-col items-center justify-between self-stretch pt-[24px]"
+      >
+        <img
+          src={`${import.meta.env.BASE_URL}images/design/route-airplane.svg`}
+          width="78"
+          height="23"
+          alt=""
+          className="block h-auto w-full"
+        />
+        <RoutePillRow
+          count={medicationCount}
+          baseSize={16}
+          containerWidth={78}
+          tones={pillTones}
+        />
+      </div>
       <div className="min-w-0 text-right">
         <p className="m-0 font-pass-label text-[10px]/4 font-semibold tracking-[1px] text-pass-light-sky">
           TO

@@ -3,14 +3,8 @@ import type { DemoMedication } from "../model/types";
 import {
   historyStatusOf,
   historyStatuses,
-  type HistoryStatus,
+  sortHistoryMedications,
 } from "./historyStatus";
-
-const statusPriority: Record<HistoryStatus, number> = {
-  prohibited: 0,
-  caution: 1,
-  allowed: 2,
-};
 
 export default function HistoryMedicationList({
   medications,
@@ -19,21 +13,13 @@ export default function HistoryMedicationList({
   medications: DemoMedication[];
   onSelect?: (medication: DemoMedication) => void;
 }) {
-  const visibleMedications =
-    medications.length > 3
-      ? [...medications]
-          .sort(
-            (left, right) =>
-              statusPriority[historyStatusOf(left)] -
-              statusPriority[historyStatusOf(right)]
-          )
-          .slice(0, 3)
-      : medications;
+  const visibleMedications = sortHistoryMedications(medications);
 
   return (
     <ul
       aria-label="검색한 의약품 목록"
-      className="m-0 h-[111px] shrink-0 list-none p-0"
+      tabIndex={0}
+      className="m-0 h-[111px] shrink-0 list-none overflow-y-auto overscroll-contain p-0 pr-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-pass-blue"
     >
       {visibleMedications.map((medication) => {
         const presentation = historyStatuses[historyStatusOf(medication)];

@@ -47,10 +47,12 @@ export function useCardPaging(count: number) {
     setIndex(next);
   }
 
-  function movePage(direction: number) {
+  function goToPage(target: number) {
     const list = listRef.current;
     if (!mobile || !list) return;
-    const next = Math.max(0, Math.min(count - 1, current + direction));
+    const next = Math.max(0, Math.min(count - 1, target));
+    indexRef.current = next;
+    setIndex(next);
     list.scrollTo({
       left: next * list.clientWidth,
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -59,5 +61,17 @@ export function useCardPaging(count: number) {
     });
   }
 
-  return { listRef, current, mobile, updatePage, movePage, resetPage };
+  function movePage(direction: number) {
+    goToPage(current + direction);
+  }
+
+  return {
+    listRef,
+    current,
+    mobile,
+    updatePage,
+    movePage,
+    goToPage,
+    resetPage,
+  };
 }

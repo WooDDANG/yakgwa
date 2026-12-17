@@ -60,7 +60,7 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
     <div>
       <ul
         className="m-0 mt-3 grid grid-cols-1 list-none gap-2 p-0"
-        aria-label="약 상세 정보 목록"
+        aria-label="약 소지 수량 입력 목록"
       >
         {items.map(({ item, medication }) => {
           const current = parsedQuantity(item.quantity);
@@ -106,6 +106,11 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5 text-xs text-pass-muted mobile:w-full mobile:gap-0">
+                {item.unit && item.unit !== "tablet" && (
+                  <span className="min-w-6 text-xs text-pass-muted mobile:mr-2 mobile:truncate">
+                    {item.unit}
+                  </span>
+                )}
                 <button
                   type="button"
                   aria-label={medication.productName + " 수량 감소"}
@@ -137,11 +142,6 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
                 >
                   +
                 </button>
-                {item.unit && item.unit !== "tablet" && (
-                  <span className="min-w-6 text-xs text-pass-muted mobile:ml-2 mobile:truncate">
-                    {item.unit}
-                  </span>
-                )}
               </div>
             </li>
           );

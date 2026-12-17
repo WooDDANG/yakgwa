@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { useLandingTransition } from "../motion/LandingTransitionContext";
 import DesignPattern from "../components/DesignPattern";
 import LoginDialog from "./LoginDialog";
 import { useDemo } from "../model/useDemo";
 import SupportDialog from "../profile/SupportDialog";
 import type { SupportItem } from "../profile/supportItems";
+import type { ProfileMascotId } from "../profile/profileMascot";
 import ProfileAccount from "../profile/ProfileAccount";
 import ProfileCollections from "../profile/ProfileCollections";
 import ProfileIdentity from "../profile/ProfileIdentity";
@@ -29,15 +31,39 @@ function ProfilePage() {
     "name" | "clear" | "withdraw" | "login" | SupportItem | null
   >(null);
   const navigate = useNavigate();
+  const transition = useLandingTransition();
   const [leaving, setLeaving] = useState(false);
+  const [leavingSnapshot, setLeavingSnapshot] = useState<{
+    name: string;
+    email: string;
+    mascot: ProfileMascotId;
+    historyCount: number;
+  } | null>(null);
 
   const member = session === "member";
+  const shownMember = member || leavingSnapshot !== null;
+  const shownName = leavingSnapshot?.name ?? profileName;
+  const shownEmail = leavingSnapshot?.email ?? profileEmail;
+  const shownMascot = leavingSnapshot?.mascot ?? profileMascot;
+  const shownHistoryCount =
+    leavingSnapshot?.historyCount ?? (member ? histories.length : 0);
 
   async function leave() {
     if (leaving) return;
     setLeaving(true);
-    if (await logout()) navigate("/");
-    else setLeaving(false);
+    setLeavingSnapshot({
+      name: profileName,
+      email: profileEmail,
+      mascot: profileMascot,
+      historyCount: histories.length,
+    });
+    if (await logout()) {
+      if (transition) transition.returnToLanding();
+      else navigate("/");
+    } else {
+      setLeavingSnapshot(null);
+      setLeaving(false);
+    }
   }
 
   if (!sessionChecked) {
@@ -52,12 +78,12 @@ function ProfilePage() {
     <div className="mx-auto mt-16 w-[calc(100%-2rem)] max-w-[832px] pb-16 text-pass-ink mobile:mt-10 mobile:pb-8">
       <h1 className="sr-only">내 정보</h1>
       <ProfilePassport side="top">
-        {member ? (
+        {shownMember ? (
           <>
             <ProfileIdentity
-              name={profileName}
-              email={profileEmail}
-              mascot={profileMascot}
+              name={shownName}
+              email={shownEmail}
+              mascot={shownMascot}
               onEdit={() => setDialog("name")}
             />
             <ProfileCollections />
@@ -82,8 +108,8 @@ function ProfilePage() {
       </ProfilePassport>
       <ProfilePassport side="bottom">
         <ProfileAccount
-          historyCount={member ? histories.length : 0}
-          member={member}
+          historyCount={shownHistoryCount}
+          member={shownMember}
           busy={leaving}
           onClear={() => setDialog("clear")}
           onLogout={() => void leave()}

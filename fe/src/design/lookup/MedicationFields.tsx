@@ -19,6 +19,7 @@ import {
 import { useMedicationOptionsLayout } from "./useMedicationOptionsLayout";
 import PhotoSearchLoading from "./PhotoSearchLoading";
 import MobileMedicationSearch from "./MobileMedicationSearch";
+import SearchingText from "./SearchingText";
 
 type Props = {
   trip: DemoTrip;
@@ -238,13 +239,15 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
                   role="presentation"
                   className="px-3 py-4 text-xs text-pass-muted"
                 >
-                  {found.status === "idle"
-                    ? "약 이름이나 성분을 입력해 주세요."
-                    : found.status === "loading"
-                      ? "검색하는 중이에요."
-                      : found.status === "error"
-                        ? "검색하지 못했어요. 잠시 후 다시 시도해 주세요."
-                        : "검색 결과가 없거나 모두 담았어요."}
+                  {found.status === "idle" ? (
+                    "약 이름이나 성분을 입력해 주세요."
+                  ) : found.status === "loading" ? (
+                    <SearchingText />
+                  ) : found.status === "error" ? (
+                    "검색하지 못했어요. 잠시 후 다시 시도해 주세요."
+                  ) : (
+                    "검색 결과가 없거나 모두 담았어요."
+                  )}
                 </li>
               )}
             </ul>
@@ -254,9 +257,14 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
           type="button"
           onClick={() => photoInput.current?.click()}
           disabled={photo.status === "reading"}
-          className="shrink-0 rounded-xl border border-solid border-pass-blue/40 bg-pass-bg px-4 py-2 text-sm font-semibold text-pass-ink hover:bg-pass-blue/10 mobile:px-3"
+          aria-label={photo.status === "reading" ? "사진 읽는 중" : "사진 추가"}
+          title="사진 추가"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-solid border-pass-blue/40 bg-pass-bg p-0 hover:bg-pass-blue/10 disabled:opacity-50"
         >
-          {photo.status === "reading" ? "읽는 중…" : "사진 추가"}
+          <span
+            aria-hidden="true"
+            className="block size-6 bg-pass-blue [mask-image:url('/images/design/camera-rounded-duotone.svg')] [mask-mode:alpha] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+          />
         </button>
         <input
           ref={photoInput}

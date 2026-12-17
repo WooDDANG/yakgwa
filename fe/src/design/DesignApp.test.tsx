@@ -226,24 +226,19 @@ test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와
   expect(
     screen.getAllByRole("button", { name: /약 봉투 판정 결과 열기/ })
   ).toHaveLength(4);
+  click("주의 사항 안내");
   expect(
     screen.getByText(/법적·의학적 자문이나 공식 통관 허가를 제공하지 않습니다/)
   ).toBeTruthy();
   expect(screen.getByText(/정책 버전 2026.12.04/)).toBeTruthy();
+  click("확인했습니다.");
   const card = screen.getByRole("button", {
     name: "예시 의약품 B 200mg 약 봉투 판정 결과 열기",
   });
   card.focus();
   fireEvent.click(card);
   const details = screen.getByRole("dialog", { name: "판정 상세 결과" });
-  expect(
-    within(details).getByText(
-      /법적·의학적 자문이나 공식 통관 허가를 제공하지 않습니다/
-    )
-  ).toBeTruthy();
-  expect(
-    within(details).getByText(/공식 통관 허가를 제공하지 않습니다/)
-  ).toBeTruthy();
+  fireEvent.click(within(details).getByRole("button", { name: /근거 펼치기/ }));
   const source = within(details).getByRole("link", {
     name: /예시 기관.*원문 링크/,
   });
@@ -595,7 +590,7 @@ test("국가와 약을 입력해 조회하면 상세 판정 결과를 표시한�
   await prepareTicket();
   await addMedication("A");
   expect(screen.queryByRole("textbox", { name: /수량/ })).toBeNull();
-  click(/STEP 3.*약 상세 정보/);
+  click(/STEP 3.*약 소지 수량 입력/);
   const qtyInput = screen.getByRole("textbox", {
     name: "예시 의약품 A 500mg 수량",
   }) as HTMLInputElement;

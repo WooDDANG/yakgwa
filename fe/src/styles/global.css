@@ -20,9 +20,18 @@
   html {
     @apply scroll-pb-[132px];
   }
-  html:has([data-design-motion]:not([data-landing])) {
+  html:has([data-design-motion][data-landing]) {
+    background-color: var(--color-pass-landing-bg);
+  }
+  html:has(
+    [data-design-motion]:not([data-landing]):not([data-landing-transition])
+  ) {
     background-color: var(--color-pass-bg);
     scrollbar-gutter: stable;
+  }
+  html:has([data-design-motion][data-landing-transition]) {
+    overflow: hidden;
+    scrollbar-gutter: auto;
   }
 
   button,

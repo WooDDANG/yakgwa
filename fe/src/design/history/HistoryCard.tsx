@@ -6,6 +6,18 @@ import type { DemoMedication, DemoPass } from "../model/types";
 import HistoryCounts from "./HistoryCounts";
 import HistoryMedicationList from "./HistoryMedicationList";
 import HistoryRoute from "./HistoryRoute";
+import {
+  historyStatusOf,
+  sortHistoryMedications,
+  type HistoryStatus,
+} from "./historyStatus";
+import type { RoutePillTone } from "../components/RoutePillRow";
+
+const pillToneByStatus: Record<HistoryStatus, RoutePillTone> = {
+  prohibited: "coral",
+  caution: "blue",
+  allowed: "gray",
+};
 
 type Props = {
   pass: DemoPass;
@@ -31,7 +43,10 @@ export default function HistoryCard({
   })
     .format(new Date(pass.createdAt))
     .replaceAll("-", ".");
-  const medications = pass.medications;
+  const medications = sortHistoryMedications(pass.medications);
+  const pillTones = medications.map(
+    (medication) => pillToneByStatus[historyStatusOf(medication)]
+  );
   const blue = index % 2 === 1;
 
   return (
@@ -45,7 +60,11 @@ export default function HistoryCard({
         </h2>
       </TicketEdge>
       <div className="history-journey bg-pass-panel px-5 pt-[23px] pb-[30px] [mask-image:radial-gradient(circle_at_0_100%,transparent_8px,#000_8.5px),radial-gradient(circle_at_100%_100%,transparent_8px,#000_8.5px)] [mask-composite:intersect]">
-        <HistoryRoute trip={pass.trip} />
+        <HistoryRoute
+          trip={pass.trip}
+          medicationCount={medications.length}
+          pillTones={pillTones}
+        />
         <div className="mt-4">
           <HistoryCounts medications={medications} />
         </div>

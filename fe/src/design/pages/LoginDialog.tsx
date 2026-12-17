@@ -9,10 +9,14 @@ import { formInput } from "./pageStyles";
 
 function LoginDialog({
   onClose,
+  onAuthenticated,
+  exiting = false,
   returnTo = "/lookup",
   preserveTrip = false,
 }: {
   onClose: () => void;
+  onAuthenticated?: () => boolean;
+  exiting?: boolean;
   returnTo?: string;
   preserveTrip?: boolean;
 }) {
@@ -47,6 +51,10 @@ function LoginDialog({
       return;
     }
     submitted.current = true;
+    if (onAuthenticated) {
+      if (!preserveTrip) resetTrip();
+      if (onAuthenticated()) return;
+    }
     close();
   }
 
@@ -55,9 +63,11 @@ function LoginDialog({
       title="약과 로그인"
       appearance="login"
       description="조회한 보딩패스 기록을 계정에 안전하게 저장할 수 있어요."
+      dialogClassName={exiting ? "landing-login-rise pointer-events-none" : ""}
+      nonBlocking={exiting}
       onClose={() => {
         onClose();
-        if (submitted.current) {
+        if (submitted.current && !onAuthenticated) {
           if (!preserveTrip) resetTrip();
           if (returnTo !== location.pathname + location.search + location.hash)
             navigate(returnTo);

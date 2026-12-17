@@ -62,11 +62,15 @@ export default function ResultSummaryCard({
         {facts.map(([label, value], index) => (
           <div
             key={label}
-            className={`flex flex-wrap justify-center gap-x-2 px-2 py-3 mobile:gap-x-1 mobile:py-2 ${index ? "border-0 border-l border-solid border-pass-line/65" : "col-span-2 mobile:col-span-1"}`}
+            className={
+              index
+                ? "flex flex-wrap items-center justify-center gap-x-2 border-0 border-l border-solid border-pass-line/65 px-2 py-3 mobile:gap-x-1 mobile:py-2"
+                : "col-span-2 grid grid-cols-[64px_minmax(0,1fr)] items-center gap-2 py-3 pr-3 pl-8 mobile:col-span-1 mobile:grid-cols-[50px_minmax(0,1fr)] mobile:py-2 mobile:pr-2 mobile:pl-3"
+            }
           >
             <dt className="font-semibold tracking-wider">{label}</dt>
             <dd
-              className={`m-0 ${clear ? "text-pass-quiet" : "text-pass-ink"}`}
+              className={`m-0 min-w-0 break-keep ${clear ? "text-pass-quiet" : "text-pass-ink"}`}
             >
               {value}
             </dd>

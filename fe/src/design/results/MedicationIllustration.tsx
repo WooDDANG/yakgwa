@@ -15,7 +15,7 @@ export default function MedicationIllustration({
   return (
     <span
       aria-hidden="true"
-      className={`relative block h-28 w-36 shrink-0 ${soft ? "blur-[1.2px]" : ""} ${className}`}
+      className={`relative block h-28 w-36 shrink-0 grayscale ${soft ? "blur-[1.2px]" : ""} ${className}`}
     >
       <span
         className={`absolute top-3 left-7 size-[82px] rounded-full ${prohibited ? "bg-pass-coral/10" : "bg-pass-blue/8"}`}

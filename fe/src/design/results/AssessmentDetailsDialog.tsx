@@ -1,7 +1,6 @@
 import type { FollowUpQuestion } from "../../features/assessment/types";
 import { travelSummaryOf } from "../model/tripSummary";
 import FollowUpQuantityForm from "./FollowUpQuantityForm";
-import DemoResultNotice from "./DemoResultNotice";
 import DesignModal from "../components/DesignModal";
 import { countryOf } from "../model/catalog";
 import type {
@@ -29,7 +28,7 @@ function ReasonGroup({
   return (
     <section
       aria-label={label}
-      className={`grid grid-cols-[25%_minmax(0,1fr)] border-0 border-b border-solid border-pass-details-line mobile:grid-cols-1 ${tone === "prohibited" ? "bg-pass-notice" : "bg-pass-review"}`}
+      className={`grid grid-cols-[104px_minmax(0,1fr)] border-0 border-b border-solid border-pass-details-line mobile:grid-cols-1 ${tone === "prohibited" ? "bg-pass-notice" : "bg-pass-review"}`}
     >
       <h3
         className={`m-0 flex items-center justify-center px-3 py-4 text-[11px]/5 font-bold tracking-[0.5px] mobile:justify-start mobile:py-2 mobile:text-sm ${tone === "prohibited" ? "text-pass-deep-coral" : "text-pass-label"}`}
@@ -49,7 +48,6 @@ export default function AssessmentDetailsDialog({
   medication,
   item,
   trip,
-  metadata,
   question,
   onClose,
 }: {
@@ -121,7 +119,7 @@ export default function AssessmentDetailsDialog({
           />
           <section
             aria-label="행동 추천"
-            className="grid grid-cols-[25%_minmax(0,1fr)] mobile:grid-cols-1"
+            className="grid grid-cols-[104px_minmax(0,1fr)] mobile:grid-cols-1"
           >
             <h3 className="m-0 flex items-center justify-center px-3 py-4 text-[11px]/5 font-bold tracking-[0.5px] mobile:justify-start mobile:py-2 mobile:text-sm">
               행동 추천
@@ -130,7 +128,7 @@ export default function AssessmentDetailsDialog({
               {details.actions.map((action) => (
                 <div
                   key={action.title}
-                  className="grid min-h-12 grid-cols-[98px_minmax(0,1fr)] border-0 border-b border-solid border-pass-details-line last:border-b-0 mobile:grid-cols-1"
+                  className="grid min-h-12 grid-cols-[72px_minmax(0,1fr)] border-0 border-b border-solid border-pass-details-line last:border-b-0 mobile:grid-cols-1"
                 >
                   <dt className="px-3 py-1 text-[11px]/5 font-medium mobile:pb-0 mobile:text-sm">
                     {action.title}
@@ -146,9 +144,6 @@ export default function AssessmentDetailsDialog({
         {question && (
           <FollowUpQuantityForm question={question} onAnswered={onClose} />
         )}
-        <div className="mt-4">
-          <DemoResultNotice metadata={metadata} />
-        </div>
       </div>
     </DesignModal>
   );

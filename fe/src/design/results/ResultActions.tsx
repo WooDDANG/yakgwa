@@ -11,7 +11,7 @@ export default function ResultActions({
 }: {
   result: DemoPass;
   session: DemoSession;
-  onRepeat: () => void;
+  onRepeat?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -65,7 +65,9 @@ export default function ResultActions({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2 mobile:order-first mobile:w-full">
+    <div
+      className={`grid gap-2 mobile:order-first mobile:w-full ${onRepeat ? "grid-cols-2" : "grid-cols-1"}`}
+    >
       <div
         ref={root}
         className="relative"
@@ -136,11 +138,16 @@ export default function ResultActions({
           </div>
         )}
       </div>
-      <button type="button" className={action} onClick={onRepeat}>
-        다시 조회하기
-      </button>
+      {onRepeat && (
+        <button type="button" className={action} onClick={onRepeat}>
+          다시 조회하기
+        </button>
+      )}
       {failed && (
-        <p role="alert" className="col-span-2 m-0 text-xs text-pass-deep-coral">
+        <p
+          role="alert"
+          className={`${onRepeat ? "col-span-2" : ""} m-0 text-xs text-pass-deep-coral`}
+        >
           파일을 저장하지 못했어요. 다시 시도해 주세요.
         </p>
       )}

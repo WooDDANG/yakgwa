@@ -2,24 +2,25 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import NightScene from "../components/NightScene";
 import DesignPattern from "../components/DesignPattern";
-import LandingGradient from "../motion/shader/LandingGradient";
+import { useLandingTransition } from "../motion/LandingTransitionContext";
 import { useDemo } from "../model/useDemo";
 import LoginDialog from "./LoginDialog";
 
 function LandingPage() {
-  const [showLogin, setShowLogin] = useState(false);
   const { enterGuest, resetTrip } = useDemo();
+  const transition = useLandingTransition();
   const navigate = useNavigate();
+  const [fallbackLoginOpen, setFallbackLoginOpen] = useState(false);
 
   function startAsGuest() {
     resetTrip();
     enterGuest();
-    navigate("/lookup");
+    if (transition) transition.enterLookup();
+    else navigate("/lookup");
   }
 
   return (
-    <div className="relative isolate min-h-dvh overflow-hidden bg-[radial-gradient(ellipse_at_50%_40%,var(--color-pass-navy)_0%,var(--color-pass-midnight)_100%)] text-white">
-      <LandingGradient />
+    <div className="relative isolate min-h-dvh overflow-hidden bg-pass-landing-bg text-white">
       <NightScene hero className="absolute inset-0 -z-10" />
       <section
         className="relative mx-auto box-border flex min-h-dvh w-[calc(100%-2rem)] max-w-[640px] flex-col items-center justify-center pt-24 pb-32 text-center mobile:pt-40 mobile:pb-40"
@@ -45,7 +46,10 @@ function LandingPage() {
             className="relative isolate min-h-12 overflow-hidden rounded-full border-0 bg-pass-coral px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-pass-coral-hover"
             data-button-tone="primary"
             data-action="로그인 열기"
-            onClick={() => setShowLogin(true)}
+            onClick={() => {
+              if (transition) transition.openLandingLogin();
+              else setFallbackLoginOpen(true);
+            }}
           >
             <DesignPattern tone="coral" />
             <span data-button-label>로그인하고 기록 저장하기</span>
@@ -61,7 +65,9 @@ function LandingPage() {
           </button>
         </div>
       </section>
-      {showLogin && <LoginDialog onClose={() => setShowLogin(false)} />}
+      {fallbackLoginOpen && (
+        <LoginDialog onClose={() => setFallbackLoginOpen(false)} />
+      )}
     </div>
   );
 }

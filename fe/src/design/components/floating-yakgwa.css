@@ -1,0 +1,103 @@
+@keyframes yakgwa-float-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.yakgwa-float-spin {
+  animation: yakgwa-float-spin 24s linear infinite;
+  animation-play-state: running;
+  will-change: transform;
+}
+
+.yakgwa-float-spin[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yakgwa-float-spin {
+    animation: none;
+  }
+}
+
+.yakgwa-bubble-tail-border {
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.yakgwa-bubble-tail-fill {
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+[data-design-motion] button.yakgwa-float-button:hover {
+  box-shadow: none !important;
+}
+
+@keyframes yakgwa-ck-pop-out {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  35% {
+    transform: scale(1.28);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+
+.yakgwa-ck-pop-out {
+  animation: yakgwa-ck-pop-out 280ms cubic-bezier(0.34, 1.56, 0.64, 1) 190ms
+    forwards;
+}
+
+@keyframes yakgwa-bubble-unroll {
+  0% {
+    opacity: 0;
+    transform: translateX(24px) scaleX(0.06) scaleY(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scaleX(1) scaleY(1);
+  }
+}
+
+@keyframes yakgwa-bubble-roll {
+  0% {
+    opacity: 1;
+    transform: translateX(0) scaleX(1) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(24px) scaleX(0.06) scaleY(0.86);
+  }
+}
+
+.yakgwa-bubble-panel {
+  transform-origin: calc(100% + 48px) calc(100% - 40px);
+  will-change: transform, opacity;
+}
+
+.yakgwa-bubble-panel[data-state="open"] {
+  animation: yakgwa-bubble-unroll 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.yakgwa-bubble-panel[data-state="closing"] {
+  animation: yakgwa-bubble-roll 240ms cubic-bezier(0.4, 0, 0.8, 0.6) forwards;
+}
+
+:root[data-theme="dark"] .yakgwa-sources-modal {
+  background-color: #0b1320;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yakgwa-ck-pop-out,
+  .yakgwa-bubble-panel[data-state="open"],
+  .yakgwa-bubble-panel[data-state="closing"] {
+    animation: none;
+  }
+}

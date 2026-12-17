@@ -53,7 +53,9 @@ export default function MedicationDetailsDialog({
   const imageUrl =
     detail?.imageUrl ?? shown?.imageUrl ?? medication.imageUrl ?? null;
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const showPhoto = Boolean(imageUrl && failedUrl !== imageUrl);
+  const photoLoaded = Boolean(showPhoto && loadedUrl === imageUrl);
   const noteClassName = `text-xs/5 text-pass-muted ${singleMobileScroll ? "mobile:[overflow-wrap:anywhere]" : ""}`;
   const ingredients =
     shown?.strengths.map(formatStrength) ??
@@ -80,18 +82,27 @@ export default function MedicationDetailsDialog({
     >
       <>
         <div className="grid min-h-[260px] grid-cols-[200px_minmax(0,1fr)] overflow-hidden rounded-2xl border border-solid border-pass-line bg-pass-panel mobile:grid-cols-1">
-          <div className="grid min-h-[260px] place-items-center border-0 border-r border-solid border-pass-line mobile:min-h-[130px] mobile:border-r-0 mobile:border-b">
-            {showPhoto && imageUrl ? (
+          <div className="relative grid min-h-[260px] place-items-center border-0 border-r border-solid border-pass-line mobile:min-h-[130px] mobile:border-r-0 mobile:border-b">
+            <MedicationIllustration
+              status={medication.status}
+              className={`col-start-1 row-start-1 z-0 h-[100px] w-[130px] transition-opacity duration-200 motion-reduce:transition-none ${photoLoaded ? "opacity-0" : "opacity-100"}`}
+            />
+            {showPhoto && imageUrl && (
               <img
                 src={imageUrl}
                 alt={medication.name + " 제품 사진"}
+                ref={(node) => {
+                  if (
+                    node?.complete &&
+                    node.naturalWidth > 0 &&
+                    loadedUrl !== imageUrl
+                  ) {
+                    setLoadedUrl(imageUrl);
+                  }
+                }}
+                onLoad={() => setLoadedUrl(imageUrl)}
                 onError={() => setFailedUrl(imageUrl)}
-                className="max-h-[180px] w-[160px] max-w-full object-contain"
-              />
-            ) : (
-              <MedicationIllustration
-                status={medication.status}
-                className="h-[100px] w-[130px]"
+                className={`col-start-1 row-start-1 z-10 max-h-[180px] w-[160px] max-w-full object-contain transition-opacity duration-200 motion-reduce:transition-none ${photoLoaded ? "opacity-100" : "opacity-0"}`}
               />
             )}
           </div>
@@ -157,17 +168,6 @@ export default function MedicationDetailsDialog({
         {detail?.approvedDosage && (
           <p className={noteClassName}>허가 용법: {detail.approvedDosage}</p>
         )}
-        {detail &&
-          (detail.policyVersion || detail.reviewedOn || detail.disclaimer) && (
-            <p className={noteClassName}>
-              {detail.policyVersion && "정책 버전 " + detail.policyVersion}
-              {detail.policyVersion && detail.reviewedOn && " · "}
-              {detail.reviewedOn && "검토일 " + detail.reviewedOn}
-              {detail.disclaimer && (
-                <span className="block">{detail.disclaimer}</span>
-              )}
-            </p>
-          )}
       </>
     </DesignModal>
   );
