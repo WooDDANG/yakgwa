@@ -34,6 +34,7 @@ test("Swagger UI에서 공개 데모 API와 다품목 요청 형식을 읽을 �
     "/api/medications",
     "/api/medications/photo-search",
     "/api/medications/{medicationId}",
+    "/api/sources",
     "/health",
   ]);
   expect(
