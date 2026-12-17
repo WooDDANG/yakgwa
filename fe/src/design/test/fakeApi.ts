@@ -119,6 +119,18 @@ export function installFakeApi({ histories = 6 } = {}) {
   });
   onApi("POST /api/auth/logout", () => new Response(null, { status: 204 }));
   onApi("GET /api/countries", () => jsonResponse(countries));
+  onApi("GET /api/sources", () =>
+    jsonResponse({
+      sources: [
+        {
+          id: "mhlw-personal-import",
+          authority: "일본 후생노동성",
+          url: "https://www.mhlw.go.jp/english/policy/health-medical/pharmaceuticals/01.html",
+          checkedOn: "2026-12-04",
+        },
+      ],
+    })
+  );
   onApi("POST /api/medications/photo-search", () => {
     const { outcome: _outcome, ...medication } = fakeMedications[1];
     return state.photoFails
