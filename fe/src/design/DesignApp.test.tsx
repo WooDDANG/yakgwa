@@ -86,6 +86,7 @@ async function addMedication(letter: string) {
 
 test("시작·로그인 메뉴를 숨기고 비회원에게 조회·내 정보만 표시한다", async () => {
   await openApp();
+  expect(screen.queryByRole("button", { name: "다크 모드" })).toBeNull();
   expect(screen.queryByRole("navigation")).toBeNull();
   click(/로그인하고 기록 저장하기/);
   expect(screen.queryByRole("navigation")).toBeNull();
@@ -95,6 +96,7 @@ test("시작·로그인 메뉴를 숨기고 비회원에게 조회·내 정보�
   ).toContain("비밀번호");
   click("닫기");
   click("비회원으로 바로 시작하기");
+  expect(screen.getByRole("button", { name: "다크 모드" })).toBeTruthy();
   const nav = screen.getByRole("navigation");
   expect(
     within(nav)

@@ -42,7 +42,7 @@ export default function DesignHeader() {
         </span>
       </Link>
       <div className="ml-auto flex items-center gap-3.5 mobile:gap-2 compact:gap-1.5">
-        {theme.enabled && (
+        {!landing && theme.enabled && (
           <ThemeToggle dark={theme.dark} onToggle={theme.toggle} />
         )}
         {!landing ? (
