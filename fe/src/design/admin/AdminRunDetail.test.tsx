@@ -29,7 +29,28 @@ const run: MaintenanceRunDetail = {
   report: null,
   reportText: "텍스트 보고서",
   proposals: [],
-  sourceChecks: [],
+  sourceChecks: [
+    {
+      sourceId: "jp-src",
+      authority: "후생노동성",
+      status: "changed",
+      statusLabel: "바뀜",
+      versionLabel: "v2 → v3",
+      summary: null,
+      findings: [
+        {
+          meaningChanged: true,
+          locator: "line:29",
+          previousText: "up to 2 month supply",
+          currentText: "up to 1 month supply",
+          currentTextKo: null,
+          reason: null,
+          applyMode: "DATA",
+          applyModeLabel: "데이터 수정",
+        },
+      ],
+    },
+  ],
   sourceChecksOverview: "공식 출처 1곳을 점검했어요.",
   revalidates: null,
 };
@@ -69,4 +90,14 @@ test("없는 실행이면 찾을 수 없다고 안내한다", async () => {
       name: "정책 기록을 찾을 수 없습니다.",
     })
   ).toBeTruthy();
+});
+
+test("변경 내용은 삭제 빨강·추가 초록 줄로 보이고 위치는 변경 줄에 붙는다", async () => {
+  onApi("GET /api/maintenance-runs/:runId", () => jsonResponse(run));
+  open("/admin/policies/run-1");
+  const del = await screen.findByText("up to 2 month supply");
+  expect(del.closest("del")).toBeTruthy();
+  expect(screen.getByText("up to 1 month supply").closest("ins")).toBeTruthy();
+  expect(screen.getByText("변경 (line:29)")).toBeTruthy();
+  expect(screen.queryByText("이전")).toBeNull();
 });

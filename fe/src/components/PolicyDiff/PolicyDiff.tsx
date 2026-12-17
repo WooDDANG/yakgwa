@@ -1,3 +1,4 @@
+import DiffLines from "./DiffLines";
 import type { PolicyDiffFile } from "../../features/maintenance/types";
 
 const kindLabels = {
@@ -18,8 +19,6 @@ const kindTone = {
   REMOVED: "text-red-700 dark:text-red-400",
   MODIFIED: "",
 };
-
-const lineClass = "my-0 block rounded px-1.5 py-0.5 font-mono no-underline";
 
 /** 정책 파일마다 필드별 변경 표. git diff처럼 삭제는 빨강 `-`, 추가는 초록 `+`로 보여 준다. */
 function PolicyDiff({ files }: { files: PolicyDiffFile[] }) {
@@ -51,22 +50,10 @@ function PolicyDiff({ files }: { files: PolicyDiffFile[] }) {
               >
                 <td className="p-1 align-top">{field.path}</td>
                 <td className="p-1">
-                  {field.before !== null && (
-                    <del
-                      className={`${lineClass} bg-red-500/15 text-red-800 dark:text-red-300`}
-                    >
-                      <span aria-hidden>- </span>
-                      {shown(field.before)}
-                    </del>
-                  )}
-                  {field.after !== null && (
-                    <ins
-                      className={`${lineClass} bg-green-500/15 text-green-800 dark:text-green-300`}
-                    >
-                      <span aria-hidden>+ </span>
-                      {shown(field.after)}
-                    </ins>
-                  )}
+                  <DiffLines
+                    before={field.before === null ? null : shown(field.before)}
+                    after={field.after === null ? null : shown(field.after)}
+                  />
                 </td>
               </tr>
             ))}

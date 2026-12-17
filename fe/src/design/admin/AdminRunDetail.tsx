@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { apiUrl } from "../../api/client";
 import { apiFailureMessage } from "../../api/failureMessages";
 import { useApiGet } from "../../api/useApiGet";
+import DiffLines from "../../components/PolicyDiff/DiffLines";
 import PolicyDiff from "../../components/PolicyDiff/PolicyDiff";
 import {
   formatDateTime,
@@ -107,9 +108,8 @@ function ChangeDetails({ run }: { run: MaintenanceRunDetail }) {
             </>,
           ],
           [
-            "위치",
+            "판단",
             [
-              finding.locator,
               finding.meaningChanged === null
                 ? "사람 확인 필요"
                 : finding.meaningChanged
@@ -120,8 +120,14 @@ function ChangeDetails({ run }: { run: MaintenanceRunDetail }) {
               .filter(Boolean)
               .join(" · "),
           ],
-          ["이전", finding.previousText ?? "(없음)"],
-          ["현재", finding.currentTextKo ?? finding.currentText ?? "(없음)"],
+          [
+            `변경 (${finding.locator ?? "위치 모름"})`,
+            <DiffLines
+              key="diff"
+              before={finding.previousText}
+              after={finding.currentTextKo ?? finding.currentText}
+            />,
+          ],
         ];
         if (finding.reason) rows.push(["이유", finding.reason]);
         return <DetailRows key={index} rows={rows} />;
