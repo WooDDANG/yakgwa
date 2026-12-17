@@ -363,7 +363,7 @@ test("구조화 diff와 로직 유형이 있으면 필드별 표와 고른 까�
   const table = await screen.findByRole("table", {
     name: "jp-rule 정책 diff",
   });
-  expect(table.textContent).toContain("/parameters/maxDays14 → 30");
+  expect(table.textContent).toContain("/parameters/maxDays- 14+ 30");
   expect(screen.queryByLabelText("수정안 버전 1 정책 diff")).toBeNull();
   const changes = screen.getByRole("list", { name: "변경 목록" }).textContent;
   expect(changes).toContain("로직 유형: 성분별 총량 상한 (V3) · AI 선택");

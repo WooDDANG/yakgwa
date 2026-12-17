@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import AdminLayout from "./AdminLayout";
 import UsagePage from "./UsagePage";
 import PoliciesPage from "./PoliciesPage";
@@ -81,7 +81,11 @@ test("검증된 예시 수정안은 확인 후 승인되며 목록과 필터에 
   const table = screen.getByRole("table");
   expect(within(table).getAllByRole("row")).toHaveLength(2);
   expect(within(table).getByText("승인 완료")).toBeTruthy();
-  expect(fetch).not.toHaveBeenCalled();
+  // 승인은 예시 상태만 바꾼다. 서버 호출은 유지보수 실행 목록 조회뿐이다.
+  for (const [url, init] of vi.mocked(fetch).mock.calls) {
+    expect(String(url)).toContain("/maintenance-runs");
+    expect(init?.method ?? "GET").toBe("GET");
+  }
 });
 test("출처 재시도 상태는 관리자 화면 사이를 이동해도 유지된다", () => {
   openAdmin("/admin/metrics");
