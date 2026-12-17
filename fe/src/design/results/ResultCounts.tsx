@@ -13,7 +13,7 @@ export default function ResultCounts({
   return (
     <ul
       aria-label="판정 상태별 약품 수"
-      className="m-0 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-full bg-white px-5 py-2 text-xs/5 font-semibold mobile:grid mobile:w-full mobile:grid-cols-3 mobile:gap-x-0 mobile:px-2"
+      className="m-0 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-full bg-pass-panel px-5 py-2 text-xs/5 font-semibold mobile:grid mobile:w-full mobile:grid-cols-3 mobile:gap-x-0 mobile:px-2"
     >
       {statusOrder.map((status) => {
         const count = medications.filter(

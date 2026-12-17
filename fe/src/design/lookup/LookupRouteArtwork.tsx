@@ -13,7 +13,7 @@ export default function LookupRouteArtwork({
 
   return (
     <div
-      className={`relative flex items-start justify-between gap-6 px-10 pt-7 pb-7 mobile:px-6 ${loading ? "box-border min-h-[164px] text-[#2d5184] mobile:min-h-[154px]" : "min-h-[174px] text-pass-midnight mobile:min-h-[166px]"}`}
+      className={`relative flex items-start justify-between gap-6 px-10 pt-7 pb-7 mobile:px-6 ${loading ? "box-border min-h-[164px] text-pass-route mobile:min-h-[154px]" : "min-h-[174px] text-pass-title mobile:min-h-[166px]"}`}
     >
       <div>
         <p className="m-0 font-pass-label text-[11px] font-bold tracking-[1.5px] text-pass-light-sky">

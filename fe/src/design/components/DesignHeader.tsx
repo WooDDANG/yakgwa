@@ -1,4 +1,6 @@
 import { Link, NavLink, useLocation } from "react-router";
+import ThemeToggle from "../theme/ThemeToggle";
+import { useTheme } from "../theme/useTheme";
 import { useDemo } from "../model/useDemo";
 
 const navigationItemClassName =
@@ -13,14 +15,17 @@ const links = [
 
 export default function DesignHeader() {
   const { pathname } = useLocation();
+  const theme = useTheme(pathname);
   const { session } = useDemo();
   const isMember = session === "member";
   const landing = pathname === "/";
+  const compactMenu = theme.enabled && !landing;
   return (
     <header
       className={`${landing ? "absolute inset-x-0 top-0 z-20" : "relative"} mx-auto flex w-[calc(100%-2rem)] max-w-[1088px] flex-wrap items-center justify-between gap-3 pt-6 pb-5 mobile:gap-2 mobile:pt-4`}
     >
       <Link
+        data-compact-menu={compactMenu || undefined}
         to={isMember ? "/lookup" : "/"}
         aria-label={isMember ? "약과 조회 페이지" : "약과 시작 화면"}
         className="inline-flex box-border h-[42px] shrink-0 items-center gap-3 rounded-full border border-solid border-pass-line bg-white px-4 text-pass-navy no-underline shadow-sm mobile:h-10 mobile:gap-2 mobile:px-3"
@@ -36,11 +41,15 @@ export default function DesignHeader() {
           약과
         </span>
       </Link>
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-3.5 mobile:gap-2 compact:gap-1.5">
+        {theme.enabled && (
+          <ThemeToggle dark={theme.dark} onToggle={theme.toggle} />
+        )}
         {!landing ? (
           <nav
             aria-label="페이지 이동"
-            className="flex flex-wrap items-center gap-1 rounded-full border border-solid border-pass-line bg-white p-1.5 shadow-sm mobile:gap-0 mobile:p-1"
+            data-compact-menu={compactMenu || undefined}
+            className="flex flex-wrap items-center gap-1 rounded-full border border-solid border-pass-line bg-pass-panel p-1.5 shadow-sm mobile:gap-0 mobile:p-1"
           >
             {links
               .filter(({ to }) => isMember || to !== "/history")
@@ -49,7 +58,7 @@ export default function DesignHeader() {
                   key={to}
                   to={to}
                   className={({ isActive }) =>
-                    `${navigationItemClassName} ${isActive || (to === "/lookup" && (pathname === "/results" || pathname.startsWith("/results/"))) ? "bg-pass-navy text-white" : inactiveNavigationClassName}`
+                    `${navigationItemClassName} ${isActive || (to === "/lookup" && (pathname === "/results" || pathname.startsWith("/results/"))) ? "bg-pass-selected text-pass-selected-ink" : inactiveNavigationClassName}`
                   }
                 >
                   {label}

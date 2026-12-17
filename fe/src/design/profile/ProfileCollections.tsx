@@ -26,10 +26,10 @@ function FavoriteCountries() {
             </div>
             <div className="mt-2.5 rounded-2xl border border-solid border-pass-line px-3 py-2.5">
               <div className="flex items-center justify-between gap-1 text-[10px]">
-                <span className="font-pass-label font-semibold text-pass-coral">
+                <span className="font-pass-label font-semibold text-pass-alert">
                   {route.code}
                 </span>
-                <span className="text-pass-slate">총 {route.count}회</span>
+                <span className="text-pass-quiet">총 {route.count}회</span>
               </div>
               <p className="mt-1 mb-0 text-base font-bold">{route.country}</p>
             </div>
@@ -39,7 +39,7 @@ function FavoriteCountries() {
                   key={country.code}
                   className="rounded-full border border-solid border-pass-line px-1.5 py-1 text-[10px] font-medium whitespace-nowrap"
                 >
-                  <span className="font-pass-label font-bold text-[#2d5085]">
+                  <span className="font-pass-label font-bold text-pass-number">
                     {country.code}
                   </span>{" "}
                   {country.country}

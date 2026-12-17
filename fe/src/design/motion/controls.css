@@ -155,7 +155,7 @@
   :is(input, textarea, select)[data-motion-filled]:enabled:not(
     [readonly]
   ):focus {
-  background-color: var(--color-white);
+  background-color: var(--color-pass-panel);
   border-color: var(--color-pass-blue);
   box-shadow: none;
   background-size: 35% 2px;

@@ -14,10 +14,10 @@ export default function EvidenceDisclosure({
   const coral = tone === "prohibited";
 
   return (
-    <div className="border-0 border-b border-solid border-[#dcdee2] last:border-b-0">
+    <div className="border-0 border-b border-solid border-pass-details-line last:border-b-0">
       <div className="grid min-h-12 grid-cols-[98px_minmax(0,1fr)] mobile:grid-cols-1">
         <div
-          className={`flex min-w-0 flex-col justify-between text-center ${coral ? "bg-[#fce4dd] text-pass-deep-coral" : "bg-[#e1eef9] text-[#2e5388]"}`}
+          className={`flex min-w-0 flex-col justify-between text-center ${coral ? "bg-pass-evidence-red text-pass-deep-coral" : "bg-pass-evidence-blue text-pass-label"}`}
         >
           <span className="px-2 py-1 text-[11px]/5 font-medium mobile:py-2 mobile:text-sm">
             {reason.title}
@@ -49,7 +49,7 @@ export default function EvidenceDisclosure({
         hidden={!open}
         role="region"
         aria-label={`${reason.title} 근거`}
-        className={`border border-solid bg-white px-4 py-1 text-[9px]/[15px] mobile:px-3 mobile:py-2 mobile:text-xs/5 ${coral ? "border-pass-coral text-pass-deep-coral" : "border-pass-blue text-[#2e5388]"}`}
+        className={`border border-solid bg-pass-panel px-4 py-1 text-[9px]/[15px] mobile:px-3 mobile:py-2 mobile:text-xs/5 ${coral ? "border-pass-coral text-pass-deep-coral" : "border-pass-blue text-pass-label"}`}
       >
         <EvidenceSources evidence={reason.evidence} />
       </div>

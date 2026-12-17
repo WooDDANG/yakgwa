@@ -36,7 +36,7 @@ export default function MedicationCabinet({
             aria-haspopup="dialog"
             onClick={() => setShowAll(true)}
             data-action="복용약 보관함 전체 보기"
-            className={`${textButtonClassName} min-h-5 border-0 bg-transparent p-0 text-[10px] font-semibold text-pass-muted hover:text-pass-navy mobile:min-h-11`}
+            className={`${textButtonClassName} min-h-5 border-0 bg-transparent p-0 text-[10px] font-semibold text-pass-muted hover:text-pass-ink mobile:min-h-11`}
           >
             더보기 <span aria-hidden="true">→</span>
           </button>

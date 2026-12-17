@@ -39,7 +39,7 @@ export default function ProfileIdentity({
         type="button"
         onClick={onEdit}
         data-action="프로필 편집 열기"
-        className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-2 rounded-full border-0 bg-pass-navy px-4 text-xs font-bold text-white hover:bg-pass-night mobile:w-full mobile:basis-full mobile:min-h-11"
+        className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-2 rounded-full border-0 bg-pass-action px-4 text-xs font-bold text-white hover:bg-pass-action-hover mobile:w-full mobile:basis-full mobile:min-h-11"
       >
         프로필 편집
         <img src="/images/design/profile-edit.svg" alt="" className="size-4" />

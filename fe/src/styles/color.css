@@ -1,0 +1,130 @@
+/* 라이트 모드 기본값. 흰 글자와 밤하늘처럼 고정된 색은 테마별 표면·본문 색과 구분한다. */
+@theme static {
+  --color-teal: #00677d; /* Primary - dark */
+  --color-cyan: #0ea5c6; /* Primary - light */
+  --color-mint: #d4f5f4; /* Back - mint */
+  --color-soft: #eff4f7; /* Back - light gray */
+  --color-surface: #fafdff; /* Back - dark white */
+  --color-white: #ffffff; /* Back - white */
+  --color-ink: #171c1e; /* Black - dark black */
+  --color-secondary: #3d494d; /* Black - light black */
+  --color-muted: #6d797e; /* Black - dark gray */
+  --color-border: #bcc8cd; /* Black - light gray */
+  --color-danger: #a93445; /* Accent - red */
+  --color-danger-bg: #ffe4e8; /* Accent - light pink */
+  --color-pink: #f36c7b; /* Accent - pink */
+  --color-caution: #7a4f00; /* Accent - 사전 승인·서류 필요 글자 */
+  --color-caution-bg: #fff1d1; /* Accent - 사전 승인·서류 필요 배경 */
+  --color-pass-bg: #eef4fa;
+  --color-pass-navy: #13233a;
+  --color-pass-night: #1d3658;
+  --color-pass-loading-button: #34445a;
+  --color-pass-loading-button-text: #d8e0eb;
+  --color-pass-coral: #ee6b4d;
+  --color-pass-blue: #5b9bd5;
+  --color-pass-muted: #50617a;
+  --color-pass-line: #d8e0e9;
+  --color-pass-pale: #f4f8fc;
+  --color-pass-midnight: #1c3558;
+  --color-pass-secondary: #4a5a70;
+  --color-pass-slate: #92969d;
+  --color-pass-light-sky: #8fc0ea;
+  --color-pass-deep-coral: #d14e32;
+  --color-pass-fold: #dcdee1;
+  --color-pass-focus: #8fc0ea;
+  --color-pass-coral-hover: #f4785c;
+  --color-pass-input-filled: #f7fafd;
+  --color-pass-input-hover: #e9f2fa;
+  --color-pass-input-border-hover: #a2bbd4;
+  --color-pass-notice-error: #ff9485;
+  --color-pass-panel: #fff;
+  --color-pass-ink: #13233a;
+  --color-pass-heading: #1d3658;
+  --color-pass-title: #1c3558;
+  --color-pass-selected: #13233a;
+  --color-pass-selected-ink: #fff;
+  --color-pass-action: #13233a;
+  --color-pass-action-hover: #1d3658;
+  --color-pass-info: #5b9bd5;
+  --color-pass-alert: #ee6b4d;
+  --color-pass-quiet: #92969d;
+  --color-pass-link: #2d5185;
+  --color-pass-route: #2d5184;
+  --color-pass-label: #2e5388;
+  --color-pass-number: #2d5085;
+  --color-pass-prohibited: #fff1ed;
+  --color-pass-history-danger: #fff1ee;
+  --color-pass-notice: #fff2ee;
+  --color-pass-review: #eef5fc;
+  --color-pass-clear: #f5f5f6;
+  --color-pass-history-clear: #eeeef0;
+  --color-pass-facts: #eeeff1;
+  --color-pass-details-line: #dcdee2;
+  --color-pass-card-line: #cfd1d5;
+  --color-pass-evidence-red: #fce4dd;
+  --color-pass-evidence-blue: #e1eef9;
+  --color-pass-guide-tint: #fce9e4;
+  --color-pass-guide-warning: #c84d33;
+  --color-pass-pouch: #f3f5f7;
+  --color-pass-pouch-edge: #e5e9ee;
+  --color-pass-loading: #e9ecef;
+}
+
+/* 다크 모드는 사용자 화면에만 적용한다. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-pass-bg: #0b1320;
+  --color-pass-muted: #a2b3cb;
+  --color-pass-secondary: #b3c1d4;
+  --color-pass-line: #334962;
+  --color-pass-pale: #243952;
+  --color-pass-fold: #324960;
+  --color-pass-deep-coral: #ff9c86;
+  --color-pass-input-filled: #20344f;
+  --color-pass-input-hover: #29425e;
+  --color-pass-input-border-hover: #7298bd;
+  --color-pass-focus: #a6d7ff;
+  --color-ink: #e2e8f0;
+  --color-secondary: #c2d0e1;
+  --color-muted: #a3b4cc;
+  --color-border: #364b67;
+  --color-surface: #101c2c;
+  --color-danger: #ff98a7;
+  --color-danger-bg: #492636;
+  --color-mint: #153d42;
+  --color-teal: #80dfe6;
+  --color-soft: #22354a;
+  --color-caution: #ffce7a;
+  --color-caution-bg: #44341e;
+  --color-pass-panel: #162338;
+  --color-pass-ink: #e2e8f0;
+  --color-pass-heading: #e3ecff;
+  --color-pass-title: #cfdef7;
+  --color-pass-selected: #e2e8f0;
+  --color-pass-selected-ink: #0f1d33;
+  --color-pass-action: #32517b;
+  --color-pass-action-hover: #406697;
+  --color-pass-info: #8fc8ff;
+  --color-pass-alert: #ff967e;
+  --color-pass-quiet: #a6b5ca;
+  --color-pass-link: #9acaff;
+  --color-pass-route: #b6d8ff;
+  --color-pass-label: #acd1ff;
+  --color-pass-number: #9ac9ff;
+  --color-pass-prohibited: #402634;
+  --color-pass-history-danger: #402634;
+  --color-pass-notice: #402634;
+  --color-pass-review: #1d3551;
+  --color-pass-clear: #213148;
+  --color-pass-history-clear: #213148;
+  --color-pass-facts: #22344c;
+  --color-pass-details-line: #334962;
+  --color-pass-card-line: #394e68;
+  --color-pass-evidence-red: #552f35;
+  --color-pass-evidence-blue: #274260;
+  --color-pass-guide-tint: #402634;
+  --color-pass-guide-warning: #ffac96;
+  --color-pass-pouch: #1e3048;
+  --color-pass-pouch-edge: #293f59;
+  --color-pass-loading: #22344c;
+}

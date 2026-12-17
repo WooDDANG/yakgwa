@@ -202,7 +202,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
               role="listbox"
               aria-label="의약품 검색 결과"
               style={{ maxHeight: layout.placement.maxHeight }}
-              className={`absolute inset-x-0 z-20 m-0 box-border list-none overflow-y-auto overscroll-contain rounded-xl border border-solid border-pass-line bg-white p-1 shadow-pass ${layout.placement.above ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+8px)]"}`}
+              className={`absolute inset-x-0 z-20 m-0 box-border list-none overflow-y-auto overscroll-contain rounded-xl border border-solid border-pass-line bg-pass-panel p-1 shadow-pass ${layout.placement.above ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+8px)]"}`}
             >
               {results.map((medication, index) => (
                 <li
@@ -216,7 +216,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
                     type="button"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => add(medication)}
-                    className="flex min-h-14 w-full items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-3 py-2 text-left text-pass-navy hover:bg-pass-bg"
+                    className="flex min-h-14 w-full items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-3 py-2 text-left text-pass-ink hover:bg-pass-bg"
                   >
                     <span className="min-w-0">
                       <strong className="block text-sm">
@@ -226,7 +226,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
                         {describeMedication(medication)}
                       </span>
                     </span>
-                    <span className="shrink-0 text-xs font-semibold text-pass-blue">
+                    <span className="shrink-0 text-xs font-semibold text-pass-info">
                       + 담기
                     </span>
                   </button>
@@ -253,7 +253,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
           type="button"
           onClick={() => photoInput.current?.click()}
           disabled={photo.status === "reading"}
-          className="shrink-0 rounded-xl border border-solid border-pass-blue/40 bg-pass-bg px-4 py-2 text-sm font-semibold text-pass-navy hover:bg-pass-blue/10 mobile:px-3"
+          className="shrink-0 rounded-xl border border-solid border-pass-blue/40 bg-pass-bg px-4 py-2 text-sm font-semibold text-pass-ink hover:bg-pass-blue/10 mobile:px-3"
         >
           {photo.status === "reading" ? "읽는 중…" : "사진 추가"}
         </button>
@@ -274,9 +274,9 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
       {photo.status === "done" && (
         <section
           aria-label="사진으로 찾은 약"
-          className="mt-3 rounded-xl border border-solid border-pass-blue/40 bg-white p-3"
+          className="mt-3 rounded-xl border border-solid border-pass-blue/40 bg-pass-panel p-3"
         >
-          <p className="m-0 mb-2 text-xs font-bold text-pass-navy">
+          <p className="m-0 mb-2 text-xs font-bold text-pass-ink">
             {photoCandidates.length
               ? `사진에서 "${photo.result.reading.productName}"을 읽었어요. 담을 약을 골라 주세요.`
               : photo.result.reading.isMedication
@@ -292,7 +292,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
                     add(medication);
                     setPhoto({ status: "idle" });
                   }}
-                  className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border-0 bg-pass-bg px-3 py-2 text-left text-pass-navy hover:bg-pass-blue/10"
+                  className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border-0 bg-pass-bg px-3 py-2 text-left text-pass-ink hover:bg-pass-blue/10"
                 >
                   <span className="min-w-0">
                     <strong className="block text-sm">
@@ -302,7 +302,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
                       {describeMedication(medication)}
                     </span>
                   </span>
-                  <span className="shrink-0 text-xs font-semibold text-pass-blue">
+                  <span className="shrink-0 text-xs font-semibold text-pass-info">
                     + 담기
                   </span>
                 </button>
@@ -324,7 +324,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
               className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-solid border-pass-line px-4 py-3 mobile:px-3"
             >
               <div className="min-w-0">
-                <h3 className="m-0 text-sm font-bold text-pass-navy">
+                <h3 className="m-0 text-sm font-bold text-pass-ink">
                   <button
                     type="button"
                     onClick={() =>
@@ -345,7 +345,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
                     data-action="담은 약 상세 보기"
                     className={
                       textActionClassName +
-                      " m-0 block max-w-full truncate border-0 bg-transparent p-0 text-left text-sm font-bold text-pass-navy hover:underline"
+                      " m-0 block max-w-full truncate border-0 bg-transparent p-0 text-left text-sm font-bold text-pass-ink hover:underline"
                     }
                   >
                     {medication.productName}
@@ -368,7 +368,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
                 }
                 className={
                   textActionClassName +
-                  " min-h-8 shrink-0 border-0 bg-transparent p-1 text-xs font-semibold text-pass-coral"
+                  " min-h-8 shrink-0 border-0 bg-transparent p-1 text-xs font-semibold text-pass-alert"
                 }
               >
                 삭제
@@ -382,7 +382,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
           <DemoIcon
             name="pill"
             size={28}
-            className="mx-auto text-pass-blue/60"
+            className="mx-auto text-pass-info/60"
           />
           <p className="m-0 mt-2 text-xs text-pass-muted">
             검색해서 가져갈 약을 담아 주세요.

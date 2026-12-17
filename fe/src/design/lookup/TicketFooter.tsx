@@ -20,7 +20,7 @@ function FooterContent({ trip, ready, loading, onLookup }: FooterContentProps) {
       <TicketSurface part="footer" />
       <div className="flex items-center justify-between gap-4 mobile:flex-col mobile:items-stretch">
         <div className="min-w-0">
-          <p className="m-0 text-[10px] tracking-widest text-pass-blue">
+          <p className="m-0 text-[10px] tracking-widest text-pass-info">
             {ready
               ? "READY TO CHECK · YAKGWA PASS"
               : country

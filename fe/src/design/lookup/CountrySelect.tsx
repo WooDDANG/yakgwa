@@ -30,7 +30,7 @@ export default function CountrySelect({
   return (
     <div
       ref={select.rootRef}
-      className="relative grid min-w-0 gap-1.5 text-xs font-medium text-pass-night"
+      className="relative grid min-w-0 gap-1.5 text-xs font-medium text-pass-heading"
       onBlur={(event) => {
         // 단계가 접혀 헤더로 초점이 이동할 때 열린 목록도 함께 닫는다.
         if (!event.currentTarget.contains(event.relatedTarget)) select.close();
@@ -51,7 +51,7 @@ export default function CountrySelect({
           }
           data-motion="none"
           data-action={label + " 선택 열기"}
-          className="flex min-h-[46px] w-full min-w-0 items-center gap-2 rounded-none border-0 bg-pass-bg px-[18px] py-2.5 text-left text-sm font-medium text-pass-night transition-colors hover:bg-pass-blue/15 focus-visible:!bg-pass-blue/20 focus-visible:!shadow-none focus-visible:!ring-0 mobile:px-3 mobile:text-base"
+          className="flex min-h-[46px] w-full min-w-0 items-center gap-2 rounded-none border-0 bg-pass-bg px-[18px] py-2.5 text-left text-sm font-medium text-pass-heading transition-colors hover:bg-pass-blue/15 focus-visible:!bg-pass-blue/20 focus-visible:!shadow-none focus-visible:!ring-0 mobile:px-3 mobile:text-base"
           onClick={select.toggle}
           onKeyDown={select.onKeyDown}
         >
@@ -65,7 +65,7 @@ export default function CountrySelect({
           </span>
           <span
             aria-hidden="true"
-            className="grid size-4 shrink-0 place-items-center text-pass-slate"
+            className="grid size-4 shrink-0 place-items-center text-pass-quiet"
           >
             <span
               className={
@@ -83,7 +83,7 @@ export default function CountrySelect({
             role="listbox"
             aria-label={label}
             style={{ maxHeight: select.placement.maxHeight }}
-            className={`absolute inset-x-0 z-40 m-0 list-none overflow-y-auto overscroll-contain border border-solid border-pass-line bg-white p-0 ${select.placement.above ? "bottom-full" : "top-full"}`}
+            className={`absolute inset-x-0 z-40 m-0 list-none overflow-y-auto overscroll-contain border border-solid border-pass-line bg-pass-panel p-0 ${select.placement.above ? "bottom-full" : "top-full"}`}
           >
             {choices.map((country) => {
               const chosen = country.code === value;
@@ -106,7 +106,7 @@ export default function CountrySelect({
                     tabIndex={-1}
                     data-motion="none"
                     data-action={label + ": " + optionLabel}
-                    className={`flex min-h-[50px] w-full min-w-0 items-center gap-2 rounded-none border-0 px-4 py-3 text-left text-sm transition-colors ${active ? "bg-pass-blue/15 text-pass-night" : chosen ? "bg-pass-bg text-pass-night" : "bg-white text-pass-muted hover:bg-pass-bg hover:text-pass-night"} ${chosen ? "font-semibold" : "font-medium"}`}
+                    className={`flex min-h-[50px] w-full min-w-0 items-center gap-2 rounded-none border-0 px-4 py-3 text-left text-sm transition-colors ${active ? "bg-pass-blue/15 text-pass-heading" : chosen ? "bg-pass-bg text-pass-heading" : "bg-pass-panel text-pass-muted hover:bg-pass-bg hover:text-pass-heading"} ${chosen ? "font-semibold" : "font-medium"}`}
                     onMouseDown={(event) => event.preventDefault()}
                     onPointerMove={() => select.setActiveCode(country.code)}
                     onClick={() => select.select(country.code)}
@@ -120,7 +120,7 @@ export default function CountrySelect({
                       )}
                     </span>
                     {country.code3 && (
-                      <span className="font-pass-label text-[10px] font-semibold tracking-wide text-pass-blue">
+                      <span className="font-pass-label text-[10px] font-semibold tracking-wide text-pass-info">
                         {country.code3}
                       </span>
                     )}

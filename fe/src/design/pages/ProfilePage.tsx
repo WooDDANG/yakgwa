@@ -48,7 +48,7 @@ function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto mt-16 w-[calc(100%-2rem)] max-w-[832px] pb-16 text-pass-navy mobile:mt-10 mobile:pb-8">
+    <div className="mx-auto mt-16 w-[calc(100%-2rem)] max-w-[832px] pb-16 text-pass-ink mobile:mt-10 mobile:pb-8">
       <h1 className="sr-only">내 정보</h1>
       <ProfilePassport side="top">
         {member ? (
@@ -63,7 +63,7 @@ function ProfilePage() {
           </>
         ) : (
           <div className="flex min-h-[320px] flex-col items-center justify-center gap-8 text-center mobile:min-h-[300px] mobile:gap-6">
-            <h2 className="m-0 text-2xl font-bold text-pass-navy mobile:text-xl">
+            <h2 className="m-0 text-2xl font-bold text-pass-ink mobile:text-xl">
               로그인이 필요한 서비스입니다.
             </h2>
             <button

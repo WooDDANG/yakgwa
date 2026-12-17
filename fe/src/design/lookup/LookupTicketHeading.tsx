@@ -41,7 +41,7 @@ export default function LookupTicketHeading({
         </span>
         의약품 반입 조회
       </h1>
-      <span className="pass-ticket-step shrink-0 self-end pb-1 font-pass-label text-xs font-bold text-pass-coral mobile:text-[10px]">
+      <span className="pass-ticket-step shrink-0 self-end pb-1 font-pass-label text-xs font-bold text-pass-alert mobile:text-[10px]">
         완료 STEP {step} / {total}
       </span>
     </header>

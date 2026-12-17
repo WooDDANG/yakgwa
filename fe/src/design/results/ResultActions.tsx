@@ -3,7 +3,7 @@ import type { DemoPass, DemoSession } from "../model/types";
 import { createReport } from "./export/report";
 
 const action =
-  "w-full min-h-9 rounded-full border-0 bg-white px-4 py-2 text-xs font-bold text-pass-navy hover:bg-pass-bg mobile:min-h-11 mobile:px-1";
+  "w-full min-h-9 rounded-full border-0 bg-pass-panel px-4 py-2 text-xs font-bold text-pass-ink hover:bg-pass-bg mobile:min-h-11 mobile:px-1";
 export default function ResultActions({
   result,
   session,
@@ -118,7 +118,7 @@ export default function ResultActions({
           >
             <ul
               aria-label="파일 형식"
-              className="m-0 list-none rounded-2xl border border-solid border-pass-line bg-white p-1 shadow-lg"
+              className="m-0 list-none rounded-2xl border border-solid border-pass-line bg-pass-panel p-1 shadow-lg"
             >
               {(["pdf", "xlsx"] as const).map((format) => (
                 <li key={format}>
@@ -126,7 +126,7 @@ export default function ResultActions({
                     type="button"
                     data-hover="none"
                     onClick={() => void save(format)}
-                    className="min-h-10 w-full rounded-xl border-0 bg-transparent text-xs font-semibold text-pass-navy hover:bg-pass-bg focus-visible:bg-pass-bg mobile:min-h-11"
+                    className="min-h-10 w-full rounded-xl border-0 bg-transparent text-xs font-semibold text-pass-ink hover:bg-pass-bg focus-visible:bg-pass-bg mobile:min-h-11"
                   >
                     {format === "pdf" ? "PDF로 저장" : "EXCEL로 저장"}
                   </button>

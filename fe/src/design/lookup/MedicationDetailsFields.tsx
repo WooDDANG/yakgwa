@@ -48,7 +48,7 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
   if (!items.length) {
     return (
       <div className="mt-3 rounded-xl border border-dashed border-pass-line py-6 text-center">
-        <DemoIcon name="pill" size={28} className="mx-auto text-pass-blue/60" />
+        <DemoIcon name="pill" size={28} className="mx-auto text-pass-info/60" />
         <p className="m-0 mt-2 text-xs text-pass-muted">
           STEP 2에서 가져갈 약을 먼저 담아 주세요.
         </p>
@@ -71,7 +71,7 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
               className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-solid border-pass-line px-4 py-3 mobile:flex-col mobile:items-stretch mobile:px-3"
             >
               <div className="min-w-0">
-                <h3 className="m-0 text-sm font-bold text-pass-navy">
+                <h3 className="m-0 text-sm font-bold text-pass-ink">
                   <button
                     type="button"
                     onClick={() =>
@@ -92,7 +92,7 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
                     title={medication.productName}
                     className={
                       textActionClassName +
-                      " m-0 block max-w-full truncate border-0 bg-transparent p-0 text-left text-sm font-bold text-pass-navy hover:underline"
+                      " m-0 block max-w-full truncate border-0 bg-transparent p-0 text-left text-sm font-bold text-pass-ink hover:underline"
                     }
                   >
                     {medication.productName}
@@ -112,7 +112,7 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
                   disabled={current <= 0}
                   onClick={() => stepQuantity(item, -1)}
                   data-motion="none"
-                  className="flex size-8 mobile:size-11 mobile:shrink-0 mobile:rounded-r-none mobile:text-lg items-center justify-center rounded-lg border border-solid border-pass-line bg-white text-sm font-bold text-pass-navy hover:bg-pass-bg disabled:cursor-not-allowed disabled:opacity-40 mobile:disabled:opacity-100 mobile:disabled:text-pass-slate"
+                  className="flex size-8 mobile:size-11 mobile:shrink-0 mobile:rounded-r-none mobile:text-lg items-center justify-center rounded-lg border border-solid border-pass-line bg-pass-panel text-sm font-bold text-pass-ink hover:bg-pass-bg disabled:cursor-not-allowed disabled:opacity-40 mobile:disabled:opacity-100 mobile:disabled:text-pass-quiet"
                 >
                   -
                 </button>
@@ -126,14 +126,14 @@ export default function MedicationDetailsFields({ trip, onChange }: Props) {
                     updateQuantity(item.medicationId, event.target.value)
                   }
                   aria-invalid={!validQuantity(item.quantity)}
-                  className="h-8 w-14 mobile:h-11 mobile:min-w-0 mobile:flex-1 mobile:rounded-none mobile:border-x-0 mobile:text-base rounded-lg border border-solid border-pass-line bg-white px-2 text-center text-sm text-pass-navy aria-invalid:border-pass-coral"
+                  className="h-8 w-14 mobile:h-11 mobile:min-w-0 mobile:flex-1 mobile:rounded-none mobile:border-x-0 mobile:text-base rounded-lg border border-solid border-pass-line bg-pass-panel px-2 text-center text-sm text-pass-ink aria-invalid:border-pass-coral"
                 />
                 <button
                   type="button"
                   aria-label={medication.productName + " 수량 증가"}
                   onClick={() => stepQuantity(item, 1)}
                   data-motion="none"
-                  className="flex size-8 mobile:size-11 mobile:shrink-0 mobile:rounded-l-none mobile:text-lg items-center justify-center rounded-lg border border-solid border-pass-line bg-white text-sm font-bold text-pass-navy hover:bg-pass-bg"
+                  className="flex size-8 mobile:size-11 mobile:shrink-0 mobile:rounded-l-none mobile:text-lg items-center justify-center rounded-lg border border-solid border-pass-line bg-pass-panel text-sm font-bold text-pass-ink hover:bg-pass-bg"
                 >
                   +
                 </button>

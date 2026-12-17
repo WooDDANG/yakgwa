@@ -5,17 +5,17 @@ export type HistoryStatus = "prohibited" | "caution" | "allowed";
 export const historyStatuses = {
   prohibited: {
     label: "반입 불가",
-    summary: "bg-[#fff1ee] text-pass-deep-coral",
+    summary: "bg-pass-history-danger text-pass-deep-coral",
     badge: "bg-pass-coral text-white",
   },
   caution: {
     label: "성분 주의",
-    summary: "bg-pass-bg text-[#2d5185]",
+    summary: "bg-pass-bg text-pass-link",
     badge: "bg-pass-blue text-white",
   },
   allowed: {
     label: "반입 가능",
-    summary: "bg-[#eeeeF0] text-pass-navy",
+    summary: "bg-pass-history-clear text-pass-ink",
     badge: "bg-pass-slate text-white",
   },
 } as const;

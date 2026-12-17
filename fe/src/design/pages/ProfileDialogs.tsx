@@ -44,7 +44,7 @@ export function EditNameDialog({ onClose }: { onClose: () => void }) {
           onSubmit={(event) => void submit(event, close)}
           className="grid gap-5"
         >
-          <label className="grid gap-2 text-sm font-semibold text-pass-navy">
+          <label className="grid gap-2 text-sm font-semibold text-pass-ink">
             여행자 이름
             <input
               className={formInput}
@@ -60,7 +60,7 @@ export function EditNameDialog({ onClose }: { onClose: () => void }) {
             />
           </label>
           <fieldset className="m-0 grid gap-2 border-0 p-0">
-            <legend className="p-0 text-sm font-semibold text-pass-navy">
+            <legend className="p-0 text-sm font-semibold text-pass-ink">
               프로필 사진
             </legend>
             <div
@@ -83,7 +83,7 @@ export function EditNameDialog({ onClose }: { onClose: () => void }) {
                     className={`flex h-24 items-center justify-center rounded-xl p-2 transition-colors ${
                       selected
                         ? "border-2 border-solid border-pass-navy bg-pass-bg"
-                        : "border border-solid border-pass-border bg-white hover:border-pass-muted"
+                        : "border border-solid border-pass-border bg-pass-panel hover:border-pass-muted"
                     }`}
                   >
                     <img
@@ -100,7 +100,7 @@ export function EditNameDialog({ onClose }: { onClose: () => void }) {
             <p
               id="profile-name-error"
               role="alert"
-              className="m-0 text-sm text-pass-coral"
+              className="m-0 text-sm text-pass-alert"
             >
               {error}
             </p>
@@ -165,7 +165,7 @@ export function ClearHistoryDialog({ onClose }: { onClose: () => void }) {
             </button>
           </div>
           {error && (
-            <p role="alert" className="mb-0 text-sm text-pass-coral">
+            <p role="alert" className="mb-0 text-sm text-pass-alert">
               {error}
             </p>
           )}

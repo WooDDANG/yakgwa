@@ -48,7 +48,7 @@ export default function ResultList({
         <div
           role="tablist"
           aria-label="판정 상태"
-          className="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1"
+          className="grid grid-cols-3 gap-1 rounded-2xl bg-pass-panel p-1"
         >
           {statusOrder.map((status, index) => {
             const presentation = statusPresentation[status];
