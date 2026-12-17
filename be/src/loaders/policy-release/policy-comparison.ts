@@ -58,7 +58,7 @@ export function catalogAssessmentData(
     ...policy,
     medicationDataVersion: item.itemCode,
     productName: item.productName,
-    imageUrl: null,
+    imageUrl: item.imageUrl ?? null,
     medicationClass,
     dosageForm:
       !mfds || mfds.dosageFormClass === "unknown" ? null : mfds.dosageFormClass,

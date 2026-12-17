@@ -43,6 +43,7 @@ model CatalogEntry {
   permitStatus         String?                  @map("permit_status")
   prescriptionClassRaw String?                  @map("prescription_class_raw")
   dosageForm           String?                  @map("dosage_form")
+  imageUrl             String?                  @map("image_url") @db.Text
   approvedDosage       String?                  @map("approved_dosage") @db.Text
   ingredientText       String?                  @map("ingredient_text") @db.Text
   /// 전문/일반 구분을 정규화한 값. 원본 문자열은 prescriptionClassRaw에 남는다.

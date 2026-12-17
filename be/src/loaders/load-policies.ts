@@ -12,6 +12,7 @@ import {
   fileTextFromDirectory,
   snapshotTextFromDirectory,
 } from "./policy-release/snapshot-text.js";
+import { loadPillImagesFromFile } from "./pill-images.js";
 
 // 정책 원본을 정책 버전으로 적재하고, 현재 정책이 비어 있으면 채운다.
 //   pnpm --filter @yakgwa/be db:load:policies [--commit <커밋>]
@@ -38,6 +39,12 @@ const policy = parsePolicyFiles(files, {
     resolve(repoRoot, process.env.YAKGWA_SNAPSHOT_DIR || "data/snapshots")
   ),
 });
+const pillImages = await loadPillImagesFromFile();
+for (const medication of policy.medications) {
+  if (!medication.imageUrl) {
+    medication.imageUrl = pillImages.get(medication.itemCode) ?? null;
+  }
+}
 await withPrisma(databaseUrl.data, async (prisma) => {
   const release = await storePolicyRelease(prisma, { commitSha, policy });
   console.info(
