@@ -33,6 +33,12 @@ export interface StoredAccount extends Account {
   passwordHash: string;
 }
 
+export interface AccountProfilePatch {
+  name?: string;
+  profileMascot?: string;
+  noticeAcknowledged?: boolean;
+}
+
 export interface AccountRepository {
   /** 같은 이메일이 있으면 null */
   create(input: {
@@ -42,7 +48,10 @@ export interface AccountRepository {
   }): Promise<Account | null>;
   findByEmail(email: string): Promise<StoredAccount | null>;
   find(id: string): Promise<Account | null>;
-  rename(id: string, name: string): Promise<Account | null>;
+  updateProfile(
+    id: string,
+    patch: AccountProfilePatch
+  ): Promise<Account | null>;
   /** 비회원 세션의 조회 기록을 계정으로 옮긴다. */
   adoptHistory(sessionId: string, accountId: string): Promise<void>;
 }
@@ -76,10 +85,17 @@ export function createAccounts(repository: AccountRepository) {
       );
       if (!stored || !matched) return fail("invalid_credentials");
       await repository.adoptHistory(guestSessionId, stored.id);
-      return ok({ id: stored.id, email: stored.email, name: stored.name });
+      return ok({
+        id: stored.id,
+        email: stored.email,
+        name: stored.name,
+        profileMascot: stored.profileMascot,
+        noticeAcknowledged: stored.noticeAcknowledged,
+      });
     },
     find: (id: string) => repository.find(id),
-    rename: (id: string, name: string) => repository.rename(id, name),
+    updateProfile: (id: string, patch: AccountProfilePatch) =>
+      repository.updateProfile(id, patch),
   };
 }
 export type Accounts = ReturnType<typeof createAccounts>;

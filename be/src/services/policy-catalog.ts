@@ -1,6 +1,13 @@
 import { silentLogger, type Logger } from "../config/logger.js";
+import { assessCoverage } from "../policies/coverage.js";
 import { describeMedication } from "../policies/medication-detail.js";
-import type { AssessmentBatch } from "../entity/assessment.js";
+import { assessmentScope } from "../policies/scope.js";
+import {
+  assessmentDisclaimer,
+  type AssessmentBatch,
+} from "../entity/assessment.js";
+import type { AssessmentScope } from "../entity/assessment-result.js";
+import type { CountryCoverage } from "../entity/coverage.js";
 import type { CatalogMedication } from "../policies/catalog-assessment.js";
 import type { MedicationSearchResult } from "../entity/medication-search.js";
 import type {
@@ -24,6 +31,37 @@ export interface CatalogBatch {
   linkedMaterialCodes: ReadonlySet<string>;
 }
 
+/** 현재 정책에서 사용된 공식 출처 문서 한 건 */
+export interface PolicyReferenceSource {
+  id: string;
+  authority: string;
+  url: string;
+  checkedOn: string;
+}
+
+/** 현재 정책의 공식 출처와 주의 사항 안내용 정책 메타데이터 */
+export interface PolicyReferenceSummary {
+  sources: PolicyReferenceSource[];
+  policy: {
+    policyVersion: string;
+    reviewedOn: string;
+    medicationDataVersion: string;
+    disclaimer: string;
+    coverage: ReturnType<typeof assessCoverage>;
+    scope: AssessmentScope;
+  };
+}
+
+/** 저장소가 정책 출처·메타데이터 조회로 돌려주는 원시 값 */
+export interface PolicyReferenceSourceData {
+  sources: PolicyReferenceSource[];
+  policyVersion: string;
+  reviewedOn: string;
+  medicationDataVersion: string;
+  destination: string;
+  coverage: Partial<CountryCoverage>;
+}
+
 /**
  * 현재 승인 정책(ADR-0018) 조회. 정책을 고정하지 않고 요청마다 읽으며, 아직 적재하지 않았으면
  * 모든 조회가 policy_release_unavailable로 실패한다.
@@ -33,6 +71,10 @@ export interface PolicyCatalog {
   checkPolicyRelease(): Promise<PolicyReleaseStatus>;
   /** 현재 입국 규정이 있는 목적지 나라 코드(정렬, 중복 없음) */
   listDestinations(): Promise<Result<string[], PolicyUnavailable>>;
+  /** 현재 정책에 사용된 모든 공식 출처와 정책 메타데이터 */
+  listReferenceSources(): Promise<
+    Result<PolicyReferenceSummary, PolicyUnavailable>
+  >;
   searchMedications(
     query: string
   ): Promise<Result<MedicationSearchResult[], PolicyUnavailable>>;
@@ -56,6 +98,7 @@ export interface PolicyCatalog {
 export interface PolicyCatalogRepository {
   findCurrentStateHash(): Promise<string | null>;
   loadDestinations(): Promise<string[] | null>;
+  loadReferenceSources(): Promise<PolicyReferenceSourceData | null>;
   loadAssessments(destination: string): Promise<AssessmentBatch | null>;
   loadCatalogMedications(
     destination: string,
@@ -119,6 +162,33 @@ export function createPolicyCatalog(
         () => repository.loadDestinations(),
         (codes) => ({ count: codes.length })
       ),
+    async listReferenceSources() {
+      const loaded = await query(
+        "listReferenceSources",
+        () => repository.loadReferenceSources(),
+        ({ sources }) => ({ count: sources.length })
+      );
+      if (!loaded.ok) return loaded;
+      const {
+        sources,
+        policyVersion,
+        reviewedOn,
+        medicationDataVersion,
+        destination,
+        coverage,
+      } = loaded.value;
+      return ok({
+        sources,
+        policy: {
+          policyVersion,
+          reviewedOn,
+          medicationDataVersion,
+          disclaimer: assessmentDisclaimer,
+          coverage: assessCoverage(coverage),
+          scope: assessmentScope(destination),
+        },
+      });
+    },
     loadAssessments: (destination) =>
       query("loadAssessments", () => repository.loadAssessments(destination)),
     loadCatalogMedications: (destination, medicationIds) =>

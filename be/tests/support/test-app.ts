@@ -44,21 +44,51 @@ export function inMemoryAccounts(): AccountRepository & {
       if ([...accounts.values()].some(({ email }) => email === input.email))
         return null;
       const id = crypto.randomUUID();
-      accounts.set(id, { id, ...input });
-      return { id, email: input.email, name: input.name };
+      const stored: StoredAccount = {
+        id,
+        ...input,
+        profileMascot: null,
+        noticeAcknowledged: false,
+      };
+      accounts.set(id, stored);
+      return {
+        id,
+        email: stored.email,
+        name: stored.name,
+        profileMascot: stored.profileMascot,
+        noticeAcknowledged: stored.noticeAcknowledged,
+      };
     },
     async findByEmail(email) {
       return [...accounts.values()].find((a) => a.email === email) ?? null;
     },
     async find(id) {
       const found = accounts.get(id);
-      return found ? { id, email: found.email, name: found.name } : null;
+      return found
+        ? {
+            id,
+            email: found.email,
+            name: found.name,
+            profileMascot: found.profileMascot,
+            noticeAcknowledged: found.noticeAcknowledged,
+          }
+        : null;
     },
-    async rename(id, name) {
+    async updateProfile(id, patch) {
       const found = accounts.get(id);
       if (!found) return null;
-      found.name = name;
-      return { id, email: found.email, name };
+      if (patch.name !== undefined) found.name = patch.name;
+      if (patch.profileMascot !== undefined)
+        found.profileMascot = patch.profileMascot;
+      if (patch.noticeAcknowledged !== undefined)
+        found.noticeAcknowledged = patch.noticeAcknowledged;
+      return {
+        id,
+        email: found.email,
+        name: found.name,
+        profileMascot: found.profileMascot,
+        noticeAcknowledged: found.noticeAcknowledged,
+      };
     },
     async adoptHistory(sessionId, accountId) {
       adopted.push([sessionId, accountId]);

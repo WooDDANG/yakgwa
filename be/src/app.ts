@@ -1,4 +1,5 @@
 import { createCountriesRouter } from "./api/routes/countries.route.js";
+import { createSourcesRouter } from "./api/routes/sources.route.js";
 import express, { type RequestHandler } from "express";
 import {
   createAssessmentHistoryRouter,
@@ -94,6 +95,7 @@ export function createApp({
   app.use(createMaintenanceNotificationRouter(internalToken, maintenanceRuns));
   app.use(createMaintenanceRunViewRouter(maintenanceRunViews));
   app.use(createCountriesRouter(catalog));
+  app.use(createSourcesRouter(catalog));
   app.use(createMedicationsRouter(catalog, searchByPhoto));
   app.use("/api/auth", assessmentHistory.session, createAuthRouter(accounts));
   app.use(
