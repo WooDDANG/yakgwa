@@ -16,6 +16,7 @@
   --color-caution: #7a4f00; /* Accent - 사전 승인·서류 필요 글자 */
   --color-caution-bg: #fff1d1; /* Accent - 사전 승인·서류 필요 배경 */
   --color-pass-bg: #eef4fa;
+  --color-pass-landing-bg: #101e34;
   --color-pass-navy: #13233a;
   --color-pass-night: #1d3658;
   --color-pass-loading-button: #34445a;
@@ -74,6 +75,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --color-pass-bg: #0b1320;
+  --color-pass-landing-bg: #070b12;
   --color-pass-muted: #a2b3cb;
   --color-pass-secondary: #b3c1d4;
   --color-pass-line: #334962;

@@ -1,3 +1,4 @@
+import RoutePillRow from "../components/RoutePillRow";
 import { countryOf } from "../model/catalog";
 import type { DemoTrip } from "../model/types";
 
@@ -24,14 +25,26 @@ export default function LookupRouteArtwork({
         </p>
         <p className="m-0 mt-1 text-xs">{origin?.name ?? "---"}</p>
       </div>
-      <img
-        src="/images/design/route-airplane.svg"
-        alt=""
+      <div
         aria-hidden="true"
-        width={199}
-        height={58}
-        className="pointer-events-none absolute inset-x-0 top-12 mx-auto block h-auto w-[199px] mobile:top-10 mobile:w-[120px]"
-      />
+        className="pointer-events-none absolute inset-x-0 top-12 mx-auto flex w-[199px] flex-col items-center mobile:top-10 mobile:w-[120px]"
+      >
+        <img
+          src="/images/design/route-airplane.svg"
+          alt=""
+          width={199}
+          height={58}
+          className="block h-auto w-full"
+        />
+        <RoutePillRow
+          count={trip.items.length}
+          baseSize={26}
+          containerWidth={199}
+          mobileBaseSize={22}
+          mobileContainerWidth={120}
+          className="mt-1 mobile:mt-2"
+        />
+      </div>
       <div className="text-right">
         <p className="m-0 font-pass-label text-[11px] font-bold tracking-[1.5px] text-pass-light-sky">
           TO

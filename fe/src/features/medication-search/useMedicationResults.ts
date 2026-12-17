@@ -27,14 +27,14 @@ type UseMedicationResultsOptions = {
   loadAllWhenEmpty?: boolean;
 };
 
-async function fetchAllMedications(signal: AbortSignal): Promise<Medication[]> {
+let cachedAllMedications: Medication[] | null = null;
+let pendingAllMedications: Promise<Medication[]> | null = null;
+
+async function fetchAllMedications(): Promise<Medication[]> {
   const outcomes = await Promise.allSettled(
     ALL_MEDICATION_QUERIES.map((keyword) => {
       const params = new URLSearchParams({ q: keyword });
-      return getJson<{ medications: Medication[] }>(
-        `/medications?${params}`,
-        signal
-      );
+      return getJson<{ medications: Medication[] }>(`/medications?${params}`);
     })
   );
   const byId = new Map<string, Medication>();
@@ -54,6 +54,38 @@ async function fetchAllMedications(signal: AbortSignal): Promise<Medication[]> {
   return [...byId.values()];
 }
 
+function loadAllMedications(): Promise<Medication[]> {
+  if (cachedAllMedications) return Promise.resolve(cachedAllMedications);
+  if (pendingAllMedications) return pendingAllMedications;
+
+  const request = fetchAllMedications().then(
+    (medications) => {
+      if (pendingAllMedications === request) {
+        cachedAllMedications = medications;
+        pendingAllMedications = null;
+      }
+      return medications;
+    },
+    (error: unknown) => {
+      if (pendingAllMedications === request) {
+        pendingAllMedications = null;
+      }
+      throw error;
+    }
+  );
+  pendingAllMedications = request;
+  return request;
+}
+
+export function preloadAllMedications(): void {
+  void loadAllMedications().catch(() => {});
+}
+
+export function resetAllMedicationsCache(): void {
+  cachedAllMedications = null;
+  pendingAllMedications = null;
+}
+
 export function useMedicationResults(
   query: string,
   options?: UseMedicationResultsOptions
@@ -68,6 +100,9 @@ export function useMedicationResults(
 
   useEffect(() => {
     if (activeKey === null) return;
+    if (!activeKey && cachedAllMedications) return;
+
+    let cancelled = false;
     const controller = new AbortController();
     const run = () => {
       const request = activeKey
@@ -75,18 +110,18 @@ export function useMedicationResults(
             `/medications?${new URLSearchParams({ q: activeKey })}`,
             controller.signal
           ).then(({ medications }) => medications)
-        : fetchAllMedications(controller.signal);
+        : loadAllMedications();
 
       request.then(
         (medications) => {
-          if (controller.signal.aborted) return;
+          if (cancelled || controller.signal.aborted) return;
           setSettled({
             query: activeKey,
             results: { status: "success", medications },
           });
         },
         (error: unknown) => {
-          if (controller.signal.aborted) return;
+          if (cancelled || controller.signal.aborted) return;
           setSettled({
             query: activeKey,
             results: { status: "error", failure: classifyApiFailure(error) },
@@ -97,17 +132,23 @@ export function useMedicationResults(
 
     if (!activeKey) {
       run();
-      return () => controller.abort();
+      return () => {
+        cancelled = true;
+      };
     }
 
     const timer = window.setTimeout(run, SEARCH_DELAY_MS);
     return () => {
+      cancelled = true;
       window.clearTimeout(timer);
       controller.abort();
     };
   }, [activeKey]);
 
   if (activeKey === null) return { status: "idle" };
+  if (!activeKey && cachedAllMedications) {
+    return { status: "success", medications: cachedAllMedications };
+  }
   if (settled?.query !== activeKey) return { status: "loading" };
   return settled.results;
 }

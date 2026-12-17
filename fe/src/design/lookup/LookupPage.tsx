@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { preloadAllMedications } from "../../features/medication-search/useMedicationResults";
 import DesignModal from "../components/DesignModal";
 import LookupRouteArtwork from "./LookupRouteArtwork";
 import LookupTicketHeading from "./LookupTicketHeading";
@@ -24,6 +25,9 @@ import "./loading-animations.css";
 
 export default function LookupPage() {
   const { trip, setTrip, notify, profileMascot } = useDemo();
+  useEffect(() => {
+    preloadAllMedications();
+  }, []);
   const sceneRef = useRef<HTMLElement>(null);
   const transition = useLookupTransition(sceneRef);
   const flow = useLookupSteps(trip, notify);
@@ -59,7 +63,7 @@ export default function LookupPage() {
     <section
       ref={sceneRef}
       data-phase={transition.phase}
-      className="pass-lookup-root mx-auto mt-16 w-[calc(100%-2rem)] max-w-[660px] pb-16 text-pass-ink mobile:mt-10 mobile:pt-0"
+      className="pass-lookup-root mx-auto mt-24 w-[calc(100%-2rem)] max-w-[660px] pb-16 text-pass-ink mobile:mt-16 mobile:pt-0"
       aria-labelledby="lookup-title"
       aria-busy={transition.running}
     >

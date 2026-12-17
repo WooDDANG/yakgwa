@@ -20,7 +20,21 @@ export const historyStatuses = {
   },
 } as const;
 
+const statusPriority: Record<HistoryStatus, number> = {
+  prohibited: 0,
+  caution: 1,
+  allowed: 2,
+};
+
 export function historyStatusOf(medication: DemoMedication): HistoryStatus {
   if (medication.status === "PROHIBITED") return "prohibited";
   return medication.status === "NO_RESTRICTION_FOUND" ? "allowed" : "caution";
+}
+
+export function sortHistoryMedications(medications: DemoMedication[]) {
+  return [...medications].sort(
+    (left, right) =>
+      statusPriority[historyStatusOf(left)] -
+      statusPriority[historyStatusOf(right)]
+  );
 }

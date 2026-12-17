@@ -1,3 +1,4 @@
+import AdminIcon from "../admin/AdminIcon";
 import type { DemoMedication, DemoPass } from "../model/types";
 import HistoryCard from "./HistoryCard";
 import { useCardPaging } from "../components/useCardPaging";
@@ -20,7 +21,31 @@ export default function HistoryList({
   );
 
   return (
-    <div className="history-pager mobile:mx-auto mobile:w-full mobile:max-w-[360px]">
+    <div className="history-pager relative mobile:mx-auto mobile:w-full mobile:max-w-[360px]">
+      {histories.length > 1 && (
+        <>
+          <button
+            type="button"
+            disabled={current <= 0}
+            onClick={() => movePage(-1)}
+            aria-label="이전 조회 기록"
+            data-action="이전 조회 기록"
+            className="hidden size-9 items-center justify-center rounded-full border border-solid border-pass-line bg-pass-panel/90 text-pass-ink shadow-sm transition-opacity disabled:pointer-events-none disabled:opacity-25 mobile:absolute mobile:top-1/2 mobile:left-0 mobile:z-10 mobile:flex mobile:-translate-y-1/2"
+          >
+            <AdminIcon name="chevron" size={18} className="rotate-90" />
+          </button>
+          <button
+            type="button"
+            disabled={current >= histories.length - 1}
+            onClick={() => movePage(1)}
+            aria-label="다음 조회 기록"
+            data-action="다음 조회 기록"
+            className="hidden size-9 items-center justify-center rounded-full border border-solid border-pass-line bg-pass-panel/90 text-pass-ink shadow-sm transition-opacity disabled:pointer-events-none disabled:opacity-25 mobile:absolute mobile:top-1/2 mobile:right-0 mobile:z-10 mobile:flex mobile:-translate-y-1/2"
+          >
+            <AdminIcon name="chevron" size={18} className="-rotate-90" />
+          </button>
+        </>
+      )}
       <section
         ref={listRef}
         aria-label="조회 기록 목록"

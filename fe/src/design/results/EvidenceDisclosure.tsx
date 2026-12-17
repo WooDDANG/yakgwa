@@ -9,13 +9,13 @@ export default function EvidenceDisclosure({
   reason: ResultReason;
   tone: "prohibited" | "review";
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const contentId = useId();
   const coral = tone === "prohibited";
 
   return (
     <div className="border-0 border-b border-solid border-pass-details-line last:border-b-0">
-      <div className="grid min-h-12 grid-cols-[98px_minmax(0,1fr)] mobile:grid-cols-1">
+      <div className="grid min-h-12 grid-cols-[148px_minmax(0,1fr)] mobile:grid-cols-1">
         <div
           className={`flex min-w-0 flex-col justify-between text-center ${coral ? "bg-pass-evidence-red text-pass-deep-coral" : "bg-pass-evidence-blue text-pass-label"}`}
         >
@@ -36,7 +36,7 @@ export default function EvidenceDisclosure({
               src="/images/design/results/evidence-chevron.svg"
               alt=""
               aria-hidden="true"
-              className={`h-[5px] w-2 ${open ? "rotate-180" : ""}`}
+              className={`h-[5px] w-2 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
             />
           </button>
         </div>
@@ -46,12 +46,19 @@ export default function EvidenceDisclosure({
       </div>
       <div
         id={contentId}
-        hidden={!open}
         role="region"
         aria-label={`${reason.title} 근거`}
-        className={`border border-solid bg-pass-panel px-4 py-1 text-[9px]/[15px] mobile:px-3 mobile:py-2 mobile:text-xs/5 ${coral ? "border-pass-coral text-pass-deep-coral" : "border-pass-blue text-pass-label"}`}
+        aria-hidden={!open}
+        inert={!open || undefined}
+        className={`grid transition-[grid-template-rows,opacity] duration-250 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
       >
-        <EvidenceSources evidence={reason.evidence} />
+        <div className="min-h-0 overflow-hidden">
+          <div
+            className={`border border-solid bg-pass-panel px-4 py-1 text-[9px]/[15px] mobile:px-3 mobile:py-2 mobile:text-xs/5 ${coral ? "border-pass-coral text-pass-deep-coral" : "border-pass-blue text-pass-label"}`}
+          >
+            <EvidenceSources evidence={reason.evidence} />
+          </div>
+        </div>
       </div>
     </div>
   );

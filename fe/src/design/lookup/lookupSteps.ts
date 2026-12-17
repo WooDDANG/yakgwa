@@ -5,7 +5,7 @@ import { validItems, validQuantity } from "./validation";
 const detailedSteps = [
   { id: "route", title: "출발지 및 도착지" },
   { id: "items", title: "소지 예정 약 목록" },
-  { id: "details", title: "약 상세 정보" },
+  { id: "details", title: "약 소지 수량 입력" },
 ] as const;
 
 export type LookupStepId = (typeof detailedSteps)[number]["id"];

@@ -44,18 +44,21 @@
 
   .history-medications {
     flex: 2 1 224px;
+    min-height: 0;
     padding-bottom: 0;
   }
 
   .history-medications ul {
-    display: grid;
-    flex: 1;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(3, minmax(0, 1fr));
+    display: block;
+    flex: 1 1 0;
+    min-height: 0;
     height: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .history-medications li {
+    min-height: 37px;
     height: auto;
   }
 }

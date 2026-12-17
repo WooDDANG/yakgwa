@@ -30,6 +30,20 @@ export type ProfileMascotId = (typeof PROFILE_MASCOTS)[number]["id"];
 export const DEFAULT_PROFILE_MASCOT: ProfileMascotId = "profile-mascot";
 
 const STORAGE_PREFIX = "yakgwa:profile-mascot:";
+let preloadedMascots: HTMLImageElement[] | null = null;
+
+export function preloadProfileMascots(): void {
+  if (preloadedMascots || typeof Image === "undefined") return;
+  preloadedMascots = PROFILE_MASCOTS.flatMap((option) => [
+    option.src,
+    option.src2x,
+  ]).map((src) => {
+    const image = new Image();
+    image.src = src;
+    image.decode?.().catch(() => {});
+    return image;
+  });
+}
 
 function isProfileMascotId(value: string | null): value is ProfileMascotId {
   return PROFILE_MASCOTS.some((option) => option.id === value);

@@ -1,73 +1,37 @@
 import type { SceneEffect, SceneSize } from "./sceneTypes";
 
 type Point = { x: number; y: number };
-const curves: Point[][] = [
-  [
-    { x: -170, y: 780 },
-    { x: 230, y: 465 },
-    { x: 640, y: 284 },
-    { x: 1056, y: 364 },
-  ],
-  [
-    { x: 1056, y: 364 },
-    { x: 1260, y: 403 },
-    { x: 1450, y: 490 },
-    { x: 1610, y: 610 },
-  ],
-];
-function curveAt(curve: Point[], t: number): Point {
-  const inverse = 1 - t;
-  return {
-    x:
-      inverse ** 3 * curve[0].x +
-      3 * inverse ** 2 * t * curve[1].x +
-      3 * inverse * t ** 2 * curve[2].x +
-      t ** 3 * curve[3].x,
-    y:
-      inverse ** 3 * curve[0].y +
-      3 * inverse ** 2 * t * curve[1].y +
-      3 * inverse * t ** 2 * curve[2].y +
-      t ** 3 * curve[3].y,
-  };
-}
-// 호 길이 표를 한 번 만들어 곡선 구간 사이에서도 속도를 일정하게 유지한다.
-const points = curves
-  .flatMap((curve, index) =>
-    Array.from({ length: 121 }, (_, step) => ({
-      ...curveAt(curve, step / 120),
-      skip: index > 0 && step === 0,
-    }))
-  )
-  .filter((point) => !point.skip);
-const distances = [0];
-for (let index = 1; index < points.length; index += 1) {
-  distances.push(
-    distances[index - 1] +
-      Math.hypot(
-        points[index].x - points[index - 1].x,
-        points[index].y - points[index - 1].y
-      )
-  );
-}
-const routeLength = distances[distances.length - 1];
+// 왼쪽 아래에서 오른쪽 위로 아주 완만한 호를 그리며 비행한다.
+const startPoint: Point = { x: -160, y: 770 };
+const controlPoint: Point = { x: 720, y: 455 };
+const endPoint: Point = { x: 1600, y: 340 };
+const PLANE_ANGLE_OFFSET = (10 * Math.PI) / 180;
+const INITIAL_TIME_OFFSET = 2.2;
 
 function pointAt(time: number, size: SceneSize) {
-  const cycle = Math.floor((time + 15) / 26);
-  const distance = ((time + 15) / 26 - cycle) * routeLength;
-  const index = Math.max(
-    1,
-    distances.findIndex((value) => value >= distance)
-  );
-  const fraction =
-    (distance - distances[index - 1]) /
-    (distances[index] - distances[index - 1]);
-  const from = points[index - 1];
-  const to = points[index];
-  const x = ((from.x + (to.x - from.x) * fraction) * size.width) / 1440;
-  const y = ((from.y + (to.y - from.y) * fraction) * size.height) / 1024;
+  const shiftedTime = time + INITIAL_TIME_OFFSET;
+  const cycle = Math.floor(shiftedTime / 26);
+  const t = shiftedTime / 26 - cycle;
+  const inv = 1 - t;
+  const rawX =
+    inv * inv * startPoint.x +
+    2 * inv * t * controlPoint.x +
+    t * t * endPoint.x;
+  const rawY =
+    inv * inv * startPoint.y +
+    2 * inv * t * controlPoint.y +
+    t * t * endPoint.y;
+  const rawDx =
+    2 * inv * (controlPoint.x - startPoint.x) +
+    2 * t * (endPoint.x - controlPoint.x);
+  const rawDy =
+    2 * inv * (controlPoint.y - startPoint.y) +
+    2 * t * (endPoint.y - controlPoint.y);
+  const x = (rawX * size.width) / 1440;
+  const y = (rawY * size.height) / 1024;
   const angle = Math.atan2(
-    ((to.y - from.y) * size.height) / 1024,
-    ((to.x - from.x) * size.width) / 1440
+    (rawDy * size.height) / 1024,
+    (rawDx * size.width) / 1440
   );
   return { x, y, angle, cycle };
 }
@@ -89,7 +53,7 @@ export function createFlight(
   return {
     update(time) {
       const point = pointAt(time, size);
-      plane.style.transform = `translate(${point.x}px, ${point.y}px) translate(-50%, -50%) rotate(${point.angle}rad)`;
+      plane.style.transform = `translate(${point.x}px, ${point.y}px) translate(-50%, -50%) rotate(${point.angle + PLANE_ANGLE_OFFSET}rad)`;
       plane.dataset.flightCycle = String(point.cycle);
       const currentSample = Math.floor(time / 0.2) * 0.2;
       trail.forEach((segment, index) => {

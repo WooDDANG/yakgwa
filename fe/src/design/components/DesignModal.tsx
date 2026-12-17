@@ -11,16 +11,24 @@ export default function DesignModal({
   onClose,
   wide = false,
   appearance = "standard",
+  closeVariant = "default",
+  titleClassName = "",
   description,
   footer,
+  dialogClassName = "",
+  nonBlocking = false,
 }: {
   title: string;
   children: ReactNode | ((close: () => void) => ReactNode);
   onClose: () => void;
   wide?: boolean;
   appearance?: "standard" | "login" | "result";
+  closeVariant?: "default" | "login";
+  titleClassName?: string;
   description?: string;
   footer?: ReactNode | ((close: () => void) => ReactNode);
+  dialogClassName?: string;
+  nonBlocking?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const motionRef = useRef<ReturnType<typeof createModalMotion> | null>(null);
@@ -66,6 +74,14 @@ export default function DesignModal({
     if (closeRequested) motionRef.current?.close();
   }, [closeRequested]);
 
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!nonBlocking || !dialog || !dialog.open) return;
+    document.body.style.overflow = "";
+    dialog.close();
+    dialog.show();
+  }, [nonBlocking]);
+
   function outside(clientX: number, clientY: number) {
     const bounds = ref.current?.getBoundingClientRect();
     return (
@@ -103,7 +119,7 @@ export default function DesignModal({
         pressedOutside.current = false;
         if (shouldClose) close();
       }}
-      className={`pass-motion-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overscroll-contain border-0 p-0 text-pass-ink shadow-pass-modal ${resultAppearance ? "pass-result-modal overflow-hidden rounded-2xl bg-pass-panel backdrop:bg-pass-navy/70 backdrop:[backdrop-filter:none]!" : loginAppearance ? "overflow-y-auto rounded-[24px] bg-transparent backdrop:bg-pass-navy/15" : "overflow-y-auto rounded-[24px] bg-pass-panel backdrop:bg-pass-navy/70"} ${wide || resultAppearance ? "max-w-[640px]" : "max-w-[540px]"}`}
+      className={`pass-motion-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overscroll-contain border-0 p-0 text-pass-ink shadow-pass-modal ${resultAppearance ? "pass-result-modal overflow-hidden rounded-2xl bg-pass-panel backdrop:bg-pass-navy/70 backdrop:[backdrop-filter:none]!" : loginAppearance ? "overflow-y-auto rounded-[24px] bg-transparent backdrop:bg-pass-navy/15" : "overflow-y-auto rounded-[24px] bg-pass-panel backdrop:bg-pass-navy/70"} ${wide || resultAppearance ? "max-w-[640px]" : "max-w-[540px]"} ${dialogClassName}`}
     >
       <div
         className={
@@ -121,9 +137,9 @@ export default function DesignModal({
             onClick={close}
             aria-label="닫기"
             data-action="모달 닫기"
-            className={`absolute z-10 flex size-10 items-center justify-center rounded-full border-0 ${loginAppearance ? "top-3 right-3 bg-transparent p-0 text-white hover:opacity-80" : "top-4 right-4 bg-pass-bg text-pass-muted hover:bg-pass-line"}`}
+            className={`absolute z-10 flex size-10 items-center justify-center rounded-full border-0 ${loginAppearance || closeVariant === "login" ? "top-3 right-3 bg-transparent p-0 text-white hover:opacity-80" : "top-4 right-4 bg-pass-bg text-pass-muted hover:bg-pass-line"}`}
           >
-            {loginAppearance ? (
+            {loginAppearance || closeVariant === "login" ? (
               <img
                 src="/images/design/login-close.svg"
                 alt=""
@@ -145,7 +161,7 @@ export default function DesignModal({
         >
           <h2
             id={titleId}
-            className={`m-0 font-display font-bold mobile:text-2xl ${resultAppearance ? "mb-5 text-center text-2xl/[1.5]" : loginAppearance ? "text-[32px]/[1.4]" : "mb-3 text-[30px]"}`}
+            className={`m-0 font-display font-bold mobile:text-2xl ${resultAppearance ? "mb-5 text-center text-2xl/[1.5]" : loginAppearance ? "text-[32px]/[1.4]" : "mb-3 text-[30px]"} ${titleClassName}`}
           >
             {title}
           </h2>
