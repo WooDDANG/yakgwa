@@ -169,9 +169,15 @@ test("사진을 줄여 보내고 찾은 약을 골라 담는다", async () => {
   stubPhotoShrink();
   render(<TicketMedicationFields />);
   pickPhoto();
+  const loading = screen.getByRole("dialog", { name: "약 사진 분석 중" });
+  expect(within(loading).queryByRole("button")).toBeNull();
+  expect(within(loading).getByRole("status").textContent).toContain(
+    "사진 속 약을 찾고 있어요"
+  );
   const candidate = await screen.findByRole("button", {
     name: /예시 의약품 B.*담기/,
   });
+  expect(screen.queryByRole("dialog", { name: "약 사진 분석 중" })).toBeNull();
   const call = vi
     .mocked(fetch)
     .mock.calls.find(([url]) => String(url).endsWith("/photo-search"));
@@ -196,7 +202,9 @@ test("사진을 읽지 못하면 오류를 알리고 입력은 그대로 둔다"
     <MedicationFields trip={emptyTrip()} onChange={() => {}} notify={notify} />
   );
   pickPhoto();
+  expect(screen.getByRole("dialog", { name: "약 사진 분석 중" })).toBeTruthy();
   await vi.waitFor(() => expect(notify).toHaveBeenCalled());
+  expect(screen.queryByRole("dialog", { name: "약 사진 분석 중" })).toBeNull();
   expect(notify.mock.calls[0][0]).toContain("사진을 읽지 못했어요");
   expect(screen.getByRole("button", { name: "사진 추가" })).toBeTruthy();
 });
