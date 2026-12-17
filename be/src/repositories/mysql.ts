@@ -13,6 +13,10 @@ import { silentLogger, type Logger } from "../config/logger.js";
 import { createPrisma } from "./prisma.js";
 import { Prisma } from "../generated/prisma/client.js";
 import type { AssessmentBatch } from "../entity/assessment.js";
+import {
+  catalogStrengths,
+  type CatalogUnitFields,
+} from "../entity/catalog-ingredient.js";
 import { currentAssessmentBatch } from "../entity/current-policy.js";
 import type { ActivePolicyRelease } from "../entity/policy-release.js";
 import type { MedicationSearchResult } from "../entity/medication-search.js";
@@ -33,6 +37,26 @@ const screenedCatalogEntry = {
 const linkedIngredients = z.object({
   ingredients: z.record(z.string(), z.unknown()),
 });
+
+/** 카탈로그 행의 단위 총량과 제형 분류. 검색 결과의 수량 단위와 판정 입력의 함량 기준이 같은 값을 읽는다. */
+function catalogUnitFields(entry: {
+  dosageFormClass: string | null;
+  unitTotalAmount: Prisma.Decimal | null;
+  unitTotalUnit: string | null;
+  unitTotalMethod: string | null;
+}): CatalogUnitFields {
+  return {
+    dosageFormClass: entry.dosageFormClass,
+    unitTotal:
+      entry.unitTotalAmount && entry.unitTotalUnit
+        ? {
+            amount: entry.unitTotalAmount.toFixed(),
+            unit: entry.unitTotalUnit,
+            method: entry.unitTotalMethod,
+          }
+        : null,
+  };
+}
 
 export function createMysqlRepository(
   databaseUrl: string,
@@ -190,15 +214,7 @@ export function createMysqlRepository(
           // screenedCatalogEntry가 의약품 구분이 있는 행만 읽는다.
           medicationClass: entry.medicationClass!,
           dosageForm: entry.dosageForm,
-          dosageFormClass: entry.dosageFormClass,
-          unitTotal:
-            entry.unitTotalAmount && entry.unitTotalUnit
-              ? {
-                  amount: entry.unitTotalAmount.toFixed(),
-                  unit: entry.unitTotalUnit,
-                  method: entry.unitTotalMethod,
-                }
-              : null,
+          ...catalogUnitFields(entry),
           maxDailyUnits: entry.maxDailyUnits?.toFixed() ?? null,
           ingredients: entry.ingredients.map(({ amountValue, ...rest }) => ({
             ...rest,
@@ -246,8 +262,9 @@ export function createMysqlRepository(
         })
       );
       if (found.length >= searchLimit) return found;
-      // 현재 정책에 없는 품목도 카탈로그 전체에서 찾는다. 판정은 UNSUPPORTED_MEDICATION으로 거절된다.
+      // 현재 정책에 없는 품목도 카탈로그 전체에서 찾는다.
       // 허가 상태가 정상이고 식약처 정규화 적재본에 있는 품목만 찾는다(판정이 같은 조건으로 성분을 읽는다).
+      // 성분 함량을 함께 실어 화면이 반입 수량의 단위를 알게 한다. 단위가 없으면 화면이 수량을 보내지 못한다.
       // shortcut: 제품명 부분 일치만 쓴다(인덱스 없이 전체 훑기). 느려지면 FULLTEXT 인덱스로 바꾼다.
       const seen = new Set(found.map(({ medicationId }) => medicationId));
       const catalog = await prisma.catalogEntry.findMany({
@@ -259,6 +276,20 @@ export function createMysqlRepository(
           productName: true,
           manufacturer: true,
           dosageForm: true,
+          dosageFormClass: true,
+          unitTotalAmount: true,
+          unitTotalUnit: true,
+          unitTotalMethod: true,
+          ingredients: {
+            select: {
+              nameKr: true,
+              nameEn: true,
+              baseNameEn: true,
+              amountValue: true,
+              unit: true,
+            },
+            orderBy: [{ materialCode: "asc" }, { totalAmountSequence: "asc" }],
+          },
         },
       });
       for (const entry of catalog) {
@@ -272,7 +303,13 @@ export function createMysqlRepository(
           dosageForm: entry.dosageForm,
           category: null,
           imageUrl: null,
-          strengths: [],
+          strengths: catalogStrengths(
+            catalogUnitFields(entry),
+            entry.ingredients.map(({ amountValue, ...rest }) => ({
+              ...rest,
+              amount: amountValue?.toFixed() ?? null,
+            }))
+          ),
         });
       }
       return found;

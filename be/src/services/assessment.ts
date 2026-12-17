@@ -62,8 +62,9 @@ async function assess(
   if (selection.length + outsidePolicy.length === 0)
     throw new Error("판정할 품목이 없습니다.");
 
-  // 현재 정책에 검토한 데이터가 없는 품목은 카탈로그에서 읽는다. 일본 규제 목록에 이어지는 성분이 있으면
-  // 카탈로그의 성분·함량으로 판정 입력을 만들어 규정 엔진에 태우고, 나머지는 마약류 구분과 성분 확인 여부로 가른다.
+  // 현재 정책에 검토한 데이터가 없는 품목은 카탈로그에서 읽는다. 성분을 모두 아는 품목은 카탈로그의
+  // 성분·함량으로 판정 입력을 만들어 규정 엔진에 태우고(며칠분·개수 기준도 적용된다), 목록에 이어지는 성분이
+  // 없는 마약류와 성분을 다 모르는 품목은 엔진 없이 보수적으로 가른다.
   const catalogResults = new Map<string, AssessedMedication>();
   let catalogVersion: string | undefined;
   if (outsidePolicy.length > 0) {
