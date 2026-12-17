@@ -18,6 +18,44 @@ type PolicyReferenceSource = {
   checkedOn: string;
 };
 
+const sourceDetailTitles: Record<string, string> = {
+  "jp-customs-act": "관세법",
+  "jp-designated-substances-ordinance": "지정약물 성령",
+  "jp-narcotics-act": "마약 및 향정신약 단속법",
+  "jp-narcotics-act-rules": "마약 및 향정신약 단속법 시행규칙",
+  "jp-narcotics-designation-order": "마약·향정신약 등 지정령",
+  "jp-pmd-act": "의약품·의료기기 등 법(약기법)",
+  "jp-pmd-act-rules": "의약품·의료기기 등 법 시행규칙",
+  "jp-stimulants-act": "각성제 단속법",
+  "jp-stimulant-raw-materials-order": "각성제 원료 지정령",
+  "jp-customs-answer-9005-en": "세관 안내 9005 (영문)",
+  "jp-customs-answer-9005-ja": "세관 안내 9005 (일문)",
+  "jp-customs-faq-1805": "의약품·화장품 반입 FAQ 1805",
+  "jp-customs-faq-1806": "의약품·화장품 반입 FAQ 1806",
+  "jp-customs-passenger-clearance": "입국 여행자 통관 안내",
+  "jp-customs-prohibited-items": "수출입 금지·규제 품목 안내",
+  "jp-impconf-about": "수입확인증(약감증명) 온라인 신청 안내",
+  "mhlw-personal-import": "개인 휴대 의약품 반입 안내 (영문)",
+  "mhlw-personal-import-ja": "개인 휴대 의약품 반입 안내 (일문)",
+  "mhlw-personal-import-faq": "의약품 개인수입 Q&A",
+  "mhlw-import-qa": "의약품 등 수입 절차 Q&A",
+  "kantoshinetsu-psychotropics-total": "향정신성의약품 휴대 반입 기준 안내",
+  "ncd-application": "통제 의약품 휴대 반입 신청 안내 (영문)",
+  "ncd-application-ja": "통제 의약품 휴대 반입 신청 안내 (일문)",
+  "ncd-controlled-list": "규제 물질 목록",
+  "ncd-psychotropics-list": "향정신성의약품 휴대 반입 상한 목록",
+  "incb-jpn-2014": "일본 여행자 통제 의약품 안내 (2014)",
+  "incb-travellers": "국제 여행자 통제 의약품 규정 안내",
+  "incb-yellow-list-65": "마약류 목록 (Yellow List 65판)",
+  "un-travellers-guidelines-2003": "국제 여행자 통제 의약품 지침 (2003)",
+  "wco-rkc-annex-j": "개정 교토협약 특별부속서 J (여행자)",
+};
+
+function formatSourceTitle(source: PolicyReferenceSource) {
+  const detail = sourceDetailTitles[source.id];
+  return detail ? `${source.authority} · ${detail}` : source.authority;
+}
+
 const LAST_METADATA_KEY = "yakgwa.lastAssessmentMetadata";
 const PANEL_CLOSE_MS = 240;
 const CK_POP_OUT_MS = 470;
@@ -157,7 +195,7 @@ export default function FloatingYakgwaNotice({
         if (!active) return;
         setDbSources(
           response.sources.map((source) => ({
-            title: source.authority,
+            title: formatSourceTitle(source),
             url: source.url,
             checkedOn: source.checkedOn,
           }))
