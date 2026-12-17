@@ -278,14 +278,14 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
           aria-label="사진으로 찾은 약"
           className="mt-3 rounded-xl border border-solid border-pass-blue/40 bg-pass-panel p-3"
         >
-          <p className="m-0 mb-2 text-xs font-bold text-pass-ink">
+          <p className="m-0 text-xs font-bold text-pass-ink">
             {photoCandidates.length
               ? `사진에서 "${photo.result.reading.productName}"을 읽었어요. 담을 약을 골라 주세요.`
               : photo.result.reading.isMedication
                 ? "사진과 가까운 약을 찾지 못했어요. 이름으로 검색해 주세요."
                 : "약으로 보이지 않아요. 약 포장이 보이게 다시 찍어 주세요."}
           </p>
-          <ul className="m-0 grid list-none gap-1 p-0">
+          <ul className="m-0 grid list-none gap-1 p-0 not-empty:mt-2">
             {photoCandidates.map(({ medication }) => (
               <li key={medication.medicationId}>
                 <button
