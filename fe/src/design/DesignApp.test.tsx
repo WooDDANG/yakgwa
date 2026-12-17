@@ -856,3 +856,30 @@ test("삭제된 회원 결과는 다른 판정을 대신 표시하지 않고 기
   expect(screen.getByTestId("current-pathname").textContent).toBe("/history");
   expect(requestsTo("POST /api/assessments")).toHaveLength(0);
 });
+
+test.each(["이용약관", "개인정보처리방침 · 면책 고지"])(
+  "내 정보에서 %s 모달을 열고 닫는다",
+  async (title) => {
+    await openApp("/profile");
+    click(title);
+    const dialog = screen.getByRole("dialog", { name: title });
+    expect(within(dialog).queryByText(/검토 중인 초안/)).toBeNull();
+    click("확인");
+    await settle();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  }
+);
+
+test("문의를 접수할 수 없을 때 입력 내용을 유지한다", async () => {
+  await openApp("/profile");
+  click("1:1 문의하기 · 오류 제보");
+  expect(screen.queryByText(/지금은 문의 내용을/)).toBeNull();
+  const send = screen.getByRole("button", { name: "보내기" });
+  expect(send.hasAttribute("disabled")).toBe(true);
+  fireEvent.click(screen.getByLabelText("오류 제보"));
+  const input = screen.getByLabelText("문의 내용") as HTMLTextAreaElement;
+  fireEvent.change(input, { target: { value: "조회 화면 오류" } });
+  fireEvent.click(send);
+  expect(screen.getByRole("alert").textContent).toContain("전송되지 않았어요");
+  expect(input.value).toBe("조회 화면 오류");
+});
