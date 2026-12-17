@@ -4,16 +4,20 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useAdmin } from "./useAdmin";
 import { policyLabels } from "./adminData";
-import type { PolicyStatus } from "./adminData";
+import type { PolicyRecord, PolicyStatus } from "./adminData";
 import { FilterPill, Pagination, StatusPill } from "./AdminPrimitives";
 import AdminIcon from "./AdminIcon";
 
 export default function PolicyTable({
   overview = false,
+  extra = [],
 }: {
   overview?: boolean;
+  /** 예시 기록 앞에 붙일 실제 실행 기록 */
+  extra?: PolicyRecord[];
 }) {
-  const { policies } = useAdmin();
+  const { policies: demo } = useAdmin();
+  const policies = useMemo(() => [...extra, ...demo], [extra, demo]);
   const [filter, setFilter] = useState<"all" | PolicyStatus>("all");
   const [page, setPage] = useState(1);
   const size = overview ? 3 : 5;
@@ -112,9 +116,9 @@ export default function PolicyTable({
                   {record.change}
                 </td>
                 <td
-                  className={`w-[55px] font-pass-label font-bold ${record.confidence < 80 ? "text-pass-coral" : record.confidence < 90 ? "text-[#2e5283]" : ""}`}
+                  className={`w-[55px] font-pass-label font-bold ${record.real ? "" : record.confidence < 80 ? "text-pass-coral" : record.confidence < 90 ? "text-[#2e5283]" : ""}`}
                 >
-                  {record.confidence}%
+                  {record.real ? "—" : `${record.confidence}%`}
                 </td>
                 <td className="w-[82px]">
                   <StatusPill tone={policyTone(record.status)}>

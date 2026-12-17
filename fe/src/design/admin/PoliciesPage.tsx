@@ -2,9 +2,20 @@ import { PageTitle, Panel } from "./AdminPrimitives";
 import { WeeklyPolicyChart, ChartLegend } from "./AdminCharts";
 import { reviewReasons } from "./adminData";
 import PolicyTable from "./PolicyTable";
-import MaintenanceRunLog from "./MaintenanceRunLog";
+import { useMemo } from "react";
+import { useApiGet } from "../../api/useApiGet";
+import { policyRecordOf } from "../../features/maintenance/adminPolicy";
+import type { MaintenanceRunList } from "../../features/maintenance/types";
 
 export default function PoliciesPage() {
+  const runs = useApiGet<MaintenanceRunList>("/maintenance-runs");
+  const extra = useMemo(
+    () =>
+      runs.status === "success"
+        ? runs.data.runs.flatMap((run) => policyRecordOf(run) ?? [])
+        : [],
+    [runs]
+  );
   return (
     <>
       <PageTitle
@@ -70,8 +81,7 @@ export default function PoliciesPage() {
           </div>
         </Panel>
       </div>
-      <MaintenanceRunLog />
-      <PolicyTable />
+      <PolicyTable extra={extra} />
       <p className="mt-5 mb-0 rounded-full bg-pass-bg px-4 py-3 text-[10px] text-pass-slate">
         신뢰도 80% 미만 판단은 자동 반영되지 않고 관리자 검토 큐로 이동합니다.
       </p>

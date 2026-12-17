@@ -5,6 +5,7 @@ import { policyLabels } from "./adminData";
 import { policyDetailData } from "./policyDetailData";
 import AdminIcon from "./AdminIcon";
 import DesignModal from "../components/DesignModal";
+import AdminRunDetail from "./AdminRunDetail";
 import { StatusPill } from "./AdminPrimitives";
 import { policyTone } from "./policyStatus";
 import {
@@ -24,15 +25,8 @@ export default function PolicyDetailPage() {
   );
   const [sourceOpen, setSourceOpen] = useState(false);
   const record = policies.find((item) => item.id === id);
-  if (!record)
-    return (
-      <div className="py-20 text-center">
-        <h1 className="text-2xl">정책 기록을 찾을 수 없습니다.</h1>
-        <Link to="/admin/policies" className="text-pass-midnight">
-          정책 판단 목록으로 돌아가기
-        </Link>
-      </div>
-    );
+  // 예시 기록이 아니면 id를 실제 유지보수 실행 ID로 보고 서버에서 읽는다.
+  if (!record) return <AdminRunDetail runId={id ?? ""} />;
   const detail = policyDetailData(record);
   const canDecide = record.status === "review" && record.approvable;
   return (
