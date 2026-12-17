@@ -12,6 +12,8 @@ export type PolicyRecord = {
   confidence: number;
   status: PolicyStatus;
   approvable: boolean;
+  /** 실제 유지보수 실행에서 만든 행이면 true. 신뢰도·의약품명은 없다. */
+  real?: true;
 };
 export type QueryRecord = {
   id: string;
