@@ -133,7 +133,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 ### 3-3. 의약품 이름 검색
 
 - **Method & Path**: `GET /api/medications`
-- **용도**: 메인 화면 약 이름 검색 드롭다운 및 추가 목록 카드 구성 (현재 정책의 품목 중 상품명 부분 일치, 최대 50건)
+- **용도**: 메인 화면 약 이름 검색 드롭다운 및 추가 목록 카드 구성 (현재 정책의 품목을 먼저, 이어서 식약처 카탈로그 품목 중 상품명 부분 일치, 최대 50건)
 - **Query Parameters**:
   - `q` (string, 필수): 앞뒤 공백 제거 후 1~100자
 - **Response (`200 OK`)**:
@@ -164,6 +164,7 @@ BE는 `GLOSSARY.md`의 보수적 안전 기준에 따라 4단계 `status`와 함
 
 - **비고**:
   - `manufacturer`, `dosageForm`, `category`, `imageUrl`, `strengths[].amount`, `strengths[].amountUnit`은 nullable(`string | null`)이다. `imageUrl`이 `null`이면 FE에서 기본 플레이스홀더 이미지를 표시한다.
+  - `strengths[].basisUnit`은 반입 수량을 세는 단위이고, 화면은 이 단위로 판정 요청의 `quantity`·`unit`을 보낸다. 현재 정책에 검토한 품목 데이터가 없는 식약처 카탈로그 품목도 `strengths`를 싣는다(정제 `tablet`, 액제 `mL`, 외용제 `개`). 함량의 기준이 그 단위와 다른 외용제는 `amount`가 `null`이고, 영문명을 정하지 못한 성분은 `whoInn` 자리에 한글 원료명이 온다.
 - **에러**: `400` (`INVALID_SEARCH_QUERY`), `503` (`POLICY_RELEASE_UNAVAILABLE`)
 
 ---
