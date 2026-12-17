@@ -100,7 +100,7 @@ export function createAuthRouter(accounts: Accounts) {
     }
     const { accountId } = request.session;
     const account = accountId
-      ? await accounts.rename(accountId, body.value.name)
+      ? await accounts.updateProfile(accountId, body.value)
       : null;
     sendProfile<AccountResponse>(
       response,

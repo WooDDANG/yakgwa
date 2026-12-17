@@ -102,6 +102,35 @@ export function inMemoryPolicyRepository({
         ...new Set(regulations.map(({ countryCode }) => countryCode)),
       ].sort();
     },
+    async loadReferenceSources() {
+      if (!policy) return null;
+      const byUrl = new Map<
+        string,
+        { id: string; authority: string; url: string; checkedOn: string }
+      >();
+      for (const { rule } of regulations) {
+        for (const ev of rule.evidence) {
+          if (!byUrl.has(ev.url)) {
+            byUrl.set(ev.url, {
+              id: ev.url,
+              authority: ev.authority ?? "",
+              url: ev.url,
+              checkedOn: ev.checkedOn ?? reviewedOn,
+            });
+          }
+        }
+      }
+      const destination = regulations[0]?.countryCode ?? "JP";
+      return {
+        sources: [...byUrl.values()].sort((a, b) => a.id.localeCompare(b.id)),
+        policyVersion: policy.policyVersion,
+        reviewedOn: policy.reviewedOn,
+        medicationDataVersion:
+          medications[0]?.data.medicationDataVersion ?? policy.reviewedOn,
+        destination,
+        coverage: coverage[destination] ?? {},
+      };
+    },
     async loadAssessments(destination) {
       if (!policy) return null;
       return {

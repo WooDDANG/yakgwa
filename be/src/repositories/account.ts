@@ -2,7 +2,13 @@ import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
 import { accountOwner } from "../entity/account.js";
 import type { AccountRepository } from "../services/account.js";
 
-const select = { id: true, email: true, name: true } as const;
+const select = {
+  id: true,
+  email: true,
+  name: true,
+  profileMascot: true,
+  noticeAcknowledged: true,
+} as const;
 
 export function createAccountRepository(
   prisma: PrismaClient
@@ -22,10 +28,16 @@ export function createAccountRepository(
     },
     findByEmail: (email) => prisma.account.findUnique({ where: { email } }),
     find: (id) => prisma.account.findUnique({ where: { id }, select }),
-    async rename(id, name) {
+    async updateProfile(id, patch) {
+      const data: Prisma.AccountUpdateManyMutationInput = {};
+      if (patch.name !== undefined) data.name = patch.name;
+      if (patch.profileMascot !== undefined)
+        data.profileMascot = patch.profileMascot;
+      if (patch.noticeAcknowledged !== undefined)
+        data.noticeAcknowledged = patch.noticeAcknowledged;
       const { count } = await prisma.account.updateMany({
         where: { id },
-        data: { name },
+        data,
       });
       return count === 1
         ? prisma.account.findUnique({ where: { id }, select })

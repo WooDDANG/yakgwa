@@ -8,6 +8,7 @@ import {
   medicationDetailResult,
 } from "../dto/medication-detail.dto.js";
 import { countriesResult } from "../dto/countries.dto.js";
+import { sourcesResult } from "../dto/sources.dto.js";
 import {
   maintenanceRunDetailResult,
   maintenanceRunListResult,
@@ -51,6 +52,7 @@ import {
   historyRecordFailures,
 } from "./routes/assessment-history.route.js";
 import { countriesFailures } from "./routes/countries.route.js";
+import { sourcesFailures } from "./routes/sources.route.js";
 import {
   medicationDetailFailures,
   medicationPhotoFailures,
@@ -118,6 +120,16 @@ registerPath({
     200: json("출발 국가와 지원 목적지", countriesResult),
   },
   failures: countriesFailures,
+});
+
+registerPath({
+  method: "get",
+  path: "/api/sources",
+  summary: "활성 정책에 사용된 모든 공식 출처 목록",
+  responses: {
+    200: json("현재 정책에 사용된 공식 출처 목록", sourcesResult),
+  },
+  failures: sourcesFailures,
 });
 
 registerPath({

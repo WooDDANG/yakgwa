@@ -82,6 +82,28 @@ export function createMysqlRepository(
       });
       return rows.map(({ countryCode }) => countryCode);
     },
+    async loadReferenceSources() {
+      const snapshot = await currentPolicy.load();
+      if (!snapshot) return null;
+      const primaryCountry =
+        snapshot.countries.find((c) => c.countryCode === "JP") ??
+        snapshot.countries[0];
+      return {
+        sources: snapshot.sources.map(({ id, authority, url }) => ({
+          id,
+          authority,
+          url,
+          checkedOn: snapshot.reviewedOn,
+        })),
+        policyVersion: snapshot.stateHash,
+        reviewedOn: snapshot.reviewedOn,
+        medicationDataVersion:
+          snapshot.medications[0]?.data.medicationDataVersion ??
+          snapshot.reviewedOn,
+        destination: primaryCountry?.countryCode ?? "JP",
+        coverage: primaryCountry?.coverage ?? {},
+      };
+    },
     async loadAssessments(
       destination: string
     ): Promise<AssessmentBatch | null> {

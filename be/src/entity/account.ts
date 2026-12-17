@@ -8,4 +8,6 @@ export interface Account {
   id: string;
   email: string;
   name: string;
+  profileMascot: string | null;
+  noticeAcknowledged: boolean;
 }
