@@ -18,7 +18,8 @@ COPY data ./data
 WORKDIR /app/ai
 EXPOSE 8000
 # 실행 결과를 쓰는 폴더만 쓰기 가능하게 둔다(전체 chown은 이미지가 두 배가 된다).
-RUN useradd --create-home app && mkdir /app/reports && chown app /app/reports
+# data/snapshots/_llm에는 LLM 키 풀·호출 스케줄러 상태(sqlite)가 쌓이므로 이것도 쓰기 가능해야 한다.
+RUN useradd --create-home app && mkdir -p /app/reports /app/data/snapshots && chown app /app/reports /app/data/snapshots
 USER app
 # 컨테이너 밖에서 받아야 하므로 0.0.0.0이다. 포트는 보안 그룹으로 BE에게만 연다.
 CMD [".venv/bin/python", "-m", "api", "--host", "0.0.0.0"]
