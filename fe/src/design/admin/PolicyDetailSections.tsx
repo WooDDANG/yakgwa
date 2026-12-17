@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { textButtonClassName } from "../components/controlStyles";
+import DiffLines from "../../components/PolicyDiff/DiffLines";
 import type { PolicyRecord } from "./adminData";
 import { policyDetailData } from "./policyDetailData";
 
@@ -148,9 +149,15 @@ export function ChangeDetails({ record }: { record: PolicyRecord }) {
               {detail.description}
             </>,
           ],
-          ["위치", "AI 판단: 규정의 뜻이 바뀜 · 데이터 수정"],
-          ["이전", detail.before],
-          ["현재", detail.after],
+          ["판단", "AI 판단: 규정의 뜻이 바뀜 · 데이터 수정"],
+          [
+            "변경 (line:29)",
+            <DiffLines
+              key="diff"
+              before={detail.before}
+              after={detail.after}
+            />,
+          ],
           [
             "결론",
             <>
@@ -250,8 +257,14 @@ export function ChangeReport({ record }: { record: PolicyRecord }) {
               1. {detail.ruleKey} · 수정 필요 · 데이터 수정
             </>,
           ],
-          ["이전", detail.beforeValue],
-          ["현재", detail.afterValue],
+          [
+            "변경",
+            <DiffLines
+              key="diff"
+              before={detail.beforeValue}
+              after={detail.afterValue}
+            />,
+          ],
           ["로직 유형", detail.kind],
           ["고른 까닭", detail.description],
           [
