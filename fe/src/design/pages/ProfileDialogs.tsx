@@ -32,7 +32,9 @@ export function EditNameDialog({ onClose }: { onClose: () => void }) {
       setError("이름을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
       return;
     }
-    setProfileMascot(mascot);
+    if (mascot !== profileMascot) {
+      setProfileMascot(mascot);
+    }
     notify("프로필을 수정했어요.");
     close();
   }

@@ -12,6 +12,7 @@ export default function DesignModal({
   wide = false,
   appearance = "standard",
   closeVariant = "default",
+  inlineHeaderClose = false,
   titleClassName = "",
   description,
   footer,
@@ -24,6 +25,7 @@ export default function DesignModal({
   wide?: boolean;
   appearance?: "standard" | "login" | "result";
   closeVariant?: "default" | "login";
+  inlineHeaderClose?: boolean;
   titleClassName?: string;
   description?: string;
   footer?: ReactNode | ((close: () => void) => ReactNode);
@@ -127,11 +129,13 @@ export default function DesignModal({
             ? "relative isolate box-border flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col px-9 pt-7 mobile:px-4 mobile:pt-5"
             : loginAppearance
               ? "relative bg-pass-panel [mask-image:radial-gradient(circle_at_0_calc(100%_-_60px),transparent_8.75px,#000_9.25px),radial-gradient(circle_at_100%_calc(100%_-_60px),transparent_8.75px,#000_9.25px)] [mask-composite:intersect]"
-              : "relative px-9 pt-14 pb-7 mobile:px-5 mobile:pt-12"
+              : inlineHeaderClose
+                ? "relative px-9 pt-7 pb-7 mobile:px-5 mobile:pt-5"
+                : "relative px-9 pt-14 pb-7 mobile:px-5 mobile:pt-12"
         }
       >
         {resultAppearance && <DesignPattern tone="paper" />}
-        {!resultAppearance && (
+        {!resultAppearance && !inlineHeaderClose && (
           <button
             type="button"
             onClick={close}
@@ -156,15 +160,36 @@ export default function DesignModal({
               ? "border-0 border-b border-solid border-pass-line px-9 pt-8 pb-6 mobile:px-5"
               : resultAppearance
                 ? "shrink-0"
-                : ""
+                : inlineHeaderClose
+                  ? "mb-4 flex items-center justify-between gap-3"
+                  : ""
           }
         >
           <h2
             id={titleId}
-            className={`m-0 font-display font-bold mobile:text-2xl ${resultAppearance ? "mb-5 text-center text-2xl/[1.5]" : loginAppearance ? "text-[32px]/[1.4]" : "mb-3 text-[30px]"} ${titleClassName}`}
+            className={`m-0 font-display font-bold mobile:text-2xl ${resultAppearance ? "mb-5 text-center text-2xl/[1.5]" : loginAppearance ? "text-[32px]/[1.4]" : inlineHeaderClose ? "text-[30px]/[1.3]" : "mb-3 text-[30px]"} ${titleClassName}`}
           >
             {title}
           </h2>
+          {inlineHeaderClose && (
+            <button
+              type="button"
+              onClick={close}
+              aria-label="닫기"
+              data-action="모달 닫기"
+              className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 ${closeVariant === "login" ? "bg-transparent p-0 text-white hover:opacity-80" : "bg-pass-bg text-pass-muted hover:bg-pass-line"}`}
+            >
+              {closeVariant === "login" ? (
+                <img
+                  src="/images/design/login-close.svg"
+                  alt=""
+                  className="size-7"
+                />
+              ) : (
+                <DemoIcon name="close" size={14} />
+              )}
+            </button>
+          )}
           {description && (
             <p
               id={descriptionId}

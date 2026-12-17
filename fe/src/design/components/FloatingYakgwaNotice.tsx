@@ -1,13 +1,41 @@
 import { useEffect, useId, useState } from "react";
+import { getJson } from "../../api/client";
 import type { CoverageArea } from "../../features/assessment/types";
 import type { AssessmentMetadata } from "../model/types";
 import { useDemo } from "../model/useDemo";
 import EvidenceSources from "../results/EvidenceSources";
-import { resultEvidenceOf } from "../results/resultDetails";
+import type { ResultEvidence } from "../results/resultDetails";
+import { sourceDetailTitleById } from "../results/sourceTitles";
 import DesignModal from "./DesignModal";
 import "./floating-yakgwa.css";
 
-const LAST_METADATA_KEY = "yakgwa.lastAssessmentMetadata";
+type PolicyReferenceSource = {
+  id: string;
+  authority: string;
+  url: string;
+  checkedOn: string;
+};
+
+type PolicyNoticeInfo = Pick<
+  AssessmentMetadata,
+  | "policyVersion"
+  | "reviewedOn"
+  | "medicationDataVersion"
+  | "disclaimer"
+  | "coverage"
+  | "scope"
+>;
+
+type SourcesApiResponse = {
+  sources: PolicyReferenceSource[];
+  policy: PolicyNoticeInfo;
+};
+
+function formatSourceTitle(source: PolicyReferenceSource) {
+  const detail = sourceDetailTitleById(source.id);
+  return detail ? `${source.authority} · ${detail}` : source.authority;
+}
+
 const PANEL_CLOSE_MS = 240;
 const CK_POP_OUT_MS = 470;
 
@@ -32,40 +60,6 @@ const statusLabels: Record<CoverageArea["status"], string> = {
   STALE: "최신 아님",
 };
 
-function readMemberAck(key: string): boolean {
-  try {
-    return window.localStorage.getItem(key) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writeMemberAck(key: string) {
-  try {
-    window.localStorage.setItem(key, "1");
-  } catch {
-    // 저장소 접근이 제한된 환경에서는 무시한다.
-  }
-}
-
-function readCachedMetadata(): AssessmentMetadata | undefined {
-  try {
-    const raw = window.localStorage.getItem(LAST_METADATA_KEY);
-    if (!raw) return undefined;
-    return JSON.parse(raw) as AssessmentMetadata;
-  } catch {
-    return undefined;
-  }
-}
-
-function writeCachedMetadata(metadata: AssessmentMetadata) {
-  try {
-    window.localStorage.setItem(LAST_METADATA_KEY, JSON.stringify(metadata));
-  } catch {
-    // 저장소 접근이 제한된 환경에서는 무시한다.
-  }
-}
-
 type Props = {
   hidden?: boolean;
   isLanding?: boolean;
@@ -75,12 +69,15 @@ export default function FloatingYakgwaNotice({
   hidden = false,
   isLanding = false,
 }: Props) {
-  const { result, histories, session, profileEmail } = useDemo();
+  const { result, histories, session, noticeAcknowledged, acknowledgeNotice } =
+    useDemo();
   const [open, setOpen] = useState(false);
   const [panelMounted, setPanelMounted] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [dbSources, setDbSources] = useState<ResultEvidence[] | null>(null);
+  const [dbPolicy, setDbPolicy] = useState<PolicyNoticeInfo | null>(null);
+  const [sourcesFailed, setSourcesFailed] = useState(false);
   const [guestAcknowledged, setGuestAcknowledged] = useState(false);
-  const [memberAckVersion, setMemberAckVersion] = useState(0);
   const [ckPopping, setCkPopping] = useState(false);
   const [wasMemberAck, setWasMemberAck] = useState(false);
   const [prevHidden, setPrevHidden] = useState(hidden);
@@ -89,20 +86,12 @@ export default function FloatingYakgwaNotice({
   const panelId = useId();
   const liveMetadata =
     result?.metadata ?? histories.find((item) => item.metadata)?.metadata;
-  const metadata = liveMetadata ?? readCachedMetadata();
+  const metadata = dbPolicy ?? liveMetadata;
   const visibleOpen = open && !hidden;
   const scope = metadata?.scope;
   const coverage = metadata?.coverage;
-  const referenceSources = metadata?.referenceSources ?? [];
   const isMember = session === "member";
-  const memberKey = isMember
-    ? `yakgwa.noticeAcknowledged:${profileEmail.trim().toLowerCase() || "member"}`
-    : null;
-  const acknowledged = isMember
-    ? memberAckVersion >= 0 && memberKey
-      ? readMemberAck(memberKey)
-      : false
-    : guestAcknowledged;
+  const acknowledged = isMember ? noticeAcknowledged : guestAcknowledged;
 
   if (prevHidden !== hidden) {
     setPrevHidden(hidden);
@@ -123,8 +112,7 @@ export default function FloatingYakgwaNotice({
   if (prevSession !== session) {
     setPrevSession(session);
     if (prevSession === "member" && session !== "member" && !isLanding) {
-      const prevKey = `yakgwa.noticeAcknowledged:${profileEmail.trim().toLowerCase() || "member"}`;
-      if (readMemberAck(prevKey)) setWasMemberAck(true);
+      if (noticeAcknowledged) setWasMemberAck(true);
     } else if (session === "member") {
       setWasMemberAck(false);
     }
@@ -133,10 +121,34 @@ export default function FloatingYakgwaNotice({
   const effectiveAcknowledged =
     acknowledged || (!isMember && !isLanding && wasMemberAck);
 
+  const shouldLoadPolicy = visibleOpen || sourcesOpen;
+  const sourcesLoading = sourcesOpen && dbSources === null && !sourcesFailed;
+
   useEffect(() => {
-    if (!liveMetadata) return;
-    writeCachedMetadata(liveMetadata);
-  }, [liveMetadata]);
+    if (!shouldLoadPolicy || dbSources !== null || sourcesFailed) return;
+    let active = true;
+    const controller = new AbortController();
+    getJson<SourcesApiResponse>("/sources", controller.signal)
+      .then((response) => {
+        if (!active) return;
+        setDbSources(
+          response.sources.map((source) => ({
+            title: formatSourceTitle(source),
+            url: source.url,
+            checkedOn: source.checkedOn,
+          }))
+        );
+        setDbPolicy(response.policy);
+      })
+      .catch(() => {
+        if (!active || controller.signal.aborted) return;
+        setSourcesFailed(true);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [dbSources, shouldLoadPolicy, sourcesFailed]);
 
   useEffect(() => {
     if (visibleOpen || !panelMounted) return;
@@ -157,6 +169,7 @@ export default function FloatingYakgwaNotice({
       setOpen(false);
       setSourcesOpen(false);
     } else {
+      setSourcesFailed(false);
       setPanelMounted(true);
       setOpen(true);
     }
@@ -168,9 +181,8 @@ export default function FloatingYakgwaNotice({
     if (!effectiveAcknowledged && !prefersReducedMotion()) {
       setCkPopping(true);
     }
-    if (isMember && memberKey) {
-      writeMemberAck(memberKey);
-      setMemberAckVersion((value) => value + 1);
+    if (isMember) {
+      void acknowledgeNotice();
     } else {
       setGuestAcknowledged(true);
     }
@@ -267,7 +279,10 @@ export default function FloatingYakgwaNotice({
                 <div className="grid grid-cols-3 gap-2 mobile:grid-cols-1">
                   <button
                     type="button"
-                    onClick={() => setSourcesOpen(true)}
+                    onClick={() => {
+                      setSourcesFailed(false);
+                      setSourcesOpen(true);
+                    }}
                     data-action="판정 공식 출처 팝업 열기"
                     className="col-span-2 w-full cursor-pointer rounded-xl border border-solid border-pass-line bg-pass-bg px-3 py-2 text-left text-xs font-semibold text-pass-ink transition-colors hover:bg-pass-pale mobile:col-span-1"
                   >
@@ -326,18 +341,20 @@ export default function FloatingYakgwaNotice({
         <DesignModal
           title="판정에 참고한 공식 출처"
           closeVariant="login"
+          inlineHeaderClose
           dialogClassName="yakgwa-sources-modal"
           titleClassName="text-[24px]! text-pass-link mobile:text-[20px]!"
           onClose={() => setSourcesOpen(false)}
         >
           <div className="max-h-[min(64dvh,480px)] overflow-y-auto overscroll-contain pr-2 text-xs/[1.65] [scrollbar-width:thin] [&>div+div]:mt-3 [&>div+div]:border-0 [&>div+div]:border-t [&>div+div]:border-solid [&>div+div]:border-pass-line [&>div+div]:pt-3">
-            {referenceSources.length > 0 ? (
-              <EvidenceSources evidence={resultEvidenceOf(referenceSources)} />
+            {sourcesLoading && dbSources === null ? (
+              <p className="m-0">공식 출처를 불러오는 중이에요.</p>
+            ) : dbSources !== null ? (
+              <EvidenceSources evidence={dbSources} />
+            ) : sourcesFailed ? (
+              <p className="m-0">공식 출처를 불러오지 못했어요.</p>
             ) : (
-              <p className="m-0">
-                의약품 조회를 실행하면 판정에 참고한 공식 출처 목록을 확인할 수
-                있어요.
-              </p>
+              <p className="m-0">연결된 공식 근거가 없어요.</p>
             )}
           </div>
         </DesignModal>

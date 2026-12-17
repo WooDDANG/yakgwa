@@ -45,6 +45,12 @@ export function preloadProfileMascots(): void {
   });
 }
 
+export function resolveProfileMascot(
+  value: string | null | undefined
+): ProfileMascotId {
+  return value && isProfileMascotId(value) ? value : DEFAULT_PROFILE_MASCOT;
+}
+
 function isProfileMascotId(value: string | null): value is ProfileMascotId {
   return PROFILE_MASCOTS.some((option) => option.id === value);
 }

@@ -104,7 +104,7 @@ export function createReport(
     ).values()
   );
   return {
-    title: "약 봉투별 반입 조회 결과",
+    title: "반입 조회 결과",
     date,
     origin,
     destination,

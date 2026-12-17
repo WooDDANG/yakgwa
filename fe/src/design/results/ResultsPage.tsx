@@ -133,7 +133,7 @@ export default function ResultsPage() {
                 alt=""
                 className="h-8 w-9 -rotate-30 mobile:h-6 mobile:w-7"
               />
-              약 봉투별 반입 조회 결과
+              반입 조회 결과
             </h1>
           </div>
           <p className="m-0 ml-auto text-xs/5 text-pass-muted">
