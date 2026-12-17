@@ -6,6 +6,7 @@ export interface CatalogItem {
   permitStatus: string | null;
   prescriptionClassRaw: string | null;
   ingredientText: string | null;
+  imageUrl?: string | null;
   /** 식약처 파생 필드. 식약처 정규화 CSV로 적재한 품목에만 있다. */
   mfds?: MfdsItemFields;
   /** 식약처 품목의 성분별 함량 행. 식약처 정규화 CSV로 적재한 품목에만 있다. */

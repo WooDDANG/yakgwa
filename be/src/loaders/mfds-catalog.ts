@@ -15,12 +15,28 @@ export const mfdsCatalogFiles = [
   "mfds_dosage.csv",
 ] as const;
 
-/** 정규화 CSV 4종의 내용 */
+/** 정규화 CSV 4종의 내용과 선택적 낱알 식별 이미지 CSV */
 export interface MfdsCatalogTexts {
   products: string;
   ingredients: string;
   productIngredients: string;
   dosage: string;
+  pillIdentification?: string;
+}
+
+/**
+ * `pill_identification.csv`에서 `item_seq`별 낱알 이미지 URL(`image_url`) 맵을 만든다.
+ * URL이 비어 있거나 http(s) 형식이 아닌 행은 건너뛴다.
+ */
+export function parsePillImages(csvText: string): Map<string, string> {
+  const images = new Map<string, string>();
+  for (const row of parseCsv(csvText)) {
+    const itemSeq = row.item_seq?.trim();
+    const url = row.image_url?.trim();
+    if (!itemSeq || !url || !/^https?:\/\//.test(url)) continue;
+    if (!images.has(itemSeq)) images.set(itemSeq, url);
+  }
+  return images;
 }
 
 /** 첫 줄을 열 이름으로 읽는 CSV 파서(RFC 4180: 따옴표 안의 쉼표·줄바꿈·이중 따옴표). 열 개수가 다른 행은 실패한다. */
@@ -245,6 +261,9 @@ export function buildMfdsCatalog(
     else ingredientRows.set(row.item_seq, [parsed]);
   }
 
+  const pillImages = texts.pillIdentification
+    ? parsePillImages(texts.pillIdentification)
+    : undefined;
   const items = new Map<string, CatalogItem>();
   for (const row of readRows("mfds_products.csv", texts.products, productRow)) {
     if (items.has(row.item_seq)) {
@@ -269,6 +288,7 @@ export function buildMfdsCatalog(
       permitStatus: row.status,
       prescriptionClassRaw: row.etc_otc,
       ingredientText: null,
+      imageUrl: pillImages?.get(row.item_seq) ?? null,
       mfds: {
         medicationClass: row.etc_otc === "전문의약품" ? "PRESCRIPTION" : "OTC",
         narcoticKind: row.narcotic_kind_kr,
