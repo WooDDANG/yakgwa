@@ -103,14 +103,14 @@ export default function DesignModal({
         pressedOutside.current = false;
         if (shouldClose) close();
       }}
-      className={`pass-motion-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overscroll-contain border-0 p-0 text-pass-navy shadow-pass-modal ${resultAppearance ? "pass-result-modal overflow-hidden rounded-2xl bg-white backdrop:bg-pass-navy/70 backdrop:[backdrop-filter:none]!" : loginAppearance ? "overflow-y-auto rounded-[24px] bg-transparent backdrop:bg-pass-navy/15" : "overflow-y-auto rounded-[24px] bg-white backdrop:bg-pass-navy/70"} ${wide || resultAppearance ? "max-w-[640px]" : "max-w-[540px]"}`}
+      className={`pass-motion-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overscroll-contain border-0 p-0 text-pass-ink shadow-pass-modal ${resultAppearance ? "pass-result-modal overflow-hidden rounded-2xl bg-pass-panel backdrop:bg-pass-navy/70 backdrop:[backdrop-filter:none]!" : loginAppearance ? "overflow-y-auto rounded-[24px] bg-transparent backdrop:bg-pass-navy/15" : "overflow-y-auto rounded-[24px] bg-pass-panel backdrop:bg-pass-navy/70"} ${wide || resultAppearance ? "max-w-[640px]" : "max-w-[540px]"}`}
     >
       <div
         className={
           resultAppearance
             ? "relative isolate box-border flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col px-9 pt-7 mobile:px-4 mobile:pt-5"
             : loginAppearance
-              ? "relative bg-white [mask-image:radial-gradient(circle_at_0_calc(100%_-_60px),transparent_8.75px,#000_9.25px),radial-gradient(circle_at_100%_calc(100%_-_60px),transparent_8.75px,#000_9.25px)] [mask-composite:intersect]"
+              ? "relative bg-pass-panel [mask-image:radial-gradient(circle_at_0_calc(100%_-_60px),transparent_8.75px,#000_9.25px),radial-gradient(circle_at_100%_calc(100%_-_60px),transparent_8.75px,#000_9.25px)] [mask-composite:intersect]"
               : "relative px-9 pt-14 pb-7 mobile:px-5 mobile:pt-12"
         }
       >

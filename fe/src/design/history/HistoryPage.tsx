@@ -56,7 +56,7 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="history-page mx-auto mt-[34px] w-[calc(100%-2rem)] max-w-[912px] pb-16 text-pass-navy tablet:mt-8">
+    <div className="history-page mx-auto mt-[34px] w-[calc(100%-2rem)] max-w-[912px] pb-16 text-pass-ink tablet:mt-8">
       <header className="mb-[38px] flex items-center gap-3 tablet:mb-7 mobile:sr-only">
         <img src={historyClock} alt="" width="32" height="32" />
         <h1 className="m-0 font-display text-[32px]/[1.4] font-bold mobile:text-[27px]">
@@ -69,7 +69,7 @@ export default function HistoryPage() {
         </p>
       ) : session !== "member" ? (
         <section className="flex min-h-[320px] flex-col items-center justify-center gap-8 px-6 text-center mobile:min-h-0 mobile:gap-6">
-          <h2 className="m-0 text-2xl font-bold text-pass-navy mobile:text-xl">
+          <h2 className="m-0 text-2xl font-bold text-pass-ink mobile:text-xl">
             로그인이 필요한 서비스입니다.
           </h2>
           <button
@@ -95,7 +95,7 @@ export default function HistoryPage() {
           onSelectMedication={setDetailMedication}
         />
       ) : (
-        <section className="rounded-3xl border border-dashed border-pass-line bg-white px-6 py-20 text-center mobile:self-center mobile:py-[min(8dvh,5rem)]">
+        <section className="rounded-3xl border border-dashed border-pass-line bg-pass-panel px-6 py-20 text-center mobile:self-center mobile:py-[min(8dvh,5rem)]">
           <h2 className="m-0 font-display text-2xl font-bold">
             아직 보관된 티켓이 없어요
           </h2>

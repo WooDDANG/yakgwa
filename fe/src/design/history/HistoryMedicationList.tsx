@@ -49,7 +49,7 @@ export default function HistoryMedicationList({
               data-action="기록 약품 상세 보기"
               className={
                 textActionClassName +
-                " min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left text-xs/5 font-medium text-pass-navy hover:underline"
+                " min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left text-xs/5 font-medium text-pass-ink hover:underline"
               }
             >
               {medication.name}

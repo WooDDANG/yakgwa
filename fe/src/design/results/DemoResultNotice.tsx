@@ -33,7 +33,7 @@ export default function DemoResultNotice({
         </p>
       )}
       {metadata && metadata.referenceSources.length > 0 && (
-        <details className="rounded-xl border border-solid border-pass-line bg-white px-3 py-2">
+        <details className="rounded-xl border border-solid border-pass-line bg-pass-panel px-3 py-2">
           <summary className="cursor-pointer font-semibold">
             판정에 참고한 공식 출처
           </summary>

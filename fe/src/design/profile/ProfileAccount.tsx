@@ -69,7 +69,7 @@ export default function ProfileAccount({
                 type="button"
                 onClick={() => onSupport(label)}
                 data-action={label}
-                className="flex min-h-[55px] w-full items-center justify-between gap-3 rounded-2xl border border-solid border-pass-line bg-white px-3.5 text-left text-xs font-semibold text-pass-navy hover:bg-pass-pale"
+                className="flex min-h-[55px] w-full items-center justify-between gap-3 rounded-2xl border border-solid border-pass-line bg-pass-panel px-3.5 text-left text-xs font-semibold text-pass-ink hover:bg-pass-pale"
               >
                 {label}
                 <span aria-hidden="true" className="text-lg font-normal">
@@ -106,7 +106,7 @@ export default function ProfileAccount({
                   disabled={action.disabled || busy}
                   onClick={action.onClick}
                   data-action={action.title}
-                  className={`min-h-[30px] min-w-[70px] shrink-0 rounded-full px-3 text-[11px] font-bold disabled:cursor-not-allowed mobile:min-h-11 ${member ? `border-0 text-white disabled:opacity-45 ${action.tone}` : "border border-solid border-pass-line bg-white text-pass-slate"}`}
+                  className={`min-h-[30px] min-w-[70px] shrink-0 rounded-full px-3 text-[11px] font-bold disabled:cursor-not-allowed mobile:min-h-11 ${member ? `border-0 text-white disabled:opacity-45 ${action.tone}` : "border border-solid border-pass-line bg-pass-panel text-pass-quiet"}`}
                 >
                   {action.label}
                 </button>

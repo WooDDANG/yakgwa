@@ -7,7 +7,7 @@ export default function HistoryRoute({ trip }: { trip: DemoTrip }) {
   return (
     <div
       aria-label={`${origin?.name ?? trip.origin}에서 ${destination?.name ?? trip.destination}`}
-      className="grid grid-cols-[1fr_78px_1fr] items-center text-pass-midnight"
+      className="grid grid-cols-[1fr_78px_1fr] items-center text-pass-title"
     >
       <div className="min-w-0">
         <p className="m-0 font-pass-label text-[10px]/4 font-semibold tracking-[1px] text-pass-light-sky">

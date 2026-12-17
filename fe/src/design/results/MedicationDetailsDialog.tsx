@@ -26,7 +26,7 @@ function MedicationField({
       onPointerDown={draggableIngredients ? startIngredientDrag : undefined}
       className={`flex min-w-0 items-start gap-2 px-4 py-3 ${className} ${draggableIngredients ? "mobile:cursor-grab mobile:active:cursor-grabbing" : ""}`}
     >
-      <dt className="shrink-0 text-[11px]/5 font-bold tracking-[0.5px] text-pass-midnight mobile:text-xs">
+      <dt className="shrink-0 text-[11px]/5 font-bold tracking-[0.5px] text-pass-title mobile:text-xs">
         {label}
       </dt>
       <dd className="m-0 min-w-0 flex-1 text-xs/5 break-keep [overflow-wrap:anywhere] mobile:text-sm">
@@ -79,7 +79,7 @@ export default function MedicationDetailsDialog({
       )}
     >
       <>
-        <div className="grid min-h-[260px] grid-cols-[200px_minmax(0,1fr)] overflow-hidden rounded-2xl border border-solid border-pass-line bg-white mobile:grid-cols-1">
+        <div className="grid min-h-[260px] grid-cols-[200px_minmax(0,1fr)] overflow-hidden rounded-2xl border border-solid border-pass-line bg-pass-panel mobile:grid-cols-1">
           <div className="grid min-h-[260px] place-items-center border-0 border-r border-solid border-pass-line mobile:min-h-[130px] mobile:border-r-0 mobile:border-b">
             {showPhoto && imageUrl ? (
               <img
@@ -144,7 +144,7 @@ export default function MedicationDetailsDialog({
           </p>
         )}
         {state.status === "error" && (
-          <div className="mt-3 text-xs/5 text-pass-coral">
+          <div className="mt-3 text-xs/5 text-pass-alert">
             <p role="alert">
               {apiFailureMessage(state.failure, {
                 "not-found": "이 의약품의 상세 정보를 찾을 수 없어요.",

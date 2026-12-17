@@ -19,7 +19,7 @@ export default function PouchSkeleton() {
     <div
       ref={pouchRef}
       aria-hidden="true"
-      className="pass-pouch-skeleton relative mx-auto box-border aspect-[16/19] w-full max-w-[320px] overflow-hidden rounded-[18px] border-[6px] border-solid border-white/90 bg-white shadow-pass"
+      className="pass-pouch-skeleton relative mx-auto box-border aspect-[16/19] w-full max-w-[320px] overflow-hidden rounded-[18px] border-[6px] border-solid border-pass-panel/90 bg-pass-panel shadow-pass"
     >
       <PouchLoadingSurface />
       <div className="relative grid gap-1 px-[18px] pt-[18px]">

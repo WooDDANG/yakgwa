@@ -14,7 +14,7 @@ export default function ResultDialogFooter({
         <button
           type="button"
           onClick={onRetry}
-          className={`${buttonClassName} bg-white text-pass-navy inset-ring inset-ring-pass-line hover:inset-ring-pass-navy`}
+          className={`${buttonClassName} bg-pass-panel text-pass-ink inset-ring inset-ring-pass-line hover:inset-ring-pass-ink`}
         >
           다시 시도
         </button>
@@ -22,7 +22,7 @@ export default function ResultDialogFooter({
       <button
         type="button"
         onClick={onClose}
-        className={`${buttonClassName} bg-pass-navy text-white hover:bg-pass-night`}
+        className={`${buttonClassName} bg-pass-action text-white hover:bg-pass-action-hover`}
       >
         닫기
       </button>

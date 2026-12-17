@@ -71,7 +71,7 @@ function LoginDialog({
             className="grid gap-5 px-9 pt-7 pb-7 mobile:px-5"
           >
             {mode === "signup" && (
-              <label className="grid gap-2 text-sm font-bold text-pass-navy">
+              <label className="grid gap-2 text-sm font-bold text-pass-ink">
                 이름
                 <input
                   className={formInput + " font-normal"}
@@ -84,7 +84,7 @@ function LoginDialog({
                 />
               </label>
             )}
-            <label className="grid gap-2 text-sm font-bold text-pass-navy">
+            <label className="grid gap-2 text-sm font-bold text-pass-ink">
               이메일 주소
               <input
                 className={formInput + " font-normal"}
@@ -99,7 +99,7 @@ function LoginDialog({
               <div className="mb-2 flex items-center justify-between gap-2">
                 <label
                   htmlFor="demo-password"
-                  className="text-sm font-bold text-pass-navy"
+                  className="text-sm font-bold text-pass-ink"
                 >
                   비밀번호
                 </label>
@@ -107,7 +107,7 @@ function LoginDialog({
                   type="button"
                   className={
                     textActionClassName +
-                    " border-0 bg-transparent p-0 text-xs font-semibold text-pass-blue"
+                    " border-0 bg-transparent p-0 text-xs font-semibold text-pass-info"
                   }
                   data-action="비밀번호 찾기"
                   onClick={() =>
@@ -134,7 +134,7 @@ function LoginDialog({
             </div>
             <button
               type="submit"
-              className="relative isolate mt-1 flex min-h-14 w-full items-center justify-center overflow-hidden rounded-full border-0 bg-pass-navy px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-pass-midnight disabled:opacity-60"
+              className="relative isolate mt-1 flex min-h-14 w-full items-center justify-center overflow-hidden rounded-full border-0 bg-pass-action px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-pass-midnight disabled:opacity-60"
               data-action={mode === "login" ? "로그인" : "가입하기"}
               disabled={busy}
             >
@@ -160,7 +160,7 @@ function LoginDialog({
               type="button"
               className={
                 textActionClassName +
-                " border-0 bg-transparent p-0 font-semibold text-pass-coral"
+                " border-0 bg-transparent p-0 font-semibold text-pass-alert"
               }
               disabled={busy}
               data-action={mode === "login" ? "계정 만들기" : "로그인으로"}

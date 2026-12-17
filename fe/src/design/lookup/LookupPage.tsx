@@ -59,7 +59,7 @@ export default function LookupPage() {
     <section
       ref={sceneRef}
       data-phase={transition.phase}
-      className="pass-lookup-root mx-auto mt-16 w-[calc(100%-2rem)] max-w-[660px] pb-16 text-pass-navy mobile:mt-10 mobile:pt-0"
+      className="pass-lookup-root mx-auto mt-16 w-[calc(100%-2rem)] max-w-[660px] pb-16 text-pass-ink mobile:mt-10 mobile:pt-0"
       aria-labelledby="lookup-title"
       aria-busy={transition.running}
     >
@@ -163,7 +163,7 @@ export default function LookupPage() {
         >
           {(close) => (
             <>
-              <p className="m-0 text-sm/[1.7] text-pass-navy">
+              <p className="m-0 text-sm/[1.7] text-pass-ink">
                 입력하지 않은 약 상세 정보(수량)가 있어요. 그대로 조회할까요?
               </p>
               <p className="mt-2 mb-6 text-xs/[1.6] text-pass-muted">

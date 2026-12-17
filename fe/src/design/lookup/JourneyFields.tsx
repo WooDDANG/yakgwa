@@ -6,7 +6,7 @@ import { validTravel } from "./validation";
 import CountrySelect from "./CountrySelect";
 
 export const fieldClassName =
-  "min-h-[46px] w-full min-w-0 rounded-none border-0 bg-pass-bg px-4 py-2.5 text-sm text-pass-navy outline-none focus:border-pass-blue mobile:text-base";
+  "min-h-[46px] w-full min-w-0 rounded-none border-0 bg-pass-bg px-4 py-2.5 text-sm text-pass-ink outline-none focus:border-pass-blue mobile:text-base";
 
 type Props = { trip: DemoTrip; onChange: (change: Partial<DemoTrip>) => void };
 
@@ -68,7 +68,7 @@ export function TravelFields({ trip, onChange }: Props) {
   return (
     <div className="grid gap-4">
       <fieldset className="m-0 min-w-0 border-0 p-0">
-        <legend className="mb-2 text-xs font-medium text-pass-night">
+        <legend className="mb-2 text-xs font-medium text-pass-heading">
           방문 목적 (신분)
         </legend>
         <div className="grid grid-cols-4 gap-2 compact:grid-cols-2">
@@ -78,7 +78,7 @@ export function TravelFields({ trip, onChange }: Props) {
               key={purpose}
               aria-pressed={trip.purpose === purpose}
               onClick={() => onChange({ purpose })}
-              className={`min-h-11 rounded-xl border border-solid px-2 py-2.5 text-sm font-semibold transition-colors ${trip.purpose === purpose ? "border-pass-navy bg-pass-navy text-white" : "border-pass-line bg-pass-bg text-pass-muted hover:border-pass-blue"}`}
+              className={`min-h-11 rounded-xl border border-solid px-2 py-2.5 text-sm font-semibold transition-colors ${trip.purpose === purpose ? "border-pass-navy bg-pass-action text-white" : "border-pass-line bg-pass-bg text-pass-muted hover:border-pass-blue"}`}
             >
               {purpose}
             </button>
@@ -89,12 +89,12 @@ export function TravelFields({ trip, onChange }: Props) {
         <div className="mb-2 flex items-center justify-between gap-2">
           <label
             htmlFor={durationId}
-            className="shrink-0 text-xs font-medium text-pass-night"
+            className="shrink-0 text-xs font-medium text-pass-heading"
           >
             체류 기간
           </label>
           <p
-            className="m-0 text-right text-xs font-semibold text-pass-coral compact:text-[10px]"
+            className="m-0 text-right text-xs font-semibold text-pass-alert compact:text-[10px]"
             aria-live="polite"
           >
             {period}
@@ -108,7 +108,7 @@ export function TravelFields({ trip, onChange }: Props) {
               inputMode="numeric"
               min={1}
               step={1}
-              className="min-h-11 w-28 min-w-0 rounded-none border-0 bg-pass-bg px-4 py-2.5 text-sm font-semibold text-pass-navy outline-none focus:border-pass-blue mobile:text-base compact:w-20"
+              className="min-h-11 w-28 min-w-0 rounded-none border-0 bg-pass-bg px-4 py-2.5 text-sm font-semibold text-pass-ink outline-none focus:border-pass-blue mobile:text-base compact:w-20"
               value={trip.stayDays || ""}
               onChange={(event) =>
                 onChange({ stayDays: Number(event.target.value) })
@@ -124,7 +124,7 @@ export function TravelFields({ trip, onChange }: Props) {
                 type="button"
                 aria-pressed={trip.stayDays === stayDays}
                 onClick={() => onChange({ stayDays })}
-                className={`min-h-8 rounded-xl border-0 px-3 py-2 text-xs font-semibold compact:px-2 ${trip.stayDays === stayDays ? "bg-pass-coral text-white" : "bg-pass-bg text-pass-navy"}`}
+                className={`min-h-8 rounded-xl border-0 px-3 py-2 text-xs font-semibold compact:px-2 ${trip.stayDays === stayDays ? "bg-pass-coral text-white" : "bg-pass-bg text-pass-ink"}`}
               >
                 {stayDays}일
               </button>

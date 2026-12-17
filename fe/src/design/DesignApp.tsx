@@ -59,7 +59,7 @@ function DesignRoutes() {
       data-design-motion
       data-landing={pathname === "/" || undefined}
       onClickCapture={logClick}
-      className={`min-h-dvh font-body text-pass-navy selection:bg-pass-blue/25 ${pathname === "/admin" || pathname.startsWith("/admin/") ? "bg-pass-navy" : "bg-pass-bg"}`}
+      className={`min-h-dvh font-body text-pass-ink selection:bg-pass-blue/25 ${pathname === "/admin" || pathname.startsWith("/admin/") ? "bg-pass-navy" : "bg-pass-bg"}`}
     >
       <a
         href="#design-content"

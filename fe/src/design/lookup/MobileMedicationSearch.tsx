@@ -71,7 +71,7 @@ export default function MobileMedicationSearch({
       onClose={(event) => {
         if (!event.currentTarget.open) onClose();
       }}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-white p-0 font-body text-pass-navy open:flex open:flex-col"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-pass-panel p-0 font-body text-pass-ink open:flex open:flex-col"
     >
       <header className="shrink-0 px-5 pt-[max(12px,env(safe-area-inset-top))] pb-3">
         <div className="mb-3 flex items-center gap-2">
@@ -79,7 +79,7 @@ export default function MobileMedicationSearch({
             type="button"
             aria-label="검색 닫기"
             onClick={() => dialogRef.current?.close()}
-            className="-ml-3 size-11 rounded-full border-0 bg-transparent text-2xl text-pass-navy"
+            className="-ml-3 size-11 rounded-full border-0 bg-transparent text-2xl text-pass-ink"
           >
             ←
           </button>
@@ -95,7 +95,7 @@ export default function MobileMedicationSearch({
             onQuery(event.target.value);
             if (listRef.current) listRef.current.scrollTop = 0;
           }}
-          className="h-12 w-full rounded-xl border border-solid border-pass-line bg-pass-bg px-4 text-base text-pass-navy focus:border-pass-blue focus:outline-none"
+          className="h-12 w-full rounded-xl border border-solid border-pass-line bg-pass-bg px-4 text-base text-pass-ink focus:border-pass-blue focus:outline-none"
         />
       </header>
       <ul
@@ -111,7 +111,7 @@ export default function MobileMedicationSearch({
             <button
               type="button"
               onClick={() => onAdd(medication)}
-              className="flex min-h-[76px] w-full items-center justify-between gap-3 border-0 bg-white px-0 py-3 text-left text-pass-navy active:bg-pass-bg"
+              className="flex min-h-[76px] w-full items-center justify-between gap-3 border-0 bg-pass-panel px-0 py-3 text-left text-pass-ink active:bg-pass-bg"
             >
               <span className="min-w-0">
                 <strong className="line-clamp-2 break-all text-sm/5">
@@ -121,7 +121,7 @@ export default function MobileMedicationSearch({
                   {medication.manufacturer || describeMedication(medication)}
                 </span>
               </span>
-              <span className="shrink-0 rounded-full bg-pass-bg px-3 py-2 text-xs font-semibold text-pass-navy">
+              <span className="shrink-0 rounded-full bg-pass-bg px-3 py-2 text-xs font-semibold text-pass-ink">
                 + 담기
               </span>
             </button>
@@ -140,7 +140,7 @@ export default function MobileMedicationSearch({
         <button
           type="button"
           onClick={() => dialogRef.current?.close()}
-          className="min-h-12 w-full rounded-full border-0 bg-pass-navy text-sm font-bold text-white"
+          className="min-h-12 w-full rounded-full border-0 bg-pass-action text-sm font-bold text-white"
         >
           <span aria-live="polite">
             {count ? count + "개 담기 완료" : "닫기"}

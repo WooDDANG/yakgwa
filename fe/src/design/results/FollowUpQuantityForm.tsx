@@ -23,7 +23,7 @@ export default function FollowUpQuantityForm({
 
   return (
     <form
-      className="mt-4 grid gap-2 rounded-xl border border-solid border-pass-blue/40 bg-white p-4"
+      className="mt-4 grid gap-2 rounded-xl border border-solid border-pass-blue/40 bg-pass-panel p-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (!validDose || sending) return;
@@ -40,7 +40,7 @@ export default function FollowUpQuantityForm({
         });
       }}
     >
-      <label className="text-sm/6 font-semibold text-pass-navy">
+      <label className="text-sm/6 font-semibold text-pass-ink">
         {question.prompt}
         <span className="mt-2 flex items-center gap-2">
           <input

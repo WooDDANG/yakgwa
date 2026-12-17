@@ -29,14 +29,14 @@ function ReasonGroup({
   return (
     <section
       aria-label={label}
-      className={`grid grid-cols-[25%_minmax(0,1fr)] border-0 border-b border-solid border-[#dcdee2] mobile:grid-cols-1 ${tone === "prohibited" ? "bg-[#fff2ee]" : "bg-[#eef5fc]"}`}
+      className={`grid grid-cols-[25%_minmax(0,1fr)] border-0 border-b border-solid border-pass-details-line mobile:grid-cols-1 ${tone === "prohibited" ? "bg-pass-notice" : "bg-pass-review"}`}
     >
       <h3
-        className={`m-0 flex items-center justify-center px-3 py-4 text-[11px]/5 font-bold tracking-[0.5px] mobile:justify-start mobile:py-2 mobile:text-sm ${tone === "prohibited" ? "text-pass-deep-coral" : "text-[#2e5388]"}`}
+        className={`m-0 flex items-center justify-center px-3 py-4 text-[11px]/5 font-bold tracking-[0.5px] mobile:justify-start mobile:py-2 mobile:text-sm ${tone === "prohibited" ? "text-pass-deep-coral" : "text-pass-label"}`}
       >
         {label}
       </h3>
-      <div className="min-w-0 border-0 border-l border-solid border-[#dcdee2] mobile:border-l-0">
+      <div className="min-w-0 border-0 border-l border-solid border-pass-details-line mobile:border-l-0">
         {reasons.map((reason) => (
           <EvidenceDisclosure key={reason.id} reason={reason} tone={tone} />
         ))}
@@ -78,22 +78,22 @@ export default function AssessmentDetailsDialog({
       footer={(close) => <ResultDialogFooter onClose={close} />}
     >
       <div className="mobile:min-w-0 mobile:[overflow-wrap:anywhere]">
-        <div className="overflow-hidden rounded-2xl border border-solid border-[#dcdee2] bg-white">
-          <p className="m-0 flex min-h-12 items-center gap-2 border-0 border-b border-solid border-[#dcdee2] px-4 py-3 text-xs/5 font-bold mobile:flex-col mobile:items-start mobile:gap-0 mobile:text-sm">
-            <span className="shrink-0 text-[11px] tracking-[0.5px] text-[#2e5388]">
+        <div className="overflow-hidden rounded-2xl border border-solid border-pass-details-line bg-pass-panel">
+          <p className="m-0 flex min-h-12 items-center gap-2 border-0 border-b border-solid border-pass-details-line px-4 py-3 text-xs/5 font-bold mobile:flex-col mobile:items-start mobile:gap-0 mobile:text-sm">
+            <span className="shrink-0 text-[11px] tracking-[0.5px] text-pass-label">
               품목명
             </span>
             <span className="min-w-0 break-keep [overflow-wrap:anywhere]">
               {medication.name}
             </span>
           </p>
-          <dl className="m-0 grid grid-cols-4 border-0 border-b border-solid border-[#dcdee2] bg-[#eeeff1] mobile:grid-cols-2">
+          <dl className="m-0 grid grid-cols-4 border-0 border-b border-solid border-pass-details-line bg-pass-facts mobile:grid-cols-2">
             {fields.map(([label, value]) => (
               <div
                 key={label}
-                className="flex min-h-12 flex-wrap items-center gap-x-1 gap-y-1 border-0 border-r border-solid border-[#dcdee2] px-3 py-3 last:border-r-0 mobile:flex-col mobile:items-start mobile:border-b mobile:px-3 mobile:[&:nth-child(even)]:border-r-0 mobile:[&:nth-last-child(-n+2)]:border-b-0"
+                className="flex min-h-12 flex-wrap items-center gap-x-1 gap-y-1 border-0 border-r border-solid border-pass-details-line px-3 py-3 last:border-r-0 mobile:flex-col mobile:items-start mobile:border-b mobile:px-3 mobile:[&:nth-child(even)]:border-r-0 mobile:[&:nth-last-child(-n+2)]:border-b-0"
               >
-                <dt className="text-[11px]/5 font-bold tracking-[0.5px] text-[#2e5388] mobile:text-xs">
+                <dt className="text-[11px]/5 font-bold tracking-[0.5px] text-pass-label mobile:text-xs">
                   {label}
                 </dt>
                 <dd className="m-0 text-xs/5 mobile:text-sm">{value}</dd>
@@ -126,11 +126,11 @@ export default function AssessmentDetailsDialog({
             <h3 className="m-0 flex items-center justify-center px-3 py-4 text-[11px]/5 font-bold tracking-[0.5px] mobile:justify-start mobile:py-2 mobile:text-sm">
               행동 추천
             </h3>
-            <dl className="m-0 min-w-0 border-0 border-l border-solid border-[#dcdee2] mobile:border-l-0">
+            <dl className="m-0 min-w-0 border-0 border-l border-solid border-pass-details-line mobile:border-l-0">
               {details.actions.map((action) => (
                 <div
                   key={action.title}
-                  className="grid min-h-12 grid-cols-[98px_minmax(0,1fr)] border-0 border-b border-solid border-[#dcdee2] last:border-b-0 mobile:grid-cols-1"
+                  className="grid min-h-12 grid-cols-[98px_minmax(0,1fr)] border-0 border-b border-solid border-pass-details-line last:border-b-0 mobile:grid-cols-1"
                 >
                   <dt className="px-3 py-1 text-[11px]/5 font-medium mobile:pb-0 mobile:text-sm">
                     {action.title}

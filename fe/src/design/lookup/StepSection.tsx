@@ -41,28 +41,28 @@ export default function StepSection({
   return (
     <section
       data-open={open}
-      className={`pass-lookup-item relative min-w-0 border-0 border-t border-dotted border-pass-line bg-white ${open ? "z-20" : ""}`}
+      className={`pass-lookup-item relative min-w-0 border-0 border-t border-dotted border-pass-line bg-pass-panel ${open ? "z-20" : ""}`}
     >
       <button
         ref={headerRef}
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex min-h-[74px] w-full items-center justify-between gap-3 border-0 bg-transparent px-5 py-5 text-left text-sm text-pass-night mobile:gap-2 mobile:px-3 mobile:text-xs"
+        className="flex min-h-[74px] w-full items-center justify-between gap-3 border-0 bg-transparent px-5 py-5 text-left text-sm text-pass-heading mobile:gap-2 mobile:px-3 mobile:text-xs"
         onClick={onOpen}
         data-motion="none"
         data-action={`입력 단계 ${index} 열기`}
       >
         <span className="flex min-w-0 items-center gap-2 font-semibold">
           <span
-            className={`shrink-0 font-pass-label text-[13px] font-semibold mobile:text-xs ${open ? "text-pass-coral" : "text-pass-night"}`}
+            className={`shrink-0 font-pass-label text-[13px] font-semibold mobile:text-xs ${open ? "text-pass-alert" : "text-pass-heading"}`}
           >
             STEP {index}
           </span>
           <span>{title}</span>
         </span>
         <span
-          className={`flex shrink-0 items-center gap-3 text-xs font-normal mobile:gap-2 mobile:text-[10px] ${open ? "text-pass-coral" : completed ? "text-pass-blue" : "text-pass-slate"}`}
+          className={`flex shrink-0 items-center gap-3 text-xs font-normal mobile:gap-2 mobile:text-[10px] ${open ? "text-pass-alert" : completed ? "text-pass-info" : "text-pass-quiet"}`}
         >
           {open ? (
             openLabel

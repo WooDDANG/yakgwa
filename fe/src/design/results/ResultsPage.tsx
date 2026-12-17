@@ -46,7 +46,7 @@ export default function ResultsPage() {
   return (
     <section
       aria-labelledby="results-title"
-      className="mx-auto mt-8 w-[calc(100%-2rem)] max-w-[912px] pb-4 text-pass-navy mobile:mt-5 mobile:-mb-16 mobile:pb-0"
+      className="mx-auto mt-8 w-[calc(100%-2rem)] max-w-[912px] pb-4 text-pass-ink mobile:mt-5 mobile:-mb-16 mobile:pb-0"
     >
       <div className="contents mobile:flex mobile:min-h-[calc(100dvh-76px)] mobile:flex-col mobile:pb-3">
         <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-4">

@@ -9,14 +9,14 @@ const steps = [
     title: "보딩패스에 여정 · 약 담기",
     description:
       "여행 국가와 방문 목적, 체류 기간을 입력하고 가져갈 약을 검색해 목록에 담아 주세요.",
-    className: "bg-pass-bg text-pass-navy",
+    className: "bg-pass-bg text-pass-ink",
   },
   {
     number: "02",
     title: "티켓 절취선 뜯고 조회",
     description:
       "완성된 티켓에서 입력한 내용을 확인하고, 하단의 조회 버튼을 눌러 주세요.",
-    className: "bg-[#fce9e4] text-[#c84d33]",
+    className: "bg-pass-guide-tint text-pass-guide-warning",
   },
   {
     number: "03",
@@ -37,7 +37,7 @@ function GuidePage() {
   }
 
   return (
-    <div className="mx-auto mt-8 w-[calc(100%-2rem)] max-w-[1088px] pb-16 text-pass-navy">
+    <div className="mx-auto mt-8 w-[calc(100%-2rem)] max-w-[1088px] pb-16 text-pass-ink">
       <section
         className="flex items-center justify-between gap-10 rounded-[26px] bg-linear-to-br from-pass-navy to-pass-night px-10 py-10 text-white shadow-pass tablet:gap-6 tablet:px-7 mobile:flex-col mobile:items-start mobile:px-6 mobile:py-8"
         aria-labelledby="guide-title"
@@ -57,12 +57,12 @@ function GuidePage() {
           </p>
         </div>
         <div className="flex min-h-[176px] w-[224px] shrink-0 flex-col items-center justify-center rounded-[18px] border border-solid border-white/20 bg-white/10 px-5 py-7 text-center mobile:min-h-0 mobile:w-full mobile:flex-row mobile:gap-5 mobile:py-5">
-          <div className="grid size-14 place-items-center rounded-[15px] bg-white text-pass-blue">
+          <div className="grid size-14 place-items-center rounded-[15px] bg-pass-panel text-pass-info">
             <DemoIcon name="plane" size={27} />
           </div>
           <div>
             <p className="mt-3 mb-1 text-lg font-bold tracking-[3px] mobile:mt-0">
-              YAK<span className="text-pass-coral">G</span>WA
+              YAK<span className="text-pass-alert">G</span>WA
             </p>
             <span className="text-xs text-[#9fc8eb]">
               출입국 의약품 반입 조회
@@ -79,13 +79,13 @@ function GuidePage() {
           >
             이렇게 사용해요
           </h2>
-          <span className="text-xs font-bold text-pass-blue">HOW IT WORKS</span>
+          <span className="text-xs font-bold text-pass-info">HOW IT WORKS</span>
         </div>
         <div className="relative grid grid-cols-3 gap-8 before:absolute before:top-1/2 before:right-0 before:left-0 before:-z-10 before:border-0 before:border-t-2 before:border-dashed before:border-pass-blue/50 tablet:gap-4 mobile:grid-cols-1">
           {steps.map((step) => (
             <article
               key={step.number}
-              className="rounded-[18px] border border-solid border-pass-line bg-white px-6 py-7 shadow-[0_2px_3px_#13233a05]"
+              className="rounded-[18px] border border-solid border-pass-line bg-pass-panel px-6 py-7 shadow-[0_2px_3px_#13233a05]"
             >
               <span
                 className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${step.className}`}
@@ -103,7 +103,7 @@ function GuidePage() {
 
       <div className="mt-7 grid grid-cols-2 gap-6 mobile:grid-cols-1">
         <section
-          className="rounded-[20px] border border-solid border-pass-line bg-white p-6"
+          className="rounded-[20px] border border-solid border-pass-line bg-pass-panel p-6"
           aria-labelledby="guide-features-title"
         >
           <h2
@@ -131,7 +131,7 @@ function GuidePage() {
           className="rounded-[20px] border border-solid border-pass-line bg-transparent p-6"
           aria-labelledby="guide-notice-title"
         >
-          <span className="text-[11px] font-bold tracking-[1.8px] text-pass-coral">
+          <span className="text-[11px] font-bold tracking-[1.8px] text-pass-alert">
             NOTICE
           </span>
           <h2
