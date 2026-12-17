@@ -17,6 +17,7 @@ import {
   type PhotoSearchResult,
 } from "./photoSearch";
 import { useMedicationOptionsLayout } from "./useMedicationOptionsLayout";
+import PhotoSearchLoading from "./PhotoSearchLoading";
 import MobileMedicationSearch from "./MobileMedicationSearch";
 
 type Props = {
@@ -271,6 +272,7 @@ export default function MedicationFields({ trip, onChange, notify }: Props) {
           }}
         />
       </div>
+      {photo.status === "reading" && <PhotoSearchLoading />}
       {photo.status === "done" && (
         <section
           aria-label="사진으로 찾은 약"

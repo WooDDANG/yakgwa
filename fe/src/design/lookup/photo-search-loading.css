@@ -1,0 +1,252 @@
+html:has(.photo-loading[open]) {
+  scrollbar-gutter: auto;
+}
+
+html:has(.photo-loading[open]),
+body:has(.photo-loading[open]) {
+  overflow: hidden;
+}
+
+.photo-loading {
+  --runner-width: min(112px, 26vw, 34dvh);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.photo-loading::backdrop {
+  background: rgb(78 84 94 / 36%);
+  backdrop-filter: grayscale(65%) blur(4px);
+}
+
+.photo-loading > p {
+  position: absolute;
+  top: calc(50% + var(--runner-width) * 0.57 + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: var(--color-pass-panel);
+}
+
+.photo-runner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--runner-width);
+  aspect-ratio: 144 / 164;
+}
+.photo-runner-stride,
+.photo-runner-stride > span {
+  position: absolute;
+  inset: 0;
+}
+
+/* 원본 144 × 164 마스코트에서 재킷과 양발을 나눠 반대 방향으로 내딛는다. */
+.photo-runner-stride > span {
+  background: url("/images/design/profile-mascot_3x2.png") center / contain
+    no-repeat;
+}
+.photo-runner-body {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 77%,
+    70% 75%,
+    55% 78%,
+    42% 77%,
+    27% 70%,
+    0 70%
+  );
+}
+/* 양발에 같은 길이의 다리를 쓰고 한쪽을 반 주기 늦춰 착지 높이를 맞춘다. */
+.photo-runner-leg {
+  clip-path: polygon(
+    43% 79%,
+    51% 77%,
+    58% 77%,
+    60% 82%,
+    71% 84%,
+    71% 100%,
+    43% 100%
+  );
+  transform-origin: 54% 77%;
+  transform: rotate(-30deg);
+}
+.photo-runner-stride .photo-runner-back {
+  left: -18%;
+  right: 18%;
+  top: -4%;
+  bottom: 4%;
+  transform: rotate(48deg);
+  filter: brightness(0.87);
+}
+.photo-loading-dots {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 3px;
+  vertical-align: baseline;
+}
+.photo-loading-dots > span {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.photo-runner-shadow {
+  position: absolute;
+  bottom: -3%;
+  left: 19%;
+  width: 62%;
+  height: 6%;
+  background: rgb(24 33 52 / 24%);
+  border-radius: 50%;
+  filter: blur(2px);
+}
+.photo-runner-trail {
+  position: absolute;
+  top: 56%;
+  left: -7%;
+  width: 20%;
+  height: 3px;
+  border-radius: 999px;
+  color: rgb(255 255 255 / 85%);
+  background: currentColor;
+  box-shadow:
+    -10px 10px currentColor,
+    5px -10px currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .photo-runner {
+    --step: 245ms;
+  }
+  .photo-runner-stride {
+    animation: runner-bounce var(--step) ease-in-out infinite;
+  }
+  .photo-runner-body {
+    transform-origin: 46% 74%;
+    animation: runner-lean calc(2 * var(--step)) ease-in-out infinite;
+  }
+  .photo-runner-leg {
+    animation: runner-step calc(2 * var(--step)) linear infinite;
+  }
+  .photo-runner-back {
+    animation-delay: calc(-1 * var(--step));
+  }
+  .photo-runner-shadow {
+    animation: runner-shadow var(--step) ease-in-out infinite;
+  }
+  .photo-runner-trail {
+    animation: runner-trail 310ms linear infinite;
+  }
+  .photo-runner::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 28%;
+    height: 2px;
+    border-radius: 999px;
+    background: white;
+    box-shadow: -12px -5px 0 -0.4px white;
+    animation: runner-trail var(--step) linear infinite;
+  }
+  .photo-loading-dots > span {
+    animation: loading-dot 1.05s ease-in-out infinite;
+  }
+  .photo-loading-dots > span:nth-child(2) {
+    animation-delay: 140ms;
+  }
+  .photo-loading-dots > span:nth-child(3) {
+    animation-delay: 280ms;
+  }
+}
+
+@keyframes runner-bounce {
+  0%,
+  100% {
+    transform: translate(-1%, 1%);
+  }
+  50% {
+    transform: translate(2%, -8%);
+  }
+}
+@keyframes runner-lean {
+  0%,
+  100% {
+    transform: rotate(4deg);
+  }
+  50% {
+    transform: rotate(11deg);
+  }
+}
+/* 착지 → 뒤로 차기 → 무릎을 접어 회수 → 앞으로 내딛기 */
+@keyframes runner-step {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  14% {
+    transform: rotate(40deg);
+  }
+  30% {
+    transform: rotate(80deg);
+  }
+  45% {
+    transform: rotate(55deg) scaleY(0.76);
+  }
+  58% {
+    transform: rotate(0deg) scaleY(0.7);
+  }
+  75% {
+    transform: rotate(-54deg);
+  }
+  90% {
+    transform: rotate(-30deg);
+  }
+}
+@keyframes runner-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scaleX(0.62);
+    opacity: 0.5;
+  }
+}
+@keyframes runner-trail {
+  from {
+    transform: translateX(42%) scaleX(0.35);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-110%) scaleX(1.3);
+    opacity: 0;
+  }
+}
+@keyframes loading-dot {
+  0%,
+  50%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
