@@ -39,7 +39,7 @@ function HistoryExample() {
       <Link to="/guide">안내로 이동</Link>
       <Routes>
         <Route path="/history" element={<HistoryPage />} />
-        <Route path="/results" element={<SavedResult />} />
+        <Route path="/results/:id" element={<SavedResult />} />
         <Route path="/lookup" element={<p>새 조회 화면</p>} />
         <Route path="/guide" element={<p>안내 화면</p>} />
       </Routes>
@@ -150,7 +150,9 @@ test("기록 상세 응답이 올 때까지 현재 화면에 머물고 성공한
     response.resolve(jsonResponse(historyDetail(historyId, [])));
   });
   expect(await screen.findByTestId("saved-result")).toBeTruthy();
-  expect(screen.getByTestId("location").textContent).toBe("/results");
+  expect(screen.getByTestId("location").textContent).toBe(
+    "/results/" + historyId
+  );
 });
 
 test("상세 응답을 기다리다 다른 화면으로 이동하면 늦은 응답이 경로를 바꾸지 않는다", async () => {

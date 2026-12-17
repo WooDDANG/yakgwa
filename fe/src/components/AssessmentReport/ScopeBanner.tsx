@@ -31,6 +31,7 @@ type ScopeBannerProps = {
   scope?: AssessmentScope;
   /** 예전에 저장된 조회 기록에는 없을 수 있다. */
   coverage?: AssessmentCoverage;
+  inheritText?: boolean;
 };
 
 /**
@@ -38,7 +39,11 @@ type ScopeBannerProps = {
  * 적용 범위 문장과 제외 범위 문장, 그 아래 영역별 coverage 칩을 두고, 판정 한계가 있는 칩을 누르면
  * BE가 준 판정 한계 문구를 칩 아래에 펼친다.
  */
-function ScopeBanner({ scope, coverage }: ScopeBannerProps) {
+function ScopeBanner({
+  scope,
+  coverage,
+  inheritText = false,
+}: ScopeBannerProps) {
   const headingId = useId();
   const limitationId = useId();
   const [openArea, setOpenArea] = useState<CoverageArea["area"] | null>(null);
@@ -49,7 +54,7 @@ function ScopeBanner({ scope, coverage }: ScopeBannerProps) {
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-2xl border border-solid border-caution bg-caution-bg/60 px-4 py-3 text-sm/[1.7] text-ink"
+      className={`rounded-2xl border border-solid border-caution bg-caution-bg/60 px-4 py-3 ${inheritText ? "" : "text-sm/[1.7] text-ink"}`}
     >
       <h3 id={headingId} className="sr-only">
         적용 범위와 판정 한계
@@ -60,7 +65,9 @@ function ScopeBanner({ scope, coverage }: ScopeBannerProps) {
             <strong className="font-semibold">이 판정이 다루는 범위</strong>:{" "}
             {scope.included.join(" · ")}
           </p>
-          <p className="m-0 text-secondary">{scope.excluded}</p>
+          <p className={inheritText ? "m-0" : "m-0 text-secondary"}>
+            {scope.excluded}
+          </p>
         </>
       )}
       {coverage && (
@@ -103,7 +110,7 @@ function ScopeBanner({ scope, coverage }: ScopeBannerProps) {
           <p
             id={limitationId}
             aria-live="polite"
-            className="m-0 mt-2 text-secondary empty:hidden"
+            className={`m-0 mt-2 empty:hidden ${inheritText ? "" : "text-secondary"}`}
           >
             {opened?.limitation}
           </p>

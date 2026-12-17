@@ -41,6 +41,7 @@ import {
   saveProfileMascot,
   type ProfileMascotId,
 } from "../profile/profileMascot";
+import { resultPath } from "./resultPath";
 import { DemoContext } from "./DemoContext";
 import NotificationBar from "../components/NotificationBar";
 
@@ -149,7 +150,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       target: DemoTrip,
       answers: FollowUpAnswer[] = [],
       sessionId?: string
-    ) => {
+    ): Promise<string | false> => {
       const requestSession = authGeneration.current;
       try {
         const response = await postJson<AssessmentResponse>("/assessments", {
@@ -172,7 +173,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         if (requestSession !== authGeneration.current) return false;
         setResult(passFromAssessment(response, target));
         if (session === "member") void loadHistories();
-        return true;
+        return resultPath(
+          session === "member" ? response.historyId : undefined
+        );
       } catch (error) {
         if (requestSession !== authGeneration.current) return false;
         notify(assessmentErrorMessage(error), "error");
@@ -186,7 +189,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     (answers: FollowUpAnswer[]) =>
       result
         ? assess(result.trip, answers, result.sessionId)
-        : Promise.resolve(false),
+        : Promise.resolve(false as const),
     [assess, result]
   );
 
@@ -270,11 +273,12 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   );
 
   const openPass = useCallback(
-    async (pass: DemoPass) => {
+    async (pass: Pick<DemoPass, "id">, signal?: AbortSignal) => {
       const requestSession = authGeneration.current;
       try {
         const detail = await getJson<HistoryDetail>(historyItemPath(pass.id));
-        if (requestSession !== authGeneration.current) return false;
+        if (signal?.aborted || requestSession !== authGeneration.current)
+          return false;
         // 이름·성분·단위를 그리려면 약 정보가 필요하다. 못 찾은 품목은 이름만 보인다.
         const found = await Promise.allSettled(
           detail.input.medications.map(({ medicationId }) =>
@@ -285,7 +289,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
                 )
           )
         );
-        if (requestSession !== authGeneration.current) return false;
+        if (signal?.aborted || requestSession !== authGeneration.current)
+          return false;
         for (const medication of found) {
           if (medication.status === "fulfilled")
             rememberMedication(medication.value);
@@ -293,7 +298,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         setResult(passFromHistoryDetail(pass.id, detail));
         return true;
       } catch (error) {
-        if (requestSession !== authGeneration.current) return false;
+        if (signal?.aborted || requestSession !== authGeneration.current)
+          return false;
         const failure = classifyApiFailure(error);
         notify(
           error instanceof ApiError && failure === "not-found"

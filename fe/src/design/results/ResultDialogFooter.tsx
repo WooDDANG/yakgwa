@@ -1,14 +1,28 @@
+const buttonClassName =
+  "min-h-[34px] min-w-[106px] rounded-full border-0 px-7 py-[7px] text-sm/5 font-bold mobile:min-h-11";
+
 export default function ResultDialogFooter({
   onClose,
+  onRetry,
 }: {
   onClose: () => void;
+  onRetry?: () => void;
 }) {
   return (
-    <div className="flex justify-end pt-5 pb-8 mobile:pt-4 mobile:pb-4">
+    <div className="flex justify-end gap-2 pt-5 pb-8 mobile:pt-4 mobile:pb-4">
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className={`${buttonClassName} bg-white text-pass-navy inset-ring inset-ring-pass-line hover:inset-ring-pass-navy`}
+        >
+          다시 시도
+        </button>
+      )}
       <button
         type="button"
         onClick={onClose}
-        className="min-h-[34px] min-w-[106px] rounded-full border-0 bg-pass-navy px-7 py-[7px] text-sm/5 font-bold text-white hover:bg-pass-night mobile:min-h-11"
+        className={`${buttonClassName} bg-pass-navy text-white hover:bg-pass-night`}
       >
         닫기
       </button>

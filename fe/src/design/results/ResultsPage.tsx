@@ -1,6 +1,7 @@
+import ResultActions from "./ResultActions";
 import { useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
-import { textButtonClassName } from "../components/controlStyles";
+import { Navigate, useLocation, useNavigate } from "react-router";
+import HistoryNavigationButton from "../components/HistoryNavigationButton";
 import { countryOf } from "../model/catalog";
 import { travelSummaryOf } from "../model/tripSummary";
 import { useDemo } from "../model/useDemo";
@@ -68,19 +69,17 @@ export default function ResultsPage() {
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 mobile:mt-3">
           <p className="m-0 text-xs/5 text-pass-muted">
             {countryOf(trip.origin)?.name ?? trip.origin} →{" "}
-            {countryOf(trip.destination)?.name ?? trip.destination} ·{" "}
-            {travelSummaryOf(trip)}
+            {countryOf(trip.destination)?.name ?? trip.destination}
+            {travelSummaryOf(trip) && " · " + travelSummaryOf(trip)}
           </p>
-          <button
-            type="button"
-            onClick={() => {
+          <ResultActions
+            result={result}
+            session={session}
+            onRepeat={() => {
               setTrip(structuredClone(trip));
               navigate("/lookup");
             }}
-            className="min-h-9 rounded-full border-0 bg-white px-4 py-2 text-xs font-bold text-pass-navy hover:bg-pass-bg"
-          >
-            다시 조회하기
-          </button>
+          />
         </div>
         <div className="mt-8 mobile:mt-4 mobile:flex mobile:flex-1 mobile:[overflow-wrap:anywhere] mobile:[&>div]:w-full mobile:[&>div]:content-between">
           <DemoResultNotice metadata={result.metadata} />
@@ -138,12 +137,13 @@ export default function ResultsPage() {
               : "비회원 · 기록 저장 안 함"}
           </p>
           {location.state?.fromHistory && (
-            <Link
-              to="/history"
-              className={`${textButtonClassName} mt-5 inline-block text-sm font-semibold text-pass-navy mobile:mt-0 mobile:inline-flex mobile:min-h-11 mobile:items-center mobile:rounded-md mobile:px-2 mobile:text-xs/5 mobile:text-[#2d5185] mobile:no-underline mobile:hover:underline`}
+            <HistoryNavigationButton
+              onClick={() => navigate("/history")}
+              data-action="조회 기록으로 돌아가기"
+              className="mt-5 inline-flex items-center px-2 py-0 mobile:mt-0"
             >
               ← 조회 기록으로 돌아가기
-            </Link>
+            </HistoryNavigationButton>
           )}
         </div>
       </div>

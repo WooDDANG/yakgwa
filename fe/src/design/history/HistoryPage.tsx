@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import DesignModal from "../components/DesignModal";
 import DesignPattern from "../components/DesignPattern";
+import { resultPath } from "../model/resultPath";
 import { useDemo } from "../model/useDemo";
 import type { DemoMedication, DemoPass } from "../model/types";
 import LoginDialog from "../pages/LoginDialog";
@@ -42,7 +43,7 @@ export default function HistoryPage() {
 
   async function showResult(pass: DemoPass) {
     if ((await openPass(pass)) && active.current)
-      navigate("/results", { state: { fromHistory: true } });
+      navigate(resultPath(pass.id), { state: { fromHistory: true } });
   }
 
   async function confirmDelete(close: () => void) {

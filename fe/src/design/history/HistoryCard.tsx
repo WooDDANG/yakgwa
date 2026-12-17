@@ -1,3 +1,4 @@
+import HistoryNavigationButton from "../components/HistoryNavigationButton";
 import TicketEdge from "./TicketEdge";
 import { textButtonClassName } from "../components/controlStyles";
 import { countryOf } from "../model/catalog";
@@ -76,18 +77,14 @@ export default function HistoryCard({
           >
             삭제
           </button>
-          <button
-            type="button"
+          <HistoryNavigationButton
             onClick={onOpen}
             aria-label={`${destination?.name ?? pass.trip.destination} ${date} 조회 기록 결과 다시 보기`}
             data-action="조회 기록 결과 다시 보기"
-            className={
-              textButtonClassName +
-              " min-h-11 rounded-md border-0 bg-transparent px-0 pt-4 pb-0 text-xs/5 font-semibold text-[#2d5185] hover:underline mobile:py-0"
-            }
+            className="px-0 pt-4 pb-0 mobile:py-0"
           >
             결과 다시 보기 →
-          </button>
+          </HistoryNavigationButton>
         </div>
       </div>
       <TicketEdge side="bottom" blue={blue} />

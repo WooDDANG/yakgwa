@@ -28,7 +28,7 @@ function ResultRequestScreen() {
   } = useDemo();
   const [completion, setCompletion] = useState("");
   const [accountAction, setAccountAction] = useState("");
-  async function showResult(request: () => Promise<boolean>) {
+  async function showResult(request: () => Promise<boolean | string>) {
     setCompletion("결과 요청 중");
     setCompletion((await request()) ? "결과 열기 성공" : "결과 열기 취소");
   }

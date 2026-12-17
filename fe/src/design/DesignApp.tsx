@@ -7,6 +7,7 @@ import LandingPage from "./pages/LandingPage";
 import ProfilePage from "./pages/ProfilePage";
 import GuidePage from "./pages/GuidePage";
 import LookupPage from "./lookup/LookupPage";
+import SavedResultRoute from "./results/SavedResultRoute";
 import ResultsPage from "./results/ResultsPage";
 import HistoryPage from "./history/HistoryPage";
 import MaintenanceRunsPage from "../pages/MaintenanceRunsPage";
@@ -47,7 +48,10 @@ function DesignRoutes() {
       control.getAttribute("aria-label") ??
       control.textContent?.trim().replace(/\s+/g, " ").slice(0, 90) ??
       control.tagName;
-    console.log("[약과 UI]", { action, screen: pathname });
+    console.log("[약과 UI]", {
+      action,
+      screen: pathname.startsWith("/results/") ? "/results/:id" : pathname,
+    });
   }
   return (
     <div
@@ -69,6 +73,7 @@ function DesignRoutes() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/lookup" element={<LookupPage />} />
           <Route path="/results" element={<ResultsPage />} />
+          <Route path="/results/:id" element={<SavedResultRoute />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/admin" element={<AdminLayout />}>

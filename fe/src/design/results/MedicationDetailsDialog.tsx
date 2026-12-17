@@ -71,7 +71,12 @@ export default function MedicationDetailsDialog({
       appearance="result"
       wide
       onClose={onClose}
-      footer={(close) => <ResultDialogFooter onClose={close} />}
+      footer={(close) => (
+        <ResultDialogFooter
+          onClose={close}
+          onRetry={state.status === "error" ? state.retry : undefined}
+        />
+      )}
     >
       <>
         <div className="grid min-h-[260px] grid-cols-[200px_minmax(0,1fr)] overflow-hidden rounded-2xl border border-solid border-pass-line bg-white mobile:grid-cols-1">
@@ -147,13 +152,6 @@ export default function MedicationDetailsDialog({
                   "상세 정보를 불러오지 못했어요. 다시 시도해 주세요.",
               })}
             </p>
-            <button
-              type="button"
-              onClick={state.retry}
-              className="min-h-10 rounded-full border border-solid border-pass-line bg-white px-4 text-pass-navy"
-            >
-              다시 시도
-            </button>
           </div>
         )}
         {detail?.approvedDosage && (
