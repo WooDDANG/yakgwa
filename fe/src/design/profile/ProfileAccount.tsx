@@ -1,8 +1,4 @@
-const supportItems = [
-  "1:1 문의하기 · 오류 제보",
-  "이용약관",
-  "개인정보처리방침 · 면책 고지",
-];
+import { supportItems, type SupportItem } from "./supportItems";
 
 export default function ProfileAccount({
   historyCount,
@@ -19,7 +15,7 @@ export default function ProfileAccount({
   onClear: () => void;
   onLogout: () => void;
   onWithdraw: () => void;
-  onSupport: (label: string) => void;
+  onSupport: (item: SupportItem) => void;
 }) {
   const actions = [
     {
@@ -63,15 +59,15 @@ export default function ProfileAccount({
             SUPPORT &amp; LEGAL
           </h2>
           <div className="grid gap-2.5">
-            {supportItems.map((label) => (
+            {supportItems.map((item) => (
               <button
-                key={label}
+                key={item.title}
                 type="button"
-                onClick={() => onSupport(label)}
-                data-action={label}
+                onClick={() => onSupport(item)}
+                data-action={item.title}
                 className="flex min-h-[55px] w-full items-center justify-between gap-3 rounded-2xl border border-solid border-pass-line bg-pass-panel px-3.5 text-left text-xs font-semibold text-pass-ink hover:bg-pass-pale"
               >
-                {label}
+                {item.title}
                 <span aria-hidden="true" className="text-lg font-normal">
                   →
                 </span>

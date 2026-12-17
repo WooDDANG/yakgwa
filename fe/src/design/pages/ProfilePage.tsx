@@ -3,6 +3,8 @@ import { useNavigate } from "react-router";
 import DesignPattern from "../components/DesignPattern";
 import LoginDialog from "./LoginDialog";
 import { useDemo } from "../model/useDemo";
+import SupportDialog from "../profile/SupportDialog";
+import type { SupportItem } from "../profile/supportItems";
 import ProfileAccount from "../profile/ProfileAccount";
 import ProfileCollections from "../profile/ProfileCollections";
 import ProfileIdentity from "../profile/ProfileIdentity";
@@ -22,10 +24,9 @@ function ProfilePage() {
     profileMascot,
     histories,
     logout,
-    notify,
   } = useDemo();
   const [dialog, setDialog] = useState<
-    "name" | "clear" | "withdraw" | "login" | null
+    "name" | "clear" | "withdraw" | "login" | SupportItem | null
   >(null);
   const navigate = useNavigate();
   const [leaving, setLeaving] = useState(false);
@@ -87,9 +88,12 @@ function ProfilePage() {
           onClear={() => setDialog("clear")}
           onLogout={() => void leave()}
           onWithdraw={() => setDialog("withdraw")}
-          onSupport={(label) => notify(`${label} 화면을 준비 중이에요.`)}
+          onSupport={setDialog}
         />
       </ProfilePassport>
+      {dialog && typeof dialog === "object" && (
+        <SupportDialog item={dialog} onClose={() => setDialog(null)} />
+      )}
       {dialog === "login" && (
         <LoginDialog
           onClose={() => setDialog(null)}
