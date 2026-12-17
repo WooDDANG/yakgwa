@@ -3,7 +3,7 @@ import { textButtonClassName } from "../components/controlStyles";
 import type { PolicyRecord } from "./adminData";
 import { policyDetailData } from "./policyDetailData";
 
-function DetailSection({
+export function DetailSection({
   title,
   children,
 }: {

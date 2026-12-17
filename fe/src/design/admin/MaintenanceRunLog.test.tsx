@@ -58,6 +58,6 @@ test("완료된 실행만 상태와 상세 링크로 보여 준다", async () =>
     within(row)
       .getByRole("link", { name: "실행 run-1 상세 보기" })
       .getAttribute("href")
-  ).toBe("/maintenance/run-1");
+  ).toBe("/admin/policies/run-1");
   expect(screen.queryByText("run-2")).toBeNull();
 });

@@ -8,7 +8,7 @@ import { StatusPill } from "./AdminPrimitives";
 import { panelClass } from "./adminStyles";
 import { policyTone } from "./policyStatus";
 
-/** 실제 유지보수 실행 기록. 행을 누르면 실행 상세(`/maintenance/:runId`)로 간다. */
+/** 실제 유지보수 실행 기록. 행을 누르면 관리자 정책 상세(`/admin/policies/:runId`)로 간다. */
 export default function MaintenanceRunLog() {
   const runs = useApiGet<MaintenanceRunList>("/maintenance-runs");
   const rows =
@@ -64,7 +64,7 @@ export default function MaintenanceRunLog() {
                   </td>
                   <td className="text-right">
                     <Link
-                      to={`/maintenance/${encodeURIComponent(run.runId)}`}
+                      to={`/admin/policies/${encodeURIComponent(run.runId)}`}
                       aria-label={`실행 ${run.runId} 상세 보기`}
                       className="text-pass-blue"
                     >
