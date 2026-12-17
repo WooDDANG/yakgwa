@@ -24,6 +24,14 @@ export interface CatalogBatch {
   linkedMaterialCodes: ReadonlySet<string>;
 }
 
+/** 현재 정책에서 사용된 공식 출처 문서 한 건 */
+export interface PolicyReferenceSource {
+  id: string;
+  authority: string;
+  url: string;
+  checkedOn: string;
+}
+
 /**
  * 현재 승인 정책(ADR-0018) 조회. 정책을 고정하지 않고 요청마다 읽으며, 아직 적재하지 않았으면
  * 모든 조회가 policy_release_unavailable로 실패한다.
@@ -33,6 +41,10 @@ export interface PolicyCatalog {
   checkPolicyRelease(): Promise<PolicyReleaseStatus>;
   /** 현재 입국 규정이 있는 목적지 나라 코드(정렬, 중복 없음) */
   listDestinations(): Promise<Result<string[], PolicyUnavailable>>;
+  /** 현재 정책에 사용된 모든 공식 출처 목록(정렬, 중복 없음) */
+  listReferenceSources(): Promise<
+    Result<PolicyReferenceSource[], PolicyUnavailable>
+  >;
   searchMedications(
     query: string
   ): Promise<Result<MedicationSearchResult[], PolicyUnavailable>>;
@@ -56,6 +68,7 @@ export interface PolicyCatalog {
 export interface PolicyCatalogRepository {
   findCurrentStateHash(): Promise<string | null>;
   loadDestinations(): Promise<string[] | null>;
+  loadReferenceSources(): Promise<PolicyReferenceSource[] | null>;
   loadAssessments(destination: string): Promise<AssessmentBatch | null>;
   loadCatalogMedications(
     destination: string,
@@ -118,6 +131,12 @@ export function createPolicyCatalog(
         "listDestinations",
         () => repository.loadDestinations(),
         (codes) => ({ count: codes.length })
+      ),
+    listReferenceSources: () =>
+      query(
+        "listReferenceSources",
+        () => repository.loadReferenceSources(),
+        (sources) => ({ count: sources.length })
       ),
     loadAssessments: (destination) =>
       query("loadAssessments", () => repository.loadAssessments(destination)),

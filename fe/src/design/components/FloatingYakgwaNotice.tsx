@@ -1,11 +1,22 @@
 import { useEffect, useId, useState } from "react";
+import { getJson } from "../../api/client";
 import type { CoverageArea } from "../../features/assessment/types";
 import type { AssessmentMetadata } from "../model/types";
 import { useDemo } from "../model/useDemo";
 import EvidenceSources from "../results/EvidenceSources";
-import { resultEvidenceOf } from "../results/resultDetails";
+import {
+  resultEvidenceOf,
+  type ResultEvidence,
+} from "../results/resultDetails";
 import DesignModal from "./DesignModal";
 import "./floating-yakgwa.css";
+
+type PolicyReferenceSource = {
+  id: string;
+  authority: string;
+  url: string;
+  checkedOn: string;
+};
 
 const LAST_METADATA_KEY = "yakgwa.lastAssessmentMetadata";
 const PANEL_CLOSE_MS = 240;
@@ -79,6 +90,8 @@ export default function FloatingYakgwaNotice({
   const [open, setOpen] = useState(false);
   const [panelMounted, setPanelMounted] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [dbSources, setDbSources] = useState<ResultEvidence[] | null>(null);
+  const [sourcesFailed, setSourcesFailed] = useState(false);
   const [guestAcknowledged, setGuestAcknowledged] = useState(false);
   const [memberAckVersion, setMemberAckVersion] = useState(0);
   const [ckPopping, setCkPopping] = useState(false);
@@ -132,6 +145,33 @@ export default function FloatingYakgwaNotice({
 
   const effectiveAcknowledged =
     acknowledged || (!isMember && !isLanding && wasMemberAck);
+
+  const sourcesLoading = sourcesOpen && dbSources === null && !sourcesFailed;
+
+  useEffect(() => {
+    if (!sourcesOpen || hidden || dbSources !== null || sourcesFailed) return;
+    let active = true;
+    const controller = new AbortController();
+    getJson<{ sources: PolicyReferenceSource[] }>("/sources", controller.signal)
+      .then((response) => {
+        if (!active) return;
+        setDbSources(
+          response.sources.map((source) => ({
+            title: source.authority,
+            url: source.url,
+            checkedOn: source.checkedOn,
+          }))
+        );
+      })
+      .catch(() => {
+        if (!active || controller.signal.aborted) return;
+        setSourcesFailed(true);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [dbSources, hidden, sourcesFailed, sourcesOpen]);
 
   useEffect(() => {
     if (!liveMetadata) return;
@@ -267,7 +307,10 @@ export default function FloatingYakgwaNotice({
                 <div className="grid grid-cols-3 gap-2 mobile:grid-cols-1">
                   <button
                     type="button"
-                    onClick={() => setSourcesOpen(true)}
+                    onClick={() => {
+                      setSourcesFailed(false);
+                      setSourcesOpen(true);
+                    }}
                     data-action="판정 공식 출처 팝업 열기"
                     className="col-span-2 w-full cursor-pointer rounded-xl border border-solid border-pass-line bg-pass-bg px-3 py-2 text-left text-xs font-semibold text-pass-ink transition-colors hover:bg-pass-pale mobile:col-span-1"
                   >
@@ -331,13 +374,16 @@ export default function FloatingYakgwaNotice({
           onClose={() => setSourcesOpen(false)}
         >
           <div className="max-h-[min(64dvh,480px)] overflow-y-auto overscroll-contain pr-2 text-xs/[1.65] [scrollbar-width:thin] [&>div+div]:mt-3 [&>div+div]:border-0 [&>div+div]:border-t [&>div+div]:border-solid [&>div+div]:border-pass-line [&>div+div]:pt-3">
-            {referenceSources.length > 0 ? (
+            {sourcesLoading && dbSources === null ? (
+              <p className="m-0">공식 출처를 불러오는 중이에요.</p>
+            ) : dbSources !== null ? (
+              <EvidenceSources evidence={dbSources} />
+            ) : referenceSources.length > 0 ? (
               <EvidenceSources evidence={resultEvidenceOf(referenceSources)} />
+            ) : sourcesFailed ? (
+              <p className="m-0">공식 출처를 불러오지 못했어요.</p>
             ) : (
-              <p className="m-0">
-                의약품 조회를 실행하면 판정에 참고한 공식 출처 목록을 확인할 수
-                있어요.
-              </p>
+              <p className="m-0">연결된 공식 근거가 없어요.</p>
             )}
           </div>
         </DesignModal>

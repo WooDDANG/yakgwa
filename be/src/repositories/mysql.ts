@@ -82,6 +82,16 @@ export function createMysqlRepository(
       });
       return rows.map(({ countryCode }) => countryCode);
     },
+    async loadReferenceSources() {
+      const snapshot = await currentPolicy.load();
+      if (!snapshot) return null;
+      return snapshot.sources.map(({ id, authority, url }) => ({
+        id,
+        authority,
+        url,
+        checkedOn: snapshot.reviewedOn,
+      }));
+    },
     async loadAssessments(
       destination: string
     ): Promise<AssessmentBatch | null> {
