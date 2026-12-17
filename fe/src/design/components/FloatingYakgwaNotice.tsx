@@ -265,21 +265,19 @@ export default function FloatingYakgwaNotice({
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 mobile:grid-cols-1">
-                  {referenceSources.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setSourcesOpen(true)}
-                      data-action="판정 공식 출처 팝업 열기"
-                      className="col-span-2 w-full cursor-pointer rounded-xl border border-solid border-pass-line bg-pass-bg px-3 py-2 text-left text-xs font-semibold text-pass-ink transition-colors hover:bg-pass-pale mobile:col-span-1"
-                    >
-                      판정에 참고한 공식 출처
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSourcesOpen(true)}
+                    data-action="판정 공식 출처 팝업 열기"
+                    className="col-span-2 w-full cursor-pointer rounded-xl border border-solid border-pass-line bg-pass-bg px-3 py-2 text-left text-xs font-semibold text-pass-ink transition-colors hover:bg-pass-pale mobile:col-span-1"
+                  >
+                    판정에 참고한 공식 출처
+                  </button>
                   <button
                     type="button"
                     onClick={handleAcknowledge}
                     data-action="주의 사항 안내 확인"
-                    className={`${referenceSources.length > 0 ? "col-span-1" : "col-span-1 col-start-3 mobile:col-start-1"} w-full cursor-pointer rounded-xl border-0 bg-pass-coral px-3 py-2 text-center text-xs font-bold text-white transition-colors hover:bg-pass-coral-hover`}
+                    className="col-span-1 w-full cursor-pointer rounded-xl border-0 bg-pass-coral px-3 py-2 text-center text-xs font-bold text-white transition-colors hover:bg-pass-coral-hover"
                   >
                     확인했습니다.
                   </button>
@@ -324,7 +322,7 @@ export default function FloatingYakgwaNotice({
           </button>
         </div>
       </div>
-      {sourcesOpen && !hidden && referenceSources.length > 0 && (
+      {sourcesOpen && !hidden && (
         <DesignModal
           title="판정에 참고한 공식 출처"
           closeVariant="login"
@@ -333,7 +331,14 @@ export default function FloatingYakgwaNotice({
           onClose={() => setSourcesOpen(false)}
         >
           <div className="max-h-[min(64dvh,480px)] overflow-y-auto overscroll-contain pr-2 text-xs/[1.65] [scrollbar-width:thin] [&>div+div]:mt-3 [&>div+div]:border-0 [&>div+div]:border-t [&>div+div]:border-solid [&>div+div]:border-pass-line [&>div+div]:pt-3">
-            <EvidenceSources evidence={resultEvidenceOf(referenceSources)} />
+            {referenceSources.length > 0 ? (
+              <EvidenceSources evidence={resultEvidenceOf(referenceSources)} />
+            ) : (
+              <p className="m-0">
+                의약품 조회를 실행하면 판정에 참고한 공식 출처 목록을 확인할 수
+                있어요.
+              </p>
+            )}
           </div>
         </DesignModal>
       )}
