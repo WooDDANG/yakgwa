@@ -72,7 +72,7 @@ async function openResults(fromHistory = false) {
     ).toBe(false)
   );
   fireEvent.click(screen.getByRole("button", { name: "API 결과 열기" }));
-  await screen.findByRole("heading", { name: "약 봉투별 반입 조회 결과" });
+  await screen.findByRole("heading", { name: "반입 조회 결과" });
 }
 function summary(index: number) {
   return within(

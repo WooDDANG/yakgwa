@@ -13,6 +13,8 @@ export type DemoContextValue = {
   profileEmail: string;
   profileMascot: ProfileMascotId;
   setProfileMascot: (mascot: ProfileMascotId) => void;
+  noticeAcknowledged: boolean;
+  acknowledgeNotice: () => Promise<void>;
   /** 이름을 서버에 저장한다. 실패하면 안내를 띄우고 false. */
   renameProfile: (name: string) => Promise<boolean>;
   enterGuest: () => void;

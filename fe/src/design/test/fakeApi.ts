@@ -114,11 +114,55 @@ export function installFakeApi({ histories = 6 } = {}) {
       : jsonResponse({ ...account, name: (body as { name: string }).name })
   );
   onApi("PATCH /api/auth/me", ({ body }) => {
-    account.name = (body as { name: string }).name;
+    const patch = body as {
+      name?: string;
+      profileMascot?: string;
+      noticeAcknowledged?: boolean;
+    };
+    if (patch.name !== undefined) account.name = patch.name;
+    if (patch.profileMascot !== undefined)
+      Object.assign(account, { profileMascot: patch.profileMascot });
+    if (patch.noticeAcknowledged !== undefined)
+      Object.assign(account, { noticeAcknowledged: patch.noticeAcknowledged });
     return jsonResponse(account);
   });
   onApi("POST /api/auth/logout", () => new Response(null, { status: 204 }));
   onApi("GET /api/countries", () => jsonResponse(countries));
+  onApi("GET /api/sources", () =>
+    jsonResponse({
+      sources: [
+        {
+          id: "mhlw-personal-import",
+          authority: "일본 후생노동성",
+          url: "https://www.mhlw.go.jp/english/policy/health-medical/pharmaceuticals/01.html",
+          checkedOn: "2026-12-04",
+        },
+      ],
+      policy: {
+        policyVersion: "policy-2026-12-04",
+        reviewedOn: "2026-12-04",
+        medicationDataVersion: "mfds-2026-12-04",
+        disclaimer:
+          "이 결과는 공개된 공식 규정을 바탕으로 한 안내이며 최종 반입 여부는 입국 세관과 관계 기관의 판단에 따릅니다.",
+        coverage: {
+          areas: [
+            { area: "CUSTOMS", status: "REVIEWED", limitation: null },
+            { area: "PHARMACEUTICAL", status: "REVIEWED", limitation: null },
+            {
+              area: "CONTROLLED_SUBSTANCE",
+              status: "REVIEWED",
+              limitation: null,
+            },
+          ],
+        },
+        scope: {
+          included: ["본인이 쓸 약", "본인이 직접 휴대", "일본 입국 시점"],
+          excluded:
+            "국제우편 발송·대리 운반·판매·양도·주사제는 다루지 않습니다.",
+        },
+      },
+    })
+  );
   onApi("POST /api/medications/photo-search", () => {
     const { outcome: _outcome, ...medication } = fakeMedications[1];
     return state.photoFails

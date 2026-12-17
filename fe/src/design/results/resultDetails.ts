@@ -1,5 +1,6 @@
 import type { Evidence } from "../../features/assessment/types";
 import type { DemoMedication } from "../model/types";
+import { sourceDetailTitleByUrl } from "./sourceTitles";
 
 export type ResultEvidence = {
   title: string;
@@ -23,16 +24,23 @@ export type ResultDetails = {
 };
 
 export function resultEvidenceOf(evidence: Evidence[]): ResultEvidence[] {
-  return evidence.map((source) => ({
-    title:
-      [source.authority, source.locator || source.quoteLocation?.locator]
-        .filter(Boolean)
-        .join(" · ") || "공식 근거",
-    quote: source.quote,
-    url: source.url,
-    checkedOn: source.checkedOn,
-    translation: source.translation,
-  }));
+  return evidence.map((source) => {
+    const detail = sourceDetailTitleByUrl(source.url);
+    return {
+      title:
+        [
+          source.authority,
+          detail,
+          source.locator || source.quoteLocation?.locator,
+        ]
+          .filter(Boolean)
+          .join(" · ") || "공식 근거",
+      quote: source.quote,
+      url: source.url,
+      checkedOn: source.checkedOn,
+      translation: source.translation,
+    };
+  });
 }
 
 /** 실제 판정 사유와 근거를 표시 그룹으로만 나누며 규칙이나 복용량을 만들어 내지 않는다. */

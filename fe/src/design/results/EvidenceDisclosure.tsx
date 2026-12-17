@@ -54,7 +54,7 @@ export default function EvidenceDisclosure({
       >
         <div className="min-h-0 overflow-hidden">
           <div
-            className={`border border-solid bg-pass-panel px-4 py-1 text-[9px]/[15px] mobile:px-3 mobile:py-2 mobile:text-xs/5 ${coral ? "border-pass-coral text-pass-deep-coral" : "border-pass-blue text-pass-label"}`}
+            className={`border border-solid bg-pass-panel px-4 py-3 text-[11px]/[1.65] text-pass-muted mobile:px-3 mobile:py-2.5 mobile:text-xs/5 [&>div+div]:mt-3 [&>div+div]:border-0 [&>div+div]:border-t [&>div+div]:border-solid [&>div+div]:border-pass-line [&>div+div]:pt-3 ${coral ? "border-pass-coral" : "border-pass-blue"}`}
           >
             <EvidenceSources evidence={reason.evidence} />
           </div>

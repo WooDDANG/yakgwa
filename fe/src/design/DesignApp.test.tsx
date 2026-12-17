@@ -217,9 +217,7 @@ test("StrictMode에서도 같은 티켓에서 5초 동안 조회하고 결과와
   expect(screen.getByTestId("current-pathname").textContent).toMatch(
     /^\/results\/[\da-f-]+$/
   );
-  expect(
-    screen.getByRole("heading", { name: "약 봉투별 반입 조회 결과" })
-  ).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "반입 조회 결과" })).toBeTruthy();
   for (const label of ["반입 가능", "확인 필요", "반입 금지"]) {
     expect(screen.getAllByText(label).length).toBeGreaterThan(0);
   }
@@ -327,9 +325,7 @@ test("모션 감소 설정에서도 5초 동안 조회한 뒤 결과와 기록 �
   expect(screen.getByTestId("current-pathname").textContent).toMatch(
     /^\/results\/[\da-f-]+$/
   );
-  expect(
-    screen.getByRole("heading", { name: "약 봉투별 반입 조회 결과" })
-  ).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "반입 조회 결과" })).toBeTruthy();
   fireEvent.click(screen.getByRole("link", { name: "기록" }));
   await act(async () => {
     await vi.advanceTimersByTimeAsync(6000);
@@ -369,7 +365,7 @@ test.each(["/history", "/profile", "/results"])(
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByRole("region", { name: "조회 기록 목록" })).toBeNull();
     expect(
-      screen.queryByRole("heading", { name: "약 봉투별 반입 조회 결과" })
+      screen.queryByRole("heading", { name: "반입 조회 결과" })
     ).toBeNull();
     if (path === "/history") {
       expect(
@@ -830,9 +826,7 @@ test("회원이 결과 URL을 새로고침해도 재판정 없이 해당 기록�
   first.unmount();
   await openApp(path);
   expect(screen.getByTestId("current-pathname").textContent).toBe(path);
-  expect(
-    screen.getByRole("heading", { name: "약 봉투별 반입 조회 결과" })
-  ).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "반입 조회 결과" })).toBeTruthy();
   expect(requestsTo("GET /api/assessments/history/:historyId")).toHaveLength(1);
   expect(requestsTo("POST /api/assessments")).toHaveLength(1);
 });

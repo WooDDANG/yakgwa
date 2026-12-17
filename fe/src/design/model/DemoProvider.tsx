@@ -37,8 +37,7 @@ import type { DemoPass, DemoSession, DemoTrip } from "./types";
 import { validTravel } from "../lookup/validation";
 import {
   DEFAULT_PROFILE_MASCOT,
-  loadProfileMascot,
-  saveProfileMascot,
+  resolveProfileMascot,
   type ProfileMascotId,
 } from "../profile/profileMascot";
 import { resultPath } from "./resultPath";
@@ -47,7 +46,12 @@ import NotificationBar from "../components/NotificationBar";
 
 // shortcut: 조회 기록은 최근 50건만 불러온다, 더 많이 쌓이면 nextCursor로 이어 받기.
 const HISTORY_LIMIT = 50;
-type AccountProfile = { name: string; email: string };
+type AccountProfile = {
+  name: string;
+  email: string;
+  profileMascot?: string | null;
+  noticeAcknowledged?: boolean;
+};
 
 // 시연용으로 모든 약의 1일 복용량을 1회분으로 고정해 처음부터 판정한다. 직접 한 답이 있으면 그 답이 우선한다.
 function withFixedDoses(
@@ -77,6 +81,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const [profileMascot, setProfileMascotState] = useState<ProfileMascotId>(
     DEFAULT_PROFILE_MASCOT
   );
+  const [noticeAcknowledged, setNoticeAcknowledged] = useState(false);
   const [trip, setTrip] = useState<DemoTrip>(() => emptyTrip());
   const [result, setResult] = useState<DemoPass | null>(null);
   const [histories, setHistories] = useState<DemoPass[]>([]);
@@ -198,7 +203,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       setSession("member");
       setProfileName(account.name);
       setProfileEmail(account.email);
-      setProfileMascotState(loadProfileMascot(account.email));
+      setProfileMascotState(resolveProfileMascot(account.profileMascot));
+      setNoticeAcknowledged(Boolean(account.noticeAcknowledged));
       void loadHistories();
     },
     [loadHistories]
@@ -250,11 +256,36 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   );
   const setProfileMascot = useCallback(
     (mascot: ProfileMascotId) => {
-      saveProfileMascot(profileEmail, mascot);
       setProfileMascotState(mascot);
+      if (session !== "member") return;
+      const current = authGeneration.current;
+      void patchJson<AccountProfile>("/auth/me", { profileMascot: mascot })
+        .then((account) => {
+          if (current !== authGeneration.current) return;
+          if (account.profileMascot !== undefined) {
+            setProfileMascotState(resolveProfileMascot(account.profileMascot));
+          }
+        })
+        .catch(() => {
+          // 저장 실패 시 현재 화면 상태는 유지한다.
+        });
     },
-    [profileEmail]
+    [session]
   );
+  const acknowledgeNotice = useCallback(async () => {
+    setNoticeAcknowledged(true);
+    if (session !== "member") return;
+    const current = authGeneration.current;
+    try {
+      const account = await patchJson<AccountProfile>("/auth/me", {
+        noticeAcknowledged: true,
+      });
+      if (current !== authGeneration.current) return;
+      setNoticeAcknowledged(Boolean(account.noticeAcknowledged));
+    } catch {
+      // 저장 실패 시 현재 화면 상태는 유지한다.
+    }
+  }, [session]);
   const renameProfile = useCallback(
     async (name: string) => {
       try {
@@ -328,6 +359,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       setProfileName("");
       setProfileEmail("");
       setProfileMascotState(DEFAULT_PROFILE_MASCOT);
+      setNoticeAcknowledged(false);
       setHistories([]);
       setHistoryLoading(false);
       resetTrip();
@@ -381,10 +413,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         profileEmail,
         profileMascot,
         setProfileMascot,
+        noticeAcknowledged,
+        acknowledgeNotice,
         enterGuest: () => {
           authGeneration.current += 1;
           setSessionChecked(true);
           setSession("guest");
+          setProfileMascotState(DEFAULT_PROFILE_MASCOT);
+          setNoticeAcknowledged(false);
           resetTrip();
         },
         signIn: (email, password) =>

@@ -250,7 +250,13 @@ test("프로필 사진을 변경하면 저장되고 로그아웃 후 다시 로�
       .getByRole("radio", { name: "약과 마스코트 3" })
       .getAttribute("aria-checked")
   ).toBe("true");
-  onApi("PATCH /api/auth/me", () => jsonResponse(account));
+  let savedProfileMascot: string | null = null;
+  onApi("PATCH /api/auth/me", ({ body }) => {
+    const patch = body as { name?: string; profileMascot?: string };
+    if (patch.profileMascot !== undefined)
+      savedProfileMascot = patch.profileMascot;
+    return jsonResponse({ ...account, profileMascot: savedProfileMascot });
+  });
   fireEvent.click(dialog.getByRole("button", { name: "저장하기" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.getByAltText("약과 마스코트").getAttribute("src")).toBe(
@@ -262,7 +268,11 @@ test("프로필 사진을 변경하면 저장되고 로그아웃 후 다시 로�
   await screen.findByText("시작 화면");
   first.unmount();
 
-  openProfile();
+  installFakeApi();
+  onApi("GET /api/auth/me", () =>
+    jsonResponse({ ...account, profileMascot: savedProfileMascot })
+  );
+  renderProfile();
   await ready();
   expect(screen.getByAltText("약과 마스코트").getAttribute("src")).toBe(
     "/images/design/profile-mascot_3.png"
